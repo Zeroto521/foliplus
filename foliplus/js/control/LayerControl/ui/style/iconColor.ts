@@ -31,7 +31,7 @@ import type { LayerUI } from "../surface.js";
 import { currentGlyph } from "./icon.js";
 import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate } from "./styleCapability.js";
 import { DIM, glyphColorOf, walkLeaf } from "#core/layer/index.js";
 import {
   applyIconColorToLeaves,
@@ -77,8 +77,7 @@ const declaredIconOf = (
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the icon-color capability (an awesome-markers carrier — a plain
  *  divIcon / iconUrl has no glyph-color face to write). */
-const layerCanIconColor = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.iconColor;
+const layerCanIconColor = capabilityGate(DIM.ICON_COLOR);
 
 /** The author's own glyph paint for the layer, read with the SAME walk the
  *  capability gate uses (walkLeaf — a nested group is descended, not read one

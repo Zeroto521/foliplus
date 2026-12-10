@@ -27,7 +27,7 @@ import { currentGlyph } from "./icon.js";
 import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { createReplayGate } from "./replay.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate } from "./styleCapability.js";
 import { DIM } from "#core/layer/index.js";
 import {
   MARKER_COLOR_PRESET_HEX,
@@ -77,8 +77,7 @@ const declaredIconOf = (
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the marker-color capability (an awesome-markers chassis carrier —
  *  a bare divIcon / L.Icon.Default img has no sprite chassis to repaint). */
-const layerCanMarkerColor = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.markerColor;
+const layerCanMarkerColor = capabilityGate(DIM.MARKER_COLOR);
 
 /** The chassis paint when the user has not picked one: the author's own
  *  chassis, else the author-declared foliplus marker_color, else the

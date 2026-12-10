@@ -19,7 +19,7 @@ import { layerFields, replayLabelState, syncFormatRow } from "./label.js";
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { registerDimension } from "./registry.js";
 import { FACE } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate } from "./styleCapability.js";
 import { resolveSelectedField } from "#core/label/index.js";
 import { DIM } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
@@ -52,8 +52,7 @@ import type { LabelConfig } from "#control/LayerControl/type.js";
  *  `hasLabelField` probe already decided that, so this stays a pure
  *  capability bit). The ⋮ menu's Style item keys off the same function —
  *  one source for "can this layer show a Label section". */
-const layerCanLabel = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.label;
+const layerCanLabel = capabilityGate(DIM.LABEL);
 
 /** Build the Label section's rows: the label toggle, then the body (field
  *  picker → appearance → number format → avoid-overlap). Returned as the
