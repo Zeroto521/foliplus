@@ -23,15 +23,33 @@ const STYLE_DIR = resolve(
   "style",
 );
 
+/** Cycle-forming fill -> border imports in one fill.ts source. */
+const cycleProblems = (fillSrc: string): string[] => {
+  const problems: string[] = [];
+  if (/from "\.\/border\.js"/.test(fillSrc)) {
+    problems.push("fill imports border (static)");
+  }
+  if (/import\(".*\/border\.js"\)/.test(fillSrc)) {
+    problems.push("fill imports border (dynamic)");
+  }
+  return problems;
+};
+
 describe("style dimensions stay a DAG (no fill -> border cycle)", () => {
   it("fill.ts does not import border.ts (the cycle-forming direction)", () => {
-    const src = readFileSync(resolve(STYLE_DIR, "fill.ts"), "utf-8");
-    expect(src).not.toMatch(/from ".\/border\.js"/);
-    expect(src).not.toMatch(/import\(".*\/border\.js"\)/);
+    expect(cycleProblems(readFileSync(resolve(STYLE_DIR, "fill.ts"), "utf-8"))).toEqual(
+      [],
+    );
   });
 
   it("border.ts keeps the legitimate fill import (fixed DAG edge)", () => {
     const src = readFileSync(resolve(STYLE_DIR, "border.ts"), "utf-8");
-    expect(src).toMatch(/from ".\/fill\.js"/);
+    expect(src).toMatch(/from "\.\/fill\.js"/);
+  });
+
+  it("flags injected static and dynamic fill -> border imports (RED)", () => {
+    expect(cycleProblems('import { x } from "./border.js";')).toHaveLength(1);
+    expect(cycleProblems('const m = await import("./border.js");')).toHaveLength(1);
+    expect(cycleProblems('import { x } from "./replay.js";')).toEqual([]);
   });
 });

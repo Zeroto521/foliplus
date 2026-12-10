@@ -23,6 +23,12 @@ const REPO_ROOT = resolve(".");
 const CHAIN_RE = /(?:\.\.\/){2,}\.\.(?=\/|["']|$)/;
 const SOURCE_EXT = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs"]);
 
+/** Hits for one file's text: a 3+ parent-dir chain, if any. */
+const deepChainHits = (rel: string, text: string): string[] => {
+  const m = text.match(CHAIN_RE);
+  return m ? [`${rel}: 3+ parent-dir chain "${m[0]}"`] : [];
+};
+
 describe("no deep parent-dir chains in the test suite", () => {
   it("finds no 3+ ../ segment in any test/js source file", () => {
     const files = [
@@ -34,10 +40,15 @@ describe("no deep parent-dir chains in the test suite", () => {
     const hits: string[] = [];
     for (const file of files) {
       const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
-      const text = readFileSync(file, "utf-8");
-      const m = text.match(CHAIN_RE);
-      if (m) hits.push(`${rel}: 3+ parent-dir chain "${m[0]}"`);
+      hits.push(...deepChainHits(rel, readFileSync(file, "utf-8")));
     }
     expect(hits).toEqual([]);
+  });
+
+  it("flags an injected 3+ chain and allows a 2-segment import (RED)", () => {
+    // Built from segments so this file does not itself contain a 3+ chain.
+    const up3 = "../".repeat(3);
+    expect(deepChainHits("a.ts", `import x from "${up3}x.js";`)).toHaveLength(1);
+    expect(deepChainHits("a.ts", 'import x from "../../x.js";')).toEqual([]);
   });
 });
