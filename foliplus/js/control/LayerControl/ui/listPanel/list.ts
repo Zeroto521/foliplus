@@ -721,7 +721,7 @@ const createRowNode = (
   return null;
 };
 
-const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
+const registerLateRow = (ui: LayerUI, layerInfo: LayerInfo) => {
   // Identity, not position: the registry owns id → entry, and a late row must
   // never be inserted for a layer that is no longer registered.
   if (!ui.c.layerRegistry.has(layerInfo.id)) return;
@@ -730,7 +730,7 @@ const insertLayerItem = (ui: LayerUI, layerInfo: LayerInfo) => {
     // Only reachable when a teardown retired the control between the signal
     // and this pass — the row simply has nowhere to go. Debug level: a normal
     // teardown no-ops here, and the trace is for "why did my row not appear".
-    ui.log.debug(`insertLayerItem: panel is gone, dropping row "${layerInfo.id}"`);
+    ui.log.debug(`registerLateRow: panel is gone, dropping row "${layerInfo.id}"`);
     return;
   }
   // Capture the cursor by identity before the row lands: a late
@@ -1148,7 +1148,7 @@ export {
   rebuildList,
   syncRowOrder,
   renderInitialList,
-  insertLayerItem,
+  registerLateRow,
   repaintRowContent,
   renderToggleAllRow,
   renderLayerItem,

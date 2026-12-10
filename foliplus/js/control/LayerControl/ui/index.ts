@@ -29,9 +29,9 @@ import {
 import {
   colorLayerName,
   initTypesAndVisibility,
-  insertLayerItem,
   rebuildList,
   refreshTreeConnectors,
+  registerLateRow,
   renderInitialList,
   repaintRowContent,
 } from "./listPanel/list.js";
@@ -224,7 +224,7 @@ class LayerUI implements LayerUISurface {
     // Seed the author's declared default off the registry, which carries
     // `show` from the Python config (data[].show), before any policy moves
     // layers. Late registrations (Heatmap / Measure) have no data[] entry and
-    // get the same seed in `insertLayerItem`.
+    // get the same seed in `registerLateRow`.
     for (const layerInfo of this.c.layers) {
       seedAuthorVisible(this, layerInfo);
     }
@@ -383,8 +383,8 @@ class LayerUI implements LayerUISurface {
   renderInitialList() {
     return renderInitialList(this);
   }
-  insertLayerItem(layerInfo: LayerInfo) {
-    return insertLayerItem(this, layerInfo);
+  registerLateRow(layerInfo: LayerInfo) {
+    return registerLateRow(this, layerInfo);
   }
   colorLayerName() {
     return colorLayerName(this);

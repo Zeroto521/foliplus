@@ -297,12 +297,12 @@ describe("LayerUI shell — delegates", () => {
     expect(save).toHaveBeenCalled();
   });
 
-  it("insertLayerItem / repaintRowContent delegates reach the row modules", () => {
+  it("registerLateRow / repaintRowContent delegates reach the row modules", () => {
     // The LayerUI delegate wrappers are the seam the manager-driven signal
     // handlers call; each must route to the ui/* module without throwing.
     const li = manager.layerRegistry.get("overlay1")!;
     expect(() => ui.repaintRowContent(new Set([li.id]))).not.toThrow();
-    expect(() => ui.insertLayerItem(li)).not.toThrow();
+    expect(() => ui.registerLateRow(li)).not.toThrow();
     // The row exists and was repainted through the delegates.
     expect(findItem(ui, "overlay1")).not.toBeNull();
   });
