@@ -76,6 +76,20 @@ const suffixLiteralSites = (sources: Map<string, string>): Map<string, number> =
   return out;
 };
 
+/** Quote forms a legacy key can be written with, plus every two-literal
+ *  concatenation of it: a scan that only knows double quotes is blind to the
+ *  other spellings. */
+const QUOTES = String.fromCharCode(34, 39, 96);
+const legacyKeyPatterns = (suffix: string): RegExp[] => {
+  const quoted = `[${QUOTES}]${suffix}[${QUOTES}]`;
+  const concatenated = Array.from({ length: suffix.length - 1 }, (_, index) => {
+    const left = suffix.slice(0, index + 1);
+    const right = suffix.slice(index + 1);
+    return `[${QUOTES}]${left}[${QUOTES}]\\s*\\+\\s*[${QUOTES}]${right}[${QUOTES}]`;
+  });
+  return [quoted, ...concatenated].map(pattern => new RegExp(pattern, "g"));
+};
+
 /** Files naming a pre-aggregation key in code (comments stripped). */
 const legacyKeyHits = (sources: Map<string, string>): Map<string, number> => {
   const hits = new Map<string, number>();
@@ -83,17 +97,34 @@ const legacyKeyHits = (sources: Map<string, string>): Map<string, number> => {
     const code = codeOnly(src);
     let count = 0;
     for (const suffix of LEGACY_SUFFIXES) {
-      const re = new RegExp(`"${suffix}"`, "g");
-      count += code.match(re)?.length ?? 0;
+      for (const re of legacyKeyPatterns(suffix)) {
+        count += code.match(re)?.length ?? 0;
+      }
     }
     if (count > 0) hits.set(file, count);
   }
   return hits;
 };
 
-/** Debounce constructions in one module's source. */
-const debounceSites = (src: string): number =>
-  codeOnly(src).match(/\bdebounce\s*\(/g)?.length ?? 0;
+/** Timer constructions in one module's source: a direct debounce, a debounce
+ *  imported under an alias, and a bare setTimeout all count. */
+const timerSites = (src: string): { debounce: number; setTimeout: number } => {
+  const code = codeOnly(src);
+  const aliases = [
+    ...code.matchAll(/import\s*\{[^}]*\bdebounce\s+as\s+(\w+)[^}]*\}/g),
+  ].map(match => match[1]);
+  const debounce =
+    (code.match(/\bdebounce\s*\(/g)?.length ?? 0) +
+    aliases.reduce(
+      (total, alias) =>
+        total + (code.match(new RegExp(`\\b${alias}\\s*\\(`, "g"))?.length ?? 0),
+      0,
+    );
+  return {
+    debounce,
+    setTimeout: code.match(/\bsetTimeout\s*\(/g)?.length ?? 0,
+  };
+};
 
 /** `SAVE_DEBOUNCE_MS = <number>` declarations across production. */
 const debounceValueDeclarations = (
@@ -152,7 +183,7 @@ describe("LayerDoc stays one record", () => {
   });
 
   it("builds the record's timer once and declares its value once", () => {
-    expect(debounceSites(readJs(LAYER_DOC))).toBe(1);
+    expect(timerSites(readJs(LAYER_DOC))).toEqual({ debounce: 1, setTimeout: 0 });
     expect(debounceValueDeclarations(sources)).toEqual([
       { file: LAYER_DOC, value: "100" },
     ]);
@@ -169,17 +200,42 @@ describe("LayerDoc stays one record", () => {
     );
   });
 
-  it("turns RED on a reader of a pre-aggregation key", () => {
+  it("turns RED on a reader of a pre-aggregation key in any spelling", () => {
     const injected = new Map(sources);
     injected.set(
       "core/layer/model/fake.ts",
       'const key = scopedStorageKey(map, "layer_state");',
     );
-    expect([...legacyKeyHits(injected).keys()]).toContain("core/layer/model/fake.ts");
+    injected.set(
+      "core/layer/model/fake-single.ts",
+      "const key = scopedStorageKey(map, 'layer_state');",
+    );
+    injected.set(
+      "core/layer/model/fake-template.ts",
+      `const key = scopedStorageKey(map, \`layer_state\`);`,
+    );
+    injected.set("core/layer/model/fake-concat.ts", 'const key = "layer_" + "state";');
+    expect([...legacyKeyHits(injected).keys()].sort()).toEqual([
+      "core/layer/model/fake-concat.ts",
+      "core/layer/model/fake-single.ts",
+      "core/layer/model/fake-template.ts",
+      "core/layer/model/fake.ts",
+      "core/layer/model/layerDoc.ts",
+    ]);
   });
 
-  it("turns RED on a second debounce or a second debounce value", () => {
-    expect(debounceSites(`${readJs(LAYER_DOC)}\nconst t = debounce(fn, 1);`)).toBe(2);
+  it("turns RED on a second timer or a second debounce value", () => {
+    expect(
+      timerSites(`${readJs(LAYER_DOC)}\nconst t = debounce(fn, 1);`).debounce,
+    ).toBe(2);
+    expect(
+      timerSites(
+        `${readJs(LAYER_DOC)}\nimport { debounce as later } from "#platform/debounce.js";\nlater(fn, 1);`,
+      ).debounce,
+    ).toBe(2);
+    expect(
+      timerSites(`${readJs(LAYER_DOC)}\nwindow.setTimeout(fn, 1);`).setTimeout,
+    ).toBe(1);
     const injected = new Map(sources);
     injected.set("control/LayerControl/fake.ts", "const SAVE_DEBOUNCE_MS = 50;");
     expect(debounceValueDeclarations(injected)).toHaveLength(2);
