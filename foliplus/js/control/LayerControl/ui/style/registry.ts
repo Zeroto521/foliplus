@@ -54,6 +54,7 @@
 // dimension by mistake.
 import type { LayerUI } from "../surface.js";
 import { dimsInRole } from "./dimTable.js";
+import "./dimensionRegistration.js";
 import {
   getDimension,
   listDimensions,
@@ -62,7 +63,6 @@ import {
   resolveIntent,
   writeIntentKeys,
 } from "./dimensionRegistry.js";
-import "./dimensionRegistration.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
 
 /** Collect the descriptors whose `gate` passes, in the caller's declared
