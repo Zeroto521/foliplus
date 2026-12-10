@@ -117,8 +117,11 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The ui-remaining partial batch removed five test-support entries (focus hint
 # locale key define + re-export, row-model input type, panel spec type, row noun
 # key), leaving 144.
+# The central descriptor table (dimensions.ts) consumes the nine style
+# dimension constants, so they became live roots and eleven stale entries
+# were retired, leaving 133.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 144
+BASELINE_MAX_EXPORTS = 133
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

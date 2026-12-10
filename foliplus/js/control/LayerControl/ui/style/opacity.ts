@@ -18,13 +18,13 @@ import { INTENT } from "../intent.js";
 import { syncNoBasemap } from "../listPanel/visibility.js";
 import { currentOpacity } from "../projection.js";
 import type { LayerUI } from "../surface.js";
-import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import {
+  defineDimension,
   getDimension,
-  registerDimension,
   resetIntentKeys,
   writeIntentKeys,
-} from "./registry.js";
+} from "./dimensionRegistry.js";
+import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { capabilityGate } from "./styleCapability.js";
 import { EVENTS, publish } from "#core/event/index.js";
 import { DIM, ROLE } from "#core/layer/index.js";
@@ -136,7 +136,7 @@ const resetLayerOpacity = (
  *  write so every writer agrees.
  *
  *  Gate invariant: existence then capabilities.opacity !== "none". */
-const OPACITY_DIMENSION = registerDimension<number>({
+const OPACITY_DIMENSION = defineDimension<number>({
   key: DIM.OPACITY,
   gate: layerCanOpacity,
   value: (ui, layerId) => currentOpacity(ui, ui.c.layerRegistry.get(layerId)),

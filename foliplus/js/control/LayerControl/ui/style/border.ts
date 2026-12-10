@@ -24,6 +24,13 @@
 // paints through `setStyle` or through a component's own canvas.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import {
+  defineDimension,
+  getDimension,
+  resetIntentKeys,
+  resolveIntent,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { buildValueDetail, hasValueField, resolvedValue, valueFields } from "./fill.js";
 import { paintsPerFeatureFill } from "./fillAuthor.js";
 import { convergeClassesRow, valueSchemeForUi, valueSchemes } from "./fillValue.js";
@@ -40,13 +47,6 @@ import {
 } from "./paintDimension.js";
 import { createPickerHolder } from "./pickerHolder.js";
 import { pinStyleOnHighlight } from "./pin.js";
-import {
-  getDimension,
-  registerDimension,
-  resetIntentKeys,
-  resolveIntent,
-  writeIntentKeys,
-} from "./registry.js";
 import { createReplayGate, registerFaceReplay } from "./replay.js";
 import { applyValueStroke, resolveStrokeMode } from "./strokeValue.js";
 import {
@@ -1266,7 +1266,7 @@ const DECLARED_BORDER: Partial<
   [INTENT.BORDER_STYLE_MODE]: declaredBorderMode,
 };
 
-const BORDER_DIMENSION = registerDimension<{
+const BORDER_DIMENSION = defineDimension<{
   color: string;
   weight: number;
   mode: StyleMode;

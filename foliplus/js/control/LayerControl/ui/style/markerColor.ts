@@ -23,8 +23,12 @@
 // schedule and the panel row.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import {
+  defineDimension,
+  resetIntentKeys,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { currentGlyph } from "./icon.js";
-import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { createReplayGate } from "./replay.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
@@ -322,7 +326,7 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
 };
 
 /** Register marker-color as a per-layer dimension. */
-const MARKER_COLOR_DIMENSION = registerDimension<{
+const MARKER_COLOR_DIMENSION = defineDimension<{
   value?: string;
   opacity?: number;
 }>({
