@@ -5,9 +5,7 @@ import {
   DIM,
   LAYER_API_CAPABILITIES,
   LAYER_API_VERSION,
-  LAYER_COMMAND_KINDS,
   LAYER_KIND,
-  PUBLIC_LAYER_EVENTS,
 } from "#core/layer/index.js";
 
 describe("public LayerAPI type face", () => {
@@ -17,12 +15,14 @@ describe("public LayerAPI type face", () => {
   });
 
   it("advertises the visibility command kind", () => {
-    expect(LAYER_COMMAND_KINDS).toContain("visibility");
+    expect(LAYER_API_CAPABILITIES.commands).toContain("visibility");
   });
 
   it("only advertises real public events", () => {
     const all = new Set(Object.values(EVENTS));
-    for (const event of PUBLIC_LAYER_EVENTS) expect(all.has(event)).toBe(true);
+    for (const event of LAYER_API_CAPABILITIES.events) {
+      expect(all.has(event)).toBe(true);
+    }
   });
 
   it("derives dims and kinds from the one vocabularies", () => {
