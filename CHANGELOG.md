@@ -59,10 +59,12 @@
 - `ui` / `LayerControl`: the drag insertion gap paints through one shared helper and a role row's computed style is pinned by test, so the drop indicator and the row it lands on read one style source ([#1853](https://github.com/Zeroto521/foliplus/pull/1853))
 - `core/layer`: the barrel and its source modules shed one batch of dead exports (the B5+B6 P1 slice), so the published surface keeps only names with a live reader ([#1863](https://github.com/Zeroto521/foliplus/pull/1863), [#1921](https://github.com/Zeroto521/foliplus/pull/1921))
 - `BaseControl` / JS runtime: the shared header injects component locale tables only for the controls present on the figure, keeping every language, so a single-control page no longer ships all controls' tables ([#1998](https://github.com/Zeroto521/foliplus/pull/1998))
-- `core/layer` / `LayerControl`: the kind descriptor owns its row and branch projections and its validation face, and the node-key prefixes derive from the kind table instead of a hand-written list ([#2042](https://github.com/Zeroto521/foliplus/pull/2042))
+- `core/layer` / `LayerControl`: the kind descriptor owns its row and branch projections and its validation face, and the node-key prefixes derive from the kind table instead of a hand-written list ([#2042](https://github.com/Zeroto521/foliplus/pull/2042), [#2120](https://github.com/Zeroto521/foliplus/pull/2120))
 - `core/layer` / `LayerControl`: capability detection, kind derivation and the style dimension table read their registries instead of hand-written chains, so a dropped probe or dimension row fails its guard ([#2046](https://github.com/Zeroto521/foliplus/pull/2046))
 - `core/leaflet`: a marker icon paints from one plan in the fast path, the divIcon branch and the sprite branch, so span, glyph and scale cannot drift between them ([#2050](https://github.com/Zeroto521/foliplus/pull/2050))
 - `core/event`, `LayerControl`, `HeatmapControl`, `MeasureControl`: `LAYER_ITEM_COUNT_CHANGE` is retired from the public event face (**Breaking** for subscribers of `foliplus:layer:item-count-change`), `LAYER_ITEM_CONTENT_CHANGE` is the single internal content terminal, and the count funnel no longer carries a `via` distinction ([#2112](https://github.com/Zeroto521/foliplus/pull/2112))
+- `core/layer` / `LayerControl`: the resolved View owns the role aggregate tables - `withAggregates` refreshes them in place at the one panel-version writer and the panel reader only reads the View, so the control no longer keeps a second table ([#2121](https://github.com/Zeroto521/foliplus/pull/2121))
+- `LayerControl` / `core/layer`: the content and count change funnels are split - `contentChanged` owns the content revision and the filter snapshot while `countChanged` moves only the count revision, so a count-only update no longer drops every content-keyed cache ([#2122](https://github.com/Zeroto521/foliplus/pull/2122))
 
 ### Removed
 
@@ -127,6 +129,7 @@
 - `LayerControl` / `core/layer`: persisted state has one typed owner and readback surface — storage suffixes are classified, DOM intent is not read back, and folder-fold keys are normalised before pruning ([#2057](https://github.com/Zeroto521/foliplus/pull/2057))
 - `core/layer` / `LayerControl`: a throwing order effect no longer aborts the rest of the apply tail — the first failure repairs the committed view once (idempotent, no extra version or event) and the remaining effects still run ([#2083](https://github.com/Zeroto521/foliplus/pull/2083))
 - / : a reentrant apply is queued instead of nesting - a dispatch from a view-change handler or a persistence write during an apply is answered with a rejected () and runs exactly once in FIFO order, each with its own view version ([#2093](https://github.com/Zeroto521/foliplus/pull/2093))
+- `LocateControl` / `CSS`: the Location popup wraps a long unspaced address and caps its height at 40vh with a scroll, so the text no longer paints outside the popup box ([#2119](https://github.com/Zeroto521/foliplus/pull/2119))
 
 ## [v0.4.1] (2026-10-18)
 
