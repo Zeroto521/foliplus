@@ -67,7 +67,7 @@ import {
   styleDimPayload,
   walkStyleLeaves,
 } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate } from "./styleCapability.js";
 import {
   DIM,
   GEOM_TYPE,
@@ -174,8 +174,7 @@ interface BorderRowBindTarget {
  *  checks belong here: the invariant is that `gate` is exactly the
  *  capability check, no carrier probes, no `isColorBasemap`
  *  special-cases, no canvas exclusion. */
-const layerCanBorder = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.border;
+const layerCanBorder = capabilityGate(DIM.BORDER);
 
 /** The authored border of one layer, or the Leaflet defaults for a layer
  *  that has no declared style. Reads the captured base first — `setStyle`

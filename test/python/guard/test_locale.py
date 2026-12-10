@@ -18,6 +18,7 @@ from foliplus.locale import (
     LocaleConfig,
     _load_component_tables,
     _load_tables,
+    _trim_langs,
     resolve_locale,
 )
 
@@ -499,6 +500,43 @@ class TestLoadBuiltinTables:
         assert "en" in tables["HeatmapControl"]
         assert "zh" in tables["HeatmapControl"]
         assert tables["HeatmapControl"]["en"]["locale.code"] == "en"
+
+    def test_load_component_tables_filters_by_explicit_locale_code(self):
+        """An explicit locale_code keeps only that language; no zh text leaks."""
+        en_only = _load_component_tables("en")
+        assert en_only
+        for langs in en_only.values():
+            assert set(langs) == {"en"}
+        assert "zh" not in en_only["HeatmapControl"]
+        assert en_only["HeatmapControl"]["en"]["locale.code"] == "en"
+        zh_only = _load_component_tables("zh")
+        assert zh_only
+        for langs in zh_only.values():
+            assert set(langs) in ({"zh"}, {"en"})
+        assert any("zh" in langs for langs in zh_only.values())
+
+    def test_trim_langs_keeps_one_language_with_fallbacks(self):
+        """Explicit code wins, en is the fallback, and a table is never dropped."""
+        en = {"locale.code": "en"}
+        zh = {"locale.code": "zh"}
+        fr = {"locale.code": "fr"}
+        assert _trim_langs({"en": en, "zh": zh}, "zh") == {"zh": zh}
+        assert _trim_langs({"en": en, "zh": zh}, "no-such-locale") == {"en": en}
+        assert _trim_langs({"fr": fr}, "zh") == {"fr": fr}
+
+    def test_load_component_tables_falls_back_to_en(self):
+        """An unknown code reads as English, never as the full table."""
+        fallback = _load_component_tables("no-such-locale")
+        assert fallback
+        for langs in fallback.values():
+            assert set(langs) == {"en"}
+        assert fallback["HeatmapControl"]["en"]["locale.code"] == "en"
+
+    def test_load_component_tables_default_keeps_every_language(self):
+        """The default stays unfiltered for runtime auto-detection."""
+        tables = _load_component_tables()
+        assert "en" in tables["HeatmapControl"]
+        assert "zh" in tables["HeatmapControl"]
 
     def test_load_component_tables_skips_edge_cases(self, locale_dir: Path):
         """Files without a dot in the stem, without locale.code, and common.* are skipped."""

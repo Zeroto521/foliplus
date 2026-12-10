@@ -229,4 +229,4 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
 };
 
 export { buildRowsModel };
-export type { RowModel, RowsModelInput };
+export type { RowModel };

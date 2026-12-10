@@ -14,9 +14,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CAP_TIER, DIM } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import {
+  STYLE_DIM_TABLE,
+  type StyleDimKey,
+} from "#control/LayerControl/ui/style/dimTable.js";
 import { layerCanLabel } from "#control/LayerControl/ui/style/labelDimension.js";
 import { getDimension } from "#control/LayerControl/ui/style/registry.js";
-import { styleCapability } from "#control/LayerControl/ui/style/styleCapability.js";
+import {
+  capabilityGate,
+  styleCapability,
+} from "#control/LayerControl/ui/style/styleCapability.js";
 
 /** One dimension key to the reader dim name it mirrors. `border` maps to
  *  the `stroke` capability slot (the descriptor's key is the UI name, the
@@ -213,6 +220,35 @@ describe("styleCapability parity with the per-dimension gates", () => {
         ).toBe(gate);
       }
     }
+  });
+
+  it("capabilityGate reads only its own capability slot, by its PANEL_FACT tier", () => {
+    // Independent of the projection: drive ONE slot at a time on a real
+    // surface and compare the gate to the tier semantics. A gate that read a
+    // neighbour's slot (or ignored the tier) fails here even though it would
+    // still agree with the projection.
+    const layerInfo = ui.c.layerRegistry.get("overlay1")!;
+    const caps = ui.c.surfaceFor(layerInfo).capabilities as unknown as Record<
+      string,
+      string
+    >;
+    const saved = { ...caps };
+    for (const spec of STYLE_DIM_TABLE) {
+      const gate = capabilityGate(spec.key as StyleDimKey);
+      for (const [tier, expected] of [
+        ["native", true],
+        ["pane", spec.tier !== "native"],
+        ["none", false],
+      ] as const) {
+        for (const slot of Object.keys(saved)) caps[slot] = "none";
+        caps[spec.capSlot] = tier;
+        expect(gate(ui, "overlay1"), `${spec.key} with ${spec.capSlot}=${tier}`).toBe(
+          expected,
+        );
+        Object.assign(caps, saved);
+      }
+    }
+    expect(capabilityGate(DIM.OPACITY)(ui, "not-a-real-layer")).toBe(false);
   });
 
   it("returns all-false for a layer outside the registry", () => {
@@ -509,4 +545,46 @@ describe("menu canConfigure equivalence", () => {
       expect(src).not.toMatch(/intentKeys:/);
     });
   });
+});
+
+describe("every style dimension gate is derived from its PANEL_FACT row", () => {
+  // The gate implementation is one helper (capabilityGate) and the
+  // dim -> capability slot mapping lives only in dimTable's PANEL_FACT. A file
+  // that hand-writes its gate again reintroduces the ninth copy this change
+  // removed, so pin the declaration shape, not just the behavior.
+  const GATE_FILES = {
+    "border.ts": "BORDER",
+    "fill.ts": "FILL",
+    "icon.ts": "ICON",
+    "iconColor.ts": "ICON_COLOR",
+    "labelDimension.ts": "LABEL",
+    "markerColor.ts": "MARKER_COLOR",
+    "opacity.ts": "OPACITY",
+    "size.ts": "SIZE",
+    "zoomRange.ts": "ZOOM_RANGE",
+  } as const;
+
+  it("covers exactly the nine style dims", () => {
+    expect(
+      Object.values(GATE_FILES)
+        .map(name => DIM[name])
+        .sort(),
+    ).toEqual(STYLE_DIM_TABLE.map(spec => spec.key).sort());
+  });
+
+  for (const [file, name] of Object.entries(GATE_FILES)) {
+    it(`${file} declares exactly one gate: capabilityGate(DIM.${name})`, () => {
+      const src = readFileSync(
+        repoPath(`foliplus/js/control/LayerControl/ui/style/${file}`),
+        "utf8",
+      );
+      const aliases = src
+        .split(/\r?\n/)
+        .filter(line => line.startsWith("const layerCan"));
+      expect(aliases).toHaveLength(1);
+      expect(aliases[0]).toMatch(
+        new RegExp(`^const layerCan\\w+ = capabilityGate\\(DIM\\.${name}\\);$`),
+      );
+    });
+  }
 });

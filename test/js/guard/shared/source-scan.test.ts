@@ -14,13 +14,18 @@ import { collectSources } from "#script/check/source-scan.mjs";
 const ROOT = process.cwd();
 
 /** Guards that scan the whole production TS tree; each must share the walker
- *  instead of re-implementing its own readdir recursion. This is a regression
- *  pin for the three existing users, not a claim that every repo-wide guard
- *  walks the same tree — narrower guards may legitimately walk their own scope. */
+ *  instead of re-implementing its own readdir recursion. The list is the exact
+ *  set of walkProductionTs consumers: a new consumer must be added here, and a
+ *  dropped one leaves a stale entry. Narrower guards may legitimately walk
+ *  their own scope and stay off this list. */
 const SHARED_WALK_GUARDS = [
   "test/js/guard/assignment-schema.test.ts",
+  "test/js/guard/dimension-registry.test.ts",
+  "test/js/guard/layerdoc-single-record.test.ts",
+  "test/js/guard/query-api-facade.test.ts",
   "test/js/guard/storage-key-scope.test.ts",
   "test/js/guard/storage-key-vocabulary.test.ts",
+  "test/js/guard/viewChangeHint.test.ts",
 ] as const;
 
 /** Guards migrated off a hand-rolled readdir recursion / comment stripper.
@@ -100,7 +105,7 @@ describe("shared production tree walk", () => {
     }
   });
 
-  it("keeps the three production-tree guards on the shared walker", () => {
+  it("keeps every production-tree guard on the shared walker", () => {
     for (const rel of SHARED_WALK_GUARDS) {
       const src = readFileSync(resolve(ROOT, rel), "utf8");
       expect(src, `${rel} must import walkProductionTs`).toContain("walkProductionTs");

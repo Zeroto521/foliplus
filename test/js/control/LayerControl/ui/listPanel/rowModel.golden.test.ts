@@ -32,6 +32,7 @@ const contentSnapshot = (panel: HTMLElement) =>
       label: label?.textContent ?? null,
       labelTitle: label?.getAttribute("title") ?? null,
       count: count?.textContent ?? null,
+      countClass: count?.className ?? null,
       countTitle: count?.getAttribute("title") ?? null,
       countAria: count?.getAttribute("aria-label") ?? null,
       typeSvg: type?.innerHTML ?? null,
@@ -40,6 +41,9 @@ const contentSnapshot = (panel: HTMLElement) =>
       dataTitle: el.getAttribute(CONST.DATA.TITLE),
       checked: toggle ? toggle.checked : null,
       toggleAria: toggle?.getAttribute("aria-label") ?? null,
+      toggles: Array.from(el.querySelectorAll<HTMLInputElement>("input")).map(
+        input => ({ type: input.type, checked: input.checked }),
+      ),
       ariaExpanded: el.getAttribute("aria-expanded"),
       active: el.classList.contains(CONST.CLASSES.ACTIVE),
       groupRow: el.classList.contains(CONST.CLASSES.GROUP_ROW),
@@ -115,6 +119,29 @@ describe("row model golden DOM parity", () => {
     document.body.innerHTML = "";
   });
 
+  it("snapshots every toggle and the count class, not just the first control", () => {
+    const panel = document.createElement("div");
+    const row = document.createElement("div");
+    const count = document.createElement("div");
+    count.className = `${CONST.SEL.COUNT_COL.slice(1)} count-on`;
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = true;
+    const range = document.createElement("input");
+    range.type = "range";
+    range.value = "0.5";
+    row.append(count, checkbox, range);
+    panel.append(row);
+
+    const [snap] = contentSnapshot(panel) as unknown as {
+      toggles: { type: string; checked: boolean }[];
+      countClass: string | null;
+    }[];
+    expect(snap.toggles).toHaveLength(2);
+    expect(snap.toggles.map(t => t.type)).toEqual(["checkbox", "range"]);
+    expect(snap.toggles[0].checked).toBe(true);
+    expect(snap.countClass).toBe("foliplus-layer-count count-on");
+  });
   it("matches the initial render", () => {
     const { ui } = initFixture({ data });
     rebuildList(ui);

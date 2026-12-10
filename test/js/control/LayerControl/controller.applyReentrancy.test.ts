@@ -1,0 +1,151 @@
+// test/js/control/LayerControl/controller.applyReentrancy - an apply fired from
+// inside an apply's own effects is queued, never nested.
+import { initFixture, polygonLayer } from "./ui/fixture.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EVENTS } from "#core/event/index.js";
+import {
+  COMMAND_TYPES,
+  type CommandOutcome,
+  FILTER_SOURCE,
+  type LayerFilter,
+} from "#core/layer/index.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
+
+/** The event bus has on/off only: guard the handler so it runs once. */
+const once = (fn: () => void): (() => void) => {
+  let fired = false;
+  return () => {
+    if (fired) return;
+    fired = true;
+    fn();
+  };
+};
+
+const register = (manager: LayerController, id: string) =>
+  manager.registerLayer({ id, name: id, layer: polygonLayer() } as any);
+
+/** Record how deep the view-change listeners were nested when each later view
+ *  change was emitted. A queued command publishes after its triggering handler
+ *  returns, so every recorded depth is 0; a nested apply publishes at depth 1. */
+const observeHandlerDepth = (
+  manager: LayerController,
+  trigger: () => void,
+): number[] => {
+  const depths: number[] = [];
+  let depth = 0;
+  manager.events.on(
+    EVENTS.LAYER_VIEW_CHANGED,
+    once(() => {
+      depth += 1;
+      try {
+        trigger();
+      } finally {
+        depth -= 1;
+      }
+    }),
+  );
+  manager.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
+    depths.push(depth);
+  });
+  return depths;
+};
+
+describe("apply reentrancy", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    document.body.innerHTML = "";
+  });
+
+  it("queues a dispatch from an event handler instead of nesting (R1)", () => {
+    const { manager } = initFixture({
+      data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
+    });
+    let nested: CommandOutcome | undefined;
+    const depths = observeHandlerDepth(manager, () => {
+      manager.unregisterLayer("probe");
+      nested = manager.applyCommand({
+        type: COMMAND_TYPES.ABSENT,
+        opts: { persist: false, force: true },
+      });
+    });
+
+    register(manager, "probe3");
+
+    expect(depths.filter(depth => depth > 0)).toEqual([]);
+    expect(nested).toMatchObject({ ok: false, reason: "reentrant" });
+    expect(manager.layerRegistry.get("probe")).toBeUndefined();
+  });
+
+  it("queues a filter write from an event handler (R2)", () => {
+    const { manager } = initFixture({
+      data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
+    });
+    const store = (manager as any).filterStore;
+    store.registerHost("probe", FILTER_SOURCE.GENERIC, {
+      normalize: (filter: LayerFilter) => filter,
+      apply: () => {},
+      publish: () => {},
+    });
+    const originalSetFilter = store.setFilter.bind(store);
+    let calls = 0;
+    store.setFilter = (...args: unknown[]) => {
+      calls += 1;
+      return originalSetFilter(...args);
+    };
+    const filter = { op: "and", children: [] } as unknown as LayerFilter;
+    const depths = observeHandlerDepth(manager, () => {
+      store.setFilter("probe", FILTER_SOURCE.GENERIC, filter);
+    });
+
+    register(manager, "probe3");
+
+    expect(calls).toBe(1);
+    expect(depths.filter(depth => depth > 0)).toEqual([]);
+    expect(store.getFilter("probe", FILTER_SOURCE.GENERIC)).toEqual(filter);
+  });
+
+  it("logs a failing queued apply and keeps the queue running (R4)", () => {
+    const { manager } = initFixture({
+      data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
+    });
+    const warn = vi.spyOn((manager as any).log, "warn");
+    const queue = (manager as any).applyQueue as Array<() => void>;
+    let ran = 0;
+    queue.push(() => {
+      throw new Error("queued boom");
+    });
+    queue.push(() => {
+      ran += 1;
+    });
+
+    register(manager, "probe3");
+
+    expect(warn).toHaveBeenCalledWith("queued apply failed:", expect.any(Error));
+    expect(ran).toBe(1);
+  });
+
+  it("runs a queued command exactly once when the handler throws (R3)", () => {
+    const { manager } = initFixture({
+      data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
+    });
+    const originalUnregister = manager.unregisterLayer.bind(manager);
+    let calls = 0;
+    (manager as any).unregisterLayer = (id: string) => {
+      calls += 1;
+      return originalUnregister(id);
+    };
+    manager.events.on(
+      EVENTS.LAYER_VIEW_CHANGED,
+      once(() => {
+        manager.unregisterLayer("probe");
+        throw new Error("probe-boom");
+      }),
+    );
+
+    // The settled operation records the handler failure instead of rethrowing,
+    // so the invariant under test is the drain: the queued command runs once.
+    register(manager, "probe3");
+    expect(calls).toBe(1);
+    expect(manager.layerRegistry.get("probe")).toBeUndefined();
+  });
+});

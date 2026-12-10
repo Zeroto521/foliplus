@@ -423,7 +423,13 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       // One display name per role: the NAME decides a duplicate, not the
       // canonical key (a renamed folder can hold a key another folder's name
       // would spell, and the reverse). Renaming to the folder's own displayed
-      // name is allowed - it rewrites the spelling.
+      // name is allowed - it rewrites the spelling. Residual ambiguity: when
+      // ANOTHER branch canonically owns that name, the clash is that branch's
+      // key and the rename is refused as duplicate even though it would be a
+      // no-op; the refusal writes nothing, and a caller wanting the spelling
+      // rewrite can pass the stored key. Resolving the no-op first would need
+      // the saved-doc case to be seeded in a test, so it is documented here
+      // rather than silently changed.
       const clash = folderKeyByName(docOf(), role, newKey);
       if (clash !== null && clash !== oldDocKey) {
         return { ok: false, reason: "duplicate" };

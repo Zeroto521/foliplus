@@ -87,7 +87,7 @@ import {
   styleDimPayload,
   walkFillLeaves,
 } from "./styleBag.js";
-import { styleCapability } from "./styleCapability.js";
+import { capabilityGate } from "./styleCapability.js";
 import {
   DIM,
   STYLE_MODE,
@@ -123,8 +123,7 @@ import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.j
  *  No extra checks belong here: the invariant is that `gate` is exactly
  *  the capability check, no carrier probes, no `isColorBasemap`
  *  special-cases, no canvas exclusion. */
-const layerCanFill = (ui: LayerUI, layerId: string): boolean =>
-  styleCapability(ui, layerId).dims.fill;
+const layerCanFill = capabilityGate(DIM.FILL);
 
 /** Normalize a color for `<input type=color>`, which only accepts hex.
  *  3-digit hex passes through `normalizeHexColor`; named and functional

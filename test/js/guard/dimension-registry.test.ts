@@ -181,6 +181,10 @@ describe("control-side table and descriptors", () => {
     expect([...(getDimension(DIM.OPACITY)?.intentKeys ?? [])]).toEqual([
       INTENT.OPACITY,
     ]);
+    // Unknown keys are total by contract: dimensions are extensible at
+    // runtime, so a probe before registration returns [] instead of throwing.
+    // The price is that a misspelled DIM key is silent; callers stay literal.
+    expect(intentKeysOf("not-a-registered-dimension")).toEqual([]);
   });
 
   it("keeps every dimension's intentKeys equal to the table projection", () => {
@@ -272,8 +276,8 @@ const readModules = (): string[] =>
 /** Exported VALUE names of one module, parsed from its export statements.
  *  `export type { ... }` blocks are skipped on purpose: a seam names a value,
  *  and a type name satisfying the check would make a ghost fn green. */
-const exportedNames = (src: string): string[] =>
-  [...src.matchAll(/export (type )?\{([^}]*)\}/g)]
+const exportedNames = (src: string): string[] => {
+  const blocks = [...src.matchAll(/export (type )?\{([^}]*)\}/g)]
     .filter(match => match[1] === undefined)
     .flatMap(match => match[2].split(","))
     .map(entry =>
@@ -284,6 +288,13 @@ const exportedNames = (src: string): string[] =>
         .trim(),
     )
     .filter(Boolean);
+  // An inline declaration is an export too: missing it would report a real
+  // function as absent (a ghost in the other direction).
+  const inline = [
+    ...src.matchAll(/export (?:const|let|var|function|class) ([A-Za-z_$][\w$]*)/g),
+  ].map(match => match[1]);
+  return [...blocks, ...inline];
+};
 
 type Seam = { dim: string; module: string; fn: string };
 const readSeams = (): Seam[] =>
@@ -413,6 +424,20 @@ describe("dimension read seam", () => {
         exportsOfModule,
       ),
     ).toEqual([{ dim: "ghost", module: "opacity", fn: "ghostOf" }]);
+  });
+
+  it("exportedNames reads inline declarations and skips type-only blocks", () => {
+    const src = [
+      "export const inlineConst = 1;",
+      "export function inlineFn() {}",
+      "export type { GhostType } from './ghost.js';",
+      "export { blockValue };",
+    ].join("\n");
+    expect(exportedNames(src).sort()).toEqual([
+      "blockValue",
+      "inlineConst",
+      "inlineFn",
+    ]);
   });
 });
 

@@ -40,6 +40,7 @@ import {
 } from "#core/event/index.js";
 import {
   type BorderPatch,
+  COMMAND_REJECTION,
   COMMAND_TYPES,
   type Command,
   type CommandOutcome,
@@ -267,6 +268,11 @@ class LayerController implements LayerAPI {
   });
   /** Only the nextViewVersion apply port increments this counter. */
   private viewVersion = 0;
+  /** One apply at a time: a reentrant call (an event handler or a port callback
+   *  dispatching while an outer apply is still running) is queued and drained
+   *  after the outer apply settles, never nested inside its effects. */
+  private applyInFlight = false;
+  private readonly applyQueue: Array<() => void> = [];
   /** The version most recently published on LAYER_VIEW_CHANGED. The one
    *  publication seam below never emits twice for a version, whether the
    *  version came from runEffects or from a panel-only bump. */
@@ -893,58 +899,85 @@ class LayerController implements LayerAPI {
    *  the one write funnel stays here, so callers cannot bypass validation or
    *  add a second apply path. */
   applyCommand(cmd: Command): CommandOutcome {
-    const apply = (next: Command): CommandOutcome => {
-      return dispatchCommand(next, {
-        current: this.orderDoc,
-        layers: this.layerRegistry.layers,
-        assign: doc => {
-          this.orderDoc = doc;
-        },
-        commit: view => {
-          this.lastView = view;
-          this.folderViewValue = view.folderView;
-          // The doc apply is the single order/layout write funnel: any successful
-          // apply changes the entries the role aggregates fold over, so bump once
-          // here instead of asking every caller to remember it.
-          this.ui?.bumpPanelVersion();
-        },
-        normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
-        persist: () => this.persistenceOrderDoc.persistOrderDoc(),
-        nextViewVersion: () => ++this.viewVersion,
-        hasViewChangedListeners: () =>
-          this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
-        rebuild: version => this.rebuildPublicView(version),
-        publish: (version, hints) => {
-          void version;
-          this.publishViewChange(this.pendingViewHints ?? hints);
-        },
-        repair: ({
-          effect,
-          error,
-          view,
-        }: {
-          effect: string;
-          error: unknown;
-          view: OrderView;
-        }) => {
-          try {
+    if (this.applyInFlight) {
+      // A dispatch from inside an apply's own effects (an event handler or a
+      // persistence adapter write) cannot nest: queue it and report that no
+      // synchronous outcome exists. The drain below still runs it exactly
+      // once, so a caller must not retry on this rejection.
+      this.applyQueue.push(() => this.applyCommand(cmd));
+      return { ok: false, reason: COMMAND_REJECTION.REENTRANT };
+    }
+    this.applyInFlight = true;
+    try {
+      const apply = (next: Command): CommandOutcome => {
+        return dispatchCommand(next, {
+          current: this.orderDoc,
+          layers: this.layerRegistry.layers,
+          assign: doc => {
+            this.orderDoc = doc;
+          },
+          commit: view => {
             this.lastView = view;
-            this.folderViewValue = this.lastView.folderView;
+            this.folderViewValue = view.folderView;
+            // The doc apply is the single order/layout write funnel: any successful
+            // apply changes the entries the role aggregates fold over, so bump once
+            // here instead of asking every caller to remember it.
             this.ui?.bumpPanelVersion();
-            this.log.warn(
-              `order effect "${effect}" failed; the panel was re-derived`,
-              error,
-            );
-          } catch (repairError) {
-            this.log.warn(
-              `order effect "${effect}" failed and the repair failed`,
-              repairError,
-            );
-          }
-        },
-      });
-    };
-    return forwardDispatch(cmd, { applyCommand: apply });
+          },
+          normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
+          persist: () => this.persistenceOrderDoc.persistOrderDoc(),
+          nextViewVersion: () => ++this.viewVersion,
+          hasViewChangedListeners: () =>
+            this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
+          rebuild: version => this.rebuildPublicView(version),
+          publish: (version, hints) => {
+            void version;
+            this.publishViewChange(this.pendingViewHints ?? hints);
+          },
+          repair: ({
+            effect,
+            error,
+            view,
+          }: {
+            effect: string;
+            error: unknown;
+            view: OrderView;
+          }) => {
+            try {
+              this.lastView = view;
+              this.folderViewValue = this.lastView.folderView;
+              this.ui?.bumpPanelVersion();
+              this.log.warn(
+                `order effect "${effect}" failed; the panel was re-derived`,
+                error,
+              );
+            } catch (repairError) {
+              this.log.warn(
+                `order effect "${effect}" failed and the repair failed`,
+                repairError,
+              );
+            }
+          },
+        });
+      };
+      return forwardDispatch(cmd, { applyCommand: apply });
+    } finally {
+      this.applyInFlight = false;
+      this.drainApplyQueue();
+    }
+  }
+
+  /** Run every queued apply in FIFO order, each as its own apply (own version
+   *  and operation). One queued command failing must not drop the rest. */
+  private drainApplyQueue(): void {
+    while (this.applyQueue.length > 0) {
+      const next = this.applyQueue.shift()!;
+      try {
+        next();
+      } catch (err) {
+        this.log.warn("queued apply failed:", err);
+      }
+    }
   }
 
   private markRetirementReplacement(id: string): void {

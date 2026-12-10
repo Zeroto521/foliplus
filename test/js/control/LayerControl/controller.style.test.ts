@@ -653,6 +653,40 @@ describe("label read single source (D1)", () => {
     expect(snap.provenance.label).toBe("declared");
   });
 
+  it("intent wins over an author declaration on the same label key", () => {
+    // D1 P3-2: a layer with BOTH an author declaration and a stored intent is
+    // the only case where the merge order is observable. Swapping
+    // declared/intent in the core label seam must turn this red.
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "lbl5", name: "Lbl5", role: "overlay", layer }],
+      configData: [
+        {
+          id: "lbl5",
+          name: "Lbl5",
+          role: "overlay",
+          show: true,
+          label: { show: true, field: "value", color: "#445566", size: 11 },
+        },
+      ],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "lbl5", name: "Lbl5", role: "overlay", layer });
+    declareLabelCapability(manager, "lbl5");
+    ui.c.label.setConfig("lbl5", {
+      show: true,
+      field: "value",
+      color: "#0f0f0f",
+      size: 12,
+      format: "auto",
+      collide: true,
+    });
+    const snap = manager.getStyle("lbl5")!;
+    expect(snap.label?.color).toBe("#0f0f0f");
+    expect(snap.label?.size).toBe(12);
+    expect(snap.provenance.label).toBe("intent");
+  });
+
   it("reports declared provenance when a delegated provider supplies label keys", () => {
     const { manager } = initFixture();
     manager.map.hasLayer.mockReturnValue(true);

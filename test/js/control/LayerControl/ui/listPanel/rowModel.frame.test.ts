@@ -3,11 +3,10 @@ import { folderFixture } from "./drag.fixture.js";
 import { describe, expect, it } from "vitest";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "#core/layer/index.js";
 import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
-import {
-  type RowsModelInput,
-  buildRowsModel,
-} from "#control/LayerControl/ui/listPanel/rowModel.js";
+import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 import type { LayerUI } from "#control/LayerControl/ui/surface.js";
+
+type RowsModelInput = Parameters<typeof buildRowsModel>[0];
 
 const inputOf = (ui: LayerUI): RowsModelInput => ({
   entries: ui.c.orderView().entries,
