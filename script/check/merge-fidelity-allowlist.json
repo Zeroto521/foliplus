@@ -26,8 +26,8 @@
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "Seven test-only core/layer barrel re-exports retire, so the reviewed baseline cap moves from main's 144 to 137; main's cap history is preserved above and only the final constant changes. No other guard logic changed.",
-    "mainBlob": "c9db8e988eb5341b5a3c3dfd2861b7ac0098ebdc"
+    "reason": "Seven test-only core/layer barrel re-exports retire, so the reviewed baseline cap moves from main's 133 to 126; main's cap history is preserved above and only the final constant changes. No other guard logic changed.",
+    "mainBlob": "66470b73a192212f07cc99a8ece94fdd7fd7e9c0"
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
