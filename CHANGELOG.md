@@ -63,7 +63,7 @@
 - `core/layer` / `LayerControl`: capability detection, kind derivation and the style dimension table read their registries instead of hand-written chains, so a dropped probe or dimension row fails its guard ([#2046](https://github.com/Zeroto521/foliplus/pull/2046))
 - `core/leaflet`: a marker icon paints from one plan in the fast path, the divIcon branch and the sprite branch, so span, glyph and scale cannot drift between them ([#2050](https://github.com/Zeroto521/foliplus/pull/2050))
 - `core/event`, `LayerControl`, `HeatmapControl`, `MeasureControl`: `LAYER_ITEM_COUNT_CHANGE` is retired from the public event face (**Breaking** for subscribers of `foliplus:layer:item-count-change`), `LAYER_ITEM_CONTENT_CHANGE` is the single internal content terminal, and the count funnel no longer carries a `via` distinction ([#2112](https://github.com/Zeroto521/foliplus/pull/2112))
-- `LayerControl` / `LayerAPI`: the label dimension has one read owner — a delegated component's provider label keys no longer override `getStyle().label` or its provenance (**Breaking** for consumers that read a Heatmap/Measure label through the style snapshot), and `LayerView.getLayer(id).label` publishes the resolved value with its owner
+- `LayerControl` / `LayerAPI`: the label dimension has one read owner — a delegated component's provider label keys no longer override `getStyle().label` or its provenance (**Breaking** for consumers that read a Heatmap/Measure label through the style snapshot), and `LayerView.getLayer(id).label` publishes the resolved value with its owner ([#2126](https://github.com/Zeroto521/foliplus/pull/2126))
 
 ### Removed
 
