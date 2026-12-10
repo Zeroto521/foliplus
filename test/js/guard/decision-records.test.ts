@@ -16,7 +16,7 @@ const RECORDS = "test/js/guard/shared/decisionRecords.json";
 type Status = "decided" | "open" | "obsolete";
 interface DecisionRecord {
   readonly id: string;
-  readonly section: "9" | "10";
+  readonly part: "9" | "10";
   readonly status: Status;
   readonly pointer?: string;
   readonly card?: string;
@@ -38,19 +38,19 @@ const recordsOf = (file = RECORDS): DecisionRecord[] =>
 /** S1: the machine copy covers exactly the prose rows (17 + 7), once each. */
 const coverageProblems = (records: readonly DecisionRecord[]): string[] => {
   const problems: string[] = [];
-  for (const [section, count] of [
+  for (const [part, count] of [
     ["9", 17],
     ["10", 7],
   ] as const) {
-    const rows = records.filter(record => record.section === section);
+    const rows = records.filter(record => record.part === part);
     if (rows.length !== count) {
-      problems.push(`section ${section}: expected ${count} rows, found ${rows.length}`);
+      problems.push(`part ${part}: expected ${count} rows, found ${rows.length}`);
     }
     const ids = new Set(rows.map(record => record.id));
-    if (ids.size !== rows.length) problems.push(`section ${section}: duplicate id`);
+    if (ids.size !== rows.length) problems.push(`part ${part}: duplicate id`);
     for (let n = 1; n <= count; n += 1) {
-      if (!ids.has(`${section}-${n}`)) {
-        problems.push(`section ${section}: missing row ${n}`);
+      if (!ids.has(`${part}-${n}`)) {
+        problems.push(`part ${part}: missing row ${n}`);
       }
     }
   }
@@ -146,30 +146,30 @@ describe("decision records", () => {
     );
     expect(
       coverageProblems(records.filter(record => record.id !== "10-3")),
-    ).toContainEqual(expect.stringContaining("section 10: expected 7 rows, found 6"));
+    ).toContainEqual(expect.stringContaining("part 10: expected 7 rows, found 6"));
   });
 
   it("turns RED on an open row without a card or owner and a decided row without a pointer", () => {
-    expect(shapeProblems([{ id: "x", section: "10", status: "open" }])).toContainEqual(
+    expect(shapeProblems([{ id: "x", part: "10", status: "open" }])).toContainEqual(
       expect.stringContaining("open without"),
     );
-    expect(
-      shapeProblems([{ id: "x", section: "9", status: "decided" }]),
-    ).toContainEqual(expect.stringContaining("decided without"));
+    expect(shapeProblems([{ id: "x", part: "9", status: "decided" }])).toContainEqual(
+      expect.stringContaining("decided without"),
+    );
   });
 
   it("turns RED on an obsolete row without a reason and a card without scope", () => {
+    expect(shapeProblems([{ id: "x", part: "10", status: "obsolete" }])).toContainEqual(
+      expect.stringContaining("obsolete without"),
+    );
     expect(
-      shapeProblems([{ id: "x", section: "10", status: "obsolete" }]),
-    ).toContainEqual(expect.stringContaining("obsolete without"));
-    expect(
-      shapeProblems([{ id: "x", section: "10", status: "open", card: "#1" }]),
+      shapeProblems([{ id: "x", part: "10", status: "open", card: "#1" }]),
     ).toContainEqual(expect.stringContaining("card without a cardScope"));
     expect(
       shapeProblems([
         {
           id: "x",
-          section: "10",
+          part: "10",
           status: "open",
           card: "nope",
           cardScope: "a real scope reason here",
@@ -181,12 +181,12 @@ describe("decision records", () => {
   it("turns RED on a missing pointer file and a pointer line past the file end", () => {
     expect(
       pointerProblems([
-        { id: "x", section: "9", status: "decided", pointer: "foliplus/js/gone.ts:1" },
+        { id: "x", part: "9", status: "decided", pointer: "foliplus/js/gone.ts:1" },
       ]),
     ).toContainEqual(expect.stringContaining("pointer file missing"));
     expect(
       pointerProblems([
-        { id: "y", section: "9", status: "decided", pointer: "package.json:99999" },
+        { id: "y", part: "9", status: "decided", pointer: "package.json:99999" },
       ]),
     ).toContainEqual(expect.stringContaining("past"));
   });

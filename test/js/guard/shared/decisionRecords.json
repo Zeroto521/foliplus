@@ -1,166 +1,166 @@
 [
   {
     "id": "9-1",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/layerDoc.ts:28",
     "note": "one record owns order/intent/ui"
   },
   {
     "id": "9-2",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/doc.ts:29",
     "note": "OrderNode carries no declaration value"
   },
   {
     "id": "9-3",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/runtime/presence.ts:89",
     "note": "physical facts live in the runtime"
   },
   {
     "id": "9-4",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/control/LayerControl/controller.ts:1090",
     "note": "rows/row/path frozen; view object not frozen - see 10-7"
   },
   {
     "id": "9-5",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "test/js/guard/order-source.test.ts:542",
     "note": "replaySavedOrder/applySavedOrder are forbidden"
   },
   {
     "id": "9-6",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/command/dimensionRegistry.ts:1",
     "note": "DSL registry drives dimensions and kinds"
   },
   {
     "id": "9-7",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/kind.ts:17",
     "note": "group is a stored kind"
   },
   {
     "id": "9-8",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/doc.ts:232",
     "note": "folder under a non-root parent is lifted to root"
   },
   {
     "id": "9-9",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/doc.ts:70",
     "note": "ORDER_MAX_DEPTH=3 counted from 1; clamp keeps leaves"
   },
   {
     "id": "9-10",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/doc.ts:61",
     "note": "nodes table + parent + rank"
   },
   {
     "id": "9-11",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/default.ts:1",
     "note": "default order follows CONF.data declaration order"
   },
   {
     "id": "9-12",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/doc.ts:37",
     "note": "delete is hidden; section 3.2.2 takes C as the baseline"
   },
   {
     "id": "9-13",
-    "section": "9",
+    "part": "9",
     "status": "obsolete",
     "reason": "duplicate erratum of decision 9; the corrected text lives in row 9"
   },
   {
     "id": "9-14",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/kind.ts:87",
     "note": "every kind contributes no z"
   },
   {
     "id": "9-15",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/query/type.ts:142",
     "note": "forgetSavedOrder name kept"
   },
   {
     "id": "9-16",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/resolve/tree.ts:29",
     "note": "typed OrderRow"
   },
   {
     "id": "9-17",
-    "section": "9",
+    "part": "9",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/kind.ts:128",
     "note": "kind-prefixed node keys"
   },
   {
     "id": "10-1",
-    "section": "10",
+    "part": "10",
     "status": "decided",
     "pointer": "foliplus/js/control/LayerControl/domain/orderCommand.ts:567",
     "note": "current ruling: cross-container drag is rejected"
   },
   {
     "id": "10-2",
-    "section": "10",
+    "part": "10",
     "status": "decided",
     "pointer": "foliplus/js/core/layer/model/doc.ts:37",
     "note": "C is the baseline; A (park) is an optional enhancement"
   },
   {
     "id": "10-3",
-    "section": "10",
+    "part": "10",
     "status": "decided",
     "pointer": "foliplus/js/core/mapApi.ts:19",
     "note": "per-map single owner; storage.ts:21 and mapApi.ts:19-31 implement it"
   },
   {
     "id": "10-4",
-    "section": "10",
+    "part": "10",
     "status": "open",
     "owner": "lead",
     "note": "doc sharding for very large docs is undecided"
   },
   {
     "id": "10-5",
-    "section": "10",
+    "part": "10",
     "status": "open",
     "owner": "lead",
     "note": "registerDimension stays closed"
   },
   {
     "id": "10-6",
-    "section": "10",
+    "part": "10",
     "status": "obsolete",
     "reason": "OrderDoc no longer stores a deleted array (model/doc.ts:61-64); presence and tombstones express the three states"
   },
   {
     "id": "10-7",
-    "section": "10",
+    "part": "10",
     "status": "open",
     "owner": "lead",
     "note": "publicView is not frozen as a whole; rows/row/path are (controller.ts:1072-1090)"
