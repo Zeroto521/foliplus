@@ -6,13 +6,16 @@ import * as CONST from "./const.js";
 import { LayerController } from "./controller.js";
 import * as SVGs from "./icon.js";
 import { LayerUI } from "./ui/index.js";
+import { claimLayerControlEntry } from "./ui/lifecycle.js";
 import { panelOpenOptions } from "./ui/panelOpen.js";
 import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import type { ConfigLayer, LayerData } from "#foliplus/config-schema.js";
+import { createTranslator } from "#platform/locale.js";
 import { createPanelControl } from "#ui/index.js";
 
 const config = CONFIG as ConfigLayer;
+const _ = createTranslator(config);
 
 const LayerControl = defineControl<LayerController, ConfigLayer>({
   config,
@@ -88,4 +91,10 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
   },
 });
 
-new LayerControl({ position: CONFIG.position }).addTo(map);
+// One full LayerControl per map: a second one would mount a second LayerAPI
+// over the owner and rebind the shared filter store to its own order document.
+// The gate runs before construction, so a refused entry builds no controller,
+// persistence, adapter binding or doc writer at all.
+if (claimLayerControlEntry(map, config.name, _("single_control"))) {
+  new LayerControl({ position: CONFIG.position }).addTo(map);
+}
