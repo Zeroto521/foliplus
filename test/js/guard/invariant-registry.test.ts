@@ -172,8 +172,9 @@ describe("section 8 invariant registry", () => {
     const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
     if (!waived) throw new Error("no waived invariant to corrupt");
     expect(
-      validateInvariantRegistry(withRow(waived.id, { reviewCard: "task-106" }), stem =>
-        guardStems.has(stem),
+      validateInvariantRegistry(
+        withRow(waived.id, { reviewCard: "internal-card" }),
+        stem => guardStems.has(stem),
       ),
     ).toContain(`#${waived.id}: review card must be a real GitHub id`);
   });
