@@ -15,8 +15,8 @@ CI. The block between ``<!-- declaration-keys-start -->`` and
 ``<!-- declaration-keys-end -->`` is the only region this script writes.
 
 Usage:
-    python script/check/declaration_keys.py --check
-    python script/check/declaration_keys.py --write
+    python script/check/declaration_key_index.py --check
+    python script/check/declaration_key_index.py --write
 """
 
 from __future__ import annotations

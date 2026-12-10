@@ -150,7 +150,7 @@ config-schema-verify:
 # Declaration guide key index: generated from the Python key vocabulary, so a
 # new *_KEY cannot ship without the guide noticing. Runs in the CI python job.
 declaration-keys-verify:
-	python script/check/declaration_keys.py --check
+	python script/check/declaration_key_index.py --check
 
 test-js: build-js-dev
 	npm test

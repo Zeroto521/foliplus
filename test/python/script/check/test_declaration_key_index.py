@@ -11,9 +11,11 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[3]
-SCRIPT = REPO_ROOT / "script" / "check" / "declaration_keys.py"
+SCRIPT = REPO_ROOT / "script" / "check" / "declaration_key_index.py"
 
 _spec = importlib.util.spec_from_file_location("declaration_keys", SCRIPT)
 mod = importlib.util.module_from_spec(_spec)  # type: ignore[arg-type]
@@ -125,6 +127,145 @@ def test_write_touches_only_the_block_and_is_idempotent(tmp_path: Path) -> None:
 
     mod.write_index(guide, block)
     assert _read(guide) == written
+
+
+def test_key_pairs_ignores_non_key_assignments() -> None:
+    source = "\n".join(
+        [
+            'PLAIN = "x"',
+            'A_KEY, B_KEY = "a", "b"',
+            "C_KEY = ('c', 'd')",
+            'D_KEY = "d"',
+        ]
+    )
+    assert mod.key_pairs(source) == [("D_KEY", "d")]
+
+
+def test_accepted_key_names_reads_only_the_frozenset_literal() -> None:
+    assert mod.accepted_key_names("OTHER = frozenset({'A_KEY'})") == []
+    assert mod.accepted_key_names("FOLIPLUS_KEYS = make_keys()") == []
+    assert mod.accepted_key_names("FOLIPLUS_KEYS = frozenset({A_KEY, B_KEY})") == [
+        "A_KEY",
+        "B_KEY",
+    ]
+
+
+def test_replace_block_rejects_missing_and_misordered_markers() -> None:
+    with pytest.raises(ValueError):
+        mod.replace_block("no markers", "block")
+    with pytest.raises(ValueError):
+        mod.replace_block(f"{mod.END}\n{mod.START}", "block")
+
+
+def test_no_declared_keys_is_reported() -> None:
+    problems = mod.source_problems(mod.START + mod.END, [], [], mod.DETAIL_ANCHOR)
+    assert any("*_KEY" in problem for problem in problems)
+
+
+def test_a_duplicate_declared_key_is_reported() -> None:
+    pairs = [("A_KEY", "a"), ("B_KEY", "a")]
+    problems = mod.source_problems(
+        mod.START + mod.END, pairs, ["A_KEY", "B_KEY"], mod.DETAIL_ANCHOR
+    )
+    assert any("twice" in problem for problem in problems)
+
+
+def test_a_whitespace_only_drift_is_stale() -> None:
+    pairs, _ = _sources()
+    block = mod.render_index(pairs, mod.DETAIL_ANCHOR).replace(
+        "| --- | --- | --- |", "|---|---|---|"
+    )
+    guide = mod.START + "\n" + block + "\n" + mod.END
+    problems = mod.block_problems(guide, pairs, mod.DETAIL_ANCHOR)
+    assert any("stale" in problem for problem in problems)
+
+
+def test_write_refuses_a_change_outside_the_block(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    guide = tmp_path / "declaration.md"
+    guide.write_text(mod.START + "\n" + mod.END, encoding="utf-8")
+    monkeypatch.setattr(mod, "replace_block", lambda text, block: text + "x")
+    with pytest.raises(RuntimeError):
+        mod.write_index(guide, "block")
+
+
+def test_write_refuses_a_non_idempotent_block(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    guide = tmp_path / "declaration.md"
+    guide.write_text(mod.START + "\n" + mod.END, encoding="utf-8")
+    calls = {"n": 0}
+
+    def fake(text: str, block: str) -> str:
+        calls["n"] += 1
+        return f"{mod.START}\nchanged-{calls['n']}\n{mod.END}"
+
+    monkeypatch.setattr(mod, "replace_block", fake)
+    with pytest.raises(RuntimeError):
+        mod.write_index(guide, "block")
+
+
+def _copy_inputs(tmp_path: Path) -> list[str]:
+    guide = tmp_path / "declaration.md"
+    keys = tmp_path / "key.py"
+    layer = tmp_path / "_layer.py"
+    guide.write_text(_read(mod.GUIDE), encoding="utf-8")
+    keys.write_text(_read(mod.KEY_MODULE), encoding="utf-8")
+    layer.write_text(_read(mod.LAYER_MODULE), encoding="utf-8")
+    return [
+        "--guide",
+        str(guide),
+        "--key-module",
+        str(keys),
+        "--layer-module",
+        str(layer),
+    ]
+
+
+def _drift(guide: Path) -> None:
+    guide.write_text(
+        guide.read_text(encoding="utf-8").replace(
+            "| `opacity` |", "| `opacity-gone` |"
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_main_checks_the_current_guide(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert mod.main(["--check", *_copy_inputs(tmp_path)]) == 0
+    assert "current" in capsys.readouterr().out
+
+
+def test_main_reports_drift(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    args = _copy_inputs(tmp_path)
+    _drift(Path(args[1]))
+    assert mod.main(["--check", *args]) == 1
+    assert "opacity" in capsys.readouterr().err
+
+
+def test_main_writes_a_stale_block(tmp_path: Path) -> None:
+    args = _copy_inputs(tmp_path)
+    guide = Path(args[1])
+    _drift(guide)
+    assert mod.main(["--write", *args]) == 0
+    assert "| `opacity` |" in guide.read_text(encoding="utf-8")
+
+
+def test_main_refuses_to_write_when_a_source_is_broken(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = _copy_inputs(tmp_path)
+    Path(args[1]).write_text("no markers here", encoding="utf-8")
+    assert mod.main(["--write", *args]) == 1
+    assert "marker" in capsys.readouterr().err
+
+
+def test_main_rejects_both_modes() -> None:
+    with pytest.raises(SystemExit):
+        mod.main(["--check", "--write"])
 
 
 def test_the_index_is_not_vacuous() -> None:
