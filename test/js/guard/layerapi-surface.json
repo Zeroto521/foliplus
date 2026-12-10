@@ -1,0 +1,68 @@
+{
+  "_doc": "Machine copy of the v1 LayerAPI contract. .foliplus/ is local-only, so CI reads THIS file; update it in the same change as the design note. 'contract' is the full v1 whitelist (implemented interface slots plus deferred slots). 'deferred' = contract slots deliberately not implemented yet; each entry needs a reason and a real GitHub card id. 'commands'/'events' pin capabilities.commands/capabilities.events.",
+  "contract": [
+    "isLayerControl",
+    "capabilities",
+    "version",
+    "visibilityOf",
+    "layers",
+    "unregisterLayer",
+    "deleteLayer",
+    "forgetSavedOrder",
+    "dropPersistedLayerState",
+    "bringLayerToFront",
+    "setVisible",
+    "setLabel",
+    "setBorder",
+    "view",
+    "getLayer",
+    "dispatch",
+    "reveal",
+    "intentVisible",
+    "createCanvas",
+    "createLayers",
+    "extractPoints",
+    "forEachPoint",
+    "getLayerPanes",
+    "getFeatureCount",
+    "touchLayer",
+    "moveLayerUp",
+    "moveLayerDown",
+    "getStyle",
+    "dataChanged",
+    "registerLayerType",
+    "registerRowAction",
+    "setExtension",
+    "clearExtension"
+  ],
+  "deferred": {
+    "registerLayerType": {
+      "reason": "S4: user ruled 2026-12-05 22:28 to defer extensions/registerLayerType to the next version",
+      "card": "#1776"
+    },
+    "registerRowAction": {
+      "reason": "v1.1 candidate: extensions-contract.md §6 defers it over UI lock-in risk",
+      "card": "#1776"
+    },
+    "setExtension": {
+      "reason": "S3: user ruled 2026-12-05 22:28 to defer extensions to the next version",
+      "card": "#1776"
+    },
+    "clearExtension": {
+      "reason": "S3: user ruled 2026-12-05 22:28 to defer extensions to the next version",
+      "card": "#1776"
+    }
+  },
+  "commands": [
+    "visibility"
+  ],
+  "events": [
+    "foliplus:layer:view-changed",
+    "foliplus:layer:intent-change",
+    "foliplus:layer:filter-change",
+    "foliplus:layer:style-change",
+    "foliplus:layer:item-content-change",
+    "foliplus:control:attached",
+    "foliplus:layer:change"
+  ]
+}
