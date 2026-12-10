@@ -8,11 +8,17 @@
 // rule on timing alone. Wait until the dropdown's rect is identical on two
 // consecutive frames before measuring.
 () => {
-  const dropdown = document.querySelector(".foliplus-scheme-picker-dropdown");
   const trigger = document.querySelector(
     '.foliplus-scheme-picker-trigger[aria-expanded="true"]',
   );
+  const listId =
+    trigger?.getAttribute("aria-controls") ?? trigger?.getAttribute("aria-owns");
+  const dropdown = listId ? document.getElementById(listId) : null;
   if (!dropdown || !trigger) return false;
+  // An unpopulated list has a zero rect that is stable on every frame; require
+  // the rows first so the stability check measures a real box.
+  if (dropdown.querySelectorAll(".foliplus-scheme-picker-item").length === 0)
+    return false;
   // Reuse the module-scope cache: compare against the previous frame's rect.
   const r = dropdown.getBoundingClientRect();
   if (!window.__foliplusSchemePrev) {
