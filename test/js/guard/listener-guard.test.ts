@@ -242,12 +242,6 @@ const FILE_WHITELIST: readonly {
     reason: "circle mode owns its ripple animationend listener",
   },
   {
-    file: "foliplus/js/control/MeasureControl/mode/marker.ts",
-    line: 234,
-    lines: [234],
-    reason: "marker mode owns marker click/popupopen listeners",
-  },
-  {
     file: "foliplus/js/control/MeasureControl/util.ts",
     line: 167,
     lines: [167, 171],

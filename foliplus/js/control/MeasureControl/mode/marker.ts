@@ -235,6 +235,7 @@ class MarkerMode extends MeasureMode {
 
   start() {
     this.onMarkerClickRef = this.handleMarkerClick.bind(this);
+    // listener-exempt: marker mode owns the click listener; modeCleanup removes it
     this.map.on("click", this.onMarkerClickRef);
     this.modeCleanup = () => this.map.off("click", this.onMarkerClickRef);
     // A marker finalizes the instant it is placed (store.add + commitMeasurement
