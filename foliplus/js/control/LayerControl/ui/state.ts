@@ -341,6 +341,29 @@ const setVisibleIntent = (
   if (persist) saveState(ui);
 };
 
+/** Restore one layer's visibility to the author default: the mirror of
+ *  setVisibleIntent. Drops the value and its provenance in one cohesive
+ *  write, re-derives the hidden fact from the author default, and bumps the
+ *  panel version because visibility feeds the role aggregates. Returns false
+ *  when no intent is set (a no-op Reset).
+ *
+ *  Goes through the same versioned funnel as the toggle: the aggregate guard
+ *  forbids an unversioned helper from receiving INTENT.VISIBLE, so the reset
+ *  cannot ride resetIntentKeys.
+ */
+const clearVisibleIntent = (ui: LayerUI, id: string): boolean => {
+  if (!ui.intentStore.isIntentSet(id, INTENT.VISIBLE)) return false;
+  ui.intentStore.clear(id, INTENT.VISIBLE);
+  ui.c.setHiddenFact?.(
+    id,
+    HIDDEN_BIT.Visibility,
+    !(ui.runtimeStore.getAuthorVisible(id) ?? true),
+  );
+  ui.bumpPanelVersion();
+  saveState(ui);
+  return true;
+};
+
 /** Get all keyboard-navigable rows: layer items and toggle-all rows, in DOM
  *  order. The color item is excluded (it is a picker, not a layer).
  *
@@ -360,5 +383,6 @@ export {
   applyIntentState,
   dropPersistedLayerState,
   saveNamesState,
+  clearVisibleIntent,
   setVisibleIntent,
 };

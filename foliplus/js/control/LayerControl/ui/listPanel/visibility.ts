@@ -8,12 +8,10 @@ import {
   notifyDeltas,
 } from "../apply.js";
 import { paintsNow } from "../paintAdapter.js";
-import { saveState, setVisibleIntent } from "../state.js";
-import { resetIntentKeys } from "../style/dimensionRegistry.js";
+import { clearVisibleIntent, saveState, setVisibleIntent } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
 import {
-  INTENT,
   type LayerInfo,
   ROLE,
   type RoleAggregates,
@@ -334,8 +332,7 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
 const resetVisibleIntent = (ui: LayerUI, id: string): boolean => {
   const layerInfo = ui.c.layerRegistry.get(id);
   if (!layerInfo) return false;
-  if (!ui.intentStore.isIntentSet(id, INTENT.VISIBLE)) return false;
-  if (!resetIntentKeys(ui, id, [INTENT.VISIBLE])) return false;
+  if (!clearVisibleIntent(ui, id)) return false;
   const item = ui.uiContainer?.querySelector(
     `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
   ) as HTMLElement | null;
