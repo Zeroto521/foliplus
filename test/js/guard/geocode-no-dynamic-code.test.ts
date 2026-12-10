@@ -1,6 +1,6 @@
 // test/js/guard/geocode-no-dynamic-code — the geocode extension surface never executes strings as code.
 //
-// The contract (extensions-contract §8) says extension declarations are data:
+// The extension contract says declarations are data:
 // no eval, no new Function, no string timers, no dynamic import of declared
 // content. A structural arrow-function check is not a security boundary, so
 // this guard scans core/geocode for the spellings and keeps exactly one
@@ -18,7 +18,7 @@ const LEGACY_DYNAMIC_CODE = [
     file: "util.ts",
     match: "fn = (0, eval)(source);",
     reason:
-      "normalizer source strings are the documented legacy contract; a closed schema replaces them in the next version (task-66 S5)",
+      "normalizer source strings are the documented legacy contract; a closed schema replaces them in the next version",
   },
 ] as const;
 
@@ -53,8 +53,9 @@ const allowlistProblems = (sites: Site[]): string[] => {
     const reviewed = LEGACY_DYNAMIC_CODE.some(
       entry => entry.file === site.file && site.text.includes(entry.match),
     );
-    if (!reviewed)
-      {problems.push(`${site.file}:${site.line}: dynamic code ${site.text}`);}
+    if (!reviewed) {
+      problems.push(`${site.file}:${site.line}: dynamic code ${site.text}`);
+    }
   }
   for (const entry of LEGACY_DYNAMIC_CODE) {
     const hits = sites.filter(
