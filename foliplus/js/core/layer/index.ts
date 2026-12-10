@@ -336,7 +336,11 @@ export { createHiddenFilterQuery } from "./query/hidden.js";
 
 export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
-export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
+export {
+  COMMAND_REJECTION,
+  COMMAND_TYPES,
+  dispatchCommand,
+} from "./command/dispatch.js";
 export type { Command, CommandOutcome } from "./command/dispatch.js";
 export {
   SAVE_DEBOUNCE_MS,
