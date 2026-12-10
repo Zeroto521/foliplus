@@ -1,4 +1,4 @@
-// core/layer/query/public.ts
+// core/layer/query/public — the public LayerAPI type face: version, command kinds, event whitelist and the frozen capability record.
 //
 // The public LayerAPI type face: the version string and its one numeric
 // derivation, the public command kinds, the public event whitelist and the
@@ -13,7 +13,7 @@ const LAYER_API_VERSION = "2" as const;
 /** Command kinds a caller may dispatch through the public surface. */
 const LAYER_COMMAND_KINDS = Object.freeze(["visibility"] as const);
 
-/** The public event whitelist (§3.4): internal channels never appear here. */
+/** The public event whitelist: internal channels never appear here. */
 const PUBLIC_LAYER_EVENTS = Object.freeze([
   EVENTS.LAYER_VIEW_CHANGED,
   EVENTS.LAYER_INTENT_CHANGE,

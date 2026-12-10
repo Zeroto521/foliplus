@@ -321,6 +321,8 @@ const CONTENT_OTHER_REFS = [
   "control/LayerControl/ui/style/styleBag.ts:non-call",
   "core/event/const.ts:non-call",
   "core/event/type.ts:non-call",
+  // The public whitelist freezes an array of event values.
+  "core/layer/query/public.ts:freeze",
 ] as const;
 const INVALIDATION_CALLERS = [
   "control/LayerControl/domain/filterHost.ts",
