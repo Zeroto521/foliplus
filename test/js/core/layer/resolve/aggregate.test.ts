@@ -5,6 +5,7 @@ import {
   ORDER_KIND,
   type OrderView,
   buildRoleAggregates,
+  withAggregates,
 } from "#core/layer/index.js";
 
 const info = (id: string): LayerInfo =>
@@ -92,5 +93,37 @@ describe("buildRoleAggregates", () => {
     expect(table?.total ?? 0).toBe(0);
     expect(table?.on ?? 0).toBe(0);
     expect(table?.folders.size ?? 0).toBe(0);
+  });
+});
+
+describe("withAggregates", () => {
+  it("refreshes the View's tables in place when the predicate changes", () => {
+    const v = { ...view, aggregates: new Map() } as OrderView;
+    expect(withAggregates(v, () => true)).toBe(v);
+    expect(v.aggregates.get("overlay")!.total).toBe(3);
+    expect(v.aggregates.get("overlay")!.on).toBe(3);
+
+    expect(withAggregates(v, id => id !== "y")).toBe(v);
+    expect(v.aggregates.get("overlay")!.on).toBe(2);
+    expect(v.aggregates.get("overlay")!.folders.get("roads")).toEqual({
+      total: 2,
+      on: 1,
+    });
+  });
+
+  it("keeps the 10k-entry role table inside the resolve budget", () => {
+    const entries = Array.from({ length: 10_000 }, (_, i) => ({
+      kind: ORDER_KIND.LAYER,
+      layer: info(`l${  i}`),
+    }));
+    const big = { entries: { overlay: entries, base: [] } } as unknown as OrderView;
+    const started = performance.now();
+    const tables = buildRoleAggregates(big, () => true);
+    const elapsed = performance.now() - started;
+    console.info("aggregate 10k elapsed ms:", elapsed.toFixed(1));
+    expect(tables.get("overlay")!.total).toBe(10_000);
+    // Measured 3.8 ms locally; 25 ms leaves CI jitter room while an
+    // accidental per-row re-scan (O(n^2)) would blow it by orders of magnitude.
+    expect(elapsed).toBeLessThan(25);
   });
 });

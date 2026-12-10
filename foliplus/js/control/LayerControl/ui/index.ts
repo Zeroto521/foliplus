@@ -307,6 +307,9 @@ class LayerUI implements LayerUISurface {
    *  its write lands; aggregate caches compare only this number. */
   bumpPanelVersion() {
     this.panelVersion += 1;
+    // The resolved View owns the role tables: refresh them at the one version
+    // writer, so every reader sees a table for this version (no control cache).
+    this.c.refreshAggregates(id => intentVisibleOf(this, id));
   }
   /** Author-default visibility write funnel: the store write and the version
    *  bump are one operation, so a seed/reset cannot leave a stale count. An

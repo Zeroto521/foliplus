@@ -154,7 +154,7 @@ export type { LayerDeclaration } from "./model/default.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export { derivePresenceIndex } from "./runtime/presence.js";
-export { resolveOrderView } from "./resolve/view.js";
+export { resolveOrderView, withAggregates } from "./resolve/view.js";
 export type { OrderView, ProjectedEntry } from "./resolve/view.js";
 export {
   clearOrderDoc,
