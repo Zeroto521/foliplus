@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ORDER_KIND_DESCRIPTOR } from "#core/layer/index.js";
 import {
   type RailEvent,
   type RailInteractionState,
@@ -21,20 +24,27 @@ import {
   RAIL_PUSH,
   ROW_KIND,
   type RailDropZone,
+  railCanContain,
 } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 
-const row = (key: string, overrides: Partial<RailRow> = {}): RailRow => ({
-  key,
-  kind: ROW_KIND.LAYER,
-  parentKey: null,
-  foldAncestorKeys: overrides.parentKey ? [overrides.parentKey] : [],
-  depth: 1,
-  isLastSibling: true,
-  hidden: false,
-  draggable: true,
-  foldable: false,
-  ...overrides,
-});
+const row = (key: string, overrides: Partial<RailRow> = {}): RailRow => {
+  const kind = overrides.kind ?? ROW_KIND.LAYER;
+  return {
+    key,
+    kind,
+    parentKey: null,
+    foldAncestorKeys: overrides.parentKey ? [overrides.parentKey] : [],
+    depth: 1,
+    isLastSibling: true,
+    hidden: false,
+    draggable: true,
+    foldable: false,
+    // Production fills this from the one derivation; a fixture that overrides it
+    // is testing the consumer, not the derivation.
+    canContain: railCanContain(kind),
+    ...overrides,
+  };
+};
 
 const applyEvents = (
   rows: readonly RailRow[],
@@ -1030,5 +1040,80 @@ describe("rail reducer remaining branch coverage", () => {
     const derived = deriveRailRowStates(rows, state);
     expect(derived.get("next")?.push).toBe(RAIL_PUSH.TOP);
     expect(derived.get("src")?.push).toBeNull();
+  });
+});
+describe("inside containment is derived from the kind descriptor", () => {
+  it("R1: each row kind stays inside the document capability; folder is equal; group and role are empty", () => {
+    for (const kind of Object.values(ROW_KIND)) {
+      const derived = railCanContain(kind);
+      if (kind === ROW_KIND.ROLE || kind === ROW_KIND.GROUP) {
+        expect(derived, kind).toEqual([]);
+        continue;
+      }
+      const capability: readonly string[] =
+        ORDER_KIND_DESCRIPTOR[kind as keyof typeof ORDER_KIND_DESCRIPTOR].canContain;
+      expect(
+        derived.every(candidate => capability.includes(candidate)),
+        kind,
+      ).toBe(true);
+    }
+    expect(railCanContain(ROW_KIND.FOLDER)).toEqual([
+      ...ORDER_KIND_DESCRIPTOR.folder.canContain,
+    ]);
+  });
+
+  it("R2: reads the injected descriptor table instead of a copied literal", () => {
+    const fake = {
+      layer: { canContain: [] },
+      folder: { canContain: [ROW_KIND.LAYER, ROW_KIND.GROUP] },
+      group: { canContain: [ROW_KIND.LAYER] },
+    };
+    expect(railCanContain(ROW_KIND.FOLDER, fake)).toEqual([
+      ROW_KIND.LAYER,
+      ROW_KIND.GROUP,
+    ]);
+    expect(railCanContain(ROW_KIND.GROUP, fake)).toEqual([]);
+    expect(railCanContain(ROW_KIND.ROLE, fake)).toEqual([]);
+  });
+
+  it("R3: no hand-written containment ternary or missing-row fallback survives", () => {
+    const read = (rel: string): string =>
+      readFileSync(resolve(process.cwd(), rel), "utf8");
+    const adapter = read(
+      "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts",
+    );
+    const state = read("foliplus/js/control/LayerControl/ui/listPanel/railState.ts");
+    expect(adapter).not.toMatch(/entry\.kind === ORDER_KIND\.FOLDER\s*\?/);
+    expect(state).not.toMatch(/target\.kind === ROW_KIND\.FOLDER\s*\?/);
+    expect(adapter).toMatch(/railCanContain\(/);
+  });
+
+  it("R4: RailRow.canContain is a required row fact", () => {
+    const missing: RailRow = {
+      key: "k",
+      kind: ROW_KIND.LAYER,
+      parentKey: null,
+      foldAncestorKeys: [],
+      depth: 1,
+      isLastSibling: true,
+      hidden: false,
+      draggable: true,
+      foldable: false,
+      canContain: [],
+    };
+    // @ts-expect-error canContain is required: a row without it is a half-projected row
+    const withoutContain: RailRow = {
+      key: "k2",
+      kind: ROW_KIND.LAYER,
+      parentKey: null,
+      foldAncestorKeys: [],
+      depth: 1,
+      isLastSibling: true,
+      hidden: false,
+      draggable: true,
+      foldable: false,
+    };
+    expect(missing.canContain).toEqual([]);
+    expect(withoutContain.key).toBe("k2");
   });
 });

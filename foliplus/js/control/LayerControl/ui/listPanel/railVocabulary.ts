@@ -1,5 +1,5 @@
 // control/LayerControl/ui/listPanel/railVocabulary — Single-source row, rail-state, event, and DOM-attribute vocabulary.
-import { ORDER_KIND } from "#core/layer/index.js";
+import { ORDER_KIND, ORDER_KIND_DESCRIPTOR } from "#core/layer/index.js";
 
 /** Row kind = node kind. Nesting is expressed by parentKey/depth, never a fifth "child" kind. */
 const ROW_KIND = {
@@ -10,6 +10,45 @@ const ROW_KIND = {
 } as const;
 
 type RowKind = (typeof ROW_KIND)[keyof typeof ROW_KIND];
+
+/** How the rail narrows the document's parent -> child capability for an
+ *  inside-zone drop. The document descriptor is the capability; this policy is
+ *  interaction only and can never widen it (pinned by railState.test.ts R1). */
+const RAIL_INSIDE_POLICY: Readonly<
+  Record<RowKind, { allow: "all" | "none"; reason: string }>
+> = {
+  [ROW_KIND.ROLE]: {
+    allow: "none",
+    reason: "synthetic header owns no doc node: nothing can join it",
+  },
+  [ROW_KIND.LAYER]: {
+    allow: "all",
+    reason: "the document model already answers: a leaf contains nothing",
+  },
+  [ROW_KIND.FOLDER]: { allow: "all", reason: "the document model is the answer" },
+  [ROW_KIND.GROUP]: {
+    allow: "none",
+    reason: "group membership is physical, not a rail join",
+  },
+};
+
+/** The descriptor shape the derivation needs, so a test can inject a fake
+ *  table and prove this reads it instead of a copied literal. */
+type ContainmentTable = Readonly<
+  Record<Exclude<RowKind, "role">, { readonly canContain: readonly string[] }>
+>;
+
+/** The rail's inside-zone answer: the document capability narrowed by the rail
+ *  policy. One function serves the row projection and the drop check, so the
+ *  two cannot disagree. */
+const railCanContain = (
+  target: RowKind,
+  table: ContainmentTable = ORDER_KIND_DESCRIPTOR,
+): readonly RowKind[] => {
+  const policy = RAIL_INSIDE_POLICY[target];
+  if (target === ROW_KIND.ROLE || policy.allow === "none") return [];
+  return table[target].canContain as readonly RowKind[];
+};
 
 /** Synthetic role-header keys are UI-local; layer/folder/group keys come from the order document. */
 const ROW_KEY_PREFIX = {
@@ -136,4 +175,5 @@ export {
   RAIL_PUSH,
   ROW_KEY_PREFIX,
   ROW_KIND,
+  railCanContain,
 };
