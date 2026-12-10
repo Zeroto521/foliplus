@@ -1,6 +1,6 @@
 // LayerControl ui/rowNoun — the row noun vocabulary and the {noun} substitution.
 import { describe, expect, it } from "vitest";
-import { ROW_NOUN, nounKey, withNoun } from "#control/LayerControl/ui/rowNoun.js";
+import { ROW_NOUN, withNoun } from "#control/LayerControl/ui/rowNoun.js";
 import type { LayerUI } from "#control/LayerControl/ui/surface.js";
 
 const ui = {
@@ -34,8 +34,9 @@ describe("LayerControl ui: withNoun", () => {
     // A noun added to ROW_NOUN without a noun_<noun> locale entry would
     // otherwise surface as the raw key inside a sentence.
     for (const noun of Object.values(ROW_NOUN)) {
-      expect(nounKey(noun)).toBe(`noun_${noun}`);
-      expect(ui.T(nounKey(noun))).not.toBe(nounKey(noun));
+      const sentence = withNoun(ui, "focus_tooltip", noun);
+      expect(sentence).not.toContain("{noun}");
+      expect(sentence).not.toContain("noun_");
     }
   });
 });
