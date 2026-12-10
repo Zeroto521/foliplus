@@ -114,7 +114,7 @@ describe("withAggregates", () => {
   it("keeps the 10k-entry role table inside the resolve budget", () => {
     const entries = Array.from({ length: 10_000 }, (_, i) => ({
       kind: ORDER_KIND.LAYER,
-      layer: info(`l${  i}`),
+      layer: info(`l${i}`),
     }));
     const big = { entries: { overlay: entries, base: [] } } as unknown as OrderView;
     const started = performance.now();
