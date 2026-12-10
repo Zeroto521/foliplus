@@ -102,7 +102,6 @@ import {
   normalizeFolderName,
   visibleDomOf,
   walkLeaf,
-  withAggregates,
 } from "#core/layer/index.js";
 import { registerIconReplay } from "#core/leaflet/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
@@ -892,14 +891,6 @@ class LayerController implements LayerAPI {
    *  see a stale row next to a fresh z. */
   orderView(): OrderView {
     return this.lastView;
-  }
-
-  /** Re-derive the View's role aggregate tables after a visibility-input write.
-   *  The tables are produced by the resolve module (withAggregates); the control
-   *  only supplies the predicate and the moment (a panelVersion bump). */
-  refreshAggregates(isVisible: (id: string) => boolean): void {
-    if (!this.lastView) return;
-    withAggregates(this.lastView, isVisible);
   }
 
   /** Dispatch one command and return its outcome; applyOrder, the intent

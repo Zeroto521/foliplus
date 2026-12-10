@@ -957,11 +957,12 @@ describe("row order projection cost", () => {
       // One View read per pass (render / sync / insert / explicit derived
       // pass), never one per row. The one versioned view channel routes the
       // row-order sync and the derived refresh through the same fan-out as the
-      // capability hint; that adds fixed passes but no per-row work. 14 = the
-      // measured 12 after the event collapse (was 8) plus the two aggregate
-      // refreshes, one per panelVersion bump; both are O(entries), not per row.
+      // capability hint; that adds fixed passes but no per-row work. 16 = the
+      // measured 12 after the event collapse (was 8) plus four aggregate reads:
+      // each of the two panelVersion bumps reads the View once to refresh and
+      // once to publish; all are O(entries), not per row.
       expect(viewSpy.mock.calls.length).toBeGreaterThan(0);
-      expect(viewSpy.mock.calls.length).toBeLessThanOrEqual(14);
+      expect(viewSpy.mock.calls.length).toBeLessThanOrEqual(16);
       expect(
         scans.find + scans.filter,
         "one branchKey -> entry Map per pass, not a per-row filter/find",
