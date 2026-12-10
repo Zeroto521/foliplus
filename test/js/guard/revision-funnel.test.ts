@@ -380,11 +380,17 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
   ];
 
   const controller = codeOf(sources, "control/LayerControl/controller.ts");
-  if (
-    !/dataChanged\(id: string\): void \{\s*this\.filterHost\.contentChanged\(id\);\s*this\.counts\.dataChanged\(id\);\s*\}/.test(
+  const orderedBoundary =
+    /dataChanged\(id: string\): void \{\s*this\.contentChanged\(id\);\s*this\.countChanged\(id\);\s*\}/.test(
       controller,
-    )
-  ) {
+    ) &&
+    /contentChanged\(id: string\): void \{\s*this\.filterHost\.contentChanged\(id\);\s*\}/.test(
+      controller,
+    ) &&
+    /countChanged\(id: string\): void \{\s*this\.counts\.dataChanged\(id\);\s*\}/.test(
+      controller,
+    );
+  if (!orderedBoundary) {
     problems.push("dataChanged is not the ordered filterHost -> counts boundary");
   }
 
@@ -482,8 +488,8 @@ describe("content-change boundary", () => {
     const sources = {
       ...real,
       "control/LayerControl/controller.ts": controller.replace(
-        "this.filterHost.contentChanged(id);\n    this.counts.dataChanged(id);",
-        "this.counts.dataChanged(id);\n    this.filterHost.contentChanged(id);",
+        "this.contentChanged(id);\n    this.countChanged(id);",
+        "this.countChanged(id);\n    this.contentChanged(id);",
       ),
     };
     expect(contentBoundaryProblems(sources)).toContain(

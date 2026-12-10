@@ -4,10 +4,13 @@ import {
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import { initFixture } from "./ui/fixture.js";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { GEOM_TYPE } from "#core/layer/index.js";
 import * as layerMod from "#core/layer/index.js";
+import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerController", () => {
@@ -657,6 +660,82 @@ describe("LayerController", () => {
       // event.
       expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revision);
       expect(cascade).toHaveBeenCalledWith("dyn");
+    });
+    it("countChanged re-derives the row count DOM without a full-panel invalidation", () => {
+      // The count column is a pure derivation of getFeatureCount through the
+      // terminal event's narrow row repaint. A full invalidateDerived would add
+      // a whole-panel walk for no count-column gain.
+      let count = 1;
+      const { manager: m, ui } = initFixture({
+        data: [
+          {
+            id: "dyn",
+            name: "Dyn",
+            role: "overlay",
+            featureCountProvider: () => count,
+          },
+        ],
+      });
+      const rowCount = (): string =>
+        (
+          ui.uiContainer!.querySelector(
+            `[${CONST.DATA.LAYER_ID}="dyn"] .${CONST.CLASSES.COUNT_COL}`,
+          ) as HTMLElement
+        ).textContent?.trim() ?? "";
+      const derived = vi.spyOn(m, "invalidateDerived");
+      expect(rowCount()).toBe("1");
+
+      count = 5;
+      m.countChanged("dyn");
+
+      expect(rowCount()).toBe("5");
+      expect(derived).not.toHaveBeenCalled();
+    });
+
+    it("countChanged bumps the count revision but not the content revision", () => {
+      const { manager: m, ui } = initFixture({
+        data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
+      });
+      const dataRevision = ui.runtimeStore.getDataRevision("dyn");
+      const countRevision = layerMod.revisionStore.get("layer:dyn", m.layerRegistry);
+
+      m.countChanged("dyn");
+
+      // R1: the count-only entry never touches the content revision the filter
+      // snapshot is keyed by, and it does move the count revision.
+      expect(ui.runtimeStore.getDataRevision("dyn")).toBe(dataRevision);
+      expect(layerMod.revisionStore.get("layer:dyn", m.layerRegistry)).toBeGreaterThan(
+        countRevision,
+      );
+    });
+
+    it("keeps the count handler out of the content funnel (injected RED)", () => {
+      // R3: the count half may only reach counts.dataChanged. A re-entry into
+      // filterHost/contentChanged would double-project, so the scan forbids it
+      // in both the count module and the controller's countChanged body.
+      const funnelRefs = (src: string): string[] =>
+        src
+          .split(/\r?\n/)
+          .filter(
+            line =>
+              !line.trim().startsWith("//") &&
+              /\b(contentChanged|filterHost)\b/.test(line),
+          );
+      const countSrc = readFileSync(
+        resolve(process.cwd(), "foliplus/js/control/LayerControl/domain/count.ts"),
+        "utf8",
+      );
+      expect(funnelRefs(countSrc)).toEqual([]);
+      expect(funnelRefs(`${countSrc}\nthis.contentChanged(id);\n`)).not.toEqual([]);
+      const controllerSrc = readFileSync(
+        resolve(process.cwd(), "foliplus/js/control/LayerControl/controller.ts"),
+        "utf8",
+      );
+      const start = controllerSrc.indexOf("countChanged(id: string): void {");
+      expect(start).toBeGreaterThan(-1);
+      const body = controllerSrc.slice(start, controllerSrc.indexOf("}", start));
+      expect(funnelRefs(body)).toEqual([]);
+      expect(funnelRefs(`${body}this.filterHost.contentChanged(id);`)).not.toEqual([]);
     });
   });
 });
