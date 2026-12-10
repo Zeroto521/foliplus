@@ -132,7 +132,7 @@ import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 //      `onLayerAdd`, `debouncedEnforce`) are read by the sibling ui/*
 //      modules and by LayerUI directly; they are not part of LayerAPI.
 //   3. **UI delegation hub** — the handful of `ui.*` calls sprinkled
-//      through the registration and ordering passes (insertLayerItem,
+//      through the registration and ordering passes (insertLateRow,
 //      initLayerItem, invalidateFields, applyIntentState, syncToggleAll,
 //      initTypesAndVisibility, renderInitialList). These are coordinator
 //      calls, not public API: they exist so the controller can drive the

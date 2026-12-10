@@ -38,7 +38,6 @@ import { handleDblClick, handleKeyDown, handleOutsideMousedown } from "./keyboar
 import {
   colorLayerName,
   initTypesAndVisibility,
-  insertLayerItem,
   markSettled,
   rebuildList,
   refreshTreeConnectors,
@@ -142,7 +141,6 @@ export {
   rebuildList,
   syncRowOrder,
   renderInitialList,
-  insertLayerItem,
   repaintRowContent,
   renderToggleAllRow,
   renderLayerItem,

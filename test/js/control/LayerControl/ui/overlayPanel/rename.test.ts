@@ -699,7 +699,7 @@ describe("LayerUI rename", () => {
     });
 
     it("a targeted apply for an un-renamed id leaves the registry untouched", () => {
-      // insertLayerItem calls applyIntentState(id) for every late registration,
+      // insertLateRow calls applyIntentState(id) for every late registration,
       // including layers the user never renamed. A missing rename must be a
       // no-op, not a write of undefined over the registry's own name.
       seedIntentMap(ui, "name", {});

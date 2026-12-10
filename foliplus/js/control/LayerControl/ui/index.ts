@@ -29,7 +29,6 @@ import {
 import {
   colorLayerName,
   initTypesAndVisibility,
-  insertLayerItem,
   rebuildList,
   refreshTreeConnectors,
   renderInitialList,
@@ -83,11 +82,7 @@ import {
 } from "./style/styleBag.js";
 import type { LayerUI as LayerUISurface } from "./surface.js";
 import { type EventBus, ensureEvents } from "#core/event/index.js";
-import {
-  type CreateColorAPI,
-  type LayerInfo,
-  LayerRuntimeStore,
-} from "#core/layer/index.js";
+import { type CreateColorAPI, LayerRuntimeStore } from "#core/layer/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
@@ -224,7 +219,7 @@ class LayerUI implements LayerUISurface {
     // Seed the author's declared default off the registry, which carries
     // `show` from the Python config (data[].show), before any policy moves
     // layers. Late registrations (Heatmap / Measure) have no data[] entry and
-    // get the same seed in `insertLayerItem`.
+    // get the same seed in `insertLateRow`.
     for (const layerInfo of this.c.layers) {
       seedAuthorVisible(this, layerInfo);
     }
@@ -382,9 +377,6 @@ class LayerUI implements LayerUISurface {
   }
   renderInitialList() {
     return renderInitialList(this);
-  }
-  insertLayerItem(layerInfo: LayerInfo) {
-    return insertLayerItem(this, layerInfo);
   }
   colorLayerName() {
     return colorLayerName(this);
