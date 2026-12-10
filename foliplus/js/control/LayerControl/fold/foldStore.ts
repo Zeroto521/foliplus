@@ -76,11 +76,11 @@ const writeFolderFold = (
 
 /** Whether the user holds an explicit role fold opinion (drives Reset). */
 const hasRoleFoldOpinion = (store: FoldStore, role: string): boolean =>
-  (store.foldedRoles ?? {})[role] !== undefined;
+  store.foldedRoles?.[role] !== undefined;
 
 /** Whether the user holds an explicit folder fold opinion (drives Reset). */
 const hasFolderFoldOpinion = (store: FoldStore, role: string, name: string): boolean =>
-  (store.foldedFolders ?? {})[folderFoldKey(role, name)] !== undefined;
+  store.foldedFolders?.[folderFoldKey(role, name)] !== undefined;
 
 /** Drop the user's role fold opinion (Reset). Returns whether one existed. */
 const clearRoleFold = (
