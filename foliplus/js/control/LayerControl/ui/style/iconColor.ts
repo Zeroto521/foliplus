@@ -28,8 +28,12 @@
 // collapsing these two.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import {
+  defineDimension,
+  resetIntentKeys,
+  writeIntentKeys,
+} from "./dimensionRegistry.js";
 import { currentGlyph } from "./icon.js";
-import { registerDimension, resetIntentKeys, writeIntentKeys } from "./registry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
 import { DIM, glyphColorOf, walkLeaf } from "#core/layer/index.js";
@@ -308,7 +312,7 @@ const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => 
 };
 
 /** Register icon-color as a per-layer dimension. */
-const ICON_COLOR_DIMENSION = registerDimension<{
+const ICON_COLOR_DIMENSION = defineDimension<{
   value?: string;
   opacity?: number;
 }>({

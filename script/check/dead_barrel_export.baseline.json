@@ -154,14 +154,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
-      "symbol": "BORDER_DIMENSION",
-      "line": 1393,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
       "symbol": "authoredBorder",
       "line": 1393,
       "kind": "define",
@@ -234,24 +226,8 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/dimTable.ts",
-      "symbol": "STYLE_DIM_TABLE",
-      "line": 176,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/dimTable.ts",
       "symbol": "dimEnabled",
       "line": 176,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
-      "symbol": "FILL_DIMENSION",
-      "line": 844,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -306,14 +282,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
-      "symbol": "ICON_DIMENSION",
-      "line": 548,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
       "symbol": "buildIconRow",
       "line": 548,
       "kind": "define",
@@ -332,14 +300,6 @@
       "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
       "symbol": "layerCanIcon",
       "line": 548,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-      "symbol": "ICON_COLOR_DIMENSION",
-      "line": 364,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -394,14 +354,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/index.ts",
-      "symbol": "LABEL_DIMENSION",
-      "line": 606,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/index.ts",
       "symbol": "layerCanLabel",
       "line": 606,
       "kind": "re-export",
@@ -426,24 +378,8 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/labelDimension.ts",
-      "symbol": "LABEL_DIMENSION",
-      "line": 255,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/labelDimension.ts",
       "symbol": "layerCanLabel",
       "line": 255,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-      "symbol": "MARKER_COLOR_DIMENSION",
-      "line": 373,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -482,14 +418,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/opacity.ts",
-      "symbol": "OPACITY_DIMENSION",
-      "line": 189,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/opacity.ts",
       "symbol": "clampPct",
       "line": 189,
       "kind": "define",
@@ -516,14 +444,6 @@
       "path": "foliplus/js/control/LayerControl/ui/style/pin.ts",
       "symbol": "pinnedGetterCount",
       "line": 72,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "SIZE_DIMENSION",
-      "line": 251,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -610,14 +530,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/zoomRange.ts",
-      "symbol": "ZOOM_RANGE_DIMENSION",
-      "line": 334,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/zoomRange.ts",
       "symbol": "applyZoomRangeLive",
       "line": 334,
       "kind": "define",
@@ -688,7 +600,6 @@
       "card": 62,
       "reason": "move to live root"
     },
-
     {
       "path": "foliplus/js/core/layer/canvasAlpha.ts",
       "symbol": "withLayerAlpha",

@@ -3,6 +3,7 @@
 // engine (the shared by-value mode) lives in valuePaint.ts.
 import { INTENT, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import { getDimension, resolveIntent } from "./dimensionRegistry.js";
 import { authorFill, methodLabel } from "./fillAuthor.js";
 import {
   VISIBLE_FILL_OPACITY,
@@ -11,7 +12,6 @@ import {
 } from "./fillOpacity.js";
 import { layerFields } from "./label.js";
 import { createPickerHolder } from "./pickerHolder.js";
-import { getDimension, resolveIntent } from "./registry.js";
 import { FACE, walkFillLeaves } from "./styleBag.js";
 import { type ValueFaceDecl, paintByValue } from "./valuePaint.js";
 import {
