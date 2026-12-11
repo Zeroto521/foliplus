@@ -69,6 +69,7 @@
 - `core/layer` / `LayerControl`: a doc node's presence is one three-state table (present / dormant / tombstone) with a closed command set and one transition lookup, so the command branches read the table instead of a raw hidden boolean ([#2159](https://github.com/Zeroto521/foliplus/pull/2159))
 - `core/layer` / `LayerControl`: the order document's deleted-layer marker is renamed `hidden` -> `tombstone` (**Breaking**: no migration or dual read; the `RECORD_VERSION` bump discards the previous saved layer record once, so a deleted layer reappears and user layer preferences reset) ([#2167](https://github.com/Zeroto521/foliplus/pull/2167))
 - `core/layer` / `LayerControl`, `HeatmapControl`, `MeasureControl`: the mounted filter store exposes reads only and host registration moves onto LayerAPI, which adds the export snapshot/id slots at version 3; every filter host answers invalidate ([#2181](https://github.com/Zeroto521/foliplus/pull/2181))
+- `LayerControl`: the panel's leaf/branch and folder/group branches ask the order-kind descriptor faces instead of re-testing the kind by hand ([#2193](https://github.com/Zeroto521/foliplus/pull/2193))
 
 ### Removed
 
