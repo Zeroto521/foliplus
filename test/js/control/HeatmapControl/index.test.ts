@@ -13,6 +13,7 @@
 import { makeConfig } from "../config-fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
+import { ensureFilterStore } from "#core/layer/index.js";
 
 type CapturedControl = {
   log: { warn: (...args: unknown[]) => void };
@@ -215,10 +216,9 @@ describe("HeatmapControl entry — half-initialised manager", () => {
 
   it("a fresh control can re-register the same layer id without the old host", () => {
     const first = ctrl.mgr as HeatmapManager;
-    const store = (mockMap.foliplus as any).filterStore as {
-      sources: (id: string) => readonly string[];
-      registerHost: (id: string, name: string, host: unknown) => void;
-    };
+    const store = ensureFilterStore(
+      mockMap as unknown as Parameters<typeof ensureFilterStore>[0],
+    );
     const oldHost = { dimensions: () => [{ key: "old", caption: "old" }] } as any;
     store.registerHost(first.layerId, "points", oldHost);
     ctrl.destroy();
