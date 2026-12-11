@@ -501,6 +501,14 @@ def test_the_scanner_skips_what_it_cannot_read() -> None:
     assert mod.js_read_arguments("") == []
 
 
+def test_the_scanner_rejects_incomplete_or_non_call_text() -> None:
+    # Each asserts the returned value: an unbalanced generic must terminate,
+    # a reference is not an invocation, and a two-argument call has no key.
+    assert mod.js_read_arguments("readDeclaredKey<Record<") == []
+    assert mod.js_read_arguments("const f = readDeclaredKey;") == []
+    assert mod.js_read_arguments("readDeclaredKey(a, b)") == []
+
+
 def test_a_bare_string_key_is_read(tmp_path: Path) -> None:
     (tmp_path / "const.ts").write_text(
         "const DECLARED_KEY = {} as const;\n", encoding="utf-8"
