@@ -26,17 +26,17 @@ import type { LayerRole } from "../role.js";
  *  (rename never touches the key — see the order command). */
 interface FolderEntry {
   /** The stable doc key (bare form); a rename never rewrites it. */
-  key: string;
+  readonly key: string;
   /** The display spelling (trim only); the first-seen spelling wins. */
-  name: string;
+  readonly name: string;
 }
 
 /** One member assignment. `folder` is the identity KEY (not the display
  *  spelling); an empty string is the materialised ROOT pin — a user action
  *  that returns a layer to root even when the author declared a folder. */
 interface FolderMember {
-  role: LayerRole;
-  folder: string;
+  readonly role: LayerRole;
+  readonly folder: string;
 }
 
 /** The derived folder layout view. The controller builds it from the order doc
@@ -44,12 +44,12 @@ interface FolderMember {
  *  member assignment are projections of the doc's node tree. */
 interface FolderView {
   /** Folder identity directory: stable keys + display names. */
-  folders: FolderEntry[];
+  readonly folders: readonly FolderEntry[];
   /** Per-role ordered folder key array = branch order (the order is the truth:
    *  a drag re-writes the doc, and this mirror re-projects it). */
-  order: Partial<Record<LayerRole, string[]>>;
+  readonly order: Readonly<Partial<Record<LayerRole, readonly string[]>>>;
   /** layerId → assignment (derived from the doc's node parent). */
-  members: Record<string, FolderMember>;
+  readonly members: Readonly<Record<string, FolderMember>>;
 }
 
 /** Prefix that marks a ROOT-LAYER entry in a role's branch order.
