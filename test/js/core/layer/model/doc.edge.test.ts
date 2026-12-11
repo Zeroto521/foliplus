@@ -52,10 +52,40 @@ describe("doc edges", () => {
         kind: ORDER_KIND.LAYER,
         parent: null,
         rank: "a0",
-        hidden: false as never,
+        tombstone: false as never,
       },
     });
     expect(isOrderDoc(d)).toBe(false);
+  });
+
+  it("isOrderDoc rejects a tombstone on a folder or a group node", () => {
+    // The tombstone is a layer's delete marker: containers are removed, never
+    // tombstoned (suppress/restore ignore branch kinds).
+    const folder = doc({
+      "folder:overlay:f": {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank: "a0",
+        name: "F",
+        role: "overlay",
+        tombstone: true,
+      },
+    });
+    expect(isOrderDoc(folder)).toBe(false);
+    const group = doc({
+      "group:overlay:g": {
+        kind: ORDER_KIND.GROUP,
+        parent: null,
+        rank: "a0",
+        tombstone: true,
+      },
+    });
+    expect(isOrderDoc(group)).toBe(false);
+    // A layer may carry it.
+    const layer = doc({
+      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0", tombstone: true },
+    });
+    expect(isOrderDoc(layer)).toBe(true);
   });
 
   it("isOrderDoc rejects a folder with an invalid role", () => {

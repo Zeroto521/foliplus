@@ -411,7 +411,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: 1,
+        version: 2,
         intent: {
           order: null,
           foldedRoles: {},

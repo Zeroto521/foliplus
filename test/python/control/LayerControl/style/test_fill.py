@@ -397,7 +397,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
         # visit would have written (heatmap at 35%), then re-read it. The
         # heatmap id is the stable component id, not a per-map suffix.
         seed = {
-            "version": 1,
+            "version": 2,
             "intent": {
                 "renamedNames": {},
                 "layers": {

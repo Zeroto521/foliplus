@@ -16,8 +16,8 @@
   },
   {
     "file": "CHANGELOG.md",
-    "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it. This PR owns exactly one new Unreleased bullet (the second-LayerControl refusal), appended after main's lines in ascending number order (#2119 then #2146); main's aggregate lines are carried verbatim, so the single added line is PR-owned, not a reverted main hunk.",
-    "mainBlob": "3b9fbb99f361d4c11e78aea9c7ef7d2493c2fe37"
+    "reason": "Main's aggregate CHANGELOG lines are carried verbatim by the merge; the whole-file difference from main is this PR's own Breaking tombstone entry (the #2146 and #2159 bullets are already in main).",
+    "mainBlob": "37778b61f7784329cfa76a5ee22899168b2c37a0"
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
@@ -31,8 +31,8 @@
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change. #2135 re-pins controller-size to the merged 2045 after #2146 raised main to 2087; main's #2146 reason is kept verbatim and only the #2135 sentence is appended.",
-    "mainBlob": "4bf6edd08d64223fc2db5ec1d93c3301a63c7bb7"
+    "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change. #2135 re-pins controller-size to the merged 2045 after #2146 raised main to 2087; main's #2146 reason is kept verbatim and only the #2135 sentence is appended. The tombstone PR refreshed the CHANGELOG and self pins after merging main.",
+    "mainBlob": "bc0a32aa902e8f786944fd2fc68bb1c9caba9ccd"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",

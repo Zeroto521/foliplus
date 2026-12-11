@@ -11,7 +11,7 @@ const node = (
     kind: string;
     parent: string | null;
     rank: string;
-    hidden: boolean;
+    tombstone: boolean;
     name: string;
     assignment: string;
   }> = {},
@@ -155,9 +155,9 @@ describe("runEffects", () => {
         expected: { kind: "row", key: "layer:a" },
       },
       {
-        name: "membership: hidden toggled",
-        current: docWith({ "layer:a": node({ hidden: false }) }),
-        next: docWith({ "layer:a": node({ hidden: true }) }),
+        name: "membership: tombstone toggled",
+        current: docWith({ "layer:a": node({}) }),
+        next: docWith({ "layer:a": node({ tombstone: true }) }),
         expected: { kind: "membership", key: "layer:a" },
       },
       {
@@ -184,13 +184,13 @@ describe("runEffects", () => {
 
   it("emits one sorted hint per changed key and deduplicates fields on the same key", () => {
     const current = docWith({
-      "layer:a": node({ rank: "a0", hidden: false, name: "old" }),
+      "layer:a": node({ rank: "a0", name: "old" }),
       "layer:b": node({ rank: "b0" }),
     });
     const next = docWith({
       // Two fields changed on the same key: still exactly one hint, classified
       // by the first matching category (membership beats view/name).
-      "layer:a": node({ rank: "a0", hidden: true, name: "new" }),
+      "layer:a": node({ rank: "a0", tombstone: true, name: "new" }),
       "layer:b": node({ rank: "b1" }),
     });
     expect(publishedHints(current, next)).toEqual([

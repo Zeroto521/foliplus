@@ -6,5 +6,5 @@
 // The seed placeholder stands alone (no surrounding quotes) because the
 // replacement is `json.dumps(json.dumps(seed))` — a JS string literal that
 // already carries its own `"` delimiters and JSON escapes. The seed is the
-// full record shape: { version: 1, order?, intent?, ui? }.
+// full record shape: { version: 2, order?, intent?, ui? }.
 localStorage.setItem("foliplus_layer_doc___KEY__", __SEED__);

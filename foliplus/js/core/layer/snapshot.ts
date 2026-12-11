@@ -92,7 +92,7 @@ const normalizeFields = (
   if (!props) return fields;
   for (const [name, raw] of Object.entries(props)) {
     if (!isFiniteNumber(raw)) continue;
-    if (name in fields) {
+    if (Object.hasOwn(fields, name)) {
       if (fields[name] !== raw && !collisions.has(name)) {
         collisions.add(name);
         log.warn(

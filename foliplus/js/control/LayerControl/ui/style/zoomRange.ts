@@ -29,6 +29,7 @@ import { type AuthorZoomRange, DIM } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
 
 /** Whether the layer's surface can honestly carry a zoom-range write.
  *  Pure capability check: capabilities.zoomRange !== "none".
@@ -232,7 +233,12 @@ const applyZoomRangeLive = (
 ): void => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
-  ui.intentStore.setValue(layerId, INTENT.ZOOM_RANGE, [min, max]);
+  writeIntent(ui.intentStore, {
+    op: "setValue",
+    id: layerId,
+    key: INTENT.ZOOM_RANGE,
+    value: [min, max],
+  });
   syncZoomRangeRow(ui, layerId, row, [min, max]);
   // Announce last: the row chrome above is already settled, so a subscriber
   // that re-enters sees the dragged value, not a mid-drag row.

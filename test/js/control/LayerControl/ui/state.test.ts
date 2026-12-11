@@ -258,7 +258,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: {
             layers: {
               overlay1: { visible: false, overrides: ["visible"] },
@@ -325,7 +325,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: {
             layers: {
               overlay1: { visible: false, overrides: ["visible"] },
@@ -353,7 +353,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: {
             layers: {
               overlay1: {
@@ -385,7 +385,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: {
             layers: {
               a: { overrides: ["fillColor"] },
@@ -665,7 +665,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: {
             layers: {
               base1: { visible: false, overrides: ["visible"] },
@@ -739,7 +739,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: {
             layers: { base1: { visible: false, overrides: ["visible"] } },
           },
@@ -849,7 +849,7 @@ describe("label config seed — read order (write-new / read-old)", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: 1,
+        version: 2,
         intent: {
           version: 3,
           annotations: {

@@ -5,8 +5,8 @@
 // branches. The view adapter (core/layer/resolve/view) maps node keys to LayerInfo and
 // partitions rows by role. The z ladder is a DFS leaf flatten of the whole
 // subtree: containers own no pane and no z slot, a subtree only prices its
-// leaves by DFS position, and a hidden leaf keeps its slot while leaving the
-// visible row list. Group/folder rows are panel grouping, not a z authority.
+// leaves by DFS position, and a tombstoned leaf keeps its slot while leaving
+// the visible row list. Group/folder rows are panel grouping, not a z authority.
 import { ORDER_MAX_DEPTH, type OrderDoc, orderDepth } from "../model/doc.js";
 import {
   type BranchKind,
@@ -38,6 +38,9 @@ interface OrderRow {
   /** Last sibling under the same parent (structural, not visual). */
   readonly isLastSibling: boolean;
   readonly name?: string;
+  /** The derived "not shown" face of this row: a tombstoned node projects
+   *  `hidden` here through its kind's `projectRow` (the persisted fact is
+   *  `OrderNode.tombstone`, not a second doc marker). */
   readonly hidden?: boolean;
 }
 

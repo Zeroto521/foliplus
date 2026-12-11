@@ -20,6 +20,7 @@ import {
   ORDER_KINDS,
   ORDER_KIND_DESCRIPTOR,
   type OrderKind,
+  isBranchKind,
   kindOfKey,
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
@@ -34,8 +35,8 @@ interface OrderNode {
   rank: string;
   /** Display name (folder/group only; a folder key is stable under rename). */
   name?: string;
-  /** User-hidden (suppressed) layer marker; reversible. */
-  hidden?: true;
+  /** The user-deleted layer marker (tombstone); reversible by clearing it. */
+  tombstone?: true;
   /** The role a folder branch belongs to. Required on folder nodes (an empty
    *  folder must still render in a role segment and do role-aware duplicate
    *  checks); forbidden on layer/group nodes, whose role is the registry's. */
@@ -178,7 +179,11 @@ const isOrderNode = (value: unknown): value is OrderNode => {
   if (v.parent !== null && typeof v.parent !== "string") return false;
   if (typeof v.rank !== "string" || v.rank.length === 0) return false;
   if (v.name !== undefined && typeof v.name !== "string") return false;
-  if (v.hidden !== undefined && v.hidden !== true) return false;
+  if (v.tombstone !== undefined && v.tombstone !== true) return false;
+  // Only a layer is tombstoned: the marker is a layer's reversible delete and
+  // suppress/restore ignore branch kinds, so a folder or group carrying it is
+  // a malformed node.
+  if (isBranchKind(v.kind as OrderKind) && v.tombstone !== undefined) return false;
   if (
     v.assignment !== undefined &&
     !Object.values(PLACEMENT_SOURCE).includes(v.assignment as PlacementSource)

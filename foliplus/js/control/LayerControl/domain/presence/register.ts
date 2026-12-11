@@ -128,11 +128,11 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
 
     // Re-registering a user-deleted id is a RESTORE, not a refusal. Delete is
     // reversible: the order doc keeps the layer's node as a tombstone
-    // (`OrderNode.hidden`), and the PRESENT command below clears that marker,
+    // (`OrderNode.tombstone`), and the PRESENT command below clears that marker,
     // so the layer returns to its saved slot.
     //
     // Keep the two "not displayed" words apart: `hidden` here is only the
-    // delete tombstone marker. `suppressed` is the fold/role reason a row is
+    // delete marker derived from the doc tombstone. `suppressed` is the fold/role reason a row is
     // not shown (the deleted / dormant / suppressed reason set) and is never a
     // doc marker this path writes. The `isRetired` checks further down are
     // about this call's entry identity after a notify (a destroy or unregister

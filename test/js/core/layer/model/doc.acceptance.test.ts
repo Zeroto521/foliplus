@@ -248,7 +248,7 @@ describe("doc acceptance: boundaries and invariants", () => {
     expect(saveOrderDoc(map, suppressed)).toBe(true);
     const loaded = loadOrderDoc(map, parsePersistedFilter);
     expect(loaded).not.toBeNull();
-    expect(loaded!.nodes[key].hidden).toBe(true);
+    expect(loaded!.nodes[key].tombstone).toBe(true);
     const restored = restore(loaded!, key);
     expect(restored.nodes[key].rank).toBe(before.rank);
     expect(restored.nodes[key].parent).toBe(before.parent);

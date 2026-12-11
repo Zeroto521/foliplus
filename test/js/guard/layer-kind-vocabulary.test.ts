@@ -127,7 +127,7 @@ describe("layer kind vocabulary", () => {
     "foliplus/js/control/LayerControl/domain/presence/retire.ts": {
       count: 1,
       reason:
-        "presence retirement: the leaf check decides whether the hidden marker is persisted",
+        "presence retirement: the leaf check decides whether the tombstone marker is persisted",
     },
     // K2/K3 vocabulary: the panel derives row identity and drop targets from
     // the entry kind; the descriptor already holds the same facts.

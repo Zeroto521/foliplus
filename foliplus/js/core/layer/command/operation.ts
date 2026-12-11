@@ -22,23 +22,23 @@ const rankInGap = (prev: string | null, next: string | null): string => {
 
 const clone = (doc: OrderDoc): OrderDoc => ({ nodes: { ...doc.nodes } });
 
-/** Suppress a layer (hidden: true) — the reversible delete marker. */
+/** Mark a layer deleted (tombstone: true) — the reversible delete marker. */
 const suppress = (doc: OrderDoc, key: string): OrderDoc => {
   const node = doc.nodes[key];
   if (node === undefined || isBranchKind(node.kind)) return doc;
   const next = clone(doc);
-  next.nodes[key] = { ...node, hidden: true };
+  next.nodes[key] = { ...node, tombstone: true };
   return next;
 };
 
-/** Restore a suppressed layer (remove the hidden marker). */
+/** Restore a deleted layer (remove the tombstone marker). */
 const restore = (doc: OrderDoc, key: string): OrderDoc => {
   const node = doc.nodes[key];
   if (node === undefined || isBranchKind(node.kind)) return doc;
   const next = clone(doc);
-  if (node.hidden) {
+  if (node.tombstone) {
     const n = { ...node };
-    delete n.hidden;
+    delete n.tombstone;
     next.nodes[key] = n;
   }
   return next;

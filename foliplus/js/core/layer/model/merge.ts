@@ -2,7 +2,7 @@
 // Transient home; no new logic here.
 //
 // The saved doc (user intent) wins per node: for every key the saved doc has, the
-// saved node replaces the default node (rank / parent / name / hidden). Keys the
+// saved node replaces the default node (rank / parent / name / tombstone). Keys the
 // saved doc has but the defaults do not are KEPT — a declared layer that has not
 // registered yet (dormant) or a layer removed from CONF but still re-registerable
 // (tombstone) must come back at its recorded position. The merged doc is sanitized
@@ -41,7 +41,7 @@ const mergeOrderDocs = (
     // A saved declared node is not user-owned: the declaration is still
     // authoritative, so its rank/parent follow a fresh CONF layout. Intent
     // (including a legacy node with no assignment) is frozen at saved values.
-    // Every non-placement field (name/hidden/role/...) stays saved-wins.
+    // Every non-placement field (name/tombstone/role/...) stays saved-wins.
     if (declaration !== undefined && assignmentOf(node) !== PLACEMENT_SOURCE.INTENT) {
       // Only re-place when the declared folder actually changed. If both the
       // saved and default nodes sit at the same parent (typically root), the

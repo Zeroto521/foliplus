@@ -85,7 +85,7 @@ describe("presence commands", () => {
   });
 
   it("present restores a user-deleted tombstone", () => {
-    const current = layer({ hidden: true });
+    const current = layer({ tombstone: true });
     const { ports } = portsFor(current);
     let assigned: OrderDoc | null = null;
     ports.assign = doc => {
@@ -99,7 +99,7 @@ describe("presence commands", () => {
       },
       ports,
     );
-    expect(assigned!.nodes["layer:a"].hidden).toBeUndefined();
+    expect(assigned!.nodes["layer:a"].tombstone).toBeUndefined();
     expect(assigned).not.toBe(current);
   });
 
@@ -132,7 +132,7 @@ describe("presence commands", () => {
       },
       ports,
     );
-    expect(assigned!.nodes["layer:a"].hidden).toBe(true);
+    expect(assigned!.nodes["layer:a"].tombstone).toBe(true);
     expect(calls.filter(c => c === "persist")).toHaveLength(1);
   });
 

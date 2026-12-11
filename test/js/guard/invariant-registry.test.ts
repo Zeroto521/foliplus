@@ -418,6 +418,17 @@ describe("stage table registry", () => {
     );
   });
 
+  it("rejects a guard claimed by two stages (negative fixture)", () => {
+    expect(
+      validateStageRegistry(
+        withRow("F", {
+          ownerGuards: [...STAGE_REGISTRY[5].ownerGuards, "resolve-once"],
+        }),
+        guardExists,
+      ),
+    ).toContain("resolve-once: claimed by several stages B, F");
+  });
+
   it("rejects an unknown status (negative fixture)", () => {
     expect(
       validateStageRegistry(

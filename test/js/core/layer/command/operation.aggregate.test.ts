@@ -37,7 +37,7 @@ describe("isOrderDoc", () => {
             kind: ORDER_KIND.LAYER,
             parent: "folder:overlay:f",
             rank: "a0",
-            hidden: true,
+            tombstone: true,
           },
         }),
       ),
@@ -169,12 +169,12 @@ describe("isOrderDoc", () => {
 });
 
 describe("commands", () => {
-  it("suppress and restore flip the hidden marker", () => {
+  it("suppress and restore flip the tombstone marker", () => {
     let d = doc({ "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } });
     d = suppress(d, "layer:a");
-    expect(d.nodes["layer:a"].hidden).toBe(true);
+    expect(d.nodes["layer:a"].tombstone).toBe(true);
     d = restore(d, "layer:a");
-    expect(d.nodes["layer:a"].hidden).toBeUndefined();
+    expect(d.nodes["layer:a"].tombstone).toBeUndefined();
   });
 
   it("moveInto places at an index inside a container", () => {
@@ -349,12 +349,12 @@ describe("command edge cases", () => {
     expect(restore(d, "folder:overlay:f")).toBe(d);
   });
 
-  it("restore clears the hidden marker on a hidden layer", () => {
+  it("restore clears the tombstone marker on a deleted layer", () => {
     const d = doc({
-      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0", hidden: true },
+      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0", tombstone: true },
     });
     const out = restore(d, "layer:a");
-    expect(out.nodes["layer:a"].hidden).toBeUndefined();
+    expect(out.nodes["layer:a"].tombstone).toBeUndefined();
   });
 
   it("moveInto ignores a layer container", () => {
@@ -397,7 +397,7 @@ describe("command edge cases", () => {
     const out = restore(d, "layer:a");
     expect(out).not.toBe(d);
     expect(out.nodes["layer:a"]).toEqual(d.nodes["layer:a"]);
-    expect(out.nodes["layer:a"].hidden).toBeUndefined();
+    expect(out.nodes["layer:a"].tombstone).toBeUndefined();
   });
 
   it("moveBranch ignores an undefined key or target", () => {

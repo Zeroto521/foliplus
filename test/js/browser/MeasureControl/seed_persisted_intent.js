@@ -2,7 +2,7 @@
   const mm = window.__measureManager;
   const key = "foliplus_layer_doc_" + window.map.getContainer().id;
   const raw = localStorage.getItem(key);
-  let record = { version: 1 };
+  let record = { version: 2 };
   try {
     if (raw) record = JSON.parse(raw) || record;
   } catch {

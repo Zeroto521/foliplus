@@ -17,8 +17,16 @@
 //
 // Allowed funnels:
 //   type - domain/count.ts getLayerType (lazy cache) and invalidateType (snapshot refresh)
+import { APPLY_DOMAINS } from "./shared/applyDomainRegistry.js";
 import { walkFiles } from "./shared/source-scan.js";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import ts from "typescript";
@@ -52,7 +60,14 @@ const enclosing = (node: ts.Node, sf: ts.SourceFile): string => {
       ts.isFunctionExpression(current) ||
       ts.isArrowFunction(current)
     ) {
-      return current.name?.getText(sf) ?? "(anonymous)";
+      const named = current.name?.getText(sf);
+      if (named !== undefined) return named;
+      // A const-arrow helper carries its name on the variable declaration.
+      const parent = current.parent;
+      if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
+        return parent.name.text;
+      }
+      return "(anonymous)";
     }
     current = current.parent;
   }
@@ -298,5 +313,202 @@ describe("scan semantics", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The persisted domains: three stores, one declared write entry each.
+//
+// LayerIntentStore is the intent-domain store and writeIntent is its entry. A
+// caller that names a mutator directly is a second write path - the shape that
+// let the order domain drift before applyCommand became its funnel. The scan is
+// the same AST alias walk as above; the allowlist is count-exact so a new call
+// inside the entry is red too, and an entry that stops matching is stale.
+
+const INTENT_MUTATORS = [
+  "set",
+  "setValue",
+  "setRaw",
+  "seedValues",
+  "clear",
+  "clearValue",
+  "dropRow",
+  "mark",
+  "unmark",
+  "seedProvenance",
+  "replaceProvenance",
+  "replaceIntents",
+  "clearAll",
+  "loadFromPersisted",
+] as const;
+
+type IntentEntry = {
+  readonly file: string;
+  readonly funnels: readonly string[];
+  readonly expected: number;
+};
+
+/** The one allowed entry: every mutator call lives in writeIntent, ten ops. */
+const INTENT_ENTRY: IntentEntry = {
+  file: "foliplus/js/control/LayerControl/domain/intentWrite.ts",
+  funnels: ["writeIntent"],
+  expected: 10,
+};
+
+interface IntentCall {
+  file: string;
+  line: number;
+  method: string;
+  enclosing: string;
+}
+
+interface IntentScan {
+  calls: IntentCall[];
+  files: number;
+}
+
+/** Every call of a LayerIntentStore mutator in a tree. The receiver is an
+ *  @intentStore@ member or a const/parameter alias of one. */
+const scanIntentCalls = (root: string, dir = "foliplus/js"): IntentScan => {
+  const calls: IntentCall[] = [];
+  let files = 0;
+  for (const file of walkFiles(join(root, dir), { extensions: [".ts"] })) {
+    files += 1;
+    const rel = relative(root, file).replace(/\\/g, "/");
+    const sf = sourceFile(readFileSync(file, "utf8"), rel);
+    const aliases = new Set(["intentStore"]);
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.initializer !== undefined &&
+        /(^|\.)intentStore$/.test(node.initializer.getText(sf))
+      ) {
+        aliases.add(node.name.text);
+      }
+      if (
+        ts.isParameter(node) &&
+        ts.isIdentifier(node.name) &&
+        (node.type?.getText(sf).includes("LayerIntentStore") ?? false)
+      ) {
+        aliases.add(node.name.text);
+      }
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        (INTENT_MUTATORS as readonly string[]).includes(node.expression.name.text)
+      ) {
+        const receiver = node.expression.expression.getText(sf);
+        if (aliases.has(receiver) || /(^|\.)intentStore$/.test(receiver)) {
+          const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+          calls.push({
+            file: rel,
+            line: line + 1,
+            method: node.expression.name.text,
+            enclosing: enclosing(node, sf),
+          });
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return { calls, files };
+};
+
+/** Stray mutator calls, and the count-exact check of the one entry. */
+const intentProblems = (
+  scan: IntentScan,
+  entry: IntentEntry = INTENT_ENTRY,
+): string[] => {
+  const problems: string[] = [];
+  const inEntry = scan.calls.filter(
+    call => call.file === entry.file && entry.funnels.includes(call.enclosing),
+  );
+  for (const call of scan.calls) {
+    if (!(call.file === entry.file && entry.funnels.includes(call.enclosing))) {
+      problems.push(
+        `${call.file}:${call.line} ${call.enclosing} calls intentStore.${call.method} outside writeIntent`,
+      );
+    }
+  }
+  if (inEntry.length !== entry.expected) {
+    problems.push(
+      `${entry.file}: writeIntent holds ${inEntry.length} mutator calls, expected ${entry.expected} (stale allowlist or a new write)`,
+    );
+  }
+  return problems;
+};
+
+let intentScanCache: IntentScan | undefined;
+const productionIntentScan = (): IntentScan => {
+  intentScanCache ??= scanIntentCalls(REPO);
+  return intentScanCache;
+};
+
+describe("intent domain write entry", () => {
+  it("scans the production tree, not an empty walk", () => {
+    const scan = productionIntentScan();
+    expect(scan.files).toBeGreaterThan(300);
+    expect(scan.calls.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("routes every intent mutator call through writeIntent", () => {
+    expect(intentProblems(productionIntentScan())).toEqual([]);
+  });
+
+  it("turns RED on a mutator call outside the entry", () => {
+    const injected: IntentScan = {
+      files: 1,
+      calls: [
+        {
+          file: "foliplus/js/control/LayerControl/ui/stray.ts",
+          line: 7,
+          method: "setValue",
+          enclosing: "strayWriter",
+        },
+      ],
+    };
+    expect(intentProblems(injected)).toContainEqual(
+      expect.stringContaining(
+        "strayWriter calls intentStore.setValue outside writeIntent",
+      ),
+    );
+  });
+
+  it("turns RED on a stale allowlist entry", () => {
+    expect(intentProblems({ files: 1, calls: [] })).toContainEqual(
+      expect.stringContaining("stale allowlist or a new write"),
+    );
+  });
+});
+
+describe("apply domain registry", () => {
+  it("registers each domain once", () => {
+    for (const domain of ["order", "intent", "ui"] as const) {
+      expect(APPLY_DOMAINS.filter(row => row.domain === domain)).toHaveLength(1);
+    }
+  });
+
+  it("names an owner guard that exists on disk", () => {
+    const stems = new Set(
+      readdirSync(join(REPO, "test/js/guard"))
+        .filter(file => file.endsWith(".test.ts"))
+        .map(file => file.replace(/\.test\.ts$/, "")),
+    );
+    for (const row of APPLY_DOMAINS) {
+      for (const guard of row.ownerGuards) {
+        expect(
+          stems.has(guard),
+          `${row.domain}: owner guard ${guard} is not on disk`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("pins the intent entry to writeIntent", () => {
+    expect(APPLY_DOMAINS.find(row => row.domain === "intent")?.writeEntry).toBe(
+      "writeIntent",
+    );
   });
 });

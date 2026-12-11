@@ -209,7 +209,7 @@ const loadVersionedObject = <T>(
     record && typeof record.version === "number" && Number.isInteger(record.version)
       ? record.version
       : null;
-  if (record && "data" in record) {
+  if (record && Object.hasOwn(record, "data")) {
     if (storedVersion === version) return record.data as T;
     return migrate ? migrate(record.data, storedVersion) : null;
   }

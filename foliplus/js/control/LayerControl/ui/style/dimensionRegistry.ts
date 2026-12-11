@@ -28,6 +28,7 @@ import {
 } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
+import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
 import type {
   DimensionValueSource,
   LayerDimension,
@@ -130,7 +131,7 @@ const writeIntentKeys = (
   let wrote = false;
   for (const [key, value] of writes) {
     if (value === undefined) continue;
-    ui.intentStore.setRaw(layerId, key, value);
+    writeIntent(ui.intentStore, { op: "setRaw", id: layerId, key, value });
     wrote = true;
   }
   if (!wrote) return false;
@@ -154,7 +155,7 @@ const resetIntentKeys = (
 ): boolean => {
   if (keys.length === 0) return false;
   for (const key of keys) {
-    ui.intentStore.clear(layerId, key);
+    writeIntent(ui.intentStore, { op: "clear", id: layerId, key });
   }
   saveState(ui);
   return true;

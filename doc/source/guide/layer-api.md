@@ -88,11 +88,29 @@ seam. The event bus guide documents when each event fires.
 
 Rules:
 
-- A payload carries only *what changed* (ids and dimensions), never the new
+- A payload carries only _what changed_ (ids and dimensions), never the new
   value's details; re-read state through the API.
 - Public event names only grow: adding one is a minor change; removing one or
   changing its meaning needs a major version. Internal events may change or
   disappear without a version bump.
+
+<!-- layer-api-deferred-start -->
+
+### Deferred v1 slots
+
+These slots are part of the v1 contract but are not implemented yet. They are
+declared in the machine copy of the contract and tracked by the card named
+there; feature-detect with `capabilities` / `version`, never by calling the
+slot and catching the error.
+
+| Slot                | Status   | What it will do                                     | Tracking |
+| ------------------- | -------- | --------------------------------------------------- | -------- |
+| `registerLayerType` | deferred | declare a custom layer type descriptor              | #1776    |
+| `registerRowAction` | deferred | add a row menu action for third-party plugins       | #1776    |
+| `setExtension`      | deferred | persist one plugin's private state in the layer doc | #1776    |
+| `clearExtension`    | deferred | drop one plugin's private state                     | #1776    |
+
+<!-- layer-api-deferred-end -->
 
 ## Accessor helpers
 
@@ -154,6 +172,13 @@ reason and a tracking card.
 
 Read effective state from `view()`, `getLayer(id)`, `visibilityOf(id)` and
 `getStyle(id)`; read user intent from `intentVisible(id)`. Never reconstruct
-state from panel DOM, row order or class names. Writes go through the named
+state from panel DOM, row order or class names.
+
+`getStyle(id)` returns the resolved declared / intent values, not a read-back
+of the map paint. An external `layer.setStyle()` / `setIcon()` / `setOpacity()`
+is unobservable - Leaflet emits no style-change event - so the physical value
+may be stale; the map paint is authoritative for what is actually drawn.
+
+Writes go through the named
 methods above; they are the only supported way to change layer state, and they
 share the panel's funnel so the persisted document, map and panel stay in sync.

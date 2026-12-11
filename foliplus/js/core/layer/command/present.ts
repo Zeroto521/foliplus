@@ -44,7 +44,7 @@ const declaredRoleOf = (
   return node.role ?? null;
 };
 
-/** Classify a declared input: hidden / role-changed / no-op / present. A role
+/** Classify a declared input: tombstone / role-changed / no-op / present. A role
  *  change is detected from the registry role passed in, never silently ignored. */
 const reconcileOf = (
   doc: OrderDoc,
@@ -220,7 +220,7 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
     // node whose placement actually moved is a user placement.
     if (
       prev !== undefined &&
-      !node.hidden &&
+      !node.tombstone &&
       (prev.parent !== node.parent || prev.rank !== node.rank)
     ) {
       nodes[key] = { ...node, assignment: PLACEMENT_SOURCE.INTENT };

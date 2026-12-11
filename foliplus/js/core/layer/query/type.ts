@@ -102,8 +102,12 @@ type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
  * Any future read accessor added to this interface (visibility, role, folder,
  * …) must report the effective map state - registry membership, pane
  * membership, the map's own layer state - never the panel's stored UI intent.
- * getStyle sets the precedent: it reports what the map paints, not what a
- * panel happens to have stored.
+ * getStyle is the one documented exception: it returns the declared / intent
+ * values the panel holds, not a read-back of the current paint. The physical
+ * style can be stale - a third party calling the Leaflet layer's setStyle /
+ * setIcon / setOpacity directly is not observable (Leaflet emits no
+ * style-change event) - and the map paint stays authoritative for what is
+ * actually drawn.
  */
 /** One component's filter-host capability for one of its layers. */
 interface FilterHostRegistration {
@@ -349,6 +353,13 @@ interface LayerAPI {
    *  - Delegated layer (Heatmap/Measure declare `styleProvider`) →
    *    the provider's values are merged in so a host reads one shape
    *    regardless of who owns the paint.
+   *
+   *  Stale-physical caveat: the snapshot is the resolved declared / intent
+   *  state, not a read-back of the map. An external mutation of the Leaflet
+   *  layer (setStyle / setIcon / setOpacity by a host page or another plugin)
+   *  cannot be observed - Leaflet emits no style-change event - so a returned
+   *  value may differ from what is currently painted; the map paint is the
+   *  authority for the physical value.
    *
    *  This is the ONLY public read API for a layer's effective style.
    *  `styleProvider` is an internal delegation hook (see
