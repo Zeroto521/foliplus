@@ -9,6 +9,7 @@ import {
   EXIT_UNKNOWN,
   FUSE_CAPS,
   fuse,
+  headroomWarnings,
   main,
   readSizes,
 } from "#script/build/bundle-fuse.mjs";
@@ -219,6 +220,33 @@ describe("bundle-fuse cap table", () => {
   it("does not duplicate artifact names", () => {
     const keys = Object.keys(FUSE_CAPS);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe("bundle-fuse headroom", () => {
+  it("warns when a cap is looser than 2 x measured + one 5 KB step", () => {
+    const warnings = headroomWarnings([
+      { file: "x.min.js", measured: 1_000, cap: 10_000 },
+    ]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("x.min.js");
+  });
+
+  it("keeps a cap that follows the documented 2x + 5 KB derivation", () => {
+    // The cap table's step is 5,000 B (every cap is a multiple of it):
+    // 2 * 1000 + 5000 = 7000 is the loosest cap the derivation allows.
+    expect(
+      headroomWarnings([{ file: "x.min.js", measured: 1_000, cap: 7_000 }]),
+    ).toEqual([]);
+    expect(
+      headroomWarnings([{ file: "x.min.js", measured: 1_000, cap: 7_001 }]),
+    ).toHaveLength(1);
+  });
+
+  it("ignores an uncapped row (a missing cap is its own failure)", () => {
+    expect(
+      headroomWarnings([{ file: "x.min.js", measured: 1_000, cap: null }]),
+    ).toEqual([]);
   });
 });
 

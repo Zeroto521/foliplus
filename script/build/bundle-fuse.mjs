@@ -114,6 +114,21 @@ const render = rows => {
   return lines.join("\n");
 };
 
+/** One 5 KB rounding step: a cap is `2 * measured` rounded UP to 5 KB. */
+const CAP_ROUNDING_BYTES = 5_000;
+
+/** Caps that no longer look like `2 * measured` rounded up to 5 KB, as
+ *  human-readable lines. Raising a cap is a review event, so this only warns:
+ *  a cap far above the documented derivation is the sign it was not re-derived
+ *  after the artifact shrank. */
+const headroomWarnings = rows =>
+  rows
+    .filter(r => r.cap != null && r.cap > 2 * r.measured + CAP_ROUNDING_BYTES)
+    .map(
+      r =>
+        `${r.file}: cap ${fmtBytes(r.cap)} is above 2 x measured (${fmtBytes(r.measured)}) + 5 KB - re-review the cap`,
+    );
+
 const fuse = (args, root = ROOT, deps = {}) => {
   // A dev (unminified) dist would make every cap verdict misleading; refuse it
   // up front rather than publishing a table nobody can act on.
@@ -145,6 +160,10 @@ const fuse = (args, root = ROOT, deps = {}) => {
 
   console.log(render(rows));
 
+  for (const line of headroomWarnings(rows)) {
+    console.log(`${WARN}  ${line}`);
+  }
+
   if (trips.length > 0) {
     console.error(
       `\n${STATUS.over} ${trips.length} bundle(s) over fuse cap:\n${trips
@@ -169,7 +188,16 @@ const fuse = (args, root = ROOT, deps = {}) => {
   return EXIT_OK;
 };
 
-export { EXIT_FUSE, EXIT_OK, EXIT_UNKNOWN, FUSE_CAPS, fuse, main, readSizes };
+export {
+  EXIT_FUSE,
+  EXIT_OK,
+  EXIT_UNKNOWN,
+  FUSE_CAPS,
+  fuse,
+  headroomWarnings,
+  main,
+  readSizes,
+};
 
 /** CLI entry: parse argv, run the fuse, and exit with its verdict. Exported so
  *  tests can drive the exact CLI flow with an injected argv instead of

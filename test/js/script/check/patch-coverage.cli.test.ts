@@ -4,7 +4,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { main, parseArgs, runCli } from "#script/check/patch-coverage.mjs";
+import {
+  main,
+  parseArgs,
+  readPatchTarget,
+  runCli,
+} from "#script/check/patch-coverage.mjs";
 
 describe("parseArgs", () => {
   it("sets help for --help and -h", () => {
@@ -42,6 +47,39 @@ describe("parseArgs", () => {
     // (e.g. --threshold=abc) falls back to the default.
     const opts = parseArgs(["--threshold=abc"]);
     expect(Number.isFinite(opts.threshold)).toBe(false);
+  });
+});
+
+describe("readPatchTarget", () => {
+  it("reads the patch target from the checkout's codecov.yaml", () => {
+    expect(readPatchTarget(process.cwd())).toBe(0.95);
+  });
+
+  it("falls back when codecov.yaml is absent or has no patch target", () => {
+    const dir = mkdtempSync(join(tmpdir(), "patch-target-"));
+    try {
+      expect(readPatchTarget(dir)).toBe(0.95);
+      writeFileSync(
+        join(dir, "codecov.yaml"),
+        "coverage:\n  status:\n    project:\n      default:\n        target: 95%\n",
+      );
+      expect(readPatchTarget(dir)).toBe(0.95);
+      writeFileSync(
+        join(dir, "codecov.yaml"),
+        "coverage:\n  status:\n    patch:\n      default:\n        target: 90%\n",
+      );
+      expect(readPatchTarget(dir)).toBe(0.9);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("the mirror no longer carries a copied 0.95 constant", () => {
+    const src = readFileSync(
+      resolve(process.cwd(), "script/check/patch-coverage.mjs"),
+      "utf8",
+    );
+    expect(src).not.toMatch(/0\.95/);
   });
 });
 
@@ -271,7 +309,7 @@ describe("main CLI error paths", () => {
     writeFileSync(covPath, JSON.stringify(cov));
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
-      // --threshold=abc parses to NaN -> main falls back to DEFAULT_THRESHOLD
+      // --threshold=abc parses to NaN -> main falls back to readPatchTarget
       // (0.95), and the still-uncovered added line 2 fails the check.
       const code = main(
         parseArgs([

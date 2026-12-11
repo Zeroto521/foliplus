@@ -24,62 +24,22 @@
  * Parsers come from script/check/patch-coverage.mjs — one reader per report
  * format, so the two gates can never disagree about what a covered line is.
  */
+import {
+  DEFAULT_CONFIG,
+  FALLBACK_TARGET,
+  FALLBACK_THRESHOLD,
+  parseCodecovConfig,
+  parsePercent,
+} from "./codecov-config.mjs";
 import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-const DEFAULT_CONFIG = "codecov.yaml";
 const DEFAULT_JS = ["coverage/coverage-final.json", "coverage/lcov.info"];
 const DEFAULT_PY = "coverage.xml";
-const FALLBACK_TARGET = 95;
-const FALLBACK_THRESHOLD = 2;
 
 /** Forward-slash path, matching codecov's glob spelling on every platform. */
 const slash = p => String(p).replace(/\\/g, "/");
-
-/** Parse "95%" / "95" into a number; anything else is an absent setting. */
-const parsePercent = value => {
-  const m = /^(\d+(?:\.\d+)?)\s*%?$/.exec(String(value).trim());
-  return m ? Number(m[1]) : null;
-};
-
-/** Strip the quotes codecov.yaml uses around glob strings. */
-const unquote = value => value.replace(/^["']|["']$/g, "");
-
-/**
- * Read the small slice of codecov.yaml this gate needs: coverage.ignore and
- * coverage.status.project.default.target/threshold. An indentation stack
- * keeps "bundle_analysis.status.project.default" from being mistaken for the
- * coverage status (it also has a project/default/target triple).
- */
-const parseCodecovConfig = text => {
-  const stack = [];
-  const out = { target: null, threshold: null, ignore: [] };
-  let ignoreIndent = -1;
-  for (const raw of String(text).split(/\r?\n/)) {
-    if (!raw.trim() || raw.trim().startsWith("#")) continue;
-    const indent = raw.match(/^\s*/)[0].length;
-    const trimmed = raw.trim();
-    if (trimmed.startsWith("- ") && ignoreIndent >= 0 && indent > ignoreIndent) {
-      out.ignore.push(unquote(trimmed.slice(2).trim()));
-      continue;
-    }
-    ignoreIndent = -1;
-    const m = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(trimmed);
-    if (!m) continue;
-    while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
-    stack.push({ indent, key: m[1] });
-    const at = stack.map(item => item.key).join(".");
-    if (at === "coverage.status.project.default.target") {
-      out.target = parsePercent(m[2]);
-    } else if (at === "coverage.status.project.default.threshold") {
-      out.threshold = parsePercent(m[2]);
-    } else if (at === "coverage.ignore") {
-      ignoreIndent = indent;
-    }
-  }
-  return out;
-};
 
 /** Translate one codecov glob (** spans directories, * does not) to a regex. */
 const globToRegExp = pattern => {
@@ -307,16 +267,12 @@ if (process.argv[1] && process.argv[1].endsWith("project-coverage.mjs")) {
 }
 
 export {
-  FALLBACK_TARGET,
-  FALLBACK_THRESHOLD,
   computeProject,
   formatReport,
   globToRegExp,
   main,
   mergeCoverage,
   parseArgs,
-  parseCodecovConfig,
-  parsePercent,
   roundDelta,
   roundPct,
   statusFor,
