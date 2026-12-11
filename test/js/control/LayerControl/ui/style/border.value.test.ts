@@ -676,5 +676,4 @@ describe("value-detail and shell wiring coverage", () => {
     weight.dispatchEvent(new Event("change", { bubbles: true }));
     expect(getIntent(ui, "vec1", "borderWeight")).toBe(6);
   });
-
 });
