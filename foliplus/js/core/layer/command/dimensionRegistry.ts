@@ -121,7 +121,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.ICON_COLOR,
-    read: { module: null, reason: "icon colour effective read is not owned yet" },
+    read: { module: null, reason: "icon color effective read is not owned yet" },
     intent: [
       { key: INTENT.ICON_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.ICON_COLOR_OPACITY, provenance: true, live: "percent" },
@@ -129,7 +129,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.MARKER_COLOR,
-    read: { module: null, reason: "marker colour effective read is not owned yet" },
+    read: { module: null, reason: "marker color effective read is not owned yet" },
     intent: [
       { key: INTENT.MARKER_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.MARKER_COLOR_OPACITY, provenance: true, live: "percent" },
