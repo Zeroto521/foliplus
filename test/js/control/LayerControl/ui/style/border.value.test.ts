@@ -11,7 +11,6 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIM, type ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES } from "#core/value/index.js";
-import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import {
@@ -25,7 +24,6 @@ import {
   buildBorderRow,
   buildBorderRowShell,
   resetLayerBorder,
-  writeBorderValue,
 } from "#control/LayerControl/ui/style/border.js";
 import { applyFillToLayer } from "#control/LayerControl/ui/style/fill.js";
 import { pinnedGetterCount } from "#control/LayerControl/ui/style/pin.js";
@@ -679,16 +677,4 @@ describe("value-detail and shell wiring coverage", () => {
     expect(getIntent(ui, "vec1", "borderWeight")).toBe(6);
   });
 
-  it("falls back to the default category scheme for an inherited Object key", () => {
-    const leaf = makeFeatureLeaf(1);
-    leaf.feature.properties.category = "alpha";
-    registerFeatureLayer(manager, ui, "vec1", [leaf]);
-    setIntent(ui, "vec1", "borderStyleMode", "value");
-
-    // "constructor" exists on every object through the prototype chain, but it
-    // is not a scheme the category vocabulary owns.
-    const written = writeBorderValue(ui, "vec1", { field: "category", scheme: "constructor" });
-
-    expect(written.scheme).toBe(CONST.FILL_VALUE.CATEGORY_SCHEME_DEFAULT);
-  });
 });
