@@ -68,6 +68,8 @@
 - `LayerControl` / `LayerAPI`: the label dimension has one read owner — a delegated component's provider label keys no longer override `getStyle().label` or its provenance (**Breaking** for consumers that read a Heatmap/Measure label through the style snapshot), and `LayerView.getLayer(id).label` publishes the resolved value with its owner ([#2126](https://github.com/Zeroto521/foliplus/pull/2126))
 - `core/layer` / `LayerControl`: a doc node's presence is one three-state table (present / dormant / tombstone) with a closed command set and one transition lookup, so the command branches read the table instead of a raw hidden boolean ([#2159](https://github.com/Zeroto521/foliplus/pull/2159))
 
+- `core/layer` / `LayerControl`, `HeatmapControl`, `MeasureControl`: the mounted filter store exposes reads only and host registration moves onto LayerAPI, which adds the export snapshot/id slots at version 3; every filter host answers invalidate ([#2181](https://github.com/Zeroto521/foliplus/pull/2181))
+
 ### Removed
 
 - `Package`: the internal annotation aliases `ControlPosition`/`Fraction`/`PositiveInt`/`Zoom` are no longer importable from `foliplus` (**Breaking**) ([#787](https://github.com/Zeroto521/foliplus/pull/787))
