@@ -66,6 +66,7 @@
 - `core/layer` / `LayerControl`: the resolved View owns the role aggregate tables - `withAggregates` refreshes them in place at the one panel-version writer and the panel reader only reads the View, so the control no longer keeps a second table ([#2121](https://github.com/Zeroto521/foliplus/pull/2121), [#2143](https://github.com/Zeroto521/foliplus/pull/2143))
 - `LayerControl` / `core/layer`: the content and count change funnels are split - `contentChanged` owns the content revision and the filter snapshot while `countChanged` moves only the count revision, so a count-only update no longer drops every content-keyed cache ([#2122](https://github.com/Zeroto521/foliplus/pull/2122))
 - `LayerControl` / `LayerAPI`: the label dimension has one read owner — a delegated component's provider label keys no longer override `getStyle().label` or its provenance (**Breaking** for consumers that read a Heatmap/Measure label through the style snapshot), and `LayerView.getLayer(id).label` publishes the resolved value with its owner ([#2126](https://github.com/Zeroto521/foliplus/pull/2126))
+- `core/layer` / `LayerControl`: the order document's deleted-layer marker is renamed `hidden` -> `tombstone` (**Breaking**: no migration or dual read; the `RECORD_VERSION` bump discards the previous saved layer record once, so a deleted layer reappears and user layer preferences reset) ([#2167](https://github.com/Zeroto521/foliplus/pull/2167))
 
 ### Removed
 
