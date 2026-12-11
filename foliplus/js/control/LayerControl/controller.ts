@@ -1092,7 +1092,10 @@ class LayerController implements LayerAPI {
       }
     }
     this.layerRowById = byId;
-    this.publicView = { rows: Object.freeze(rows), version };
+    // Freeze the shell too: view() hands the same object to every caller until
+    // the next applyCommand, so a cast must not be able to rewrite its version.
+    // The aggregates Map is a different object and stays writable (#2121).
+    this.publicView = Object.freeze({ rows: Object.freeze(rows), version });
   }
 
   /** The public read-only view snapshot. Same object until the next applyCommand. */
@@ -1105,7 +1108,9 @@ class LayerController implements LayerAPI {
     const info = this.layerRegistry.get(id);
     if (!info) return null;
     const row = this.layerRowById.get(id);
-    return {
+    // A fresh object per call, but frozen: the declared type is readonly and a
+    // cast must not be able to rewrite the answer in place.
+    return Object.freeze({
       id: info.id,
       kind: info.kind,
       name: info.name,
@@ -1114,7 +1119,7 @@ class LayerController implements LayerAPI {
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
       label: this.label.resolveConfig(id),
-    };
+    });
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored
