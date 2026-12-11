@@ -475,7 +475,7 @@ describe("stage table registry", () => {
   it("rejects a malformed design ref (negative fixture)", () => {
     expect(
       validateStageRegistry(
-        withRow("F", { status: "accepted-residual", designRef: "stage 11" }),
+        withRow("F", { status: "accepted-residual", designRef: "not-an-anchor" }),
         guardExists,
       ),
     ).toContain("F: accepted-residual without a design:<n> designRef");
