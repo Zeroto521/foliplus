@@ -104,13 +104,14 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     expect(store.getFilter).toHaveBeenCalledWith("a", FILTER_SOURCE.GENERIC);
   });
 
-  it("commits through the store and writes the mirror once — reset deletes intent", () => {
+  it("commits through the store only — reset deletes intent", () => {
     const { deps, store, entry } = makeDeps();
     const host = createFilterHost(deps);
     host.commit("a", undefined);
     expect(store.reset).toHaveBeenCalledWith("a", FILTER_SOURCE.GENERIC);
     expect(store.setFilter).not.toHaveBeenCalled();
-    expect(entry.filter).toBe(store.getFilter("a", FILTER_SOURCE.GENERIC));
+    // The host owns no registry mirror: the row is never written.
+    expect(entry.filter).toBeUndefined();
   });
 
   it("projects with the injected class token, and clears before attach", () => {
