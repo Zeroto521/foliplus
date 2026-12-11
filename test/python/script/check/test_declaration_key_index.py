@@ -531,6 +531,39 @@ def test_nested_parentheses_inside_a_generic_are_skipped_whole() -> None:
     ) == ["DECLARED_KEY.FILL"]
 
 
+def test_the_mask_ends_on_an_escape_at_eof_inside_a_template() -> None:
+    # An escape as the last character of an unterminated template: the mask
+    # stops at the end instead of reading past it.
+    assert mod.masked_source(chr(96) + chr(92)) == chr(96) + " "
+
+
+def test_the_scan_ignores_a_longer_identifier() -> None:
+    # The call name is not a substring of another identifier.
+    assert mod.js_read_arguments("myReadDeclaredKey(a, b, DECLARED_KEY.FILL);") == []
+    assert mod.js_read_arguments("readDeclaredKeyX(a, b, DECLARED_KEY.FILL);") == []
+
+
+def test_a_call_inside_a_template_expression_counts() -> None:
+    # Template text is blanked, but ${...} is code.
+    assert (
+        mod.js_read_arguments("const t = `readDeclaredKey(a, b, DECLARED_KEY.ICON)`;")
+        == []
+    )
+    assert mod.js_read_arguments(
+        "const t = `${readDeclaredKey(a, b, DECLARED_KEY.ICON)}`;"
+    ) == ["DECLARED_KEY.ICON"]
+    # A nested template and braces inside the expression keep the frame depth.
+    assert mod.js_read_arguments(
+        "const t = `a ${`b ${readDeclaredKey(c, d, DECLARED_KEY.SIZE)}`}`;"
+    ) == ["DECLARED_KEY.SIZE"]
+    assert mod.js_read_arguments("const t = `${ {a: 1}.a }`;") == []
+    # An escaped backtick does not close the template.
+    escaped = (
+        "const t = `" + chr(92) + chr(96) + "readDeclaredKey(a, b, DECLARED_KEY.FILL)`;"
+    )
+    assert mod.js_read_arguments(escaped) == []
+
+
 def test_a_bare_string_key_is_read(tmp_path: Path) -> None:
     (tmp_path / "const.ts").write_text(
         "const DECLARED_KEY = {} as const;\n", encoding="utf-8"

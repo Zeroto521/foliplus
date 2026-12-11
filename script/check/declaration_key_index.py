@@ -82,7 +82,8 @@ def accepted_key_names(source: str) -> list[str]:
     return []
 
 
-READ_NAME = "readDeclaredKey"
+# A call name, not a substring of a longer identifier.
+READ_CALL = re.compile(r"(?<![A-Za-z0-9_$])readDeclaredKey(?![A-Za-z0-9_$])")
 QUOTES = ('"', "'", chr(96))
 ESCAPE = chr(92)
 NEWLINE = chr(10)
@@ -93,38 +94,82 @@ def masked_source(text: str) -> str:
 
     A textual readDeclaredKey( inside a comment or a string is not a call.
     Blanking (instead of deleting) keeps every offset aligned, so the key
-    argument can still be read from the original text.
+    argument can still be read from the original text. A template literal's
+    text is blanked, but its ${...} expression is code: a call inside it stays
+    visible.
     """
     out = list(text)
     i, n = 0, len(text)
+    # One frame per open template: "template" while in its text, or an int
+    # brace depth while in a ${...} expression.
+    frames: list[object] = []
+    mode = "code"
+    quote = ""
     while i < n:
         ch = text[i]
-        if ch == "/" and i + 1 < n and text[i + 1] == "/":
-            while i < n and text[i] != NEWLINE:
-                out[i] = " "
-                i += 1
-        elif ch == "/" and i + 1 < n and text[i + 1] == "*":
-            out[i] = out[i + 1] = " "
-            i += 2
-            while i + 1 < n and not (text[i] == "*" and text[i + 1] == "/"):
-                out[i] = " "
-                i += 1
-            if i + 1 < n:
+        if mode == "code":
+            if ch == "/" and i + 1 < n and text[i + 1] == "/":
+                while i < n and text[i] != NEWLINE:
+                    out[i] = " "
+                    i += 1
+            elif ch == "/" and i + 1 < n and text[i + 1] == "*":
                 out[i] = out[i + 1] = " "
                 i += 2
-        elif ch in QUOTES:
-            quote = ch
-            i += 1
-            while i < n and text[i] != quote:
-                if text[i] == ESCAPE:
+                while i + 1 < n and not (text[i] == "*" and text[i + 1] == "/"):
                     out[i] = " "
                     i += 1
-                if i < n:
-                    out[i] = " "
-                    i += 1
-            i += 1
-        else:
-            i += 1
+                if i + 1 < n:
+                    out[i] = out[i + 1] = " "
+                    i += 2
+            elif ch in ('"', "'"):
+                mode = "string"
+                quote = ch
+                i += 1
+            elif ch == chr(96):
+                frames.append("template")
+                mode = "template"
+                i += 1
+            elif ch == "{" and frames and isinstance(frames[-1], int):
+                frames[-1] = int(frames[-1]) + 1
+                i += 1
+            elif ch == "}" and frames and isinstance(frames[-1], int):
+                frames[-1] = int(frames[-1]) - 1
+                if frames[-1] == 0:
+                    frames.pop()
+                    mode = "template"
+                i += 1
+            else:
+                i += 1
+        elif mode == "string":
+            if ch == ESCAPE:
+                out[i] = " "
+                if i + 1 < n:
+                    out[i + 1] = " "
+                i += 2
+            elif ch == quote:
+                mode = "code"
+                i += 1
+            else:
+                out[i] = " "
+                i += 1
+        else:  # template text
+            if ch == ESCAPE:
+                out[i] = " "
+                if i + 1 < n:
+                    out[i + 1] = " "
+                i += 2
+            elif ch == chr(96):
+                frames.pop()
+                mode = "code"
+                i += 1
+            elif ch == "$" and i + 1 < n and text[i + 1] == "{":
+                out[i] = out[i + 1] = " "
+                frames.append(1)
+                mode = "code"
+                i += 2
+            else:
+                out[i] = " "
+                i += 1
     return "".join(out)
 
 
@@ -164,7 +209,7 @@ def js_read_arguments(text: str) -> list[str]:
     """
     masked = masked_source(text)
     arguments: list[str] = []
-    for match in re.finditer(READ_NAME, masked):
+    for match in READ_CALL.finditer(masked):
         i = match.end()
         while i < len(masked) and masked[i].isspace():
             i += 1
