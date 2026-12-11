@@ -1,4 +1,4 @@
-// test/js/guard/shared/testStrategyRegistry - the §13.1-9 test-strategy obligations.
+// test/js/guard/shared/testStrategyRegistry - the test-strategy obligations.
 //
 // The design note lists six test obligations as prose with a status sentence.
 // Nothing tied that prose to real tests, so a strategy could go missing without
@@ -22,7 +22,8 @@ type TestStrategyStatus = "covered" | "partial" | "missing";
 
 type TestStrategyEntry = {
   readonly id: TestStrategyId;
-  /** The §13.1-9 requirement, one line. */
+  /** The requirement, one line. The design note's test-strategy item is the
+   *  prose source; this table is its machine copy. */
   readonly requirement: string;
   /** Owner test files, relative to test/js. */
   readonly ownerTests: readonly string[];

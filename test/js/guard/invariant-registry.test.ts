@@ -660,7 +660,7 @@ describe("test strategy registry", () => {
   const testExists = (path: string): boolean =>
     existsSync(resolve(process.cwd(), "test/js", path));
 
-  it("covers every §13.1-9 strategy with a live owner test", () => {
+  it("covers every test-strategy obligation with a live owner test", () => {
     expect(validateTestStrategyRegistry(TEST_STRATEGY_REGISTRY, testExists)).toEqual(
       [],
     );
