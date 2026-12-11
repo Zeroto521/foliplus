@@ -1,11 +1,10 @@
 // test/js/guard/shared/privilegedFace - the first-party read face of the public LayerAPI.
 //
-// The design note requires the public read surface to return View subtrees only
-// (core-layer-holistic-design.md 12.2 rule 1). Three slots deliberately hand out
-// runtime objects to first-party controls instead; that decision is declared data
-// in layerapi-surface.json. This module derives which slots do it from the
-// interface AST and checks the declaration, so the rule and its exception have one
-// home and the contract guard stays under its size limit.
+// The public read surface returns View subtrees only, but three slots deliberately
+// hand out runtime objects to first-party controls instead. That decision is
+// declared data in layerapi-surface.json. This module derives which slots do it
+// from the interface AST and checks the declaration, so the rule and its exception
+// have one home and the contract guard stays under its size limit.
 import ts from "typescript";
 
 type PrivilegedSlot = { reason: string; card: string };
