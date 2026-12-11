@@ -332,6 +332,61 @@ def test_write_preserves_raw_bytes_outside_the_block(
     assert mod.index_problems(_read(guide), pairs, accepted, mod.DETAIL_ANCHOR) == []
 
 
+def test_the_js_call_sites_match_the_python_vocabulary() -> None:
+    pairs, _ = _sources()
+    js_keys = mod.js_declared_keys(mod.DECLARED_DIR)
+    # The regex must find every reader: a silent zero-match would make the
+    # cross-check vacuous, so the count is pinned and the allowlist is exact.
+    assert len(js_keys) == 7
+    assert set(js_keys) <= {key for _, key in pairs}
+    assert sorted(mod.JS_READS_ELSEWHERE) == ["filter", "folder", "label", "zoom_range"]
+    assert mod.js_problems(pairs, js_keys) == []
+
+
+def test_a_js_only_key_is_reported() -> None:
+    pairs, _ = _sources()
+    js_keys = mod.js_declared_keys(mod.DECLARED_DIR) + ["ghost"]
+    problems = mod.js_problems(pairs, js_keys)
+    assert any(
+        "JS reads keys Python does not declare" in p and "ghost" in p for p in problems
+    )
+
+
+def test_a_python_only_key_is_reported() -> None:
+    pairs, _ = _sources()
+    js_keys = [
+        key for key in mod.js_declared_keys(mod.DECLARED_DIR) if key != "opacity"
+    ]
+    problems = mod.js_problems(pairs, js_keys)
+    assert any(
+        "Python declares keys no JS reader reads" in p and "opacity" in p
+        for p in problems
+    )
+
+
+def test_an_empty_scan_on_both_sides_is_reported() -> None:
+    problems = mod.js_problems([], [])
+    assert any(
+        "both the Python vocabulary and the JS call sites are empty" in p
+        for p in problems
+    )
+
+
+def test_a_vacuous_js_scan_is_reported() -> None:
+    # A regex that matches nothing must never read as "the two sides agree".
+    pairs, _ = _sources()
+    problems = mod.js_problems(pairs, [])
+    assert any("vacuous scan" in p for p in problems)
+
+
+def test_index_problems_runs_the_js_check_only_when_given_keys() -> None:
+    pairs, accepted = _sources()
+    guide = _read(mod.GUIDE)
+    assert mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR) == []
+    problems = mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR, ["ghost"])
+    assert any("ghost" in p for p in problems)
+
+
 def test_the_docstring_names_the_module_under_test() -> None:
     # The test module's own docstring names the module under test; a rename
     # must update it, so the assertion reads __doc__ of this module.
