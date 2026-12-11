@@ -517,7 +517,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
         # row is renamed to "My Heat" by the user. Id is the stable component id,
         # not a per-map suffix.
         seed = {
-            "version": 1,
+            "version": 2,
             "intent": {"renamedNames": {"foliplus_heatmap": "My Heat"}, "layers": {}},
             "ui": {"foldedRoles": {}, "foldedFolders": {}},
         }
