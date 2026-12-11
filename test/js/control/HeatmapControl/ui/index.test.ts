@@ -19,9 +19,10 @@ import {
   collapseHeatmapPanel,
   heatmapClearFocus,
   initScan,
+  onPanelCollapse,
+  onPanelExpand,
   rebuildLayerDropdown,
   resetPanel,
-  setupObserver,
 } from "#control/HeatmapControl/ui/index.js";
 
 /** Controls mounted by setup() own timers and a per-map overlay registry.
@@ -715,21 +716,18 @@ describe("bindControls — scheme dropdown", () => {
   it("closes the portalled dropdown when the panel collapses", async () => {
     const { ctrl } = setup();
     document.body.appendChild(ctrl.ctrl);
-    setupObserver(ctrl);
     ctrl.ctrl.classList.add(PANEL_CLASS.EXPANDED);
     ctrl.schemeBar.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(openDropdown(ctrl)).not.toBeNull();
 
-    // The header and the close button collapse through this class change; the
-    // portalled list is not inside the panel, so nothing else would remove it.
-    ctrl.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
-    ctrl.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
+    // The header and the close button collapse through the fold writer, whose
+    // collapse hook removes the portalled list (it is not inside the panel).
+    onPanelCollapse(ctrl);
     await new Promise(resolve => setTimeout(resolve, 0));
 
     expect(openDropdown(ctrl)).toBeNull();
     expect(document.querySelector(".foliplus-scheme-picker-portal")).toBeNull();
     expect(ctrl.schemeBar.getAttribute("aria-expanded")).toBe("false");
-    ctrl.observer?.disconnect();
   });
 
   it("does not leak a document listener across open/collapse cycles", async () => {
@@ -737,7 +735,6 @@ describe("bindControls — scheme dropdown", () => {
     const remove = vi.spyOn(document, "removeEventListener");
     const { ctrl } = setup();
     document.body.appendChild(ctrl.ctrl);
-    setupObserver(ctrl);
     const baseline =
       add.mock.calls.filter(call => call[0] === "click").length -
       remove.mock.calls.filter(call => call[0] === "click").length;
@@ -746,8 +743,7 @@ describe("bindControls — scheme dropdown", () => {
       ctrl.ctrl.classList.add(PANEL_CLASS.EXPANDED);
       ctrl.schemeBar.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       expect(openDropdown(ctrl)).not.toBeNull();
-      ctrl.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
-      ctrl.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
+      onPanelCollapse(ctrl);
       await new Promise(resolve => setTimeout(resolve, 0));
       expect(openDropdown(ctrl)).toBeNull();
     }
@@ -756,7 +752,6 @@ describe("bindControls — scheme dropdown", () => {
       add.mock.calls.filter(call => call[0] === "click").length -
       remove.mock.calls.filter(call => call[0] === "click").length;
     expect(live).toBe(baseline);
-    ctrl.observer?.disconnect();
   });
 
   it("schemePickerCleanup destroys the picker and clears the control reference", () => {
@@ -946,34 +941,22 @@ describe("layer dropdown — source meta publish", () => {
   });
 });
 
-describe("setupObserver", () => {
-  const flush = () => new Promise(resolve => setTimeout(resolve, 0));
-
-  it("rebuilds the layer dropdown once per expand", async () => {
+describe("panel state hooks", () => {
+  it("rebuilds the layer dropdown once per expand", () => {
     vi.spyOn(HeatmapManager.prototype, "scanMapLayers").mockImplementation(function () {
       // no-op: keep the seeded layer state stable across rebuilds
     });
     const m = makeManager();
     const ctrl = makeCtrl(m, makeConfig());
     document.body.appendChild(ctrl.ctrl);
-    setupObserver(ctrl);
 
-    ctrl.ctrl.classList.add(PANEL_CLASS.EXPANDED);
-    await flush();
-    expect(ctrl.expandHookDone).toBe(true);
+    onPanelExpand(ctrl);
     // The placeholder option is the only entry with no point layers.
     expect(ctrl.layerSelect.querySelectorAll("option").length).toBe(1);
 
-    ctrl.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
-    ctrl.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
-    await flush();
-    expect(ctrl.expandHookDone).toBe(false);
-
-    ctrl.ctrl.classList.remove(PANEL_CLASS.COLLAPSED);
-    ctrl.ctrl.classList.add(PANEL_CLASS.EXPANDED);
-    await flush();
-    expect(ctrl.expandHookDone).toBe(true);
-    ctrl.observer?.disconnect();
+    onPanelCollapse(ctrl);
+    // Collapse only drops the picker; the dropdown is rebuilt on the next open.
+    expect(ctrl.layerSelect.querySelectorAll("option").length).toBe(1);
   });
 });
 

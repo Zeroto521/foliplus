@@ -213,17 +213,17 @@ describe("bindEvents", () => {
     expect(window.map.foliplus.hint.clear).toHaveBeenCalledWith("SearchControl");
   });
 
-  it("a raw class change is removed by the observer fallback (not the writer path)", async () => {
+  it("removes the floating panel on the writer's collapse path", () => {
     const ctrl = makeCtrl();
     ctrl.ctrl.classList.add("foliplus-is-expanded");
     ctrl.panelWrap = document.createElement("div");
     document.body.appendChild(ctrl.panelWrap);
     bindEvents(ctrl);
-    // Simulate collapse via outside click (class toggle without calling onCollapse)
-    ctrl.ctrl.classList.remove("foliplus-is-expanded");
-    ctrl.ctrl.classList.add("foliplus-is-collapsed");
-    // MutationObserver fires asynchronously; flush microtasks
-    await new Promise(r => setTimeout(r, 0));
+    // Escape collapses through setPanelExpanded, whose hook is the only
+    // removal path (there is no class observer to fall back on).
+    ctrl.inp.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
     expect(ctrl.panelWrap).toBeNull();
   });
 
