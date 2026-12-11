@@ -1,4 +1,5 @@
 import {
+  ESCAPE_EXEMPTIONS,
   child,
   escape,
   installRegistry,
@@ -11,11 +12,7 @@ import {
   restoreRegistry,
 } from "./overlayRegistry.fixture.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  type EscapeHandled,
-  OVERLAY_ESCAPE_EXEMPTIONS,
-  OVERLAY_IDS,
-} from "#core/overlay/index.js";
+import { OVERLAY_IDS } from "#core/overlay/index.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { POPUP_OVERLAY_RANK } from "#ui/index.js";
 
@@ -193,13 +190,13 @@ describe("OverlayRegistry", () => {
     });
 
     it("does not treat the inline-rename scope as an overlay surface", () => {
-      expect(OVERLAY_IDS.LAYER_RENAME in OVERLAY_ESCAPE_EXEMPTIONS).toBe(true);
+      expect(OVERLAY_IDS.LAYER_RENAME in ESCAPE_EXEMPTIONS).toBe(true);
       const rename = makeEntry({
         id: OVERLAY_IDS.LAYER_RENAME,
         panels: () => [panel("rename")],
       });
       registry.register(rename.entry);
-      const seen: EscapeHandled[] = [];
+      const seen: Parameters<Parameters<typeof registry.onEscapeHandled>[0]>[0][] = [];
       registry.onEscapeHandled(payload => seen.push(payload));
       escape(document.body);
       expect(seen).toHaveLength(1);

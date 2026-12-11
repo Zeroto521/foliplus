@@ -14,6 +14,7 @@ import {
   HIDDEN_BIT,
   type LayerRole,
   ORDER_KIND,
+  isFolderKind,
   isGroupRow,
   rootLayerEntry,
 } from "#core/layer/index.js";
@@ -66,7 +67,9 @@ const isFolderFolded = (ui: LayerUI, role: string, name: string): boolean =>
  *  the model's: an entry of kind folder is the only row a folder gesture may
  *  start from or land on. */
 const folderKeyOf = (row: RowModel | null | undefined): string | null =>
-  row?.entry?.kind === ORDER_KIND.FOLDER ? row.entry.key : null;
+  row?.entry && "members" in row.entry && isFolderKind(row.entry.kind)
+    ? row.entry.key
+    : null;
 
 /** The committed row under the pointer, plus its element. DOM does one job
  *  here: finding the element the event landed in (closest). Every identity and
@@ -205,18 +208,15 @@ const isGroupDrag = (ui: LayerUI, layerId: string): boolean =>
 const entryAfter = (ui: LayerUI, role: string, entry: string): string | null => {
   const entries = displayEntries(ui, role);
   const idx = entries.findIndex(candidate =>
-    candidate.kind === ORDER_KIND.FOLDER
+    "members" in candidate && isFolderKind(candidate.kind)
       ? candidate.key === entry
-      : candidate.kind === ORDER_KIND.LAYER &&
-        rootLayerEntry(candidate.layer.id) === entry,
+      : ORDER_KIND.LAYER in candidate && rootLayerEntry(candidate.layer.id) === entry,
   );
   if (idx < 0 || idx + 1 >= entries.length) return null;
   const next = entries[idx + 1];
-  return next.kind === ORDER_KIND.FOLDER
-    ? next.key
-    : next.kind === ORDER_KIND.LAYER
-      ? rootLayerEntry(next.layer.id)
-      : null;
+  // `in` narrows; the descriptor face decides which branch kind owns a key.
+  if ("members" in next && isFolderKind(next.kind)) return next.key;
+  return ORDER_KIND.LAYER in next ? rootLayerEntry(next.layer.id) : null;
 };
 
 /** Which third of a folder row the pointer is over. The middle takes the layer

@@ -7,18 +7,7 @@
 // individual files stay the source of truth and this barrel adds no names.
 export { isInsideOverlay } from "./pressInside.js";
 export { rankForId, rankForPanel } from "./panelRank.js";
-export {
-  ESC_PRIORITY,
-  OVERLAY_ESCAPE_EXEMPTIONS,
-  OVERLAY_IDS,
-  ensureOverlayRegistry,
-} from "./overlayRegistry.js";
-export type {
-  EscapeHandled,
-  OverlayEntry,
-  OverlayPhase,
-  OverlayPress,
-  OverlayRegistry,
-} from "./overlayRegistry.js";
+export { ESC_PRIORITY, OVERLAY_IDS, ensureOverlayRegistry } from "./overlayRegistry.js";
+export type { OverlayEntry } from "./overlayRegistry.js";
 export { ensureHint, HINT_DURATION, HintManager, registerHintIcon } from "./hint.js";
 export type { HintAPI } from "./hint.js";

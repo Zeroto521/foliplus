@@ -25,8 +25,9 @@ import {
   type LayerRole,
   ORDER_KIND,
   ROLE_ORDER,
+  branchDocKeyOf,
   folderDocKey,
-  groupKeyOf,
+  isFolderKind,
   isGroupRow,
   layerKeyOf,
 } from "#core/layer/index.js";
@@ -115,7 +116,9 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
     const entries = view.entries[role as LayerRole] ?? [];
     entries.forEach((entry, entryIndex) => {
       const isLast = entryIndex === entries.length - 1;
-      if (entry.kind === ORDER_KIND.LAYER) {
+      // The entry shape narrows; a leaf kind is exactly the layer face
+      // (isLeafKind is the descriptor's answer, not a second kind list).
+      if (ORDER_KIND.LAYER in entry) {
         const rowKind = rowKindOfLayer(ui, entry.layer.id);
         rows.push({
           key: layerKey(entry.layer.id),
@@ -131,10 +134,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
         });
         return;
       }
-      const branchKey =
-        entry.kind === ORDER_KIND.GROUP
-          ? groupKeyOf(role, entry.key)
-          : folderKey(role, entry.key);
+      const branchKey = branchDocKeyOf(entry.kind, role, entry.key);
       rows.push({
         key: branchKey,
         kind: entry.kind,
@@ -144,11 +144,15 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
         isLastSibling: isLast,
         hidden: false,
         draggable: true,
-        foldable: entry.kind === ORDER_KIND.FOLDER,
+        foldable: isFolderKind(entry.kind),
         // The document descriptor is the capability; the rail policy narrows it
         // in one place (group membership is physical).
         canContain: railCanContain(entry.kind),
       });
+      // Hoist the narrowed branch facts: a parameter's narrowing is reset in a
+      // nested function, but these consts carry it in.
+      const memberCount = entry.members.length;
+      const branchDepth = entry.depth;
       entry.members.forEach((member, memberIndex) => {
         const memberKind = rowKindOfLayer(ui, member.id);
         rows.push({
@@ -156,8 +160,8 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
           kind: memberKind,
           parentKey: branchKey,
           foldAncestorKeys: [roleKey(role), branchKey],
-          depth: entry.depth + 1,
-          isLastSibling: memberIndex === entry.members.length - 1,
+          depth: branchDepth + 1,
+          isLastSibling: memberIndex === memberCount - 1,
           hidden: false,
           draggable: true,
           foldable: false,
@@ -182,7 +186,8 @@ const projectedFoldedKeys = (
   const view = ui.c.orderView();
   for (const role of roleSequence(ui)) {
     for (const entry of view.entries[role as LayerRole] ?? []) {
-      if (entry.kind !== ORDER_KIND.FOLDER) continue;
+      // `in` narrows; the descriptor face decides which branch kind folds.
+      if (!("members" in entry) || !isFolderKind(entry.kind)) continue;
       if (readFolderFold(ui.listPanel, role, entry.key)) {
         folded.add(folderKey(role, entry.key));
       }

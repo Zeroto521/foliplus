@@ -938,6 +938,54 @@ describe("node-record membership tests use own keys", () => {
       expr: '"feature" in child',
       reason: "Leaflet child shape narrowing on an in-process object",
     },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/rowModel.ts",
+      expr: "ORDER_KIND.LAYER in entry",
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts",
+      expr: "ORDER_KIND.LAYER in entry",
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts",
+      expr: '"members" in entry',
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: '"members" in row.entry',
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: '"members" in candidate',
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: "ORDER_KIND.LAYER in candidate",
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: '"members" in next',
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: "ORDER_KIND.LAYER in next",
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
   ];
   /** Every InKeyword binary expression in one source text, with its file. */
   const membershipTests = (file: string, src: string): MembershipHit[] => {
