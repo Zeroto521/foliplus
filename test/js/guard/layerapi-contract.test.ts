@@ -814,9 +814,13 @@ describe("G5 public DOM surface", () => {
 /** The v1 contract copy: the machine half of the whitelist. The design note is
  *  local-only, so this tracked fixture is what CI can read. */
 type DeferredSlot = { reason: string; card: string };
+/** A slot that hands out a runtime object on purpose, with the first-party
+ *  consumer and the ruling recorded as data. */
+type PrivilegedSlot = { reason: string; card: string };
 type SurfaceContract = {
   contract: string[];
   deferred: Record<string, DeferredSlot>;
+  privileged: Record<string, PrivilegedSlot>;
   commands: string[];
   events: string[];
 };
@@ -869,6 +873,68 @@ const contractViolations = (
       `R7 anti-vacuous: contract=${contract.length} interface=${interfaceNames.length}`,
     );
   }
+  return hits;
+};
+
+/** Slots whose declared face hands out a runtime object rather than a View
+ *  subtree: Leaflet objects (\`L.\` tokens, in a return or in a callback
+ *  parameter) or the registry record (\`LayerInfo\`). Derived from the
+ *  interface AST, never from a copied list. */
+const internalFaceSlots = (src: string): string[] => {
+  const sf = parse(QTYPE, src);
+  const slots: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerAPI") {
+      for (const member of node.members) {
+        const name = member.name?.getText(sf);
+        if (!name) continue;
+        if (!ts.isMethodSignature(member) && !ts.isPropertySignature(member)) continue;
+        const face = member.getText(sf);
+        if (/(^|[^A-Za-z0-9_.])L\.[A-Z]|\bLayerInfo\b/.test(face)) slots.push(name);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return slots.sort();
+};
+
+/** R8-R12: the first-party read face is declared data. Every internal-face
+ *  slot is privileged, every privilege is live, in the contract, and reasoned
+ *  with a real card; a derivation that finds nothing is a failure, not a pass. */
+const privilegedViolations = (
+  privileged: Readonly<Record<string, PrivilegedSlot>> | undefined,
+  derived: readonly string[],
+  slots: readonly string[],
+  deferred: Readonly<Record<string, unknown>> = {},
+): string[] => {
+  const hits: string[] = [];
+  if (privileged === undefined) {
+    // Fail closed: a missing section must never read as "no privileges".
+    return ["R13 privileged section missing from the surface contract"];
+  }
+  const pinned = new Set(Object.keys(privileged));
+  for (const name of pinned) {
+    if (name in deferred) hits.push(`R14 ${name}: both deferred and privileged`);
+  }
+  for (const name of derived) {
+    if (!pinned.has(name)) hits.push(`R8 ${name}: internal face not privileged`);
+  }
+  for (const name of pinned) {
+    if (!derived.includes(name))
+      hits.push(`R9 ${name}: privileged but no internal face`);
+  }
+  for (const name of pinned) {
+    if (!slots.includes(name))
+      hits.push(`R10 ${name}: privileged entry is not a contract slot`);
+  }
+  for (const [name, entry] of Object.entries(privileged)) {
+    if (entry.reason.trim() === "") hits.push(`R11 ${name}: empty reason`);
+    if (!/^#\d+$/.test(entry.card))
+      hits.push(`R11 ${name}: card must be a real GitHub id`);
+  }
+  if (derived.length === 0)
+    hits.push("R12 anti-vacuous: no internal face slot derived");
   return hits;
 };
 
@@ -1035,6 +1101,102 @@ describe("LayerAPI v1 contract copy", () => {
         "R7 anti-vacuous",
       ),
     ).toBe(true);
+  });
+
+  it("keeps the first-party read face declared", () => {
+    const surface = readSurface();
+    expect(
+      privilegedViolations(
+        surface.privileged,
+        internalFaceSlots(read(QTYPE)),
+        surface.contract,
+        surface.deferred,
+      ),
+    ).toEqual([]);
+  });
+
+  it("turns RED on an undeclared first-party read", () => {
+    const surface = readSurface();
+    const privileged = { ...surface.privileged };
+    delete privileged.forEachPoint;
+    expect(
+      has(
+        privilegedViolations(
+          privileged,
+          internalFaceSlots(read(QTYPE)),
+          surface.contract,
+        ),
+        "R8 forEachPoint",
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED on a stale privilege", () => {
+    const surface = readSurface();
+    const privileged = {
+      ...surface.privileged,
+      view: { reason: "injected", card: "#1776" },
+    };
+    expect(
+      has(
+        privilegedViolations(
+          privileged,
+          internalFaceSlots(read(QTYPE)),
+          surface.contract,
+        ),
+        "R9 view",
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED on a slot classified twice", () => {
+    const surface = readSurface();
+    const privileged = {
+      ...surface.privileged,
+      registerLayerType: { reason: "injected", card: "#1776" },
+    };
+    expect(
+      has(
+        privilegedViolations(
+          privileged,
+          internalFaceSlots(read(QTYPE)),
+          surface.contract,
+          surface.deferred,
+        ),
+        "R14 registerLayerType",
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED when the privileged section is missing", () => {
+    expect(privilegedViolations(undefined, internalFaceSlots(read(QTYPE)), [])).toEqual(
+      ["R13 privileged section missing from the surface contract"],
+    );
+  });
+
+  it("turns RED on an empty privilege reason", () => {
+    const surface = readSurface();
+    const privileged = {
+      ...surface.privileged,
+      layers: { reason: "  ", card: "#1776" },
+    };
+    expect(
+      has(
+        privilegedViolations(
+          privileged,
+          internalFaceSlots(read(QTYPE)),
+          surface.contract,
+        ),
+        "R11 layers: empty",
+      ),
+    ).toBe(true);
+  });
+
+  it("derives the internal face from the interface AST", () => {
+    const injected =
+      "interface LayerAPI { view: () => View; ghost: L.Marker; record: readonly LayerInfo[]; }";
+    expect(internalFaceSlots(injected)).toEqual(["ghost", "record"]);
+    expect(internalFaceSlots("interface LayerAPI { view: () => View; }")).toEqual([]);
   });
 });
 
