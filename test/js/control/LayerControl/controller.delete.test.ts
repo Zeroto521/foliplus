@@ -518,9 +518,9 @@ describe("LayerController", () => {
       expect(manager.deleteLayer("overlay1")).toBe(true);
 
       expect(manager.layerRegistry.has("overlay1")).toBe(false);
-      expect((readOrderTreeStorage(map)?.nodes["layer:overlay1"] as any)?.tombstone).toBe(
-        true,
-      );
+      expect(
+        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as any)?.tombstone,
+      ).toBe(true);
     });
 
     it("returns false when the entry is already gone", () => {

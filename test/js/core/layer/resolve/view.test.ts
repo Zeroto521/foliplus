@@ -73,7 +73,12 @@ describe("mergeOrderDocs", () => {
     const defaults = defaultDoc([decl("a", "overlay")]);
     const saved: OrderDoc = {
       nodes: {
-        "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "z9", tombstone: true },
+        "layer:a": {
+          kind: ORDER_KIND.LAYER,
+          parent: null,
+          rank: "z9",
+          tombstone: true,
+        },
       },
     };
     const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);

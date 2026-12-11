@@ -93,7 +93,9 @@ describe("presence command funnel", () => {
       expect(src, type).toContain(builder);
     }
     const src2 = readFileSync(resolve(ROOT, COMMAND), "utf8");
-    expect(src2).toContain("placed.nodes[key]?.tombstone ? restore(placed, key) : placed");
+    expect(src2).toContain(
+      "placed.nodes[key]?.tombstone ? restore(placed, key) : placed",
+    );
   });
 
   it("injects a caller-side builder and reports it (red proof)", () => {
