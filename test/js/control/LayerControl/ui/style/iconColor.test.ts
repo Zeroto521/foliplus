@@ -469,13 +469,19 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
   it("reset restores the declared icon color when the layer declares one", () => {
     // The declared face is the read-time default Reset returns to: a foliplus
     // icon declaration must take the declared branch, not the author paint.
-    const declaredSchool = makeMarker({ type: "school" }, makeAuthorIcon({ iconColor: "#ff0000" }));
+    const declaredSchool = makeMarker(
+      { type: "school" },
+      makeAuthorIcon({ iconColor: "#ff0000" }),
+    );
     const declaredGroup: any = {
       options: { foliplus: { icon: { color: "#00ff00", colorOpacity: 60 } } },
       eachLayer: (fn: (child: unknown) => void) => fn(declaredSchool),
     };
     const { ui: uDeclared, manager: mDeclared } = initFixture({
-      data: [{ id: "overlay1", name: "CM", role: "overlay", layer: declaredGroup }, BASE_LAYER],
+      data: [
+        { id: "overlay1", name: "CM", role: "overlay", layer: declaredGroup },
+        BASE_LAYER,
+      ],
     });
     commitIconColor(uDeclared, "overlay1", "#ff0000");
     flushIconColor("overlay1");
