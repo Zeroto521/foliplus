@@ -134,4 +134,4 @@ const zFor = ({
  *  native-pane offsets (`NATIVE_PANE_Z_OFFSET`) in `LayerController.enforceOrder`. */
 const topSlotZ = (count: number): number => zFor({ index: -1, count });
 
-export { LABEL_Z_OFFSET, FOCUS_Z, focusLayerZ, NATIVE_PANE_Z_OFFSET, topSlotZ, zFor };
+export { FOCUS_Z, focusLayerZ, NATIVE_PANE_Z_OFFSET, topSlotZ, zFor };

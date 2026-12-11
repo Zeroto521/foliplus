@@ -25,8 +25,9 @@ interface PresenceIndex {
 }
 
 /** Derive the presence index from a registry snapshot. Two walks (ids, then
- *  id-to-info) are intentional: each is a one-purpose projection and callers that
- *  need only the predicate can use {@link presentOf}. */
+ *  id-to-info) are intentional: each is a one-purpose projection, and the
+ *  returned index carries the id set, the id-to-info map and the present
+ *  predicate together. */
 const derivePresenceIndex = (registry: readonly LayerInfo[]): PresenceIndex => {
   const ids = new Set(registry.map(info => info.id));
   const byId = new Map(registry.map(info => [info.id, info]));
@@ -39,10 +40,6 @@ const derivePresenceIndex = (registry: readonly LayerInfo[]): PresenceIndex => {
     },
   };
 };
-
-/** The present predicate alone, for engine-level callers that own no id map. */
-const presentOf = (registry: readonly LayerInfo[]): ((key: string) => boolean) =>
-  derivePresenceIndex(registry).present;
 
 /** The executor's projection snapshot: the pure projection plus the carrier
  *  identity the last write landed on. Recording carrier is what closes
@@ -239,5 +236,5 @@ class LayerRuntimeStore {
   }
 }
 
-export { LayerRuntimeStore, derivePresenceIndex, presentOf };
+export { LayerRuntimeStore, derivePresenceIndex };
 export type { AppliedProjection, LayerMutation };
