@@ -9,6 +9,7 @@ import { type OrderDoc, isOrderDoc } from "../model/doc.js";
 import type { LayerRole } from "../role.js";
 import { type ApplyPorts, type ApplyResult, applyOrder } from "./apply.js";
 import { restore, suppress } from "./operation.js";
+import { presenceStateOf, transitionOf } from "./presenceState.js";
 import { markIntentPlacement, presentDeclared } from "./present.js";
 
 type CommandOpts = { persist: boolean | "auto"; force?: boolean };
@@ -114,7 +115,14 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
   }
   if (cmd.type === COMMAND_TYPES.ABSENT) return current;
   if (cmd.type === COMMAND_TYPES.REQUEST_DELETE) {
-    return suppress(current, layerKeyOf(cmd.input.id));
+    const key = layerKeyOf(cmd.input.id);
+    const state = presenceStateOf(current.nodes[key], true);
+    const transition =
+      state === null ? null : transitionOf(state.kind, "requestDelete");
+    // Every known state lands on the tombstone; an unknown id keeps the doc.
+    return transition !== null && "to" in transition && transition.to === "tombstone"
+      ? suppress(current, key)
+      : current;
   }
   return cmd.doc;
 };
