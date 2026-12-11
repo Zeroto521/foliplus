@@ -509,6 +509,28 @@ def test_the_scanner_rejects_incomplete_or_non_call_text() -> None:
     assert mod.js_read_arguments("readDeclaredKey(a, b)") == []
 
 
+def test_the_mask_ends_on_an_escape_at_eof() -> None:
+    # An escape as the last character: the string never closes and the mask
+    # stops at the end instead of reading past it.
+    assert mod.masked_source('"' + chr(92)) == '" '
+
+
+def test_a_space_after_the_generic_is_skipped() -> None:
+    assert mod.js_read_arguments(
+        "readDeclaredKey<Record<() => void>> (a, b, DECLARED_KEY.FILL);"
+    ) == ["DECLARED_KEY.FILL"]
+
+
+def test_an_unclosed_group_inside_a_generic_terminates() -> None:
+    assert mod.js_read_arguments("readDeclaredKey<Foo(bar") == []
+
+
+def test_nested_parentheses_inside_a_generic_are_skipped_whole() -> None:
+    assert mod.js_read_arguments(
+        "readDeclaredKey<Foo<((a))>>(x, y, DECLARED_KEY.FILL);"
+    ) == ["DECLARED_KEY.FILL"]
+
+
 def test_a_bare_string_key_is_read(tmp_path: Path) -> None:
     (tmp_path / "const.ts").write_text(
         "const DECLARED_KEY = {} as const;\n", encoding="utf-8"
