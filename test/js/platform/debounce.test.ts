@@ -50,4 +50,13 @@ describe("debounce", () => {
     vi.advanceTimersByTime(50);
     expect(fn).toHaveBeenCalledWith("a", 1);
   });
+
+  it(".flush() passes the last call's arguments", () => {
+    const fn = vi.fn();
+    const debounced = debounce(fn, 100);
+    debounced("a", 1);
+    debounced("b", 2);
+    debounced.flush();
+    expect(fn).toHaveBeenCalledWith("b", 2);
+  });
 });

@@ -1,6 +1,10 @@
 // platform/floating — the shared floating-layer lifecycle.
+import { finalize } from "./finalize.js";
 import { fullscreenSurface } from "./fullscreen.js";
+import { createLogger } from "./log.js";
 import type { Floating } from "./type.js";
+
+const log = createLogger("floating");
 
 //
 // A floating layer leaves its owning panel's clip box and mounts on a covering
@@ -143,9 +147,17 @@ const mountFloating = (opts: FloatingOptions): Floating => {
     release: () => {
       if (released) return;
       released = true;
-      cleanups.forEach(fn => fn());
+      // A teardown is a list of things that must ALL happen: one throwing
+      // cleanup (a listener whose target is already gone) must not leave the
+      // rest bound or the portal root registered.
+      finalize(
+        [
+          ...cleanups.map((fn, i) => [`cleanup:${i}`, fn] as const),
+          ["release-portal-root", () => releasePortalRoot?.()],
+        ],
+        failure => log.warn(`release step "${failure.name}" threw`, failure.error),
+      );
       cleanups.length = 0;
-      releasePortalRoot?.();
     },
   };
 };

@@ -12,7 +12,11 @@ import type { Debounced } from "./type.js";
 
 const debounce = (func: (...args: unknown[]) => void, delayMs: number): Debounced => {
   let timer: ReturnType<typeof setTimeout> | null = null;
+  // The last call's arguments: flush() runs the pending call NOW, so it must
+  // pass the same arguments the timer would have passed.
+  let lastArgs: unknown[] = [];
   const debounced = (...args: unknown[]) => {
+    lastArgs = args;
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
@@ -27,7 +31,7 @@ const debounce = (func: (...args: unknown[]) => void, delayMs: number): Debounce
     if (timer) {
       clearTimeout(timer);
       timer = null;
-      func();
+      func(...lastArgs);
     }
   };
   return debounced;
