@@ -914,6 +914,8 @@ const contractViolations = (
   return hits;
 };
 
+/** R6: the advertised capability bits and the pinned command/event lists must
+ *  agree with the public names. */
 const capabilityViolations = (
   capabilities: {
     readonly commands: readonly string[];
