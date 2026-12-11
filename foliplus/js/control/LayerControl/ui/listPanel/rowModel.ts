@@ -23,7 +23,6 @@ import {
   type ProjectedEntry,
   ROLE_ORDER,
   branchDocKeyOf,
-  isLeafKind,
   layerKeyOf,
   rootLayerEntry,
 } from "#core/layer/index.js";
@@ -156,7 +155,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
       const isLastEntry = entryIndex === entries.length - 1;
       // The entry shape narrows; a leaf kind is exactly the layer face
       // (isLeafKind is the descriptor's answer, not a second kind list).
-      if (isLeafKind(entry.kind) && ORDER_KIND.LAYER in entry) {
+      if (ORDER_KIND.LAYER in entry) {
         out.push({
           key: layerKeyOf(entry.layer.id),
           kind: ROW_KIND.LAYER,

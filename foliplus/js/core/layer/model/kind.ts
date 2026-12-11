@@ -172,15 +172,6 @@ const isBranchKind = (
   table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
 ): kind is BranchKind => table[kind]?.canContain.length > 0;
 
-/** True when a kind is a leaf: the descriptor accepts nothing.
- *
- *  The table is injectable so a test can add a probe kind and prove the answer
- *  is derived from `canContain`, not from a second hand-written kind list. */
-const isLeafKind = (
-  kind: OrderKind,
-  table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
-): boolean => table[kind]?.canContain.length === 0;
-
 /** True when a kind's branch keys carry the folder prefix. Derived from the
  *  descriptor's prefix, the one spelling of a kind's node keys. */
 const isFolderKind = (
@@ -205,7 +196,6 @@ export {
   ORDER_KIND_DESCRIPTOR,
   isBranchKind,
   isFolderKind,
-  isLeafKind,
   branchDocKeyOf,
   groupBodyOf,
   kindOfKey,

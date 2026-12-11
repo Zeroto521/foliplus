@@ -15,7 +15,6 @@ import {
   ORDER_KIND_DESCRIPTOR,
   branchDocKeyOf,
   isFolderKind,
-  isLeafKind,
 } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
@@ -243,8 +242,10 @@ describe("layer kind vocabulary", () => {
         canContain: [],
       },
     } as typeof ORDER_KIND_DESCRIPTOR;
-    expect(isLeafKind("PROBE" as never, probe)).toBe(true);
-    expect(isLeafKind(ORDER_KIND.FOLDER, probe)).toBe(false);
+    expect(isFolderKind("PROBE" as never, probe)).toBe(false);
+    expect(branchDocKeyOf("PROBE" as never, "overlay", "x", probe)).toBe(
+      "probe:overlay:x",
+    );
     expect(isFolderKind(ORDER_KIND.FOLDER)).toBe(true);
     expect(isFolderKind(ORDER_KIND.GROUP)).toBe(false);
     expect(branchDocKeyOf(ORDER_KIND.FOLDER, "overlay", "f")).toBe("folder:overlay:f");
