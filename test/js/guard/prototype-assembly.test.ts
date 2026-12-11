@@ -84,6 +84,8 @@ const DECLARE_ALLOWED: DeclareAllowance[] = [
       "cachedSnapshot",
       "cachedSnapshotLayerId",
       "filterStore",
+      "filterHostApi",
+      "filterHostDisposers",
       "filterHost",
       "declaredFilter",
       "declaredFilterInvalid",

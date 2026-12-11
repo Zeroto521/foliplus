@@ -40,9 +40,9 @@ import {
   resolveFilterIntent,
 } from "../index.js";
 import type { LayerFilter } from "../model/filterAst.js";
-import type { FilterStoreAdapter } from "../model/filterSource.js";
+import type { FilterStoreAdapter, FilterStoreReader } from "../model/filterSource.js";
 import { filtersEqual } from "../resolve/filterEval.js";
-import { ensureMapFoliplus, mountMapApi } from "#core/mapApi.js";
+import { mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("filterStore");
@@ -287,8 +287,22 @@ const createFilterStore = (
  *  shares this instance; the adapter is rebound to the owning controller's
  *  order document on each construction so multi-instance pages stay isolated,
  *  and surface registrations/declarations stay single-sourced. */
+/** The full store per map. The mounted global is only its read face, so
+ *  first-party code recovers the write face here instead of from the map. */
+const fullStores = new WeakMap<L.Map, FilterStore>();
+
+/** The third-party face: the same store narrowed to reads, so a consumer
+ *  cannot register a host or write a filter through map.foliplus. */
+const readerOf = (store: FilterStore): FilterStoreReader => ({
+  sources: layerId => store.sources(layerId),
+  getFilter: (layerId, name) => store.getFilter(layerId, name),
+  isOwned: (layerId, name) => store.isOwned(layerId, name),
+  resolve: (layerId, name, declared) => store.resolve(layerId, name, declared),
+  filterModel: (layerId, name) => store.filterModel(layerId, name),
+});
+
 const ensureFilterStore = (map: L.Map, adapter?: FilterStoreAdapter): FilterStore => {
-  const current = ensureMapFoliplus(map).filterStore;
+  const current = fullStores.get(map);
   if (current) {
     // A second controller instance on the same map owns a different doc.
     if (adapter) current.setAdapter(adapter);
@@ -297,11 +311,10 @@ const ensureFilterStore = (map: L.Map, adapter?: FilterStoreAdapter): FilterStor
   // Standalone control fixtures construct a manager without LayerControl.
   // Until the owning control supplies its order-doc adapter, this in-memory
   // seam is not persistence and never writes storage.
-  return mountMapApi(
-    map,
-    "filterStore",
-    createFilterStore(map, adapter ?? memoryAdapter()),
-  );
+  const store = createFilterStore(map, adapter ?? memoryAdapter());
+  fullStores.set(map, store);
+  mountMapApi(map, "filterStore", readerOf(store));
+  return store;
 };
 
 export { ensureFilterStore, FILTER_SOURCE };

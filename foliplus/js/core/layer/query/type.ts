@@ -292,8 +292,8 @@ interface LayerAPI {
   exportSnapshot?: (id: string) => LayerExportSnapshot | null;
   /** Ordered registered layer ids: the id source for an export walk.
    *  Deliberately NOT `view().rows` - a transient layer is on the map (it takes
-   *  part in z and pane pricing) but stays out of the View by design (§14.2:
-   *  only the panel's layers are projected). */
+   *  part in z and pane pricing) but stays out of the View by design (only the
+   *  panel's layers are projected). */
   exportLayerIds?: () => readonly string[];
   /** Register a component's filter host for one of its layers; returns the
    *  idempotent unregister, or null when no store answers or the layer is

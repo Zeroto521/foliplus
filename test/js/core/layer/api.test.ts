@@ -282,7 +282,7 @@ describe("ensureLayerAPI", () => {
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
     expect(Object.isFrozen(api.capabilities.filter)).toBe(true);
-    expect(api.capabilities.version).toBe(2);
+    expect(api.capabilities.version).toBe(3);
   });
 
   it("answers visibilityOf with null — no registry, no verdict", () => {
