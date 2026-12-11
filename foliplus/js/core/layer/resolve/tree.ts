@@ -52,7 +52,7 @@ interface ResolvedView {
 /** The role-independent view of one parent (root when parent is null). */
 interface ParentView {
   /** Child node keys in document order (rank, tie declaration index, tie id). */
-  children: string[];
+  readonly children: string[];
 }
 
 /** The declaration-order index of every node key (doc insertion order), cached
