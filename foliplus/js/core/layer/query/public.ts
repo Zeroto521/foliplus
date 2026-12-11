@@ -5,13 +5,31 @@
 // frozen capability record. Nothing here is wired yet; the stub and the
 // controller must share these exact references when they are (toBe).
 import { DIM, LAYER_KIND } from "../const.js";
+import type { LayerVisibilityCommand } from "./type.js";
 import { EVENTS } from "#core/event/index.js";
 
 /** Human-readable structural version; the numeric capability version derives. */
 const LAYER_API_VERSION = "2" as const;
 
-/** Command kinds a caller may dispatch through the public surface. */
-const LAYER_COMMAND_KINDS = Object.freeze(["visibility"] as const);
+/** Command kinds a caller may dispatch through the public surface.
+ *
+ *  Both halves are compiler-checked against the command type: `satisfies`
+ *  rejects a listed kind the dispatcher does not accept, and the assertion
+ *  below rejects a command kind that is not listed. Advertising a command that
+ *  cannot be dispatched (or forgetting to advertise one) therefore cannot
+ *  compile, instead of only failing at the call site. */
+const LAYER_COMMAND_KINDS = Object.freeze([
+  "visibility",
+] as const satisfies readonly LayerVisibilityCommand["kind"][]);
+
+// Compile-time exhaustiveness assertion; void keeps it alive under noUnusedLocals.
+const EVERY_COMMAND_KIND_LISTED: Exclude<
+  LayerVisibilityCommand["kind"],
+  (typeof LAYER_COMMAND_KINDS)[number]
+> extends never
+  ? true
+  : never = true;
+void EVERY_COMMAND_KIND_LISTED;
 
 /** The public event whitelist: internal channels never appear here. */
 const PUBLIC_LAYER_EVENTS = Object.freeze([
