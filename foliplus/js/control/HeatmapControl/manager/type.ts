@@ -11,7 +11,7 @@ import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
   type FilterSourceHost,
-  LayerAPI,
+  type LayerAPI,
   type FilterStore,
   type LayerFilter,
   type LayerFilterModel,
