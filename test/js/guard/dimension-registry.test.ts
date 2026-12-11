@@ -293,7 +293,9 @@ const exportedNames = (src: string): string[] => {
 type Seam = { dim: string; module: string; fn: string };
 const readSeams = (): Seam[] =>
   DIMENSION_REGISTRY.flatMap(dim =>
-    "read" in dim ? [{ dim: dim.key, ...dim.read }] : [],
+    "read" in dim && dim.read.module !== null
+      ? [{ dim: dim.key, module: dim.read.module, fn: dim.read.fn }]
+      : [],
   );
 
 /** Modules on disk that no dimension claims. */
@@ -401,8 +403,12 @@ describe("dimension read seam", () => {
     const seams = readSeams();
     expect(new Set(seams.map(seam => seam.module)).size).toBe(seams.length);
     expect(new Set(seams.map(seam => seam.dim)).size).toBe(seams.length);
-    expect(unclaimed(modules, seams)).toEqual([]);
-    expect(seams.map(seam => seam.module).sort()).toEqual(modules);
+    // border records a null read (burn-down: its effective read lands in batch 3),
+    // so it is the one pinned module without a seam.
+    expect(unclaimed(modules, seams)).toEqual(["border"]);
+    expect(seams.map(seam => seam.module).sort()).toEqual(
+      modules.filter(module => module !== "border"),
+    );
   });
 
   it("names a real export of its module", () => {
@@ -411,7 +417,11 @@ describe("dimension read seam", () => {
 
   it("turns RED on an unclaimed module and a ghost function", () => {
     const seams = readSeams();
-    expect(unclaimed([...readModules(), "ghost"], seams)).toEqual(["ghost"]);
+    expect(
+      unclaimed([...readModules(), "ghost"], seams).filter(
+        module => module !== "border",
+      ),
+    ).toEqual(["ghost"]);
     expect(
       unknownFns(
         [...seams, { dim: "ghost", module: "opacity", fn: "ghostOf" }],
@@ -463,5 +473,157 @@ describe("single source", () => {
     const src = tableSource();
     expect(src).toContain("const DIMENSION_REGISTRY = [");
     expect(src).toContain("] as const satisfies readonly DimensionSpec[];");
+  });
+});
+
+describe("dimension read contract", () => {
+  type ReadRow = { module: string | null; fn?: string; reason?: string };
+  const rows = (): { dim: string; read: ReadRow | undefined }[] =>
+    DIMENSION_REGISTRY.map(row => ({
+      dim: row.key,
+      read: "read" in row ? row.read : undefined,
+    }));
+  const SEAMS: Record<string, string> = {
+    visible: "visibilityOf",
+    opacity: "opacityOf",
+    icon: "glyphColorOf",
+    label: "labelOf",
+  };
+  const NULL_READS = [
+    "border",
+    "fill",
+    "iconColor",
+    "markerColor",
+    "name",
+    "size",
+    "zoomRange",
+  ];
+  /** Known impure reads pinned until their batch: an entry here must still
+   *  report a problem (stale check), and the set is exact. */
+  const KNOWN_IMPARITIES: Record<string, string> = {
+    icon: "glyphColorOf takes two arguments; the effective read lands in batch 2",
+  };
+
+  /** G1: every row names a read, and the seam/null sets are the exact baseline. */
+  const baseProblems = (
+    list: { dim: string; read: ReadRow | undefined }[],
+  ): string[] => {
+    const problems: string[] = [];
+    for (const { dim, read } of list) {
+      if (read === undefined) {
+        problems.push(`${dim}: missing read`);
+        continue;
+      }
+      if (read.module === null) {
+        if (!NULL_READS.includes(dim)) {
+          problems.push(`${dim}: unexpected null read`);
+        }
+        if ((read.reason ?? "").trim().length < 20) {
+          problems.push(`${dim}: null read without a reason`);
+        }
+      } else if (SEAMS[dim] !== read.fn) {
+        problems.push(`${dim}: unexpected seam ${read.module}/${read.fn}`);
+      }
+    }
+    for (const dim of Object.keys(SEAMS)) {
+      if (!list.some(entry => entry.dim === dim && entry.read?.module != null)) {
+        problems.push(`${dim}: missing seam`);
+      }
+    }
+    for (const dim of NULL_READS) {
+      if (!list.some(entry => entry.dim === dim && entry.read?.module === null)) {
+        problems.push(`${dim}: missing null read`);
+      }
+    }
+    return problems;
+  };
+
+  /** The top-level parameter list of one exported function, or null. */
+  const paramList = (source: string, fn: string): string | null => {
+    const match = new RegExp(`(?:const|function)\\s+${fn}\\s*[=(]`).exec(source);
+    if (!match) return null;
+    const start = source.indexOf("(", match.index);
+    let depth = 0;
+    for (let i = start; i < source.length; i += 1) {
+      if (source[i] === "(") depth += 1;
+      else if (source[i] === ")") {
+        depth -= 1;
+        if (depth === 0) return source.slice(start + 1, i);
+      }
+    }
+    return null;
+  };
+
+  /** G2: a registered read is a pure, single-argument read - never a write merge. */
+  const writerProblems = (source: string, fn: string): string[] => {
+    const params = paramList(source, fn);
+    if (params === null) return [`${fn}: not found`];
+    const problems: string[] = [];
+    const top: string[] = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < params.length; i += 1) {
+      const ch = params[i];
+      if ("([{<".includes(ch)) depth += 1;
+      else if (")]}>".includes(ch)) depth -= 1;
+      else if (ch === "," && depth === 0) {
+        top.push(params.slice(start, i));
+        start = i + 1;
+      }
+    }
+    top.push(params.slice(start));
+    const parameterNames = top.map(part => part.trim()).filter(Boolean);
+    if (parameterNames.length !== 1) {
+      problems.push(`${fn}: expected one parameter, found ${parameterNames.length}`);
+    }
+    const name = parameterNames[0]?.split(/[:?]/)[0]?.trim() ?? "";
+    if (/patch|base|next/i.test(name)) {
+      problems.push(`${fn}: parameter ${name} is a write-merge shape`);
+    }
+    if (
+      /import[^;]*\bgetIntent\b/.test(source) ||
+      /import[^;]*from\s+["']#control\//.test(source)
+    ) {
+      problems.push(`${fn}: module reads panel state`);
+    }
+    return problems;
+  };
+
+  it("pins the exact read baseline (G1)", () => {
+    expect(baseProblems(rows())).toEqual([]);
+  });
+
+  it("turns RED on a missing read row (G1)", () => {
+    expect(baseProblems(rows().filter(entry => entry.dim !== "opacity"))).toContain(
+      "opacity: missing seam",
+    );
+  });
+
+  it("turns RED on a null-read drift (G1)", () => {
+    const drifted = rows().map(entry =>
+      entry.dim === "fill" ? { dim: entry.dim, read: undefined } : entry,
+    );
+    expect(baseProblems(drifted)).toContain("fill: missing read");
+  });
+
+  it("keeps every non-null read a pure single-argument read (G2)", () => {
+    const dir = resolve(process.cwd(), "foliplus/js/core/layer/resolve/dimension");
+    for (const { dim, read } of rows()) {
+      if (read?.module === null || read?.module === undefined) continue;
+      const source = readFileSync(resolve(dir, `${read.module}.ts`), "utf8");
+      const problems = writerProblems(source, read.fn!);
+      if (KNOWN_IMPARITIES[dim]) {
+        expect(problems, `stale exception ${dim}`).not.toEqual([]);
+      } else {
+        expect(problems, dim).toEqual([]);
+      }
+    }
+  });
+
+  it("turns RED on a writer registered as a read (G2)", () => {
+    const writer = "const borderPatch = (base: V, patch: P) => ({ changed: true });";
+    expect(writerProblems(writer, "borderPatch")).toContain(
+      "borderPatch: expected one parameter, found 2",
+    );
   });
 });
