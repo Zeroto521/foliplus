@@ -19,6 +19,7 @@ import {
   ROW_KEY_PREFIX,
   ROW_KIND,
   type RailDropZone,
+  railCanContain,
 } from "./railVocabulary.js";
 import {
   type LayerRole,
@@ -109,14 +110,16 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
       hidden: false,
       draggable: false,
       foldable: true,
+      canContain: railCanContain(ROW_KIND.ROLE),
     });
     const entries = view.entries[role as LayerRole] ?? [];
     entries.forEach((entry, entryIndex) => {
       const isLast = entryIndex === entries.length - 1;
       if (entry.kind === ORDER_KIND.LAYER) {
+        const rowKind = rowKindOfLayer(ui, entry.layer.id);
         rows.push({
           key: layerKey(entry.layer.id),
-          kind: rowKindOfLayer(ui, entry.layer.id),
+          kind: rowKind,
           parentKey: null,
           foldAncestorKeys: [roleKey(role)],
           depth: 1,
@@ -124,6 +127,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
           hidden: false,
           draggable: true,
           foldable: false,
+          canContain: railCanContain(rowKind),
         });
         return;
       }
@@ -141,13 +145,15 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
         hidden: false,
         draggable: true,
         foldable: entry.kind === ORDER_KIND.FOLDER,
-        // Only folders accept a new member; group membership is physical.
-        canContain: entry.kind === ORDER_KIND.FOLDER ? [ROW_KIND.LAYER] : [],
+        // The document descriptor is the capability; the rail policy narrows it
+        // in one place (group membership is physical).
+        canContain: railCanContain(entry.kind),
       });
       entry.members.forEach((member, memberIndex) => {
+        const memberKind = rowKindOfLayer(ui, member.id);
         rows.push({
           key: layerKey(member.id),
-          kind: rowKindOfLayer(ui, member.id),
+          kind: memberKind,
           parentKey: branchKey,
           foldAncestorKeys: [roleKey(role), branchKey],
           depth: entry.depth + 1,
@@ -155,6 +161,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
           hidden: false,
           draggable: true,
           foldable: false,
+          canContain: railCanContain(memberKind),
         });
       });
     });

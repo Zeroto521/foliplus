@@ -65,6 +65,7 @@ describe("nested row shape", () => {
         hidden: false,
         draggable: true,
         foldable: true,
+        canContain: [],
       },
       {
         key: "layer:a",
@@ -76,6 +77,7 @@ describe("nested row shape", () => {
         hidden: false,
         draggable: true,
         foldable: false,
+        canContain: [],
       },
     ];
     const states = deriveRailRowStates(rows, createRailInteractionState([]));
@@ -100,6 +102,7 @@ describe("nested row shape", () => {
         hidden: false,
         draggable: true,
         foldable: true,
+        canContain: [],
       },
       {
         key: "layer:a",
@@ -111,6 +114,7 @@ describe("nested row shape", () => {
         hidden: false,
         draggable: true,
         foldable: false,
+        canContain: [],
       },
     ];
     const states = deriveRailRowStates(rows, createRailInteractionState(["group:g"]));
