@@ -8,11 +8,11 @@ const COMMANDS = ["present", "absent", "requestDelete", "restore"] as const;
 const REJECTIONS = ["unknown_id", "not_a_row", "unsupported"] as const;
 
 describe("presenceState", () => {
-  it("derives the state from hidden first, then registration", () => {
+  it("derives the state from the tombstone first, then registration", () => {
     expect(presenceStateOf(undefined, true)).toBeNull();
     expect(presenceStateOf(undefined, false)).toBeNull();
-    expect(presenceStateOf({ hidden: true }, true)).toEqual({ kind: "tombstone" });
-    expect(presenceStateOf({ hidden: true }, false)).toEqual({ kind: "tombstone" });
+    expect(presenceStateOf({ tombstone: true }, true)).toEqual({ kind: "tombstone" });
+    expect(presenceStateOf({ tombstone: true }, false)).toEqual({ kind: "tombstone" });
     expect(presenceStateOf({}, true)).toEqual({ kind: "present" });
     expect(presenceStateOf({}, false)).toEqual({ kind: "dormant" });
   });
