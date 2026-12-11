@@ -29,6 +29,7 @@ import {
   folderDocKey,
   isFolderKind,
   isGroupRow,
+  isLeafKind,
   layerKeyOf,
 } from "#core/layer/index.js";
 import { throttleRaf } from "#platform/throttle.js";
@@ -118,7 +119,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
       const isLast = entryIndex === entries.length - 1;
       // The entry shape narrows; a leaf kind is exactly the layer face
       // (isLeafKind is the descriptor's answer, not a second kind list).
-      if (ORDER_KIND.LAYER in entry) {
+      if (isLeafKind(entry.kind) && ORDER_KIND.LAYER in entry) {
         const rowKind = rowKindOfLayer(ui, entry.layer.id);
         rows.push({
           key: layerKey(entry.layer.id),
