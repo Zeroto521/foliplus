@@ -12,9 +12,9 @@ import type { OrderView } from "./view.js";
 
 /** One role's visibility aggregates: the role total plus a per-folder map. */
 type RoleAggregates = {
-  total: number;
-  on: number;
-  folders: Map<string, { total: number; on: number }>;
+  readonly total: number;
+  readonly on: number;
+  readonly folders: Map<string, { total: number; on: number }>;
 };
 
 const emptyAggregates = (): RoleAggregates => ({
@@ -33,19 +33,20 @@ const buildRoleAggregates = (
 ): Map<string, RoleAggregates> => {
   const tables = new Map<string, RoleAggregates>();
   const add = (role: LayerRole, folder: string | null, id: string): void => {
-    let table = tables.get(role);
-    if (!table) {
-      table = emptyAggregates();
-      tables.set(role, table);
-    }
-    table.total += 1;
+    const prev = tables.get(role) ?? emptyAggregates();
     const on = isVisible(id);
-    if (on) table.on += 1;
+    // The aggregates are readonly: publish a new table per member instead of
+    // mutating the old one. The folder map itself stays the mutable index it
+    // always was - readonly is the field, not the Map.
+    const table: RoleAggregates = {
+      total: prev.total + 1,
+      on: prev.on + (on ? 1 : 0),
+      folders: prev.folders,
+    };
+    tables.set(role, table);
     if (folder === null) return;
     const agg = table.folders.get(folder) ?? { total: 0, on: 0 };
-    agg.total += 1;
-    if (on) agg.on += 1;
-    table.folders.set(folder, agg);
+    table.folders.set(folder, { total: agg.total + 1, on: agg.on + (on ? 1 : 0) });
   };
   const roles = [ROLE.OVERLAY, ROLE.BASE] as const satisfies readonly LayerRole[];
   for (const role of roles) {
