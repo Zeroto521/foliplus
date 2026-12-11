@@ -633,7 +633,7 @@ describe("panel integration", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: 1,
+        version: 2,
         intent: { layers: { overlay1: { size: 30, overrides: ["size"] } } },
       }),
     );

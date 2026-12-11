@@ -639,7 +639,7 @@ describe("kind descriptor owns the kind faces", () => {
     expect(
       ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].projectRow({
         kind: ORDER_KIND.LAYER,
-        hidden: true,
+        tombstone: true,
       }),
     ).toEqual({ hidden: true });
     expect(
@@ -827,7 +827,7 @@ describe("descriptor faces agree with the resolve projection", () => {
           kind: ORDER_KIND.LAYER,
           parent: "folder:overlay:roads",
           rank: "a0",
-          hidden: true,
+          tombstone: true,
         },
         "group:overlay:g": {
           kind: ORDER_KIND.GROUP,
@@ -848,7 +848,7 @@ describe("descriptor faces agree with the resolve projection", () => {
       const face = ORDER_KIND_DESCRIPTOR[row.kind].projectRow(doc.nodes[row.key]);
       expect(face).toEqual(
         row.kind === ORDER_KIND.LAYER
-          ? row.hidden === true
+          ? doc.nodes[row.key]?.tombstone === true
             ? { hidden: true }
             : {}
           : row.name === undefined

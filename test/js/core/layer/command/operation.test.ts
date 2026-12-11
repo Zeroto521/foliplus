@@ -263,9 +263,9 @@ describe("leaf-only operations leave branches alone (R1-R4)", () => {
     });
     expect(suppress(d, "folder:overlay:f")).toBe(d);
     expect(restore(d, "folder:overlay:f")).toBe(d);
-    const hidden = suppress(d, "layer:a");
-    expect(hidden.nodes["layer:a"].hidden).toBe(true);
-    expect(restore(hidden, "layer:a").nodes["layer:a"].hidden).toBeUndefined();
+    const tombstoned = suppress(d, "layer:a");
+    expect(tombstoned.nodes["layer:a"].tombstone).toBe(true);
+    expect(restore(tombstoned, "layer:a").nodes["layer:a"].tombstone).toBeUndefined();
   });
 
   // moveInto takes a leaf source and a branch container; the branch source and

@@ -18,7 +18,7 @@ const emptyRecord = (): LayerPersistedRecord => ({
 const seedStorage = (record: unknown) => {
   window.localStorage.setItem(
     CONST.STORAGE.KEY,
-    JSON.stringify({ version: 1, intent: record }),
+    JSON.stringify({ version: 2, intent: record }),
   );
 };
 
@@ -1276,7 +1276,7 @@ describe("LayerPersistence", () => {
       expect(save).toHaveBeenCalledWith(
         CONST.STORAGE.KEY,
         expect.objectContaining({
-          version: 1,
+          version: 2,
           intent: expect.any(Object),
         }),
         "LayerControl",
@@ -1524,7 +1524,7 @@ describe("no legacy fillMode alias (compat surface removed)", () => {
   });
 
   it("drops a record without the layer_doc version marker (no migration)", () => {
-    // A raw shape without the record's {version: 1} marker is discarded whole
+    // A raw shape without the record's {version: 2} marker is discarded whole
     // by readLayerDoc before the intent parser runs: no version dispatch,
     // no field migration, no second read path.
     window.localStorage.setItem(

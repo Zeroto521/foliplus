@@ -138,10 +138,10 @@ describe("order node placement provenance", () => {
     ).toBe(doc);
   });
 
-  it("keeps hidden nodes and already-matched nodes as no-op states", () => {
+  it("keeps tombstoned nodes and already-matched nodes as no-op states", () => {
     const doc = defaultDoc([{ id: "a", role: "overlay", folder: "reports" }]);
     const key = "layer:a";
-    doc.nodes[key] = { ...doc.nodes[key]!, hidden: true };
+    doc.nodes[key] = { ...doc.nodes[key]!, tombstone: true };
     expect(
       presentDeclared(doc, "a", "overlay", "Reports", { registryRole: "overlay" }),
     ).toBe(doc);
@@ -185,7 +185,7 @@ describe("order node placement provenance", () => {
           kind: ORDER_KIND.LAYER,
           parent: null,
           rank: "a0",
-          hidden: true,
+          tombstone: true,
         },
       },
     };
@@ -431,22 +431,22 @@ describe("order node placement provenance", () => {
       { id: "a", role: "overlay", folder: null },
       { id: "b", role: "overlay", folder: null },
     ]);
-    const hidden: OrderDoc = {
+    const tombstoned: OrderDoc = {
       nodes: {
         ...current.nodes,
-        "layer:a": { ...current.nodes["layer:a"]!, hidden: true },
+        "layer:a": { ...current.nodes["layer:a"]!, tombstone: true },
       },
     };
     const next: OrderDoc = {
       nodes: {
-        ...hidden.nodes,
-        "layer:a": { ...hidden.nodes["layer:a"]!, rank: "a9" },
-        "layer:b": { ...hidden.nodes["layer:b"]!, rank: "b9" },
+        ...tombstoned.nodes,
+        "layer:a": { ...tombstoned.nodes["layer:a"]!, rank: "a9" },
+        "layer:b": { ...tombstoned.nodes["layer:b"]!, rank: "b9" },
       },
     };
-    const stamped = markIntentPlacement(next, hidden);
+    const stamped = markIntentPlacement(next, tombstoned);
     expect(stamped.nodes["layer:a"]?.assignment).toBe("declared");
-    expect(stamped.nodes["layer:a"]?.hidden).toBe(true);
+    expect(stamped.nodes["layer:a"]?.tombstone).toBe(true);
     expect(stamped.nodes["layer:b"]?.assignment).toBe("intent");
   });
 

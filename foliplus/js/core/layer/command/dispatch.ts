@@ -110,7 +110,7 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
         registryRole: cmd.input.registryRole,
       },
     );
-    return placed.nodes[key]?.hidden ? restore(placed, key) : placed;
+    return placed.nodes[key]?.tombstone ? restore(placed, key) : placed;
   }
   if (cmd.type === COMMAND_TYPES.ABSENT) return current;
   if (cmd.type === COMMAND_TYPES.REQUEST_DELETE) {

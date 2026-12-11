@@ -62,7 +62,7 @@ describe("resolveView", () => {
       },
       "layer:x": { kind: ORDER_KIND.LAYER, parent: "group:g", rank: "a0" },
       "layer:y": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:f", rank: "a1" },
-      "layer:z": { kind: ORDER_KIND.LAYER, parent: null, rank: "a2", hidden: true },
+      "layer:z": { kind: ORDER_KIND.LAYER, parent: null, rank: "a2", tombstone: true },
     });
     const present = (k: string) => k !== "layer:z";
     const v = resolveView(d, present);
@@ -147,9 +147,9 @@ describe("resolveView structural row truth", () => {
     expect(leaf.hiddenByAncestor).toBeUndefined();
   });
 
-  it("a hidden leaf row keeps its hidden flag", () => {
+  it("a tombstoned leaf row keeps its hidden flag", () => {
     const d = doc({
-      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0", hidden: true },
+      "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0", tombstone: true },
     });
     const v = resolveView(d, () => true);
     expect(v.rows).toEqual([expect.objectContaining({ key: "layer:a", hidden: true })]);

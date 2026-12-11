@@ -46,7 +46,7 @@ describe("layerDoc", () => {
       }),
     ).toBe(true);
     expect(stored()).toEqual({
-      version: 1,
+      version: 2,
       order: { nodes: {} },
       intent: { renamedNames: {}, layers: {} },
       ui: UI_RECORD,
@@ -55,7 +55,7 @@ describe("layerDoc", () => {
 
   it("discards a record whose version is not the current shape marker", () => {
     // One shape gate: missing or unknown versions never reach a domain parser.
-    for (const version of [undefined, 0, 2, 99, "1"]) {
+    for (const version of [undefined, 0, 1, 99, "2"]) {
       window.localStorage.setItem(
         layerDocKeyOf(map),
         JSON.stringify({ version, order: { nodes: { a: 1 } } }),
@@ -64,13 +64,13 @@ describe("layerDoc", () => {
     }
     window.localStorage.setItem(
       layerDocKeyOf(map),
-      JSON.stringify({ version: 1, order: { nodes: { a: 1 } } }),
+      JSON.stringify({ version: 2, order: { nodes: { a: 1 } } }),
     );
     expect(readLayerDoc(map)?.order).toEqual({ nodes: { a: 1 } });
     // A probe row stamped by an older generation is not a record.
     window.localStorage.setItem(
       layerDocKeyOf(map),
-      JSON.stringify({ version: 1, order: { nodes: {} }, ui: { version: 2 } }),
+      JSON.stringify({ version: 2, order: { nodes: {} }, ui: { version: 2 } }),
     );
     expect(readLayerDoc(map)?.ui).toEqual({ version: 2 });
   });
@@ -88,7 +88,7 @@ describe("layerDoc", () => {
     saveLayerDoc(map, { order: { nodes: { a: 1 } }, intent: { layers: {} } });
     saveLayerDoc(map, { ui: UI_RECORD });
     expect(stored()).toEqual({
-      version: 1,
+      version: 2,
       order: { nodes: { a: 1 } },
       intent: { layers: {} },
       ui: UI_RECORD,
@@ -150,21 +150,21 @@ describe("layerDoc", () => {
     expect(save).not.toHaveBeenCalled();
     vi.advanceTimersByTime(200);
     expect(save).toHaveBeenCalledTimes(1);
-    expect(stored()).toEqual({ version: 1, ui: second });
+    expect(stored()).toEqual({ version: 2, ui: second });
   });
 
   it("flushLayerDoc writes immediately and is idempotent", () => {
     queueLayerDoc(map, { order: { nodes: { a: 1 } } });
     flushLayerDoc(map);
-    expect(stored()).toEqual({ version: 1, order: { nodes: { a: 1 } } });
+    expect(stored()).toEqual({ version: 2, order: { nodes: { a: 1 } } });
     flushLayerDoc(map);
-    expect(stored()).toEqual({ version: 1, order: { nodes: { a: 1 } } });
+    expect(stored()).toEqual({ version: 2, order: { nodes: { a: 1 } } });
   });
 
   it("clearLayerDocDomain drops only the requested domain", () => {
     saveLayerDoc(map, { order: { nodes: {} }, ui: UI_RECORD });
     expect(clearLayerDocDomain(map, "order")).toBe(true);
-    expect(stored()).toEqual({ version: 1, ui: UI_RECORD });
+    expect(stored()).toEqual({ version: 2, ui: UI_RECORD });
   });
 
   it("clearLayerDocDomain removes the record when the last domain goes", () => {

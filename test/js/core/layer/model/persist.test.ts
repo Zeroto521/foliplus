@@ -30,7 +30,7 @@ describe("loadOrderDoc", () => {
   it("repairs an illegal saved assignment instead of discarding the layout", () => {
     saveRecord(
       orderKeyOf(map),
-      { version: 1, order: savedNode("userCustom") },
+      { version: 2, order: savedNode("userCustom") },
       "LayerControl",
     );
     const doc = loadOrderDoc(map, parsePersistedFilter);
@@ -43,7 +43,7 @@ describe("loadOrderDoc", () => {
   it("repairs a removed author assignment to intent, never dual-reads it", () => {
     saveRecord(
       orderKeyOf(map),
-      { version: 1, order: savedNode("author") },
+      { version: 2, order: savedNode("author") },
       "LayerControl",
     );
     const doc = loadOrderDoc(map, parsePersistedFilter);
@@ -60,7 +60,7 @@ describe("loadOrderDoc", () => {
   it("keeps a legal saved assignment intact", () => {
     saveRecord(
       orderKeyOf(map),
-      { version: 1, order: savedNode("declared") },
+      { version: 2, order: savedNode("declared") },
       "LayerControl",
     );
     const doc = loadOrderDoc(map, parsePersistedFilter);
@@ -71,7 +71,7 @@ describe("loadOrderDoc", () => {
     saveRecord(
       orderKeyOf(map),
       {
-        version: 1,
+        version: 2,
         order: { nodes: { "layer:a": { kind: "folder", parent: null, rank: "a0" } } },
       },
       "LayerControl",

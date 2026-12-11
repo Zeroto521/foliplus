@@ -73,11 +73,11 @@ describe("mergeOrderDocs", () => {
     const defaults = defaultDoc([decl("a", "overlay")]);
     const saved: OrderDoc = {
       nodes: {
-        "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "z9", hidden: true },
+        "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "z9", tombstone: true },
       },
     };
     const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);
-    expect(m.nodes["layer:a"]).toMatchObject({ rank: "z9", hidden: true });
+    expect(m.nodes["layer:a"]).toMatchObject({ rank: "z9", tombstone: true });
   });
 
   it("keeps saved-only nodes (dormant/tombstone) at their rank", () => {

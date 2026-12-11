@@ -52,7 +52,7 @@ describe("doc edges", () => {
         kind: ORDER_KIND.LAYER,
         parent: null,
         rank: "a0",
-        hidden: false as never,
+        tombstone: false as never,
       },
     });
     expect(isOrderDoc(d)).toBe(false);

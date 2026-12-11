@@ -43,7 +43,7 @@ export const seedControlFold = (
   window.localStorage.setItem(
     ControlStatePersistence.storageKey,
     JSON.stringify({
-      version: 1,
+      version: 2,
       ui: { foldedRoles, foldedFolders },
     }),
   );
@@ -490,7 +490,7 @@ const initFixture = (
   if (options.seed) {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({ version: 1, intent: options.seed }),
+      JSON.stringify({ version: 2, intent: options.seed }),
     );
   }
   // The OLD order seeds ({blocks,roles} tree, layout mirror, or flat order)
@@ -616,7 +616,7 @@ const initFixture = (
     if (docSeed) {
       window.localStorage.setItem(
         orderKeyOf({ getContainer: () => container }),
-        JSON.stringify({ version: 1, order: docSeed }),
+        JSON.stringify({ version: 2, order: docSeed }),
       );
     }
   }

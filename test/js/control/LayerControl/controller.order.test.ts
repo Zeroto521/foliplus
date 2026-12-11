@@ -84,7 +84,7 @@ describe("LayerController", () => {
     };
     window.localStorage.setItem(
       orderKeyOf(map),
-      JSON.stringify({ version: 1, order: stored }),
+      JSON.stringify({ version: 2, order: stored }),
     );
     const m = new LayerController(map, [
       { id: "late", name: "Late", role: "overlay", folder: "Reports" },
@@ -110,7 +110,7 @@ describe("LayerController", () => {
     };
     window.localStorage.setItem(
       orderKeyOf(map),
-      JSON.stringify({ version: 1, order: stored }),
+      JSON.stringify({ version: 2, order: stored }),
     );
     const m = new LayerController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
@@ -141,7 +141,7 @@ describe("LayerController", () => {
     };
     window.localStorage.setItem(
       orderKeyOf(map),
-      JSON.stringify({ version: 1, order: stored }),
+      JSON.stringify({ version: 2, order: stored }),
     );
     const m = new LayerController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
@@ -219,7 +219,7 @@ describe("LayerController", () => {
       // null, and the default (declaration) order is used.
       window.localStorage.setItem(
         orderKeyOf(map),
-        JSON.stringify({ version: 1, order: { nodes: "nope" } }),
+        JSON.stringify({ version: 2, order: { nodes: "nope" } }),
       );
       const m = new LayerController(map, [
         { id: "overlay1", name: "O", role: "overlay" },

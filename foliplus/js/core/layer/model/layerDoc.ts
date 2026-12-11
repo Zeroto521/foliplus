@@ -30,8 +30,10 @@ const STORAGE_SUFFIX = "layer_doc" as const;
 /** The pre-aggregation keys, removed after the first successful write. */
 const LEGACY_SUFFIXES = ["layer_order", "layer_state", "control_state"] as const;
 
-/** The one shape gate: a record with any other version is discarded whole. */
-const RECORD_VERSION = 1;
+/** The one shape gate: a record with any other version is discarded whole.
+ *  v2 renamed the node delete marker `hidden` to `tombstone`; an old record is
+ *  not migrated or dual-read, it is discarded once by the persistence policy. */
+const RECORD_VERSION = 2;
 
 /** One timer for the whole record, so two domain writers cannot race a save. */
 const SAVE_DEBOUNCE_MS = 100;

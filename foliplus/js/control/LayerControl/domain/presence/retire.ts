@@ -462,19 +462,19 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     const retired = retireEntry(id);
     if (!retired) return false;
 
-    // The user delete marks the doc node hidden (the reversible tombstone) —
+    // The user delete marks the doc node tombstone (the reversible delete) —
     // the ONLY path that hides a layer node; unregister keeps it as a
     // tombstone so a re-register restores the same slot. The emptied folder's
     // branch survives by construction (no branch is removed here), so the folder
-    // stays put for the clean button. The hidden marker IS the deleted id
+    // stays put for the clean button. The tombstone marker IS the deleted id
     // record (no separate removedIds set / removed persistence).
     const key = layerKeyOf(id);
     const node = host.orderDoc.nodes[key];
-    // A repeat delete sees the hidden node, so orderDropped stays false and
+    // A repeat delete sees the tombstone node, so orderDropped stays false and
     // saveState is skipped — unchanged by this refactor; order persistence is
     // driven separately by persist:auto on the command.
-    const orderDropped = node?.kind === ORDER_KIND.LAYER && node.hidden !== true;
-    // The hidden marker is written by the request-delete command's pure run
+    const orderDropped = node?.kind === ORDER_KIND.LAYER && node.tombstone !== true;
+    // The tombstone marker is written by the request-delete command's pure run
     // step, not by a caller-built doc; auto-persist only on a real mutation.
     apply({
       type: COMMAND_TYPES.REQUEST_DELETE,

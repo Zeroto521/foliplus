@@ -447,7 +447,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: {
             layers: {
               overlay1: {

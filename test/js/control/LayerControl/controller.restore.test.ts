@@ -80,31 +80,31 @@ describe("LayerController tombstone contract", () => {
 
     expect(manager.deleteLayer("B")).toBe(true);
     expect(manager.layerRegistry.has("B")).toBe(false);
-    // The node stays in the tree as the hidden marker (the reversible
-    // tombstone), so a fresh registration restores the original slot; the
-    // registry filter keeps the hidden node out of the panel until then.
+    // The node stays in the tree as the tombstone marker (the reversible
+    // delete), so a fresh registration restores the original slot; the
+    // registry filter keeps the tombstoned node out of the panel until then.
     expect(treeCarries(manager, "B")).toBe(true);
     const doc: any = (manager as any).orderDoc;
-    expect(doc.nodes["layer:B"].hidden).toBe(true);
+    expect(doc.nodes["layer:B"].tombstone).toBe(true);
   });
 
-  it("persists the hidden tombstone so a reload keeps the node hidden, not resurrected", () => {
+  it("persists the tombstone so a reload keeps the node deleted, not resurrected", () => {
     manager.registerLayer({ id: "A", name: "A", layer: new window.L.TileLayer() });
     manager.registerLayer({ id: "B", name: "B", layer: new window.L.TileLayer() });
     manager.registerLayer({ id: "C", name: "C", layer: new window.L.TileLayer() });
 
     expect(manager.deleteLayer("B")).toBe(true);
-    // The persisted order record carries the hidden marker, so a reload
-    // sees a hidden node rather than an absent one (the boundary the
-    // reversible tombstone depends on).
+    // The persisted order record carries the tombstone marker, so a reload
+    // sees a deleted node rather than an absent one (the boundary the
+    // reversible delete depends on).
     const stored = readOrderTreeStorage(manager.map as any);
     expect(stored).not.toBeNull();
-    expect(stored!.nodes["layer:B"].hidden).toBe(true);
+    expect(stored!.nodes["layer:B"].tombstone).toBe(true);
     expect(stored!.nodes["layer:A"]).toBeDefined();
     expect(stored!.nodes["layer:C"]).toBeDefined();
 
     // A fresh controller reading that storage keeps B out of the panel —
-    // the hidden node does not resurface until the id is re-registered.
+    // the tombstoned node does not resurface until the id is re-registered.
     const reloaded = new LayerController(manager.map as any, [
       { id: "A", name: "A", role: "overlay" },
       { id: "C", name: "C", role: "overlay" },
@@ -112,7 +112,7 @@ describe("LayerController tombstone contract", () => {
     // B is not resurrected into the panel: only A and C are present.
     expect(reloaded.layers.map(l => l.id)).not.toContain("B");
     const reloadedDoc: any = (reloaded as any).orderDoc;
-    expect(reloadedDoc.nodes["layer:B"].hidden).toBe(true);
+    expect(reloadedDoc.nodes["layer:B"].tombstone).toBe(true);
     reloaded.destroy();
   });
 

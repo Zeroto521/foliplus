@@ -19,7 +19,7 @@ import { rankBetween, rankStart } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "../role.js";
 
-type ReconcileState = "hidden" | "role-changed" | "no-op" | "present";
+type ReconcileState = "tombstone" | "role-changed" | "no-op" | "present";
 
 /** One comparison point for the intent priority: a placement the user owns is
  *  authoritative against a later declaration. Both the present path and the
@@ -43,7 +43,7 @@ const declaredRoleOf = (
   return node.role ?? null;
 };
 
-/** Classify a declared input: hidden / role-changed / no-op / present. A role
+/** Classify a declared input: tombstone / role-changed / no-op / present. A role
  *  change is detected from the registry role passed in, never silently ignored. */
 const reconcileOf = (
   doc: OrderDoc,
@@ -68,8 +68,8 @@ const reconcileOf = (
   if (node === undefined) {
     return { state: "present", folderKey: fKey };
   }
-  if (node.hidden) {
-    return { state: "hidden", folderKey: fKey };
+  if (node.tombstone) {
+    return { state: "tombstone", folderKey: fKey };
   }
   const currentRole = declaredRoleOf(doc, key, registryRole);
   if (currentRole !== null && currentRole !== role) {
@@ -110,7 +110,7 @@ const declaredFolderNode = (
 };
 
 /** Reconcile one declaration into the order document. Same-reference no-op
- *  for an intent-placed node, a hidden tombstone, a role change, or an already
+ *  for an intent-placed node, a tombstone, a role change, or an already
  *  matching folder. A missing node materialises its declared folder at the
  *  first member position and takes the top/bottom of the target slot.
  *  Deliberate behaviour change for a late top insert: the materialised folder
@@ -162,7 +162,7 @@ const presentDeclared = (
     return prev === null && next === null ? rankStart() : rankBetween(prev, next);
   };
   if (existing !== undefined) {
-    // A hidden tombstone, a role change, an intent-placed node and an already
+    // A tombstone, a role change, an intent-placed node and an already
     // matched folder are all no-ops — a late declaration never overrides them.
     // A declared node, however, follows the current declaration: its
     // assignment is the only placement criterion, so saved folder membership
@@ -219,7 +219,7 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
     // node whose placement actually moved is a user placement.
     if (
       prev !== undefined &&
-      !node.hidden &&
+      !node.tombstone &&
       (prev.parent !== node.parent || prev.rank !== node.rank)
     ) {
       nodes[key] = { ...node, assignment: PLACEMENT_SOURCE.INTENT };

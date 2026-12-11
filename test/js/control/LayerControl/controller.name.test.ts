@@ -152,7 +152,7 @@ describe("LayerController user-assigned names", () => {
     fresh.ui = new LayerUI(fresh, TEST_ENV);
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify({ version: 1, intent: { renamedNames: { ext: "My Layer" } } }),
+      JSON.stringify({ version: 2, intent: { renamedNames: { ext: "My Layer" } } }),
     );
     fresh.attachUI(document.createElement("div"));
 
@@ -176,7 +176,7 @@ describe("LayerController user-assigned names", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: 1,
+        version: 2,
         intent: { renamedNames: { heatmap1: "POI Density" } },
       }),
     );
@@ -207,7 +207,7 @@ describe("LayerController user-assigned names", () => {
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
-        version: 1,
+        version: 2,
         intent: { renamedNames: { "no-such-id": "Ghost" } },
       }),
     );
