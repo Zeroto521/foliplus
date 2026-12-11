@@ -16,7 +16,7 @@ afterEach(resetMeasureControlState);
 
 /** Seed an order-domain payload inside the map-scoped layer_doc record. */
 const asLayerDoc = (order: object): string =>
-  JSON.stringify({ version: 1, order: { nodes: {}, ...order } });
+  JSON.stringify({ version: 2, order: { nodes: {}, ...order } });
 
 describe("MeasureManager — type filter", () => {
   it("exposes one enum dimension over the measurement types present, counting items", () => {

@@ -92,7 +92,9 @@ describe("LayerController", () => {
       const api = m2.createCanvas({ id: "gone" });
       expect(() => api.register()).not.toThrow();
       expect(m2.layerRegistry.has("gone")).toBe(true);
-      expect(((m2 as any).orderDoc.nodes["layer:gone"] as any)?.hidden).toBeUndefined();
+      expect(
+        ((m2 as any).orderDoc.nodes["layer:gone"] as any)?.tombstone,
+      ).toBeUndefined();
       expect(api.canvas.parentElement).toBeTruthy();
       api.destroy();
     } finally {

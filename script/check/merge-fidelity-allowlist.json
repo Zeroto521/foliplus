@@ -16,8 +16,8 @@
   },
   {
     "file": "CHANGELOG.md",
-    "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it; this test-only PR does not own a changelog entry and carries main's exact aggregate lines.",
-    "mainBlob": "2873b8e3449f382cd51867e233318032ef10d1a4"
+    "reason": "This PR adds its own Breaking entry and merges main's CHANGELOG forward; main's aggregate lines are carried verbatim, so the whole-file difference is this PR's reviewed entry.",
+    "mainBlob": "3b9fbb99f361d4c11e78aea9c7ef7d2493c2fe37"
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
