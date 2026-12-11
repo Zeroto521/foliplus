@@ -87,21 +87,21 @@ type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
  *   - ensureLayerAPI's lightweight default (createLayers/createCanvas only;
  *     registry/query methods are no-ops returning empty results)
  *
- * **Read-only contract.** LayerAPI is the public surface other controls and
- * third-party code interact with. It exposes registry queries (layers,
- * intentVisible, getLayerPanes, getLayersByType, extractPoints), layer
- * mutation (registerLayer, unregisterLayer, deleteLayer, setVisible,
- * setLabel, bringLayerToFront, moveLayerUp/Down), and content creation
- * (createLayers, createCanvas). It deliberately does not expose any UI
- * state — no panel visibility, no row positions, no toggle-all state, no
- * focus rectangles. Those live inside LayerUI and are reached via the
- * event bus, not through this interface.
+ * The members declared below are the surface - there is no second list here.
+ * test/js/guard/layerapi-contract pins the interface, the tracked guide table
+ * (doc/source/guide/layer-api.md) and the mounted facade keys to each other.
  *
- * Any future read accessor added to this interface (visibility, role,
- * folder, …) must report the effective map state — registry membership,
- * pane membership, the map's own layer state — never the panel's stored
- * UI intent. getStyle sets the precedent: it reports what the map paints,
- * not what a panel happens to have stored.
+ * **Read-only contract.** LayerAPI is the public surface other controls and
+ * third-party code interact with. It deliberately does not expose any UI
+ * state - no panel visibility, no row positions, no toggle-all state, no
+ * focus rectangles. Those live inside LayerUI and are reached via the event
+ * bus, not through this interface.
+ *
+ * Any future read accessor added to this interface (visibility, role, folder,
+ * …) must report the effective map state - registry membership, pane
+ * membership, the map's own layer state - never the panel's stored UI intent.
+ * getStyle sets the precedent: it reports what the map paints, not what a
+ * panel happens to have stored.
  */
 interface LayerAPI {
   /**

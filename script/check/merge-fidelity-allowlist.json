@@ -31,8 +31,8 @@
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change. The tombstone PR refreshed the CHANGELOG and self pins after merging main.",
-    "mainBlob": "4bf6edd08d64223fc2db5ec1d93c3301a63c7bb7"
+    "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change. #2135 re-pins controller-size to the merged 2045 after #2146 raised main to 2087; main's #2146 reason is kept verbatim and only the #2135 sentence is appended. The tombstone PR refreshed the CHANGELOG and self pins after merging main.",
+    "mainBlob": "bc0a32aa902e8f786944fd2fc68bb1c9caba9ccd"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -246,8 +246,8 @@
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "mainBlob": "9f946e65aeea55d1c1584e27909d51d016d4e0b0",
-    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet was 2027. #2093 serializes reentrant applies and raised it to main's measured 2060. S1 adds the public version getter and field (+6 net), so after merging main the measured value is 2066. #2126 projects the label dimension into the narrow layer lookup (+1 line): after merging main's 2084 the measured value is 2085, and the ratchet comment records the history. #2146 adds the single-LayerControl owner predicate to teardown (+2 net lines) on top of main's 2085, so the merged controller measures 2087 and the pin is 2087. Main's pin is intentionally superseded, not reverted."
+    "mainBlob": "70bd12036ac2cf9f9ebc6866f7a4a215a038f2e1",
+    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet was 2027. #2093 serializes reentrant applies and raised it to main's measured 2060. S1 adds the public version getter and field (+6 net), so after merging main the measured value is 2066. #2126 projects the label dimension into the narrow layer lookup (+1 line): after merging main's 2084 the measured value is 2085. #2146 adds the single-LayerControl owner predicate to teardown (+2 net lines) on top of main's 2085, so the merged controller measures 2087. #2135 pointerizes the controller boundary comment to the LayerAPI contract: after both merges the measured value is 2045 and the ratchet comment keeps the history above the new pin. Main's pin is intentionally superseded, not reverted."
   },
   {
     "file": "test/js/guard/data-attribute-contract.test.ts",

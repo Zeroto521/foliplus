@@ -114,52 +114,10 @@ import {
 import type { Logger } from "#platform/type.js";
 import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 
-// ==================== Core Manager: LayerController ====================
-//
-// LayerController is the orchestrator for the LayerControl component. Its
-// boundary splits into three layers:
-//
-//   1. **LayerAPI public surface** — the methods other controls / third
-//      parties call directly: `registerLayer`, `unregisterLayer`,
-//      `createLayers`, `createCanvas`, `bringLayerToFront`, `touchLayer`,
-//      `setVisible`, `getLayerType`, `getLayersByType`, `getFeatureCount`,
-//      `refreshCount`, `findLayer`, `forEachLeaf`, `extractPoints`,
-//      `computeZIndex`, `role`, and the `isLayerControl` flag. Anything
-//      outside the component reads through these.
-//   2. **Internal coordination** — the plumbing between LayerInfoRegistry,
-//      PaneManager, LayerSurface, LayerFactory, LabelManager and
-//      LayerPersistence. Methods here (`surfaceFor`, `enforceOrder`,
-//      `resolveLayerPanes`, `saveOrder`, `refreshOrder`, `normalizeGroup`,
-//      `onLayerAdd`, `debouncedEnforce`) are read by the sibling ui/*
-//      modules and by LayerUI directly; they are not part of LayerAPI.
-//   3. **UI delegation hub** — the handful of `ui.*` calls sprinkled
-//      through the registration and ordering passes (insertLateRow,
-//      initLayerItem, invalidateFields, applyIntentState, syncToggleAll,
-//      initTypesAndVisibility, renderInitialList). These are coordinator
-//      calls, not public API: they exist so the controller can drive the
-//      rendering side without owning DOM.
-//
-// Geometry-type probing has moved off this file — the
-// surface now owns `geometryType()` (cached), and this class reads from it.
-// The `layerInfo.type` field is a snapshot mirror of that surface result,
-// not a second source of truth.
-//
-// LayerController boundary reference — which layer each method belongs to.
-// Public =
-// stable contract, change carefully. Internal = LayerUI sibling read
-// surface (ui/* + LayerUI); refactorable, but coordinate with ui/*.
-//   LayerAPI  layers, registerLayer, unregisterLayer, deleteLayer,
-//             forgetSavedOrder, dropPersistedLayerState, bringLayerToFront,
-//             setVisible, createLayers, createCanvas, extractPoints,
-//             getLayerPanes, isLayerControl
-//   Public    getLayerType, getLayersByType, getFeatureCount, touchLayer,
-//   extra     computeZIndex, moveLayerUp, moveLayerDown
-//   Internal  surfaceFor, surfaceForLayer, enforceOrder, debouncedEnforce,
-//             hasUnresolvedLayers, onLayerAdd, loadSavedOrder, saveOrder,
-//             replaySavedOrder (order domain on `this.order`),
-//             syncAttribution, desiredAttribution, attachUI, destroy, canReorderBetween,
-//             findLayer, refreshCount, forEachLeaf,
-//             clearAllLayers
+// The public surface is LayerAPI (core/layer/query/type.ts); this class
+// implements it and narrowLayerApi mounts the facade. The interface, the doc
+// table and the mounted keys are pinned by test/js/guard/layerapi-contract -
+// no boundary list is kept here.
 
 /** What one ordering pass observed. `skipped` is the re-entrant case: another
  *  pass was already in flight, so this call priced nothing and `failed` is
