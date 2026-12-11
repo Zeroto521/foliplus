@@ -522,7 +522,7 @@ const writeFillValue = (
       // A scheme from the other vocabulary (a numeric palette name) cannot
       // drive a category ramp: fall back to the qualitative default rather
       // than offering the picker a value it does not list.
-      if (!(merged.scheme in CATEGORY_SCHEMES)) {
+      if (!Object.hasOwn(CATEGORY_SCHEMES, merged.scheme)) {
         merged.scheme = CONST.FILL_VALUE.CATEGORY_SCHEME_DEFAULT;
       }
     } else {

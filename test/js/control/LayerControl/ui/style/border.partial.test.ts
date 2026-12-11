@@ -776,6 +776,23 @@ describe("border category value wiring", () => {
     expect(stored.scheme).toBe("Set3");
   });
 
+  it("falls back to the qualitative default for an inherited scheme name", () => {
+    const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
+    registerFeatureLayer(manager, ui, "g_ownkey", leaves);
+    ui.runtimeStore.setFields("g_ownkey", [
+      { name: "count", numeric: true },
+      { name: "name", numeric: false },
+    ]);
+    // "constructor" is in every object through the prototype chain; the scheme
+    // table only owns its own keys, so this must fall back to the default ramp.
+    const merged = writeBorderValue(ui, "g_ownkey", {
+      field: "name",
+      scheme: "constructor",
+    });
+    expect(merged.kind).toBe("category");
+    expect(merged.scheme).toBe("Set3");
+  });
+
   it("resolves a field switch on an unregistered layer to a numeric border seed (P2-1)", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_bghost", leaves);

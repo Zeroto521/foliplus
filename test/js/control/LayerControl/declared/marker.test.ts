@@ -88,6 +88,20 @@ describe("readDeclaredMarkerColor", () => {
     }
   });
 
+  it("rejects an inherited object key as a preset name", () => {
+    // "constructor" is in every object through the prototype chain; the preset
+    // table only owns its own keys.
+    const warn = vi.fn();
+    const { declared, invalid } = readDeclaredMarkerColor(
+      layerWith({ marker_color: "constructor" }),
+      "L",
+      warn,
+    );
+    expect(declared).toBeUndefined();
+    expect(invalid.join(" ")).toContain("unknown marker_color preset");
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
   it.each(["", " ", "\u001c", "\ufeff", "\u2003"])(
     "rejects an empty or whitespace-only marker_color %j with the blank message",
     value => {

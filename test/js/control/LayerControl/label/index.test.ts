@@ -263,6 +263,8 @@ describe("LabelManager — formatting and fields", () => {
     const leaf = { feature: { properties: { name: "x" } } } as unknown as L.Layer;
     expect(mgr.readFieldValue(leaf, "name")).toBe("x");
     expect(mgr.readFieldValue(leaf, "missing")).toBeNull();
+    // An inherited key is not a field the feature carries.
+    expect(mgr.readFieldValue(leaf, "constructor")).toBeNull();
     expect(mgr.readFieldValue({} as L.Layer, "name")).toBeNull();
   });
 
