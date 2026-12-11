@@ -84,6 +84,23 @@ describe("LayerAPI view contract", () => {
     expect(manager.getLayer(row.id!)!.path).not.toContain("polluted");
   });
 
+  it("freezes the shared view shell and the lookup answer", () => {
+    const { manager } = initFixture({});
+    const view = manager.view();
+    expect(Object.isFrozen(view)).toBe(true);
+    expect(() => {
+      (view as unknown as { version: number }).version = 99;
+    }).toThrow(TypeError);
+    expect(manager.view().version).not.toBe(99);
+    const row = view.rows.find(r => r.id !== undefined)!;
+    const layer = manager.getLayer(row.id!)!;
+    expect(Object.isFrozen(layer)).toBe(true);
+    expect(() => {
+      (layer as unknown as { name: string }).name = "polluted";
+    }).toThrow(TypeError);
+    expect(manager.getLayer(row.id!)!.name).toBe(row.name);
+  });
+
   it("projects the label dimension into the narrow layer lookup", () => {
     const { manager } = initFixture({});
     const row = manager.view().rows.find(r => r.id !== undefined)!;

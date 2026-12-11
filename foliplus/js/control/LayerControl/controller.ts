@@ -1092,7 +1092,7 @@ class LayerController implements LayerAPI {
       }
     }
     this.layerRowById = byId;
-    this.publicView = { rows: Object.freeze(rows), version };
+    this.publicView = Object.freeze({ rows: Object.freeze(rows), version });
   }
 
   /** The public read-only view snapshot. Same object until the next applyCommand. */
@@ -1105,7 +1105,7 @@ class LayerController implements LayerAPI {
     const info = this.layerRegistry.get(id);
     if (!info) return null;
     const row = this.layerRowById.get(id);
-    return {
+    return Object.freeze({
       id: info.id,
       kind: info.kind,
       name: info.name,
@@ -1114,7 +1114,7 @@ class LayerController implements LayerAPI {
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
       label: this.label.resolveConfig(id),
-    };
+    });
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored
