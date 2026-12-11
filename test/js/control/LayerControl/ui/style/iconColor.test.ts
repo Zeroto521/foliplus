@@ -496,6 +496,31 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
     vi.useRealTimers();
   });
 
+  it("reset falls back to white when a declared face carries no color", () => {
+    // A declared face with only a glyph still takes the declared branch, but
+    // the colour read is null: the reset must paint the white fallback.
+    const bareSchool = makeMarker({}, makeAuthorIcon({ iconColor: "" }));
+    const bareGroup: any = {
+      options: { foliplus: { icon: { glyph: "star" } } },
+      eachLayer: (fn: (child: unknown) => void) => fn(bareSchool),
+    };
+    const { ui: uBare, manager: mBare } = initFixture({
+      data: [
+        { id: "overlay1", name: "CM", role: "overlay", layer: bareGroup },
+        BASE_LAYER,
+      ],
+    });
+    resetLayerIconColor(uBare, "overlay1");
+    flushIconColor("overlay1");
+    const div = bareSchool.options.icon.createIcon();
+    const inner = div.querySelector("i") as HTMLElement;
+    expect(inner.style.color).toBe("rgb(255, 255, 255)");
+    mBare?.debouncedEnforce?.cancel?.();
+    document.body.innerHTML = "";
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
   it("reset preserves a user-set glyph (orthogonal)", () => {
     // User set both a glyph and a color.
     writeIntentKeys(ui, "overlay1", [
