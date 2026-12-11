@@ -52,10 +52,14 @@ interface IntentSpec {
  *  test/js/guard/dimension-registry.test.ts instead. The guard locks the pair
  *  against the modules on disk, so a module cannot appear twice and a renamed
  *  function cannot leave a stale entry. */
-interface DimensionRead {
-  module: string;
-  fn: string;
-}
+type DimensionRead =
+  | { module: string; fn: string }
+  | {
+      /** No effective read owner yet: the reason is the burn-down entry the
+       *  guard pins, never a permanent allowlist. */
+      module: null;
+      reason: string;
+    };
 
 /** A dimension's declarative facts: its key, the intent specs it owns, and
  *  the one read seam when it has a resolve module.
@@ -74,6 +78,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.FILL,
+    read: { module: null, reason: "fill effective read is not owned yet" },
     intent: [
       { key: INTENT.FILL_COLOR, provenance: true, live: "string" },
       { key: INTENT.FILL_OPACITY, provenance: true, live: "number" },
@@ -83,7 +88,10 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.BORDER,
-    read: { module: "border", fn: "borderPatch" },
+    read: {
+      module: null,
+      reason: "border effective read is not owned; borderPatch is the write merge",
+    },
     intent: [
       { key: INTENT.BORDER_COLOR, provenance: true, live: "string" },
       { key: INTENT.BORDER_WEIGHT, provenance: true, live: "number" },
@@ -98,10 +106,12 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.ZOOM_RANGE,
+    read: { module: null, reason: "zoom range effective read is not owned yet" },
     intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: "array" }],
   },
   {
     key: DIM.SIZE,
+    read: { module: null, reason: "size effective read is not owned yet" },
     intent: [{ key: INTENT.SIZE, provenance: true, live: "finiteNumber" }],
   },
   {
@@ -111,6 +121,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.ICON_COLOR,
+    read: { module: null, reason: "icon color effective read is not owned yet" },
     intent: [
       { key: INTENT.ICON_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.ICON_COLOR_OPACITY, provenance: true, live: "percent" },
@@ -118,6 +129,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.MARKER_COLOR,
+    read: { module: null, reason: "marker color effective read is not owned yet" },
     intent: [
       { key: INTENT.MARKER_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.MARKER_COLOR_OPACITY, provenance: true, live: "percent" },
@@ -130,6 +142,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: "name",
+    read: { module: null, reason: "name is a doc-to-author value, not a panel read" },
     intent: [{ key: INTENT.NAME, provenance: false, live: "string" }],
   },
 ] as const satisfies readonly DimensionSpec[];
