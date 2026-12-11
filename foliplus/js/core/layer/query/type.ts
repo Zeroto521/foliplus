@@ -2,9 +2,9 @@
 // Final ownership follows query/api; do not anchor new logic here.
 import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
-import type { LayerInfo, LayerKind } from "../model/layer.js";
-import type { FilterSourceHost } from "../model/filterSource.js";
 import type { LayerFilter } from "../model/filterAst.js";
+import type { FilterSourceHost } from "../model/filterSource.js";
+import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 import type {
   CreateCanvasAPI,
@@ -300,7 +300,11 @@ interface LayerAPI {
    *  unknown. Optional for older runtimes. */
   registerHost?: (registration: FilterHostRegistration) => (() => void) | null;
   /** Write the author declaration of one (layer, source) slot. */
-  setFilterDeclaration?: (layerId: string, source: string, declared: LayerFilter) => void;
+  setFilterDeclaration?: (
+    layerId: string,
+    source: string,
+    declared: LayerFilter,
+  ) => void;
   /** Return the number of geometric features in a registered layer.
    *
    *  Boundary:

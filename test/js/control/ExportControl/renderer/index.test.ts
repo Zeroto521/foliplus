@@ -201,7 +201,12 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
     intentVisible: () => true,
     getLayerPanes: () => apiPanes,
     exportLayerIds: () => ["markers"],
-    exportSnapshot: () => ({ id: "markers", carrier: layer, canvas: null, panes: apiPanes }),
+    exportSnapshot: () => ({
+      id: "markers",
+      carrier: layer,
+      canvas: null,
+      panes: apiPanes,
+    }),
   };
   if (!opts.withoutPaneHost) api.panes = { defaultPanes: new Set<string>() };
 

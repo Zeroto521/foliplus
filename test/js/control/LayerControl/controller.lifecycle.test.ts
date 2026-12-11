@@ -841,6 +841,7 @@ it("a filter write after destroy stays in memory and never rewrites the order do
   const store = ensureFilterStore(map);
   store.registerHost("m1", FILTER_SOURCE.MEASURE, {
     normalize: filter => filter,
+    invalidate: vi.fn(),
     apply: () => {},
   });
   const filter = (v: string) => ({ kind: "enum" as const, field: "t", values: [v] });

@@ -406,7 +406,11 @@ type G5Allowance = { context: string; token: string; sunset: string };
  *  those two tokens are the only live ones; a stale exemption is a failure. */
 const G5_ALLOWLIST: readonly G5Allowance[] = [
   { context: "LayerExportSnapshot.carrier", token: "L.Layer", sunset: G5_SUNSET },
-  { context: "LayerExportSnapshot.canvas", token: "HTMLCanvasElement", sunset: G5_SUNSET },
+  {
+    context: "LayerExportSnapshot.canvas",
+    token: "HTMLCanvasElement",
+    sunset: G5_SUNSET,
+  },
 ];
 
 /** The two pre-#2080 entries, kept as retirement proof: re-adding either to the

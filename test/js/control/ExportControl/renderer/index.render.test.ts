@@ -753,7 +753,11 @@ describe("ExportRenderer — render passes", () => {
         expect(reads).toBe(1);
         // The snapshotted carrier is the one the layer pass walks, and the single
         // unit still closes the range.
-        expect(panes).toHaveBeenCalledWith(fakeLayer, expect.anything(), expect.anything());
+        expect(panes).toHaveBeenCalledWith(
+          fakeLayer,
+          expect.anything(),
+          expect.anything(),
+        );
         expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 90]);
       } finally {
         map.foliplus = previous;

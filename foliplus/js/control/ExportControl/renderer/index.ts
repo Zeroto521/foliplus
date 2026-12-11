@@ -433,9 +433,11 @@ class ExportRenderer {
           // are drawn by the dedicated pass right below, and the generic
           // canvas sweep would draw them a second time (double-painted
           // labels, deepened alpha).
-          const contentPanes = this.resolveExportPanes(layer, shadowPaneNames, panes).filter(
-            paneName => !paneName.startsWith(CONST.LABEL_PANE_PREFIX),
-          );
+          const contentPanes = this.resolveExportPanes(
+            layer,
+            shadowPaneNames,
+            panes,
+          ).filter(paneName => !paneName.startsWith(CONST.LABEL_PANE_PREFIX));
           for (const paneName of contentPanes) {
             const pane = this.map.getPane(paneName);
             if (!pane) continue;

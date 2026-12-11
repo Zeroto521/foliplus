@@ -130,8 +130,7 @@ describe("ExportRenderer.render paint order", () => {
         exportLayerIds: () => ["top", "bottom"],
         exportSnapshot: (id: string) => ({
           id,
-          carrier:
-            id === "top" ? topLayer : id === "bottom" ? bottomLayer : null,
+          carrier: id === "top" ? topLayer : id === "bottom" ? bottomLayer : null,
           canvas: null,
           panes: [],
         }),
