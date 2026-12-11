@@ -66,6 +66,7 @@
 - `core/layer` / `LayerControl`: the resolved View owns the role aggregate tables - `withAggregates` refreshes them in place at the one panel-version writer and the panel reader only reads the View, so the control no longer keeps a second table ([#2121](https://github.com/Zeroto521/foliplus/pull/2121), [#2143](https://github.com/Zeroto521/foliplus/pull/2143))
 - `LayerControl` / `core/layer`: the content and count change funnels are split - `contentChanged` owns the content revision and the filter snapshot while `countChanged` moves only the count revision, so a count-only update no longer drops every content-keyed cache ([#2122](https://github.com/Zeroto521/foliplus/pull/2122))
 - `LayerControl` / `LayerAPI`: the label dimension has one read owner — a delegated component's provider label keys no longer override `getStyle().label` or its provenance (**Breaking** for consumers that read a Heatmap/Measure label through the style snapshot), and `LayerView.getLayer(id).label` publishes the resolved value with its owner ([#2126](https://github.com/Zeroto521/foliplus/pull/2126))
+- `core/layer` / `LayerControl`: a doc node's presence is one three-state table (present / dormant / tombstone) with a closed command set and one transition lookup, so the command branches read the table instead of a raw hidden boolean ([#2159](https://github.com/Zeroto521/foliplus/pull/2159))
 - `core/layer` / `LayerControl`: the order document's deleted-layer marker is renamed `hidden` -> `tombstone` (**Breaking**: no migration or dual read; the `RECORD_VERSION` bump discards the previous saved layer record once, so a deleted layer reappears and user layer preferences reset) ([#2167](https://github.com/Zeroto521/foliplus/pull/2167))
 
 ### Removed
@@ -132,6 +133,7 @@
 - `core/layer` / `LayerControl`: a throwing order effect no longer aborts the rest of the apply tail — the first failure repairs the committed view once (idempotent, no extra version or event) and the remaining effects still run ([#2083](https://github.com/Zeroto521/foliplus/pull/2083))
 - / : a reentrant apply is queued instead of nesting - a dispatch from a view-change handler or a persistence write during an apply is answered with a rejected () and runs exactly once in FIFO order, each with its own view version ([#2093](https://github.com/Zeroto521/foliplus/pull/2093))
 - `LocateControl` / `CSS`: the Location popup wraps a long unspaced address and caps its height at 40vh with a scroll, so the text no longer paints outside the popup box ([#2119](https://github.com/Zeroto521/foliplus/pull/2119))
+- `LayerControl`: a second full LayerControl on the same map is refused with a hint instead of mounting a second `LayerAPI` over the owner and rebinding the shared filter store ([#2146](https://github.com/Zeroto521/foliplus/pull/2146))
 
 ## [v0.4.1] (2026-10-18)
 

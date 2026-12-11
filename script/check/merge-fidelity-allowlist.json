@@ -16,8 +16,8 @@
   },
   {
     "file": "CHANGELOG.md",
-    "reason": "This PR adds its own Breaking entry and merges main's CHANGELOG forward; main's aggregate lines are carried verbatim, so the whole-file difference is this PR's reviewed entry.",
-    "mainBlob": "3b9fbb99f361d4c11e78aea9c7ef7d2493c2fe37"
+    "reason": "Main's aggregate CHANGELOG lines are carried verbatim by the merge; the whole-file difference from main is this PR's own Breaking tombstone entry (the #2146 and #2159 bullets are already in main).",
+    "mainBlob": "37778b61f7784329cfa76a5ee22899168b2c37a0"
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
@@ -246,8 +246,8 @@
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "mainBlob": "df0825eedb30c83d2b21985181feab433d0fa9e7",
-    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet was 2027. #2093 serializes reentrant applies and raised it to main's measured 2060. S1 adds the public version getter and field (+6 net), so after merging main the measured value is 2066. #2126 projects the label dimension into the narrow layer lookup (+1 line): after merging main's 2084 the measured value is 2085, and the ratchet comment records the history. Main's pin is intentionally superseded, not reverted."
+    "mainBlob": "9f946e65aeea55d1c1584e27909d51d016d4e0b0",
+    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet was 2027. #2093 serializes reentrant applies and raised it to main's measured 2060. S1 adds the public version getter and field (+6 net), so after merging main the measured value is 2066. #2126 projects the label dimension into the narrow layer lookup (+1 line): after merging main's 2084 the measured value is 2085, and the ratchet comment records the history. #2146 adds the single-LayerControl owner predicate to teardown (+2 net lines) on top of main's 2085, so the merged controller measures 2087 and the pin is 2087. Main's pin is intentionally superseded, not reverted."
   },
   {
     "file": "test/js/guard/data-attribute-contract.test.ts",
