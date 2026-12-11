@@ -315,7 +315,9 @@ describe("layer public surface (G3)", () => {
       file,
       (sources.get(file) ?? "").replace(/contentPanesOf\b/g, "RemovedPanes"),
     );
-    expect(staleEntries(coreImports(shrunk), list)).toContain(`${file}: contentPanesOf`);
+    expect(staleEntries(coreImports(shrunk), list)).toContain(
+      `${file}: contentPanesOf`,
+    );
     expect(staleEntries(imports, list)).toEqual([]);
   });
 

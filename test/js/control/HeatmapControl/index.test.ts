@@ -12,8 +12,8 @@
 // own freshly mounted control — no test depends on mount order.
 import { makeConfig } from "../config-fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 import { ensureFilterStore } from "#core/layer/index.js";
+import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 type CapturedControl = {
   log: { warn: (...args: unknown[]) => void };
