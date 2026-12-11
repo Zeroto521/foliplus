@@ -1,6 +1,11 @@
 // test/js/guard/ui-state-not-in-doc — transient UI-local state never enters
 // either persisted record; the two UI intents the design allows to persist
 // (fold opinions, the panel's open/closed intent) are pinned by a whitelist.
+import {
+  TRANSIENT_STATES,
+  UI_LOCAL_STATES,
+  type UiLocalState,
+} from "./shared/uiLocalStateRegistry.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -77,6 +82,92 @@ const emptyRecordKeys = (src: string, fileName: string, name: string): string[] 
   return names;
 };
 
+const MIN_CRITERION = 20;
+
+/** Cross-checks the section 13.4 fixture against the two persisted records:
+ *  every field classified once, every row live, every persisted UI preference
+ *  carrying all four criterion lines. Pure over its inputs so each rule can be
+ *  injected red. */
+const uiLocalProblems = (
+  states: readonly UiLocalState[],
+  controlFields: readonly string[],
+  layerFields: readonly string[],
+  transient: readonly string[],
+): string[] => {
+  const problems: string[] = [];
+  const byState = new Map<string, UiLocalState>();
+  for (const row of states) {
+    if (byState.has(row.state)) {
+      problems.push(`${row.state}: duplicate fixture row`);
+    }
+    byState.set(row.state, row);
+  }
+  const control = new Set(controlFields);
+  const layer = new Set(layerFields);
+  const transientSet = new Set(transient);
+  for (const field of control) {
+    if (byState.get(field)?.disposition !== "layer-doc-ui") {
+      problems.push(`${field}: no fixture row`);
+    }
+  }
+  for (const field of layer) {
+    if (byState.get(field)?.disposition !== "layer-doc-intent") {
+      problems.push(`${field}: no fixture row`);
+    }
+  }
+  for (const row of states) {
+    if (row.reason.trim().length < MIN_CRITERION) {
+      problems.push(`${row.state}: reason too short`);
+    }
+    // An optional row (activeLayerId) is a documented intent that may not be
+    // implemented yet: it is allowed to be absent, but if the field exists it
+    // must be classified here like any other.
+    if (
+      row.disposition === "layer-doc-ui" &&
+      !control.has(row.state) &&
+      row.status !== "optional"
+    ) {
+      problems.push(`${row.state}: claims a record field that does not exist`);
+    }
+    if (row.disposition === "layer-doc-intent" && !layer.has(row.state)) {
+      problems.push(`${row.state}: claims a record field that does not exist`);
+    }
+    const persisted =
+      row.disposition === "layer-doc-ui" || row.disposition === "layer-doc-intent";
+    if (!persisted && (control.has(row.state) || layer.has(row.state))) {
+      problems.push(`${row.state}: transient state persisted`);
+    }
+    if (
+      !persisted &&
+      !transientSet.has(row.state) &&
+      row.disposition !== "component-private" &&
+      row.disposition !== "derived"
+    ) {
+      problems.push(`${row.state}: stale fixture row`);
+    }
+    if (row.disposition === "layer-doc-ui") {
+      const criteria = row.criteria;
+      if (criteria === undefined) {
+        for (const name of [
+          "crossSession",
+          "stableIdentity",
+          "intentOnly",
+          "singleRecord",
+        ]) {
+          problems.push(`${row.state}: criterion ${name} is missing`);
+        }
+      } else {
+        for (const [name, text] of Object.entries(criteria)) {
+          if (text.trim().length < MIN_CRITERION) {
+            problems.push(`${row.state}: criterion ${name} is missing`);
+          }
+        }
+      }
+    }
+  }
+  return problems;
+};
+
 describe("UI state is not persisted", () => {
   it("the layer record declares only intent dimensions", () => {
     const fields = interfaceFields(recordSrc, "LayerPersistedRecord");
@@ -138,5 +229,73 @@ describe("UI state is not persisted", () => {
       "emptyRecord",
     );
     expect(empty.filter(key => forbidden.test(key))).toEqual(["openSurfaceId"]);
+  });
+});
+
+describe("UI-local state classification", () => {
+  const controlFields = interfaceFields(recordSrc, "ControlStateRecord");
+  const layerFields = interfaceFields(recordSrc, "LayerPersistedRecord");
+  const problems = (states: readonly UiLocalState[]): string[] =>
+    uiLocalProblems(states, controlFields, layerFields, TRANSIENT_STATES);
+
+  it("classifies every persisted field and keeps every row live", () => {
+    expect(UI_LOCAL_STATES.length).toBeGreaterThan(10);
+    expect(problems(UI_LOCAL_STATES)).toEqual([]);
+  });
+
+  it("turns RED on a persisted field with no fixture row", () => {
+    expect(
+      uiLocalProblems(
+        UI_LOCAL_STATES,
+        [...controlFields, "cursorRowKey"],
+        layerFields,
+        TRANSIENT_STATES,
+      ),
+    ).toContain("cursorRowKey: no fixture row");
+  });
+
+  it("turns RED on a row that claims a field the record does not have", () => {
+    const injected: UiLocalState[] = [
+      ...UI_LOCAL_STATES,
+      {
+        state: "hoverGhost",
+        owner: "control/X/ghost.ts",
+        disposition: "layer-doc-ui",
+        status: "implemented",
+        criteria: {
+          crossSession: "injected row that must not be accepted as persisted",
+          stableIdentity: "injected row that must not be accepted as persisted",
+          intentOnly: "injected row that must not be accepted as persisted",
+          singleRecord: "injected row that must not be accepted as persisted",
+        },
+        reason: "injected row: there is no hoverGhost field in either record",
+      },
+    ];
+    expect(problems(injected)).toContain(
+      "hoverGhost: claims a record field that does not exist",
+    );
+  });
+
+  it("turns RED when a criterion loses its evidence", () => {
+    const injected = UI_LOCAL_STATES.map(row =>
+      row.state === "panelOpen" && row.criteria
+        ? { ...row, criteria: { ...row.criteria, intentOnly: "" } }
+        : row,
+    );
+    expect(problems(injected)).toContain("panelOpen: criterion intentOnly is missing");
+  });
+
+  it("turns RED on a stale fixture row", () => {
+    const injected: UiLocalState[] = [
+      ...UI_LOCAL_STATES,
+      {
+        state: "goneState",
+        owner: "control/X/gone.ts",
+        disposition: "transient",
+        status: "not-persisted",
+        reason: "a state that no longer exists anywhere in the tree",
+      },
+    ];
+    expect(problems(injected)).toContain("goneState: stale fixture row");
   });
 });

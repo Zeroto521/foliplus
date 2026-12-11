@@ -95,6 +95,33 @@ describe("dimension registry table", () => {
     expect(keys).toHaveLength(11);
   });
 
+  it("pins the exact key set: DIM plus the two non-dimension entries", () => {
+    // Exact set equality, not a length shortcut: a deleted row and a ghost row
+    // both fail here. Compared sorted because the table's declared order is
+    // visible-first, not DIM order.
+    expect([...DIMENSION_REGISTRY.map(row => row.key)].sort()).toEqual(
+      [...Object.values(DIM), "visible", "name"].sort(),
+    );
+  });
+
+  it("turns RED on a deleted row and on a ghost row", () => {
+    // Pure projection: the two injections never touch the real table.
+    const problems = (keys: readonly string[]): string[] => {
+      const expected = new Set<string>([...Object.values(DIM), "visible", "name"]);
+      const actual = new Set(keys);
+      return [
+        ...[...expected].filter(key => !actual.has(key)).map(key => `missing ${key}`),
+        ...[...actual].filter(key => !expected.has(key)).map(key => `ghost ${key}`),
+      ];
+    };
+    const real = DIMENSION_REGISTRY.map(row => row.key);
+    expect(problems(real)).toEqual([]);
+    expect(problems(real.filter(key => key !== DIM.OPACITY))).toEqual([
+      `missing ${DIM.OPACITY}`,
+    ]);
+    expect(problems([...real, "phantom"])).toEqual(["ghost phantom"]);
+  });
+
   it("keeps every intent key in LIVE, with no key owned twice", () => {
     expect([...Object.keys(LIVE)].sort()).toEqual([...Object.values(INTENT)].sort());
     for (const key of Object.values(INTENT)) {

@@ -79,7 +79,8 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     ownerGuards: ["dimension-registry"],
     evidenceCommand:
       "node node_modules/vitest/vitest.mjs run test/js/guard/dimension-registry.test.ts",
-    gapReason: "5 of 11 read seams; no production DimensionDescriptor single table",
+    gapReason:
+      "read seams are not all migrated; no production DimensionDescriptor single table",
   },
   {
     id: "E",
@@ -107,6 +108,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
 const validateStageRegistry = (
   entries: readonly StageEntry[],
   guardExists: (stem: string) => boolean,
+  guardRegistered: (stem: string) => boolean = () => true,
 ): string[] => {
   const problems: string[] = [];
   const ids = entries.map(entry => entry.id);
@@ -128,7 +130,13 @@ const validateStageRegistry = (
       problems.push(`${entry.id}: done without an owner guard`);
     }
     for (const guard of entry.ownerGuards) {
-      if (!guardExists(guard)) problems.push(`${entry.id}: missing guard ${guard}`);
+      if (!guardExists(guard)) {
+        problems.push(`${entry.id}: missing guard ${guard}`);
+      } else if (!guardRegistered(guard)) {
+        problems.push(
+          `${entry.id}: guard ${guard} is not registered in the toolchain guard`,
+        );
+      }
     }
     if (new Set(entry.ownerGuards).size !== entry.ownerGuards.length) {
       problems.push(`${entry.id}: duplicate owner guard`);

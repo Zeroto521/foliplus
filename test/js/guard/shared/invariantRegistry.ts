@@ -480,6 +480,11 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     owner: "viewIndex",
     invalidate: "immutable per frozen View object",
   },
+  {
+    cache: "foliplus/js/core/layer/runtime/filterStore.ts|fullStores",
+    owner: "ensureFilterStore",
+    invalidate: "per-map lifetime: keyed by the map and released with it",
+  },
 ];
 
 type CacheContainer = {

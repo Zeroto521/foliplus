@@ -193,6 +193,8 @@ const initCaches = (m: HeatmapHost) => {
 
 const initFilterHost = (m: HeatmapHost) => {
   m.filterStore = ensureFilterStore(m.map);
+  m.filterHostApi = m.map.foliplus?.LayerAPI ?? null;
+  m.filterHostDisposers = new Map();
   // One host for every source this heatmap touches: the variant bits
   // (normalize/apply/dimensions/counts) read the CURRENT selection at
   // call time, so a single host object is registered under every source
@@ -211,11 +213,14 @@ const initFilterHost = (m: HeatmapHost) => {
       m.getSelectedPoints();
       return normalizeFilter(filter, m.cachedSnapshot);
     },
-    // The filter is part of the agg key — drop the agg cache. cachedPoints
-    // and cachedBins survive: filtering changes neither geometry nor point
-    // identity, so the bins are reused and no h3 call runs.
-    apply: () => {
+    // The filter is part of the agg key — drop the agg cache here, before the
+    // store's one commit applies the new filter. cachedPoints and cachedBins
+    // survive: filtering changes neither geometry nor point identity, so the
+    // bins are reused and no h3 call runs.
+    invalidate: () => {
       m.cachedAgg = null;
+    },
+    apply: () => {
       const operation = new SettledOperation(m.events);
       m.renderHexagons(operation);
       operation.emit(

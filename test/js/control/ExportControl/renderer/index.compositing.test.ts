@@ -127,6 +127,13 @@ describe("ExportRenderer.render paint order", () => {
         ],
         getLayerPanes: () => [],
         intentVisible: () => true,
+        exportLayerIds: () => ["top", "bottom"],
+        exportSnapshot: (id: string) => ({
+          id,
+          carrier: id === "top" ? topLayer : id === "bottom" ? bottomLayer : null,
+          canvas: null,
+          panes: [],
+        }),
       },
     } as any;
     await renderer.render({ left: 0, top: 0, width: W, height: W }, 1, undefined, {
@@ -186,6 +193,13 @@ describe("ExportRenderer.render paint order", () => {
         ],
         getLayerPanes: () => [],
         intentVisible: () => true,
+        exportLayerIds: () => ["tile", "solid"],
+        exportSnapshot: (id: string) => ({
+          id,
+          carrier: id === "tile" ? tileLayer : null,
+          canvas: id === "solid" ? solid : null,
+          panes: [],
+        }),
       },
     } as any;
     await renderer.render({ left: 0, top: 0, width: W, height: W }, 1, undefined, {

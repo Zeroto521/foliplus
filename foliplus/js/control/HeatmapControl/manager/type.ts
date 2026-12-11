@@ -12,6 +12,7 @@ import {
   type DelegatedStylePatch,
   type FilterSourceHost,
   type FilterStore,
+  type LayerAPI,
   type LayerFilter,
   type LayerFilterModel,
   type LayerSnapshot,
@@ -105,6 +106,10 @@ interface HeatmapHost {
   cachedSnapshotLayerId: string | null;
   filterStore: FilterStore;
   filterHost: FilterSourceHost;
+  /** The public host registration face; null on an older runtime. */
+  filterHostApi: LayerAPI | null;
+  /** One idempotent unregister per registered source, keyed by source id. */
+  filterHostDisposers: Map<string, () => void>;
   declaredFilter: LayerFilter;
   declaredFilterInvalid: boolean;
   renderAll: boolean;

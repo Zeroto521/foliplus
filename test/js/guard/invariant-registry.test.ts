@@ -18,6 +18,7 @@
 import { CACHE_EXEMPTIONS } from "./shared/cacheExemptions.js";
 import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
 import "./shared/guardProbes.js";
+import { GUARD_TREE_SUBJECTS } from "./shared/guardTreeSubjects.js";
 import {
   CACHE_REGISTRY,
   CURRENT_MILESTONE,
@@ -392,11 +393,14 @@ describe("cache registry completeness", () => {
 
 describe("stage table registry", () => {
   const guardExists = (stem: string): boolean => guardStems.has(stem);
+  const guardRegistered = (stem: string): boolean => stem in GUARD_TREE_SUBJECTS;
   const withRow = (id: StageEntry["id"], patch: Partial<StageEntry>): StageEntry[] =>
     STAGE_REGISTRY.map(entry => (entry.id === id ? { ...entry, ...patch } : entry));
 
   it("covers every stage once, with live owner guards", () => {
-    expect(validateStageRegistry(STAGE_REGISTRY, guardExists)).toEqual([]);
+    expect(validateStageRegistry(STAGE_REGISTRY, guardExists, guardRegistered)).toEqual(
+      [],
+    );
   });
 
   it("rejects a missing stage row (negative fixture)", () => {
@@ -451,6 +455,16 @@ describe("stage table registry", () => {
         guardExists,
       ),
     ).toContain("A: missing guard never-a-guard");
+  });
+
+  it("rejects an owner guard that is on disk but not registered (injected RED)", () => {
+    expect(
+      validateStageRegistry(
+        STAGE_REGISTRY,
+        guardExists,
+        stem => stem !== "resolve-once",
+      ),
+    ).toContain("B: guard resolve-once is not registered in the toolchain guard");
   });
 
   it("rejects a duplicate owner guard (negative fixture)", () => {

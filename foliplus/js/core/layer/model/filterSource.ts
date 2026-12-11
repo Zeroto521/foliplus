@@ -32,9 +32,9 @@ interface FilterSourceHost {
   apply(filter: LayerFilter): void;
   /** Drop any memoised leaf-set for this surface before `apply` consumes the
    *  new filter. Called by the store inside its one commit, so a surface that
-   *  keeps such a cache never needs a second invalidation path. Absent = the
-   *  surface keeps no such cache. */
-  invalidate?(): void;
+   *  keeps such a cache never needs a second invalidation path. Every surface
+   *  answers: one with no cache says so with a one-line reason. */
+  invalidate(): void;
   /** Announce the change. Absent = no notification. */
   publish?(filter: LayerFilter): void;
   /** The surface's filterable dimensions, in display order. */
@@ -49,9 +49,29 @@ interface FilterSourceHost {
   hasFields?(): boolean;
 }
 
+/** The third-party face: reads only. Host registration is LayerAPI's. */
+interface FilterStoreReader {
+  /** The registered source names for one layer, in registration order,
+   *  followed by record-only names (a restored intent before host setup). */
+  sources(layerId: string): readonly string[];
+  /** The committed filter for one source (`undefined` = none). A value
+   *  query, not an existence query: an explicit tombstone reads as undefined
+   *  while ownership stays true. */
+  getFilter(layerId: string, name: string): LayerFilter | undefined;
+  /** Whether the user owns the slot (the declaration may not re-seed). */
+  isOwned(layerId: string, name: string): boolean;
+  /** Read one source: the user's committed value when they took the slot,
+   *  else `declared`. Read-only — never writes, never touches the record. */
+  resolve(layerId: string, name: string, declared: LayerFilter): LayerFilter;
+  /** The model a filter panel renders for one source. */
+  filterModel(layerId: string, name: string): LayerFilterModel;
+}
+
 /** A filter store bound to one map. Register a surface, then read and write
- *  its filter through the store; reset clears one source or the whole layer. */
-interface FilterStore {
+ *  its filter through the store; reset clears one source or the whole layer.
+ *  The first-party write face: `ensureFilterStore` returns it, the mounted
+ *  `map.foliplus.filterStore` only exposes `FilterStoreReader`. */
+interface FilterStore extends FilterStoreReader {
   /** Swap the persistence adapter. A second controller instance on the same
    *  map gets the cached store but owns a different order doc — rebinding is
    *  what keeps multi-instance pages from reading the first controller's doc. */
@@ -74,27 +94,15 @@ interface FilterStore {
    *  `registerHost` on control teardown; a later re-register sees the same
    *  saved filter. No-op when the host is absent (idempotent teardown). */
   unregisterHost(layerId: string, name: string): void;
-  /** The registered source names for one layer, in registration order,
-   *  followed by record-only names (a restored intent before host setup). */
-  sources(layerId: string): readonly string[];
   /** Panel write path: normalize -> compare -> store -> apply -> publish.
    *  Returns whether the write was applied (false = a no-op the caller may
    *  skip its own side effects for). */
   setFilter(layerId: string, name: string, filter: LayerFilter | undefined): boolean;
-  /** The committed filter for one source (`undefined` = none). A value
-   *  query, not an existence query: an explicit tombstone reads as undefined
-   *  while ownership stays true. */
-  getFilter(layerId: string, name: string): LayerFilter | undefined;
-  /** Whether the user owns the slot (the declaration may not re-seed). */
-  isOwned(layerId: string, name: string): boolean;
   /** Recover a persisted filter without normalising or applying it — the draw
    *  is the render path's job. Distinct from `setFilter` (a user operation:
    *  normalize + apply + ownership); `restore` writes value + owned and
    *  nothing else. */
   restore(layerId: string, name: string, filter: LayerFilter): void;
-  /** Read one source: the user's committed value when they took the slot,
-   *  else `declared`. Read-only — never writes, never touches the record. */
-  resolve(layerId: string, name: string, declared: LayerFilter): LayerFilter;
   /** Capture a surface's Python-declared starting filter. Not persisted — a
    *  declaration is a construction-time constant, and persisting it would let
    *  a stale one win over a newer control config. `reset(layerId, name)`
@@ -112,8 +120,6 @@ interface FilterStore {
    *  source)`, which repaints the declaration; a departed source must not
    *  re-render the heatmap. No-op when the source has no record. */
   drop(layerId: string, source: string): void;
-  /** The model a filter panel renders for one source. */
-  filterModel(layerId: string, name: string): LayerFilterModel;
   /** Re-validate a source's filter against a snapshot-derived transform.
    *  Reads the current committed-or-declared value, applies `transform`, and
    *  if the result differs, updates the source (an owned slot keeps its

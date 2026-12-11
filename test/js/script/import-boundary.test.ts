@@ -1412,6 +1412,144 @@ describe("barrelFor rejects synthetic violations", () => {
   });
 });
 
+// platform holds host primitives, not foliplus chrome vocabulary. These are
+// the reviewed exceptions: literals embedded in scanner-blind template strings,
+// or shared class names whose owner file must stay visible to class-owner.
+// Keyed by file + token; count-exact, so a new token and a vanished one are red.
+const PLATFORM_CHROME_ALLOWED: readonly {
+  file: string;
+  token: string;
+  reason: string;
+}[] = [
+  {
+    file: "platform/iconClassName.ts",
+    token: "foliplus-spin",
+    reason: "spinner class embedded in platform/icon.ts's template string",
+  },
+  {
+    file: "platform/iconClassName.ts",
+    token: "foliplus-pin",
+    reason:
+      "measure pin shell embedded in the icon template; styled by css/common/menu.css",
+  },
+  {
+    file: "platform/domClassName.ts",
+    token: "foliplus-popup-content",
+    reason: "shared popup content class consumed by controls",
+  },
+];
+
+// #foliplus/style deep imports from control are allowed by precedent: control
+// sits above style and style has no tier barrel. The exact set is pinned so a
+// fourth import is a reviewed change.
+const STYLE_DEEP_ALLOWED: readonly { file: string; spec: string; reason: string }[] = [
+  {
+    file: "control/LayerControl/ui/style/border.ts",
+    spec: "#foliplus/style/displayMode.js",
+    reason: "control may read the style tier; displayMode has no barrel export",
+  },
+  {
+    file: "control/LayerControl/ui/style/fill.ts",
+    spec: "#foliplus/style/displayMode.js",
+    reason: "control may read the style tier; displayMode has no barrel export",
+  },
+  {
+    file: "control/LayerControl/ui/style/paintDimension.ts",
+    spec: "#foliplus/style/displayMode.js",
+    reason: "control may read the style tier; displayMode has no barrel export",
+  },
+];
+
+/** Production file -> comment-stripped source, relative to foliplus/js. */
+const productionSources = (): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const file of walkOnce(JS_ROOT)) {
+    const rel = relative(JS_ROOT, file).replaceAll("\\", "/");
+    out[rel] = sourceOf(file)
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+  }
+  return out;
+};
+
+/** Chrome class tokens platform spells in its own sources. */
+const chromeHits = (sources: Record<string, string>): string[] =>
+  Object.entries(sources)
+    .filter(([rel]) => rel.startsWith("platform/"))
+    .flatMap(([rel, src]) =>
+      [...src.matchAll(/"([^"]*foliplus-[a-z-]+[^"]*)"/g)].map(
+        match => `${rel}: ${match[1]}`,
+      ),
+    );
+
+/** #foliplus/style deep imports anywhere in production. */
+const styleDeepHits = (sources: Record<string, string>): string[] =>
+  Object.entries(sources).flatMap(([rel, src]) =>
+    readRealImports(src)
+      .filter(im => im.spec.startsWith("#foliplus/style/"))
+      .map(im => `${rel}: ${im.spec}`),
+  );
+
+/** Extra hits plus stale allowlist entries - the bidirectional pin. */
+const pinProblems = (
+  hits: readonly string[],
+  allowed: ReadonlyArray<{ file: string; entry: string }>,
+  what: string,
+): string[] => {
+  const keys = new Set(allowed.map(a => `${a.file}: ${a.entry}`));
+  const hitKeys = new Set(hits);
+  const problems = [...hitKeys]
+    .filter(key => !keys.has(key))
+    .map(key => `${key}: unreviewed ${what}`);
+  for (const key of keys) {
+    if (!hitKeys.has(key)) problems.push(`${key}: stale allowlist entry`);
+  }
+  return problems;
+};
+
+describe("platform and style boundaries stay pinned", () => {
+  it("keeps platform free of unreviewed foliplus chrome class tokens", () => {
+    const hits = chromeHits(productionSources());
+    expect(hits.length, "the platform scan must not be empty").toBeGreaterThan(0);
+    expect(
+      pinProblems(
+        hits,
+        PLATFORM_CHROME_ALLOWED.map(a => ({ file: a.file, entry: a.token })),
+        "chrome token in platform",
+      ),
+    ).toEqual([]);
+  });
+
+  it("pins the #foliplus/style deep imports to the reviewed set", () => {
+    const hits = styleDeepHits(productionSources());
+    expect(hits.length, "the style scan must not be empty").toBeGreaterThan(0);
+    expect(
+      pinProblems(
+        hits,
+        STYLE_DEEP_ALLOWED.map(a => ({ file: a.file, entry: a.spec })),
+        "style deep import",
+      ),
+    ).toEqual([]);
+  });
+
+  it("turns RED on an unregistered chrome token and on a stale one", () => {
+    const allowed = PLATFORM_CHROME_ALLOWED.map(a => ({
+      file: a.file,
+      entry: a.token,
+    }));
+    expect(
+      pinProblems(
+        ["platform/probe.ts: foliplus-pin"],
+        allowed,
+        "chrome token in platform",
+      ),
+    ).toContain("platform/probe.ts: foliplus-pin: unreviewed chrome token in platform");
+    expect(pinProblems([], allowed, "chrome token in platform")).toContain(
+      "platform/iconClassName.ts: foliplus-pin: stale allowlist entry",
+    );
+  });
+});
+
 describe("ui tier stays free of core and Leaflet globals", () => {
   it("no ui module imports the core tier or spells the L global", () => {
     const files = walkOnce(join(JS_ROOT, TIER.ui));

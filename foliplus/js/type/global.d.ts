@@ -292,7 +292,7 @@ declare global {
     /** Per-map interaction shortcut manager. */
     interaction: InteractionManager;
     /** Per-map shared filter store (Measure/Heatmap/LayerControl). */
-    filterStore: FilterStore;
+    filterStore: FilterStoreReader;
     /** Default geocode provider spec for this map, registered by provider-aware
      *  controls (e.g. SearchControl) so indirect geocoding follows it. */
     geocodeProvider?: string | ProviderConfig;

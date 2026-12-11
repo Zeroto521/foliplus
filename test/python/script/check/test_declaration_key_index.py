@@ -9,6 +9,8 @@ drift; these tests run the same pure helpers the CLI runs.
 from __future__ import annotations
 
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -332,7 +334,130 @@ def test_write_preserves_raw_bytes_outside_the_block(
     assert mod.index_problems(_read(guide), pairs, accepted, mod.DETAIL_ANCHOR) == []
 
 
+def test_the_js_call_sites_match_the_python_vocabulary() -> None:
+    pairs, _ = _sources()
+    js_keys = mod.js_declared_keys(mod.DECLARED_DIR)
+    # The regex must find every reader: a silent zero-match would make the
+    # cross-check vacuous, so the count is pinned and the allowlist is exact.
+    assert len(js_keys) == 7
+    assert set(js_keys) <= {key for _, key in pairs}
+    assert sorted(mod.JS_READS_ELSEWHERE) == ["filter", "folder", "label", "zoom_range"]
+    assert mod.js_problems(pairs, js_keys) == []
+
+
+def test_a_js_only_key_is_reported() -> None:
+    pairs, _ = _sources()
+    js_keys = mod.js_declared_keys(mod.DECLARED_DIR) + ["ghost"]
+    problems = mod.js_problems(pairs, js_keys)
+    assert any(
+        "JS reads keys Python does not declare" in p and "ghost" in p for p in problems
+    )
+
+
+def test_a_python_only_key_is_reported() -> None:
+    pairs, _ = _sources()
+    js_keys = [
+        key for key in mod.js_declared_keys(mod.DECLARED_DIR) if key != "opacity"
+    ]
+    problems = mod.js_problems(pairs, js_keys)
+    assert any(
+        "Python declares keys no JS reader reads" in p and "opacity" in p
+        for p in problems
+    )
+
+
+def test_an_empty_scan_on_both_sides_is_reported() -> None:
+    problems = mod.js_problems([], [])
+    assert any(
+        "both the Python vocabulary and the JS call sites are empty" in p
+        for p in problems
+    )
+
+
+def test_a_vacuous_js_scan_is_reported() -> None:
+    # A regex that matches nothing must never read as "the two sides agree".
+    pairs, _ = _sources()
+    problems = mod.js_problems(pairs, [])
+    assert any("vacuous scan" in p for p in problems)
+
+
+def test_index_problems_runs_the_js_check_only_when_given_keys() -> None:
+    pairs, accepted = _sources()
+    guide = _read(mod.GUIDE)
+    assert mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR) == []
+    problems = mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR, ["ghost"])
+    assert any("ghost" in p for p in problems)
+
+
 def test_the_docstring_names_the_module_under_test() -> None:
     # The test module's own docstring names the module under test; a rename
     # must update it, so the assertion reads __doc__ of this module.
     assert SCRIPT.stem in (__doc__ or "")
+
+
+def test_an_unresolved_declared_key_member_is_an_error(tmp_path: Path) -> None:
+    # A DECLARED_KEY member with no const.ts row is a source bug, not a skip:
+    # the reader would look up a key the table cannot name.
+    (tmp_path / "const.ts").write_text(
+        'const DECLARED_KEY = {\n  KNOWN: "known_key",\n} as const;\n', encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        "readDeclaredKey(layer, id, DECLARED_KEY.GHOST, parse);\n", encoding="utf-8"
+    )
+    with pytest.raises(
+        ValueError, match="reader.ts: DECLARED_KEY.GHOST is not in const.ts"
+    ):
+        mod.js_declared_keys(tmp_path)
+
+
+def test_a_non_literal_key_argument_is_skipped(tmp_path: Path) -> None:
+    # Only a DECLARED_KEY member or a bare string is a key; a variable is not
+    # statically knowable and must be skipped, not guessed.
+    (tmp_path / "const.ts").write_text(
+        'const DECLARED_KEY = {\n  KNOWN: "known_key",\n} as const;\n', encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        "readDeclaredKey(layer, id, keyVariable, parse);\n"
+        "readDeclaredKey(layer, id, DECLARED_KEY.KNOWN, parse);\n",
+        encoding="utf-8",
+    )
+    assert mod.js_declared_keys(tmp_path) == ["known_key"]
+
+
+def test_a_bare_literal_key_argument_is_taken_as_is(tmp_path: Path) -> None:
+    # A bare string is the key itself: tests and one-off readers pass it
+    # without a DECLARED_KEY member.
+    (tmp_path / "const.ts").write_text(
+        "const DECLARED_KEY = {} as const;\n", encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        'readDeclaredKey(layer, id, "bare_key", parse);\n', encoding="utf-8"
+    )
+    assert mod.js_declared_keys(tmp_path) == ["bare_key"]
+
+
+def test_a_stale_elsewhere_read_is_reported_in_both_directions() -> None:
+    # An elsewhere entry is stale when Python stopped declaring the key, and
+    # when the shared skeleton starts reading it - one direction each.
+    pairs, _ = _sources()
+    js_keys = mod.js_declared_keys(mod.DECLARED_DIR)
+    unknown = mod.js_problems(pairs, js_keys, {"ghost_key": "why"})
+    assert any(
+        "stale elsewhere-read entry 'ghost_key'" in p
+        and "Python declares no such key" in p
+        for p in unknown
+    )
+    now_read = mod.js_problems(pairs, js_keys, {js_keys[0]: "why"})
+    assert any(
+        "stale elsewhere-read entry" in p and "the shared skeleton now reads it" in p
+        for p in now_read
+    )
+
+
+def test_the_cli_entry_point_runs_the_check() -> None:
+    # Covers the if __name__ == "__main__": sys.exit(main()) line.
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--check"], capture_output=True, text=True
+    )
+    assert result.returncode == 0
+    assert "declaration key index is current" in result.stdout
