@@ -124,14 +124,14 @@ const SNAPSHOT_READERS: Readonly<Record<string, SnapshotReader>> = {
     );
     if (v) return { icon: { color: v.value, colorOpacity: v.opacity } };
     if (!getDimension(DIM.ICON_COLOR)?.gate(ui, id)) return undefined;
-    const authorColor = declaredOrAuthorIconColor(ui, id);
+    const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, id);
     // The read-time default: the author-declared glyph alpha, else 100%.
     const layer = ui.c.findLayer(id);
     const declaredOpacity = layer
       ? (readDeclaredIconColorOpacity(layer, id).declared ?? 100)
       : 100;
-    return authorColor
-      ? { icon: { color: authorColor, colorOpacity: declaredOpacity } }
+    return declaredOrAuthorColor
+      ? { icon: { color: declaredOrAuthorColor, colorOpacity: declaredOpacity } }
       : undefined;
   },
   [DIM.MARKER_COLOR]: (ui, id) => {
