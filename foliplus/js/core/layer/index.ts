@@ -324,6 +324,8 @@ export type {
   LayerViewLayer,
   LayerViewRow,
   LayerVisibilityCommand,
+  FilterHostRegistration,
+  LayerExportSnapshot,
   LayerSnapshot,
   LayerStyleSnapshot,
   SnapshotPoint,

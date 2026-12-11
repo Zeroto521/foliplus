@@ -90,6 +90,10 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     createCanvas: opts => factory.createCanvas(opts),
     extractPoints: id => query.extractPoints(id),
     getLayerPanes: () => [],
+    exportSnapshot: () => null,
+    exportLayerIds: () => [],
+    registerHost: () => null,
+    setFilterDeclaration: () => undefined,
     forEachPoint: (id, fn) => query.forEachPoint(id, fn),
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
     dataChanged: () => {},

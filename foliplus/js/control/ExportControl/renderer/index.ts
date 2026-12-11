@@ -24,7 +24,6 @@ import { renderPaneSVG } from "./svg.js";
 import { calcTiles, renderTileLayer, tilePositions } from "./tile.js";
 import { isCorsBlocked, pooledEach } from "./util.js";
 import {
-  type LayerInfo,
   contentPanesOf,
   findLayer,
   labelPaneNameOf,
@@ -74,7 +73,7 @@ const nextFrame = (): Promise<void> =>
  *  callback canvas, and the visibility intent. Every pass below reads this
  *  record, never the live registry. */
 type RenderEntry = {
-  info: LayerInfo;
+  id: string;
   layer: L.Layer | null;
   /** The layer's callback canvas (HeatmapControl, solid basemap) when it has
    *  one. Named `surface` so it cannot be confused with the output canvas. */
@@ -110,20 +109,6 @@ class ExportRenderer {
     this.container = map.getContainer();
     this.T = createScopedTranslator(config);
     this.log = createLogger(config.name);
-  }
-
-  /** Resolve a layer from a LayerInfo: use the pre-captured reference when
-   *  available, otherwise look it up live. This is the late-binding fallback
-   *  for basemaps whose TileLayer `var` was emitted after the LayerControl
-   *  IIFE in the folium script stream — the registry captured `layer: null`
-   *  at construction, and without this the render passes silently skip the
-   *  basemap and the export is missing its base layer. Mirrors the same
-   *  pattern at LayerControl/controller.ts#210. */
-  private resolveLayer(layerInfo: LayerInfo): L.Layer | null {
-    // Late-binding fallback for basemaps whose TileLayer `var` was emitted
-    // after the LayerControl IIFE — mirrors manager.findLayer. Explicit
-    // no-carrier entries (canvas/solid/custom) return null here by design.
-    return layerInfo.layer ?? findLayer(this.map, layerInfo.id);
   }
 
   /** Calculate tile coordinates covering geo bounds at a given zoom. */
@@ -247,14 +232,20 @@ class ExportRenderer {
     // point does not join (or leave) the image — that is the contract, not an
     // oversight.
     const api = this.map.foliplus!.LayerAPI;
-    const entries: RenderEntry[] = api?.layers
-      ? Array.from(api.layers, info => ({
-          info,
-          layer: this.resolveLayer(info),
-          surface: info.canvas ?? undefined,
-          visible: api.intentVisible?.(info.id) ?? true,
-        }))
-      : [];
+    // The id source is the registry order (exportLayerIds), not view().rows: a
+    // transient layer is on the map but stays out of the View by design. Each id
+    // resolves to one frozen snapshot, so the export answers one question: the
+    // map the user saw when they pressed Export.
+    const ids = api?.exportLayerIds?.() ?? [];
+    const entries: RenderEntry[] = ids.map(id => {
+      const snap = api?.exportSnapshot?.(id);
+      return {
+        id,
+        layer: snap?.carrier ?? findLayer(this.map, id),
+        surface: snap?.canvas ?? undefined,
+        visible: api?.intentVisible?.(id) ?? true,
+      };
+    });
     // One painter's order for every draw pass. Reversing once here (not per
     // pass) is what keeps the tile pass and the layer pass from disagreeing:
     // a forward walk over api.layers paints the bottom layer last, and an
@@ -278,12 +269,12 @@ class ExportRenderer {
     // Keyed by layer id so the label pass reads its own layer's frozen pixels,
     // not whatever the pane holds at pass time.
     const labelSnapshots = new Map<string, PaneSnapshot>();
-    for (const { info, visible } of entries) {
+    for (const { id, visible } of entries) {
       if (!visible) continue;
-      const labelPane = this.map.getPane(labelPaneNameOf(info.id));
+      const labelPane = this.map.getPane(labelPaneNameOf(id));
       if (!labelPane) continue;
       labelSnapshots.set(
-        info.id,
+        id,
         snapshotPaneCanvases(this.container, rc, labelPane, CONST.SEL.LABEL_CANVAS),
       );
     }
@@ -312,13 +303,13 @@ class ExportRenderer {
       // drawing every tile before every canvas would put the solid one on top
       // whatever the row order says.
       const tileBuckets = new Map<
-        LayerInfo,
+        string,
         { tiles: import("../type.js").TileDesc[]; layer: L.TileLayer }
       >();
       let grandTotal = 0;
       if (geoBounds?.nw) {
         const zoom = this.map.getZoom();
-        for (const { info, layer, visible } of paintOrder) {
+        for (const { id, layer, visible } of paintOrder) {
           if (!visible || !(layer instanceof L.TileLayer) || !layerUrl(layer)) {
             continue;
           }
@@ -327,7 +318,7 @@ class ExportRenderer {
             this.calcTiles(layer, geoBounds, zoom, scale),
           );
           if (tiles.length === 0) continue;
-          tileBuckets.set(info, { tiles, layer });
+          tileBuckets.set(id, { tiles, layer });
           grandTotal += tiles.length;
         }
         if (grandTotal === 0) {
@@ -359,24 +350,24 @@ class ExportRenderer {
       await nextFrame();
 
       const shadowPaneNames = new Set<string>();
-      const shadowRootsByLayer = new Map<LayerInfo, HTMLElement[]>();
-      for (const { info, layer } of entries) {
+      const shadowRootsByLayer = new Map<string, HTMLElement[]>();
+      for (const { id, layer } of entries) {
         // Every entry gets an answer — [] when the layer cannot be resolved —
         // so the draw loop reads its own key instead of carrying a fallback.
         shadowRootsByLayer.set(
-          info,
+          id,
           layer ? this.collectLayerShadows(layer, shadowPaneNames) : [],
         );
       }
       const drawnShadowRoots = new Set<HTMLElement>();
-      const passableIds = new Set(passable.map(entry => entry.info));
+      const passableIds = new Set(passable.map(entry => entry.id));
       let tilesDone = 0;
 
-      for (const { info, layer, surface } of paintOrder) {
+      for (const { id, layer, surface } of paintOrder) {
         // A tile layer is drawn here, in stack order, not in a separate pass:
         // that is what keeps two basemaps (or a tile basemap under a solid
         // one) compositing by row order and opacity.
-        const bucket = tileBuckets.get(info);
+        const bucket = tileBuckets.get(id);
         if (bucket) {
           let layerDrawn = 0;
           const reportTiles = () =>
@@ -404,7 +395,7 @@ class ExportRenderer {
           }
           continue;
         }
-        if (!passableIds.has(info)) continue;
+        if (!passableIds.has(id)) continue;
 
         // Callback-only layers (e.g. HeatmapControl canvas) — render via stored canvas
         if (surface) {
@@ -416,7 +407,7 @@ class ExportRenderer {
           // are claimed only after the list is built, so a layer whose shadows
           // are all already drawn cannot block anything.
           const shadowRoots = shadowRootsByLayer
-            .get(info)!
+            .get(id)!
             .filter(root => !drawnShadowRoots.has(root));
           for (const root of shadowRoots) drawnShadowRoots.add(root);
           if (shadowRoots.length) {
@@ -439,7 +430,7 @@ class ExportRenderer {
           // are drawn by the dedicated pass right below, and the generic
           // canvas sweep would draw them a second time (double-painted
           // labels, deepened alpha).
-          const contentPanes = this.resolveExportPanes(layer, shadowPaneNames).filter(
+          const contentPanes = this.resolveExportPanes(id, layer, shadowPaneNames).filter(
             paneName => !paneName.startsWith(CONST.LABEL_PANE_PREFIX),
           );
           for (const paneName of contentPanes) {
@@ -458,7 +449,7 @@ class ExportRenderer {
           // between the snapshot and this pass would otherwise blank the labels
           // silently, and drawing the snapshot keeps the export exactly what the
           // user saw when they pressed Export.
-          const snapshot = labelSnapshots.get(info.id);
+          const snapshot = labelSnapshots.get(id);
           if (snapshot) {
             // Loss, not "no labels configured": the pane held a canvas at
             // snapshot time but nothing made it into the snapshot — a canvas
@@ -467,7 +458,7 @@ class ExportRenderer {
             // that declared labels but never had a canvas (labels off) is NOT
             // a loss and must not be reported.
             if (snapshot.held > snapshot.snaps.length) {
-              labelCanvasesMissing.push(info.id);
+              labelCanvasesMissing.push(id);
             }
             for (const snap of snapshot.snaps) {
               await renderCanvasSnapshot(rc, snap);
@@ -574,10 +565,13 @@ class ExportRenderer {
 
   /** Panes this layer's content walk must visit, with every shadow pane in
    *  `shadowPanes` removed. */
-  resolveExportPanes(layer: L.Layer, shadowPanes: ReadonlySet<string>): string[] {
+  resolveExportPanes(
+    id: string,
+    layer: L.Layer,
+    shadowPanes: ReadonlySet<string>,
+  ): string[] {
     const api = this.map.foliplus?.LayerAPI;
-    const id = api?.layers?.find(candidate => candidate.layer === layer)?.id;
-    const fromApi = id ? api?.getLayerPanes?.(id) : undefined;
+    const fromApi = api?.exportSnapshot?.(id)?.panes ?? api?.getLayerPanes?.(id);
     return contentPanesOf(fromApi ?? layerPaneNamesOf(layer), shadowPanes);
   }
 

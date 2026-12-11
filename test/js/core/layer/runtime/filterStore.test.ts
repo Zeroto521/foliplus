@@ -648,6 +648,7 @@ describe("filterStore — invariants", () => {
     const { store } = createMemoryStore();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, {
       normalize: filter => filter,
+      invalidate: vi.fn(),
       apply: vi.fn(),
       publish: vi.fn(),
     });
@@ -675,6 +676,7 @@ describe("filterStore — invariants", () => {
     const apply = vi.fn();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, {
       normalize: filter => filter,
+      invalidate: vi.fn(),
       apply,
       publish: vi.fn(),
     });

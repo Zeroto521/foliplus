@@ -211,11 +211,14 @@ const initFilterHost = (m: HeatmapHost) => {
       m.getSelectedPoints();
       return normalizeFilter(filter, m.cachedSnapshot);
     },
-    // The filter is part of the agg key — drop the agg cache. cachedPoints
-    // and cachedBins survive: filtering changes neither geometry nor point
-    // identity, so the bins are reused and no h3 call runs.
-    apply: () => {
+    // The filter is part of the agg key — drop the agg cache here, before the
+    // store's one commit applies the new filter. cachedPoints and cachedBins
+    // survive: filtering changes neither geometry nor point identity, so the
+    // bins are reused and no h3 call runs.
+    invalidate: () => {
       m.cachedAgg = null;
+    },
+    apply: () => {
       const operation = new SettledOperation(m.events);
       m.renderHexagons(operation);
       operation.emit(

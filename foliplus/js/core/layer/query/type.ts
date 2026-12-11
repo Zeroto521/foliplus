@@ -3,6 +3,8 @@
 import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
+import type { FilterSourceHost } from "../model/filterSource.js";
+import type { LayerFilter } from "../model/filterAst.js";
 import type { LayerRole } from "../role.js";
 import type {
   CreateCanvasAPI,
@@ -103,6 +105,25 @@ type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
  * getStyle sets the precedent: it reports what the map paints, not what a
  * panel happens to have stored.
  */
+/** One component's filter-host capability for one of its layers. */
+interface FilterHostRegistration {
+  readonly layerId: string;
+  /** FILTER_SOURCE member the host answers for. */
+  readonly source: string;
+  /** The component-owned host callbacks; the store only routes them. */
+  readonly host: FilterSourceHost;
+}
+
+/** One layer's export-facing physical facts: the carrier Leaflet object, the
+ *  layer-owned canvas face and the panes its content lives in. A snapshot, not
+ *  a live handle - Export reads it once before its first await. */
+interface LayerExportSnapshot {
+  readonly id: string;
+  readonly carrier: L.Layer | null;
+  readonly canvas: HTMLCanvasElement | null;
+  readonly panes: readonly string[];
+}
+
 interface LayerAPI {
   /**
    * Null/undefined convention for the methods below that look a layer up
@@ -265,6 +286,21 @@ interface LayerAPI {
   /** Pane names a registered layer's content lives in (the surface's
    *  synthesized panes included). Unknown id → empty list. */
   getLayerPanes: (id: string) => string[];
+  /** Export-facing facts for one registered layer, or null for an unknown id.
+   *  Optional: an older common runtime lacks it - consumers check
+   *  capabilities.version >= 3 (or the slot) and degrade. */
+  exportSnapshot?: (id: string) => LayerExportSnapshot | null;
+  /** Ordered registered layer ids: the id source for an export walk.
+   *  Deliberately NOT `view().rows` - a transient layer is on the map (it takes
+   *  part in z and pane pricing) but stays out of the View by design (§14.2:
+   *  only the panel's layers are projected). */
+  exportLayerIds?: () => readonly string[];
+  /** Register a component's filter host for one of its layers; returns the
+   *  idempotent unregister, or null when no store answers or the layer is
+   *  unknown. Optional for older runtimes. */
+  registerHost?: (registration: FilterHostRegistration) => (() => void) | null;
+  /** Write the author declaration of one (layer, source) slot. */
+  setFilterDeclaration?: (layerId: string, source: string, declared: LayerFilter) => void;
   /** Return the number of geometric features in a registered layer.
    *
    *  Boundary:
@@ -419,6 +455,8 @@ export type {
   LayerVisibilityCommand,
   StyleProvenance,
   LayerStyleSnapshot,
+  FilterHostRegistration,
+  LayerExportSnapshot,
   SnapshotPoint,
   LayerSnapshot,
   VisibilityVerdict,

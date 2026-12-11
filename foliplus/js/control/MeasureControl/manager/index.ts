@@ -345,6 +345,9 @@ class MeasureManager {
         ),
       dimensions: () => [this.filterDimension()],
       counts: () => this.filterCounts(),
+      // No memoised leaf set: applyFilterVisibility writes item visibility
+      // through, so there is nothing to drop before it.
+      invalidate: () => void 0,
     });
     this.filterStore.setDeclaration(
       this.layerId,
