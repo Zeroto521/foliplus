@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,
   type LayerInfo,
+  ORDER_KIND,
   type OrderView,
   defaultDoc,
   resolveOrderView,
@@ -64,6 +65,13 @@ describe("resolved View immutability", () => {
       expect(Object.isFrozen(branch.children)).toBe(true);
     }
     for (const row of view.rows.overlay) expect(Object.isFrozen(row)).toBe(true);
+    for (const entry of view.entries.overlay) {
+      expect(Object.isFrozen(entry)).toBe(true);
+      // LayerInfo stays registry-owned: freezing the projection never deep-freezes it.
+      if (entry.kind === ORDER_KIND.LAYER) {
+        expect(Object.isFrozen(entry.layer)).toBe(false);
+      }
+    }
   });
 
   it("V3: writing a frozen array throws and leaves it unchanged", () => {

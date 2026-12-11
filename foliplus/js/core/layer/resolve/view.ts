@@ -105,6 +105,7 @@ const freezeResolved = (view: OrderView): OrderView => {
   for (const role of ROLE_ORDER) {
     Object.freeze(view.rows[role]);
     Object.freeze(view.entries[role]);
+    for (const entry of view.entries[role]) Object.freeze(entry);
   }
   Object.freeze(view.z);
   return view;
