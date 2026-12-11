@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LayerSurface,
   PaneManager,
-  hasRadiusLeaf,
   isMarkerLeaf,
   isPathLeaf,
   probeLayerCarrier,
 } from "#core/layer/index.js";
+import { hasRadiusLeaf } from "#core/layer/runtime/capabilityProbe.js";
 
 // Minimal Leaflet shapes: the size probe reads only `getRadius`, `_radius`
 // and `_mRadius`, so each shape carries just those. The Circle pair is the

@@ -1,7 +1,7 @@
 // Unit tests for HeatmapControl/state — the state mixin methods.
 import { fsGet, makeManager } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { orderKeyOf } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import { CLASS_COUNT, METHOD } from "#core/value/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";

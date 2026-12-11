@@ -4,7 +4,8 @@
 // chassis, a mixed tree, a multicolor tree, and a fully transparent fill (where
 // the stroke takes over as the primary color).
 import { beforeEach, describe, expect, it } from "vitest";
-import { readLayerPaint, readLeafPaints } from "#core/layer/index.js";
+import { readLayerPaint } from "#core/layer/index.js";
+import { readLeafPaints } from "#core/layer/paint.js";
 
 /** A Leaflet Marker stand-in: the geometry predicate is `instanceof L.Marker`. */
 class Marker {

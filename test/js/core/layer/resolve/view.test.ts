@@ -7,20 +7,19 @@ import {
   type LayerInfo,
   ORDER_KIND,
   type OrderDoc,
-  clearOrderDoc,
   defaultDoc,
   derivePresenceIndex,
   folderBareOf,
   folderKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
-  orderKeyOf,
   parsePersistedFilter,
   resolveOrderView,
   resolveView,
   saveOrderDoc,
   withAggregates,
 } from "#core/layer/index.js";
+import { clearOrderDoc, orderKeyOf } from "#core/layer/model/persist.js";
 
 const mapLike = () => ({ getContainer: () => ({ id: "map-x" }) });
 

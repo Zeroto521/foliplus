@@ -4,7 +4,8 @@
 // field cache, author-visible snapshot, reserved breaks). One row per layer
 // id, absent axis = never derived; explicit invalidation, never a re-scan.
 import { describe, expect, it } from "vitest";
-import { type AppliedProjection, LayerRuntimeStore } from "#core/layer/index.js";
+import { LayerRuntimeStore } from "#core/layer/index.js";
+import { type AppliedProjection } from "#core/layer/runtime/presence.js";
 
 const applied = (id: string, opacity = 1): AppliedProjection => ({
   id,

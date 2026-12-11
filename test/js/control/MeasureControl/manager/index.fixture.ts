@@ -8,7 +8,8 @@ import {
 import { makeControlEnv } from "../../fixture.js";
 import { mockLayerAPI } from "../fixture.js";
 import { beforeEach, vi } from "vitest";
-import { FILTER_SOURCE, orderKeyOf } from "#core/layer/index.js";
+import { FILTER_SOURCE } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 

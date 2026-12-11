@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isArealStyleLeaf } from "#core/layer/index.js";
 import {
   FILL_OPT_IN,
   hasFillLeaf,
   hasSetStyleLeaf,
-  isArealStyleLeaf,
-} from "#core/layer/index.js";
+} from "#core/layer/runtime/capabilityProbe.js";
 import {
   isStyleSetter,
   pinStyleOnHighlight,
