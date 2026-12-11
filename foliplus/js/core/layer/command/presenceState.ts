@@ -21,7 +21,7 @@ type PresenceTransition =
   { readonly to: PresenceKind } | { readonly reject: PresenceRejection };
 
 /** The transition table. present is the entry state; restore is planned only
- *  (design §3.2.2: the doc-only restore has no command wiring this version). */
+ *  (the design note defers the doc-only restore: no command wiring this version). */
 const PRESENCE_TRANSITIONS = {
   present: {
     present: { to: "present" },
