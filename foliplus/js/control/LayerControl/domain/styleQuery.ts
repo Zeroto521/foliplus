@@ -10,7 +10,7 @@ import {
 import type { LabelManager } from "../label/index.js";
 import type { LayerUI } from "../ui/index.js";
 import { authorGlyphName } from "../ui/style/icon.js";
-import { authorIconColor } from "../ui/style/iconColor.js";
+import { declaredOrAuthorIconColor } from "../ui/style/iconColor.js";
 import { resolveMarkerColor } from "../ui/style/markerColor.js";
 import { DIM_ORDER, getDimension } from "../ui/style/registry.js";
 import {
@@ -125,7 +125,7 @@ const SNAPSHOT_READERS: Readonly<Record<string, SnapshotReader>> = {
     );
     if (v) return { icon: { color: v.value, colorOpacity: v.opacity } };
     if (!getDimension(DIM.ICON_COLOR)?.gate(ui, id)) return undefined;
-    const authorColor = authorIconColor(ui, id);
+    const authorColor = declaredOrAuthorIconColor(ui, id);
     // The read-time default: the author-declared glyph alpha, else 100%.
     const layer = ui.c.findLayer(id);
     const declaredOpacity = layer
