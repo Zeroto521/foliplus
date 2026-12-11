@@ -42,6 +42,11 @@ import {
   type StageEntry,
   validateStageRegistry,
 } from "./shared/stageRegistry.js";
+import {
+  TEST_STRATEGY_IDS,
+  TEST_STRATEGY_REGISTRY,
+  validateTestStrategyRegistry,
+} from "./shared/testStrategyRegistry.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";
@@ -647,6 +652,65 @@ describe("glossary table registry", () => {
     );
     expect(problems(cross)).toContain(
       `${second.term}: owner ${first.owner} is defined in several families`,
+    );
+  });
+});
+
+describe("test strategy registry", () => {
+  const testExists = (path: string): boolean =>
+    existsSync(resolve(process.cwd(), "test/js", path));
+
+  it("covers every §13.1-9 strategy with a live owner test", () => {
+    expect(validateTestStrategyRegistry(TEST_STRATEGY_REGISTRY, testExists)).toEqual(
+      [],
+    );
+    // Anti-vacuous: the existence probe must really find the pinned files.
+    const owned = TEST_STRATEGY_REGISTRY.flatMap(entry => entry.ownerTests);
+    expect(owned.length).toBeGreaterThan(0);
+    expect(owned.filter(testExists)).toHaveLength(owned.length);
+  });
+
+  it("declares exactly the closed id set", () => {
+    expect(TEST_STRATEGY_REGISTRY.map(entry => entry.id).sort()).toEqual(
+      [...TEST_STRATEGY_IDS].sort(),
+    );
+  });
+
+  it("rejects a missing row, a stale owner, a bare covered row and an unexplained gap", () => {
+    const accept = () => true;
+    const drop = TEST_STRATEGY_REGISTRY.filter(entry => entry.id !== "view-golden");
+    expect(validateTestStrategyRegistry(drop, accept)).toContain(
+      "view-golden: missing row",
+    );
+    const stale = TEST_STRATEGY_REGISTRY.map(entry =>
+      entry.id === "effects-order" ? { ...entry, ownerTests: ["gone.test.ts"] } : entry,
+    );
+    expect(
+      validateTestStrategyRegistry(stale, path => path !== "gone.test.ts"),
+    ).toContain("effects-order: owner test gone.test.ts does not exist");
+    const bare = TEST_STRATEGY_REGISTRY.map(entry =>
+      entry.id === "view-golden" ? { ...entry, ownerTests: [] } : entry,
+    );
+    expect(validateTestStrategyRegistry(bare, accept)).toContain(
+      "view-golden: covered without an owner test",
+    );
+    const unexplained = TEST_STRATEGY_REGISTRY.map(entry =>
+      entry.id === "parity" ? { ...entry, gapReason: "" } : entry,
+    );
+    expect(validateTestStrategyRegistry(unexplained, accept)).toContain(
+      "parity: partial needs a gap reason",
+    );
+  });
+
+  it("rejects an empty table and an unknown status", () => {
+    expect(validateTestStrategyRegistry([], () => true)).toEqual([
+      "the test-strategy registry is empty",
+    ]);
+    const bad = TEST_STRATEGY_REGISTRY.map(entry =>
+      entry.id === "parity" ? { ...entry, status: "done" as never } : entry,
+    );
+    expect(validateTestStrategyRegistry(bad, () => true)).toContain(
+      "parity: unknown status done",
     );
   });
 });
