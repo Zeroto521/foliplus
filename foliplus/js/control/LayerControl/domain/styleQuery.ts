@@ -171,7 +171,7 @@ const getStyleSnapshot = (
     if (!reader) continue;
     const partial = reader(ui, id, layerInfo);
     if (!partial) continue;
-    if ("icon" in partial && partial.icon) {
+    if (Object.hasOwn(partial, "icon") && partial.icon) {
       out.icon = { ...(out.icon ?? {}), ...partial.icon };
     } else {
       Object.assign(out, partial);

@@ -153,6 +153,20 @@ const validateStageRegistry = (
       problems.push(`${entry.id}: evidenceCommand must start with a known tool`);
     }
   }
+  // One guard answers for one stage: two owners would mean a shared guard whose
+  // failure neither stage can triage, and the stage table would read as double
+  // coverage of the same evidence.
+  const claimedBy = new Map<string, string[]>();
+  for (const entry of entries) {
+    for (const guard of entry.ownerGuards) {
+      claimedBy.set(guard, [...(claimedBy.get(guard) ?? []), entry.id]);
+    }
+  }
+  for (const [guard, owners] of claimedBy) {
+    if (owners.length > 1) {
+      problems.push(`${guard}: claimed by several stages ${owners.join(", ")}`);
+    }
+  }
   return problems;
 };
 

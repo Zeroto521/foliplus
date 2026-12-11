@@ -197,10 +197,11 @@ const renderAddressResult = (
   let lng: number;
   let lat: number;
 
-  if ("display_name" in result) {
-    displayName = result.display_name;
-    lng = result.lng;
-    lat = result.lat;
+  const raw = result as { lat: number; lng: number; display_name: string };
+  if (Object.hasOwn(result, "display_name")) {
+    displayName = raw.display_name;
+    lng = raw.lng;
+    lat = raw.lat;
   } else {
     const item = (result as AddressResult).item;
     displayName = (result as AddressResult).displayName ?? "";

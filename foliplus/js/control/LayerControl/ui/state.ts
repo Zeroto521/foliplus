@@ -10,6 +10,7 @@
 // exported names stay as thin delegates so callers and test spies are
 // unchanged.
 import * as CONST from "../const.js";
+import { writeIntent } from "../domain/intentWrite.js";
 import {
   authorDefaultRoleFolds,
   authorFoldedKeys,
@@ -63,9 +64,9 @@ const loadPersistedState = (ui: LayerUI) => {
   // Intent values + provenance sink into the store. The label config is read
   // from `layers[id].label` only — the legacy top-level `annotations`
   // segment was dropped.
-  ui.intentStore.loadFromPersisted({
-    renamedNames: state.renamedNames,
-    layers: state.layers,
+  writeIntent(ui.intentStore, {
+    op: "hydrate",
+    source: { renamedNames: state.renamedNames, layers: state.layers },
   });
 };
 
@@ -124,7 +125,7 @@ const markOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
     );
     return;
   }
-  ui.intentStore.mark(id, override);
+  writeIntent(ui.intentStore, { op: "mark", id, override });
 };
 
 /** Drop one dimension's provenance -- the single rule a Reset button reduces to,
@@ -133,7 +134,7 @@ const markOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
  * @internal Production resets use LayerIntentStore.clear (cohesive unmark).
  */
 const unmarkOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
-  ui.intentStore.unmark(id, override);
+  writeIntent(ui.intentStore, { op: "unmark", id, override });
 };
 
 /**
@@ -285,7 +286,7 @@ const applyIntentState = (ui: LayerUI, id?: string): ProjectionBatch => {
 const dropPersistedLayerState = (ui: LayerUI, id: string): boolean => {
   // Style dimensions + their provenance. `name` / `label` are cleared
   // by their own callers (manager delete / label destroy).
-  const dropped = ui.intentStore.dropRow(id);
+  const dropped = writeIntent(ui.intentStore, { op: "drop", id }) === true;
   // A dropped row may have cleared `visible`, which is an aggregate input.
   // The bump belongs to the write: a direct UI drop (no order slot, hence no
   // applyDoc) must not leave a cached count stale (Copilot P2 / review P3-2).
@@ -329,7 +330,7 @@ const setVisibleIntent = (
   // the sweep's own record says "I removed this, so I'm allowed to put it
   // back". The first change is what turns the author's default into the
   // user's own state.
-  ui.intentStore.set(id, INTENT.VISIBLE, visible);
+  writeIntent(ui.intentStore, { op: "set", id, key: INTENT.VISIBLE, value: visible });
   // Visibility is a hidden FACT on the same leaf mask, never a leaf class:
   // the map member / canvas container already projects it, and writing
   // FILTER_HIDDEN here would double-hide and corrupt the export channel.
