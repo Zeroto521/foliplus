@@ -9,7 +9,7 @@ import { configureTestFilterStore } from "../../filter-store.fixture.js";
 import { makeControlEnv } from "../fixture.js";
 import { vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
-import { ensureFilterStore } from "#core/layer/index.js";
+import { type FilterSourceHost, ensureFilterStore } from "#core/layer/index.js";
 import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 // Re-export the shared helpers so deeper MeasureControl tests (mode/*) can
@@ -125,7 +125,11 @@ function makeManager(opts?: {
       LayerAPI: {
         createLayers: vi.fn(() => layers),
         registerHost: vi.fn(
-          (registration: { layerId: string; source: string; host: unknown }) => {
+          (registration: {
+            layerId: string;
+            source: string;
+            host: FilterSourceHost;
+          }) => {
             const store = ensureFilterStore(map as unknown as L.Map);
             store.registerHost(
               registration.layerId,

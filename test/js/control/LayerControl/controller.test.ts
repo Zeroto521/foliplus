@@ -457,7 +457,9 @@ describe("LayerController", () => {
       id: "facade_null",
       carrier: null,
     });
-    expect(api.exportLayerIds!()).toEqual(api.layers.map(layer => layer.id));
+    expect(api.exportLayerIds!()).toEqual(
+      api.layers.map((layer: { id: string }) => layer.id),
+    );
     const release = api.registerHost!({
       layerId: id,
       source: "generic",
