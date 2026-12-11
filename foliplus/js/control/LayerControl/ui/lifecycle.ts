@@ -833,6 +833,9 @@ interface PanelHostDeps {
   eventsOf: () => EventBus;
   logOf: () => Logger;
   layerApiOf: () => LayerAPI;
+  /** Whether this control still owns the map's LayerAPI slot. Teardown must
+   *  never replace another owner's API with the lightweight stub. */
+  isLayerApiOwnerOf: () => boolean;
   onIconReplayOf: () => (leaf: L.Layer) => void;
   markOwningSurfaceDirty: (layer: L.Layer, opts?: { includeSelf?: boolean }) => boolean;
   hasUnresolvedLayers: () => boolean;
@@ -1059,7 +1062,14 @@ const createPanelHost = (deps: PanelHostDeps) => {
         // above failed, or consumers keep holding this destroyed manager.
         // `force` is required: without it the existing (destroyed) manager
         // would short-circuit the stub replacement and stay live on the map.
-        ["install-stub-api", () => ensureLayerAPI(deps.mapOf(), true)],
+        [
+          "install-stub-api",
+          () => {
+            // Only the current owner may clean the slot: a control that was
+            // already replaced must not downgrade the live owner to the stub.
+            if (deps.isLayerApiOwnerOf()) ensureLayerAPI(deps.mapOf(), true);
+          },
+        ],
       ],
       failure =>
         deps.logOf().warn(`destroy step "${failure.name}" threw`, failure.error),
@@ -1090,9 +1100,24 @@ const createPanelHost = (deps: PanelHostDeps) => {
   };
 };
 
+/** The entry-level owner gate: a second full LayerControl on one map is
+ *  refused before any controller, persistence, adapter binding or doc writer is
+ *  constructed. `isLayerControl` is the LayerAPI's own member (the stub mounts
+ *  false, LayerController true; core/layer/api.ts names it the diagnostic
+ *  marker), and this gate never writes to the mounted API: the owner keeps its
+ *  object identity, so a refused entry cannot downgrade it on teardown.
+ *  Returns true when the entry may construct the control. */
+const claimLayerControlEntry = (map: L.Map, name: string, text: string): boolean => {
+  const api = map.foliplus?.LayerAPI;
+  if (api?.isLayerControl !== true) return true;
+  map.foliplus?.hint.set(name, "", text);
+  return false;
+};
+
 export {
   attachUI,
   bindLayerEvents,
+  claimLayerControlEntry,
   createPanelHost,
   createTeardownScope,
   teardownStepName,
