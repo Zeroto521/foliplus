@@ -1,16 +1,16 @@
-// test/js/guard/shared/stageRegistry — the section 11 stages, their as-built status and owner guards.
+// test/js/guard/shared/stageRegistry — the stage table, its as-built status and owner guards.
 //
-// The design note's section 11 table is prose with a status column. Nothing ties
+// The design note's stage table is prose with a status column. Nothing ties
 // it to the guard tree, so a stage can lose its owner or an unexplained gap can
 // stay green. This module is the tracked table; the invariant-registry
 // meta-guard validates it against the guard directory (no second guard file).
 type StageId = "A" | "B" | "C" | "D" | "E" | "F";
 type StageStatus = "done" | "partial" | "planned" | "accepted-residual";
 
-/** One section 11 stage row: the criterion, the as-built state and who owns it. */
+/** One stage-table row: the criterion, the as-built state and who owns it. */
 type StageEntry = {
   readonly id: StageId;
-  /** The section 11 table's independently verifiable criterion, one line. */
+  /** The stage table's independently verifiable criterion, one line. */
   readonly criteria: string;
   readonly status: StageStatus;
   /** Guard stems under test/js/guard that own this stage. */
@@ -23,7 +23,7 @@ type StageEntry = {
   readonly designRef?: string;
 };
 
-/** Section 11 has six stages; the registry may not drop or invent one. */
+/** The stage table has six rows; the registry may not drop or invent one. */
 const STAGE_IDS: readonly StageId[] = ["A", "B", "C", "D", "E", "F"];
 
 /** The closed status vocabulary. */
@@ -38,8 +38,8 @@ const STAGE_STATUSES: readonly StageStatus[] = [
 const EVIDENCE_COMMAND = /^(git grep|gh |node node_modules\/vitest|npm run )/;
 
 /**
- * The section 11 stage table as data. Statuses are as-built at the current
- * head, not the plan's hopes: the design note's section 11 as-built paragraphs
+ * The stage table as data. Statuses are as-built at the current
+ * head, not the plan's hopes: the design note's stage as-built paragraphs
  * carry the evidence for every non-done row.
  */
 const STAGE_REGISTRY: readonly StageEntry[] = [
@@ -60,7 +60,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     evidenceCommand:
       "node node_modules/vitest/vitest.mjs run test/js/guard/resolve-once.test.ts",
     gapReason:
-      "single resolve landed; freeze depth is an accepted residual (design note section 3.3)",
+      "single resolve landed; freeze depth is an accepted residual (design note 3.3)",
   },
   {
     id: "C",
@@ -70,7 +70,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     evidenceCommand:
       "git grep -n applyCommand origin/main -- foliplus/js/control/LayerControl/controller.ts",
     gapReason:
-      "intent, style, fold and rename still write locally (gap documents sections 1 and 3)",
+      "intent, style, fold and rename still write locally (gap documents 1 and 3)",
   },
   {
     id: "D",
@@ -103,7 +103,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
   },
 ];
 
-/** Validate the section 11 table. Returns human-readable problems; empty is green. */
+/** Validate the stage table. Returns human-readable problems; empty is green. */
 const validateStageRegistry = (
   entries: readonly StageEntry[],
   guardExists: (stem: string) => boolean,
@@ -116,7 +116,7 @@ const validateStageRegistry = (
   }
   for (const entry of entries) {
     if (!STAGE_IDS.includes(entry.id)) {
-      problems.push(`${entry.id}: not a section 11 stage`);
+      problems.push(`${entry.id}: not a stage-table id`);
     }
     if (entry.criteria.trim().length === 0) {
       problems.push(`${entry.id}: empty criteria`);

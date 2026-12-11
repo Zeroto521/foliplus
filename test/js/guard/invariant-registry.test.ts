@@ -390,7 +390,7 @@ describe("cache registry completeness", () => {
   });
 });
 
-describe("section 11 stage registry", () => {
+describe("stage table registry", () => {
   const guardExists = (stem: string): boolean => guardStems.has(stem);
   const withRow = (id: StageEntry["id"], patch: Partial<StageEntry>): StageEntry[] =>
     STAGE_REGISTRY.map(entry => (entry.id === id ? { ...entry, ...patch } : entry));
@@ -414,7 +414,7 @@ describe("section 11 stage registry", () => {
       { ...STAGE_REGISTRY[0], id: "G" as StageEntry["id"] },
     ];
     expect(validateStageRegistry(rogue, guardExists)).toContain(
-      "G: not a section 11 stage",
+      "G: not a stage-table id",
     );
   });
 
@@ -475,7 +475,7 @@ describe("section 11 stage registry", () => {
   it("rejects a malformed design ref (negative fixture)", () => {
     expect(
       validateStageRegistry(
-        withRow("F", { status: "accepted-residual", designRef: "section 11" }),
+        withRow("F", { status: "accepted-residual", designRef: "stage 11" }),
         guardExists,
       ),
     ).toContain("F: accepted-residual without a design:<n> designRef");
