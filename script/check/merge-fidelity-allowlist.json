@@ -31,8 +31,8 @@
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change.",
-    "mainBlob": "1d6455ab156a932a5c58fdcdb3043aff2263c8de"
+    "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change. The tombstone PR refreshed the CHANGELOG and self pins after merging main.",
+    "mainBlob": "4bf6edd08d64223fc2db5ec1d93c3301a63c7bb7"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
