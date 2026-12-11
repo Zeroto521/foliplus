@@ -8,7 +8,11 @@ cross-checked here:
 
 * ``FOLIPLUS_KEYS`` (``control/LayerControl/_layer.py``) is the accepted key set;
 * the ``*_KEY`` assignments in ``_declaration/key.py`` give each key its
-  constant name and its declaration order.
+  constant name and its declaration order;
+* the ``readDeclaredKey`` call sites in ``control/LayerControl/declared/``
+  are the JS side that actually consumes a key, extracted with one whole-file
+  regex. The scan asserts it found something (a vacuous scan is a problem),
+  so a renamed helper cannot silently pass the cross-check.
 
 Both files are parsed statically (no folium import), so the check runs cheaply in
 CI. The block between ``<!-- declaration-keys-start -->`` and
@@ -23,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import re
 import sys
 from pathlib import Path
 
@@ -30,6 +35,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 GUIDE = REPO_ROOT / "doc" / "source" / "guide" / "declaration.md"
 KEY_MODULE = REPO_ROOT / "foliplus" / "_declaration" / "key.py"
 LAYER_MODULE = REPO_ROOT / "foliplus" / "control" / "LayerControl" / "_layer.py"
+DECLARED_DIR = REPO_ROOT / "foliplus" / "js" / "control" / "LayerControl" / "declared"
 
 START = "<!-- declaration-keys-start -->"
 END = "<!-- declaration-keys-end -->"
@@ -74,6 +80,98 @@ def accepted_key_names(source: str) -> list[str]:
                 if isinstance(element, ast.Name)
             ]
     return []
+
+
+# One readDeclaredKey call: generic arguments may carry commas, so the pattern
+# skips the layer and layerId arguments instead of trying to count nesting.
+READ_CALL = re.compile(
+    r"readDeclaredKey(?:<[^;()]*?>)?\(\s*[^,()]+,\s*[^,()]+,\s*([^,()]+?),"
+)
+# The key argument is a DECLARED_KEY member (or a bare string in a test).
+DECLARED_MEMBER = re.compile(r"DECLARED_KEY\.([A-Z_][A-Z0-9_]*)")
+DECLARED_TABLE = re.compile(r"^\s*([A-Z_][A-Z0-9_]*):\s*\"([a-z_]+)\",?$", re.MULTILINE)
+
+# Keys the JS side reads outside the shared skeleton (the panel order tree, the
+# label channel, the filter host and the zoom-range policy). Each reason names
+# its owner; an entry the scan now finds, or one Python no longer declares, is
+# stale and reported.
+JS_READS_ELSEWHERE = {
+    "filter": "read by the filter host/store, not a declared reader",
+    "folder": "read by the order tree and layerFactory options",
+    "label": "read by the label channel (labelControl + label manager)",
+    "zoom_range": "read by core/leaflet/zoomRange",
+}
+
+
+def js_declared_keys(directory: Path) -> list[str]:
+    """Declaration keys the JS readers pass to readDeclaredKey, in first-seen order.
+
+    The shared skeleton keeps no key table (see key.ts: "no schema, no key
+    list"), so the call sites are the source. A member argument is resolved
+    through the DECLARED_KEY table in const.ts; a bare string is taken as-is.
+    """
+    sources = sorted(directory.glob("*.ts"))
+    table_source = (directory / "const.ts").read_text(encoding="utf-8")
+    table = dict(DECLARED_TABLE.findall(table_source))
+    keys: list[str] = []
+    for path in sources:
+        text = path.read_text(encoding="utf-8")
+        for argument in READ_CALL.findall(text):
+            member = DECLARED_MEMBER.fullmatch(argument.strip())
+            if member:
+                resolved = table.get(member.group(1))
+                if resolved is None:
+                    raise ValueError(
+                        f"{path.name}: DECLARED_KEY.{member.group(1)} is not in const.ts"
+                    )
+                value = resolved
+            else:
+                literal = re.fullmatch(r"\"([a-z_]+)\"", argument.strip())
+                if literal is None:
+                    continue
+                value = literal.group(1)
+            if value not in keys:
+                keys.append(value)
+    return keys
+
+
+def js_problems(
+    pairs: list[tuple[str, str]],
+    js_keys: list[str],
+    elsewhere: dict[str, str] | None = None,
+) -> list[str]:
+    """The cross-stack drift check: Python vocabulary vs JS call sites.
+
+    Three classes are reported: a key the JS side reads but Python never
+    declares, a Python key no JS reader consumes, and the vacuous scan where
+    the regex found nothing on either side.
+    """
+    problems: list[str] = []
+    elsewhere = JS_READS_ELSEWHERE if elsewhere is None else elsewhere
+    python_keys = [key for _, key in pairs]
+    if not js_keys:
+        # A scan that matches nothing must not pass: it says the extraction
+        # broke (or the tree is empty), not that the two sides agree.
+        problems.append("no readDeclaredKey key was found in declared/ (vacuous scan)")
+    if not python_keys and not js_keys:
+        problems.append("both the Python vocabulary and the JS call sites are empty")
+        return problems
+    js_extra = sorted(set(js_keys) - set(python_keys))
+    python_extra = sorted(set(python_keys) - set(js_keys) - set(elsewhere))
+    if js_extra:
+        problems.append(f"JS reads keys Python does not declare: {js_extra}")
+    if python_extra:
+        problems.append(f"Python declares keys no JS reader reads: {python_extra}")
+    for key in sorted(elsewhere):
+        if key not in python_keys:
+            problems.append(
+                f"stale elsewhere-read entry {key!r}: Python declares no such key"
+            )
+        elif key in js_keys:
+            problems.append(
+                f"stale elsewhere-read entry {key!r}: the shared skeleton now reads it"
+            )
+    return problems
 
 
 def render_index(pairs: list[tuple[str, str]], anchors: dict[str, str]) -> str:
@@ -167,11 +265,19 @@ def index_problems(
     pairs: list[tuple[str, str]],
     accepted: list[str],
     anchors: dict[str, str],
+    js_keys: list[str] | None = None,
 ) -> list[str]:
-    """The whole invariant: ``--check`` and the tests run this."""
-    return source_problems(guide, pairs, accepted, anchors) + block_problems(
+    """The whole invariant: ``--check`` and the tests run this.
+
+    ``js_keys`` is optional so a caller with no JS tree (or a unit test of the
+    guide half alone) keeps its old call; ``--check`` always passes the scan.
+    """
+    problems = source_problems(guide, pairs, accepted, anchors) + block_problems(
         guide, pairs, anchors
     )
+    if js_keys is not None:
+        problems += js_problems(pairs, js_keys)
+    return problems
 
 
 def _file_newline(original: str) -> str:
@@ -214,12 +320,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--guide", type=Path, default=GUIDE)
     parser.add_argument("--key-module", type=Path, default=KEY_MODULE)
     parser.add_argument("--layer-module", type=Path, default=LAYER_MODULE)
+    parser.add_argument("--declared-dir", type=Path, default=DECLARED_DIR)
     args = parser.parse_args(argv)
 
     pairs = key_pairs(args.key_module.read_text(encoding="utf-8"))
     accepted = accepted_key_names(args.layer_module.read_text(encoding="utf-8"))
     guide = args.guide.read_text(encoding="utf-8")
-    problems = index_problems(guide, pairs, accepted, DETAIL_ANCHOR)
+    problems = index_problems(
+        guide, pairs, accepted, DETAIL_ANCHOR, js_declared_keys(args.declared_dir)
+    )
     if args.write:
         blocking = source_problems(guide, pairs, accepted, DETAIL_ANCHOR)
         if blocking:
