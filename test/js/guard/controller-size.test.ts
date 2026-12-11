@@ -30,8 +30,10 @@ const CONTROLLER = resolve(
  *  later grew it to 2084; the label read-owner slice projects the label into the
  *  narrow layer lookup (+1 line) for the measured 2085. The single-LayerControl
  *  owner guard adds the ownership predicate to the teardown (+2 net lines),
- *  raising it to the measured 2087. */
-const BUDGET = 2087;
+ *  raising it to the measured 2087.
+ *  Pointerizing the boundary comment to the LayerAPI contract lowers it to the
+ *  measured 2045. */
+const BUDGET = 2045;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
