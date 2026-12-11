@@ -1,4 +1,4 @@
-// test/js/guard/invariant-registry — the section 8 invariant table has a live owner for every row.
+// test/js/guard/invariant-registry — the § 8 invariant table has a live owner for every row.
 //
 // A guard tree can grow while an invariant quietly loses its owner: nothing
 // compares the design note's rows with the files on disk. This meta-guard
@@ -60,7 +60,7 @@ const walk = (dir: string): string[] =>
 
 const rel = (path: string): string => relative(ROOT, path).replace(/\\/g, "/");
 
-describe("section 8 invariant registry", () => {
+describe("§ 8 invariant registry", () => {
   it("covers every invariant once, and every owner guard exists", () => {
     expect(validateInvariantRegistry(INVARIANTS, stem => guardStems.has(stem))).toEqual(
       [],
@@ -393,11 +393,11 @@ describe("cache registry completeness", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Section 11: the stage table is design-note state, so it gets the same
-// treatment as the section 8 invariants: machine-readable rows validated
+// § 11: the stage table is design-note state, so it gets the same
+// treatment as the § 8 invariants: machine-readable rows validated
 // against the guard tree on disk, with one injected negative per rule.
 // ---------------------------------------------------------------------------
-describe("section 11 stage registry", () => {
+describe("§ 11 stage registry", () => {
   const guardExists = (stem: string): boolean => guardStems.has(stem);
 
   it("validates the real table against the guard tree on disk", () => {

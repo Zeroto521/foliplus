@@ -1,6 +1,6 @@
-// test/js/guard/shared/stageRegistry - the section 11 stage table as checked data.
+// test/js/guard/shared/stageRegistry - the § 11 stage table as checked data.
 //
-// The design note's section 11 lists six delivery stages (A-F) with a status
+// The design note's § 11 lists six delivery stages (A-F) with a status
 // column that used to be prose: code and document evolved apart with nothing
 // comparing them. This module is the machine-readable half: one row per stage
 // carrying the note's criterion, the as-built status, the guards that own it,
@@ -11,21 +11,21 @@
 //
 // Kept beside invariantRegistry (same shared directory, same meta-guard, same
 // guard-stem set) instead of inside it: that file is at the support-file size
-// limit, and this is a second table for a second design-note section, not a
+// limit, and this is a second table for a second design-note §, not a
 // second mechanism.
 
 /** The four as-built words. A stage is one of these and nothing else. */
 const STAGE_STATUSES = ["done", "partial", "planned", "accepted-residual"] as const;
 type StageStatus = (typeof STAGE_STATUSES)[number];
 
-/** The six delivery stages of the section 11 table, in its order. */
+/** The six delivery stages of the § 11 table, in its order. */
 const STAGE_IDS = ["A", "B", "C", "D", "E", "F"] as const;
 type StageId = (typeof STAGE_IDS)[number];
 
 /** One stage row: the note's criterion and its as-built answer. */
 interface StageEntry {
   readonly id: StageId;
-  /** The section 11 table's independently verifiable criterion, one line. */
+  /** The § 11 table's independently verifiable criterion, one line. */
   readonly criteria: string;
   readonly status: StageStatus;
   /** Guard stems under test/js/guard that own this stage. */
@@ -34,7 +34,7 @@ interface StageEntry {
   readonly evidenceCommand: string;
   /** Why a non-done stage is not done. Required unless status is done. */
   readonly gapReason?: string;
-  /** The design-note anchor an accepted residual points at (section N.N). */
+  /** The design-note anchor an accepted residual points at (§ N.N). */
   readonly designRef?: string;
 }
 
@@ -64,7 +64,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     evidenceCommand:
       "node node_modules/vitest/vitest.mjs run test/js/guard/resolve-once.test.ts",
     gapReason:
-      "the single resolve point is done; the freeze depth is an accepted residual (design section 3.3)",
+      "the single resolve point is done; the freeze depth is an accepted residual (design § 3.3)",
   },
   {
     id: "C",
@@ -104,14 +104,14 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     evidenceCommand:
       "git grep -nE LayerOrder|folderLayout|arrangement|rerankRoots|groupByFolder origin/main -- foliplus/js",
     gapReason:
-      "LayerRuntimeStore is still on disk even though the section 11-F assertion says deleted; the snapshot noun is ambiguous",
+      "LayerRuntimeStore is still on disk even though the § 11-F assertion says deleted; the snapshot noun is ambiguous",
   },
 ];
 
 /**
  * Every problem in one stage table: row set, closed status, owner guards on
  * disk, explanations for non-done rows, residual design anchors, entry
- * hygiene and cross-row ownership. Empty means the table answers its section.
+ * hygiene and cross-row ownership. Empty means the table answers its §.
  *
  * Pure over its inputs so a broken copy can be injected: guardExists is the
  * meta-guard's disk set, defaulting to "every stem exists" for a data-only use.
@@ -146,7 +146,7 @@ const validateStageRegistry = (
       row.status === "accepted-residual" &&
       !/^§\d+(\.\d+)*$/.test(row.designRef ?? "")
     ) {
-      problems.push(`${row.id}: accepted residual needs a design ref (section N.N)`);
+      problems.push(`${row.id}: accepted residual needs a design ref (§ N.N)`);
     }
     if (new Set(row.ownerGuards).size !== row.ownerGuards.length) {
       problems.push(`${row.id}: duplicate owner guard`);
