@@ -391,3 +391,32 @@ def test_the_docstring_names_the_module_under_test() -> None:
     # The test module's own docstring names the module under test; a rename
     # must update it, so the assertion reads __doc__ of this module.
     assert SCRIPT.stem in (__doc__ or "")
+
+
+def test_an_unresolved_declared_key_member_is_an_error(tmp_path: Path) -> None:
+    # A DECLARED_KEY member with no const.ts row is a source bug, not a skip:
+    # the reader would look up a key the table cannot name.
+    (tmp_path / "const.ts").write_text(
+        'const DECLARED_KEY = {\n  KNOWN: "known_key",\n} as const;\n', encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        "readDeclaredKey(layer, id, DECLARED_KEY.GHOST, parse);\n", encoding="utf-8"
+    )
+    with pytest.raises(
+        ValueError, match="reader.ts: DECLARED_KEY.GHOST is not in const.ts"
+    ):
+        mod.js_declared_keys(tmp_path)
+
+
+def test_a_non_literal_key_argument_is_skipped(tmp_path: Path) -> None:
+    # Only a DECLARED_KEY member or a bare string is a key; a variable is not
+    # statically knowable and must be skipped, not guessed.
+    (tmp_path / "const.ts").write_text(
+        'const DECLARED_KEY = {\n  KNOWN: "known_key",\n} as const;\n', encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        "readDeclaredKey(layer, id, keyVariable, parse);\n"
+        "readDeclaredKey(layer, id, DECLARED_KEY.KNOWN, parse);\n",
+        encoding="utf-8",
+    )
+    assert mod.js_declared_keys(tmp_path) == ["known_key"]
