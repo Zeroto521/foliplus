@@ -218,6 +218,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     reason:
       "helper deliberately kept out of the public barrel; own test is sole consumer",
   },
+  {
+    file: "core/layer/command/presenceState.test.ts",
+    spec: "#core/layer/command/presenceState.js",
+    reason:
+      "presence table is deliberately kept out of the cluster barrel: its production consumers are the command modules that import it relatively, so a barrel re-export would be dead; its own test is the sole direct consumer",
+  },
   // The three helpers below are deliberately kept out of their cluster
   // barrel after the dead-export burn-down: importing the barrel would defeat
   // the point of the split, so their own tests are the sole consumer.

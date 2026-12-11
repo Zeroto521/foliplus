@@ -19,6 +19,7 @@ import {
   resolveOrderView,
   resolveView,
   saveOrderDoc,
+  withAggregates,
 } from "#core/layer/index.js";
 
 const mapLike = () => ({ getContainer: () => ({ id: "map-x" }) });
@@ -384,5 +385,97 @@ describe("projection edges", () => {
     });
     const view = resolveOrderView(d, []);
     expect(view.folderView.folders.map(f => f.name)).toEqual(["F"]);
+  });
+});
+describe("golden projection", () => {
+  const registry = [
+    info("a", "overlay"),
+    info("x", "overlay"),
+    info("y", "overlay"),
+    info("b", "base"),
+  ];
+  const doc = defaultDoc([
+    decl("a", "overlay"),
+    decl("x", "overlay", "Roads"),
+    decl("y", "overlay", "Roads"),
+    decl("b", "base"),
+  ]);
+
+  /** Stable projection: keys, order and counts only - never a Map, a Set or an
+   *  object identity. Sorted where the source is a Map, so the snapshot cannot
+   *  depend on insertion order. */
+  const normalizeOrderView = (
+    view: ReturnType<typeof resolveOrderView>,
+    layers: LayerInfo[],
+  ) => {
+    const entries = (role: "overlay" | "base") =>
+      view.entries[role].map(entry =>
+        entry.kind === ORDER_KIND.LAYER
+          ? `layer:${entry.layer.id}`
+          : `${entry.kind}:${entry.key}[${entry.members.map(m => m.id).join(",")}]`,
+      );
+    return {
+      rows: {
+        overlay: view.rows.overlay.map(r => `${r.key}@${r.depth}`),
+        base: view.rows.base.map(r => `${r.key}@${r.depth}`),
+      },
+      entries: { overlay: entries("overlay"), base: entries("base") },
+      z: view.z,
+      present: [...layers.map(l => l.id), "ghost"]
+        .sort()
+        .map(id => `${id}=${view.present(`layer:${id}`)}`),
+      aggregates: [...view.aggregates.entries()]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(
+          ([role, agg]) =>
+            `${role}:${agg.total}/${agg.on}[${[...agg.folders.entries()]
+              .sort(([left], [right]) => left.localeCompare(right))
+              .map(([key, folder]) => `${key}:${folder.total}/${folder.on}`)
+              .join(" ")}]`,
+        ),
+    };
+  };
+
+  it("pins the whole projection of one document", () => {
+    const view = withAggregates(resolveOrderView(doc, registry), id => id !== "y");
+    expect(normalizeOrderView(view, registry)).toMatchInlineSnapshot(`
+      {
+        "aggregates": [
+          "base:1/1[]",
+          "overlay:3/2[roads:2/1]",
+        ],
+        "entries": {
+          "base": [
+            "layer:b",
+          ],
+          "overlay": [
+            "layer:a",
+            "folder:roads[x,y]",
+          ],
+        },
+        "present": [
+          "a=true",
+          "b=true",
+          "ghost=false",
+          "x=true",
+          "y=true",
+        ],
+        "rows": {
+          "base": [
+            "layer:b@1",
+          ],
+          "overlay": [
+            "layer:a@1",
+            "folder:overlay:roads@1",
+          ],
+        },
+        "z": [
+          "a",
+          "x",
+          "y",
+          "b",
+        ],
+      }
+    `);
   });
 });

@@ -30,7 +30,7 @@ type LayerKind = (typeof LAYER_KIND)[keyof typeof LAYER_KIND];
  *  not restate it (HeatmapControl's point scan, LabelManager's label repaint).
  *  It lives next to `LayerKind` (its element type) rather than in const.ts, so
  *  the vocabulary does not import back from its own type home. */
-const NO_FEATURE_TREE_KINDS = new Set<LayerKind>([
+const NO_FEATURE_TREE_KINDS: ReadonlySet<LayerKind> = new Set<LayerKind>([
   LAYER_KIND.TILE,
   LAYER_KIND.SOLID,
   LAYER_KIND.CANVAS,

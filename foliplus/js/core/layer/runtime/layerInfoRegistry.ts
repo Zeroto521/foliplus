@@ -26,7 +26,7 @@ const assertIndex = (method: string, idx: number, max: number): void => {
 };
 
 // Mutating methods blocked on the read-only view.
-const MUTATING_METHODS = new Set([
+const MUTATING_METHODS: ReadonlySet<string> = new Set([
   "push",
   "pop",
   "shift",
