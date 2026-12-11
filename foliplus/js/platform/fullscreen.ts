@@ -15,6 +15,13 @@
 // overlay that is already on screen re-seats itself instead of waiting for
 // the next interaction.
 
+// Ownership split: this module owns the *surface* question (which element
+// covers the viewport, the announcement, the listener set). control/
+// FullscreenControl owns the *session*: the native request/exit calls, the
+// pseudo-mode class toggle and the button. The control never re-derives the
+// surface; it drives the session and lets this module answer where an overlay
+// belongs.
+
 /** Class FullscreenControl puts on the map container in pseudo mode;
  *  styled by FullscreenControl.css (position: fixed, fullscreen z-index). */
 const PSEUDO_FULLSCREEN_CLASS = "leaflet-pseudo-fullscreen";
