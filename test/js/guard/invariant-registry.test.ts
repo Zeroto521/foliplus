@@ -30,6 +30,13 @@ import {
   probeProblems,
   validateInvariantRegistry,
 } from "./shared/invariantRegistry.js";
+import {
+  STAGE_IDS,
+  STAGE_REGISTRY,
+  STAGE_STATUSES,
+  type StageEntry,
+  validateStageRegistry,
+} from "./shared/stageRegistry.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -382,5 +389,113 @@ describe("cache registry completeness", () => {
     for (const entry of CACHE_REGISTRY) {
       expect(CACHE_EXEMPTIONS.some(exempt => exempt.cache === entry.cache)).toBe(false);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Section 11: the stage table is design-note state, so it gets the same
+// treatment as the section 8 invariants: machine-readable rows validated
+// against the guard tree on disk, with one injected negative per rule.
+// ---------------------------------------------------------------------------
+describe("section 11 stage registry", () => {
+  const guardExists = (stem: string): boolean => guardStems.has(stem);
+
+  it("validates the real table against the guard tree on disk", () => {
+    expect(validateStageRegistry(STAGE_REGISTRY, guardExists)).toEqual([]);
+  });
+
+  it("keeps exactly one row per stage, in A-F order", () => {
+    expect(STAGE_REGISTRY.map(entry => entry.id)).toEqual([...STAGE_IDS]);
+  });
+
+  it("keeps the status vocabulary closed", () => {
+    expect([...STAGE_STATUSES]).toEqual([
+      "done",
+      "partial",
+      "planned",
+      "accepted-residual",
+    ]);
+  });
+
+  it.each([
+    [
+      "a missing row",
+      STAGE_REGISTRY.filter(entry => entry.id !== "F"),
+      "F: expected exactly one row, found 0",
+    ],
+    [
+      "a duplicate row",
+      [...STAGE_REGISTRY, STAGE_REGISTRY[0]],
+      "A: expected exactly one row, found 2",
+    ],
+    [
+      "an unknown stage id",
+      [...STAGE_REGISTRY, { ...STAGE_REGISTRY[0], id: "G" as never }],
+      "G: unknown stage id",
+    ],
+    [
+      "an unknown status",
+      STAGE_REGISTRY.map(entry =>
+        entry.id === "A" ? { ...entry, status: "in-progress" as never } : entry,
+      ),
+      "A: unknown status in-progress",
+    ],
+    [
+      "a done row with no owner guard",
+      STAGE_REGISTRY.map(entry =>
+        entry.id === "A" ? { ...entry, ownerGuards: [] } : entry,
+      ),
+      "A: done without an owner guard",
+    ],
+    [
+      "an owner guard that is not on disk",
+      STAGE_REGISTRY.map(entry =>
+        entry.id === "A" ? { ...entry, ownerGuards: ["no-such-guard"] } : entry,
+      ),
+      "A: owner guard no-such-guard is not on disk",
+    ],
+    [
+      "a partial row with no gap reason",
+      STAGE_REGISTRY.map(entry =>
+        entry.id === "B" ? { ...entry, gapReason: undefined } : entry,
+      ),
+      "B: partial needs a gap reason of 20+ chars",
+    ],
+    [
+      "a residual row with no design ref",
+      STAGE_REGISTRY.map(entry =>
+        entry.id === "B"
+          ? { ...entry, status: "accepted-residual" as never, designRef: undefined }
+          : entry,
+      ),
+      "B: accepted residual needs a design ref",
+    ],
+    [
+      "a duplicate owner guard",
+      STAGE_REGISTRY.map(entry =>
+        entry.id === "A"
+          ? { ...entry, ownerGuards: ["resolve-once", "resolve-once"] }
+          : entry,
+      ),
+      "A: duplicate owner guard",
+    ],
+    [
+      "an empty criteria",
+      STAGE_REGISTRY.map(entry =>
+        entry.id === "A" ? { ...entry, criteria: " " } : entry,
+      ),
+      "A: empty criteria",
+    ],
+    [
+      "an evidence command with an unknown tool",
+      STAGE_REGISTRY.map(entry =>
+        entry.id === "A" ? { ...entry, evidenceCommand: "curl x" } : entry,
+      ),
+      "A: evidence command must start with a known tool",
+    ],
+  ])("rejects %s", (_label, rows, expected) => {
+    expect(
+      validateStageRegistry(rows as readonly StageEntry[], guardExists),
+    ).toContainEqual(expect.stringContaining(expected as string));
   });
 });
