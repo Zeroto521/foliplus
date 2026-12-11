@@ -164,7 +164,12 @@ const parseGroupKey = (key: string): { role: string; entryKey: string } | null =
     : { role: body.slice(0, sep), entryKey: body.slice(sep + 1) };
 };
 
-/** A branch is a kind whose descriptor accepts at least one child kind. */
+/** A branch is a kind whose descriptor accepts at least one child kind.
+ *
+ *  This is the one leaf/branch face: a leaf is simply `!isBranchKind(kind)`.
+ *  No caller compares a kind to `ORDER_KIND.LAYER` to ask the same question -
+ *  that re-derives this table row by hand and drifts when a kind is added
+ *  (pinned by test/js/guard/layer-kind-vocabulary.test.ts). */
 const isBranchKind = (kind: OrderKind): kind is BranchKind =>
   ORDER_KIND_DESCRIPTOR[kind]?.canContain.length > 0;
 

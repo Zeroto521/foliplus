@@ -1,0 +1,338 @@
+"""Tests for ``script/check/declaration_key_index.py`` -- the generated declaration-key index.
+
+The declaration guide's key table used to be hand-written, so a new ``*_KEY```
+in the Python vocabulary could ship without the guide noticing. The checker
+regenerates the marked block from the two Python sources and fails on any
+drift; these tests run the same pure helpers the CLI runs.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parents[3]
+SCRIPT = REPO_ROOT / "script" / "check" / "declaration_key_index.py"
+
+_spec = importlib.util.spec_from_file_location("declaration_keys", SCRIPT)
+mod = importlib.util.module_from_spec(_spec)  # type: ignore[arg-type]
+_spec.loader.exec_module(mod)  # type: ignore[union-attr]
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def _sources() -> tuple[list[tuple[str, str]], list[str]]:
+    pairs = mod.key_pairs(_read(mod.KEY_MODULE))
+    accepted = mod.accepted_key_names(_read(mod.LAYER_MODULE))
+    return pairs, accepted
+
+
+def test_key_pairs_keep_declaration_order() -> None:
+    pairs, _ = _sources()
+    assert len(pairs) == 11
+    assert [key for _, key in pairs] == [
+        "zoom_range",
+        "folder",
+        "fill",
+        "label",
+        "filter",
+        "border",
+        "marker_color",
+        "icon_size",
+        "opacity",
+        "icon",
+        "marker",
+    ]
+    assert len({key for _, key in pairs}) == len(pairs)
+
+
+def test_foliplus_keys_are_the_key_constants() -> None:
+    pairs, accepted = _sources()
+    assert len(accepted) == 11
+    assert set(accepted) == {name for name, _ in pairs}
+
+
+def test_the_guide_index_is_current() -> None:
+    pairs, accepted = _sources()
+    problems = mod.index_problems(_read(mod.GUIDE), pairs, accepted, mod.DETAIL_ANCHOR)
+    assert problems == []
+
+
+def test_a_missing_key_is_reported() -> None:
+    pairs, accepted = _sources()
+    guide = _read(mod.GUIDE).replace("| `opacity` |", "| `opacity-removed` |")
+    problems = mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR)
+    assert any("opacity" in problem for problem in problems)
+
+
+def test_a_ghost_key_is_reported() -> None:
+    pairs, accepted = _sources()
+    guide = _read(mod.GUIDE).replace(
+        "<!-- declaration-keys-end -->",
+        "| `ghost` | `GHOST_KEY` | {ref}`ghost` |\n<!-- declaration-keys-end -->",
+    )
+    problems = mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR)
+    assert any("ghost" in problem for problem in problems)
+
+
+def test_missing_markers_are_reported() -> None:
+    pairs, accepted = _sources()
+    guide = _read(mod.GUIDE).replace("<!-- declaration-keys-start -->", "")
+    problems = mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR)
+    assert any("marker" in problem.lower() for problem in problems)
+
+
+def test_a_missing_detail_anchor_is_reported() -> None:
+    pairs, accepted = _sources()
+    guide = _read(mod.GUIDE).replace("(icon_face)=", "(icon-face-moved)=")
+    problems = mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR)
+    assert any("icon_face" in problem for problem in problems)
+
+
+def test_a_stale_anchor_entry_is_reported() -> None:
+    pairs, accepted = _sources()
+    anchors = {**mod.DETAIL_ANCHOR, "retired_key": "retired_anchor"}
+    problems = mod.index_problems(_read(mod.GUIDE), pairs, accepted, anchors)
+    assert any("retired_key" in problem for problem in problems)
+
+
+def test_disagreeing_sources_are_reported() -> None:
+    pairs, accepted = _sources()
+    problems = mod.index_problems(
+        _read(mod.GUIDE), pairs, accepted[:-1], mod.DETAIL_ANCHOR
+    )
+    assert any("FOLIPLUS_KEYS" in problem for problem in problems)
+
+
+def test_write_touches_only_the_block_and_is_idempotent(tmp_path: Path) -> None:
+    pairs, _ = _sources()
+    block = mod.render_index(pairs, mod.DETAIL_ANCHOR)
+    guide = tmp_path / "declaration.md"
+    original = _read(mod.GUIDE)
+    guide.write_text(original, encoding="utf-8")
+
+    mod.write_index(guide, block)
+    written = _read(guide)
+
+    start = original.index(mod.START) + len(mod.START)
+    end = original.index(mod.END)
+    assert written[:start] == original[:start]
+    assert written.endswith(original[end:])
+    assert block in written
+
+    mod.write_index(guide, block)
+    assert _read(guide) == written
+
+
+def test_key_pairs_ignores_non_key_assignments() -> None:
+    source = "\n".join(
+        [
+            'PLAIN = "x"',
+            'A_KEY, B_KEY = "a", "b"',
+            "C_KEY = ('c', 'd')",
+            'D_KEY = "d"',
+        ]
+    )
+    assert mod.key_pairs(source) == [("D_KEY", "d")]
+
+
+def test_accepted_key_names_reads_only_the_frozenset_literal() -> None:
+    assert mod.accepted_key_names("OTHER = frozenset({'A_KEY'})") == []
+    assert mod.accepted_key_names("FOLIPLUS_KEYS = make_keys()") == []
+    assert mod.accepted_key_names("FOLIPLUS_KEYS = frozenset({A_KEY, B_KEY})") == [
+        "A_KEY",
+        "B_KEY",
+    ]
+
+
+def test_replace_block_rejects_missing_and_misordered_markers() -> None:
+    with pytest.raises(ValueError):
+        mod.replace_block("no markers", "block")
+    with pytest.raises(ValueError):
+        mod.replace_block(f"{mod.END}\n{mod.START}", "block")
+
+
+def test_no_declared_keys_is_reported() -> None:
+    problems = mod.source_problems(mod.START + mod.END, [], [], mod.DETAIL_ANCHOR)
+    assert any("*_KEY" in problem for problem in problems)
+
+
+def test_a_duplicate_declared_key_is_reported() -> None:
+    pairs = [("A_KEY", "a"), ("B_KEY", "a")]
+    problems = mod.source_problems(
+        mod.START + mod.END, pairs, ["A_KEY", "B_KEY"], mod.DETAIL_ANCHOR
+    )
+    assert any("twice" in problem for problem in problems)
+
+
+def test_a_whitespace_only_drift_is_stale() -> None:
+    pairs, _ = _sources()
+    block = mod.render_index(pairs, mod.DETAIL_ANCHOR).replace(
+        "| --- | --- | --- |", "|---|---|---|"
+    )
+    guide = mod.START + "\n" + block + "\n" + mod.END
+    problems = mod.block_problems(guide, pairs, mod.DETAIL_ANCHOR)
+    assert any("stale" in problem for problem in problems)
+
+
+def test_write_refuses_a_change_outside_the_block(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    guide = tmp_path / "declaration.md"
+    guide.write_text(mod.START + "\n" + mod.END, encoding="utf-8")
+    monkeypatch.setattr(
+        mod, "replace_block", lambda text, block, newline="\n": text + "x"
+    )
+    with pytest.raises(RuntimeError):
+        mod.write_index(guide, "block")
+
+
+def test_write_refuses_a_non_idempotent_block(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    guide = tmp_path / "declaration.md"
+    guide.write_text(mod.START + "\n" + mod.END, encoding="utf-8")
+    calls = {"n": 0}
+
+    def fake(text: str, block: str, newline: str = "\n") -> str:
+        calls["n"] += 1
+        return f"{mod.START}\nchanged-{calls['n']}\n{mod.END}"
+
+    monkeypatch.setattr(mod, "replace_block", fake)
+    with pytest.raises(RuntimeError):
+        mod.write_index(guide, "block")
+
+
+def _copy_inputs(tmp_path: Path) -> list[str]:
+    guide = tmp_path / "declaration.md"
+    keys = tmp_path / "key.py"
+    layer = tmp_path / "_layer.py"
+    guide.write_text(_read(mod.GUIDE), encoding="utf-8")
+    keys.write_text(_read(mod.KEY_MODULE), encoding="utf-8")
+    layer.write_text(_read(mod.LAYER_MODULE), encoding="utf-8")
+    return [
+        "--guide",
+        str(guide),
+        "--key-module",
+        str(keys),
+        "--layer-module",
+        str(layer),
+    ]
+
+
+def _drift(guide: Path) -> None:
+    guide.write_text(
+        guide.read_text(encoding="utf-8").replace(
+            "| `opacity` |", "| `opacity-gone` |"
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_main_checks_the_current_guide(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert mod.main(["--check", *_copy_inputs(tmp_path)]) == 0
+    assert "current" in capsys.readouterr().out
+
+
+def test_main_reports_drift(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    args = _copy_inputs(tmp_path)
+    _drift(Path(args[1]))
+    assert mod.main(["--check", *args]) == 1
+    assert "opacity" in capsys.readouterr().err
+
+
+def test_main_writes_a_stale_block(tmp_path: Path) -> None:
+    args = _copy_inputs(tmp_path)
+    guide = Path(args[1])
+    _drift(guide)
+    assert mod.main(["--write", *args]) == 0
+    assert "| `opacity` |" in guide.read_text(encoding="utf-8")
+
+
+def test_main_refuses_to_write_when_a_source_is_broken(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = _copy_inputs(tmp_path)
+    Path(args[1]).write_text("no markers here", encoding="utf-8")
+    assert mod.main(["--write", *args]) == 1
+    assert "marker" in capsys.readouterr().err
+
+
+def test_main_rejects_both_modes() -> None:
+    with pytest.raises(SystemExit):
+        mod.main(["--check", "--write"])
+
+
+def test_the_index_is_not_vacuous() -> None:
+    pairs, _ = _sources()
+    assert len(pairs) > 0
+    block = mod.render_index(pairs, mod.DETAIL_ANCHOR)
+    rows = [line for line in block.splitlines() if line.startswith("| `")]
+    assert len(rows) == len(pairs)
+
+
+def _marker_window(raw: bytes) -> tuple[int, int]:
+    """The marked block's byte window; refuses a stray second marker."""
+    start, end = mod.START.encode(), mod.END.encode()
+    if raw.count(start) != 1 or raw.count(end) != 1:
+        raise ValueError("expected exactly one declaration-keys marker pair")
+    return raw.index(start) + len(start), raw.index(end)
+
+
+def test_marker_window_refuses_a_second_marker() -> None:
+    raw = (mod.START + "\n" + mod.END + "\nprose " + mod.START + "\n").encode()
+    with pytest.raises(ValueError):
+        _marker_window(raw)
+
+
+def test_write_refuses_a_mixed_newline_file(tmp_path: Path) -> None:
+    pairs, _ = _sources()
+    block = mod.render_index(pairs, mod.DETAIL_ANCHOR)
+    raw = mod.GUIDE.read_bytes().replace(b"\r\n", b"\n")
+    # One CRLF line among LF lines: there is no single convention to honour.
+    raw = raw.replace(b"\n", b"\r\n", 1)
+    guide = tmp_path / "declaration.md"
+    guide.write_bytes(raw)
+
+    with pytest.raises(RuntimeError, match="mixes CRLF and LF"):
+        mod.write_index(guide, block)
+    # A refused write must not touch the file.
+    assert guide.read_bytes() == raw
+
+
+@pytest.mark.parametrize("convention", ["\n", "\r\n"])
+def test_write_preserves_raw_bytes_outside_the_block(
+    tmp_path: Path, convention: str
+) -> None:
+    pairs, accepted = _sources()
+    block = mod.render_index(pairs, mod.DETAIL_ANCHOR)
+    raw = mod.GUIDE.read_bytes().replace(b"\r\n", b"\n")
+    if convention == "\r\n":
+        raw = raw.replace(b"\n", b"\r\n")
+    guide = tmp_path / "declaration.md"
+    guide.write_bytes(raw)
+
+    mod.write_index(guide, block)
+
+    after = guide.read_bytes()
+    start, end = _marker_window(raw)
+    # The block itself may change length; everything outside it must not.
+    assert after.startswith(raw[:start])
+    assert after.endswith(raw[end:])
+    # The block keeps the file's convention; os.linesep is irrelevant.
+    assert (b"\r\n" in after) == (convention == "\r\n")
+    # --check still reads the written file as current.
+    assert mod.index_problems(_read(guide), pairs, accepted, mod.DETAIL_ANCHOR) == []
+
+
+def test_the_docstring_names_the_module_under_test() -> None:
+    # The test module's own docstring names the module under test; a rename
+    # must update it, so the assertion reads __doc__ of this module.
+    assert SCRIPT.stem in (__doc__ or "")

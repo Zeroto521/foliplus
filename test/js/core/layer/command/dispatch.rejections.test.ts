@@ -1,0 +1,113 @@
+// test/js/core/layer/command/dispatch.rejections - every rejection is a closed reason code and runs no port.
+//
+// A rejection is the funnel's answer before any port: the caller must branch on
+// the code, never on a message, and nothing may have happened. The code table is
+// asserted against the runtime vocabulary so a new code cannot land without a
+// case; REENTRANT is the one asynchronous code, covered by the controller
+// reentrancy test instead of a unit case.
+import { describe, expect, it } from "vitest";
+import {
+  type ApplyPorts,
+  COMMAND_REJECTION,
+  type Command,
+  type LayerInfo,
+  type OrderDoc,
+  type OrderView,
+  dispatchCommand,
+} from "#core/layer/index.js";
+
+const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerInfo[];
+
+const doc = (): OrderDoc =>
+  ({
+    nodes: { "layer:a": { kind: "layer", rank: "a0", parent: null } },
+  }) as unknown as OrderDoc;
+
+const ports = (current: OrderDoc) => {
+  const calls: string[] = [];
+  let committed: OrderView | null = null;
+  const p: ApplyPorts = {
+    current,
+    layers,
+    assign: () => calls.push("assign"),
+    commit: view => {
+      calls.push("commit");
+      committed = view;
+    },
+    normalizeGroups: () => calls.push("normalizeGroups"),
+    persist: () => calls.push("persist"),
+    nextViewVersion: () => {
+      calls.push("version");
+      return 1;
+    },
+    hasViewChangedListeners: () => false,
+    rebuild: () => calls.push("rebuild"),
+    publish: () => calls.push("publish"),
+  };
+  return { p, calls, committed: () => committed };
+};
+
+type RejectionCase = {
+  readonly name: string;
+  readonly command: Command;
+  readonly reason: string;
+};
+
+const CASES: readonly RejectionCase[] = [
+  {
+    name: "unknown command type",
+    command: {
+      type: "legacy-not-in-vocabulary",
+      doc: doc(),
+      opts: { persist: true },
+    } as unknown as Command,
+    reason: COMMAND_REJECTION.UNKNOWN_TYPE,
+  },
+  {
+    name: "invalid order doc",
+    command: {
+      type: "reapply",
+      doc: { nodes: "not-a-node-map" },
+      opts: { persist: true },
+    } as unknown as Command,
+    reason: COMMAND_REJECTION.INVALID_DOC,
+  },
+  {
+    name: "invalid persist option",
+    command: {
+      type: "reapply",
+      doc: doc(),
+      opts: { persist: "sometimes" },
+    } as unknown as Command,
+    reason: COMMAND_REJECTION.INVALID_PERSIST,
+  },
+];
+
+describe("dispatchCommand rejections", () => {
+  for (const { name, command, reason } of CASES) {
+    it(`rejects ${name} with ${reason} before any port`, () => {
+      const { p, calls } = ports(doc());
+      expect(dispatchCommand(command, p)).toEqual({ ok: false, reason });
+      expect(calls).toEqual([]);
+    });
+  }
+
+  it("covers every synchronous rejection code", () => {
+    const covered = new Set(CASES.map(entry => entry.reason));
+    const synchronous = Object.values(COMMAND_REJECTION).filter(
+      code => code !== COMMAND_REJECTION.REENTRANT,
+    );
+    expect([...covered].sort()).toEqual([...synchronous].sort());
+  });
+
+  it("keeps the vocabulary closed: four codes, one asynchronous", () => {
+    expect(Object.values(COMMAND_REJECTION).sort()).toEqual([
+      "invalid-doc",
+      "invalid-persist",
+      "reentrant",
+      "unknown-type",
+    ]);
+    // REENTRANT has no synchronous case: the apply queue produces it, and
+    // controller.applyReentrancy.test.ts pins that path.
+  });
+});

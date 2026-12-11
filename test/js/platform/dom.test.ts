@@ -424,6 +424,7 @@ describe("removeInlineEditInput", () => {
       ariaLabel: "Rename",
       onCommit: () => {},
       onCancel: () => {},
+      isActive: () => true,
     });
     expect(label.textContent).toBe("");
 
@@ -444,6 +445,7 @@ describe("createInlineEditInput", () => {
       ariaLabel: "Rename",
       onCommit: vi.fn(),
       onCancel: vi.fn(),
+      isActive: () => true,
     });
     expect(input).toBeInstanceOf(HTMLInputElement);
     expect(input.value).toBe("Start");
@@ -464,6 +466,7 @@ describe("createInlineEditInput", () => {
       ariaLabel: "",
       onCommit,
       onCancel,
+      isActive: () => true,
     });
     input.value = "  Trimmed  ";
     input.dispatchEvent(
@@ -485,6 +488,7 @@ describe("createInlineEditInput", () => {
       ariaLabel: "",
       onCommit,
       onCancel,
+      isActive: () => true,
     });
     input.value = "abandon";
     input.dispatchEvent(
@@ -506,6 +510,7 @@ describe("createInlineEditInput", () => {
       ariaLabel: "",
       onCommit,
       onCancel,
+      isActive: () => true,
     });
     input.value = "   ";
     input.dispatchEvent(
@@ -526,6 +531,7 @@ describe("createInlineEditInput", () => {
       ariaLabel: "",
       onCommit,
       onCancel: vi.fn(),
+      isActive: () => true,
     });
     input.value = "BlurValue";
     input.dispatchEvent(new Event("blur"));
@@ -579,6 +585,7 @@ describe("createInlineEditInput", () => {
       ariaLabel: "",
       onCommit: vi.fn(),
       onCancel: vi.fn(),
+      isActive: () => true,
     });
     const labelText = label.textContent;
     expect(labelText).toBe("");
@@ -597,6 +604,7 @@ describe("createInlineEditInput", () => {
       ariaLabel: "",
       onCommit,
       onCancel,
+      isActive: () => true,
     });
 
     // A document-level listener stands in for the InteractionManager; it must
@@ -650,6 +658,7 @@ describe("createInlineEditInput — repeated open", () => {
       ariaLabel: "Rename",
       onCommit: vi.fn(),
       onCancel: vi.fn(),
+      isActive: () => true,
     };
     createInlineEditInput(opts);
     expect(label.textContent).toBe("");
@@ -673,6 +682,7 @@ describe("createInlineEditInput — first open on a fresh label (#1282)", () => 
       ariaLabel: "Rename",
       onCommit: vi.fn(),
       onCancel: vi.fn(),
+      isActive: () => true,
     };
     createInlineEditInput(opts);
     expect(label.textContent).toBe("");

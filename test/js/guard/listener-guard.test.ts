@@ -107,8 +107,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/layer/runtime/layerFactory.ts",
-    line: 738,
-    lines: [738, 741, 879, 882],
+    line: 737,
+    lines: [737, 740, 878, 881],
     reason: "runtime layer binding is torn down with the map runtime",
   },
 

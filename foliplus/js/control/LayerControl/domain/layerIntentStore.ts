@@ -260,13 +260,13 @@ class LayerIntentStore {
     const ids = new Set([...this.rows.keys(), ...Object.keys(liveLabels)]);
     for (const id of ids) {
       const row = this.rows.get(id);
-      const declared = row
+      const liveOverrides = row
         ? [...row.provenance].filter(override => this.hasLive(id, override))
         : [];
       const label = liveLabels[id];
-      if (declared.length === 0 && !label) continue;
-      const state: PersistedLayerState = { overrides: declared };
-      for (const override of declared) {
+      if (liveOverrides.length === 0 && !label) continue;
+      const state: PersistedLayerState = { overrides: liveOverrides };
+      for (const override of liveOverrides) {
         const value = this.get(id, override);
         const live = LIVE[override];
         if (live?.(value)) {

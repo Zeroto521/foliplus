@@ -5,11 +5,19 @@
 // against synthetic entry lists (the real dictionary is covered by the
 // script's own CLI run in CI), so each red case injects one hypothetical name
 // without mutating the production constant.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
+import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
 import {
   findEventCatalogDrift,
   findEventNameDrift,
@@ -34,6 +42,15 @@ const EVENT_BUS_PATH = path.join(
   "source",
   "guide",
   "event-bus.md",
+);
+const PUBLIC_PATH = path.join(
+  process.cwd(),
+  "foliplus",
+  "js",
+  "core",
+  "layer",
+  "query",
+  "public.ts",
 );
 
 /** The real parsed EVENTS entries (the script's CLI parses the same file). */
@@ -355,5 +372,151 @@ describe("event-name CLI", () => {
       process.exitCode = original;
       spy.mockRestore();
     }
+  });
+});
+
+/**
+ * The public event whitelist is a hand-picked subset of EVENTS: PUBLIC_LAYER_EVENTS
+ * in core/layer/query/public.ts, exposed by reference as capabilities.events.
+ * Nothing pinned it to the dictionary, so a copy, a typo or an internal channel
+ * could join the public surface silently. These cases pin the surface itself.
+ */
+describe("public event whitelist", () => {
+  /** The 7 public names, exactly - a new public event must update this list. */
+  const PUBLIC = LAYER_API_CAPABILITIES.events;
+  /** The 6 internal channels: they must never be advertised as public. */
+  const INTERNAL = [
+    EVENTS.LAYER_REMOVED,
+    EVENTS.LAYER_DELETED,
+    EVENTS.MODE_CHANGE,
+    EVENTS.BEFORE_EXPORT,
+    EVENTS.AFTER_EXPORT,
+    EVENTS.OVERLAY_CLEAR,
+  ] as const;
+
+  /** Every way a whitelist entry can be wrong, over injected inputs so each
+   *  case can prove the detector without touching the production constant. */
+  const whitelistProblems = (
+    events: readonly string[],
+    dictionary: readonly string[],
+    internal: readonly string[],
+  ): string[] => {
+    const problems: string[] = [];
+    for (const event of events) {
+      if (!dictionary.includes(event)) problems.push(`not in EVENTS: ${event}`);
+      if (internal.includes(event)) problems.push(`internal event exposed: ${event}`);
+    }
+    if (new Set(events).size !== events.length) problems.push("duplicate public event");
+    return problems;
+  };
+
+  /** Every production source under foliplus/js, keyed by repo-relative path. */
+  const productionSources = (): Record<string, string> => {
+    const sources: Record<string, string> = {};
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith(".ts")) {
+          sources[path.relative(process.cwd(), full).replace(/\\/g, "/")] =
+            readFileSync(full, "utf8");
+        }
+      }
+    };
+    walk(path.join(process.cwd(), "foliplus", "js"));
+    return sources;
+  };
+
+  /** The owner file is the only place the private whitelist may be spelled, and
+   *  it must be frozen. `sources` is injected so a copy can be proven red. */
+  const publicEventSourceViolations = (
+    sources: Record<string, string>,
+    events: readonly string[],
+  ): string[] => {
+    const owner = "foliplus/js/core/layer/query/public.ts";
+    const problems: string[] = [];
+    if (!Object.isFrozen(events)) problems.push("public events array is not frozen");
+    const holders = Object.keys(sources)
+      .filter(source => sources[source]?.includes("PUBLIC_LAYER_EVENTS"))
+      .sort();
+    if (holders.join() !== owner) {
+      problems.push(
+        `PUBLIC_LAYER_EVENTS must live only in ${owner}; found ${holders.join(", ") || "nowhere"}`,
+      );
+    }
+    const mentions = (sources[owner]?.match(/PUBLIC_LAYER_EVENTS/g) ?? []).length;
+    if (mentions !== 2) {
+      problems.push(
+        `PUBLIC_LAYER_EVENTS must appear exactly twice in ${owner} (definition + capabilities.events reference); got ${mentions}`,
+      );
+    }
+    return problems;
+  };
+
+  it("pins the exact seven public events in order", () => {
+    expect(PUBLIC).toEqual([
+      EVENTS.LAYER_VIEW_CHANGED,
+      EVENTS.LAYER_INTENT_CHANGE,
+      EVENTS.LAYER_FILTER_CHANGE,
+      EVENTS.LAYER_STYLE_CHANGE,
+      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+      EVENTS.CONTROL_ATTACHED,
+      EVENTS.LAYER_CHANGE,
+    ]);
+  });
+
+  it("keeps the whitelist a unique subset of EVENTS, disjoint from the internal channels", () => {
+    // Non-vacuous: the dictionary is larger than the whitelist.
+    expect(Object.values(EVENTS).length).toBeGreaterThan(PUBLIC.length);
+    expect(whitelistProblems(PUBLIC, Object.values(EVENTS), [...INTERNAL])).toEqual([]);
+  });
+
+  it("turns RED on a name EVENTS does not publish", () => {
+    expect(
+      whitelistProblems(
+        [...PUBLIC, "foliplus:layer:not-an-event"],
+        Object.values(EVENTS),
+        [...INTERNAL],
+      ),
+    ).toContain("not in EVENTS: foliplus:layer:not-an-event");
+  });
+
+  it("turns RED on a duplicate and on an internal channel", () => {
+    const first = PUBLIC.at(0) ?? "";
+    expect(
+      whitelistProblems([...PUBLIC, first], Object.values(EVENTS), [...INTERNAL]),
+    ).toContain("duplicate public event");
+    expect(
+      whitelistProblems([...PUBLIC, EVENTS.MODE_CHANGE], Object.values(EVENTS), [
+        ...INTERNAL,
+      ]),
+    ).toContain(`internal event exposed: ${EVENTS.MODE_CHANGE}`);
+  });
+
+  it("stays frozen, and public.ts is its only definition and reference", () => {
+    expect(Object.isFrozen(PUBLIC)).toBe(true);
+    const source = readFileSync(PUBLIC_PATH, "utf8");
+    // The definition and the capabilities.events reference; a spread or a
+    // second whitelist would add a third mention.
+    expect([...source.matchAll(/PUBLIC_LAYER_EVENTS/g)]).toHaveLength(2);
+  });
+
+  it("spells the whitelist only in its owner file, frozen", () => {
+    const sources = productionSources();
+    // Non-vacuous: the walk really read the production tree.
+    expect(Object.keys(sources).length).toBeGreaterThan(100);
+    expect(sources["foliplus/js/core/layer/query/public.ts"]).toBeDefined();
+    expect(publicEventSourceViolations(sources, PUBLIC)).toEqual([]);
+  });
+
+  it("turns RED on a copied whitelist array and on an unfrozen one", () => {
+    const sources = productionSources();
+    sources["foliplus/js/core/layer/probe.ts"] = "const copy = PUBLIC_LAYER_EVENTS;";
+    expect(publicEventSourceViolations(sources, PUBLIC)).toContain(
+      "PUBLIC_LAYER_EVENTS must live only in foliplus/js/core/layer/query/public.ts; found foliplus/js/core/layer/probe.ts, foliplus/js/core/layer/query/public.ts",
+    );
+    expect(publicEventSourceViolations(sources, [])).toContain(
+      "public events array is not frozen",
+    );
   });
 });

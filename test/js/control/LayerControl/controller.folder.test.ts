@@ -307,7 +307,9 @@ describe("cleanEmptyFolders", () => {
       op: "between",
       range: [2, 8],
     } as any);
-    expect(manager.layerRegistry.get("overlay1")!.filter).toBeDefined();
+    expect(
+      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
+    ).toBeDefined();
     // Transition assertion: the shared store carries the same committed value.
     expect(
       (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
@@ -323,7 +325,9 @@ describe("cleanEmptyFolders", () => {
     expect(
       (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeUndefined();
-    expect(manager.layerRegistry.get("overlay1")!.filter).toBeUndefined();
+    expect(
+      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
+    ).toBeUndefined();
   });
 
   it("applyFilterClass is reached only through the store's host.apply (single write point)", () => {
@@ -376,12 +380,9 @@ describe("cleanEmptyFolders", () => {
     } as any);
 
     expect(applySpy).toHaveBeenCalledTimes(1);
-    expect(manager.layerRegistry.get("overlay1")!.filter).toEqual({
-      kind: "atom",
-      field: "mag",
-      op: "between",
-      range: [2, 8],
-    });
+    expect(
+      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
+    ).toEqual({ kind: "atom", field: "mag", op: "between", range: [2, 8] });
     applySpy.mockRestore();
   });
 });

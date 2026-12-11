@@ -1,0 +1,223 @@
+// test/js/guard/shared/cacheExemptions - the burn-down list of mutable containers outside the cache registry.
+//
+// Every entry is count-exact by file and storage: a container that disappears
+// leaves a stale entry (the registry validator fails), and a new container must
+// be registered or exempted with a reason. The list is data only; the scanner
+// and the rules live in invariantRegistry.ts.
+
+/** A container deliberately outside the registry. Burn-down: a gone one is stale. */
+type CacheExemption = {
+  readonly cache: string;
+  readonly reason: string;
+};
+
+const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
+  {
+    cache: "foliplus/js/control/LayerControl/controller.ts|this.attributedOwner",
+    reason:
+      "controller-owned runtime state; its writes follow the controller lifecycle, not a derived value",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/controller.ts|this.capabilitySnapshot",
+    reason:
+      "controller-owned runtime state; its writes follow the controller lifecycle, not a derived value",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/controller.ts|this.filterFeaturesRev",
+    reason:
+      "controller-owned runtime state; its writes follow the controller lifecycle, not a derived value",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/controller.ts|this.filterProbe",
+    reason:
+      "controller-owned runtime state; its writes follow the controller lifecycle, not a derived value",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/controller.ts|this.layerRowById",
+    reason:
+      "controller-owned runtime state; its writes follow the controller lifecycle, not a derived value",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/declared/key.ts|caches",
+    reason: "declaration parse memo and its one-shot warning memo",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/declared/key.ts|warned",
+    reason: "declaration parse memo and its one-shot warning memo",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/domain/layerIntentStore.ts|this.rows",
+    reason: "the intent store itself; its rows are the single intent state",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/label/index.ts|this.canvases",
+    reason: "label renderer bookkeeping (canvas, plan and alpha state)",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/label/index.ts|this.labelsByLayer",
+    reason: "label renderer bookkeeping (canvas, plan and alpha state)",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/label/index.ts|this.lastPlanned",
+    reason: "label renderer bookkeeping (canvas, plan and alpha state)",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/label/index.ts|this.layerAlphas",
+    reason: "label renderer bookkeeping (canvas, plan and alpha state)",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/label/index.ts|this.planOrigins",
+    reason: "label renderer bookkeeping (canvas, plan and alpha state)",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/apply.ts|authorOpacityBase",
+    reason: "author-fact snapshot and repaint revision memo",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/apply.ts|authorZoomBounds",
+    reason: "author-fact snapshot and repaint revision memo",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/apply.ts|intentRevisions",
+    reason: "author-fact snapshot and repaint revision memo",
+  },
+  {
+    cache:
+      "foliplus/js/control/LayerControl/ui/listPanel/index.ts|this.authorFoldedFolders",
+    reason: "author fold snapshot read by the fold resolver",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts|adapters",
+    reason: "per-ui rail adapter registry",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/listPanel/railSurfaceSync.ts|listeners",
+    reason: "per-surface listener registry",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/listPanel/rowView.ts|paintedMarkup",
+    reason: "painted-markup memo for DOM rows",
+  },
+  {
+    cache:
+      "foliplus/js/control/LayerControl/ui/overlayPanel/openSurface.ts|surfaceClosers",
+    reason: "the one open-surface state machine and its closer table",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/overlayPanel/openSurface.ts|surfaces",
+    reason: "the one open-surface state machine and its closer table",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/panelController.ts|attached",
+    reason: "panel controller bookkeeping (internals, wires, destroyed, attached)",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/panelController.ts|destroyed",
+    reason: "panel controller bookkeeping (internals, wires, destroyed, attached)",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/panelController.ts|internals",
+    reason: "panel controller bookkeeping (internals, wires, destroyed, attached)",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/panelController.ts|wires",
+    reason: "panel controller bookkeeping (internals, wires, destroyed, attached)",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/style/dimensionRegistry.ts|registry",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/style/fillValue.ts|inferredKindWarned",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/style/icon.ts|iconRowByUi",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/style/pin.ts|pins",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/style/replay.ts|replays",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/style/size.ts|authorRadius",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache:
+      "foliplus/js/control/LayerControl/ui/style/styleBag.ts|applyFailureReporters",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/style/styleBag.ts|applySchedulers",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/style/styleBag.ts|authorStyleBase",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache:
+      "foliplus/js/control/LayerControl/ui/style/valuePaint.ts|degradedHintedLayers",
+    reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache: "foliplus/js/core/layer/model/layerDoc.ts|legacyCleared",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/model/layerDoc.ts|pendingByMap",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/model/layerDoc.ts|timerByMap",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/model/order.ts|digitIndex",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/model/order.ts|intIndex",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/pane.ts|this.childOwners",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/pane.ts|this.discoveryCache",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/pane.ts|this.paneSpecs",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/paneLedger.ts|this.leasesByName",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/paneLedger.ts|this.ownedNames",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/presence.ts|this.rows",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/surfaceIndex.ts|this.byId",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/surfaceIndex.ts|this.byStamp",
+    reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+];
+
+export { CACHE_EXEMPTIONS };
+export type { CacheExemption };

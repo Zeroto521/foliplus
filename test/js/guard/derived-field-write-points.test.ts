@@ -1,21 +1,22 @@
-// test/js/guard/derived-field-write-points — the derived filter/type mirrors on
-// LayerInfo keep exactly one funnel each in production code.
+// test/js/guard/derived-field-write-points - the derived type mirror on LayerInfo keeps exactly one funnel, and the retired filter slot has no writer.
 //
-// `layerInfo.filter` and `layerInfo.type` are committed-value mirrors of
-// authoritative stores (filterStore / surface geometry). A second write site
-// is a silent divergence: a panel read or a type-filter read then sees a value
-// no funnel published. The TypeScript AST is used instead of a regex so a
-// plain or compound assignment to a property on a known identifier base
-// (`layerInfo.filter = …`, `li.type += …`, with `const li = layerInfo` tracked
+// `layerInfo.type` is a committed-value mirror of surface geometry. A second
+// write site is a silent divergence: a type-filter read then sees a value no
+// funnel published. The TypeScript AST is used instead of a regex so a plain or
+// compound assignment to a property on a known identifier base
+// (`layerInfo.type = ...`, `li.type += ...`, with `const li = layerInfo` tracked
 // as an alias) is recognised, while comments and code-looking string contents
 // are not. Scope limit: destructuring targets, computed keys and writes through
-// a non-const alias are NOT covered — assert only what the scan actually sees.
+// a non-const alias are NOT covered - assert only what the scan actually sees.
+//
+// The filter slot is retired as a mirror: the committed filter lives in
+// filterStore (which falls back to the declaration channel), and the registry
+// row keeps only the author's read-only `declaredFilter`. Both names are
+// therefore scanned for writes with an empty allowlist, and LayerInfo must not
+// declare `filter` again.
 //
 // Allowed funnels:
-//   filter — commit in domain/filterHost.ts (committed write-through). The
-//            init seed in controller.ts used to write it too; it was redundant
-//            (reads fall back to the declaration channel) and is gone.
-//   type   — domain/count.ts getLayerType (lazy cache) and invalidateType (snapshot refresh)
+//   type - domain/count.ts getLayerType (lazy cache) and invalidateType (snapshot refresh)
 import { walkFiles } from "./shared/source-scan.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,12 +25,11 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const REPO = process.cwd();
-const HOST = "foliplus/js/control/LayerControl/domain/filterHost.ts";
-const MIRRORS = ["filter", "type"] as const;
+const MODEL_LAYER = "foliplus/js/core/layer/model/layer.ts";
+const MIRRORS = ["type"] as const;
 type Mirror = (typeof MIRRORS)[number];
 type Funnels = { file: string; funnels: string[] };
 const ALLOWED: Record<Mirror, Funnels[]> = {
-  filter: [{ file: HOST, funnels: ["commit"] }],
   type: [
     {
       file: "foliplus/js/control/LayerControl/domain/count.ts",
@@ -62,18 +62,22 @@ const enclosing = (node: ts.Node, sf: ts.SourceFile): string => {
 interface Site {
   file: string;
   line: number;
-  prop: Mirror;
+  prop: string;
   enclosing: string;
 }
 
 /**
  * Collect every write to `layerInfo.<mirror>` / `li.<mirror>` in a tree.
  * Only an identifier base in the recognised set counts: a different object
- * that happens to carry a `filter`/`type` field is unrelated. The assignment
+ * that happens to carry a `type` field is unrelated. The assignment
  * operators cover plain and compound writes and the identifier base also
  * covers a destructuring-free alias introduced as `const li = layerInfo`.
  */
-const collect = (root: string, dir = "foliplus/js"): Site[] => {
+const collect = (
+  root: string,
+  mirrors: readonly string[] = MIRRORS,
+  dir = "foliplus/js",
+): Site[] => {
   const hits: Site[] = [];
   for (const file of walkFiles(join(root, dir), { extensions: [".ts"] })) {
     const rel = relative(root, file).replace(/\\/g, "/");
@@ -100,13 +104,13 @@ const collect = (root: string, dir = "foliplus/js"): Site[] => {
         ts.isPropertyAccessExpression(node.left) &&
         ts.isIdentifier(node.left.expression) &&
         aliases.has(node.left.expression.text) &&
-        (MIRRORS as readonly string[]).includes(node.left.name.text)
+        mirrors.includes(node.left.name.text)
       ) {
         const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
         hits.push({
           file: rel,
           line: line + 1,
-          prop: node.left.name.text as Mirror,
+          prop: node.left.name.text,
           enclosing: enclosing(node, sf),
         });
       }
@@ -117,15 +121,16 @@ const collect = (root: string, dir = "foliplus/js"): Site[] => {
   return hits;
 };
 
-// One production scan per root, reused across the invariant assertions.
-const productionHits = (root: string): Site[] => {
-  const cached = SCAN_CACHE.get(root);
+// One production scan per (root, mirror set), reused across the assertions.
+const SCAN_CACHE = new Map<string, Site[]>();
+const productionHits = (root: string, mirrors: readonly string[] = MIRRORS): Site[] => {
+  const key = `${root}|${mirrors.join(",")}`;
+  const cached = SCAN_CACHE.get(key);
   if (cached) return cached;
-  const hits = collect(root);
-  SCAN_CACHE.set(root, hits);
+  const hits = collect(root, mirrors);
+  SCAN_CACHE.set(key, hits);
   return hits;
 };
-const SCAN_CACHE = new Map<string, Site[]>();
 
 const format = (sites: Site[]): string =>
   sites.length === 0
@@ -134,10 +139,10 @@ const format = (sites: Site[]): string =>
         .map(s => `  ${s.file}:${s.line} ${s.enclosing} writes ${s.prop}`)
         .join("\n");
 
-describe("derived filter/type write funnels", () => {
+describe("derived type write funnels", () => {
   it("scans the production tree, not an empty walk", () => {
     expect(productionHits(REPO).length, "no mirror writes found").toBeGreaterThan(0);
-  }, 60_000); // cache, and the memoised result is reused by the two assertions below. // Parses the whole foliplus/js tree with the TypeScript AST; slow on a cold
+  }, 60_000); // Parses the whole foliplus/js tree with the TypeScript AST; slow on a cold cache, and the memoised result is reused by the assertion below.
 
   for (const prop of MIRRORS) {
     it(`routes every ${prop} write through its named funnel`, () => {
@@ -164,8 +169,71 @@ describe("derived filter/type write funnels", () => {
   }
 });
 
+/** LayerInfo's declared member names, parsed from the one model file. */
+const layerInfoMembers = (source: string): string[] => {
+  const sf = sourceFile(source, MODEL_LAYER);
+  const names: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerInfo") {
+      for (const member of node.members) {
+        if (
+          ts.isPropertySignature(member) &&
+          member.name !== undefined &&
+          ts.isIdentifier(member.name)
+        ) {
+          names.push(member.name.text);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return names;
+};
+
+describe("LayerInfo filter slot", () => {
+  const members = layerInfoMembers(readFileSync(join(REPO, MODEL_LAYER), "utf8"));
+  it("keeps no committed filter mirror", () => {
+    expect(members).not.toContain("filter");
+  });
+  it("keeps the declared slot under its explicit name", () => {
+    expect(members).toContain("declaredFilter");
+  });
+  it("reports an injected filter member (RED control)", () => {
+    const injected = layerInfoMembers("interface LayerInfo {\n  filter?: unknown;\n}");
+    expect(injected).toContain("filter");
+  });
+});
+
+describe("retired filter mirror writes", () => {
+  const RETIRED = ["filter", "declaredFilter"] as const;
+  it("has no write point in production", () => {
+    expect(collect(REPO, RETIRED)).toEqual([]);
+  });
+  it("flags an injected declaredFilter write through an alias (RED control)", () => {
+    const root = mkdtempSync(join(tmpdir(), "retired-filter-"));
+    try {
+      const dir = join(root, "foliplus", "js", "core");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        join(dir, "x.ts"),
+        [
+          "const layerInfo = { declaredFilter: 0 };",
+          "const li = layerInfo;",
+          "li.declaredFilter = 1;",
+        ].join("\n"),
+      );
+      expect(collect(root, RETIRED).map(s => `${s.prop}@${s.line}`)).toEqual([
+        "declaredFilter@3",
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("second mirror write point", () => {
-  it("flags a write outside the declared funnel", () => {
+  it("flags a type write outside the declared funnel", () => {
     const root = mkdtempSync(join(tmpdir(), "derived-write-second-"));
     try {
       const hostDir = join(root, "foliplus", "js", "control", "LayerControl", "domain");
@@ -173,24 +241,24 @@ describe("second mirror write point", () => {
       mkdirSync(hostDir, { recursive: true });
       mkdirSync(strayDir, { recursive: true });
       writeFileSync(
-        join(hostDir, "filterHost.ts"),
+        join(hostDir, "count.ts"),
         [
-          "function commit(layerInfo: { filter?: unknown }) {",
-          "  layerInfo.filter = 1;",
+          "function getLayerType(layerInfo: { type?: unknown }) {",
+          "  layerInfo.type = 1;",
           "}",
-          "export { commit };",
+          "export { getLayerType };",
         ].join("\n"),
       );
       writeFileSync(
         join(strayDir, "y.ts"),
-        ["const li = { filter: 0 };", "li.filter = 2;"].join("\n"),
+        ["const li = { type: 0 };", "li.type = 2;"].join("\n"),
       );
       const sites = collect(root);
       expect(sites.map(s => `${s.file}:${s.enclosing}`).sort()).toEqual([
-        "foliplus/js/control/LayerControl/domain/filterHost.ts:commit",
+        "foliplus/js/control/LayerControl/domain/count.ts:getLayerType",
         "foliplus/js/control/Y/y.ts:(top-level)",
       ]);
-      const allowed = ALLOWED.filter;
+      const allowed = ALLOWED.type;
       const isAllowed = (site: Site): boolean =>
         allowed.some(a => a.file === site.file && a.funnels.includes(site.enclosing));
       expect(sites.filter(s => !isAllowed(s)).map(s => s.file)).toEqual([
@@ -211,20 +279,20 @@ describe("scan semantics", () => {
       writeFileSync(
         join(dir, "x.ts"),
         [
-          "const layerInfo = { filter: 0, type: 0 };",
-          "layerInfo.filter = 1;",
+          "const layerInfo = { type: 0 };",
+          "layerInfo.type = 1;",
           "const li = layerInfo;",
           "li.type = 2;",
-          "li.filter += 3;",
-          'const note = "layerInfo.filter = 99";',
+          "li.type += 3;",
+          'const note = "layerInfo.type = 99";',
           "// layerInfo.type = 42;",
         ].join("\n"),
       );
       const hits = collect(root);
       expect(hits.map(h => `${h.prop}@${h.line}`)).toEqual([
-        "filter@2",
+        "type@2",
         "type@4",
-        "filter@5",
+        "type@5",
       ]);
       expect(hits.every(h => h.enclosing === "(top-level)")).toBe(true);
     } finally {

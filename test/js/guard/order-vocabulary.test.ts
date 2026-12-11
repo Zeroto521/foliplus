@@ -272,7 +272,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 277,
+    nearLine: 282,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor:
       'warnDeclaration(kind: "layer" | "field", name: string): void { return this.parts.extract.warnDeclaration(kind, name);',
@@ -864,5 +864,87 @@ describe("descriptor faces agree with the resolve projection", () => {
         ),
       ).toEqual({ name: branch.name, children: branch.children });
     }
+  });
+});
+
+describe("node-record membership tests use own keys", () => {
+  const MODEL_DIR = join(process.cwd(), "foliplus/js/core/layer/model");
+  /** A membership test reads the prototype chain: `x in record` answers true
+   *  for every Object.prototype member, so a corrupt key ("constructor") passes
+   *  a containment check and the reader then indexes the inherited value -
+   *  isOrderDoc threw exactly that way on a persisted document. Object.hasOwn
+   *  is the own-key answer. A for-in loop and a mapped type are not membership
+   *  tests and stay allowed. */
+  const MEMBERSHIP =
+    /(?:^|[^.\w$])(?:[\w$]+(?:\.[\w$]+)*|"[^"]*"|'[^']*')\s+in\s+[\w$.]+/;
+  const isForIn = (line: string): boolean => /^\s*for\s*\(/.test(line);
+  const isMappedType = (line: string): boolean => /\[[\w$]+\s+in\s+/.test(line);
+  /** Every membership test as "file:line", minus the reviewed allowlist; an
+   *  allowlist entry that no longer hits is reported (stale). */
+  const membershipViolations = (
+    sources: Readonly<Record<string, string>>,
+    allow: Readonly<Record<string, string>> = {},
+  ): string[] => {
+    const out: string[] = [];
+    const hits = new Set<string>();
+    for (const [rel, src] of Object.entries(sources)) {
+      stripComments(src)
+        .split("\n")
+        .forEach((line, i) => {
+          if (isForIn(line) || isMappedType(line)) return;
+          if (!MEMBERSHIP.test(line)) return;
+          const key = `${rel}:${String(i + 1)}`;
+          hits.add(key);
+          if (!Object.hasOwn(allow, key)) {
+            out.push(`${key}: membership test reads the prototype chain`);
+          }
+        });
+    }
+    for (const key of Object.keys(allow)) {
+      if (!hits.has(key)) out.push(`${key}: stale allowlist entry`);
+    }
+    return out;
+  };
+  const modelSources = (): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const file of walkFiles(MODEL_DIR, { extensions: [".ts"] })) {
+      out[relative(MODEL_DIR, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+    }
+    return out;
+  };
+
+  it("uses Object.hasOwn instead of the in operator for record membership", () => {
+    const sources = modelSources();
+    expect(Object.keys(sources).length).toBeGreaterThan(0);
+    expect(sources["doc.ts"]).toBeDefined();
+    expect(membershipViolations(sources)).toEqual([]);
+  });
+
+  it("teeth: an in-operator test is reported, for-in and mapped types are not", () => {
+    expect(
+      membershipViolations({ "probe.ts": "if (node.parent in nodes) return false;" }),
+    ).toEqual(["probe.ts:1: membership test reads the prototype chain"]);
+    expect(
+      membershipViolations({ "probe.ts": "for (const k in nodes) void k;" }),
+    ).toEqual([]);
+    expect(
+      membershipViolations({
+        "probe.ts": "type M = { [K in LayerDocDomain]?: unknown };",
+      }),
+    ).toEqual([]);
+    expect(
+      membershipViolations({ "probe.ts": 'if ("constructor" in record) return;' }),
+    ).toHaveLength(1);
+  });
+
+  it("teeth: an allowlist reason suppresses a hit and a stale entry is reported", () => {
+    const hit = { "probe.ts": "if (key in record) return;" };
+    expect(membershipViolations(hit, { "probe.ts:1": "reviewed reason" })).toEqual([]);
+    expect(
+      membershipViolations(
+        { "probe.ts": "const x = 1;" },
+        { "probe.ts:1": "reviewed" },
+      ),
+    ).toEqual(["probe.ts:1: stale allowlist entry"]);
   });
 });

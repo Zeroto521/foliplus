@@ -11,6 +11,10 @@
 //      true bit without an implementation is a lie the consumer cannot detect.
 // The frozen shape is checked structurally (AST over const.ts), so a spread, a
 // reassignment or a nested mutable sub-object fails here, not at runtime.
+// The v1 contract copy (test/js/guard/layerapi-surface.json) is the machine half
+// of the whitelist: it closes the contract over the interface and records the
+// deferred slots. It is the only copy: the design note in .foliplus/ is local and
+// untracked, so CI never reads it and no guard may depend on it.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -28,7 +32,7 @@ const DOC = "doc/source/guide/layer-api.md";
 const DOC_START = "<!-- layer-api-surface-start -->";
 const DOC_END = "<!-- layer-api-surface-end -->";
 const VAR = "LAYER_API_CAPABILITIES";
-
+const SURFACE = "test/js/guard/layerapi-surface.json";
 /** Files allowed to mention the table: declaration, barrel, derived type, and
  *  the two implementations. A new consumer must be added here deliberately. */
 const OWNER_FILES: readonly string[] = [PUBLIC, BARREL, QTYPE, API, CONTROLLER].sort();
@@ -706,5 +710,232 @@ describe("G5 public DOM surface", () => {
 
     const leaflet = inject("  probeLayer(l: L.Layer): void;");
     expect(contexts(leaflet)).toContain("LayerAPI.probeLayer:L.Layer");
+  });
+});
+
+/** The v1 contract copy: the machine half of the whitelist. The design note is
+ *  local-only, so this tracked fixture is what CI can read. */
+type DeferredSlot = { reason: string; card: string };
+type SurfaceContract = {
+  contract: string[];
+  deferred: Record<string, DeferredSlot>;
+  commands: string[];
+  events: string[];
+};
+
+const readSurface = (file: string = SURFACE): SurfaceContract =>
+  JSON.parse(read(file)) as SurfaceContract;
+
+const has = (hits: readonly string[], prefix: string): boolean =>
+  hits.some(hit => hit.startsWith(prefix));
+
+/** R1-R5 + R7 over an injected copy. Pure: the real fixture and an in-memory
+ *  mutation go through the same function, so every death case is a RED without
+ *  writing the tracked file. */
+const contractViolations = (
+  contract: readonly string[],
+  deferred: Readonly<Record<string, DeferredSlot>>,
+  interfaceNames: readonly string[],
+): string[] => {
+  const hits: string[] = [];
+  const implemented = new Set(interfaceNames);
+  const slots = new Set(contract);
+  for (const name of contract) {
+    if (!implemented.has(name) && !(name in deferred)) {
+      hits.push(`R1 ${name}: not in the interface and not deferred`);
+    }
+  }
+  for (const name of interfaceNames) {
+    if (!slots.has(name)) {
+      hits.push(`R2 ${name}: interface slot missing from the contract`);
+    }
+  }
+  for (const name of Object.keys(deferred)) {
+    if (implemented.has(name)) {
+      hits.push(`R3 ${name}: deferred but already implemented`);
+    }
+  }
+  for (const name of Object.keys(deferred)) {
+    if (!slots.has(name)) {
+      hits.push(`R4 ${name}: deferred entry is not a contract slot`);
+    }
+  }
+  for (const [name, entry] of Object.entries(deferred)) {
+    if (entry.reason.trim() === "") hits.push(`R5 ${name}: empty reason`);
+    if (!/^#\d+$/.test(entry.card)) {
+      hits.push(`R5 ${name}: card must be a real GitHub id`);
+    }
+  }
+  if (contract.length <= 20 || interfaceNames.length <= 20) {
+    hits.push(
+      `R7 anti-vacuous: contract=${contract.length} interface=${interfaceNames.length}`,
+    );
+  }
+  return hits;
+};
+
+/** R6: the advertised capability bits and the pinned command/event lists must
+ *  agree with the public names. */
+const capabilityViolations = (
+  capabilities: {
+    readonly commands: readonly string[];
+    readonly events: readonly string[];
+    readonly register: Readonly<Record<string, boolean>>;
+    readonly extensions?: unknown;
+  },
+  interfaceNames: readonly string[],
+  pinned: Pick<SurfaceContract, "commands" | "events">,
+): string[] => {
+  const hits: string[] = [];
+  const names = new Set(interfaceNames);
+  const extensionSlots = ["setExtension", "clearExtension"].some(name =>
+    names.has(name),
+  );
+  if (capabilities.register.layerType !== names.has("registerLayerType")) {
+    hits.push("R6 register.layerType");
+  }
+  if (capabilities.register.rowAction !== names.has("registerRowAction")) {
+    hits.push("R6 register.rowAction");
+  }
+  if ("extensions" in capabilities !== extensionSlots) hits.push("R6 extensions");
+  if (capabilities.commands.join(",") !== pinned.commands.join(",")) {
+    hits.push("R6 commands");
+  }
+  if (capabilities.events.join(",") !== pinned.events.join(",")) hits.push("R6 events");
+  return hits;
+};
+
+describe("LayerAPI v1 contract copy", () => {
+  it("keeps the machine whitelist closed over the public interface", () => {
+    const surface = readSurface();
+    expect(new Set(surface.contract).size).toBe(surface.contract.length);
+    expect(
+      contractViolations(
+        surface.contract,
+        surface.deferred,
+        publicInterfaceNames(read(QTYPE)),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps the capability bits and pinned lists honest", () => {
+    expect(
+      capabilityViolations(
+        LAYER_API_CAPABILITIES,
+        publicInterfaceNames(read(QTYPE)),
+        readSurface(),
+      ),
+    ).toEqual([]);
+  });
+
+  it("turns RED on an unregistered contract name", () => {
+    const surface = readSurface();
+    const names = publicInterfaceNames(read(QTYPE));
+    const hits = contractViolations(
+      [...surface.contract, "ghostSlot"],
+      surface.deferred,
+      names,
+    );
+    expect(has(hits, "R1 ghostSlot")).toBe(true);
+    expect(contractViolations(surface.contract, surface.deferred, names)).toEqual([]);
+  });
+
+  it("turns RED when a deferred slot loses its deferral", () => {
+    const surface = readSurface();
+    const deferred = { ...surface.deferred };
+    delete deferred.registerLayerType;
+    expect(
+      has(
+        contractViolations(
+          surface.contract,
+          deferred,
+          publicInterfaceNames(read(QTYPE)),
+        ),
+        "R1 registerLayerType",
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED when an implemented slot is also deferred", () => {
+    const surface = readSurface();
+    const deferred = {
+      ...surface.deferred,
+      view: { reason: "injected", card: "#1776" },
+    };
+    expect(
+      has(
+        contractViolations(
+          surface.contract,
+          deferred,
+          publicInterfaceNames(read(QTYPE)),
+        ),
+        "R3 view",
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED on an interface slot missing from the contract", () => {
+    const injected = read(QTYPE).replace(
+      "  view(): LayerView;",
+      "  view(): LayerView;\n  probe: boolean;",
+    );
+    expect(injected).not.toBe(read(QTYPE));
+    const names = publicInterfaceNames(injected);
+    expect(names).toContain("probe");
+    const surface = readSurface();
+    expect(
+      has(contractViolations(surface.contract, surface.deferred, names), "R2 probe"),
+    ).toBe(true);
+  });
+
+  it("turns RED on an empty reason or an internal card id", () => {
+    const surface = readSurface();
+    const names = publicInterfaceNames(read(QTYPE));
+    const blank = {
+      ...surface.deferred,
+      registerLayerType: { reason: "  ", card: "#1776" },
+    };
+    expect(
+      has(
+        contractViolations(surface.contract, blank, names),
+        "R5 registerLayerType: empty",
+      ),
+    ).toBe(true);
+    const internal = {
+      ...surface.deferred,
+      registerLayerType: { reason: "deferred", card: "internal-card" },
+    };
+    expect(
+      has(
+        contractViolations(surface.contract, internal, names),
+        "R5 registerLayerType: card",
+      ),
+    ).toBe(true);
+  });
+
+  it("turns RED when a capability bit lies about the interface", () => {
+    const surface = readSurface();
+    const names = publicInterfaceNames(read(QTYPE));
+    const capabilities = {
+      ...LAYER_API_CAPABILITIES,
+      register: { ...LAYER_API_CAPABILITIES.register, layerType: true },
+    };
+    expect(
+      has(capabilityViolations(capabilities, names, surface), "R6 register.layerType"),
+    ).toBe(true);
+    expect(capabilityViolations(LAYER_API_CAPABILITIES, names, surface)).toEqual([]);
+  });
+
+  it("turns RED on an empty contract instead of passing vacuously", () => {
+    expect(
+      has(
+        contractViolations(
+          [],
+          readSurface().deferred,
+          publicInterfaceNames(read(QTYPE)),
+        ),
+        "R7 anti-vacuous",
+      ),
+    ).toBe(true);
   });
 });

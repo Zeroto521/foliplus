@@ -254,12 +254,6 @@ const PROVIDER_ALLOWLIST: readonly ProviderAllowlistEntry[] = [
     reason: "the style panel applies the border provider patch to defaults",
   },
   {
-    symbol: "labelFromProvider",
-    owner: `${DIMENSION_DIR}/label.ts`,
-    consumer: STYLE_QUERY,
-    reason: "style query merges the delegated label provider keys",
-  },
-  {
     symbol: "labelPatchFromProvider",
     owner: `${DIMENSION_DIR}/label.ts`,
     consumer: STYLE_UI,

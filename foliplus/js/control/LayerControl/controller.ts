@@ -1110,6 +1110,7 @@ class LayerController implements LayerAPI {
       [AUTHOR_NAME_KEY]: info.authorName,
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
+      label: this.label.resolveConfig(id),
     };
   }
 

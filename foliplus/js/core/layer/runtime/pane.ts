@@ -34,8 +34,9 @@ type PathWithPane = L.Path & { options: L.PathOptions & { pane?: string } };
  *  built for one map never sees another map's names.
  *
  *  One invalidation primitive — a generation counter:
- *    Every state-changing call (`pinTree` / `invalidateDiscoveryCache` / `destroy`) bumps
- *    `generation` by one, which makes every previously memoised entry stale
+ *    Every state-changing call (`pinTree` / `invalidateDiscoveryCache` / `destroy`)
+ *    invalidates through the one `invalidateDiscovery()` funnel, which bumps
+ *    `generation` by one, making every previously memoised entry stale
  *    until it is rewalked. There is no per-node precise delete anywhere: the
  *    walk already pays for each node it touches, so the entries we would have
  *    kept cost nothing to drop, and the entries we did not touch are the ones
@@ -126,8 +127,9 @@ class PaneManager {
    */
   private readonly paneSpecs = new Map<string, PaneSpec>();
   /** The generation at which entries in `discoveryCache` were computed. Bumped
-   *  by `pinTree` / `invalidateDiscoveryCache` / `destroy`; an entry whose `gen` is behind this
-   *  value is stale and is recomputed on its next read. */
+   *  through `invalidateDiscovery` by `pinTree` / `invalidateDiscoveryCache` /
+   *  `destroy`; an entry whose `gen` is behind this value is stale and is
+   *  recomputed on its next read. */
   private generation = 0;
   /** Discovery results keyed by `L.stamp`, capped by
    *  `CACHE.PANE_DISCOVERY_ENTRIES`: stamps are never reused, so layer churn
@@ -405,7 +407,7 @@ class PaneManager {
     this.paneSpecs.clear();
     this.paneLedger.clear();
     this.childOwners.clear();
-    if (first) this.generation++;
+    if (first) this.invalidateDiscovery();
     this.paneLedger.assertEmpty("PaneManager.destroy");
   }
 
@@ -605,6 +607,14 @@ class PaneManager {
    *    `pinTree` uses the same primitive. */
   invalidateDiscoveryCache(id?: number): void {
     void id;
+    this.invalidateDiscovery();
+  }
+
+  /** The one write to the discovery generation. `pinTree`,
+   *  `invalidateDiscoveryCache` and `destroy` are its only callers, so a new
+   *  invalidation source shows up as a second caller instead of a second
+   *  write. */
+  private invalidateDiscovery(): void {
     this.generation++;
   }
 
@@ -747,7 +757,7 @@ class PaneManager {
     // Precise per-node delete would only have served the ones we touched;
     // structure-wide covers them plus every entry a subtree re-pin invalidates
     // from underneath.
-    this.generation++;
+    this.invalidateDiscovery();
   }
 
   // ── Pure computation (JS unit-testable, no Leaflet) ────────────

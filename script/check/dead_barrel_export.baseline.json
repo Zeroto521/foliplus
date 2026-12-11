@@ -601,22 +601,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/canvasAlpha.ts",
-      "symbol": "withLayerAlpha",
-      "line": 70,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/filterStore.ts",
-      "symbol": "createFilterStore",
-      "line": 443,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/index.ts",
       "symbol": "CarrierDecl",
       "line": 33,
@@ -745,14 +729,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/model/order.ts",
-      "symbol": "ALPHABET",
-      "line": 201,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/model/persist.ts",
       "symbol": "clearOrderDoc",
       "line": 41,
@@ -820,30 +796,6 @@
       "path": "foliplus/js/core/layer/runtime/presence.ts",
       "symbol": "AppliedProjection",
       "line": 395,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/presence.ts",
-      "symbol": "presentOf",
-      "line": 394,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/walkLeaf.ts",
-      "symbol": "findNode",
-      "line": 224,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/z.ts",
-      "symbol": "LABEL_Z_OFFSET",
-      "line": 117,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"

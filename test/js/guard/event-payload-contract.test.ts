@@ -1,0 +1,243 @@
+// test/js/guard/event-payload-contract - the event dictionary, the payload map
+// and the policy table name exactly the same events.
+//
+// `EVENTS` (core/event/const.ts) is the runtime dictionary, `EventPayloadMap`
+// (core/event/type.ts) is the typed payload contract and `EVENT_POLICY` is the
+// exception policy per event. They are three hand-kept declarations of ONE set,
+// and nothing in the compiler compares them: the bus only constrains
+// `K extends keyof EventPayloadMap`, so an event added to EVENTS without a
+// payload arm still compiles and simply cannot be subscribed to with its
+// payload type. This guard is the completeness proof: it parses the real
+// sources with the TypeScript AST and compares the three sets, and the injected
+// controls below prove a mismatch is actually reported.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+import { EVENTS } from "#core/event/index.js";
+import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
+
+const ROOT = resolve(".");
+const CONST = "foliplus/js/core/event/const.ts";
+const TYPE = "foliplus/js/core/event/type.ts";
+const MIN_EVENTS = 10;
+
+const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
+/** LF-normalised source: the checkout may carry CRLF, the injected controls
+ *  below match on \n only, and line endings are irrelevant to the AST. */
+const lf = (src: string): string => src.replace(/\r\n/g, "\n");
+const parse = (file: string, src: string): ts.SourceFile =>
+  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+/** The member name of a computed `[EVENTS.X]` key, or null for any other shape. */
+const eventRefOf = (name: ts.PropertyName | undefined): string | null => {
+  if (!name || !ts.isComputedPropertyName(name)) return null;
+  const expr = name.expression;
+  return ts.isPropertyAccessExpression(expr) &&
+    ts.isIdentifier(expr.expression) &&
+    expr.expression.text === "EVENTS"
+    ? expr.name.text
+    : null;
+};
+
+/** Strip the type-only wrappers a const assertion adds (as const, satisfies). */
+const unwrap = (expr: ts.Expression): ts.Expression => {
+  let node = expr;
+  while (
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isParenthesizedExpression(node)
+  ) {
+    node = node.expression;
+  }
+  return node;
+};
+
+/** The EVENTS dictionary: member name -> declared event-name string. */
+const eventDictionary = (src: string): Map<string, string> => {
+  const out = new Map<string, string>();
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "EVENTS" &&
+      node.initializer
+    ) {
+      const init = unwrap(node.initializer);
+      if (ts.isObjectLiteralExpression(init)) {
+        for (const prop of init.properties) {
+          if (
+            ts.isPropertyAssignment(prop) &&
+            ts.isIdentifier(prop.name) &&
+            ts.isStringLiteral(prop.initializer)
+          ) {
+            out.set(prop.name.text, prop.initializer.text);
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(CONST, src));
+  return out;
+};
+
+/** The `[EVENTS.X]` references of one named interface. */
+const interfaceRefs = (src: string, name: string): string[] => {
+  const refs: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === name) {
+      for (const member of node.members) {
+        const ref = eventRefOf(member.name);
+        if (ref !== null) refs.push(ref);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(TYPE, src));
+  return refs.sort();
+};
+
+/** The `[EVENTS.X]` references of one named variable's object literal. */
+const objectRefs = (src: string, name: string): string[] => {
+  const refs: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === name &&
+      node.initializer
+    ) {
+      const init = unwrap(node.initializer);
+      if (ts.isObjectLiteralExpression(init)) {
+        for (const prop of init.properties) {
+          const ref = eventRefOf(prop.name);
+          if (ref !== null) refs.push(ref);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(CONST, src));
+  return refs.sort();
+};
+
+/** Every disagreement between the three declarations, as report lines. Pure over
+ *  the two sources so the controls can inject a broken copy. */
+const violations = (constSrc: string, typeSrc: string): string[] => {
+  const problems: string[] = [];
+  const dictionary = [...eventDictionary(constSrc).keys()].sort();
+  const payloads = interfaceRefs(typeSrc, "EventPayloadMap");
+  const policies = objectRefs(constSrc, "EVENT_POLICY");
+  const voidFlags = objectRefs(constSrc, "VOID_EVENT_FLAGS");
+
+  // Non-vacuity: an empty or tiny parse must not pass as "no disagreement".
+  if (dictionary.length < MIN_EVENTS) {
+    problems.push(`only ${dictionary.length} events parsed from EVENTS`);
+  }
+  if (payloads.length === 0) problems.push("no EventPayloadMap arms parsed");
+  if (policies.length === 0) problems.push("no EVENT_POLICY entries parsed");
+
+  for (const event of dictionary) {
+    if (!payloads.includes(event)) {
+      problems.push(`EVENTS.${event} has no EventPayloadMap arm`);
+    }
+    if (!policies.includes(event)) {
+      problems.push(`EVENTS.${event} has no EVENT_POLICY entry`);
+    }
+  }
+  for (const event of payloads) {
+    if (!dictionary.includes(event)) {
+      problems.push(`EventPayloadMap.${event} is not an EVENTS member`);
+    }
+  }
+  for (const event of policies) {
+    if (!dictionary.includes(event)) {
+      problems.push(`EVENT_POLICY.${event} is not an EVENTS member`);
+    }
+  }
+  for (const event of voidFlags) {
+    if (!dictionary.includes(event)) {
+      problems.push(`VOID_EVENT_FLAGS.${event} is not an EVENTS member`);
+    }
+  }
+  return problems;
+};
+
+describe("event payload contract", () => {
+  it("parses the real dictionary and agrees with the runtime object", () => {
+    const parsed = eventDictionary(read(CONST));
+    // The runtime import is the same file, so this only proves the parser read
+    // the dictionary correctly - which is what makes the type-side comparison
+    // below trustworthy.
+    expect([...parsed.keys()].sort()).toEqual(Object.keys(EVENTS).sort());
+    expect([...parsed.values()].sort()).toEqual(
+      (Object.values(EVENTS) as string[]).sort(),
+    );
+    expect(parsed.size).toBeGreaterThanOrEqual(MIN_EVENTS);
+  });
+
+  it("declares one payload arm and one policy entry per event", () => {
+    expect(violations(read(CONST), read(TYPE))).toEqual([]);
+  });
+
+  it("draws the capability whitelist from the dictionary", () => {
+    const names = Object.values(EVENTS) as string[];
+    expect(LAYER_API_CAPABILITIES.events.length).toBe(7);
+    expect(
+      LAYER_API_CAPABILITIES.events.filter(event => !names.includes(event)),
+    ).toEqual([]);
+  });
+
+  it("turns RED on an event added without its payload arm", () => {
+    const source = lf(read(CONST));
+    const injected = source.replace(
+      '  LAYER_FILTER_CHANGE: "foliplus:layer:filter-change",\n} as const;',
+      '  LAYER_FILTER_CHANGE: "foliplus:layer:filter-change",\n  PROBE_EVENT: "foliplus:probe:probe",\n} as const;',
+    );
+    expect(injected).not.toBe(source);
+    expect(violations(injected, lf(read(TYPE)))).toContain(
+      "EVENTS.PROBE_EVENT has no EventPayloadMap arm",
+    );
+    expect(violations(injected, read(TYPE))).toContain(
+      "EVENTS.PROBE_EVENT has no EVENT_POLICY entry",
+    );
+  });
+
+  it("turns RED on a payload arm for an event the dictionary does not have", () => {
+    const source = lf(read(TYPE));
+    const injected = source.replace(
+      "  [EVENTS.LAYER_CHANGE]: LayerChangePayload;\n",
+      "  [EVENTS.LAYER_CHANGE]: LayerChangePayload;\n  [EVENTS.PROBE_EVENT]: unknown;\n",
+    );
+    expect(injected).not.toBe(source);
+    expect(violations(lf(read(CONST)), injected)).toContain(
+      "EventPayloadMap.PROBE_EVENT is not an EVENTS member",
+    );
+  });
+
+  it("turns RED on a dropped payload arm or policy entry", () => {
+    const source = lf(read(TYPE));
+    const droppedPayload = source.replace(
+      "  [EVENTS.LAYER_CHANGE]: LayerChangePayload;\n",
+      "",
+    );
+    expect(droppedPayload).not.toBe(source);
+    expect(violations(lf(read(CONST)), droppedPayload)).toContain(
+      "EVENTS.LAYER_CHANGE has no EventPayloadMap arm",
+    );
+    const constSource = lf(read(CONST));
+    const droppedPolicy = constSource.replace(
+      "  [EVENTS.OVERLAY_CLEAR]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n",
+      "",
+    );
+    expect(droppedPolicy).not.toBe(constSource);
+    expect(violations(droppedPolicy, lf(read(TYPE)))).toContain(
+      "EVENTS.OVERLAY_CLEAR has no EVENT_POLICY entry",
+    );
+  });
+
+  it("does not pass vacuously on empty sources", () => {
+    expect(violations("", "")).not.toEqual([]);
+  });
+});

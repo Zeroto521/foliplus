@@ -16,6 +16,7 @@ export {
   bindPanelToggle,
   createFoldControl,
   createPanelHeader,
+  setPanelExpanded,
 } from "./panel/fold.js";
 export { createRowPanel, pinRowPanel, unpinRowPanel } from "./panel/rowPanel.js";
 export {

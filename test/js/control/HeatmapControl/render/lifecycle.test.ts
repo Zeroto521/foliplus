@@ -482,6 +482,7 @@ describe("HeatmapManager — EVENTS.LAYER_DELETED auto-clear", () => {
     m.scheme = "Greens";
     m.numClasses = 8;
     const clearSpy = vi.spyOn(m, "clearHeatmapCanvas");
+    const resetSpy = vi.spyOn(m.filterStore, "reset");
     const saveSpy = vi.spyOn(m, "saveConfig");
     const clearSaved = vi.spyOn(m, "clearSavedConfig");
 
@@ -493,6 +494,9 @@ describe("HeatmapManager — EVENTS.LAYER_DELETED auto-clear", () => {
     expect(m.selectedLayerId).toBeNull();
     expect(m.agg).toBe(CONST.AGG.COUNT);
     expect(m.field).toBe("");
+    // A layer delete keeps the whole-layer reset: one call, no source argument.
+    expect(resetSpy).toHaveBeenCalledTimes(1);
+    expect(resetSpy).toHaveBeenCalledWith(m.layerId);
     expect(m.scheme).toBe("Reds");
     expect(m.method).toBe("jenks");
     expect(m.numClasses).toBe(6);

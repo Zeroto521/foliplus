@@ -41,10 +41,12 @@ describe("generic filter declaration seeding", () => {
     expect(
       (manager as any).filterStore.isOwned("overlay1", FILTER_SOURCE.GENERIC),
     ).toBe(false);
-    // The read-compatible mirror and the registry slot carry the same value
-    // (S4b reads layers[id].filter directly; the panel never re-derives).
-    expect(manager.layerRegistry.get("overlay1")!.filter).toEqual(declared);
-    expect(manager.layerRegistry.get("overlay1")!.filter).toEqual(declared);
+    // The registry row keeps the read-only declaration; the committed value is
+    // the store's, which reads back the declaration until a user writes.
+    expect(manager.layerRegistry.get("overlay1")!.declaredFilter).toEqual(declared);
+    expect(
+      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
+    ).toEqual(declared);
   });
 
   it("a user write takes the slot, and the declaration no longer seeds it", () => {
@@ -78,12 +80,9 @@ describe("generic filter declaration seeding", () => {
       op: "between",
       range: [4, 9],
     });
-    expect(manager.layerRegistry.get("overlay1")!.filter).toEqual({
-      kind: "atom",
-      field: "mag",
-      op: "between",
-      range: [4, 9],
-    });
+    expect(
+      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
+    ).toEqual({ kind: "atom", field: "mag", op: "between", range: [4, 9] });
   });
 
   it("a layer with no declared filter keeps no committed filter", () => {
@@ -95,7 +94,7 @@ describe("generic filter declaration seeding", () => {
     expect(
       (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeUndefined();
-    expect(manager.layerRegistry.get("overlay1")!.filter).toBeUndefined();
+    expect(manager.layerRegistry.get("overlay1")!.declaredFilter).toBeUndefined();
   });
 });
 

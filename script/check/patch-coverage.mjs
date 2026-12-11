@@ -7,7 +7,8 @@
  * fail on merge when new lines land uncovered (root cause of #1181 / #1193).
  * This script mirrors that check locally — read the PR diff's added lines,
  * cross-reference them against the vitest coverage report, and fail when the
- * covered share of added executable lines is below the CI patch target (95%).
+ * covered share of added executable lines is below the CI patch target (read
+ * from codecov.yaml by script/check/codecov-config.mjs).
  *
  * Coverage is read from `coverage/coverage-final.json` (istanbul) when present,
  * else `coverage/lcov.info` (lcov) — both are written by
@@ -36,12 +37,16 @@
  * local aggregate gate would duplicate work and drift from CI. This script
  * stays a standalone check; run it before push.
  */
+import {
+  DEFAULT_CONFIG,
+  FALLBACK_PATCH_TARGET,
+  parseCodecovConfig,
+} from "./codecov-config.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEFAULT_THRESHOLD = 0.95;
 const DEFAULT_BASE = "origin/main";
 const DEFAULT_COVERAGE = "coverage/coverage-final.json";
 const DEFAULT_LCOV = "coverage/lcov.info";
@@ -405,10 +410,26 @@ const computePatch = (diffAdded, covByRel) => {
   return { files, covered, uncovered, partial, total, pct, missing };
 };
 
+/** The patch target codecov.yaml declares, as a 0..1 ratio. A checkout
+ *  without the file (or a config without a patch target) keeps the mirror
+ *  usable through the documented fallback; CI's verdict is Codecov's, not
+ *  this mirror's. */
+const readPatchTarget = (cwd = process.cwd()) => {
+  try {
+    const config = parseCodecovConfig(
+      fs.readFileSync(path.resolve(cwd, DEFAULT_CONFIG), "utf8"),
+    );
+    if (config.patch !== null) return config.patch / 100;
+  } catch {
+    // No codecov.yaml in this checkout - fall back below.
+  }
+  return FALLBACK_PATCH_TARGET / 100;
+};
+
 const parseArgs = argv => {
   const opts = {
     base: DEFAULT_BASE,
-    threshold: DEFAULT_THRESHOLD,
+    threshold: null,
     coverage: DEFAULT_COVERAGE,
     pyCoverage: DEFAULT_PY_COVERAGE,
     cwd: process.cwd(),
@@ -444,7 +465,7 @@ const printHelp = () => {
       "Options:",
       "  --base=<ref>       diff base (default origin/main); the patch is",
       "                     `git diff --unified=0 <base>...HEAD`",
-      "  --threshold=<0-1>  minimum patch coverage (default 0.95)",
+      "  --threshold=<0-1>  minimum patch coverage (default: codecov.yaml patch target)",
       "  --coverage=<path>  JS coverage report (default coverage/coverage-final.json;",
       "                     falls back to coverage/lcov.info when absent)",
       "  --py-coverage=<path> Python coverage report (default coverage.xml;",
@@ -494,7 +515,7 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
   }
   const threshold = Number.isFinite(opts.threshold)
     ? opts.threshold
-    : DEFAULT_THRESHOLD;
+    : readPatchTarget(opts.cwd);
   let diffText;
   try {
     diffText = execFileSync(
@@ -619,6 +640,7 @@ export {
   computePatch,
   parseArgs,
   loadCoverage,
+  readPatchTarget,
   isJsFile,
   isPythonFile,
   reportFile,

@@ -217,7 +217,7 @@ const firstFillLeaf = (node: StyleCarrier): StyleSetter | null =>
  *
  *  markerColor and iconColor read a different captured carrier (the author
  *  icon object, not the style bag) with the same "captured ?? options ??
- *  default" priority — see {@link authorMarkerColor} / {@link authorIconColor}
+ *  default" priority — see {@link authorMarkerColor} / {@link declaredOrAuthorIconColor}
  *  in their own modules. The two carrier families stay separate: their keys
  *  are not StyleBag fields and a value on one is not the answer for the other.
  */

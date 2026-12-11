@@ -463,6 +463,8 @@ describe("style-mode-usage guard wiring", () => {
 // Adding a guard means adding its entry in the same commit; the layout block
 // fails on an unregistered file and on a stale entry.
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "asbuilt-claims":
+    "the design's as-built claims are executable: retired symbols stay zero-hit in production code, one row per claim with a teeth sample and no allowlist",
   "geocode-no-dynamic-code":
     "the geocode extension surface executes no strings: eval/new Function/string timers are banned with one reviewed legacy exception and a stale check",
   "whitespace-table":
@@ -485,8 +487,12 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
+  "core-control-boundary":
+    "the eight core/control concerns have one declared owner each; production scans keep core free of control imports and pin the recorded timer, overlay, bus and DOM sites",
   viewChangeHint:
     "LAYER_VIEW_CHANGED hints come from the one hint-kind table, and internal event names never reach public docs or snippets",
+  "event-payload-contract":
+    "the event dictionary, the typed payload map and the policy table name exactly the same events; an event added to one without the others is RED",
   "skip-todo-allowlist":
     "every skipped or todo test is a reviewed baseline entry; a new skip or a removed one must update the baseline",
   "presence-command":
@@ -587,6 +593,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "rail pointer wakeups use the one delegated container listener; a row-bound listener becomes a second wake path",
   "derived-barrier":
     "derived-state projections run only through the invalidateDerived barrier",
+  "derived-caches":
+    "the six declared derived caches keep every write in its declared funnel and exactly one invalidation source; a terminal event channel keeps a consumer",
   "derived-field-write-points":
     "the LayerInfo filter/type mirrors are written only in their controller funnel functions",
   "export-decoupling": "ExportControl must not reference LayerControl internals",

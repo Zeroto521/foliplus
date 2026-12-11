@@ -70,9 +70,9 @@ describe("label read funnel", () => {
     expect(stems).toContain(ADAPTER);
   });
 
-  it("the core seam owns both merges and every provider key", () => {
+  it("the core seam owns the merge and the one provider-key table", () => {
     const src = files[ADAPTER]!;
-    expect(src).toContain("export { labelOf, labelFromProvider, labelPatch");
+    expect(src).toContain("export { labelOf, labelPatch, labelPatchFromProvider }");
     expect(src).toContain("labelPatchFromProvider");
     for (const key of [
       "labelShow",
@@ -120,9 +120,12 @@ describe("label read funnel", () => {
     expect(codeLines(src).some(isTranslationTableLine)).toBe(false);
   });
 
-  it("getStyle reads the label seam instead of assembling label fields by hand", () => {
+  it("getStyle reads the label seam and never overlays a provider on it", () => {
     const styleQuery = files["control/LayerControl/domain/styleQuery.ts"]!;
-    expect(styleQuery).toContain("labelFromProvider(labelRes, values)");
+    expect(styleQuery).toContain("labelOf().resolveConfig(id)");
+    // The provider overlay was the second priority chain: a delegated
+    // component's own fields must not override the dimension value.
+    expect(styleQuery).not.toContain("labelFromProvider");
     // The old hand-written field list would silently re-derive the merge.
     expect(styleQuery).not.toContain("const label = this.label.getConfig(id);");
   });
