@@ -237,6 +237,23 @@ describe("event payload contract", () => {
     );
   });
 
+  it("the compile-time closure formula has teeth (type-level RED)", () => {
+    type EventName = (typeof EVENTS)[keyof typeof EVENTS];
+    type Closed<M> = Exclude<EventName, keyof M> extends never ? true : never;
+    type NoExtras<M> = Exclude<keyof M, EventName> extends never ? true : never;
+    const closed: Closed<Record<EventName, unknown>> = true;
+    expect(closed).toBe(true);
+    // @ts-expect-error - a map missing one event is not closed
+    const missing: Closed<
+      Omit<Record<EventName, unknown>, (typeof EVENTS)["LAYER_CHANGE"]>
+    > = true;
+    expect(missing).toBe(true);
+    // @ts-expect-error - a map with a key EVENTS does not name is not closed
+    const extra: NoExtras<Record<EventName, unknown> & { "foliplus:probe": unknown }> =
+      true;
+    expect(extra).toBe(true);
+  });
+
   it("does not pass vacuously on empty sources", () => {
     expect(violations("", "")).not.toEqual([]);
   });
