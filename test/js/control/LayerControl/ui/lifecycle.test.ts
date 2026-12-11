@@ -296,12 +296,16 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const rowsBefore = attachedPanel(ui).querySelectorAll(
         CONST.SEL.LAYER_ITEM,
       ).length;
-      expect(() =>
-        ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
-          version: manager.view().version + 1,
-          changes: [{ kind: "row", key: "never-registered" }],
-        }),
-      ).not.toThrow();
+      // Both hint kinds reach the same retired-id branch, which invalidates the
+      // keyed field cache and returns before any hint flag is read.
+      for (const [i, kind] of (["row", "membership"] as const).entries()) {
+        expect(() =>
+          ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+            version: manager.view().version + 1 + i,
+            changes: [{ kind, key: "never-registered" }],
+          }),
+        ).not.toThrow();
+      }
       expect(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length).toBe(
         rowsBefore,
       );
