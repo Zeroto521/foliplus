@@ -143,10 +143,6 @@ const layerIdOf = (key: string): string | null =>
     ? key.slice(NODE_KEY_PREFIX.LAYER.length)
     : null;
 
-/** The doc node key of a group branch: role-scoped, entry key verbatim. */
-const groupKeyOf = (role: string, entryKey: string): string =>
-  `${NODE_KEY_PREFIX.GROUP}${role}:${entryKey}`;
-
 /** The body after the group prefix ("role:entryKey"), or null when the key is
  *  not a group key. The one place that slices the group prefix. */
 const groupBodyOf = (key: string): string | null =>
@@ -171,8 +167,36 @@ const parseGroupKey = (key: string): { role: string; entryKey: string } | null =
  *  No caller compares a kind to `ORDER_KIND.LAYER` to ask the same question -
  *  that re-derives this table row by hand and drifts when a kind is added
  *  (pinned by test/js/guard/layer-kind-vocabulary.test.ts). */
-const isBranchKind = (kind: OrderKind): kind is BranchKind =>
-  ORDER_KIND_DESCRIPTOR[kind]?.canContain.length > 0;
+const isBranchKind = (
+  kind: OrderKind,
+  table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
+): kind is BranchKind => table[kind]?.canContain.length > 0;
+
+/** True when a kind is a leaf: the descriptor accepts nothing.
+ *
+ *  The table is injectable so a test can add a probe kind and prove the answer
+ *  is derived from `canContain`, not from a second hand-written kind list. */
+const isLeafKind = (
+  kind: OrderKind,
+  table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
+): boolean => table[kind]?.canContain.length === 0;
+
+/** True when a kind's branch keys carry the folder prefix. Derived from the
+ *  descriptor's prefix, the one spelling of a kind's node keys. */
+const isFolderKind = (
+  kind: OrderKind,
+  table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
+): boolean => table[kind]?.prefix === NODE_KEY_PREFIX.FOLDER;
+
+/** The doc node key of a branch entry: the descriptor's prefix plus the role
+ *  and the verbatim entry key. The caller never re-tests the kind to choose a
+ *  folder or group key. */
+const branchDocKeyOf = (
+  kind: BranchKind,
+  role: string,
+  entryKey: string,
+  table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
+): string => `${table[kind].prefix}${role}:${entryKey}`;
 
 export {
   ORDER_KIND,
@@ -180,8 +204,10 @@ export {
   NODE_KEY_PREFIX,
   ORDER_KIND_DESCRIPTOR,
   isBranchKind,
+  isFolderKind,
+  isLeafKind,
+  branchDocKeyOf,
   groupBodyOf,
-  groupKeyOf,
   kindOfKey,
   layerIdOf,
   parseGroupKey,

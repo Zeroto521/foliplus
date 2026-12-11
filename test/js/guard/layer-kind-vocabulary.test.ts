@@ -10,6 +10,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
+import {
+  ORDER_KIND,
+  ORDER_KIND_DESCRIPTOR,
+  branchDocKeyOf,
+  isFolderKind,
+  isLeafKind,
+} from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const VOCAB = "foliplus/js/core/layer/const.ts";
@@ -129,32 +136,20 @@ describe("layer kind vocabulary", () => {
       reason:
         "presence retirement: the leaf check decides whether the tombstone marker is persisted",
     },
-    // K2/K3 vocabulary: the panel derives row identity and drop targets from
-    // the entry kind; the descriptor already holds the same facts.
+    // K2b: the panel's layer/branch and folder/group branches now ask the
+    // descriptor faces (isLeafKind / isFolderKind / branchDocKeyOf); the rows
+    // for these four files were removed with the hand-written predicates.
     "foliplus/js/control/LayerControl/ui/listPanel/cursor.ts": {
       count: 1,
       reason: "row-identity dispatch: the cursor's ref union is branch-aware (K2/K3)",
-    },
-    "foliplus/js/control/LayerControl/ui/listPanel/drag.ts": {
-      count: 2,
-      reason:
-        "drop position: the entry kind decides whether the target is a layer (K2)",
     },
     "foliplus/js/control/LayerControl/ui/listPanel/list.ts": {
       count: 2,
       reason: "row construction: the entry kind selects the row shape (K2/K3)",
     },
-    "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts": {
-      count: 1,
-      reason: "rail drop target mirrors the branch's canContain (K2)",
-    },
     "foliplus/js/control/LayerControl/ui/listPanel/rowFrame.ts": {
       count: 1,
       reason: "late-entry framing: the kind selects the framed row (K3)",
-    },
-    "foliplus/js/control/LayerControl/ui/listPanel/rowModel.ts": {
-      count: 1,
-      reason: "kind -> ROW_KIND mapping for the panel row (K3)",
     },
     "foliplus/js/core/layer/model/childKey.ts": {
       count: 1,
@@ -235,5 +230,24 @@ describe("layer kind vocabulary", () => {
     expect(valuesOf(vocab.replace('TILE: "tile"', 'TILE: "raster"'))).not.toEqual(
       EXPECTED,
     );
+  });
+
+  it("derives the panel's kind faces from the descriptor table", () => {
+    // A fourth kind proves the faces answer from descriptor data, not from a
+    // second hand-written kind list: the probe is injected into a copy.
+    const probe = {
+      ...ORDER_KIND_DESCRIPTOR,
+      PROBE: {
+        ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER],
+        prefix: "probe:",
+        canContain: [],
+      },
+    } as typeof ORDER_KIND_DESCRIPTOR;
+    expect(isLeafKind("PROBE" as never, probe)).toBe(true);
+    expect(isLeafKind(ORDER_KIND.FOLDER, probe)).toBe(false);
+    expect(isFolderKind(ORDER_KIND.FOLDER)).toBe(true);
+    expect(isFolderKind(ORDER_KIND.GROUP)).toBe(false);
+    expect(branchDocKeyOf(ORDER_KIND.FOLDER, "overlay", "f")).toBe("folder:overlay:f");
+    expect(branchDocKeyOf(ORDER_KIND.GROUP, "base", "g")).toBe("group:base:g");
   });
 });

@@ -187,8 +187,11 @@ export {
   ORDER_KIND_DESCRIPTOR,
   layerIdOf,
   groupBodyOf,
-  groupKeyOf,
   parseGroupKey,
+  isBranchKind,
+  isLeafKind,
+  isFolderKind,
+  branchDocKeyOf,
 } from "./model/kind.js";
 export { childLayerKey } from "./model/childKey.js";
 export type { ChildLayerKey } from "./model/childKey.js";
