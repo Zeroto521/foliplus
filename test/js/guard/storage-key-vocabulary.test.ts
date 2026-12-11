@@ -177,4 +177,23 @@ describe("storage-key suffixes stay local to their module", () => {
       { file: "other.ts", count: 1 },
     ]);
   });
+
+  it("pins the legacy suffix list to the forbidden set and keeps it delete-only", () => {
+    const owner = resolve(REPO_ROOT, "foliplus/js/core/layer/model/layerDoc.ts");
+    const lines = readFileSync(owner, "utf-8").split("\n");
+    const uses = lines
+      .map((text, i) => ({ text: text.trim(), line: i + 1 }))
+      .filter(l => l.text.includes("LEGACY_SUFFIXES"));
+    // Exactly one declaration and one removal loop: no third use can read a key.
+    expect(uses.map(u => u.text)).toEqual([
+      expect.stringContaining("const LEGACY_SUFFIXES = ["),
+      "for (const suffix of LEGACY_SUFFIXES) {",
+    ]);
+    const declared = [...uses[0].text.matchAll(/"([^"]+)"/g)].map(m => m[1]);
+    expect(declared.sort()).toEqual([...FORBIDDEN_SUFFIXES].sort());
+    // Delete-only: the loop removes the key and never reads it.
+    const body = lines.slice(uses[1].line - 1, uses[1].line + 8).join("\n");
+    expect(body).toContain("removeRecord(");
+    expect(body).not.toMatch(/getItem|readRecord|loadRecord/);
+  });
 });
