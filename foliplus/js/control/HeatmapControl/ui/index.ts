@@ -1,6 +1,6 @@
 // control/HeatmapControl/ui/index — UI barrel — panel, controls, fields, scan, focus and shared helpers.
 
-export { bindControls, setupObserver } from "./entry.js";
+export { bindControls, onPanelCollapse, onPanelExpand } from "./entry.js";
 export { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
 export { initScan } from "./scan.js";
 export { collapseHeatmapPanel, heatmapClearFocus, resetPanel } from "./focus.js";

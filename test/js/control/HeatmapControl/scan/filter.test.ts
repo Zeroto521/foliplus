@@ -1003,7 +1003,7 @@ describe("HeatmapControl filter owner", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it("resetState clears every source's filter and publishes the change", () => {
+  it("resetState clears the selected source's filter and publishes the change", () => {
     setupWithPoints(m, [
       { lat: 26.08, lng: 119.3, value: 10 },
       { lat: 26.09, lng: 119.31, value: 30 },

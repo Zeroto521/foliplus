@@ -78,6 +78,16 @@ describe("LayerAPI view contract", () => {
     expect(manager.getLayer(row.id!)!.path).not.toContain("polluted");
   });
 
+  it("projects the label dimension into the narrow layer lookup", () => {
+    const { manager } = initFixture({});
+    const row = manager.view().rows.find(r => r.id !== undefined)!;
+    const layer = manager.getLayer(row.id!)!;
+    // The label dimension's one resolved value and owner ride the public
+    // projection, so a consumer never re-runs the priority chain.
+    expect(layer.label?.value).toMatchObject({ show: false, format: "auto" });
+    expect(layer.label?.provenance).toBe("author");
+  });
+
   it("dispatch reuses visibility write and never stores uiIntent", () => {
     const { manager } = initFixture({});
     const id = manager.view().rows.find(r => r.id !== undefined)!.id!;

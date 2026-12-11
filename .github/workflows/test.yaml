@@ -207,6 +207,11 @@ jobs:
       - run: uv run make config-schema-verify
         if: needs.classify.outputs.code == 'true'
 
+      # Declaration guide key index: regenerate from the Python key vocabulary
+      # and assert the committed block is byte-identical (never hand-edited).
+      - run: uv run make declaration-keys-verify
+        if: needs.classify.outputs.code == 'true'
+
       # `make test-python-fast` builds `foliplus/dist/` internally and runs the
       # non-browser pytest suite (matrix = version compatibility). Browser
       # tests live in the `browser` job below (single cell) — see comment there.

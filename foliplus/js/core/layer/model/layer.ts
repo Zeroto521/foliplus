@@ -30,7 +30,7 @@ type LayerKind = (typeof LAYER_KIND)[keyof typeof LAYER_KIND];
  *  not restate it (HeatmapControl's point scan, LabelManager's label repaint).
  *  It lives next to `LayerKind` (its element type) rather than in const.ts, so
  *  the vocabulary does not import back from its own type home. */
-const NO_FEATURE_TREE_KINDS = new Set<LayerKind>([
+const NO_FEATURE_TREE_KINDS: ReadonlySet<LayerKind> = new Set<LayerKind>([
   LAYER_KIND.TILE,
   LAYER_KIND.SOLID,
   LAYER_KIND.CANVAS,
@@ -174,10 +174,10 @@ interface LayerInfo {
   /** See {@link RegisterLayerOpts.filterProvider}. */
   filterProvider?: (() => LayerFilterModel | null) | null;
   filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
-  /** The committed generic feature filter for this layer (null when none).
-   *  The controller keeps this in sync with the write-through (filterSetter /
-   *  setLayerFilter); the panel reads it directly for the current state. */
-  filter?: LayerFilter | null;
+  /** The author's declared generic feature filter for this layer (null when
+   *  none). Read-only declaration: the committed filter lives in filterStore,
+   *  which falls back to this declaration when the user has no intent. */
+  declaredFilter?: LayerFilter | null;
   /** Optional geographic-bounds provider (Canvas layers). See RegisterLayerOpts. */
   getBounds?: (() => L.LatLngBounds | null) | null;
   /** Static caller-supplied provenance / freshness for the attributes panel.

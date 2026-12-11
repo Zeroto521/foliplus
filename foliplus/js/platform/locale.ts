@@ -7,6 +7,9 @@ import type { LocaleTables } from "./type.js";
 // component tables injected once per map (`window.foliplus.componentTables`).
 // CONFIG.locale_tables carries only user-custom strings (from LocaleConfig.from_json).
 
+/** The one URL-path language marker: /en/ or /zh/ in a path or referrer. */
+const PATH_LANG_RE = /\/(en|zh)\//i;
+
 /** The CONFIG fields locale resolution reads. Structural rather than the flat
  *  ComponentConfig: a generated Config<Name> carries these fields but not the
  *  flat index signature, so it must fit this contract without a cast. */
@@ -37,7 +40,7 @@ const resolveLocale = (
       const parentWin = window.parent;
       if (parentWin && parentWin !== window) {
         const parentPath = parentWin.location.pathname;
-        const m = parentPath.match(/\/(en|zh)\//i);
+        const m = parentPath.match(PATH_LANG_RE);
         if (m) lang = m[1].toLowerCase();
 
         if (!lang) {
@@ -55,14 +58,14 @@ const resolveLocale = (
 
   // 3. Detect from embedding referrer URL
   if (!lang && typeof document !== "undefined" && document.referrer) {
-    const m = document.referrer.match(/\/(en|zh)\//i);
+    const m = document.referrer.match(PATH_LANG_RE);
     if (m && tables[m[1].toLowerCase()]) lang = m[1].toLowerCase();
   }
 
   // 4. Detect from current window URL path
   if (!lang) {
     const path = window.location.pathname;
-    const m = path.match(/\/(en|zh)\//i);
+    const m = path.match(PATH_LANG_RE);
     if (m && tables[m[1].toLowerCase()]) lang = m[1].toLowerCase();
   }
 
@@ -89,7 +92,7 @@ const resolveLocale = (
       .toLowerCase();
   }
 
-  return tables[lang] || tables["en"];
+  return tables[lang] ?? tables["en"] ?? null;
 };
 
 /**

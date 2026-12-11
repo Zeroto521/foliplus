@@ -198,4 +198,4 @@ const isValidRank = (key: string): boolean => {
   }
 };
 
-export { ALPHABET, isValidRank, rankStart, rankAfter, rankFirst, rankBetween };
+export { isValidRank, rankStart, rankAfter, rankFirst, rankBetween };

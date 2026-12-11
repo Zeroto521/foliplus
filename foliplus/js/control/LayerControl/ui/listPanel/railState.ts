@@ -16,6 +16,7 @@ import {
   type RailInteraction,
   type RailOccupant,
   type RowKind,
+  railCanContain,
 } from "./railVocabulary.js";
 
 /** Row facts supplied by View / RowModel. No DOM or Leaflet object is accepted.
@@ -39,9 +40,9 @@ interface RailRow {
   /** Command / View capability; never inferred from a DOM attribute. */
   draggable: boolean;
   foldable: boolean;
-  /** Branch kinds this row accepts in the inside zone. Group membership is
-   *  physical and read-only, so a group row accepts nothing here. */
-  canContain?: readonly RowKind[];
+  /** Row kinds this row accepts in the inside zone, derived once by
+   *  railCanContain. Required: a row without it is a half-projected row. */
+  canContain: readonly RowKind[];
 }
 
 interface RailDropTarget {
@@ -153,9 +154,7 @@ const ancestorKeysOf = (
 };
 
 const acceptsInside = (target: RailRow, source: RailRow): boolean =>
-  (
-    target.canContain ?? (target.kind === ROW_KIND.FOLDER ? [ROW_KIND.LAYER] : [])
-  ).includes(source.kind);
+  target.canContain.includes(source.kind);
 
 /** Structural drop legality. Command refusal (allowed=false) is kept as a
  *  painted invalid target; a structurally illegal move clears the gap so no
@@ -189,8 +188,11 @@ const legalDrop = (
         return RAIL_DROP_REJECTION.CROSS_CONTAINER;
       }
     }
-    // Group membership is physical: a group row is never a join target.
-    if (target.kind === ROW_KIND.GROUP) return RAIL_DROP_REJECTION.CAPABILITY;
+    // Group membership is physical: the one derivation, not a row fixture,
+    // says a group accepts nothing.
+    if (target.kind === ROW_KIND.GROUP && railCanContain(target.kind).length === 0) {
+      return RAIL_DROP_REJECTION.CAPABILITY;
+    }
     if (target.kind !== ROW_KIND.LAYER && !acceptsInside(target, source)) {
       return RAIL_DROP_REJECTION.CAPABILITY;
     }

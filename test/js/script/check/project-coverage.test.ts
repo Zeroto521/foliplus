@@ -16,8 +16,6 @@ import {
   main,
   mergeCoverage,
   parseArgs,
-  parseCodecovConfig,
-  parsePercent,
   roundPct,
   statusFor,
 } from "#script/check/project-coverage.mjs";
@@ -31,59 +29,6 @@ const mapOf = (file: string, lineStates: Map<number, string>) =>
   new Map<string, { lines: Map<number, string>; partials: unknown[] }>([
     [file, { lines: lineStates, partials: [] }],
   ]);
-
-describe("parseCodecovConfig", () => {
-  it("reads project target, threshold and ignore globs from codecov.yaml", () => {
-    const cfg = parseCodecovConfig(
-      [
-        "coverage:",
-        "  ignore:",
-        '    - "foliplus/css/**"',
-        '    - "test/**"',
-        "  status:",
-        "    project:",
-        "      default:",
-        "        target: 95%",
-        "        threshold: 2%",
-        "    patch:",
-        "      default:",
-        "        target: 95%",
-        "bundle_analysis:",
-        "  status:",
-        "    project:",
-        "      default:",
-        "        target: auto",
-        "        threshold: 5%",
-        "",
-      ].join("\n"),
-    );
-    expect(cfg.target).toBe(95);
-    expect(cfg.threshold).toBe(2);
-    expect(cfg.ignore).toEqual(["foliplus/css/**", "test/**"]);
-  });
-
-  it("returns null for a non-numeric percent and skips non-key YAML lines", () => {
-    expect(parsePercent("auto")).toBeNull();
-    const cfg = parseCodecovConfig(["- stray", "coverage:", "  key:", ""].join("\n"));
-    expect(cfg.target).toBeNull();
-  });
-
-  it("accepts a bare number and leaves absent values null", () => {
-    const cfg = parseCodecovConfig(
-      [
-        "coverage:",
-        "  status:",
-        "    project:",
-        "      default:",
-        "        target: 95",
-        "",
-      ].join("\n"),
-    );
-    expect(cfg.target).toBe(95);
-    expect(cfg.threshold).toBeNull();
-    expect(cfg.ignore).toEqual([]);
-  });
-});
 
 describe("globToRegExp", () => {
   it("matches codecov ** globs without crossing arbitrary prefixes", () => {

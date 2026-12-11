@@ -1,7 +1,7 @@
 .PHONY : help
 .PHONY: lint lint-py lint-js html info env
 .PHONY: dist build-js build-js-dev build-python
-.PHONY: test test-browser test-python test-python-fast test-js config-schema-verify
+.PHONY: test test-browser test-python test-python-fast test-js config-schema-verify declaration-keys-verify
 .PHONY: bundle-size-check
 .PHONY: clean clean-build clean-pyc clean-cov clean-html clean-bundle-treemap
 
@@ -23,6 +23,7 @@ help:
 	@echo "'test-python-fast' - run Python tests without the browser (local quick pass)"
 	@echo "'test-js'      - run JS tests (skip Python)"
 	@echo "'config-schema-verify' - regenerate the CONFIG schema and assert the committed copy matches"
+	@echo "'declaration-keys-verify' - regenerate the declaration-key index and assert the committed block matches"
 	@echo "'bundle-size-check'   - report-only bundle sizes (brotli); stale or missing baseline warns, never fails"
 	@echo "'bundle-size:strict' - opt-in npm script: same table with --enforce (fails on stale/missing baseline or breach)"
 	@echo "'bundle-gates'   - build + run fuse and delta gates (CI)"
@@ -145,6 +146,11 @@ config-schema-verify:
 	python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json
 	node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json --verify
 	python script/check/config_key_style.py --dump foliplus/.build/js/config-schema.json
+
+# Declaration guide key index: generated from the Python key vocabulary, so a
+# new *_KEY cannot ship without the guide noticing. Runs in the CI python job.
+declaration-keys-verify:
+	python script/check/declaration_key_index.py --check
 
 test-js: build-js-dev
 	npm test

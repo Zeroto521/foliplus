@@ -28,6 +28,10 @@ const strip = (src: string): string =>
 
 const MODEL = "core/layer/model/filterIntent.ts";
 const FILTER_STORE = "core/layer/runtime/filterStore.ts";
+/** The one module allowed to call the whole-layer reset (no source argument):
+ *  Heatmap's reset-scope owner, where the call is gated to a layer delete. A
+ *  panel Clear must name its source. */
+const WHOLE_LAYER_RESET_OWNER = "control/HeatmapControl/manager/state.ts";
 
 const violations = (files: Record<string, string>): string[] => {
   const found: string[] = [];
@@ -62,6 +66,14 @@ const violations = (files: Record<string, string>): string[] => {
       /filterStore\.(?:getFilter|setFilter|drop|reset)\([^,]+,\s*["']/.test(src)
     ) {
       found.push(`${file}: literal filter namespace at a call site`);
+    }
+    if (
+      file !== WHOLE_LAYER_RESET_OWNER &&
+      /filterStore\.reset\(\s*[^,()]+\)/.test(code)
+    ) {
+      found.push(
+        `${file}: whole-layer filter reset outside ${WHOLE_LAYER_RESET_OWNER}`,
+      );
     }
   }
   const model = strip(files[MODEL] ?? "");
@@ -138,6 +150,21 @@ describe("filter document boundary (T4)", () => {
     src[FILTER_STORE] += '\nimport { saveRecord } from "#platform/storage.js";';
     expect(violations(src)).toContain(
       `${FILTER_STORE}: filter store must not touch storage`,
+    );
+  });
+
+  it("the whole-layer reset owner still owns one (stale pin is RED)", () => {
+    const files = sources();
+    expect(files[WHOLE_LAYER_RESET_OWNER], WHOLE_LAYER_RESET_OWNER).toMatch(
+      /filterStore\.reset\(\s*[^,()]+\)/,
+    );
+  });
+
+  it("rejects a whole-layer reset outside the Heatmap reset-scope owner (death control)", () => {
+    const src = sources();
+    src["control/LayerControl/probe.ts"] = "this.filterStore.reset(id);";
+    expect(violations(src)).toContain(
+      `control/LayerControl/probe.ts: whole-layer filter reset outside ${WHOLE_LAYER_RESET_OWNER}`,
     );
   });
 

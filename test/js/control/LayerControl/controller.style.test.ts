@@ -54,7 +54,7 @@ describe("LayerAPI.getStyle", () => {
     expect(snap!.provenance.opacity).toBe("intent");
   });
 
-  it("merges a delegated styleProvider's values into the snapshot", () => {
+  it("does not merge a delegated styleProvider's label keys into the snapshot", () => {
     const { manager } = initFixture();
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({
@@ -71,9 +71,10 @@ describe("LayerAPI.getStyle", () => {
     });
     const snap = manager.getStyle("hm1");
     expect(snap).not.toBeNull();
-    // Provider values ride through even when the paint gates are closed.
-    expect(snap!.label?.color).toBe("#abcdef");
-    expect(snap!.label?.show).toBe(true);
+    // The provider owns the component's paint, not the label dimension: its
+    // label keys never override the value the core seam resolved.
+    expect(snap!.label?.color).toBe("#ffffff");
+    expect(snap!.label?.show).toBe(false);
   });
 
   it("catches a throwing styleProvider and returns registry values", () => {
@@ -94,7 +95,7 @@ describe("LayerAPI.getStyle", () => {
     expect(snap!.id).toBe("throw1");
   });
 
-  it("styleProvider labelSize feeds the snapshot label.size", () => {
+  it("styleProvider labelSize no longer feeds the snapshot label.size", () => {
     const { manager } = initFixture();
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({
@@ -105,7 +106,7 @@ describe("LayerAPI.getStyle", () => {
       styleProvider: () => ({ labelSize: 14 }),
     } as any);
     const snap = manager.getStyle("ls1");
-    expect(snap!.label?.size).toBe(14);
+    expect(snap!.label?.size).toBe(11);
   });
 
   it("styleProvider borderColor feeds the snapshot border.color", () => {
@@ -264,7 +265,7 @@ describe("LayerAPI.getStyle", () => {
     expect(snap.icon!.markerColorOpacity).toBe(60);
   });
 
-  it("merges a styleProvider labelFormat into the snapshot label block", () => {
+  it("drops a styleProvider labelFormat: the label dimension owns the value", () => {
     // P2-3: the provider's labelFormat was previously dropped; the table-driven
     // merge must carry it.
     const { manager } = initFixture();
@@ -277,7 +278,7 @@ describe("LayerAPI.getStyle", () => {
       styleProvider: () => ({ labelFormat: "percent" }),
     } as any);
     const snap = manager.getStyle("lfmt")!;
-    expect(snap.label?.format).toBe("percent");
+    expect(snap.label?.format).toBe("auto");
   });
 
   it("drops a provider labelFormat that is not a NumberStyle token", () => {
@@ -299,9 +300,9 @@ describe("LayerAPI.getStyle", () => {
     expect(snap.label?.format).toBe("auto");
   });
 
-  it("merges a styleProvider labelCollide into the snapshot label block", () => {
-    // P2-4: MeasureControl's styleProvider returns labelCollide; it must land
-    // in the snapshot label block.
+  it("ignores a styleProvider labelShow in the snapshot label block", () => {
+    // P2-4: MeasureControl's styleProvider returns label keys; they must not
+    // land in the snapshot label block now that the seam is the only owner.
     const { manager } = initFixture();
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({
@@ -312,8 +313,7 @@ describe("LayerAPI.getStyle", () => {
       styleProvider: () => ({ labelShow: true, labelCollide: true }),
     } as any);
     const snap = manager.getStyle("lcol")!;
-    expect(snap.label?.show).toBe(true);
-    expect(snap.label?.collide).toBe(true);
+    expect(snap.label?.show).toBe(false);
   });
 
   it("no label config means no label block in snapshot", () => {
@@ -687,7 +687,7 @@ describe("label read single source (D1)", () => {
     expect(snap.provenance.label).toBe("intent");
   });
 
-  it("reports declared provenance when a delegated provider supplies label keys", () => {
+  it("keeps the seam's provenance when a delegated provider supplies label keys", () => {
     const { manager } = initFixture();
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({
@@ -697,10 +697,11 @@ describe("label read single source (D1)", () => {
       layer: { options: {} },
       styleProvider: () => ({ labelShow: true, labelColor: "#abcdef" }),
     } as any);
+    declareLabelCapability(manager, "lbl3");
     const snap = manager.getStyle("lbl3")!;
-    expect(snap.label?.show).toBe(true);
-    expect(snap.label?.color).toBe("#abcdef");
-    expect(snap.provenance.label).toBe("declared");
+    expect(snap.label?.show).toBe(false);
+    expect(snap.label?.color).toBe("#ffffff");
+    expect(snap.provenance.label).toBe("author");
   });
 
   it("the descriptor's value is the resolved label, defaults included", () => {
@@ -942,8 +943,10 @@ describe("label write side (D2)", () => {
     expect(manager.setLabel("w6", { show: false })).toBe(true);
     expect(apply).toHaveBeenCalledWith({ label: { show: false } });
     expect(ui.c.label.hasConfig("w6")).toBe(false);
+    // The component's own write never reaches the dimension read: the seam
+    // reports the stored intent (none here), not the provider's fields.
     const snap = manager.getStyle("w6")!;
-    expect(snap.label?.show).toBe(true);
-    expect(snap.provenance.label).toBe("declared");
+    expect(snap.label?.show).toBe(false);
+    expect(snap.provenance.label).toBe("author");
   });
 });

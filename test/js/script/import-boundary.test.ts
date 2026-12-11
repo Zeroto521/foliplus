@@ -218,6 +218,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     reason:
       "helper deliberately kept out of the public barrel; own test is sole consumer",
   },
+  {
+    file: "core/layer/command/presenceState.test.ts",
+    spec: "#core/layer/command/presenceState.js",
+    reason:
+      "presence table is deliberately kept out of the cluster barrel: its production consumers are the command modules that import it relatively, so a barrel re-export would be dead; its own test is the sole direct consumer",
+  },
   // The three helpers below are deliberately kept out of their cluster
   // barrel after the dead-export burn-down: importing the barrel would defeat
   // the point of the split, so their own tests are the sole consumer.
@@ -264,22 +270,10 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "childrenOf is an internal helper of the walk API, deliberately kept out of the cluster barrel after the dead-export burn-down; its own test is the sole test consumer",
   },
   {
-    file: "core/layer/canvasAlpha.test.ts",
-    spec: "#core/layer/canvasAlpha.js",
-    reason:
-      "withLayerAlpha is an internal helper deliberately kept out of the public barrel; its own test is the sole consumer",
-  },
-  {
     file: "core/layer/model/childKey.test.ts",
     spec: "#core/layer/model/childKey.js",
     reason:
       "parseChildLayerKey is an internal strict parser deliberately kept out of the public barrel (childLayerKey is the public encoder); its own test module is the sole consumer",
-  },
-  {
-    file: "core/layer/model/order.test.ts",
-    spec: "#core/layer/model/order.js",
-    reason:
-      "ALPHABET is the internal rank alphabet deliberately kept out of the public barrel; its own test is the sole consumer",
   },
   {
     file: "core/layer/runtime/layerSurface.materialize.test.ts",

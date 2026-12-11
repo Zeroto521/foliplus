@@ -17,7 +17,7 @@ import {
 } from "../type.js";
 import type { HeatmapManager } from "./core.js";
 import { stateMethods } from "./state.js";
-import type { HeatmapHost } from "./type.js";
+import type { FilterResetScope, HeatmapHost } from "./type.js";
 import type { SettledOperation } from "#core/event/index.js";
 import type { LayerFilter } from "#core/layer/index.js";
 import type { ConfigHeatmap } from "#foliplus/config-schema.js";
@@ -103,7 +103,8 @@ const createHeatmapFilter = (host: HeatmapManager) => ({
 });
 
 const createHeatmapState = (host: HeatmapManager) => ({
-  resetState: (config: ConfigHeatmap) => stateMethods.resetState(host, config),
+  resetState: (config: ConfigHeatmap, scope?: FilterResetScope) =>
+    stateMethods.resetState(host, config, scope),
   loadSavedConfig: () => stateMethods.loadSavedConfig(),
   saveConfig: () => stateMethods.saveConfig(host),
   flush: () => stateMethods.flush(host),

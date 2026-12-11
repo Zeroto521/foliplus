@@ -5,10 +5,15 @@
 // rule's verdict next to the actual box so the test fails on disagreement, not
 // on a hardcoded coordinate.
 () => {
-  const dropdown = document.querySelector(".foliplus-scheme-picker-dropdown");
   const trigger = document.querySelector(
     '.foliplus-scheme-picker-trigger[aria-expanded="true"]',
   );
+  // Pair through the trigger's own popup ARIA instead of taking the first
+  // dropdown in the document: a second consumer's closed list is still in the
+  // DOM and would otherwise be measured.
+  const listId =
+    trigger?.getAttribute("aria-controls") ?? trigger?.getAttribute("aria-owns");
+  const dropdown = listId ? document.getElementById(listId) : null;
   if (!dropdown || !trigger) return { ok: false };
 
   const t = trigger.getBoundingClientRect();

@@ -15,10 +15,17 @@
 //   R4 mutate the returned probe list -> shared/guardHygiene.test.ts "hands out a frozen copy"
 //   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
 //   R6 delete a guard's RED self-test  -> NOT covered; no assertion owns this yet.
+import { CACHE_EXEMPTIONS } from "./shared/cacheExemptions.js";
 import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
 import "./shared/guardProbes.js";
 import {
+  CACHE_REGISTRY,
+  CURRENT_MILESTONE,
   INVARIANTS,
+  type InvariantEntry,
+  MILESTONES,
+  cacheContainers,
+  cacheProblems,
   priorityChainViolations,
   probeProblems,
   validateInvariantRegistry,
@@ -85,6 +92,34 @@ describe("section 8 invariant registry", () => {
     ).not.toEqual([]);
   });
 
+  it("rejects a registered probe that no row references (negative fixture)", () => {
+    expect(probeProblems(INVARIANTS, ["ghost:probe"], {})).toContain(
+      "probe ghost:probe is registered but no invariant row references it",
+    );
+  });
+
+  it("rejects a shared probe entry that is stale (negative fixture)", () => {
+    expect(probeProblems(INVARIANTS, [], { "gone:probe": "old reason" })).toContain(
+      "shared probe gone:probe is stale: not registered",
+    );
+  });
+
+  it("rejects a shared probe without a reason (negative fixture)", () => {
+    expect(
+      probeProblems(INVARIANTS, ["shared:probe"], { "shared:probe": "  " }),
+    ).toContain("shared probe shared:probe needs a reason");
+  });
+
+  it("rejects a shared probe that a row now references (negative fixture)", () => {
+    const probed = INVARIANTS.find(entry => entry.probe !== undefined);
+    if (!probed?.probe) throw new Error("no probed invariant to corrupt");
+    expect(
+      probeProblems(INVARIANTS, [probed.probe], { [probed.probe]: "shared" }),
+    ).toContain(
+      `shared probe ${probed.probe} is referenced by a row; remove the shared entry`,
+    );
+  });
+
   it("rejects a guarded row with neither a probe nor a waiver (negative fixture)", () => {
     const [first] = INVARIANTS;
     const broken = [{ ...first, probe: undefined, probeWaived: undefined }];
@@ -108,6 +143,70 @@ describe("section 8 invariant registry", () => {
     expect(validateInvariantRegistry(broken, stem => guardStems.has(stem))).toContain(
       `#${first.id}: probeWaived needs a reason`,
     );
+  });
+
+  /** Replace one row while keeping the full 13-row table, so a review-field
+   *  fixture fails only on the rule under test. */
+  const withRow = (id: number, patch: Partial<InvariantEntry>): InvariantEntry[] =>
+    INVARIANTS.map(entry => (entry.id === id ? { ...entry, ...patch } : entry));
+
+  it("rejects a waiver without a review milestone (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    expect(
+      validateInvariantRegistry(withRow(waived.id, { reviewUntil: undefined }), stem =>
+        guardStems.has(stem),
+      ),
+    ).toContain(`#${waived.id}: waiver without a review milestone`);
+  });
+
+  it("rejects a review milestone that has arrived (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    expect(
+      validateInvariantRegistry(
+        withRow(waived.id, { reviewUntil: CURRENT_MILESTONE }),
+        stem => guardStems.has(stem),
+      ),
+    ).toContain(
+      `#${waived.id}: review milestone ${CURRENT_MILESTONE} is due (current ${CURRENT_MILESTONE}); re-review the waiver`,
+    );
+  });
+
+  it("rejects a waiver older than the current milestone (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    const latest = MILESTONES[MILESTONES.length - 1];
+    expect(
+      validateInvariantRegistry(
+        withRow(waived.id, { reviewUntil: MILESTONES[0] }),
+        stem => guardStems.has(stem),
+        latest,
+      ),
+    ).toContain(
+      `#${waived.id}: review milestone ${MILESTONES[0]} is due (current ${latest}); re-review the waiver`,
+    );
+  });
+
+  it("rejects an unknown review milestone (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    expect(
+      validateInvariantRegistry(withRow(waived.id, { reviewUntil: "v9.9" }), stem =>
+        guardStems.has(stem),
+      ),
+    ).toContain(`#${waived.id}: unknown review milestone v9.9`);
+  });
+
+  it("rejects an internal card id as a review card (negative fixture)", () => {
+    const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
+    if (!waived) throw new Error("no waived invariant to corrupt");
+    expect(
+      validateInvariantRegistry(
+        withRow(waived.id, { reviewCard: "internal-card" }),
+        stem => guardStems.has(stem),
+      ),
+    ).toContain(`#${waived.id}: review card must be a real GitHub id`);
   });
 });
 
@@ -222,5 +321,66 @@ describe("#5 priority chain scan", () => {
         "foliplus/js/control/LayerControl/domain/count.ts",
       ),
     ).toEqual([]);
+  });
+});
+
+describe("cache registry completeness", () => {
+  /** Every production source, so the scanner filters the layer scope itself. */
+  const sources = (): Record<string, string> =>
+    Object.fromEntries(
+      walk(JS_DIR).map(file => [rel(file), readFileSync(file, "utf8")]),
+    );
+
+  it("scans the layer-scope tree, not an empty walk", () => {
+    expect(cacheContainers(sources()).length).toBeGreaterThan(10);
+  }, 60_000);
+
+  it("registers or exempts every mutable container", () => {
+    expect(cacheProblems(cacheContainers(sources()))).toEqual([]);
+  }, 60_000);
+
+  it("turns RED on an unregistered container", () => {
+    expect(
+      cacheProblems([
+        { cache: "foliplus/js/core/layer/ghost.ts|mystery", kind: "module" },
+      ]),
+    ).toContainEqual(expect.stringContaining("neither registered nor exempt"));
+  });
+
+  it("turns RED on a stale exemption", () => {
+    expect(
+      cacheProblems(
+        [],
+        [],
+        [
+          {
+            cache: "foliplus/js/core/layer/gone.ts|oldCache",
+            reason: "removed with its module",
+          },
+        ],
+      ),
+    ).toContainEqual(expect.stringContaining("stale exemption"));
+  });
+
+  it("turns RED on a stale registry row", () => {
+    expect(
+      cacheProblems(
+        [],
+        [
+          {
+            cache: "foliplus/js/core/layer/gone.ts|oldCache",
+            owner: "gone",
+            invalidate: "nothing",
+          },
+        ],
+        [],
+      ),
+    ).toContainEqual(expect.stringContaining("stale registry entry"));
+  });
+
+  it("keeps the registry and the exemption list disjoint", () => {
+    for (const entry of CACHE_REGISTRY) {
+      expect(CACHE_EXEMPTIONS.some(exempt => exempt.cache === entry.cache)).toBe(false);
+    }
   });
 });

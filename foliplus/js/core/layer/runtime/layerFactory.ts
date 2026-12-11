@@ -13,6 +13,7 @@ import {
 } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
+import type { LayerRole } from "../role.js";
 import type { LayerInfoRegistry } from "./layerInfoRegistry.js";
 import { type PaneManager } from "./pane.js";
 import type {
@@ -200,9 +201,7 @@ interface LayerFactoryDeps {
    * rather than assumed. Null when the id never joined a registry (the
    * lightweight LayerAPI has no ordering pass either): no slot exists to price.
    */
-  slotOf?: (
-    id: string,
-  ) => { index: number; count: number; role: "base" | "overlay" } | null;
+  slotOf?: (id: string) => { index: number; count: number; role: LayerRole } | null;
 }
 
 // core/layer is not a component dir, so CONFIG is unavailable here — the module

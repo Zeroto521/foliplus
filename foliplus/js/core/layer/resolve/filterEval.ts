@@ -217,7 +217,7 @@ const compiledMatches = (
 
 /** The only ops a persisted filter may carry. Anything else is a record from
  *  another build (or a hand edit) and is dropped rather than re-meant. */
-const FILTER_OPS = new Set<string>(Object.values(FILTER_OP));
+const FILTER_OPS: ReadonlySet<string> = new Set<string>(Object.values(FILTER_OP));
 
 /** Read one persisted filter node through a runtime schema. An invalid node
  *  is `undefined` (= no filter), never a partially-applied condition: a

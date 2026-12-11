@@ -1,5 +1,6 @@
 // control/HeatmapControl/ui/focus — panel collapse, focus-after-clear and full panel reset.
 import * as CONST from "../const.js";
+import type { FilterResetScope } from "../manager/type.js";
 import { updateFieldSelector } from "./field.js";
 import { type HeatmapControlUI, resolveScheme } from "./type.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
@@ -29,8 +30,8 @@ const heatmapClearFocus = (
  *  defaults, canvas wiped, every dropdown on its placeholder. Shared by the
  *  panel's Clear button and the LAYER_DELETED path (LayerControl's more-menu
  *  clear) so clearing the heatmap reads the same way from either entry. */
-const resetPanel = (ctrl: HeatmapControlUI) => {
-  ctrl.mgr.resetState(ctrl.config);
+const resetPanel = (ctrl: HeatmapControlUI, scope: FilterResetScope = "source") => {
+  ctrl.mgr.resetState(ctrl.config, scope);
   ctrl.mgr.clearHeatmapCanvas();
   // Read the reset values off the manager instead of recomputing the defaults —
   // resetState is the single source, and bindControls' initial clamp (see above)

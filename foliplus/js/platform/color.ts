@@ -15,8 +15,8 @@ const normalizeHexColor = (value: string): string => {
 /** True when the value is a 3- or 6-digit hex string — the only shape the
  *  persisted record accepts (a corrupt entry cannot leak into the panel).
  *  KEEP IN STEP with _HEX_COLOR_RE in foliplus/_declaration/paint.py — that regex
- *  is a hand-copied twin of this one (follow-up guard card pending); if one
- *  side widens the shape the other must widen too. */
+ *  is a hand-copied twin of this one (pinned by test/js/guard/twinLiteralSync.test.ts);
+ *  if one side widens the shape the other must widen too. */
 const isHexColor = (value: unknown): value is string =>
   typeof value === "string" && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(value);
 

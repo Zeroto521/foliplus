@@ -18,8 +18,9 @@ import { ORDER_KIND } from "../model/kind.js";
 import { rankBetween, rankStart } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "../role.js";
+import { presenceStateOf } from "./presenceState.js";
 
-type ReconcileState = "hidden" | "role-changed" | "no-op" | "present";
+type ReconcileState = "tombstone" | "role-changed" | "no-op" | "present";
 
 /** One comparison point for the intent priority: a placement the user owns is
  *  authoritative against a later declaration. Both the present path and the
@@ -68,8 +69,8 @@ const reconcileOf = (
   if (node === undefined) {
     return { state: "present", folderKey: fKey };
   }
-  if (node.hidden) {
-    return { state: "hidden", folderKey: fKey };
+  if (presenceStateOf(node, true)?.kind === "tombstone") {
+    return { state: "tombstone", folderKey: fKey };
   }
   const currentRole = declaredRoleOf(doc, key, registryRole);
   if (currentRole !== null && currentRole !== role) {
@@ -110,7 +111,7 @@ const declaredFolderNode = (
 };
 
 /** Reconcile one declaration into the order document. Same-reference no-op
- *  for an intent-placed node, a hidden tombstone, a role change, or an already
+ *  for an intent-placed node, a tombstone, a role change, or an already
  *  matching folder. A missing node materialises its declared folder at the
  *  first member position and takes the top/bottom of the target slot.
  *  Deliberate behaviour change for a late top insert: the materialised folder
@@ -162,7 +163,7 @@ const presentDeclared = (
     return prev === null && next === null ? rankStart() : rankBetween(prev, next);
   };
   if (existing !== undefined) {
-    // A hidden tombstone, a role change, an intent-placed node and an already
+    // A tombstone, a role change, an intent-placed node and an already
     // matched folder are all no-ops — a late declaration never overrides them.
     // A declared node, however, follows the current declaration: its
     // assignment is the only placement criterion, so saved folder membership

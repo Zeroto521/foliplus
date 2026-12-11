@@ -44,6 +44,13 @@ interface LayerViewLayer {
   readonly authorName?: string;
   readonly parentKey: string | null;
   readonly path: readonly string[];
+  /** The label dimension's resolved value and who owns it, read through the
+   *  one core seam. A consumer reads this instead of re-running the priority
+   *  chain or a delegated provider's label keys. */
+  readonly label?: {
+    readonly value: LabelConfig;
+    readonly provenance: StyleProvenance;
+  };
 }
 
 /** One `uiIntent` value. Derived from `UI_INTENT` (const.ts) so the union and

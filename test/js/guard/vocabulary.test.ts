@@ -1,4 +1,4 @@
-import { walkFiles } from "./shared/source-scan.js";
+import { stripComments, walkFiles } from "./shared/source-scan.js";
 // test/js/script/check/vocabulary — guard that LayerRole is the single word for the
 // overlay/base grouping, with no `section` middle-layer.
 //
@@ -179,5 +179,39 @@ describe("vocabulary guard: no layer-group 'container' identifiers", () => {
         "; ",
       )}`,
     ).toEqual([]);
+  });
+});
+// ---------------------------------------------------------------------------
+// Role union is never hand-rolled: the two role words come from ROLE through
+// LayerRole, so a literal `"base" | "overlay"` pair is a second spelling that
+// would silently survive a third role. config-schema.ts is the cross-stack CONF
+// contract, generated independently of the JS vocabulary, and is the one
+// reviewed spelling (pinned with a stale check below).
+// ---------------------------------------------------------------------------
+const ROLE_UNION = /(["'])(?:base|overlay)\1\s*\|\s*(["'])(?:base|overlay)\2/;
+const ROLE_UNION_ALLOWED = new Set(["foliplus/js/config-schema.ts"]);
+
+describe("role vocabulary is never hand-rolled", () => {
+  it("spells the role union through LayerRole only", () => {
+    const hits: string[] = [];
+    for (const file of walkFiles(join(REPO_ROOT, "foliplus", "js"), {
+      skip: EXEMPT_DIRS,
+      extensions: [".ts"],
+    })) {
+      const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
+      if (ROLE_UNION_ALLOWED.has(rel)) continue;
+      if (ROLE_UNION.test(stripComments(readFileSync(file, "utf8")))) hits.push(rel);
+    }
+    expect(
+      hits,
+      `hand-rolled role union; import LayerRole instead: ${hits.join(", ")}`,
+    ).toEqual([]);
+  });
+
+  it("keeps the config-schema allowlist honest (no stale entry)", () => {
+    for (const rel of ROLE_UNION_ALLOWED) {
+      const src = stripComments(readFileSync(join(REPO_ROOT, rel), "utf8"));
+      expect(ROLE_UNION.test(src), `${rel} no longer spells the role union`).toBe(true);
+    }
   });
 });

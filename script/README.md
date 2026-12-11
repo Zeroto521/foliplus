@@ -86,6 +86,19 @@ in the CI lint job). Each has a CLI that exits 1 on a violation:
 | `check/filter-source-key.mjs`      | filter source keys come from `FILTER_SOURCE`, never a drifting literal            |
 | `check/value-kind-literal.mjs`     | persisted value-kind literals come from `VALUE_KIND`                              |
 
+## Size and coverage gates
+
+The thresholds live in the owning script (or in `codecov.yaml`); this table is
+the index, not a second definition.
+
+| Gate            | Rule                                                                                                                                         | Owner                         | Runs where                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------- |
+| Bundle delta    | a bundle fails only when its growth is **both** more than 10% **and** more than 128 B (brotli); either bar alone does not gate               | `build/bundle-size-check.mjs` | `bundle.yaml` on PR/merge group, `--enforce` step |
+| Bundle fuse     | an absolute brotli cap per artifact; an artifact with no cap entry fails as unknown                                                          | `build/bundle-fuse.mjs`       | `bundle.yaml`                                     |
+| Test size       | every `.test.ts` is at most 1200 lines and every support file at most 600; an oversized file needs a burn-down entry and a stale entry fails | `check/test-size.mjs`         | pre-commit hook + the `lint` chain                |
+| Codecov patch   | at least 95% of added executable lines; the local mirror reads the target from `codecov.yaml` so the two cannot disagree                     | `check/patch-coverage.mjs`    | Codecov App in CI; the mirror is local-only       |
+| Codecov project | target 95% with a 2pp threshold                                                                                                              | `check/project-coverage.mjs`  | Codecov App in CI; the mirror is local-only       |
+
 ## Manual-only tools
 
 - `check/project-coverage.mjs` mirrors codecov's project status locally. Run it

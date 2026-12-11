@@ -82,4 +82,33 @@ describe("mountFloating", () => {
     window.dispatchEvent(new Event("resize"));
     expect(position).not.toHaveBeenCalled();
   });
+
+  it("releases the portal root even when one cleanup throws", () => {
+    const root = document.createElement("div");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      // One teardown step that throws: a scroll target whose removal fails.
+      const badTarget = document.createElement("div");
+      (badTarget as { removeEventListener: unknown }).removeEventListener = vi.fn(
+        () => {
+          throw new Error("cleanup boom");
+        },
+      );
+      const releasePortalRoot = vi.fn();
+      const floating = mountFloating({
+        root,
+        anchor: host,
+        position: vi.fn(),
+        surface,
+        scrollTargets: [badTarget],
+        registerPortalRoot: () => releasePortalRoot,
+      });
+      // No assertion wrapper: a throwing release fails the test by itself, and
+      // the portal root must still be released after the failing step.
+      floating.release();
+      expect(releasePortalRoot).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

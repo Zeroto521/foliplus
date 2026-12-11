@@ -42,13 +42,13 @@ type RoleOf = (id: string) => LayerRole | null;
  *  rows and z stay the same source (design note: one single source). */
 type ProjectedEntry =
   | {
-      kind: BranchKind;
-      key: string;
-      name: string;
-      depth: number;
-      members: LayerInfo[];
+      readonly kind: BranchKind;
+      readonly key: string;
+      readonly name: string;
+      readonly depth: number;
+      readonly members: LayerInfo[];
     }
-  | { kind: typeof ORDER_KIND.LAYER; layer: LayerInfo };
+  | { readonly kind: typeof ORDER_KIND.LAYER; readonly layer: LayerInfo };
 
 /** Re-export the engine projection types so the adapter contract is one import. */
 
@@ -62,23 +62,54 @@ const ROLE_ORDER: readonly LayerRole[] = [ROLE.OVERLAY, ROLE.BASE];
  *  base) that feeds registry.normalizeGroups. All three come from ONE resolveView
  *  call, so rows and z can never disagree (design note: one single source). */
 interface OrderView {
-  rows: Record<LayerRole, OrderRow[]>;
-  entries: Record<LayerRole, ProjectedEntry[]>;
-  z: string[];
+  readonly rows: Record<LayerRole, OrderRow[]>;
+  readonly entries: Record<LayerRole, ProjectedEntry[]>;
+  readonly z: string[];
   /** The one engine resolution every other field is derived from. */
-  resolved: ResolvedView;
+  readonly resolved: ResolvedView;
   /** Folder mirror derived from the same resolution, not a second one. */
-  folderView: FolderView;
+  readonly folderView: FolderView;
   /** Presence predicate derived once from the registry by this resolve. Every
    *  reader (rows/z/entries/folder mirror) uses this one projection; no caller
    *  injects a second, possibly divergent presence set. */
-  present: Present;
+  readonly present: Present;
   /** Role tables filled by withAggregates from one visibility predicate. The
    *  control reads them; it never builds or caches them itself. The Map
    *  instance is replaced on every refresh, so it is not a stable identity:
-   *  a reader must read it per use instead of holding the old Map. */
+   *  a reader must read it per use instead of holding the old Map.
+   *
+   *  This is the ONE writable slot: the #2121 refresh contract replaces the
+   *  Map, so the View shell cannot be frozen as a whole and this field stays
+   *  non-readonly on purpose. */
   aggregates: Map<string, RoleAggregates>;
 }
+
+/** Freeze the immutable half of one resolve: every projection array and each
+ *  branch's child list. The View shell and `aggregates` stay writable because
+ *  `withAggregates` replaces the table on every panelVersion bump (the #2121
+ *  contract: the Map instance is not a stable identity). One call site, so the
+ *  frozen set cannot drift per reader. */
+const freezeResolved = (view: OrderView): OrderView => {
+  // Element objects too, not only the arrays: a frozen array still hands out
+  // mutable row/branch objects. LayerInfo members stay unfrozen - they belong to
+  // the registry, not to this projection.
+  for (const branch of view.resolved.branches) {
+    Object.freeze(branch.children);
+    Object.freeze(branch);
+  }
+  for (const row of view.resolved.rows) Object.freeze(row);
+  Object.freeze(view.resolved.rows);
+  Object.freeze(view.resolved.leaves);
+  Object.freeze(view.resolved.branches);
+  Object.freeze(view.resolved);
+  for (const role of ROLE_ORDER) {
+    Object.freeze(view.rows[role]);
+    Object.freeze(view.entries[role]);
+    for (const entry of view.entries[role]) Object.freeze(entry);
+  }
+  Object.freeze(view.z);
+  return view;
+};
 
 const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderView => {
   // ONE registry snapshot feeds both derived structures. Every downstream
@@ -164,7 +195,7 @@ const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderV
       if (id !== null && roleOf(id) === role) z.push(id);
     }
   }
-  return {
+  const view: OrderView = {
     rows,
     entries,
     z,
@@ -175,6 +206,7 @@ const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderV
     // predicate (intent lives in the control), so the table starts empty.
     aggregates: new Map(),
   };
+  return freezeResolved(view);
 };
 
 /** Refresh the View's role tables in place from one visibility predicate.

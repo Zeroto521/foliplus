@@ -7,16 +7,15 @@
 // descriptor agree by construction: nothing downstream re-derives the
 // precedence or re-maps a provider key.
 //
-// The four exports have distinct roles, and only the first is the dimension's
+// The three exports have distinct roles, and only the first is the dimension's
 // registered read seam (core DimensionSpec.read names labelOf):
 //   labelOf                 read: defaults → declared → intent, plus provenance
-//   labelFromProvider       overlay: a delegated provider's own label keys on a
-//                           resolved value (not a second dimension read)
 //   labelPatch              write: one user patch → the complete stored record
 //   labelPatchFromProvider  write-back: provider keys → the patch a component's
 //                           styleApply receives
-// Both provider translations share LABEL_PROVIDER_KEYS, so the read overlay and
-// the write-back cannot drift.
+// A delegated provider's own label keys are never merged onto the read value:
+// the dimension has one owner, and the provider translation exists only so a
+// component's Reset path can speak its own vocabulary.
 import { STYLE_PROVENANCE, type StyleProvenance } from "#core/layer/const.js";
 import type { LabelConfig } from "#core/layer/intent.js";
 import { isFiniteNumber } from "#core/value/index.js";
@@ -39,11 +38,6 @@ type LabelResolution = {
   value: LabelConfig;
   provenance: StyleProvenance;
 };
-
-/** A resolved label after a delegated provider's keys are overlaid.
- *  `supplied` is true when the provider actually owned a key, so the caller can
- *  report DECLARED provenance over a capability gate it cannot see. */
-type ProviderLabelMerge = LabelResolution & { supplied: boolean };
 
 /** One user patch merged into a complete label record. `changed` is false when
  *  the patch carried no valid field, so a caller can refuse to record an empty
@@ -89,9 +83,9 @@ type LabelProviderSpec = {
 const isBool = (v: unknown): boolean => typeof v === "boolean";
 const isStr = (v: unknown): boolean => typeof v === "string";
 
-/** One table for both directions: the provider key, the config field it owns
- *  and that field's type gate. The read merge and the write-back translation
- *  cannot drift because neither keeps a second key list. */
+/** The provider vocabulary, in one table: the provider key, the config field
+ *  it owns and that field's type gate. The write-back translation is the only
+ *  reader, and no consumer keeps a second key list. */
 const LABEL_PROVIDER_KEYS: readonly LabelProviderSpec[] = [
   { key: "labelShow", field: "show", accept: isBool },
   { key: "labelColor", field: "color", accept: isStr },
@@ -99,31 +93,6 @@ const LABEL_PROVIDER_KEYS: readonly LabelProviderSpec[] = [
   { key: "labelFormat", field: "format", accept: isNumberStyle },
   { key: "labelCollide", field: "collide", accept: isBool },
 ];
-
-/** Overlay a delegated provider's label keys on a resolved label value. A
- *  provider value is the component's own declared/live state, not
- *  LayerControl intent, so a supplied key reports "declared"; the extra
- *  supplied flag lets the caller override a capability gate the component
- *  cannot express here, and a provider that supplies nothing leaves the base
- *  provenance unchanged. */
-const labelFromProvider = (
-  base: LabelResolution,
-  values: ProviderValues,
-): ProviderLabelMerge => {
-  let value = base.value;
-  let supplied = false;
-  for (const spec of LABEL_PROVIDER_KEYS) {
-    const next = values[spec.key];
-    if (!spec.accept(next)) continue;
-    value = { ...value, [spec.field]: next };
-    supplied = true;
-  }
-  return {
-    value,
-    provenance: supplied ? STYLE_PROVENANCE.DECLARED : base.provenance,
-    supplied,
-  };
-};
 
 /** The write-side counterpart of labelOf: merge one user patch over the
  *  resolved value and return the complete record the config manager stores.
@@ -160,8 +129,8 @@ const labelPatch = (
 };
 
 /** Translate a component's delegated style-provider values into a label
- *  patch, reusing the one provider-key table above so the read merge and the
- *  write-back cannot diverge. Null when the provider publishes no label key. */
+ *  patch through the one provider-key table above. Null when the provider
+ *  publishes no label key. */
 const labelPatchFromProvider = (
   values: ProviderValues,
 ): Partial<LabelConfig> | null => {
@@ -173,5 +142,5 @@ const labelPatchFromProvider = (
   return Object.keys(patch).length > 0 ? (patch as Partial<LabelConfig>) : null;
 };
 
-export { labelOf, labelFromProvider, labelPatch, labelPatchFromProvider };
+export { labelOf, labelPatch, labelPatchFromProvider };
 export type { LabelResolution };

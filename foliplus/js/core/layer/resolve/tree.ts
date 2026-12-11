@@ -17,36 +17,36 @@ import {
 
 /** A branch row: a folder or group header with its subtree leaves. */
 interface BranchRow {
-  kind: BranchKind;
-  key: string;
-  name: string;
-  depth: number;
+  readonly kind: BranchKind;
+  readonly key: string;
+  readonly name: string;
+  readonly depth: number;
   /** Subtree leaf keys in DFS order (nested groups included). */
-  children: readonly string[];
+  readonly children: readonly string[];
 }
 
 /** One panel row: a branch header or a leaf (layer) row. */
 interface OrderRow {
-  kind: OrderKind;
-  key: string;
+  readonly kind: OrderKind;
+  readonly key: string;
   /** 1-based nesting depth (root children = 1). */
-  depth: number;
+  readonly depth: number;
   /** Structural parent key; null for a root-level row. */
-  parentKey: string | null;
+  readonly parentKey: string | null;
   /** Ancestor keys, outermost first; excludes the row itself. */
-  ancestorStems: readonly string[];
+  readonly ancestorStems: readonly string[];
   /** Last sibling under the same parent (structural, not visual). */
-  isLastSibling: boolean;
-  name?: string;
-  hidden?: boolean;
+  readonly isLastSibling: boolean;
+  readonly name?: string;
+  readonly hidden?: boolean;
 }
 
 /** A resolved role view: rows (panel order), leaves (z ladder), branches. */
 interface ResolvedView {
-  rows: OrderRow[];
+  readonly rows: OrderRow[];
   /** Leaf ids in DFS order — the flat z ladder. */
-  leaves: string[];
-  branches: BranchRow[];
+  readonly leaves: string[];
+  readonly branches: BranchRow[];
 }
 
 /** The role-independent view of one parent (root when parent is null). */

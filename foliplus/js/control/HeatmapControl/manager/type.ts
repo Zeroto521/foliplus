@@ -54,6 +54,10 @@ export { NO_OP_ENV };
 /** The canvas API each manager owns (global alias from type/global.d.ts). */
 type CanvasAPI = CreateCanvasAPI;
 
+/** Which filter intents a reset clears: the selected source only (the panel's
+ *  Clear button) or every source on the layer (a layer delete). */
+type FilterResetScope = "source" | "all";
+
 /** Structural slice of HeatmapManager shared by the explicit collaborators. */
 interface HeatmapHost {
   map: L.Map;
@@ -138,7 +142,7 @@ interface HeatmapHost {
   scanMapLayers(): void;
   clearHeatmapCanvas(operation?: SettledOperation, keepBins?: boolean): void;
   renderHexagons(operation?: SettledOperation, contentChanged?: boolean): void;
-  resetState(config: ConfigHeatmap): void;
+  resetState(config: ConfigHeatmap, scope?: FilterResetScope): void;
   syncSourceMeta(): void;
   effectiveField(): string;
   getSelectedPoints(): SelectedPoint[];
@@ -146,4 +150,4 @@ interface HeatmapHost {
   loadSavedConfig(): SavedConfig | null;
 }
 
-export type { HeatmapHost, HeatmapManagerEnv, PointLayerInfo };
+export type { FilterResetScope, HeatmapHost, HeatmapManagerEnv, PointLayerInfo };
