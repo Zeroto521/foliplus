@@ -14,6 +14,13 @@ the foliplus package version. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
 instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members. Version 3 adds the export snapshot read and the filter-host registration slots; `capabilities.filter.hosts` was already true in v2, so gate host registration on the version or the slot itself.
 
+## When the API version bumps
+
+- Adding an optional LayerAPI slot, a public type, or a capability field: bump `LAYER_API_VERSION` and add the slot to the surface table and the machine copy.
+- Changing or removing an existing slot, its parameters, or its return shape: bump and mark the CHANGELOG entry **Breaking** (under the pre-v0.5.0 exception, implement directly without a deprecation window).
+- Internal-only changes (no LayerAPI member and no published capability): no bump.
+- Consumers gate on `capabilities.version >= N` or on the slot itself, never on a capability bit that predates the slot.
+
 ## Public surface
 
 <!-- layer-api-surface-start -->

@@ -20,7 +20,7 @@ import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
+import { LAYER_API_CAPABILITIES, LAYER_API_VERSION } from "#core/layer/index.js";
 
 const ROOT = resolve(".");
 const PUBLIC = "foliplus/js/core/layer/query/public.ts";
@@ -411,21 +411,35 @@ const g5Hits = (src: string, file: string = QTYPE): G5Hit[] => {
   return hits;
 };
 
-/** The one sunset for every DOM exemption: the public face removes them at v1.1. */
+/** The sunsets a live exemption may carry: v1.1 removes the pre-v3 tokens and
+ *  v2.0 the DOM-bearing fields the v3 export snapshot deliberately exposes. */
+const G5_SUNSETS = ["v1.1", "v2.0"] as const;
+/** The sunset for the retired (already removed) tokens. */
 const G5_SUNSET = "v1.1";
 
-type G5Allowance = { context: string; token: string; sunset: string };
+const sunsetAllowed = (sunset: string): boolean =>
+  (G5_SUNSETS as readonly string[]).includes(sunset);
+
+type G5Allowance = { context: string; token: string; sunset: string; reason?: string };
 
 /** Live exemptions. The two historical entries (`registerLayer` returned
  *  `HTMLElement`, `getLayerPanes` took `L.Layer`) were removed by #2080. The
  *  export snapshot deliberately exposes the carrier and canvas it reports, so
  *  those two tokens are the only live ones; a stale exemption is a failure. */
 const G5_ALLOWLIST: readonly G5Allowance[] = [
-  { context: "LayerExportSnapshot.carrier", token: "L.Layer", sunset: G5_SUNSET },
+  {
+    context: "LayerExportSnapshot.carrier",
+    token: "L.Layer",
+    sunset: "v2.0",
+    reason:
+      "the v3 export snapshot is the supported public shape; v1.1 would remove the API just added",
+  },
   {
     context: "LayerExportSnapshot.canvas",
     token: "HTMLCanvasElement",
-    sunset: G5_SUNSET,
+    sunset: "v2.0",
+    reason:
+      "the v3 export snapshot is the supported public shape; v1.1 would remove the API just added",
   },
 ];
 
@@ -473,9 +487,10 @@ const readonlyProblems = (file: string, src: string): string[] => {
 
 describe("LayerAPI capability contract", () => {
   const sources = productionSources();
+  const surface = readSurface();
 
   it("publishes one frozen table whose advertised bits are implemented", () => {
-    expect(LAYER_API_CAPABILITIES.version).toBe(3);
+    expect(LAYER_API_CAPABILITIES.version).toBe(surface.version);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);
@@ -484,6 +499,21 @@ describe("LayerAPI capability contract", () => {
       "public capabilities no longer expose extensions",
     ).toBe(false);
     expect(LAYER_API_CAPABILITIES.filter.hosts).toBe(true);
+    // The version value has one source; the machine copy and the guide derive.
+    expect(surface.version).toBe(Number(LAYER_API_VERSION));
+    expect(documentedVersion(read(DOC))).toBe(Number(LAYER_API_VERSION));
+    // R6: the hosts capability and the slots that carry it must agree.
+    const hostsCovered = (hosts: boolean, names: ReadonlySet<string>): boolean =>
+      hosts === (names.has("registerHost") || names.has("setFilterDeclaration"));
+    expect(
+      hostsCovered(
+        LAYER_API_CAPABILITIES.filter.hosts,
+        new Set(publicInterfaceNames(read(QTYPE))),
+      ),
+    ).toBe(true);
+    // Injected RED: a true bit with no slot, and a slot with a false bit.
+    expect(hostsCovered(true, new Set())).toBe(false);
+    expect(hostsCovered(false, new Set(["registerHost"]))).toBe(false);
     expect(
       advertisedButUnimplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),
       "a true register bit needs an implementation entry",
@@ -774,6 +804,9 @@ describe("LayerAPI mounted facade", () => {
 });
 
 describe("G5 public DOM surface", () => {
+  it("names the bump rules in the guide", () => {
+    expect(read(DOC)).toContain("## When the API version bumps");
+  });
   it("keeps the public face to the sunset allowlist", () => {
     const hits = [...g5Hits(read(QTYPE), QTYPE), ...g5Hits(read(PUBLIC), PUBLIC)];
     // Prove the scan read real sources before trusting an empty result.
@@ -782,7 +815,9 @@ describe("G5 public DOM surface", () => {
     expect(hits.map(hit => `${hit.context}:${hit.token}`).sort()).toEqual(
       G5_ALLOWLIST.map(entry => `${entry.context}:${entry.token}`).sort(),
     );
-    for (const entry of G5_ALLOWLIST) expect(entry.sunset).toBe(G5_SUNSET);
+    for (const entry of G5_ALLOWLIST) expect(sunsetAllowed(entry.sunset)).toBe(true);
+    // Injected RED: a sunset outside the policy set is not an exemption.
+    expect(sunsetAllowed("v9.9")).toBe(false);
     expect(staleG5(hits)).toEqual([]);
   });
 
@@ -815,10 +850,17 @@ describe("G5 public DOM surface", () => {
  *  local-only, so this tracked fixture is what CI can read. */
 type DeferredSlot = { reason: string; card: string };
 type SurfaceContract = {
+  version: number;
   contract: string[];
   deferred: Record<string, DeferredSlot>;
   commands: string[];
   events: string[];
+};
+
+/** The guide's one version statement, or null when it is absent (fail closed). */
+const documentedVersion = (guide: string): number | null => {
+  const match = guide.match(/currently `(\d+)`/);
+  return match ? Number(match[1]) : null;
 };
 
 const readSurface = (file: string = SURFACE): SurfaceContract =>
