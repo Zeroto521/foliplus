@@ -75,7 +75,7 @@ const parseMarkerColor = (
     invalid.push(message);
     return { invalid };
   }
-  if (name in MARKER_COLOR_PRESET_HEX) return { declared: name, invalid };
+  if (Object.hasOwn(MARKER_COLOR_PRESET_HEX, name)) return { declared: name, invalid };
   if (isHexColor(name)) {
     return { declared: normalizeHexColor(name).toLowerCase(), invalid };
   }

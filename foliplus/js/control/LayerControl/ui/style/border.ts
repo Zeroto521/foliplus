@@ -413,7 +413,7 @@ const writeBorderValue = (
     const inferred = layer ? inferFieldKind(layer, patch.field) : "numeric";
     if (inferred === VALUE_KIND.CATEGORY) {
       merged.kind = VALUE_KIND.CATEGORY;
-      if (!(merged.scheme in CATEGORY_SCHEMES)) {
+      if (!Object.hasOwn(CATEGORY_SCHEMES, merged.scheme)) {
         merged.scheme = CONST.FILL_VALUE.CATEGORY_SCHEME_DEFAULT;
       }
     } else {
