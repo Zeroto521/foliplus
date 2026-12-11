@@ -486,6 +486,21 @@ def test_an_unbalanced_call_is_skipped() -> None:
     assert mod.js_read_arguments(src) == []
 
 
+def test_the_scanner_skips_what_it_cannot_read() -> None:
+    # Unterminated comment and string: the mask stops at the end, no crash.
+    assert "readDeclaredKey" not in mod.masked_source("/* readDeclaredKey")
+    assert "readDeclaredKey" not in mod.masked_source('"readDeclaredKey')
+    # Brackets and braces in earlier arguments are balanced, not split.
+    assert mod.js_read_arguments(
+        "readDeclaredKey([a, b], {c: 1}, DECLARED_KEY.FILL);"
+    ) == ["DECLARED_KEY.FILL"]
+    # A name without a call, too few arguments, an unclosed generic, empty text.
+    assert mod.js_read_arguments("readDeclaredKey;") == []
+    assert mod.js_read_arguments("readDeclaredKey(a, b);") == []
+    assert mod.js_read_arguments("readDeclaredKey<Foo(a, b, DECLARED_KEY.FILL);") == []
+    assert mod.js_read_arguments("") == []
+
+
 def test_a_bare_string_key_is_read(tmp_path: Path) -> None:
     (tmp_path / "const.ts").write_text(
         "const DECLARED_KEY = {} as const;\n", encoding="utf-8"
