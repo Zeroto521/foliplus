@@ -250,7 +250,7 @@ const structuralViolations = (src: string): string[] => {
     version && ts.isPropertyAssignment(version) ? version.initializer : undefined;
   const versionOk =
     versionInit !== undefined &&
-    ((ts.isNumericLiteral(versionInit) && versionInit.text === "2") ||
+    ((ts.isNumericLiteral(versionInit) && versionInit.text === "3") ||
       (ts.isCallExpression(versionInit) &&
         ts.isIdentifier(versionInit.expression) &&
         versionInit.expression.text === "Number" &&
@@ -258,7 +258,7 @@ const structuralViolations = (src: string): string[] => {
         ts.isIdentifier(versionInit.arguments[0]) &&
         versionInit.arguments[0].text === "LAYER_API_VERSION"));
   if (!versionOk) {
-    hits.push(`${PUBLIC}: capabilities.version must be 2 or Number(LAYER_API_VERSION)`);
+    hits.push(`${PUBLIC}: capabilities.version must be 3 or Number(LAYER_API_VERSION)`);
   }
   // S3/S4 are deferred: the public capabilities table must not advertise an
   // extensions namespace at all. A reintroduced property is a RED guard hit,
@@ -400,10 +400,14 @@ const G5_SUNSET = "v1.1";
 
 type G5Allowance = { context: string; token: string; sunset: string };
 
-/** Live exemptions. Empty at this head: the two historical entries
- *  (`registerLayer` returned `HTMLElement`, `getLayerPanes` took `L.Layer`)
- *  were removed by #2080, and a stale exemption is a guard failure. */
-const G5_ALLOWLIST: readonly G5Allowance[] = [];
+/** Live exemptions. The two historical entries (`registerLayer` returned
+ *  `HTMLElement`, `getLayerPanes` took `L.Layer`) were removed by #2080. The
+ *  export snapshot deliberately exposes the carrier and canvas it reports, so
+ *  those two tokens are the only live ones; a stale exemption is a failure. */
+const G5_ALLOWLIST: readonly G5Allowance[] = [
+  { context: "LayerExportSnapshot.carrier", token: "L.Layer", sunset: G5_SUNSET },
+  { context: "LayerExportSnapshot.canvas", token: "HTMLCanvasElement", sunset: G5_SUNSET },
+];
 
 /** The two pre-#2080 entries, kept as retirement proof: re-adding either to the
  *  live list must be rejected as stale. */
@@ -451,7 +455,7 @@ describe("LayerAPI capability contract", () => {
   const sources = productionSources();
 
   it("publishes one frozen table whose advertised bits are implemented", () => {
-    expect(LAYER_API_CAPABILITIES.version).toBe(2);
+    expect(LAYER_API_CAPABILITIES.version).toBe(3);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);

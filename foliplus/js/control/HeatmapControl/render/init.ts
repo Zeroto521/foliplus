@@ -193,6 +193,8 @@ const initCaches = (m: HeatmapHost) => {
 
 const initFilterHost = (m: HeatmapHost) => {
   m.filterStore = ensureFilterStore(m.map);
+  m.filterHostApi = m.map.foliplus?.LayerAPI ?? null;
+  m.filterHostDisposers = new Map();
   // One host for every source this heatmap touches: the variant bits
   // (normalize/apply/dimensions/counts) read the CURRENT selection at
   // call time, so a single host object is registered under every source

@@ -52,7 +52,13 @@ export function makeRenderer(crs: any = makeEPSG3857Mock()): ExportRenderer {
     options: { crs },
     getContainer: () => container,
     foliplus: {
-      LayerAPI: { layers: [], getLayerPanes: () => [], intentVisible: () => true },
+      LayerAPI: {
+        layers: [],
+        getLayerPanes: () => [],
+        intentVisible: () => true,
+        exportLayerIds: () => [],
+        exportSnapshot: () => null,
+      },
     },
   };
   return new ExportRenderer(map as any);
@@ -147,7 +153,13 @@ export const withLayerPanes = (pane: string, roots: any) => {
   const prev = (globalThis as any).map;
   Object.defineProperty(globalThis, "map", {
     value: {
-      foliplus: { LayerAPI: { getLayerPanes: () => [pane] } },
+      foliplus: {
+        LayerAPI: {
+          getLayerPanes: () => [pane],
+          exportLayerIds: () => ["L1"],
+          exportSnapshot: () => null,
+        },
+      },
       getPane: () => roots,
     },
     configurable: true,
@@ -204,6 +216,17 @@ export const withApi = (
   intentVisible: (id: string) => {
     const entry = layers.find(l => l.id === id);
     return entry?.visible ?? true;
+  },
+  exportLayerIds: () => layers.map(entry => entry.id),
+  exportSnapshot: (id: string) => {
+    const entry = layers.find(l => l.id === id);
+    if (!entry) return null;
+    return {
+      id,
+      carrier: entry.layer ?? null,
+      canvas: entry.canvas ?? null,
+      panes: getLayerPanes(entry.layer),
+    };
   },
 });
 

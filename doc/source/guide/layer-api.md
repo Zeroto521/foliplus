@@ -9,10 +9,10 @@ fallbacks below).
 
 ## Version and capabilities
 
-`api.capabilities.version` is the API contract version (currently `2`), independent of
+`api.capabilities.version` is the API contract version (currently `3`), independent of
 the foliplus package version. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
-instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members.
+instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members. Version 3 adds the export snapshot read and the filter-host registration slots; `capabilities.filter.hosts` was already true in v2, so gate host registration on the version or the slot itself.
 
 ## Public surface
 
@@ -49,6 +49,10 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 | `moveLayerDown`           | write     | Move a layer one slot away from index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`.                                               |
 | `getStyle`                | read      | One layer's effective style snapshot with per-dimension provenance; the only public style read.                                                                                                                                                                    |
 | `dataChanged`             | write     | The single content-change funnel: invalidates the derived filter snapshot, replays the committed filter classes, moves the count revision and publishes one terminal item-content event. Persisting a filter condition does not enter this funnel.                 |
+| `exportSnapshot`         | read      | One layer's export-facing facts as a snapshot: carrier, canvas and pane names, or `null` for an unknown id. Optional slot: gate on `capabilities.version >= 3` or on the slot itself.                                                                                |
+| `exportLayerIds`         | read      | Registered layer ids in registry order - the id source for an export walk. Deliberately not the View: a transient layer is on the map but not projected. Optional slot.                                                                                            |
+| `registerHost`           | write     | Register a component's filter host for one of its layers; returns an idempotent unregister, or `null` when no store answers. Optional slot: old runtimes lack it.                                                                                                   |
+| `setFilterDeclaration`   | write     | Write the author declaration of one (layer, source) filter slot. Optional slot.                                                                                                                                                                                    |
 
 <!-- layer-api-surface-end -->
 

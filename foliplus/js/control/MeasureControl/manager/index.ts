@@ -88,6 +88,8 @@ class MeasureManager {
    *  The store is the single source of the committed filter and the
    *  ownership flag; the fields below are test-visible views over it. */
   filterStore: FilterStore;
+  /** Idempotent unregister from LayerAPI.registerHost; null on an older runtime. */
+  filterHostDisposer: (() => void) | null = null;
   /** One pending filter per source slot, flushed once per frame. */
   readonly filterFrame: ReturnType<typeof createFrameBatch<string, LayerFilter>>;
   /** The committed type filter (undefined = no filter). Kept apart from the
@@ -333,8 +335,8 @@ class MeasureManager {
       opts?.filterFrame,
     );
     this.filterStore = ensureFilterStore(this.map);
-    this.filterStore.registerHost(this.layerId, FILTER_SOURCE.MEASURE, {
-      normalize: filter => this.normalizeMeasureFilter(filter),
+    const filterHost = {
+      normalize: (filter: LayerFilter) => this.normalizeMeasureFilter(filter),
       apply: () => this.applyFilterVisibility(),
       publish: () =>
         publish(
@@ -348,12 +350,30 @@ class MeasureManager {
       // No memoised leaf set: applyFilterVisibility writes item visibility
       // through, so there is nothing to drop before it.
       invalidate: () => void 0,
-    });
-    this.filterStore.setDeclaration(
-      this.layerId,
-      FILTER_SOURCE.MEASURE,
-      this.declaredMeasureFilter(),
-    );
+    };
+    const hostApi = this.map.foliplus?.LayerAPI;
+    this.filterHostDisposer =
+      hostApi?.registerHost?.({
+        layerId: this.layerId,
+        source: FILTER_SOURCE.MEASURE,
+        host: filterHost,
+      }) ?? null;
+    if (!this.filterHostDisposer) {
+      this.filterStore.registerHost(this.layerId, FILTER_SOURCE.MEASURE, filterHost);
+    }
+    if (hostApi?.setFilterDeclaration) {
+      hostApi.setFilterDeclaration(
+        this.layerId,
+        FILTER_SOURCE.MEASURE,
+        this.declaredMeasureFilter(),
+      );
+    } else {
+      this.filterStore.setDeclaration(
+        this.layerId,
+        FILTER_SOURCE.MEASURE,
+        this.declaredMeasureFilter(),
+      );
+    }
     // The config defaults were read above — snapshot them before any runtime
     // toggle so Reset cannot drift.
     const defaultLabelShow = this.labelShow;
@@ -644,7 +664,14 @@ class MeasureManager {
         // these closures. Unregister only the host; saved filter state stays.
         [
           "unregister-filter-host",
-          () => this.filterStore?.unregisterHost?.(this.layerId, FILTER_SOURCE.MEASURE),
+          () => {
+            if (this.filterHostDisposer) {
+              this.filterHostDisposer();
+              this.filterHostDisposer = null;
+            } else {
+              this.filterStore?.unregisterHost?.(this.layerId, FILTER_SOURCE.MEASURE);
+            }
+          },
         ],
       ],
       failure => this.log.warn(`destroy step "${failure.name}" threw`, failure.error),

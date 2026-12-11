@@ -11,6 +11,7 @@ import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
   type FilterSourceHost,
+  LayerAPI,
   type FilterStore,
   type LayerFilter,
   type LayerFilterModel,
@@ -105,6 +106,10 @@ interface HeatmapHost {
   cachedSnapshotLayerId: string | null;
   filterStore: FilterStore;
   filterHost: FilterSourceHost;
+  /** The public host registration face; null on an older runtime. */
+  filterHostApi: LayerAPI | null;
+  /** One idempotent unregister per registered source, keyed by source id. */
+  filterHostDisposers: Map<string, () => void>;
   declaredFilter: LayerFilter;
   declaredFilterInvalid: boolean;
   renderAll: boolean;

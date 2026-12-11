@@ -79,7 +79,12 @@ describe("ExportRenderer — render passes", () => {
         options: { crs: makeEPSG3857Mock() },
         getContainer: () => container,
         foliplus: {
-          LayerAPI: { layers: [], getLayerPanes: () => [] },
+          LayerAPI: {
+            layers: [],
+            getLayerPanes: () => [],
+            exportLayerIds: () => [],
+            exportSnapshot: () => null,
+          },
         },
       };
       renderer = new ExportRenderer(map as any);
