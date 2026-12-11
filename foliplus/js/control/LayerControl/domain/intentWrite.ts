@@ -45,7 +45,7 @@ type IntentWrite =
 /** The one intent write entry. Returns the mutator's own result so callers keep
  *  their shape (drop/mark answer boolean, the rest void).
  *
- *  The two casts restore the per-key correlation the union cannot express:
+ *  The three casts restore the per-key correlation the union cannot express:
  *  set/setValue/seed are generic over the key while the union carries the
  *  erased value type; every call site still passes a value narrowed by
  *  LayerIntent[K]. */
