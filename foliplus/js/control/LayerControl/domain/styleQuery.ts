@@ -24,7 +24,6 @@ import {
   type StyleProvenance,
   type ValueConfig,
   borderPatchFromProvider,
-  labelFromProvider,
 } from "#core/layer/index.js";
 
 /** Table-driven style-snapshot readers — the single source of truth for
@@ -239,9 +238,10 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
       }
       // Label — content dimension, not in DIM_ORDER: the Label role's own
       // paint channel (labelManager), not a layer-role paint dimension. Its
-      // merge (defaults -> declaration -> intent) and the delegated provider
-      // translation live in the core seam, so the panel and this snapshot
-      // cannot disagree; the gate only decides whether the read is reported.
+      // merge (defaults -> declaration -> intent) lives in the core seam and
+      // is the ONLY source of this value: a delegated provider's own label
+      // keys stay with the component that renders them, never on this read.
+      // The gate only decides whether the provenance is reported.
       const labelRes = labelOf().resolveConfig(id);
       const labelGate = prov(DIM.LABEL);
       snapshot.provenance.label =
@@ -249,27 +249,20 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
           ? STYLE_PROVENANCE.NONE
           : labelRes.provenance;
       snapshot.label = { ...labelRes.value };
-      // Delegated style provider (Heatmap/Measure): merge their values under
-      // the same keys so a host reads one shape regardless of who owns the
-      // paint. The provider wins on its own keys; registry values stay.
+      // Delegated style provider (Heatmap/Measure): merge its BORDER keys so
+      // a host reads one shape regardless of who owns the paint. Its label
+      // keys are deliberately not merged: the label dimension has one owner
+      // above, and a provider value would be the second priority chain.
       const provider = layerInfo.styleProvider;
       if (typeof provider === "function") {
         try {
           const values = (provider() ?? {}) as Record<string, unknown>;
           // Border provider merge goes through the core seam's provider-key
           // translator, so the read value and a later write-back share one key
-          // table. The label keys are translated by the core label seam below,
-          // so this file maps neither vendor vocabulary itself.
+          // table. This file maps no vendor vocabulary itself.
           const borderValues = borderPatchFromProvider(values);
           if (borderValues) {
             snapshot.border = { ...(snapshot.border ?? {}), ...borderValues };
-          }
-          const mergedLabel = labelFromProvider(labelRes, values);
-          snapshot.label = { ...mergedLabel.value };
-          // A provider-supplied label key is the component's own declaration:
-          // it overrides the capability gate this controller cannot see.
-          if (mergedLabel.supplied) {
-            snapshot.provenance.label = STYLE_PROVENANCE.DECLARED;
           }
         } catch (err) {
           // Provider threw (canvas layer in a bad state) — return the

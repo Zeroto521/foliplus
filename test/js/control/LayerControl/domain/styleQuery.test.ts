@@ -87,4 +87,28 @@ describe("createStyleQuery", () => {
       expect.any(Error),
     );
   });
+
+  it("the delegated provider no longer supplies the label value", () => {
+    const { manager } = initFixture();
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({
+      id: "hm2",
+      name: "Heatmap",
+      role: "overlay",
+      layer: { options: {} },
+      styleProvider: () => ({
+        labelShow: true,
+        labelColor: "#abcdef",
+        borderWeight: 3,
+      }),
+      styleApply: vi.fn(),
+    } as any);
+    const snap = manager.getStyle("hm2")!;
+    // The label dimension has ONE owner: the core seam. A delegated provider
+    // still owns its border keys and the component's own rendering, but its
+    // label keys must not override the dimension's value or provenance.
+    expect(snap.label?.show).toBe(false);
+    expect(snap.label?.color).toBe("#ffffff");
+    expect(snap.border?.weight).toBe(3);
+  });
 });

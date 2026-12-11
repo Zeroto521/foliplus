@@ -1,6 +1,6 @@
 // test/js/core/layer/resolve/dimension/label — the single label read seam: merge precedence, provenance and provider-key translation.
 import { describe, expect, it } from "vitest";
-import { type LabelConfig, labelFromProvider, labelOf } from "#core/layer/index.js";
+import { type LabelConfig, labelOf } from "#core/layer/index.js";
 
 const DEFAULT_LABEL: LabelConfig = {
   show: false,
@@ -64,58 +64,5 @@ describe("labelOf", () => {
       field: "count",
       size: 14,
     });
-  });
-});
-
-describe("labelFromProvider", () => {
-  const base = labelOf({ defaults: DEFAULT_LABEL });
-
-  it("overlays the provider's label keys as declared", () => {
-    const out = labelFromProvider(base, {
-      labelShow: true,
-      labelColor: "#abcdef",
-      labelSize: 14,
-      labelFormat: "percent",
-      labelCollide: false,
-    });
-    expect(out.value).toEqual({
-      ...DEFAULT_LABEL,
-      show: true,
-      color: "#abcdef",
-      size: 14,
-      format: "percent",
-      collide: false,
-    });
-    expect(out.provenance).toBe("declared");
-  });
-
-  it("keeps the base provenance when the provider supplies nothing", () => {
-    expect(labelFromProvider(base, {}).provenance).toBe("author");
-    expect(labelFromProvider(base, { opacity: 0.5 }).provenance).toBe("author");
-  });
-
-  it("drops a value of the wrong type instead of writing it", () => {
-    const out = labelFromProvider(base, {
-      labelShow: true,
-      labelColor: 42,
-      labelSize: "14",
-      labelFormat: "{name}: {value}",
-      labelCollide: "yes",
-    });
-    expect(out.value).toEqual({ ...DEFAULT_LABEL, show: true });
-    expect(out.provenance).toBe("declared");
-  });
-
-  it("a provider key the label config does not own is ignored", () => {
-    const out = labelFromProvider(base, { borderWeight: 8, labelSize: 12 });
-    expect("borderWeight" in out.value).toBe(false);
-    expect(out.value.size).toBe(12);
-  });
-
-  it("reports whether the provider supplied anything", () => {
-    expect(labelFromProvider(base, {}).supplied).toBe(false);
-    expect(labelFromProvider(base, { labelShow: true }).supplied).toBe(true);
-    // A value of the wrong type is not a supply.
-    expect(labelFromProvider(base, { labelShow: "yes" }).supplied).toBe(false);
   });
 });
