@@ -30,6 +30,11 @@ import {
   probeProblems,
   validateInvariantRegistry,
 } from "./shared/invariantRegistry.js";
+import {
+  STAGE_REGISTRY,
+  type StageEntry,
+  validateStageRegistry,
+} from "./shared/stageRegistry.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -382,5 +387,112 @@ describe("cache registry completeness", () => {
     for (const entry of CACHE_REGISTRY) {
       expect(CACHE_EXEMPTIONS.some(exempt => exempt.cache === entry.cache)).toBe(false);
     }
+  });
+});
+
+describe("section 11 stage registry", () => {
+  const guardExists = (stem: string): boolean => guardStems.has(stem);
+  const withRow = (id: StageEntry["id"], patch: Partial<StageEntry>): StageEntry[] =>
+    STAGE_REGISTRY.map(entry => (entry.id === id ? { ...entry, ...patch } : entry));
+
+  it("covers every stage once, with live owner guards", () => {
+    expect(validateStageRegistry(STAGE_REGISTRY, guardExists)).toEqual([]);
+  });
+
+  it("rejects a missing stage row (negative fixture)", () => {
+    expect(
+      validateStageRegistry(
+        STAGE_REGISTRY.filter(entry => entry.id !== "F"),
+        guardExists,
+      ),
+    ).toContain("F: expected exactly one row, found 0");
+  });
+
+  it("rejects an invented stage id (negative fixture)", () => {
+    const rogue = [
+      ...STAGE_REGISTRY,
+      { ...STAGE_REGISTRY[0], id: "G" as StageEntry["id"] },
+    ];
+    expect(validateStageRegistry(rogue, guardExists)).toContain(
+      "G: not a section 11 stage",
+    );
+  });
+
+  it("rejects an unknown status (negative fixture)", () => {
+    expect(
+      validateStageRegistry(
+        withRow("A", { status: "finished" as unknown as StageEntry["status"] }),
+        guardExists,
+      ),
+    ).toContain("A: unknown status finished");
+  });
+
+  it("rejects a done row without an owner guard (negative fixture)", () => {
+    expect(
+      validateStageRegistry(withRow("A", { ownerGuards: [] }), guardExists),
+    ).toContain("A: done without an owner guard");
+  });
+
+  it("rejects an owner guard that is not on disk (negative fixture)", () => {
+    expect(
+      validateStageRegistry(
+        withRow("A", { ownerGuards: ["never-a-guard"] }),
+        guardExists,
+      ),
+    ).toContain("A: missing guard never-a-guard");
+  });
+
+  it("rejects a duplicate owner guard (negative fixture)", () => {
+    expect(
+      validateStageRegistry(
+        withRow("C", { ownerGuards: ["order-write-funnel", "order-write-funnel"] }),
+        guardExists,
+      ),
+    ).toContain("C: duplicate owner guard");
+  });
+
+  it("rejects a non-done row without a gap reason (negative fixture)", () => {
+    expect(
+      validateStageRegistry(withRow("B", { gapReason: undefined }), guardExists),
+    ).toContain("B: partial without a gapReason");
+  });
+
+  it("rejects a gap reason shorter than 20 characters (negative fixture)", () => {
+    expect(
+      validateStageRegistry(withRow("B", { gapReason: "short" }), guardExists),
+    ).toContain("B: gapReason shorter than 20 characters");
+  });
+
+  it("rejects an accepted residual without a design ref (negative fixture)", () => {
+    expect(
+      validateStageRegistry(
+        withRow("F", { status: "accepted-residual", designRef: undefined }),
+        guardExists,
+      ),
+    ).toContain("F: accepted-residual without a design:<n> designRef");
+  });
+
+  it("rejects a malformed design ref (negative fixture)", () => {
+    expect(
+      validateStageRegistry(
+        withRow("F", { status: "accepted-residual", designRef: "section 11" }),
+        guardExists,
+      ),
+    ).toContain("F: accepted-residual without a design:<n> designRef");
+  });
+
+  it("rejects an empty criterion (negative fixture)", () => {
+    expect(
+      validateStageRegistry(withRow("A", { criteria: "  " }), guardExists),
+    ).toContain("A: empty criteria");
+  });
+
+  it("rejects a non-tool evidence command (negative fixture)", () => {
+    expect(
+      validateStageRegistry(
+        withRow("A", { evidenceCommand: "curl example.com" }),
+        guardExists,
+      ),
+    ).toContain("A: evidenceCommand must start with a known tool");
   });
 });
