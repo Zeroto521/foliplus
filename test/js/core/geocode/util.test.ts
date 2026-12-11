@@ -22,6 +22,10 @@ describe("interpolate", () => {
       "/x?q={q}&lon={lon}",
     );
   });
+
+  it("does not treat an inherited member as a template variable", () => {
+    expect(interpolate("/x?q={constructor}", {})).toBe("/x?q={constructor}");
+  });
 });
 
 describe("joinUrl", () => {

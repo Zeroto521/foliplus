@@ -104,7 +104,7 @@ const dom = {
       if (child == null) continue;
       if (
         typeof child === "object" &&
-        "html" in child &&
+        Object.hasOwn(child, "html") &&
         (child as { html: string }).html
       ) {
         el.insertAdjacentHTML("beforeend", (child as { html: string }).html);
