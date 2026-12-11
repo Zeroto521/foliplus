@@ -462,6 +462,40 @@ def test_a_non_literal_key_argument_is_skipped(tmp_path: Path) -> None:
     assert mod.js_declared_keys(tmp_path) == ["known_key"]
 
 
+def test_the_mask_handles_block_comments_and_escapes() -> None:
+    # A block comment is masked like a line comment.
+    assert (
+        mod.js_read_arguments("/* readDeclaredKey(a, b, DECLARED_KEY.FILL); */") == []
+    )
+    # An escaped quote does not end the string early, so the call inside stays text.
+    assert (
+        mod.js_read_arguments(
+            r'const s = "\" readDeclaredKey(a, b, DECLARED_KEY.ICON);"'
+        )
+        == []
+    )
+    # A real call after the string still counts.
+    assert mod.js_read_arguments(
+        'const s = "text"; readDeclaredKey(a, b, DECLARED_KEY.OPACITY);'
+    ) == ["DECLARED_KEY.OPACITY"]
+
+
+def test_an_unbalanced_call_is_skipped() -> None:
+    src = "readDeclaredKey(a, b, DECLARED_KEY.FILL;"
+    assert mod.call_arguments(mod.masked_source(src), src, src.index("(")) is None
+    assert mod.js_read_arguments(src) == []
+
+
+def test_a_bare_string_key_is_read(tmp_path: Path) -> None:
+    (tmp_path / "const.ts").write_text(
+        "const DECLARED_KEY = {} as const;\n", encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        'readDeclaredKey(layer, id, "opacity", parse);\n', encoding="utf-8"
+    )
+    assert mod.js_declared_keys(tmp_path) == ["opacity"]
+
+
 def test_a_bare_literal_key_argument_is_taken_as_is(tmp_path: Path) -> None:
     # A bare string is the key itself: tests and one-off readers pass it
     # without a DECLARED_KEY member.
