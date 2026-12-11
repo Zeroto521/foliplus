@@ -73,22 +73,6 @@ interface EventPayloadMap {
   [EVENTS.LAYER_FILTER_CHANGE]: LayerFilterChangePayload;
 }
 
-/** Compile-time closure of the event dictionary and the payload map: every
- *  EVENTS member has an arm, and the map declares no key EVENTS does not name.
- *  The bus only constrains `K extends keyof EventPayloadMap`, so without this an
- *  event added to EVENTS would compile with no payload arm. The runtime mirror
- *  is test/js/guard/event-payload-contract; this assertion makes the same
- *  mismatch a type error at the source. */
-type EventName = (typeof EVENTS)[keyof typeof EVENTS];
-const EVERY_EVENT_HAS_PAYLOAD: Exclude<EventName, keyof EventPayloadMap> extends never
-  ? true
-  : never = true;
-const EVERY_PAYLOAD_IS_AN_EVENT: Exclude<keyof EventPayloadMap, EventName> extends never
-  ? true
-  : never = true;
-void EVERY_EVENT_HAS_PAYLOAD;
-void EVERY_PAYLOAD_IS_AN_EVENT;
-
 /** Who initiated this event — the metadata a subscriber uses to decide
  *  whether the change came from the user (panel interaction), another
  *  component (programmatic), or the framework's own lifecycle (teardown,

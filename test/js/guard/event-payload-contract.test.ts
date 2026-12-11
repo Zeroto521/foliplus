@@ -4,7 +4,8 @@
 // `EVENTS` (core/event/const.ts) is the runtime dictionary, `EventPayloadMap`
 // (core/event/type.ts) is the typed payload contract and `EVENT_POLICY` is the
 // exception policy per event. They are three hand-kept declarations of ONE set,
-// and nothing in the compiler compares them: the bus only constrains
+// (the compile-time closure assertion in const.ts is the compiler half; this
+// guard is the independent runtime mirror). The bus only constrains
 // `K extends keyof EventPayloadMap`, so an event added to EVENTS without a
 // payload arm still compiles and simply cannot be subscribed to with its
 // payload type. This guard is the completeness proof: it parses the real

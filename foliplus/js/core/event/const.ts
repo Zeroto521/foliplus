@@ -159,6 +159,21 @@ const VOID_EVENT_FLAGS = {
   [EVENTS.OVERLAY_CLEAR]: true,
 } satisfies Record<VoidEventName, true>;
 
+/** Compile-time closure of the event dictionary and the payload map: every
+ *  EVENTS member has an arm, and the map declares no key EVENTS does not name.
+ *  The bus only constrains `K extends keyof EventPayloadMap`, so without this an
+ *  event added to EVENTS would compile with no payload arm. The runtime mirror
+ *  is test/js/guard/event-payload-contract; this assertion makes the same
+ *  mismatch a type error at the source. */
+const EVERY_EVENT_HAS_PAYLOAD: Exclude<EventName, keyof EventPayloadMap> extends never
+  ? true
+  : never = true;
+const EVERY_PAYLOAD_IS_AN_EVENT: Exclude<keyof EventPayloadMap, EventName> extends never
+  ? true
+  : never = true;
+void EVERY_EVENT_HAS_PAYLOAD;
+void EVERY_PAYLOAD_IS_AN_EVENT;
+
 const VOID_EVENTS: ReadonlySet<string> = new Set(Object.keys(VOID_EVENT_FLAGS));
 
 /** Whether an event's payload contract is void. */
