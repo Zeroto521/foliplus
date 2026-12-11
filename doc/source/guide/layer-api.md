@@ -150,6 +150,13 @@ reason and a tracking card.
 
 Read effective state from `view()`, `getLayer(id)`, `visibilityOf(id)` and
 `getStyle(id)`; read user intent from `intentVisible(id)`. Never reconstruct
-state from panel DOM, row order or class names. Writes go through the named
+state from panel DOM, row order or class names.
+
+`getStyle(id)` returns the resolved declared / intent values, not a read-back
+of the map paint. An external `layer.setStyle()` / `setIcon()` / `setOpacity()`
+is unobservable - Leaflet emits no style-change event - so the physical value
+may be stale; the map paint is authoritative for what is actually drawn.
+
+Writes go through the named
 methods above; they are the only supported way to change layer state, and they
 share the panel's funnel so the persisted document, map and panel stay in sync.
