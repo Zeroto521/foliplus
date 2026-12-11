@@ -37,6 +37,12 @@ describe("LayerAPI view contract", () => {
     expect(api.view?.()).toEqual({ rows: [], version: 0 });
     expect(api.getLayer?.("missing")).toBeNull();
     expect(api.dispatch?.({ kind: "visibility", id: "missing" })).toBe(false);
+    expect(api.exportSnapshot?.("missing")).toBeNull();
+    expect(api.exportLayerIds?.()).toEqual([]);
+    expect(
+      api.registerHost?.({ layerId: "missing", source: "generic", host: {} as never }),
+    ).toBeNull();
+    expect(api.setFilterDeclaration?.("missing", "generic", undefined)).toBeUndefined();
     expect(api.setVisible("missing", true)).toBe(false);
   });
 

@@ -12,10 +12,6 @@
     }
   },
   "foliplus/js/control/ExportControl/renderer/index.ts": {
-    "LayerInfo": {
-      "reason": "export renderer reads layer metadata and pane projection helpers; admitted until a public export snapshot exposes them tracked in #1776",
-      "card": "#1776"
-    },
     "contentPanesOf": {
       "reason": "export renderer reads layer metadata and pane projection helpers; admitted until a public export snapshot exposes them tracked in #1776",
       "card": "#1776"
@@ -56,6 +52,10 @@
     }
   },
   "foliplus/js/control/HeatmapControl/manager/type.ts": {
+    "LayerAPI": {
+      "reason": "the public LayerAPI type names the filter-host registration field; admitted until the interface name itself is a documented public name tracked in #1776",
+      "card": "#1776"
+    },
     "DelegatedStylePatch": {
       "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"

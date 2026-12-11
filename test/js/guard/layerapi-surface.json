@@ -24,6 +24,10 @@
     "extractPoints",
     "forEachPoint",
     "getLayerPanes",
+    "exportSnapshot",
+    "exportLayerIds",
+    "registerHost",
+    "setFilterDeclaration",
     "getFeatureCount",
     "touchLayer",
     "moveLayerUp",
@@ -53,9 +57,7 @@
       "card": "#1776"
     }
   },
-  "commands": [
-    "visibility"
-  ],
+  "commands": ["visibility"],
   "events": [
     "foliplus:layer:view-changed",
     "foliplus:layer:intent-change",

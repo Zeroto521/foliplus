@@ -151,6 +151,10 @@ class HeatmapManager {
    *  LayerControl panel writes through the `filterSetter` capability;
    *  LAYER_FILTER_CHANGE is published *after* the state here is settled. */
   declare filterStore: FilterStore;
+  /** The public host registration face; null on an older runtime. */
+  declare filterHostApi: LayerAPI | null;
+  /** One idempotent unregister per registered source, keyed by source id. */
+  declare filterHostDisposers: Map<string, () => void>;
   /** The shared host object registered under every source's (layerId,
    *  sourceId) key — its normalize/apply read the current selection at
    *  call time, so one instance serves every source. */

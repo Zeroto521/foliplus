@@ -19,6 +19,10 @@ const CONSUMERS = [
     name: "MeasureControl",
     dir: resolve(process.cwd(), "foliplus", "js", "control", "MeasureControl"),
   },
+  {
+    name: "ExportControl",
+    dir: resolve(process.cwd(), "foliplus", "js", "control", "ExportControl"),
+  },
 ];
 
 /** The rule is one table so the real-tree scan and the injected RED proof

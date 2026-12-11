@@ -52,6 +52,7 @@ import {
   type CreateLayersOpts,
   DIM,
   FILTER_SOURCE,
+  type FilterHostRegistration,
   type FilterStore,
   type FolderView,
   HIDDEN_BIT,
@@ -62,6 +63,7 @@ import {
   type LayerAPI,
   type LayerApiCapabilities,
   type LayerDeclaration,
+  type LayerExportSnapshot,
   LayerFactory,
   type LayerFilter,
   type LayerFilterFeatures,
@@ -191,6 +193,11 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   extractPoints: id => ctrl.extractPoints(id),
   forEachPoint: (id, fn) => ctrl.forEachPoint(id, fn),
   getLayerPanes: id => ctrl.getLayerPanes(id),
+  exportSnapshot: id => ctrl.exportSnapshot(id),
+  exportLayerIds: () => ctrl.exportLayerIds(),
+  registerHost: registration => ctrl.registerHost(registration),
+  setFilterDeclaration: (layerId, source, declared) =>
+    ctrl.setFilterDeclaration(layerId, source, declared),
   getFeatureCount: id => ctrl.getFeatureCount(id),
   touchLayer: id => ctrl.touchLayer(id),
   moveLayerUp: id => ctrl.moveLayerUp(id),
@@ -400,6 +407,44 @@ class LayerController implements LayerAPI {
   getLayerPanes(id: string): string[] {
     const layer = this.layers.find(info => info.id === id)?.layer;
     return layer ? this.layerPanesOf(layer) : [];
+  }
+
+  /** The export read: one snapshot per layer, never the registry record. */
+  exportSnapshot(id: string): LayerExportSnapshot | null {
+    const info = this.layerRegistry.get(id);
+    if (!info) return null;
+    return Object.freeze({
+      id,
+      carrier: info.layer ?? null,
+      canvas: info.canvas ?? null,
+      panes: Object.freeze(this.getLayerPanes(id)),
+    });
+  }
+
+  /** The ordered id list an export walks: registry order, not the panel
+   *  projection (a transient layer is on the map but stays out of the View). */
+  exportLayerIds(): readonly string[] {
+    return Object.freeze(this.layerRegistry.layers.map(info => info.id));
+  }
+
+  /** Register a component's filter host for one of its layers; the returned
+   *  disposer is idempotent. Null when this controller has no store. */
+  registerHost(registration: FilterHostRegistration): (() => void) | null {
+    const store = this.filterStore;
+    if (!store) return null;
+    const { layerId, source, host } = registration;
+    store.registerHost(layerId, source, host);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      store.unregisterHost(layerId, source);
+    };
+  }
+
+  /** Write the author declaration of one (layer, source) slot. */
+  setFilterDeclaration(layerId: string, source: string, declared: LayerFilter): void {
+    this.filterStore?.setDeclaration(layerId, source, declared);
   }
   private readonly T: (key: string) => string;
   private readonly log: Logger;
