@@ -84,11 +84,29 @@ seam. The event bus guide documents when each event fires.
 
 Rules:
 
-- A payload carries only *what changed* (ids and dimensions), never the new
+- A payload carries only _what changed_ (ids and dimensions), never the new
   value's details; re-read state through the API.
 - Public event names only grow: adding one is a minor change; removing one or
   changing its meaning needs a major version. Internal events may change or
   disappear without a version bump.
+
+<!-- layer-api-deferred-start -->
+
+### Deferred v1 slots
+
+These slots are part of the v1 contract but are not implemented yet. They are
+declared in the machine copy of the contract and tracked by the card named
+there; feature-detect with `capabilities` / `version`, never by calling the
+slot and catching the error.
+
+| Slot                | Status   | What it will do                                     | Tracking |
+| ------------------- | -------- | --------------------------------------------------- | -------- |
+| `registerLayerType` | deferred | declare a custom layer type descriptor              | #1776    |
+| `registerRowAction` | deferred | add a row menu action for third-party plugins       | #1776    |
+| `setExtension`      | deferred | persist one plugin's private state in the layer doc | #1776    |
+| `clearExtension`    | deferred | drop one plugin's private state                     | #1776    |
+
+<!-- layer-api-deferred-end -->
 
 ## Accessor helpers
 
