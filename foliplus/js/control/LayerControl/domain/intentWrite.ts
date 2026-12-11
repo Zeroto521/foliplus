@@ -49,28 +49,31 @@ type IntentWrite =
  *  set/setValue/seed are generic over the key while the union carries the
  *  erased value type; every call site still passes a value narrowed by
  *  LayerIntent[K]. */
-const writeIntent = (store: LayerIntentStore, write: IntentWrite): boolean | void => {
+const writeIntent = (
+  intentStore: LayerIntentStore,
+  write: IntentWrite,
+): boolean | void => {
   switch (write.op) {
     case "setValue":
-      return store.setValue(write.id, write.key, write.value as never);
+      return intentStore.setValue(write.id, write.key, write.value as never);
     case "set":
-      return store.set(write.id, write.key, write.value as never);
+      return intentStore.set(write.id, write.key, write.value as never);
     case "setRaw":
-      return store.setRaw(write.id, write.key, write.value);
+      return intentStore.setRaw(write.id, write.key, write.value);
     case "clear":
-      return store.clear(write.id, write.key);
+      return intentStore.clear(write.id, write.key);
     case "clearValue":
-      return store.clearValue(write.id, write.key);
+      return intentStore.clearValue(write.id, write.key);
     case "drop":
-      return store.dropRow(write.id);
+      return intentStore.dropRow(write.id);
     case "seed":
-      return store.seedValues(write.key, write.record as never);
+      return intentStore.seedValues(write.key, write.record as never);
     case "mark":
-      return store.mark(write.id, write.override);
+      return intentStore.mark(write.id, write.override);
     case "unmark":
-      return store.unmark(write.id, write.override);
+      return intentStore.unmark(write.id, write.override);
     case "hydrate":
-      return store.loadFromPersisted(write.source);
+      return intentStore.loadFromPersisted(write.source);
   }
 };
 

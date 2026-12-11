@@ -338,6 +338,10 @@ const NARROW_CASTS = [
   // field-level coercion is the applier's (`applyStyleLabelState`) — the
   // cast says "reader validates". See `parseLabel`.
   { f: "control/LayerControl/domain/dimensionVocabulary.ts", n: 1 },
+  // The intent write entry: the union erases the per-key generic, so
+  // set/setValue/seed restore the correlation at the one dispatch; every call
+  // site still passes a value narrowed by LayerIntent[K].
+  { f: "control/LayerControl/domain/intentWrite.ts", n: 3 },
 ] as const;
 const NARROW_CAST_RE = /\bas\s+unknown\s+as\b|\bas\s+never\b/g;
 
