@@ -140,8 +140,8 @@ const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
   // The color: the user's, else the author's own paint (an opacity-only
   // write must keep the author's color and only change the alpha), else
   // white — the same default the derive path uses.
-  const authorColor = declaredOrAuthorIconColor(ui, layerId);
-  const color = hasColor ? colorIntent : (authorColor ?? "#ffffff");
+  const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, layerId);
+  const color = hasColor ? colorIntent : (declaredOrAuthorColor ?? "#ffffff");
   applyIconColorToLeaves(
     layer,
     color,
@@ -214,11 +214,11 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
     declared?.glyph ??
     authorGlyphNameOnLayer(layer)?.name ??
     null;
-  const authorColor = declaredOrAuthorIconColor(ui, layerId);
+  const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, layerId);
   if (declared !== undefined) {
     applyIconColorToLeaves(
       layer,
-      authorColor ?? "#ffffff",
+      declaredOrAuthorColor ?? "#ffffff",
       glyph,
       declared.colorOpacity,
       coerceGlyphPrefix(ui.config.icon_prefix),
@@ -226,12 +226,12 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
     );
     return;
   }
-  if (authorColor) {
+  if (declaredOrAuthorColor) {
     // Re-derive with the author paint and the current glyph — color and
     // glyph never split across two writes.
     applyIconColorToLeaves(
       layer,
-      authorColor,
+      declaredOrAuthorColor,
       glyph,
       undefined,
       coerceGlyphPrefix(ui.config.icon_prefix),
@@ -260,14 +260,14 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
 const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
   if (!layerCanIconColor(ui, layerId)) return null;
   const current = getIntent(ui, layerId, INTENT.ICON_COLOR);
-  const authorColor = declaredOrAuthorIconColor(ui, layerId);
+  const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, layerId);
   // The author's paint can be an rgb() string (a browser normalizes
   // an inline style.color to rgb form); an <input type=color> only holds
   // a #rrggbb, so normalise the author paint to hex before it reaches the
   // input. The derive consumes the same raw paint fine — rgb is a valid
   // CSS color — so only the row needs this conversion.
-  const authorHex = authorColor
-    ? (parseColorAlpha(authorColor)?.hex ?? authorColor)
+  const authorHex = declaredOrAuthorColor
+    ? (parseColorAlpha(declaredOrAuthorColor)?.hex ?? declaredOrAuthorColor)
     : null;
   const value = typeof current === "string" ? current : (authorHex ?? "#ffffff");
   const input = colorInput({
