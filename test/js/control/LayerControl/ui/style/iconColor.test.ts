@@ -466,6 +466,61 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR_OPACITY)).toBeUndefined();
   });
 
+  it("reset restores the declared icon color when the layer declares one", () => {
+    // The declared face is the read-time default Reset returns to: a foliplus
+    // icon declaration must take the declared branch, not the author paint.
+    const declaredSchool = makeMarker(
+      { type: "school" },
+      makeAuthorIcon({ iconColor: "#ff0000" }),
+    );
+    const declaredGroup: any = {
+      options: { foliplus: { icon: { color: "#00ff00", colorOpacity: 60 } } },
+      eachLayer: (fn: (child: unknown) => void) => fn(declaredSchool),
+    };
+    const { ui: uDeclared, manager: mDeclared } = initFixture({
+      data: [
+        { id: "overlay1", name: "CM", role: "overlay", layer: declaredGroup },
+        BASE_LAYER,
+      ],
+    });
+    commitIconColor(uDeclared, "overlay1", "#ff0000");
+    flushIconColor("overlay1");
+    resetLayerIconColor(uDeclared, "overlay1");
+    flushIconColor("overlay1");
+    const div = declaredSchool.options.icon.createIcon();
+    const inner = div.querySelector("i") as HTMLElement;
+    expect(inner.style.color).toBe("rgba(0, 255, 0, 0.6)");
+    mDeclared?.debouncedEnforce?.cancel?.();
+    document.body.innerHTML = "";
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("reset falls back to white when a declared face carries no color", () => {
+    // A declared face with only a glyph still takes the declared branch, but
+    // the colour read is null: the reset must paint the white fallback.
+    const bareSchool = makeMarker({}, makeAuthorIcon({ iconColor: "" }));
+    const bareGroup: any = {
+      options: { foliplus: { icon: { glyph: "star" } } },
+      eachLayer: (fn: (child: unknown) => void) => fn(bareSchool),
+    };
+    const { ui: uBare, manager: mBare } = initFixture({
+      data: [
+        { id: "overlay1", name: "CM", role: "overlay", layer: bareGroup },
+        BASE_LAYER,
+      ],
+    });
+    resetLayerIconColor(uBare, "overlay1");
+    flushIconColor("overlay1");
+    const div = bareSchool.options.icon.createIcon();
+    const inner = div.querySelector("i") as HTMLElement;
+    expect(inner.style.color).toBe("rgb(255, 255, 255)");
+    mBare?.debouncedEnforce?.cancel?.();
+    document.body.innerHTML = "";
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
   it("reset preserves a user-set glyph (orthogonal)", () => {
     // User set both a glyph and a color.
     writeIntentKeys(ui, "overlay1", [
