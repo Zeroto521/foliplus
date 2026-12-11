@@ -45,6 +45,28 @@ const violations = (apply: string, effects: string): string[] => {
       out.push(`missing handler ${effect}`);
     }
   }
+  const assignCalls = effects.match(/EFFECT_HANDLERS\.assign\.run\(/g) ?? [];
+  if (assignCalls.length !== 1) out.push("assign must run exactly once");
+  const assignAt = effects.indexOf("EFFECT_HANDLERS.assign.run(");
+  const resolveAt = effects.indexOf("ctx.resolve()");
+  if (assignAt < 0 || resolveAt < 0 || assignAt > resolveAt) {
+    out.push("assign must run before resolve");
+  }
+  const versionCalls = effects.match(/ctx\.ports\.nextViewVersion\(\)/g) ?? [];
+  if (versionCalls.length !== 1) out.push("version must be allocated exactly once");
+  const versionAt = effects.indexOf("ctx.ports.nextViewVersion()");
+  if (versionAt >= 0 && resolveAt >= 0 && versionAt < resolveAt) {
+    out.push("version must be allocated after resolve");
+  }
+  if (!/let repaired = false/.test(effects) || !/repaired = true/.test(effects)) {
+    out.push("repair must be guarded by one flag");
+  }
+  const repairCalls = effects.match(/ctx\.ports\.repair\?\.\(/g) ?? [];
+  if (repairCalls.length !== 1) out.push("repair must run at most once");
+  const repairAt = effects.indexOf("ctx.ports.repair?.(");
+  const repairTail = repairAt < 0 ? "" : effects.slice(repairAt, repairAt + 260);
+  if (!/\}\s*catch\s*\{/.test(repairTail))
+    out.push("repair must be wrapped in its own try/catch");
   return out;
 };
 
@@ -61,5 +83,32 @@ describe("effect handler table", () => {
         `const EFFECT_ORDER = [${body.replace('"assign",', '"publish",').replace('"publish",\n  "rebuild",', '"assign",\n  "rebuild",')}]`,
     );
     expect(violations(read(APPLY), swapped)).toContain("effect order drift");
+  });
+  it("a late assign is RED (self-test)", () => {
+    const effects = read(EFFECTS).replace(
+      "  EFFECT_HANDLERS.assign.run(ctx as EffectWithView);\n  const view = ctx.resolve();",
+      "  const view = ctx.resolve();\n  EFFECT_HANDLERS.assign.run(ctx as EffectWithView);",
+    );
+    expect(violations(read(APPLY), effects)).toContain(
+      "assign must run before resolve",
+    );
+  });
+
+  it("a second version allocation is RED (self-test)", () => {
+    const effects = read(EFFECTS).replace(
+      "const version = ctx.ports.nextViewVersion();",
+      "const version = ctx.ports.nextViewVersion();\n  const version2 = ctx.ports.nextViewVersion();",
+    );
+    expect(violations(read(APPLY), effects)).toContain(
+      "version must be allocated exactly once",
+    );
+  });
+
+  it("a second repair is RED (self-test)", () => {
+    const effects = read(EFFECTS).replace(
+      "        try {\n          ctx.ports.repair?.({ effect: name, error, view });",
+      "        try {\n          ctx.ports.repair?.({ effect: name, error, view });\n          ctx.ports.repair?.({ effect: name, error, view });",
+    );
+    expect(violations(read(APPLY), effects)).toContain("repair must run at most once");
   });
 });
