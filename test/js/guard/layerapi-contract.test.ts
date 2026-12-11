@@ -57,6 +57,45 @@ const productionSources = (): Map<string, string> => {
 const parse = (file: string, src: string): ts.SourceFile =>
   ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 
+/** Every member of the named interfaces or type literals must carry readonly.
+ *  Recurses into anonymous object type literals so a nested mutable field is
+ *  reported too. Pure over the source so a broken copy can be injected. */
+const mutableMembers = (
+  file: string,
+  src: string,
+  typeNames: readonly string[],
+): string[] => {
+  const sf = parse(file, src);
+  const out: string[] = [];
+  const checkMembers = (members: ts.NodeArray<ts.TypeElement>, owner: string): void => {
+    for (const member of members) {
+      if (!ts.isPropertySignature(member)) continue;
+      const name = member.name?.getText(sf) ?? "(anonymous)";
+      const readonly =
+        member.modifiers?.some(m => m.kind === ts.SyntaxKind.ReadonlyKeyword) ?? false;
+      if (!readonly) out.push(`${file}: ${owner}.${name} is missing readonly`);
+      if (member.type && ts.isTypeLiteralNode(member.type)) {
+        checkMembers(member.type.members, `${owner}.${name}`);
+      }
+    }
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node) && typeNames.includes(node.name.text)) {
+      checkMembers(node.members, node.name.text);
+    }
+    if (
+      ts.isTypeAliasDeclaration(node) &&
+      typeNames.includes(node.name.text) &&
+      ts.isTypeLiteralNode(node.type)
+    ) {
+      checkMembers(node.type.members, node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return out;
+};
+
 /** Files that reference the binding as an identifier (comments and strings are
  *  invisible to the parser), i.e. the real ownership set. */
 const referencingFiles = (sources: Map<string, string>): string[] => {
@@ -937,5 +976,56 @@ describe("LayerAPI v1 contract copy", () => {
         "R7 anti-vacuous",
       ),
     ).toBe(true);
+  });
+});
+
+describe("G1 derived types are readonly", () => {
+  /** file -> the named types whose every member must be readonly. */
+  const READONLY_TYPES: readonly (readonly [string, readonly string[]])[] = [
+    ["foliplus/js/core/layer/resolve/tree.ts", ["ParentView"]],
+    ["foliplus/js/core/layer/resolve/aggregate.ts", ["RoleAggregates"]],
+    ["foliplus/js/core/layer/model/filterAst.ts", ["LayerFilterModel"]],
+  ];
+
+  it("keeps every declared member readonly (positive control)", () => {
+    for (const [file, names] of READONLY_TYPES) {
+      expect(mutableMembers(file, read(file), names)).toEqual([]);
+    }
+  });
+
+  it("reports a removed readonly (negative fixture)", () => {
+    const [file, names] = READONLY_TYPES[0];
+    const src = read(file);
+    const broken = src.replace("readonly children: string[];", "children: string[];");
+    expect(broken).not.toBe(src);
+    expect(mutableMembers(file, broken, names)).toContain(
+      `${file}: ParentView.children is missing readonly`,
+    );
+  });
+
+  it("reports an injected mutable member (negative fixture)", () => {
+    const [file, names] = READONLY_TYPES[1];
+    const src = read(file);
+    const broken = src.replace(
+      "type RoleAggregates = {",
+      "type RoleAggregates = {\n  mutableProbe: boolean;",
+    );
+    expect(broken).not.toBe(src);
+    expect(mutableMembers(file, broken, names)).toContain(
+      `${file}: RoleAggregates.mutableProbe is missing readonly`,
+    );
+  });
+
+  it("reports a nested anonymous member (negative fixture)", () => {
+    const [file, names] = READONLY_TYPES[0];
+    const src = read(file);
+    const broken = src.replace(
+      "readonly children: string[];",
+      "readonly children: string[];\n  nestedProbe: { inner: string };",
+    );
+    expect(broken).not.toBe(src);
+    expect(mutableMembers(file, broken, names)).toContain(
+      `${file}: ParentView.nestedProbe.inner is missing readonly`,
+    );
   });
 });

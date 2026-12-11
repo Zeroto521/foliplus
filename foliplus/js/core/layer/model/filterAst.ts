@@ -119,23 +119,23 @@ interface LayerFilterModel {
    *  new renderer, not a new model. An owner declaring more than one
    *  dimension is a wiring mistake, reported through the shared logger and
    *  never thrown — a bad declaration must not take the map down. */
-  dimensions: ReadonlyArray<FilterDimension>;
+  readonly dimensions: ReadonlyArray<FilterDimension>;
   /** The committed filter, or undefined = no filter. A v2 owner writes
    *  either nothing or one top-level atom that matches its dimension; the
    *  grouped-tree shape stays in the AST for a deferred multi-condition UI. */
-  filter?: LayerFilter;
+  readonly filter?: LayerFilter;
   /** Units passing the committed filter, in the OWNER's unit — the
    *  Heatmap reports hex cells; Measure counts measurement rows. */
-  kept: number;
+  readonly kept: number;
   /** Units without the filter, in the same owner unit. */
-  total: number;
+  readonly total: number;
   /** Field picker options (owner-provided). Absent = the current read-only
    *  field row, as Heatmap and Measure keep today (zero change). */
-  fields?: readonly { value: string; label: string; numeric: boolean }[];
+  readonly fields?: readonly { value: string; label: string; numeric: boolean }[];
   /** Field-switch write channel. Switching clears the old atom so the
    *  panel re-derives from the new dimension; the owner is the single
    *  write-through (applies the hidden class + publishes the change). */
-  onField?: (field: string) => void;
+  readonly onField?: (field: string) => void;
 }
 
 export { FILTER_KIND, FILTER_OP };

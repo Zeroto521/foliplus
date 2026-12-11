@@ -573,6 +573,8 @@ class LayerController implements LayerAPI {
       eventsOf: () => this.events,
       logOf: () => this.log,
       layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
+      isLayerApiOwnerOf: () =>
+        this.layerApi !== null && this.map.foliplus?.LayerAPI === this.layerApi,
       onIconReplayOf: () => this.onIconReplay,
       markOwningSurfaceDirty: (layer, opts) => this.markOwningSurfaceDirty(layer, opts),
       hasUnresolvedLayers: () => this.hasUnresolvedLayers(),

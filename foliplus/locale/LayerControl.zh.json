@@ -49,6 +49,7 @@
   "LayerControl.focus_base": "底图不支持聚焦",
   "LayerControl.focus_no_bounds": "{noun}没有地理范围，无法聚焦",
   "LayerControl.focus_cancelled": "已取消聚焦",
+  "LayerControl.single_control": "每张地图只支持一个图层控件",
   "LayerControl.rename": "重命名",
   "LayerControl.rename_tooltip": "重命名该{noun}",
   "LayerControl.attributes_layer": "属性",
