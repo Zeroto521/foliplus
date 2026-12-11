@@ -64,6 +64,10 @@ describe("resolved View immutability", () => {
       expect(Object.isFrozen(branch)).toBe(true);
       expect(Object.isFrozen(branch.children)).toBe(true);
     }
+    // The other half is writable on purpose (#2121): the refresh replaces the
+    // aggregates Map and the shell, so freezing them would break the contract.
+    expect(Object.isFrozen(view)).toBe(false);
+    expect(Object.isFrozen(view.aggregates)).toBe(false);
     for (const row of view.rows.overlay) expect(Object.isFrozen(row)).toBe(true);
     for (const entry of view.entries.overlay) {
       expect(Object.isFrozen(entry)).toBe(true);
