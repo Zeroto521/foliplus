@@ -264,6 +264,9 @@ describe("LabelManager — formatting and fields", () => {
     expect(mgr.readFieldValue(leaf, "name")).toBe("x");
     expect(mgr.readFieldValue(leaf, "missing")).toBeNull();
     expect(mgr.readFieldValue({} as L.Layer, "name")).toBeNull();
+    // An inherited Object.prototype member is not a field: `in` would hand the
+    // Object function to the label renderer as text.
+    expect(mgr.readFieldValue(leaf, "constructor")).toBeNull();
   });
 
   it("collects distinct fields with sampled types", () => {
