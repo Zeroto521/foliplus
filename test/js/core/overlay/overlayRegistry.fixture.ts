@@ -8,11 +8,26 @@ import {
   ESC_PRIORITY,
   OVERLAY_IDS,
   type OverlayEntry,
-  type OverlayPhase,
-  type OverlayPress,
-  type OverlayRegistry,
   ensureOverlayRegistry,
 } from "#core/overlay/index.js";
+
+/** The types the overlay barrel no longer re-exports: derived from the one
+ *  public face instead of restored as test-only exports. */
+type OverlayRegistry = ReturnType<typeof ensureOverlayRegistry>;
+type EscapeHandled = Parameters<Parameters<OverlayRegistry["onEscapeHandled"]>[0]>[0];
+type OverlayPhase = OverlayEntry["dismissOn"];
+type OverlayPress = Parameters<NonNullable<OverlayEntry["dismissOnOutside"]>>[0];
+
+/** Ids in the Escape table that no registered overlay owns, with the reason.
+ *  Test-local by design: the production table would have no consumer. */
+const ESCAPE_EXEMPTIONS: Readonly<Partial<Record<string, string>>> = {
+  [OVERLAY_IDS.LAYER_RENAME]:
+    "inline editor in the row, not a floating surface; the rename input's own Escape handler cancels it (and inputOwnership lets the native editor keep the key), so it never registers a registry entry",
+  [OVERLAY_IDS.LAYER_FOCUS]:
+    "Leaflet map chrome (inverse-mask spotlight), not a DOM surface; LayerControl's container-bound handler cancels it when the panel holds focus",
+  [OVERLAY_IDS.EXPORT_CROP]:
+    "modal crop box handled by ExportControl's own document-level Escape handler; the crop layer lives outside the component container, so it never registers as a floating surface (reserved at M4 per escScope)",
+};
 
 /** Local mirror of the registry's ESC order: it ranks by ESC_PRIORITY and
  *  unknown ids sort last. One copy shared by every overlay aspect test
@@ -188,6 +203,8 @@ export const restoreRegistry = (): void => {
 };
 
 export {
+  ESCAPE_EXEMPTIONS,
+  type EscapeHandled,
   type EntryOptions,
   type FakeEntry,
   child,
