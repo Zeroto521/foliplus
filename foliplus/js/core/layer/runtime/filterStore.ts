@@ -40,7 +40,7 @@ import {
   resolveFilterIntent,
 } from "../index.js";
 import type { LayerFilter } from "../model/filterAst.js";
-import type { FilterStoreAdapter, FilterStoreReader } from "../model/filterSource.js";
+import type { FilterStoreAdapter } from "../model/filterSource.js";
 import { filtersEqual } from "../resolve/filterEval.js";
 import { mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
@@ -282,18 +282,20 @@ const createFilterStore = (
   return store;
 };
 
-/** Per-map singleton: one filter store per map, cached on the per-map
- *  namespace (mirrors ensureModes / ensureEvents). Every control on a map
- *  shares this instance; the adapter is rebound to the owning controller's
- *  order document on each construction so multi-instance pages stay isolated,
- *  and surface registrations/declarations stay single-sourced. */
-/** The full store per map. The mounted global is only its read face, so
- *  first-party code recovers the write face here instead of from the map. */
+/** Per-map singleton: one filter store per map. Every control shares it; the
+ *  adapter is rebound to the owning controller's order document on each
+ *  construction so multi-instance pages stay isolated. The mounted global is
+ *  only its read face, so first-party code recovers the write face here. */
 const fullStores = new WeakMap<L.Map, FilterStore>();
 
 /** The third-party face: the same store narrowed to reads, so a consumer
  *  cannot register a host or write a filter through map.foliplus. */
-const readerOf = (store: FilterStore): FilterStoreReader => ({
+type FilterStoreReadFace = Pick<
+  FilterStore,
+  "sources" | "getFilter" | "isOwned" | "resolve" | "filterModel"
+>;
+
+const readerOf = (store: FilterStore): FilterStoreReadFace => ({
   sources: layerId => store.sources(layerId),
   getFilter: (layerId, name) => store.getFilter(layerId, name),
   isOwned: (layerId, name) => store.isOwned(layerId, name),
