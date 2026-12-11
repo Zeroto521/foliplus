@@ -152,8 +152,9 @@ const validateStageRegistry = (
       problems.push(`${row.id}: duplicate owner guard`);
     }
     for (const stem of row.ownerGuards) {
-      if (!guardExists(stem))
+      if (!guardExists(stem)) {
         problems.push(`${row.id}: owner guard ${stem} is not on disk`);
+      }
     }
   }
   for (const id of STAGE_IDS) {
