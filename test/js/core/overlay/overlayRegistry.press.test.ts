@@ -1,5 +1,6 @@
 import { makeUnloadMap } from "../fixture.js";
 import {
+  ESCAPE_EXEMPTIONS,
   child,
   escape,
   installRegistry,
@@ -15,9 +16,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ESC_PRIORITY,
-  OVERLAY_ESCAPE_EXEMPTIONS,
   OVERLAY_IDS,
-  type OverlayRegistry,
   ensureOverlayRegistry,
 } from "#core/overlay/index.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
@@ -26,6 +25,9 @@ import {
   DEFAULT_DISMISS,
   type Dismiss,
 } from "#control/LayerControl/ui/panelController.js";
+
+/** The registry type is no longer re-exported: derive it from the one entry. */
+type OverlayRegistry = ReturnType<typeof ensureOverlayRegistry>;
 
 beforeEach(installRegistry);
 afterEach(restoreRegistry);
@@ -413,6 +415,14 @@ describe("OverlayRegistry", () => {
 
   // ───────────────────────────── escape ─────────────────────────────
 
+  /** The exempted Escape ids and their reasons, from the shared test fixture. */
+  const escapeExemptions = (): Map<string, string> =>
+    new Map(
+      Object.entries(ESCAPE_EXEMPTIONS).filter(
+        (entry): entry is [string, string] => entry[1] !== undefined,
+      ),
+    );
+
   describe("escape table", () => {
     it("exposes one constant per table id and a rank per constant", () => {
       expect(Object.values(OVERLAY_IDS).sort()).toEqual(
@@ -479,9 +489,10 @@ describe("OverlayRegistry", () => {
       // `registeredEscapeIds` returns id VALUES, matching both `ESC_PRIORITY`
       // keys and the exemption table (keyed by value).
       const registered = registeredEscapeIds();
+      const exemptions = escapeExemptions();
       const missing: string[] = [];
       for (const id of Object.values(OVERLAY_IDS)) {
-        if (!registered.has(id) && !(id in OVERLAY_ESCAPE_EXEMPTIONS)) {
+        if (!registered.has(id) && !exemptions.has(id)) {
           missing.push(id);
         }
       }
@@ -494,22 +505,16 @@ describe("OverlayRegistry", () => {
       // exemption or a missing registerer. Cross-PR guard: #867 moves the four
       // layer panels to createPanel/attachPanel, which the scanner reads.
       const registered = registeredEscapeIds();
-      for (const id of Object.keys(OVERLAY_ESCAPE_EXEMPTIONS)) {
+      for (const id of escapeExemptions().keys()) {
         expect(registered.has(id)).toBe(false);
       }
     });
 
     it("exemptions are only for ids the table knows and carry a reason", () => {
       const known = new Set<string>(Object.values(OVERLAY_IDS));
-      for (const id of Object.keys(OVERLAY_ESCAPE_EXEMPTIONS)) {
+      for (const [id, reason] of escapeExemptions()) {
         expect(known.has(id)).toBe(true);
-        const reason =
-          OVERLAY_ESCAPE_EXEMPTIONS[id as keyof typeof OVERLAY_ESCAPE_EXEMPTIONS];
-        expect(typeof reason).toBe("string");
-        // Partial record: reason is string | undefined; the typeof gate
-        // above is the real assertion, the optional chain just narrows.
-        // runtime gate above guarantees string; non-null assertion narrows for TS.
-        expect(reason!.length).toBeGreaterThan(20);
+        expect(reason.length).toBeGreaterThan(20);
       }
     });
   });
