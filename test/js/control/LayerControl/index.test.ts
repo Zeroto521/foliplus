@@ -37,3 +37,20 @@ describe("LayerControl panel-open wiring", () => {
     expect(INDEX.match(/createPanelControl\(/g)).toHaveLength(1);
   });
 });
+
+describe("LayerControl single-owner entry", () => {
+  it("claims the map owner before constructing the control", () => {
+    expect(INDEX).toMatch(
+      /claimLayerControlEntry\(map, config\.name, T\("single_control"\)\)/,
+    );
+    expect(INDEX.indexOf("claimLayerControlEntry(map")).toBeLessThan(
+      INDEX.indexOf("new LayerControl("),
+    );
+  });
+
+  it("constructs exactly one control and mounts no LayerAPI itself", () => {
+    expect(INDEX.match(/new LayerControl\(/g)).toHaveLength(1);
+    expect(INDEX.match(/\.addTo\(map\)/g)).toHaveLength(1);
+    expect(INDEX).not.toMatch(/mountMapApi|ensureLayerAPI/);
+  });
+});

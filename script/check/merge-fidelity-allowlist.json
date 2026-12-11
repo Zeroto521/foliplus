@@ -16,8 +16,8 @@
   },
   {
     "file": "CHANGELOG.md",
-    "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it; this test-only PR does not own a changelog entry and carries main's exact aggregate lines.",
-    "mainBlob": "2873b8e3449f382cd51867e233318032ef10d1a4"
+    "reason": "Main appended PR links to shared CHANGELOG aggregate lines after this PR merged it. This PR owns exactly one new Unreleased bullet (the second-LayerControl refusal), appended after main's lines in ascending number order (#2119 then #2146); main's aggregate lines are carried verbatim, so the single added line is PR-owned, not a reverted main hunk.",
+    "mainBlob": "3b9fbb99f361d4c11e78aea9c7ef7d2493c2fe37"
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
@@ -246,8 +246,8 @@
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "mainBlob": "df0825eedb30c83d2b21985181feab433d0fa9e7",
-    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet was 2027. #2093 serializes reentrant applies and raised it to main's measured 2060. S1 adds the public version getter and field (+6 net), so after merging main the measured value is 2066. #2126 projects the label dimension into the narrow layer lookup (+1 line): after merging main's 2084 the measured value is 2085, and the ratchet comment records the history. Main's pin is intentionally superseded, not reverted."
+    "mainBlob": "9f946e65aeea55d1c1584e27909d51d016d4e0b0",
+    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet was 2027. #2093 serializes reentrant applies and raised it to main's measured 2060. S1 adds the public version getter and field (+6 net), so after merging main the measured value is 2066. #2126 projects the label dimension into the narrow layer lookup (+1 line): after merging main's 2084 the measured value is 2085, and the ratchet comment records the history. #2146 adds the single-LayerControl owner predicate to teardown (+2 net lines) on top of main's 2085, so the merged controller measures 2087 and the pin is 2087. Main's pin is intentionally superseded, not reverted."
   },
   {
     "file": "test/js/guard/data-attribute-contract.test.ts",
