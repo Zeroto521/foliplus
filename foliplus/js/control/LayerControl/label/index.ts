@@ -364,7 +364,7 @@ class LabelManager {
     const props = (
       leaf as L.Layer & { feature?: { properties?: Record<string, unknown> } }
     ).feature?.properties;
-    if (!props || !Object.hasOwn(props, field)) return null;
+    if (!props || !(field in props)) return null;
     return String(props[field]);
   }
 
