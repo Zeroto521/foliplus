@@ -870,6 +870,9 @@ describe("descriptor faces agree with the resolve projection", () => {
 
 describe("node-record membership tests use own keys", () => {
   const JS_ROOT = join(process.cwd(), "foliplus/js");
+  /** Exact production module count at the pin: a silently dropped directory is
+   *  a reviewed change, not a smaller floor. Update when a module is added. */
+  const PRODUCTION_FILES = 439;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes and union discriminants.
@@ -968,9 +971,20 @@ describe("node-record membership tests use own keys", () => {
   ): string[] => {
     const allowedKeys = new Set(allowed.map(hitKey));
     const hitKeys = new Set(hits.map(hitKey));
-    const problems = [...hitKeys]
-      .filter(key => !allowedKeys.has(key))
-      .map(key => `${key} reads the prototype chain - use Object.hasOwn`);
+    const problems: string[] = [];
+    // A duplicated allowlist key would collapse in the Set above, so the exact
+    // hit pin could pass while one entry is dead weight; report it explicitly.
+    const seen = new Set<string>();
+    for (const entry of allowed) {
+      const key = hitKey(entry);
+      if (seen.has(key)) problems.push(`${key}: duplicate allowlist entry`);
+      seen.add(key);
+    }
+    for (const key of hitKeys) {
+      if (!allowedKeys.has(key)) {
+        problems.push(`${key} reads the prototype chain - use Object.hasOwn`);
+      }
+    }
     for (const key of allowedKeys) {
       if (!hitKeys.has(key)) problems.push(`${key}: stale allowlist entry`);
     }
@@ -989,7 +1003,7 @@ describe("node-record membership tests use own keys", () => {
 
   it("allows only the reviewed prototype-chain reads", () => {
     const sources = productionSources();
-    expect(Object.keys(sources).length).toBeGreaterThan(300);
+    expect(Object.keys(sources).length).toBe(PRODUCTION_FILES);
     const hits = Object.entries(sources).flatMap(([file, src]) =>
       membershipTests(file, src),
     );
@@ -1016,5 +1030,14 @@ describe("node-record membership tests use own keys", () => {
     expect(
       membershipProblems([], [{ file: "probe.ts", expr: "key in record" }]),
     ).toEqual(["probe.ts: key in record: stale allowlist entry"]);
+    expect(
+      membershipProblems(
+        [],
+        [
+          { file: "probe.ts", expr: "key in record" },
+          { file: "probe.ts", expr: "key in record" },
+        ],
+      ),
+    ).toContain("probe.ts: key in record: duplicate allowlist entry");
   });
 });
