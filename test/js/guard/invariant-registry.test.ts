@@ -16,6 +16,12 @@
 //   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
 //   R6 delete a guard's RED self-test  -> NOT covered; no assertion owns this yet.
 import { CACHE_EXEMPTIONS } from "./shared/cacheExemptions.js";
+import {
+  GLOSSARY,
+  type GlossaryEntry,
+  type GlossaryFamily,
+  glossaryProblems,
+} from "./shared/glossaryRegistry.js";
 import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
 import "./shared/guardProbes.js";
 import { GUARD_TREE_SUBJECTS } from "./shared/guardTreeSubjects.js";
@@ -36,8 +42,9 @@ import {
   type StageEntry,
   validateStageRegistry,
 } from "./shared/stageRegistry.js";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(".");
@@ -519,5 +526,127 @@ describe("stage table registry", () => {
         guardExists,
       ),
     ).toContain("A: evidenceCommand must start with a known tool");
+  });
+});
+
+describe("glossary table registry", () => {
+  /** Resolve `<module>:<Symbol>` to an exported declaration in that module. */
+  const exportsSymbol = (owner: string): boolean => {
+    const [modulePath, symbol] = owner.split(":");
+    if (!modulePath || !symbol) return false;
+    const file = resolve(JS_DIR, modulePath);
+    if (!existsSync(file)) return false;
+    const source = ts.createSourceFile(
+      file,
+      readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    );
+    const names = new Set<string>();
+    const isExported = (node: ts.Node): boolean =>
+      ts.canHaveModifiers(node) &&
+      (ts.getModifiers(node) ?? []).some(
+        modifier => modifier.kind === ts.SyntaxKind.ExportKeyword,
+      );
+    for (const statement of source.statements) {
+      if (ts.isVariableStatement(statement) && isExported(statement)) {
+        for (const declaration of statement.declarationList.declarations) {
+          if (ts.isIdentifier(declaration.name)) {
+            names.add(declaration.name.text);
+          }
+        }
+      } else if (
+        (ts.isInterfaceDeclaration(statement) ||
+          ts.isTypeAliasDeclaration(statement) ||
+          ts.isFunctionDeclaration(statement) ||
+          ts.isClassDeclaration(statement) ||
+          ts.isEnumDeclaration(statement)) &&
+        statement.name &&
+        isExported(statement)
+      ) {
+        names.add(statement.name.text);
+      } else if (
+        ts.isExportDeclaration(statement) &&
+        statement.exportClause &&
+        ts.isNamedExports(statement.exportClause)
+      ) {
+        for (const element of statement.exportClause.elements) {
+          names.add(element.name.text);
+        }
+      }
+    }
+    return names.has(symbol);
+  };
+  const guardRegistered = (stem: string): boolean =>
+    guardStems.has(stem) && stem in GUARD_TREE_SUBJECTS;
+  const defined = GLOSSARY.find(row => row.status === "defined")!;
+  const withRow = (patch: Partial<GlossaryEntry>): GlossaryEntry[] =>
+    GLOSSARY.map(row => (row === defined ? { ...row, ...patch } : row));
+  const problems = (rows: GlossaryEntry[]): string[] =>
+    glossaryProblems(rows, exportsSymbol, guardRegistered);
+
+  it("classifies every term against a live owner and a live guard", () => {
+    expect(glossaryProblems(GLOSSARY, exportsSymbol, guardRegistered)).toEqual([]);
+    expect(GLOSSARY.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it("turns RED on a duplicate term", () => {
+    expect(problems([...GLOSSARY, GLOSSARY[0]])).toContain(
+      `${GLOSSARY[0].term}: duplicate term`,
+    );
+  });
+
+  it("turns RED on an unknown family", () => {
+    expect(problems(withRow({ family: "nonsense" as GlossaryFamily }))).toContain(
+      `${defined.term}: unknown family nonsense`,
+    );
+  });
+
+  it("turns RED on a defined row without a guard", () => {
+    expect(problems(withRow({ guard: undefined }))).toContain(
+      `${defined.term}: defined without a guard`,
+    );
+  });
+
+  it("turns RED on an owner that does not resolve", () => {
+    expect(problems(withRow({ owner: "core/layer/nowhere.ts:NOPE" }))).toContain(
+      `${defined.term}: owner core/layer/nowhere.ts:NOPE does not resolve`,
+    );
+  });
+
+  it("turns RED on a guard that is not on disk", () => {
+    expect(problems(withRow({ guard: "never-a-guard" }))).toContain(
+      `${defined.term}: guard never-a-guard is not on disk`,
+    );
+  });
+
+  it("turns RED on a missing row without a reason", () => {
+    const missing = GLOSSARY.find(row => row.status === "missing")!;
+    const short = GLOSSARY.map(row =>
+      row === missing ? { ...row, reason: "short" } : row,
+    );
+    expect(problems(short)).toContain(`${missing.term}: missing needs a reason`);
+  });
+
+  it("turns RED on a stale owner", () => {
+    expect(glossaryProblems(GLOSSARY, () => false, guardRegistered)).toContain(
+      `${GLOSSARY[0].term}: owner ${GLOSSARY[0].owner} does not resolve`,
+    );
+  });
+
+  it("turns RED when the table is nearly empty (anti-vacuous)", () => {
+    expect(problems([GLOSSARY[0]])).toContain("table has 1 rows (< 20)");
+  });
+
+  it("turns RED on one owner defined in two families", () => {
+    const first = GLOSSARY.find(row => row.family === "structure" && row.owner)!;
+    const second = GLOSSARY.find(row => row.family === "command" && row.owner)!;
+    const cross = GLOSSARY.map(row =>
+      row === second ? { ...row, owner: first.owner } : row,
+    );
+    expect(problems(cross)).toContain(
+      `${second.term}: owner ${first.owner} is defined in several families`,
+    );
   });
 });
