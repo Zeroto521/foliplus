@@ -15,13 +15,17 @@
 //   R4 mutate the returned probe list -> shared/guardHygiene.test.ts "hands out a frozen copy"
 //   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
 //   R6 delete a guard's RED self-test  -> NOT covered; no assertion owns this yet.
+import { CACHE_EXEMPTIONS } from "./shared/cacheExemptions.js";
 import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
 import "./shared/guardProbes.js";
 import {
+  CACHE_REGISTRY,
   CURRENT_MILESTONE,
   INVARIANTS,
   type InvariantEntry,
   MILESTONES,
+  cacheContainers,
+  cacheProblems,
   priorityChainViolations,
   probeProblems,
   validateInvariantRegistry,
@@ -317,5 +321,66 @@ describe("#5 priority chain scan", () => {
         "foliplus/js/control/LayerControl/domain/count.ts",
       ),
     ).toEqual([]);
+  });
+});
+
+describe("cache registry completeness", () => {
+  /** Every production source, so the scanner filters the layer scope itself. */
+  const sources = (): Record<string, string> =>
+    Object.fromEntries(
+      walk(JS_DIR).map(file => [rel(file), readFileSync(file, "utf8")]),
+    );
+
+  it("scans the layer-scope tree, not an empty walk", () => {
+    expect(cacheContainers(sources()).length).toBeGreaterThan(10);
+  }, 60_000);
+
+  it("registers or exempts every mutable container", () => {
+    expect(cacheProblems(cacheContainers(sources()))).toEqual([]);
+  }, 60_000);
+
+  it("turns RED on an unregistered container", () => {
+    expect(
+      cacheProblems([
+        { cache: "foliplus/js/core/layer/ghost.ts|mystery", kind: "module" },
+      ]),
+    ).toContainEqual(expect.stringContaining("neither registered nor exempt"));
+  });
+
+  it("turns RED on a stale exemption", () => {
+    expect(
+      cacheProblems(
+        [],
+        [],
+        [
+          {
+            cache: "foliplus/js/core/layer/gone.ts|oldCache",
+            reason: "removed with its module",
+          },
+        ],
+      ),
+    ).toContainEqual(expect.stringContaining("stale exemption"));
+  });
+
+  it("turns RED on a stale registry row", () => {
+    expect(
+      cacheProblems(
+        [],
+        [
+          {
+            cache: "foliplus/js/core/layer/gone.ts|oldCache",
+            owner: "gone",
+            invalidate: "nothing",
+          },
+        ],
+        [],
+      ),
+    ).toContainEqual(expect.stringContaining("stale registry entry"));
+  });
+
+  it("keeps the registry and the exemption list disjoint", () => {
+    for (const entry of CACHE_REGISTRY) {
+      expect(CACHE_EXEMPTIONS.some(exempt => exempt.cache === entry.cache)).toBe(false);
+    }
   });
 });
