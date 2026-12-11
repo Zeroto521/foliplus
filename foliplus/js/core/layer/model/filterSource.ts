@@ -135,4 +135,4 @@ interface FilterStore extends FilterStoreReader {
   ): boolean;
 }
 
-export type { FilterSourceHost, FilterStore, FilterStoreAdapter };
+export type { FilterSourceHost, FilterStore, FilterStoreAdapter, FilterStoreReader };
