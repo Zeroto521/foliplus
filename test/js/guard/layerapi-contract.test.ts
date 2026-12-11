@@ -27,6 +27,7 @@ const PUBLIC = "foliplus/js/core/layer/query/public.ts";
 const API = "foliplus/js/core/layer/api.ts";
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
 const QTYPE = "foliplus/js/core/layer/query/type.ts";
+const FOLDER_VIEW = "foliplus/js/core/layer/resolve/folderView.ts";
 const BARREL = "foliplus/js/core/layer/index.ts";
 const DOC = "doc/source/guide/layer-api.md";
 const DOC_START = "<!-- layer-api-surface-start -->";
@@ -423,6 +424,29 @@ const staleG5 = (
     )
     .map(entry => `${entry.context}:${entry.token} (sunset ${entry.sunset})`);
 
+/** Fields of every interface in one source that are not `readonly`. The public
+ *  view shapes are read-only by contract, so a mutable field is a violation. */
+const readonlyProblems = (file: string, src: string): string[] => {
+  const problems: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertySignature(node) &&
+      !node.modifiers?.some(m => m.kind === ts.SyntaxKind.ReadonlyKeyword)
+    ) {
+      const owner = ts.findAncestor(
+        node,
+        n => ts.isInterfaceDeclaration(n) || ts.isTypeLiteralNode(n),
+      );
+      const name =
+        owner && ts.isInterfaceDeclaration(owner) ? owner.name.text : "<type>";
+      problems.push(`${file}:${name}.${node.name.getText()} is not readonly`);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(file, src));
+  return problems;
+};
+
 describe("LayerAPI capability contract", () => {
   const sources = productionSources();
 
@@ -462,6 +486,17 @@ describe("LayerAPI capability contract", () => {
 
   it("freezes the declared shape at every level", () => {
     expect(structuralViolations(read(PUBLIC))).toEqual([]);
+  });
+
+  it("declares every folder view field readonly", () => {
+    expect(readonlyProblems(FOLDER_VIEW, read(FOLDER_VIEW))).toEqual([]);
+  });
+
+  it("turns RED on a mutable folder view field", () => {
+    const source = read(FOLDER_VIEW).replace("readonly key: string;", "key: string;");
+    expect(readonlyProblems(FOLDER_VIEW, source)).toEqual([
+      `${FOLDER_VIEW}:FolderEntry.key is not readonly`,
+    ]);
   });
 
   it("both implementations reference the shared binding", () => {
