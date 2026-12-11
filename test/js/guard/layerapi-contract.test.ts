@@ -32,6 +32,8 @@ const BARREL = "foliplus/js/core/layer/index.ts";
 const DOC = "doc/source/guide/layer-api.md";
 const DOC_START = "<!-- layer-api-surface-start -->";
 const DOC_END = "<!-- layer-api-surface-end -->";
+const DEFERRED_START = "<!-- layer-api-deferred-start -->";
+const DEFERRED_END = "<!-- layer-api-deferred-end -->";
 const VAR = "LAYER_API_CAPABILITIES";
 const SURFACE = "test/js/guard/layerapi-surface.json";
 /** Files allowed to mention the table: declaration, barrel, derived type, and
@@ -349,6 +351,20 @@ const publicInterfaceNames = (src: string): string[] => {
 const documentedSurfaceNames = (src: string): string[] => {
   const start = src.indexOf(DOC_START);
   const end = src.indexOf(DOC_END);
+  if (start < 0 || end <= start) return [];
+  const rows: string[] = [];
+  for (const line of src.slice(start, end).split(/\r?\n/)) {
+    const match = /^\s*\|\s*`([^`]+)`\s*\|/.exec(line);
+    if (match?.[1]) rows.push(match[1]);
+  }
+  return rows.sort();
+};
+
+/** Slot names of the deferred section, one per documented row. Same marker
+ *  discipline as the surface table: only the rows between the two comments. */
+const documentedDeferredNames = (src: string): string[] => {
+  const start = src.indexOf(DEFERRED_START);
+  const end = src.indexOf(DEFERRED_END);
   if (start < 0 || end <= start) return [];
   const rows: string[] = [];
   for (const line of src.slice(start, end).split(/\r?\n/)) {
@@ -1062,5 +1078,41 @@ describe("G1 derived types are readonly", () => {
     expect(mutableMembers(file, broken, names)).toContain(
       `${file}: ParentView.nestedProbe.inner is missing readonly`,
     );
+  });
+});
+
+describe("deferred slot documentation", () => {
+  it("documents every deferred slot and invents none", () => {
+    const surface = readSurface();
+    const documented = documentedDeferredNames(read(DOC));
+    // Anti-vacuous: the section must exist and list exactly the deferred slots.
+    expect(documented.length).toBe(Object.keys(surface.deferred).length);
+    expect(documented).toEqual(Object.keys(surface.deferred).sort());
+  });
+
+  it("turns RED on a missing deferred row", () => {
+    const injected = read(DOC).replace("| `registerRowAction` |", "| `goneSlot` |");
+    expect(injected).not.toBe(read(DOC));
+    expect(documentedDeferredNames(injected)).not.toEqual(
+      Object.keys(readSurface().deferred).sort(),
+    );
+  });
+
+  it("turns RED on a ghost deferred row", () => {
+    const injected = read(DOC).replace(
+      DEFERRED_START,
+      [DEFERRED_START, "", "| `ghostSlot` | deferred | injected | #1 |"].join("\n"),
+    );
+    expect(documentedDeferredNames(injected)).toContain("ghostSlot");
+    expect(documentedDeferredNames(injected)).not.toEqual(
+      Object.keys(readSurface().deferred).sort(),
+    );
+  });
+
+  it("turns RED when the whole section is missing", () => {
+    const injected = read(DOC)
+      .replace(DEFERRED_START, "gone")
+      .replace(DEFERRED_END, "gone");
+    expect(documentedDeferredNames(injected)).toEqual([]);
   });
 });
