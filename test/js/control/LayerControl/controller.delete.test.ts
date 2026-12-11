@@ -241,10 +241,10 @@ describe("LayerController", () => {
 
     const stored = readOrderTreeStorage(map)!;
     const node = stored.nodes["layer:overlay1"];
-    // The delete marks the doc node hidden (the single retire marker), so a
+    // The delete marks the doc node tombstone (the single retire marker), so a
     // reload never rebuilds the layer; the base layer's slot is untouched.
-    expect(node?.hidden).toBe(true);
-    expect(stored.nodes["layer:base1"]?.hidden).toBeUndefined();
+    expect(node?.tombstone).toBe(true);
+    expect(stored.nodes["layer:base1"]?.tombstone).toBeUndefined();
     const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)
       .intent as {
       renamedNames: Record<string, string>;
@@ -255,7 +255,7 @@ describe("LayerController", () => {
   });
 
   it("deleteLayer persists the retire marker on the order doc", () => {
-    // The retire marker is a hidden flag on the doc node, written to the
+    // The retire marker is a tombstone flag on the doc node, written to the
     // order's own key immediately (saveOrderDoc -> saveRecord, no debounce).
     // There is no separate removed list to land on a different tick.
     vi.useFakeTimers();
@@ -278,7 +278,7 @@ describe("LayerController", () => {
       "LayerControl",
     );
     const doc = save.mock.calls.find(c => c[0] === orderKeyOf(map))?.[1] as any;
-    expect(doc.order.nodes["layer:overlay1"].hidden).toBe(true);
+    expect(doc.order.nodes["layer:overlay1"].tombstone).toBe(true);
     save.mockRestore();
     vi.useRealTimers();
   });
@@ -344,10 +344,10 @@ describe("LayerController", () => {
     window.localStorage.setItem(
       orderKeyOf(map),
       JSON.stringify({
-        version: 1,
+        version: 2,
         order: {
           nodes: {
-            "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+            "layer:gone": { kind: "layer", parent: null, rank: "a0", tombstone: true },
             "layer:kept": { kind: "layer", parent: null, rank: "a1" },
           },
         },
@@ -370,10 +370,10 @@ describe("LayerController", () => {
     window.localStorage.setItem(
       orderKeyOf(map),
       JSON.stringify({
-        version: 1,
+        version: 2,
         order: {
           nodes: {
-            "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+            "layer:gone": { kind: "layer", parent: null, rank: "a0", tombstone: true },
             "layer:kept": { kind: "layer", parent: null, rank: "a1" },
           },
         },
@@ -394,17 +394,17 @@ describe("LayerController", () => {
   });
 
   it("re-registering a user-deleted id restores it, without throwing", () => {
-    // The delete is a hidden doc node (the reversible tombstone), not a
+    // The delete is a tombstoned doc node (the reversible marker), not a
     // refused id: re-registering the same id un-hides the node and returns
     // the layer to its original slot. An exception would take down whatever
     // was registering (a rebuild loop, a late Heatmap/Measure component).
     window.localStorage.setItem(
       orderKeyOf(map),
       JSON.stringify({
-        version: 1,
+        version: 2,
         order: {
           nodes: {
-            "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+            "layer:gone": { kind: "layer", parent: null, rank: "a0", tombstone: true },
           },
         },
       }),
@@ -416,7 +416,7 @@ describe("LayerController", () => {
     expect(() => m.registerLayer({ id: "gone", name: "G" })).not.toThrow();
     expect(m.layerRegistry.get("gone")).toBeDefined();
     const stored = readOrderTreeStorage(map)!;
-    expect(stored.nodes["layer:gone"]?.hidden).toBeUndefined();
+    expect(stored.nodes["layer:gone"]?.tombstone).toBeUndefined();
   });
 
   it("still accepts an id that is not in removed", () => {
@@ -425,10 +425,10 @@ describe("LayerController", () => {
     window.localStorage.setItem(
       orderKeyOf(map),
       JSON.stringify({
-        version: 1,
+        version: 2,
         order: {
           nodes: {
-            "layer:gone": { kind: "layer", parent: null, rank: "a0", hidden: true },
+            "layer:gone": { kind: "layer", parent: null, rank: "a0", tombstone: true },
           },
         },
       }),
@@ -464,7 +464,7 @@ describe("LayerController", () => {
       expect(unregisterSpy).not.toHaveBeenCalled();
       expect(manager.layerRegistry.has("measure1")).toBe(true);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as any)?.hidden,
+        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as any)?.tombstone,
       ).toBeUndefined();
     });
 
@@ -507,7 +507,7 @@ describe("LayerController", () => {
       expect(getIntent(manager.ui!, "overlay1", "visible")).toBe(false);
       expect(getIntent(manager.ui!, "overlay1", "opacity")).toBe(0.4);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as any)?.hidden,
+        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as any)?.tombstone,
       ).toBeUndefined();
       expect(save).toHaveBeenCalledTimes(1);
     });
@@ -518,9 +518,9 @@ describe("LayerController", () => {
       expect(manager.deleteLayer("overlay1")).toBe(true);
 
       expect(manager.layerRegistry.has("overlay1")).toBe(false);
-      expect((readOrderTreeStorage(map)?.nodes["layer:overlay1"] as any)?.hidden).toBe(
-        true,
-      );
+      expect(
+        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as any)?.tombstone,
+      ).toBe(true);
     });
 
     it("returns false when the entry is already gone", () => {
@@ -529,7 +529,7 @@ describe("LayerController", () => {
 
       expect(manager.deleteLayer("overlay1")).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as any)?.hidden,
+        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as any)?.tombstone,
       ).toBeUndefined();
     });
 
@@ -589,7 +589,7 @@ describe("LayerController", () => {
         { kind: "system", via: "teardown" },
       );
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.hidden,
+        (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.tombstone,
       ).toBeUndefined();
     });
 
@@ -607,7 +607,7 @@ describe("LayerController", () => {
 
       expect(manager.layerRegistry.has(CONST.SOLID_BASEMAP_ID)).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.hidden,
+        (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.tombstone,
       ).toBeUndefined();
     });
 
@@ -623,7 +623,7 @@ describe("LayerController", () => {
 
       expect(manager.deleteLayer(CONST.SOLID_BASEMAP_ID)).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.hidden,
+        (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.tombstone,
       ).toBeUndefined();
     });
 

@@ -551,7 +551,7 @@ describe("LayerUI rename", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: { renamedNames: { [CONST.SOLID_BASEMAP_ID]: "Custom Color" } },
         }),
       );
@@ -610,7 +610,7 @@ describe("LayerUI rename", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: { renamedNames: { overlay1: "Over1", base1: "Over2" } },
         }),
       );
@@ -627,7 +627,7 @@ describe("LayerUI rename", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: { renamedNames: { overlay1: "Persisted Name" } },
         }),
       );
@@ -650,7 +650,7 @@ describe("LayerUI rename", () => {
       window.localStorage.setItem(
         CONST.STORAGE.KEY,
         JSON.stringify({
-          version: 1,
+          version: 2,
           intent: { renamedNames: { overlay1: "Persisted Name" } },
         }),
       );

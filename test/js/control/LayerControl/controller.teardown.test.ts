@@ -219,7 +219,7 @@ describe("LayerController", () => {
     // The delete's persistent effects and its fan-out all landed before the
     // map error surfaced: entry gone, id pruned as deleted, CHANGE owed.
     expect(manager.layerRegistry.has("A")).toBe(false);
-    expect(((manager as any).orderDoc.nodes["layer:A"] as any)?.hidden).toBe(true);
+    expect(((manager as any).orderDoc.nodes["layer:A"] as any)?.tombstone).toBe(true);
     expect(changes).toContain("A");
   });
 
@@ -489,7 +489,7 @@ describe("LayerController", () => {
     expect(save).toHaveBeenCalledWith(
       CONST.STORAGE.KEY,
       expect.objectContaining({
-        version: 1,
+        version: 2,
         intent: expect.objectContaining({
           layers: { a: { visible: false, overrides: ["visible"] } },
         }),

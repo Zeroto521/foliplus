@@ -55,12 +55,12 @@ for (const row of Object.values(PRESENCE_TRANSITIONS)) {
 /** Derive one layer's presence state from the two facts that own it.
  *  null = the id is not in the order doc (unknown id, not a state). */
 const presenceStateOf = (
-  node: { readonly hidden?: true } | undefined,
+  node: { readonly tombstone?: true } | undefined,
   registered: boolean,
 ): PresenceState | null =>
   node === undefined
     ? null
-    : { kind: node.hidden ? "tombstone" : registered ? "present" : "dormant" };
+    : { kind: node.tombstone ? "tombstone" : registered ? "present" : "dormant" };
 
 /** The one lookup; callers never index the table by hand. */
 const transitionOf = (

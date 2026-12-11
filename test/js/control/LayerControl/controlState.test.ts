@@ -14,7 +14,7 @@ const seedControl = (data: unknown) => {
   window.localStorage.setItem(
     CONTROL_STORAGE.KEY,
     JSON.stringify({
-      version: 1,
+      version: 2,
       ui: {
         foldedRoles: (data as any).foldedRoles ?? {},
         foldedFolders: (data as any).foldedFolders ?? {},
@@ -91,7 +91,7 @@ describe("ControlStatePersistence", () => {
       // the stored folds survive.
       window.localStorage.setItem(
         CONTROL_STORAGE.KEY,
-        JSON.stringify({ version: 1, ui: { foldedRoles: { overlay: true } } }),
+        JSON.stringify({ version: 2, ui: { foldedRoles: { overlay: true } } }),
       );
       expect(makePersistence().load()).toEqual({
         foldedRoles: { overlay: true },

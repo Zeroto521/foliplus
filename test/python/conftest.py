@@ -223,9 +223,9 @@ def _js(path: str) -> str:
 
 
 # Browser storage seeds must write the current layer_doc record shape
-# (`{version: 1, order?, intent?, ui?}`): the reader gates on the record version
+# (`{version: 2, order?, intent?, ui?}`): the reader gates on the record version
 # and drops any other shape whole, with no migration or dual read.
-LAYER_DOC_RECORD_VERSION = 1
+LAYER_DOC_RECORD_VERSION = 2
 
 
 def seed_layer_doc(seed: dict, map_var: str) -> str:

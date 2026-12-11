@@ -272,7 +272,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             assert after["panelOpen"] is True, (
                 f"mount rewrote a restored intent: {after}"
             )
-            assert after["version"] == 1, f"layer_doc record version drifted: {after}"
+            assert after["version"] == 2, f"layer_doc record version drifted: {after}"
             assert after["key"] == before["key"], (
                 "reload changed the map-scoped record: {} -> {}".format(
                     before["key"], after["key"]

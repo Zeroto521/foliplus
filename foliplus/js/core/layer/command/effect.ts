@@ -22,7 +22,7 @@ const hintKindOf = (
   if (before === undefined || after === undefined) {
     return VIEW_CHANGE_HINT_KIND.ROW;
   }
-  if (before.hidden !== after.hidden) return VIEW_CHANGE_HINT_KIND.MEMBERSHIP;
+  if (before.tombstone !== after.tombstone) return VIEW_CHANGE_HINT_KIND.MEMBERSHIP;
   if (before.parent !== after.parent || before.rank !== after.rank) {
     return VIEW_CHANGE_HINT_KIND.ORDER;
   }
@@ -42,7 +42,7 @@ const viewChangeHintsOf = (
       before?.kind !== node.kind ||
       before?.parent !== node.parent ||
       before?.rank !== node.rank ||
-      before?.hidden !== node.hidden ||
+      before?.tombstone !== node.tombstone ||
       before?.name !== node.name ||
       before?.assignment !== node.assignment
     ) {

@@ -577,7 +577,7 @@ class LayerController implements LayerAPI {
   init(data: LayerInfo[]) {
     this.declarations = data.map(l => ({ id: l.id, role: l.role, folder: l.folder }));
     // The single order source is read FIRST (before the registry build) so a
-    // user-deleted layer (doc node hidden:true) is excluded from the registry
+    // user-deleted layer (doc node tombstone:true) is excluded from the registry
     // at construction — the old `saved.removed` set is superseded by the doc.
     this.persistenceOrderDoc.restoreOrderDoc();
     // A deleted id must leave the panel *and* the map: folium emits `addTo(map)`
@@ -585,7 +585,7 @@ class LayerController implements LayerAPI {
     // row while the map kept painting it across a reload. One pass does both.
     this.layerRegistry = new LayerInfoRegistry(
       data.filter(layerInfo => {
-        if (!this.orderDoc.nodes[layerKeyOf(layerInfo.id)]?.hidden) return true;
+        if (!this.orderDoc.nodes[layerKeyOf(layerInfo.id)]?.tombstone) return true;
         // Late-binding fallback (folium script-stream order) — same single
         // point as `findLayer` / ExportControl's `resolveLayer`.
         const layer = this.resolveLayer(layerInfo);

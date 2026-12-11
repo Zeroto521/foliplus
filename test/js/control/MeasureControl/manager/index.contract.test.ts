@@ -41,7 +41,7 @@ describe("MeasureManager — filter contract (enum mode)", () => {
     const key = storageKey(manager);
     // Seed the one persisted shape: layer_doc order.filters[layerId][measure].
     const storeRecord = {
-      version: 1,
+      version: 2,
       order: {
         nodes: {},
         filters: {

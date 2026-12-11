@@ -28,7 +28,7 @@ type BranchKind = Exclude<OrderKind, typeof ORDER_KIND.LAYER>;
 interface KindNode {
   readonly kind: OrderKind;
   readonly name?: string;
-  readonly hidden?: true;
+  readonly tombstone?: true;
   readonly role?: LayerRole;
 }
 
@@ -84,7 +84,8 @@ const ORDER_KIND_DESCRIPTOR = {
     depthCost: 1,
     zContribution: "none",
     roleScoped: false,
-    projectRow: node => (node.hidden === true ? { hidden: true } : {}),
+    // The doc fact is the tombstone; the row fact is that it is not shown.
+    projectRow: node => (node.tombstone === true ? { hidden: true } : {}),
     projectBranch: noBranch,
     validate: node => (node.role === undefined ? null : "role-forbidden"),
   },

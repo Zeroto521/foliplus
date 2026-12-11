@@ -10,7 +10,7 @@ const seedRecord = (data: Record<string, unknown>) => {
   window.localStorage.setItem(
     STORAGE_KEY,
     JSON.stringify({
-      version: 1,
+      version: 2,
       ui: {
         foldedRoles: (data.foldedRoles as Record<string, boolean>) ?? {},
         foldedFolders: (data.foldedFolders as Record<string, boolean>) ?? {},

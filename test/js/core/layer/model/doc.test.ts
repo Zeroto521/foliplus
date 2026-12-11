@@ -52,13 +52,13 @@ describe("order doc: empty folder keeps role and stays after its last member", (
     // The folder node is still present, still owns its role.
     expect(after.nodes[folderKey]?.kind).toBe("folder");
     expect(after.nodes[folderKey]?.role).toBe("overlay");
-    expect(after.nodes[layerKey]?.hidden).toBe(true);
+    expect(after.nodes[layerKey]?.tombstone).toBe(true);
 
     // Restore + move back in: a re-registered layer can rejoin the folder.
     const restored = restore(after, layerKey);
     const rejoined = moveInto(restored, layerKey, folderKey, 0);
     expect(rejoined.nodes[layerKey]?.parent).toBe(folderKey);
-    expect(rejoined.nodes[layerKey]?.hidden).toBeUndefined();
+    expect(rejoined.nodes[layerKey]?.tombstone).toBeUndefined();
     expect(rejoined.nodes[folderKey]?.role).toBe("overlay");
   });
 
