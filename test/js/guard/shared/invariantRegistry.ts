@@ -10,7 +10,9 @@
 // scan of its own, so the same meta-guard derives one from this table: a line
 // outside resolve/dimension/ that rebuilds a chain from two priority words, or
 // that reads a priority value off layerInfo, is reported.
+import { CACHE_EXEMPTIONS, type CacheExemption } from "./cacheExemptions.js";
 import { codeOnly } from "./vocabulary-scan.js";
+import ts from "typescript";
 
 type InvariantStatus = "guarded" | "test-only" | "waived";
 
@@ -410,13 +412,180 @@ const priorityChainViolations = (source: string, relPath: string): string[] => {
   return violations;
 };
 
+// ---------------------------------------------------------------------------
+// The layer-scope cache registry (G4).
+//
+// The section 8 table answers "does every invariant have an owner". This
+// answers the adjacent question for mutable caches: every module-level or
+// instance mutable container in the layer-scope tree is either a registered
+// cache (owner + one invalidation source) or an explicit exemption with a
+// reason. A container with neither is invisible to the guard - exactly the
+// state a second invalidation source grows in. Registered rows name the cache,
+// its owner and what invalidates it; the scanner below is the only mechanism.
+
+/** One registered mutable cache: what it is, who owns it, what invalidates it. */
+type CacheEntry = {
+  /** "repo-relative file|storage" of the container. */
+  readonly cache: string;
+  /** The module or declaration that owns the container's lifetime and writes. */
+  readonly owner: string;
+  /** The one thing that makes a cached answer stop being trusted. */
+  readonly invalidate: string;
+};
+
+/** The layer-scope tree this registry speaks for (not the whole foliplus/js). */
+const CACHE_SCOPE = [
+  "foliplus/js/core/layer/",
+  "foliplus/js/control/LayerControl/",
+] as const;
+
+const inCacheScope = (file: string): boolean =>
+  CACHE_SCOPE.some(prefix => file.startsWith(prefix));
+
+/** The deliberate caches. Every row is also one write of the declaration table
+ *  in derivedCaches.ts, so the two guards cannot name different containers. */
+const CACHE_REGISTRY: readonly CacheEntry[] = [
+  {
+    cache: "foliplus/js/core/layer/runtime/revisionStore.ts|revisions",
+    owner: "revisionStore",
+    invalidate: "the single revision funnel (bump/drop/clear)",
+  },
+  {
+    cache: "foliplus/js/core/layer/canvasAlpha.ts|layerAlphas",
+    owner: "canvasAlpha",
+    invalidate: "setLayerAlpha (write-through)",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/capabilityProbe.ts|glyphCapableIcon",
+    owner: "glyphCapableIcon",
+    invalidate: "immutable per authored icon instance",
+  },
+  {
+    cache: "foliplus/js/core/layer/resolve/filterEval.ts|compiledCache",
+    owner: "compiledFilter",
+    invalidate: "keyed by the filter source text",
+  },
+  {
+    cache: "foliplus/js/core/layer/resolve/filterFeature.ts|memoByFeatures",
+    owner: "filterLeafMemo",
+    invalidate: "invalidateFilterLeafSet",
+  },
+  {
+    cache: "foliplus/js/core/layer/resolve/tree.ts|declIndexCache",
+    owner: "declIndex",
+    invalidate: "immutable per order-doc object",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/listPanel/list.ts|viewIndexByView",
+    owner: "viewIndex",
+    invalidate: "immutable per frozen View object",
+  },
+];
+
+type CacheContainer = {
+  /** "repo-relative file|storage". */
+  readonly cache: string;
+  readonly kind: "module" | "instance";
+};
+
+const MUTABLE_CONTAINERS = new Set(["Map", "WeakMap", "Set", "WeakSet"]);
+
+/** A container that starts empty is mutable state; one built from a literal is
+ *  a lookup table the code never writes. */
+const isMutableContainer = (expr: ts.Expression): boolean => {
+  if (!ts.isNewExpression(expr)) return false;
+  if (!MUTABLE_CONTAINERS.has(expr.expression.getText())) return false;
+  return expr.arguments === undefined || expr.arguments.length === 0;
+};
+
+/** Module-level and instance mutable containers in one source file. */
+const containersIn = (file: string, source: string): CacheContainer[] => {
+  const sf = ts.createSourceFile(
+    file,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const out: CacheContainer[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isVariableStatement(node) && node.parent === sf) {
+      for (const decl of node.declarationList.declarations) {
+        if (!ts.isIdentifier(decl.name) || decl.initializer === undefined) continue;
+        if (!isMutableContainer(decl.initializer)) continue;
+        out.push({ cache: `${file}|${decl.name.text}`, kind: "module" });
+      }
+    }
+    if (
+      ts.isPropertyDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer !== undefined &&
+      isMutableContainer(node.initializer)
+    ) {
+      out.push({ cache: `${file}|this.${node.name.text}`, kind: "instance" });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return out;
+};
+
+/** Every mutable container the registry speaks for, in one pass. */
+const cacheContainers = (sources: Record<string, string>): CacheContainer[] =>
+  Object.entries(sources)
+    .filter(([file]) => inCacheScope(file))
+    .flatMap(([file, source]) => containersIn(file, source));
+
+/** Unregistered containers, stale registry rows, stale exemptions and duplicates. */
+const cacheProblems = (
+  containers: readonly CacheContainer[],
+  registry: readonly CacheEntry[] = CACHE_REGISTRY,
+  exemptions: readonly CacheExemption[] = CACHE_EXEMPTIONS,
+): string[] => {
+  const problems: string[] = [];
+  const registered = new Set<string>();
+  for (const entry of registry) {
+    if (registered.has(entry.cache)) {
+      problems.push(`${entry.cache}: duplicate registry entry`);
+    }
+    registered.add(entry.cache);
+  }
+  const exempt = new Map<string, CacheExemption>();
+  for (const entry of exemptions) {
+    if (exempt.has(entry.cache)) problems.push(`${entry.cache}: duplicate exemption`);
+    if (registered.has(entry.cache)) {
+      problems.push(`${entry.cache}: both registered and exempt`);
+    }
+    if (entry.reason.trim().length < 20) {
+      problems.push(`${entry.cache}: exemption needs a reason`);
+    }
+    exempt.set(entry.cache, entry);
+  }
+  const found = new Set(containers.map(container => container.cache));
+  for (const cache of found) {
+    if (!registered.has(cache) && !exempt.has(cache)) {
+      problems.push(`${cache}: cache container is neither registered nor exempt`);
+    }
+  }
+  for (const cache of registered) {
+    if (!found.has(cache)) problems.push(`${cache}: stale registry entry`);
+  }
+  for (const cache of exempt.keys()) {
+    if (!found.has(cache)) problems.push(`${cache}: stale exemption`);
+  }
+  return problems;
+};
+
 export {
+  CACHE_REGISTRY,
   CURRENT_MILESTONE,
   INVARIANTS,
   MILESTONES,
   SHARED_PROBES,
+  cacheContainers,
+  cacheProblems,
   priorityChainViolations,
   probeProblems,
   validateInvariantRegistry,
 };
-export type { InvariantEntry };
+export type { CacheContainer, CacheEntry, CacheExemption, InvariantEntry };
