@@ -18,7 +18,12 @@ import {
   createHeatmapState,
 } from "./composition.js";
 import { resolveClassifyMethod } from "./persistence.js";
-import { type HeatmapManagerEnv, NO_OP_ENV, type PointLayerInfo } from "./type.js";
+import {
+  type FilterResetScope,
+  type HeatmapManagerEnv,
+  NO_OP_ENV,
+  type PointLayerInfo,
+} from "./type.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
@@ -343,8 +348,8 @@ class HeatmapManager {
   publishCount(operation?: SettledOperation): void {
     return this.parts.canvas.publishCount(operation);
   }
-  resetState(config: ConfigHeatmap): void {
-    return this.parts.state.resetState(config);
+  resetState(config: ConfigHeatmap, scope?: FilterResetScope): void {
+    return this.parts.state.resetState(config, scope);
   }
   loadSavedConfig(): SavedConfig | null {
     return this.parts.state.loadSavedConfig();
