@@ -25,7 +25,7 @@ const clone = (doc: OrderDoc): OrderDoc => ({ nodes: { ...doc.nodes } });
 /** Suppress a layer (hidden: true) — the reversible delete marker. */
 const suppress = (doc: OrderDoc, key: string): OrderDoc => {
   const node = doc.nodes[key];
-  if (node?.kind !== ORDER_KIND.LAYER) return doc;
+  if (node === undefined || isBranchKind(node.kind)) return doc;
   const next = clone(doc);
   next.nodes[key] = { ...node, hidden: true };
   return next;
@@ -34,7 +34,7 @@ const suppress = (doc: OrderDoc, key: string): OrderDoc => {
 /** Restore a suppressed layer (remove the hidden marker). */
 const restore = (doc: OrderDoc, key: string): OrderDoc => {
   const node = doc.nodes[key];
-  if (node?.kind !== ORDER_KIND.LAYER) return doc;
+  if (node === undefined || isBranchKind(node.kind)) return doc;
   const next = clone(doc);
   if (node.hidden) {
     const n = { ...node };
@@ -53,10 +53,10 @@ const moveInto = (
 ): OrderDoc => {
   const node = doc.nodes[key];
   const container = doc.nodes[containerKey];
-  if (node === undefined || container === undefined || node.kind !== ORDER_KIND.LAYER) {
+  if (node === undefined || container === undefined || isBranchKind(node.kind)) {
     return doc;
   }
-  if (container.kind === ORDER_KIND.LAYER) return doc;
+  if (!isBranchKind(container.kind)) return doc;
   const siblings = childrenOf(doc, containerKey).filter(s => s !== key);
   const i =
     index === undefined
@@ -99,7 +99,7 @@ const moveToIndex = (
   index: number,
 ): OrderDoc => {
   const node = doc.nodes[key];
-  if (node?.kind !== ORDER_KIND.LAYER) return doc;
+  if (node === undefined || isBranchKind(node.kind)) return doc;
   return moveNodeToIndex(doc, key, containerKey, index);
 };
 
