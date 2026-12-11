@@ -70,10 +70,11 @@ describe("resolve-once", () => {
       ["foliplus/js/core/layer/resolve/view.ts x1"],
     );
     // Presence is derived once by the runtime presence module and consumed by
-    // the resolve facade; no caller injects a second set.
+    // the resolve facade; no caller injects a second set. The module's own
+    // standalone predicate helper was retired, so the definition is its only
+    // remaining internal reference.
     expect(countCalls("derivePresenceIndex(").files).toEqual([
       "foliplus/js/core/layer/resolve/view.ts x1",
-      "foliplus/js/core/layer/runtime/presence.ts x1",
     ]);
     expect(countCalls("presentOf(").files).toEqual([]);
     expect(countCalls("projectFolderViewOf(").files).toEqual([]);

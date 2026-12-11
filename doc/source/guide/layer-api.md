@@ -58,6 +58,38 @@ else — `window.foliplus.core.*`, the tier barrels, panel DOM and the internal
 command/doc types — is non-contract implementation detail and may disappear
 without a version bump.
 
+## Events
+
+`map.foliplus.events` is the per-map semantic event bus: `on(name, handler)`
+returns an unsubscribe function. First-party code can coalesce deliveries into
+one animation frame with `subscribe(map, selector, handler, opts)` from
+`core/event`; it is a view over the same bus, not a second subscription
+mechanism. Handlers receive `(payload, meta)`: `meta.origin` says who initiated
+the change and `meta.revision` is the bus delivery stamp.
+
+The event catalog is documented once, in `doc/source/guide/event-bus.md`: its
+names are machine-checked against `EVENTS` (`core/event/const.ts`) and its
+payloads are declared in `EventPayloadMap` (`core/event/type.ts`). This section
+does not repeat the catalog. `api.capabilities.events` lists the seven events
+that are the public API; every other event on the bus is internal.
+
+There is no single emission phase: each event is published by the module that
+owns the fact, at the point that fact settles. For example,
+`foliplus:control:attached` comes from `BaseControl` after `onAdd` completes,
+`foliplus:layer:style-change` from the style write path,
+`foliplus:layer:filter-change` from the filter's owner after it re-renders,
+`foliplus:layer:item-content-change` from the count half of the data-change
+funnel, and `foliplus:layer:view-changed` from the controller's single view
+seam. The event bus guide documents when each event fires.
+
+Rules:
+
+- A payload carries only *what changed* (ids and dimensions), never the new
+  value's details; re-read state through the API.
+- Public event names only grow: adding one is a minor change; removing one or
+  changing its meaning needs a major version. Internal events may change or
+  disappear without a version bump.
+
 ## Accessor helpers
 
 `map.foliplus.LayerAPI` is the public handle. Two module functions wrap it for

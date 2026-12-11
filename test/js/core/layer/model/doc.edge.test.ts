@@ -293,4 +293,36 @@ describe("order doc structural contract", () => {
     expect(isOrderDoc(d)).toBe(true);
     expect(sanitizeOrderDoc(d, parsePersistedFilter)).toEqual(d);
   });
+
+  it("rejects a parent inherited from Object.prototype and falls back to default", () => {
+    for (const parent of ["constructor", "__proto__", "toString"]) {
+      const d = doc({
+        "layer:a": {
+          kind: ORDER_KIND.LAYER,
+          parent: parent as never,
+          rank: "a0",
+        },
+      });
+      // A record inherits Object.prototype members and none of them is a node.
+      // The membership test used to read through the prototype chain and then
+      // index the kind descriptor with undefined, throwing instead of answering.
+      expect(isOrderDoc(d), parent).toBe(false);
+      expect(sanitizeOrderDoc(d, parsePersistedFilter), parent).toBeNull();
+    }
+  });
+
+  it("keeps a legal folder parent through the same own-key check", () => {
+    const d = doc({
+      "folder:overlay:f": {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank: "a0",
+        name: "F",
+        role: "overlay",
+      },
+      "layer:a": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:f", rank: "a0" },
+    });
+    expect(isOrderDoc(d)).toBe(true);
+    expect(sanitizeOrderDoc(d, parsePersistedFilter)).toEqual(d);
+  });
 });
