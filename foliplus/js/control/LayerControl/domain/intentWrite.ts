@@ -1,0 +1,77 @@
+// control/LayerControl/domain/intentWrite - the one write entry of the intent domain.
+//
+// LayerIntentStore has ten mutators and the intent domain is persisted into the
+// layer_doc intent section. Before this module every caller named a mutator
+// directly, so a second write path could appear without any guard noticing. The
+// union below is the whole write surface: callers describe the write, this
+// switch is the only place a mutator is called, and the apply-domain guard pins
+// that shape.
+import type { LayerIntentStore } from "./layerIntentStore.js";
+import type { IntentKey, LayerOverride, LoadSource } from "#core/layer/index.js";
+
+/** One write to the intent store. Values are narrowed by the typed helpers at
+ *  the call sites; the union keeps the write surface closed. */
+type IntentWrite =
+  | {
+      readonly op: "setValue";
+      readonly id: string;
+      readonly key: IntentKey;
+      readonly value: unknown;
+    }
+  | {
+      readonly op: "set";
+      readonly id: string;
+      readonly key: IntentKey;
+      readonly value: unknown;
+    }
+  | {
+      readonly op: "setRaw";
+      readonly id: string;
+      readonly key: IntentKey;
+      readonly value: unknown;
+    }
+  | { readonly op: "clear"; readonly id: string; readonly key: IntentKey }
+  | { readonly op: "clearValue"; readonly id: string; readonly key: IntentKey }
+  | { readonly op: "drop"; readonly id: string }
+  | {
+      readonly op: "seed";
+      readonly key: IntentKey;
+      readonly record: Record<string, unknown>;
+    }
+  | { readonly op: "mark"; readonly id: string; readonly override: LayerOverride }
+  | { readonly op: "unmark"; readonly id: string; readonly override: LayerOverride }
+  | { readonly op: "hydrate"; readonly source: LoadSource };
+
+/** The one intent write entry. Returns the mutator's own result so callers keep
+ *  their shape (drop/mark answer boolean, the rest void).
+ *
+ *  The two casts restore the per-key correlation the union cannot express:
+ *  set/setValue/seed are generic over the key while the union carries the
+ *  erased value type; every call site still passes a value narrowed by
+ *  LayerIntent[K]. */
+const writeIntent = (store: LayerIntentStore, write: IntentWrite): boolean | void => {
+  switch (write.op) {
+    case "setValue":
+      return store.setValue(write.id, write.key, write.value as never);
+    case "set":
+      return store.set(write.id, write.key, write.value as never);
+    case "setRaw":
+      return store.setRaw(write.id, write.key, write.value);
+    case "clear":
+      return store.clear(write.id, write.key);
+    case "clearValue":
+      return store.clearValue(write.id, write.key);
+    case "drop":
+      return store.dropRow(write.id);
+    case "seed":
+      return store.seedValues(write.key, write.record as never);
+    case "mark":
+      return store.mark(write.id, write.override);
+    case "unmark":
+      return store.unmark(write.id, write.override);
+    case "hydrate":
+      return store.loadFromPersisted(write.source);
+  }
+};
+
+export { writeIntent };
