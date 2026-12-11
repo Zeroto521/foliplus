@@ -46,7 +46,10 @@ type NonNullRef = Exclude<CursorRef, null>;
  *  back through this same table, so construction and lookup cannot drift.
  *  Exhaustive by type: a new row kind without a matcher is a compile error. */
 const REF_MATCHERS: Readonly<
-  Record<RowKind, (el: HTMLElement, ref: NonNullRef) => boolean>
+  Record<
+    Exclude<RowKind, typeof ROW_KIND.GROUP>,
+    (el: HTMLElement, ref: NonNullRef) => boolean
+  >
 > = {
   [ROW_KIND.LAYER]: (el, ref) =>
     ref.kind === ROW_KIND.LAYER && el.getAttribute(CONST.DATA.LAYER_ID) === ref.id,
@@ -58,9 +61,6 @@ const REF_MATCHERS: Readonly<
     ref.kind === ROW_KIND.ROLE &&
     el.getAttribute(CONST.DATA.ROLE) === ref.role &&
     !el.hasAttribute(CONST.DATA.FOLDER_KEY),
-  // A group row is addressed by its container's layer id, so refOf never
-  // builds a group ref: the table stays exhaustive without a group matcher.
-  [ROW_KIND.GROUP]: () => false,
 };
 
 /** Read one row's cursor identity: layer rows key on data-layer-id,
