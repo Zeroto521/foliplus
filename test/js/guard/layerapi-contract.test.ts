@@ -13,8 +13,9 @@
 // reassignment or a nested mutable sub-object fails here, not at runtime.
 // The v1 contract copy (test/js/guard/layerapi-surface.json) is the machine half
 // of the whitelist: it closes the contract over the interface and records the
-// deferred slots, since .foliplus/ is not tracked and CI cannot read the note.
-import { existsSync, readFileSync } from "node:fs";
+// deferred slots. It is the only copy: the design note in .foliplus/ is local and
+// untracked, so CI never reads it and no guard may depend on it.
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import ts from "typescript";
@@ -32,13 +33,6 @@ const DOC_START = "<!-- layer-api-surface-start -->";
 const DOC_END = "<!-- layer-api-surface-end -->";
 const VAR = "LAYER_API_CAPABILITIES";
 const SURFACE = "test/js/guard/layerapi-surface.json";
-/** Local-only design note: .foliplus/ is not tracked, so CI never has it. */
-const NOTE = ".foliplus/notes/extensions-contract.md";
-/** The note declares itself the aligned human source by carrying this marker;
- *  the contract-alignment change adds it after rewriting the note. */
-const NOTE_ALIGNED =
-  "<!-- layerapi-machine-copy: test/js/guard/layerapi-surface.json -->";
-
 /** Files allowed to mention the table: declaration, barrel, derived type, and
  *  the two implementations. A new consumer must be added here deliberately. */
 const OWNER_FILES: readonly string[] = [PUBLIC, BARREL, QTYPE, API, CONTROLLER].sort();
@@ -811,52 +805,6 @@ const capabilityViolations = (
   return hits;
 };
 
-/** Slot names in the note's 3.2 table: backticked cell tokens normalized from
- *  call shapes (`view()`), annotations (`version: string`) and pairs
- *  (`setExtension/clearExtension`). */
-const noteContractNames = (src: string): string[] => {
-  const start = src.indexOf("### 3.2");
-  const end = src.indexOf("### 3.3", start);
-  if (start < 0) return [];
-  const block = src.slice(start, end < 0 ? undefined : end);
-  const names = new Set<string>();
-  for (const line of block.split(/\r?\n/)) {
-    const cells = line.split("|");
-    if (!line.trim().startsWith("|") || cells.length < 3) continue;
-    const ticked = (cells[2] ?? "").split("`").filter((_, index) => index % 2 === 1);
-    for (const raw of ticked) {
-      for (const part of raw.split("/")) {
-        const name = part.trim().replace(/\(.*$/, "").replace(/:.*$/, "").trim();
-        if (/^[A-Za-z_$][\w$]*$/.test(name)) names.add(name);
-      }
-    }
-  }
-  return [...names].sort();
-};
-
-/** Names in the design note that disagree with the machine copy. */
-const noteParityViolations = (note: string, contract: readonly string[]): string[] => {
-  const noteNames = noteContractNames(note);
-  const machine = [...contract].sort();
-  return [
-    ...machine
-      .filter(name => !noteNames.includes(name))
-      .map(name => `note is missing ${name}`),
-    ...noteNames
-      .filter(name => !machine.includes(name))
-      .map(name => `note has retired ${name}`),
-  ];
-};
-
-/** The aligned note, or null when this checkout has no note or the note has not
- *  declared alignment yet. R8 never fails on pre-alignment drift. */
-const alignedNote = ((): string | null => {
-  const path = resolve(ROOT, NOTE);
-  if (!existsSync(path)) return null;
-  const src = readFileSync(path, "utf8");
-  return src.includes(NOTE_ALIGNED) ? src : null;
-})();
-
 describe("LayerAPI v1 contract copy", () => {
   it("keeps the machine whitelist closed over the public interface", () => {
     const surface = readSurface();
@@ -991,39 +939,4 @@ describe("LayerAPI v1 contract copy", () => {
     ).toBe(true);
   });
 
-  it("parses only the slot column of the design note table", () => {
-    const note = [
-      "### 3.2 `LayerAPI` v1 whitelist",
-      "| 组 | 槽 | 处置 |",
-      "|---|---|---|",
-      "| 读 | `view()`、`getLayer(id)` | keep |",
-      "| 契约 | `capabilities: LayerApiCapabilities` | keep |",
-      "| 扩展 | `setExtension/clearExtension` | deferred |",
-      "### 3.3 next",
-      "| 组 | 槽 | 处置 |",
-      "| 写 | `ghostAfterSection()` | ignore |",
-    ].join("\n");
-    expect(noteContractNames(note)).toEqual([
-      "capabilities",
-      "clearExtension",
-      "getLayer",
-      "setExtension",
-      "view",
-    ]);
-    expect(noteParityViolations(note, ["capabilities", "view"])).toEqual([
-      "note has retired clearExtension",
-      "note has retired getLayer",
-      "note has retired setExtension",
-    ]);
-  });
-
-  it("matches the local design note when it is present (no-op on CI)", () => {
-    if (alignedNote === null) {
-      // .foliplus is untracked, so CI has no design note: the machine copy is
-      // authoritative there. The parser test above keeps this path honest.
-      expect(readSurface().contract.length).toBeGreaterThan(20);
-      return;
-    }
-    expect(noteParityViolations(alignedNote, readSurface().contract)).toEqual([]);
-  });
 });

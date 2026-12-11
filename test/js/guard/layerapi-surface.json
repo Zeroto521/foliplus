@@ -1,5 +1,5 @@
 {
-  "_doc": "Machine copy of the v1 LayerAPI contract. .foliplus/ is local-only, so CI reads THIS file; update it in the same change as the design note. 'contract' is the full v1 whitelist (implemented interface slots plus deferred slots). 'deferred' = contract slots deliberately not implemented yet; each entry needs a reason and a real GitHub card id. 'commands'/'events' pin capabilities.commands/capabilities.events.",
+  "_doc": "Machine copy of the v1 LayerAPI contract. This is the tracked machine copy CI reads; update it in the same change as the interface or guide. 'contract' is the full v1 whitelist (implemented interface slots plus deferred slots). 'deferred' = contract slots deliberately not implemented yet; each entry needs a reason and a real GitHub card id. 'commands'/'events' pin capabilities.commands/capabilities.events.",
   "contract": [
     "isLayerControl",
     "capabilities",
