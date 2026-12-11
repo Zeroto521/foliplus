@@ -46,14 +46,18 @@ const violations = (apply: string, effects: string): string[] => {
     }
   }
   const assignCalls = effects.match(/EFFECT_HANDLERS\.assign\.run\(/g) ?? [];
-  if (assignCalls.length !== 1) out.push("assign must run exactly once");
+  if (assignCalls.length !== 1) {
+    out.push("assign must run exactly once");
+  }
   const assignAt = effects.indexOf("EFFECT_HANDLERS.assign.run(");
   const resolveAt = effects.indexOf("ctx.resolve()");
   if (assignAt < 0 || resolveAt < 0 || assignAt > resolveAt) {
     out.push("assign must run before resolve");
   }
   const versionCalls = effects.match(/ctx\.ports\.nextViewVersion\(\)/g) ?? [];
-  if (versionCalls.length !== 1) out.push("version must be allocated exactly once");
+  if (versionCalls.length !== 1) {
+    out.push("version must be allocated exactly once");
+  }
   const versionAt = effects.indexOf("ctx.ports.nextViewVersion()");
   if (versionAt >= 0 && resolveAt >= 0 && versionAt < resolveAt) {
     out.push("version must be allocated after resolve");
@@ -62,11 +66,14 @@ const violations = (apply: string, effects: string): string[] => {
     out.push("repair must be guarded by one flag");
   }
   const repairCalls = effects.match(/ctx\.ports\.repair\?\.\(/g) ?? [];
-  if (repairCalls.length !== 1) out.push("repair must run at most once");
+  if (repairCalls.length !== 1) {
+    out.push("repair must run at most once");
+  }
   const repairAt = effects.indexOf("ctx.ports.repair?.(");
   const repairTail = repairAt < 0 ? "" : effects.slice(repairAt, repairAt + 260);
-  if (!/\}\s*catch\s*\{/.test(repairTail))
+  if (!/\}\s*catch\s*\{/.test(repairTail)) {
     out.push("repair must be wrapped in its own try/catch");
+  }
   return out;
 };
 
