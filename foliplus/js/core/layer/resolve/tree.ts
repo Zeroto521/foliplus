@@ -38,6 +38,9 @@ interface OrderRow {
   /** Last sibling under the same parent (structural, not visual). */
   readonly isLastSibling: boolean;
   readonly name?: string;
+  /** The derived "not shown" face of this row: a tombstoned node projects
+   *  `hidden` here through its kind's `projectRow` (the persisted fact is
+   *  `OrderNode.tombstone`, not a second doc marker). */
   readonly hidden?: boolean;
 }
 
