@@ -413,14 +413,33 @@ const g5Hits = (src: string, file: string = QTYPE): G5Hit[] => {
 
 /** The sunsets a live exemption may carry: v1.1 removes the pre-v3 tokens and
  *  v2.0 the DOM-bearing fields the v3 export snapshot deliberately exposes. */
-const G5_SUNSETS = ["v1.1", "v2.0"] as const;
 /** The sunset for the retired (already removed) tokens. */
 const G5_SUNSET = "v1.1";
-
-const sunsetAllowed = (sunset: string): boolean =>
-  (G5_SUNSETS as readonly string[]).includes(sunset);
+/** The sunset for a live exemption: the v3 DOM-bearing public fields are the
+ *  supported shape through v2.0. v1.1 belongs to retired tokens only. */
+const G5_NEW_SUNSET = "v2.0";
+/** The horizons a live exemption may carry. */
+const G5_SUNSETS = [G5_SUNSET, G5_NEW_SUNSET] as const;
 
 type G5Allowance = { context: string; token: string; sunset: string; reason?: string };
+
+/** Every live exemption names a support horizon and why it is not removed now.
+ *  A live entry may not borrow the retired horizon, and a non-retired horizon
+ *  must carry a reason: a bare "it is in the set" check would accept both. */
+const sunsetProblems = (allowlist: readonly G5Allowance[]): string[] => {
+  const problems: string[] = [];
+  for (const entry of allowlist) {
+    const where = `${entry.context}:${entry.token}`;
+    if (!(G5_SUNSETS as readonly string[]).includes(entry.sunset)) {
+      problems.push(`${where}: unknown sunset ${entry.sunset}`);
+    } else if (entry.sunset === G5_SUNSET) {
+      problems.push(`${where}: a live exemption may not sunset at ${G5_SUNSET}`);
+    } else if ((entry.reason ?? "").trim().length < 20) {
+      problems.push(`${where}: ${entry.sunset} needs a reason`);
+    }
+  }
+  return problems;
+};
 
 /** Live exemptions. The two historical entries (`registerLayer` returned
  *  `HTMLElement`, `getLayerPanes` took `L.Layer`) were removed by #2080. The
@@ -815,9 +834,18 @@ describe("G5 public DOM surface", () => {
     expect(hits.map(hit => `${hit.context}:${hit.token}`).sort()).toEqual(
       G5_ALLOWLIST.map(entry => `${entry.context}:${entry.token}`).sort(),
     );
-    for (const entry of G5_ALLOWLIST) expect(sunsetAllowed(entry.sunset)).toBe(true);
-    // Injected RED: a sunset outside the policy set is not an exemption.
-    expect(sunsetAllowed("v9.9")).toBe(false);
+    expect(sunsetProblems(G5_ALLOWLIST)).toEqual([]);
+    // Injected REDs: a live exemption cannot borrow the retired horizon, cannot
+    // skip its reason, and cannot invent a horizon.
+    expect(sunsetProblems([{ context: "x", token: "y", sunset: "v1.1" }])).toContain(
+      "x:y: a live exemption may not sunset at v1.1",
+    );
+    expect(sunsetProblems([{ context: "x", token: "y", sunset: "v2.0" }])).toContain(
+      "x:y: v2.0 needs a reason",
+    );
+    expect(sunsetProblems([{ context: "x", token: "y", sunset: "v9.9" }])).toContain(
+      "x:y: unknown sunset v9.9",
+    );
     expect(staleG5(hits)).toEqual([]);
   });
 
