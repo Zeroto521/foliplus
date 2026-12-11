@@ -9,6 +9,8 @@ drift; these tests run the same pure helpers the CLI runs.
 from __future__ import annotations
 
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -420,3 +422,42 @@ def test_a_non_literal_key_argument_is_skipped(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert mod.js_declared_keys(tmp_path) == ["known_key"]
+
+
+def test_a_bare_literal_key_argument_is_taken_as_is(tmp_path: Path) -> None:
+    # A bare string is the key itself: tests and one-off readers pass it
+    # without a DECLARED_KEY member.
+    (tmp_path / "const.ts").write_text(
+        "const DECLARED_KEY = {} as const;\n", encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        'readDeclaredKey(layer, id, "bare_key", parse);\n', encoding="utf-8"
+    )
+    assert mod.js_declared_keys(tmp_path) == ["bare_key"]
+
+
+def test_a_stale_elsewhere_read_is_reported_in_both_directions() -> None:
+    # An elsewhere entry is stale when Python stopped declaring the key, and
+    # when the shared skeleton starts reading it - one direction each.
+    pairs, _ = _sources()
+    js_keys = mod.js_declared_keys(mod.DECLARED_DIR)
+    unknown = mod.js_problems(pairs, js_keys, {"ghost_key": "why"})
+    assert any(
+        "stale elsewhere-read entry 'ghost_key'" in p
+        and "Python declares no such key" in p
+        for p in unknown
+    )
+    now_read = mod.js_problems(pairs, js_keys, {js_keys[0]: "why"})
+    assert any(
+        "stale elsewhere-read entry" in p and "the shared skeleton now reads it" in p
+        for p in now_read
+    )
+
+
+def test_the_cli_entry_point_runs_the_check() -> None:
+    # Covers the if __name__ == "__main__": sys.exit(main()) line.
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--check"], capture_output=True, text=True
+    )
+    assert result.returncode == 0
+    assert "declaration key index is current" in result.stdout
