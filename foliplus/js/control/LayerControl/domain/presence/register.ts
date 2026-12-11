@@ -126,15 +126,17 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
   const registerLayer = (opts: RegisterLayerOpts): HTMLElement | null => {
     if (!opts?.id) throw new Error(log.msg(T("id_required")));
 
-    // A deleted layer is refused, not erased: the id has left the registry for
-    // good, so accepting it again would silently undo the user's delete. Null
-    // (not an exception) keeps the caller's rebuild loop alive — throwing here
-    // would take down whatever was registering. Interim behavior: the
-    // reason is logged rather than returned, until registerLayer grows a
-    // RegisterResult union that names "removed".
-    // A user-deleted layer is a hidden doc node (the reversible tombstone), not
-    // a refused id: re-registering the same id RESTORES the node (un-hides it)
-    // below, so the layer returns to its slot rather than being refused.
+    // Re-registering a user-deleted id is a RESTORE, not a refusal. Delete is
+    // reversible: the order doc keeps the layer's node as a tombstone
+    // (`OrderNode.hidden`), and the PRESENT command below clears that marker,
+    // so the layer returns to its saved slot.
+    //
+    // Keep the two "not displayed" words apart: `hidden` here is only the
+    // delete tombstone marker. `suppressed` is the fold/role reason a row is
+    // not shown (the deleted / dormant / suppressed reason set) and is never a
+    // doc marker this path writes. The `isRetired` checks further down are
+    // about this call's entry identity after a notify (a destroy or unregister
+    // mid-flight), not a permanent ban on the id.
 
     // A layer's role is fixed for the id's whole lifetime — it picks the
     // z ladder, the attribution and basemap semantics, and which panel
