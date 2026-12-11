@@ -448,6 +448,18 @@ describe("role-aggregate version write channels", () => {
       ),
     ).toBe(true);
   });
+  it("goes RED when the raw visibility token escapes its funnel", () => {
+    const sources = realSources();
+    const file = "control/LayerControl/ui/state.ts";
+    // A token outside every function range is the caller-level bypass: the
+    // funnel still bumps, but a second raw write reads/writes visible.
+    sources[file] = ["const escaped = INTENT.VISIBLE;", sources[file]].join("\n");
+    expect(sources[file].startsWith("const escaped = INTENT.VISIBLE;")).toBe(true);
+    expect(
+      violations(sources).some(h => h.includes("INTENT.VISIBLE outside its funnel")),
+      "raw visibility escape must be detected",
+    ).toBe(true);
+  });
   it("goes RED when a fold funnel bumps the version", () => {
     const sources = realSources();
     const file = "control/LayerControl/ui/listPanel/drag.ts";
