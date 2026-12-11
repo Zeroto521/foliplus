@@ -74,6 +74,8 @@ const nextFrame = (): Promise<void> =>
  *  record, never the live registry. */
 type RenderEntry = {
   id: string;
+  /** Pane names the layer's content lives in, from the one snapshot read. */
+  panes: readonly string[];
   layer: L.Layer | null;
   /** The layer's callback canvas (HeatmapControl, solid basemap) when it has
    *  one. Named `surface` so it cannot be confused with the output canvas. */
@@ -150,7 +152,7 @@ class ExportRenderer {
 
   /** Orchestrate all rendering passes in painter's-algorithm order.
    *  Passes: tiles → SVG → canvas → markers → FA → text → remaining.
-   *  `api.layers` is top-to-bottom: `zFor` prices a layer's slot as
+   *  the registry's layer list is top-to-bottom: `zFor` prices a layer's slot as
    *  base + (count - index) * step from the registry index (core/layer/runtime/
    *  z.ts, fed by controller.computeZIndex), so index 0 is the topmost pane.
    *  `paintOrder` reverses it once and every pass draws bottom-to-top: the
@@ -213,14 +215,14 @@ class ExportRenderer {
       onProgress: reportProgress,
     };
 
-    // 2. All layers in painter's order: api.layers is top-to-bottom, so the
+    // 2. All layers in painter's order: the id list is top-to-bottom, so the
     // snapshot is reversed once into bottom-to-top and every pass below reads
     // that one order. Each layer may contain Tile, SVG, Canvas, and/or Marker
     // elements, so we render all passes per-layer to preserve cross-technology
     // z-order.
     //
     // The layer list is SNAPSHOTTED here, synchronously, before the first
-    // await. `api.layers` is a live Proxy over the registry's mutable array,
+    // await. The registry's layer list is a live Proxy over a mutable array,
     // and the passes below sit on tile loads for seconds; re-reading it after
     // those awaits let a change that landed mid-export decide what an
     // already-started export contains. When the whole list came back empty,
@@ -241,6 +243,7 @@ class ExportRenderer {
       const snap = api?.exportSnapshot?.(id);
       return {
         id,
+        panes: snap?.panes ?? [],
         layer: snap?.carrier ?? findLayer(this.map, id),
         surface: snap?.canvas ?? undefined,
         visible: api?.intentVisible?.(id) ?? true,
@@ -248,7 +251,7 @@ class ExportRenderer {
     });
     // One painter's order for every draw pass. Reversing once here (not per
     // pass) is what keeps the tile pass and the layer pass from disagreeing:
-    // a forward walk over api.layers paints the bottom layer last, and an
+    // a forward walk over that list paints the bottom layer last, and an
     // opaque basemap then covers every basemap above it.
     const paintOrder = [...entries].reverse();
     // What this export will draw, decided from the snapshot for the same
@@ -363,7 +366,7 @@ class ExportRenderer {
       const passableIds = new Set(passable.map(entry => entry.id));
       let tilesDone = 0;
 
-      for (const { id, layer, surface } of paintOrder) {
+      for (const { id, layer, panes, surface } of paintOrder) {
         // A tile layer is drawn here, in stack order, not in a separate pass:
         // that is what keeps two basemaps (or a tile basemap under a solid
         // one) compositing by row order and opacity.
@@ -430,7 +433,7 @@ class ExportRenderer {
           // are drawn by the dedicated pass right below, and the generic
           // canvas sweep would draw them a second time (double-painted
           // labels, deepened alpha).
-          const contentPanes = this.resolveExportPanes(id, layer, shadowPaneNames).filter(
+          const contentPanes = this.resolveExportPanes(layer, shadowPaneNames, panes).filter(
             paneName => !paneName.startsWith(CONST.LABEL_PANE_PREFIX),
           );
           for (const paneName of contentPanes) {
@@ -566,13 +569,14 @@ class ExportRenderer {
   /** Panes this layer's content walk must visit, with every shadow pane in
    *  `shadowPanes` removed. */
   resolveExportPanes(
-    id: string,
     layer: L.Layer,
     shadowPanes: ReadonlySet<string>,
+    snapshotPanes?: readonly string[],
   ): string[] {
-    const api = this.map.foliplus?.LayerAPI;
-    const fromApi = api?.exportSnapshot?.(id)?.panes ?? api?.getLayerPanes?.(id);
-    return contentPanesOf(fromApi ?? layerPaneNamesOf(layer), shadowPanes);
+    // An empty list is a real answer ("this layer has no panes"): only an
+    // absent one falls back to the layer tree.
+    const fromApi = snapshotPanes ?? layerPaneNamesOf(layer);
+    return contentPanesOf(fromApi, shadowPanes);
   }
 
   /** Collect this layer's marker-shadow roots and record the pane names they

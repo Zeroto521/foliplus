@@ -200,6 +200,8 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
     layers: [{ id: "markers", visible: true, layer }],
     intentVisible: () => true,
     getLayerPanes: () => apiPanes,
+    exportLayerIds: () => ["markers"],
+    exportSnapshot: () => ({ id: "markers", carrier: layer, canvas: null, panes: apiPanes }),
   };
   if (!opts.withoutPaneHost) api.panes = { defaultPanes: new Set<string>() };
 
@@ -268,7 +270,6 @@ describe("resolveExportPanes", () => {
     install(fixture);
     expect(
       fixture.renderer.resolveExportPanes(
-        "L1",
         fixture.layer,
         new Set(["layer-content-shadow"]),
       ),
@@ -283,9 +284,9 @@ describe("resolveExportPanes", () => {
     install(fixture);
     expect(
       fixture.renderer.resolveExportPanes(
-        "L1",
         fixture.layer,
         new Set(["another-layers-shadow"]),
+        ["layer-content", "layer-content-shadow"],
       ),
     ).toEqual(["layer-content", "layer-content-shadow"]);
   });
@@ -295,7 +296,7 @@ describe("resolveExportPanes", () => {
     // renderer falls back to the layer tree when no registry is mounted.
     const fixture = makeFixture({ withoutLayerApi: true });
     install(fixture);
-    expect(fixture.renderer.resolveExportPanes("L1", fixture.layer, new Set())).toEqual([
+    expect(fixture.renderer.resolveExportPanes(fixture.layer, new Set())).toEqual([
       "layer-content",
     ]);
   });
@@ -356,7 +357,7 @@ describe("collectLayerShadows", () => {
     const roots = fixture.renderer.collectLayerShadows(fixture.layer, paneNames);
     expect(roots).toEqual([fixture.layer._shadow]);
     expect([...paneNames]).toEqual(["layer-content-shadow"]);
-    expect(fixture.renderer.resolveExportPanes("L1", fixture.layer, paneNames)).toEqual([
+    expect(fixture.renderer.resolveExportPanes(fixture.layer, paneNames)).toEqual([
       "layer-content",
     ]);
   });
@@ -718,7 +719,7 @@ describe("export panes over a real LayerController", () => {
       const roots = renderer.collectLayerShadows(group, shadowPanes);
       expect(roots).toHaveLength(1);
       expect(shadowPanes.has(shadowPane)).toBe(true);
-      expect(renderer.resolveExportPanes("L1", group, shadowPanes)).toEqual([raw[0]]);
+      expect(renderer.resolveExportPanes(group, shadowPanes, raw)).toEqual([raw[0]]);
     } finally {
       map.remove();
     }

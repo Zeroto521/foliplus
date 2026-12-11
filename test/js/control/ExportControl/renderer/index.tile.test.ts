@@ -590,6 +590,8 @@ describe("ExportRenderer — render passes", () => {
         LayerAPI: {
           layers: [{ id: "tile", layer }],
           getLayerPanes: () => [],
+          exportLayerIds: () => ["tile"],
+          exportSnapshot: () => ({ id: "tile", carrier: layer, canvas: null, panes: [] }),
         },
       };
       const renderTileLayer = vi.spyOn(renderer, "renderTileLayer");

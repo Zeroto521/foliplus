@@ -221,11 +221,14 @@ export const withApi = (
   exportSnapshot: (id: string) => {
     const entry = layers.find(l => l.id === id);
     if (!entry) return null;
+    // One read of the live entry per snapshot: the carrier is cached before any
+    // other field touches it.
+    const carrier = entry.layer;
     return {
       id,
-      carrier: entry.layer ?? null,
+      carrier: carrier ?? null,
       canvas: entry.canvas ?? null,
-      panes: getLayerPanes(entry.layer),
+      panes: getLayerPanes(carrier),
     };
   },
 });
