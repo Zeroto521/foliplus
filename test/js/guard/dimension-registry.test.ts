@@ -606,6 +606,20 @@ describe("dimension read contract", () => {
     expect(baseProblems(drifted)).toContain("fill: missing read");
   });
 
+  it("turns RED on an unexpected null read (G1)", () => {
+    // opacity has a live seam: recording it as null must not slip in as a
+    // burn-down row, or the baseline would grow one reason at a time.
+    const drifted = rows().map(entry =>
+      entry.dim === "opacity"
+        ? {
+            dim: entry.dim,
+            read: { module: null, reason: "injected null read for the RED" },
+          }
+        : entry,
+    );
+    expect(baseProblems(drifted)).toContain("opacity: unexpected null read");
+  });
+
   it("keeps every non-null read a pure single-argument read (G2)", () => {
     const dir = resolve(process.cwd(), "foliplus/js/core/layer/resolve/dimension");
     for (const { dim, read } of rows()) {
