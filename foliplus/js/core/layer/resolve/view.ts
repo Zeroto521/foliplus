@@ -90,7 +90,14 @@ interface OrderView {
  *  contract: the Map instance is not a stable identity). One call site, so the
  *  frozen set cannot drift per reader. */
 const freezeResolved = (view: OrderView): OrderView => {
-  for (const branch of view.resolved.branches) Object.freeze(branch.children);
+  // Element objects too, not only the arrays: a frozen array still hands out
+  // mutable row/branch objects. LayerInfo members stay unfrozen - they belong to
+  // the registry, not to this projection.
+  for (const branch of view.resolved.branches) {
+    Object.freeze(branch.children);
+    Object.freeze(branch);
+  }
+  for (const row of view.resolved.rows) Object.freeze(row);
   Object.freeze(view.resolved.rows);
   Object.freeze(view.resolved.leaves);
   Object.freeze(view.resolved.branches);

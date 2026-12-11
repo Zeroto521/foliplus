@@ -36,8 +36,12 @@ describe("resolved View immutability", () => {
     // @ts-expect-error the projection arrays are readonly fields
     view.z = [];
     const row = view.rows.overlay[0];
-    // @ts-expect-error one row field is readonly
-    row.depth = 0;
+    // The element is frozen at runtime too, so the type-level control asserts
+    // both the rejected write and its TypeError.
+    expect(() => {
+      // @ts-expect-error one row field is readonly
+      row.depth = 0;
+    }).toThrow(TypeError);
     // @ts-expect-error the resolved engine view is a readonly field
     view.resolved = view.resolved;
   });
@@ -51,9 +55,15 @@ describe("resolved View immutability", () => {
     expect(Object.isFrozen(view.resolved.rows)).toBe(true);
     expect(Object.isFrozen(view.resolved.leaves)).toBe(true);
     expect(Object.isFrozen(view.resolved.branches)).toBe(true);
+    // Element objects are frozen too: the arrays being frozen does not stop
+    // a reader from rewriting a row in place. LayerInfo members are NOT frozen
+    // (they belong to the registry, not to this projection).
+    for (const row of view.resolved.rows) expect(Object.isFrozen(row)).toBe(true);
     for (const branch of view.resolved.branches) {
+      expect(Object.isFrozen(branch)).toBe(true);
       expect(Object.isFrozen(branch.children)).toBe(true);
     }
+    for (const row of view.rows.overlay) expect(Object.isFrozen(row)).toBe(true);
   });
 
   it("V3: writing a frozen array throws and leaves it unchanged", () => {
@@ -61,6 +71,12 @@ describe("resolved View immutability", () => {
     const length = view.z.length;
     expect(() => (view.z as string[]).push("x")).toThrow(TypeError);
     expect(view.z).toHaveLength(length);
+    const row = view.resolved.rows[0] as { depth: number };
+    const depth = row.depth;
+    expect(() => {
+      row.depth = depth + 1;
+    }).toThrow(TypeError);
+    expect(row.depth).toBe(depth);
   });
 
   it("V4: the one writable slot still refreshes on panelVersion", () => {
