@@ -489,6 +489,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the eight core/control concerns have one declared owner each; production scans keep core free of control imports and pin the recorded timer, overlay, bus and DOM sites",
   viewChangeHint:
     "LAYER_VIEW_CHANGED hints come from the one hint-kind table, and internal event names never reach public docs or snippets",
+  "event-payload-contract":
+    "the event dictionary, the typed payload map and the policy table name exactly the same events; an event added to one without the others is RED",
   "skip-todo-allowlist":
     "every skipped or todo test is a reviewed baseline entry; a new skip or a removed one must update the baseline",
   "presence-command":
