@@ -888,9 +888,9 @@ describe("node-record membership tests use own keys", () => {
   const PRODUCTION_FILES = 441;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
-  /** Reviewed prototype-chain reads: capability probes and union discriminants.
-   *  Keyed by file + exact expression text; a hit that disappears is stale. */
-  const OWN_KEY_ALLOWED: readonly {
+  /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
+   *  expression text; a hit that disappears is stale. */
+  const PROTO_ALLOWED: readonly {
     file: string;
     expr: string;
     reason: string;
@@ -916,6 +916,14 @@ describe("node-record membership tests use own keys", () => {
       expr: '"appendChild" in val',
       reason: "Node.prototype member; the probe asks for the DOM method",
     },
+  ];
+  /** Reviewed union discriminants: `in` narrows an in-process union, never user
+   *  input. A separate list so a probe excuse cannot hide a discriminant. */
+  const DISC_ALLOWED: readonly {
+    file: string;
+    expr: string;
+    reason: string;
+  }[] = [
     // Union discriminants: in is the TS narrowing idiom on in-process objects.
     {
       file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
@@ -1034,7 +1042,10 @@ describe("node-record membership tests use own keys", () => {
   /** Unregistered membership tests plus allowlist entries that no longer hit. */
   const membershipProblems = (
     hits: readonly MembershipHit[],
-    allowed: readonly { file: string; expr: string }[] = OWN_KEY_ALLOWED,
+    allowed: readonly { file: string; expr: string }[] = [
+      ...PROTO_ALLOWED,
+      ...DISC_ALLOWED,
+    ],
   ): string[] => {
     const allowedKeys = new Set(allowed.map(hitKey));
     const hitKeys = new Set(hits.map(hitKey));
@@ -1075,8 +1086,14 @@ describe("node-record membership tests use own keys", () => {
       membershipTests(file, src),
     );
     expect(membershipProblems(hits)).toEqual([]);
+    // Non-empty on purpose: a list emptied by a refactor would make every stale
+    // check below vacuous.
+    expect(PROTO_ALLOWED.length).toBeGreaterThan(0);
+    expect(DISC_ALLOWED.length).toBeGreaterThan(0);
     // Exact pin: one unregistered test or one vanished allowed read is red.
-    expect(new Set(hits.map(hitKey)).size).toBe(OWN_KEY_ALLOWED.length);
+    expect(new Set(hits.map(hitKey)).size).toBe(
+      PROTO_ALLOWED.length + DISC_ALLOWED.length,
+    );
   });
 
   it("teeth: the AST sees membership tests only", () => {
@@ -1086,6 +1103,18 @@ describe("node-record membership tests use own keys", () => {
     expect(scan("type M = { [K in LayerDocDomain]?: unknown };")).toHaveLength(0);
     expect(scan('const msg = "a in b";')).toHaveLength(0);
     expect(scan("// x in y")).toHaveLength(0);
+  });
+
+  it("teeth: a prototype-key injection is red", () => {
+    // A new inherited read on a plain record must not slip in as a probe.
+    expect(
+      membershipProblems(
+        [{ file: "probe.ts", expr: '"__proto__" in record' }],
+        PROTO_ALLOWED,
+      ),
+    ).toContain(
+      'probe.ts: "__proto__" in record reads the prototype chain - use Object.hasOwn',
+    );
   });
 
   it("teeth: an unregistered test and a stale allowlist entry are red", () => {
