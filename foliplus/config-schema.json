@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": {
+  "common": {
     "name": {
       "ts": "string",
       "optional": false,

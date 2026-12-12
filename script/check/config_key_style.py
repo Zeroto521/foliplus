@@ -145,7 +145,7 @@ def _walk_payload(node: Any, label: str, path: str) -> list[str]:
 
 
 def _field_map_violations(fields: dict[str, Any], label: str, path: str) -> list[str]:
-    """Check one field map (the ``shared`` map or one control's map)."""
+    """Check one field map (the ``common`` map or one control's map)."""
     violations: list[str] = []
     for key, value in fields.items():
         child = f"{path}.{key}"
@@ -158,16 +158,16 @@ def _field_map_violations(fields: dict[str, Any], label: str, path: str) -> list
 def dump_violations(payload: Any, label: str) -> list[str]:
     """Report every non-snake_case key in a schema dump JSON tree.
 
-    The dump's structure is ``{version, shared, controls}``; ``controls`` is
+    The dump's structure is ``{version, common, controls}``; ``controls`` is
     keyed by control CLASS name (``LayerControl``), which is Python vocabulary,
     not a payload key — only the two field-map levels below them hold contract
     names. Shape dicts nested in FieldSpecs are walked for payload keys
     (``fill_author``, ``per_feature``, ``base_url``, ...).
     """
     violations: list[str] = []
-    shared = payload.get("shared") if isinstance(payload, dict) else None
-    if isinstance(shared, dict):
-        violations.extend(_field_map_violations(shared, label, "shared"))
+    common = payload.get("common") if isinstance(payload, dict) else None
+    if isinstance(common, dict):
+        violations.extend(_field_map_violations(common, label, "common"))
     controls = payload.get("controls") if isinstance(payload, dict) else None
     if isinstance(controls, dict):
         for control_name, fields in controls.items():

@@ -142,13 +142,13 @@ class TestDump:
     """The schema dump: field names plus nested shape payload keys."""
 
     def test_control_class_names_are_not_contract_keys(self):
-        payload = {"version": 1, "shared": {}, "controls": {"LayerControl": {}}}
+        payload = {"version": 1, "common": {}, "controls": {"LayerControl": {}}}
         assert mod.dump_violations(payload, "dump") == []
 
     def test_camel_field_key_is_reported(self):
         payload = {
             "version": 1,
-            "shared": {},
+            "common": {},
             "controls": {"HeatmapControl": {"zoomRange": {"ts": "object"}}},
         }
         assert mod.dump_violations(payload, "dump") == [
@@ -159,7 +159,7 @@ class TestDump:
     def test_camel_shape_key_is_reported(self):
         payload = {
             "version": 1,
-            "shared": {},
+            "common": {},
             "controls": {
                 "LayerControl": {
                     "data": {
@@ -178,7 +178,7 @@ class TestDump:
     def test_metadata_keys_are_skipped(self):
         payload = {
             "version": 1,
-            "shared": {"name": {"ts": "string", "optional": False, "note": "x"}},
+            "common": {"name": {"ts": "string", "optional": False, "note": "x"}},
             "controls": {},
         }
         assert mod.dump_violations(payload, "dump") == []
@@ -186,7 +186,7 @@ class TestDump:
     def test_wildcard_record_key_is_allowed(self):
         payload = {
             "version": 1,
-            "shared": {},
+            "common": {},
             "controls": {
                 "SearchControl": {
                     "provider_config": {"shape": {"headers": ({"*": "string"}, "?")}}
@@ -198,16 +198,16 @@ class TestDump:
     def test_literal_union_values_are_not_keys(self):
         payload = {
             "version": 1,
-            "shared": {},
+            "common": {},
             "controls": {"X": {"field": {"values": ["zoomRange", "other"]}}},
         }
         assert mod.dump_violations(payload, "dump") == []
 
-    def test_non_dict_shared_and_controls_stop_the_walk(self):
+    def test_non_dict_common_and_controls_stop_the_walk(self):
         # `{version: 1}` with no field maps is a valid dump shape; a malformed
         # one must be reported as having nothing to check, not raise.
         assert mod.dump_violations({"version": 1}, "dump") == []
-        assert mod.dump_violations({"shared": "x", "controls": "y"}, "dump") == []
+        assert mod.dump_violations({"common": "x", "controls": "y"}, "dump") == []
 
     def test_non_dict_control_fields_stop_the_walk(self):
         assert mod.dump_violations({"controls": {"X": "y", "Y": {}}}, "dump") == []
@@ -244,13 +244,13 @@ class TestCli:
         assert _run([], monkeypatch=monkeypatch) == 0
 
     def test_camel_dump_fails_and_names_the_key(self, tmp_path, monkeypatch, capsys):
-        payload = {"version": 1, "shared": {}, "controls": {"X": {"baseUrl": {}}}}
+        payload = {"version": 1, "common": {}, "controls": {"X": {"baseUrl": {}}}}
         path = _dump(tmp_path, payload)
         assert _run(["--dump", str(path)], monkeypatch=monkeypatch) == 1
         assert "baseUrl" in capsys.readouterr().out
 
     def test_clean_dump_passes(self, tmp_path, monkeypatch):
-        path = _dump(tmp_path, {"version": 1, "shared": {}, "controls": {}})
+        path = _dump(tmp_path, {"version": 1, "common": {}, "controls": {}})
         assert _run(["--dump", str(path)], monkeypatch=monkeypatch) == 0
 
     def test_help_is_usage_error_free(self, monkeypatch, capsys):

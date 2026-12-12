@@ -29,7 +29,7 @@ def test_the_schema_is_tracked_and_shaped() -> None:
     assert PUBLISHED.is_file(), f"missing published schema: {PUBLISHED}"
     data = json.loads(PUBLISHED.read_text(encoding="utf-8"))
     assert data["version"] == 1
-    assert data["shared"]
+    assert data["common"]
     assert data["controls"]
 
 
