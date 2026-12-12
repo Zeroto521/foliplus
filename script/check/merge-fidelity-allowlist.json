@@ -261,7 +261,7 @@
   },
   {
     "file": "doc/source/guide/layer-api.md",
-    "mainBlob": "d73c2e16a12f692bee62dd75f9c074d9a9987109",
+    "mainBlob": "81f798883f9598a26640a6205fc5bc54378c986e",
     "reason": "Main's v4 version text and the removal of the isLayerControl row are preserved by the merge; this PR intentionally rewrites the dispatch row and the visibilityOf reason wording and adds the Reason codes section for the LAYER_REASON contract. The one-hunk fidelity delta is PR-owned documentation, not a reverted main change."
   }
 ]
