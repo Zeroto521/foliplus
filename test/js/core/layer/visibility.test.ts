@@ -34,7 +34,7 @@ describe("resolveVisibility", () => {
       ancestor: true,
     });
     expect(r.visible).toBe(false);
-    expect(r.reason).toBe("declared");
+    expect(r.reason).toBe("visibility.declared");
   });
 
   it("false container -> reason container", () => {
@@ -47,7 +47,7 @@ describe("resolveVisibility", () => {
       ancestor: true,
     });
     expect(r.visible).toBe(false);
-    expect(r.reason).toBe("container");
+    expect(r.reason).toBe("visibility.container");
   });
 
   it("false zoom -> reason zoom", () => {
@@ -60,7 +60,7 @@ describe("resolveVisibility", () => {
       ancestor: true,
     });
     expect(r.visible).toBe(false);
-    expect(r.reason).toBe("zoom");
+    expect(r.reason).toBe("visibility.zoom");
   });
 
   it("false opacity -> reason opacity", () => {
@@ -73,7 +73,7 @@ describe("resolveVisibility", () => {
       ancestor: true,
     });
     expect(r.visible).toBe(false);
-    expect(r.reason).toBe("opacity");
+    expect(r.reason).toBe("visibility.opacity");
   });
 
   it("false filter -> reason filter", () => {
@@ -86,7 +86,7 @@ describe("resolveVisibility", () => {
       ancestor: true,
     });
     expect(r.visible).toBe(false);
-    expect(r.reason).toBe("filter");
+    expect(r.reason).toBe("visibility.filter");
   });
 
   it("false ancestor -> reason ancestor", () => {
@@ -99,7 +99,7 @@ describe("resolveVisibility", () => {
       ancestor: false,
     });
     expect(r.visible).toBe(false);
-    expect(r.reason).toBe("ancestor");
+    expect(r.reason).toBe("visibility.ancestor");
   });
 
   it("reason is the FIRST false factor in fixed order", () => {
@@ -111,7 +111,7 @@ describe("resolveVisibility", () => {
       filter: false,
       ancestor: false,
     });
-    expect(r.reason).toBe("declared");
+    expect(r.reason).toBe("visibility.declared");
   });
 
   it("factors echo the inputs (diagnostic)", () => {

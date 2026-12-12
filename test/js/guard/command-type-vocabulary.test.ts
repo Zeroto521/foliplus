@@ -11,11 +11,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
-import { LAYER_API_CAPABILITIES } from "#core/layer/query/public.js";
+import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const COMMAND = resolve(ROOT, "foliplus/js/core/layer/command/dispatch.ts");
 const PUBLIC = resolve(ROOT, "foliplus/js/core/layer/query/public.ts");
+const VISIBILITY = resolve(ROOT, "foliplus/js/core/layer/visibility.ts");
 const CONTROLLER = resolve(ROOT, "foliplus/js/control/LayerControl/controller.ts");
 const ORDER_COMMANDS = resolve(
   ROOT,
@@ -107,6 +108,14 @@ describe("command type vocabulary", () => {
     ]);
     const dispatch = readFileSync(COMMAND, "utf8");
     expect(dispatch).not.toMatch(/const COMMAND_REJECTION|type CommandRejection/);
+  });
+
+  it("derives the visibility code type from LAYER_REASON", () => {
+    const src = readFileSync(VISIBILITY, "utf8");
+    expect(src).toMatch(
+      /type VisibilityReasonCode =\s*\(typeof LAYER_REASON\.visibility\)\[keyof typeof LAYER_REASON\.visibility\];/,
+    );
+    expect(src).not.toMatch(/type VisibilityReasonCode =[^;]*\|/);
   });
 
   it("never imports a retired reason table in a test", () => {
