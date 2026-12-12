@@ -6,6 +6,8 @@
 // layout rules that consume it.
 
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "visibility-aggregate-single-call":
+    "the role table has one filler (withAggregates) and one predicate call site",
   "layerapi-sunset":
     "the G5 DOM allowance, its horizons and the reason policy; split by aspect from the contract guard",
   "asbuilt-claims":
