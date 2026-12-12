@@ -16,7 +16,7 @@ from typing import (
 )
 
 from .resolve import resolve_tag
-from .spec import SHARED_PARAMS, ControlSchema, FieldSpec, field_spec_in
+from .spec import COMMON_PARAMS, ControlSchema, FieldSpec, field_spec_in
 from .tag import TS_OBJECTS, TS_PRIMITIVE_NAMES, TS_PRIMITIVES
 
 if TYPE_CHECKING:
@@ -48,7 +48,7 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
     ``_config_fields`` order, so a new parameter appended to a signature
     appends a CONFIG key — moving a parameter moves the key. Parameters
     inherited from ``BaseControl.__init__`` (``position``, ``locale``) are
-    skipped: they are the base's job, already covered by :data:`SHARED`.
+    skipped: they are the base's job, already covered by :data:`COMMON`.
 
     Defaults must be JSON-serializable — the fixture is generated from them.
     A parameter whose default is a runtime decision (nothing the caller can
@@ -61,7 +61,7 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
     hints = get_type_hints(init, include_extras=True)
     out: ControlSchema = {}
     for name, param in sig.parameters.items():
-        if name == "self" or name == "return" or name in SHARED_PARAMS:
+        if name == "self" or name == "return" or name in COMMON_PARAMS:
             continue
 
         hint = hints.get(name, param.annotation)
