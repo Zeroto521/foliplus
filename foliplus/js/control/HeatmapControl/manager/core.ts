@@ -159,15 +159,15 @@ class HeatmapManager {
    *  once. */
   /** Shared UI-local state. This round owns the declared filter pair and the
    *  declared starting layer; the holder widens as the remaining groups migrate. */
-  readonly state = { declaredFilterInvalid: false } as Pick<
+  readonly state = { declaredFilterInvalid: false, renderAll: false } as Pick<
     HeatmapSharedState,
     | "declaredFilter"
     | "declaredFilterInvalid"
     | "declaredLayer"
     | "declaredField"
     | "declarationWarned"
+    | "renderAll"
   >;
-  declare renderAll: boolean;
   /**
    * One-shot guard for the single-layer auto-select in buildLayerListItems.
    * Set to true in initScan after the first successful rebuild (or the
@@ -469,7 +469,7 @@ class HeatmapManager {
     this.initEventSubscriptions();
     this.initCaches();
     this.initFilterHost();
-    this.renderAll = false;
+    this.state.renderAll = false;
     this.hasScanned = false;
 
     this.bindMapEvents();

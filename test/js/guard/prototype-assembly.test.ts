@@ -84,7 +84,6 @@ const DECLARE_ALLOWED: DeclareAllowance[] = [
       "filterHostApi",
       "filterHostDisposers",
       "filterHost",
-      "renderAll",
       "hasScanned",
       "mapCleanup",
       "onZoomEnd",

@@ -154,7 +154,7 @@ const redrawHeatmap = (m: HeatmapManager) => {
   ctx.clearRect(0, 0, container.clientWidth, container.clientHeight);
 
   const labelCfg = m.resolveLabelStyle();
-  const bounds = m.renderAll ? null : m.map.getBounds();
+  const bounds = m.state.renderAll ? null : m.map.getBounds();
   const isVisible = (feat: HexFeature) => {
     if (!bounds) return true;
     const pt = feat.properties.centroid;

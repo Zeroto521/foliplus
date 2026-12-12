@@ -110,8 +110,8 @@ interface HeatmapHost {
   state: {
     declaredFilter: LayerFilter;
     declaredFilterInvalid: boolean;
+    renderAll: boolean;
   };
-  renderAll: boolean;
   hasScanned: boolean;
   mapCleanup: () => void;
   onZoomEnd: Debounced;
