@@ -226,29 +226,55 @@ const isArealStyleLeaf = (node: unknown): boolean => {
   return AREAL_GEOMETRY_TYPES.has(observedGeometryType(n) ?? "");
 };
 
-/** One probe-backed carrier capability: the capability slot and its honest
- *  single-leaf recognizer. probeLayerCarrier is the only consumer, so a new
- *  probe-backed slot is one row here plus its slot on LayerCarrierProbe -
- *  never a second if in the walk. */
-type ProbeBackedSlot = Exclude<keyof LayerCarrierProbe, "migratable">;
+/** One capability slot's row: the leaf recognizer (null = declared only, the
+ *  walk never answers it) and the cluster kind's honest tier. */
+type CapabilityProfileRow = {
+  readonly probe: ((leaf: L.Layer) => boolean) | null;
+  readonly cluster: (typeof CONST.CAP_TIER)[keyof typeof CONST.CAP_TIER];
+};
+
+/** The tier slots the profile must cover (label has its own face). */
+type CapabilitySlot = Exclude<
+  keyof LayerCapabilities,
+  "relocatable" | "bounds" | "label"
+>;
 
 /** The size probe is the adapter's recognizer behind a local wrapper: the
  *  table is built at module init, and a test that mocks the adapter module
  *  must not make that init read a binding the mock does not define. */
 const hasPixelRadius = (leaf: L.Layer): boolean => isPixelRadiusLeaf(leaf);
 
-const LEAF_CAPABILITY_PROBES = {
-  stroke: hasSetStyle,
-  fill: isArealStyleLeaf,
-  size: hasPixelRadius,
-  icon: hasSetIcon,
-  iconColor: hasIconColorLeaf,
-  markerColor: hasMarkerColorLeaf,
-} as const satisfies Record<ProbeBackedSlot, (leaf: L.Layer) => boolean>;
+/** Every carrier capability in one table: the probe-backed slots and the
+ *  declared-only ones side by side, so "no recognizer" is a decision instead
+ *  of a gap, and the cluster profile is a column rather than a second table. */
+const CAPABILITY_PROFILE = {
+  fill: { probe: isArealStyleLeaf, cluster: CONST.CAP_TIER.NONE },
+  stroke: { probe: hasSetStyle, cluster: CONST.CAP_TIER.NONE },
+  size: { probe: hasPixelRadius, cluster: CONST.CAP_TIER.NONE },
+  icon: { probe: hasSetIcon, cluster: CONST.CAP_TIER.NONE },
+  iconColor: { probe: hasIconColorLeaf, cluster: CONST.CAP_TIER.NONE },
+  markerColor: { probe: hasMarkerColorLeaf, cluster: CONST.CAP_TIER.NONE },
+  opacity: { probe: null, cluster: CONST.CAP_TIER.NONE },
+  zoomRange: { probe: null, cluster: CONST.CAP_TIER.NONE },
+  visibility: { probe: null, cluster: CONST.CAP_TIER.NATIVE },
+} as const satisfies Record<CapabilitySlot, CapabilityProfileRow>;
 
-/** The table's keys as the slot union: `satisfies Record<ProbeBackedSlot, ...>`
- *  already proved the set total and closed, so the cast adds no assumption. */
-const PROBE_SLOTS = Object.keys(LEAF_CAPABILITY_PROBES) as readonly ProbeBackedSlot[];
+/** A slot the walk answers: its row has a recognizer. Derived, so the union and
+ *  the table cannot disagree. */
+type ProbeBackedSlot = {
+  [K in CapabilitySlot]: (typeof CAPABILITY_PROFILE)[K]["probe"] extends null
+    ? never
+    : K;
+}[CapabilitySlot];
+
+/** The probe-backed slots, derived from the same rows the union reads. */
+const PROBE_SLOTS = (Object.keys(CAPABILITY_PROFILE) as CapabilitySlot[]).filter(
+  (slot): slot is ProbeBackedSlot => CAPABILITY_PROFILE[slot].probe !== null,
+);
+
+const LEAF_CAPABILITY_PROBES = Object.fromEntries(
+  PROBE_SLOTS.map(slot => [slot, CAPABILITY_PROFILE[slot].probe]),
+) as Record<ProbeBackedSlot, (leaf: L.Layer) => boolean>;
 
 /** The tier half of the probe answer, one row per table entry: the projection
  *  cannot list a slot the walk never fills. */
@@ -264,23 +290,18 @@ const probeTiers = (
  *  `markerPane` (opacity/zoomRange/bounds have no honest carrier), but the
  *  group itself is an `L.Layer` so visibility is still map membership. */
 
-const CLUSTER_CAPABILITIES: Omit<LayerCapabilities, "label"> = {
-  fill: CONST.CAP_TIER.NONE,
-  stroke: CONST.CAP_TIER.NONE,
-  size: CONST.CAP_TIER.NONE,
-  // Icon is "none" for the same reason opacity is: cluster bubbles live in
-  // the shared `markerPane` and never enter `eachLayer`, so a per-leaf
-  // `setIcon` write would change the individual markers but not the cluster
-  // bubbles — half the layer. Do not "fix" this to "native".
-  icon: CONST.CAP_TIER.NONE,
-  iconColor: CONST.CAP_TIER.NONE,
-  markerColor: CONST.CAP_TIER.NONE,
-  opacity: CONST.CAP_TIER.NONE,
-  zoomRange: CONST.CAP_TIER.NONE,
-  visibility: CONST.CAP_TIER.NATIVE,
+/** The cluster column of the profile, projected: every row already carries its
+ *  tier, so this cannot list a slot the profile lacks (or miss one). */
+const CLUSTER_CAPABILITIES = {
+  ...(Object.fromEntries(
+    (Object.keys(CAPABILITY_PROFILE) as CapabilitySlot[]).map(slot => [
+      slot,
+      CAPABILITY_PROFILE[slot].cluster,
+    ]),
+  ) as Record<CapabilitySlot, LayerCapabilities[CapabilitySlot]>),
   relocatable: false,
   bounds: false,
-};
+} as Omit<LayerCapabilities, "label">;
 
 export {
   CLUSTER_CAPABILITIES,
