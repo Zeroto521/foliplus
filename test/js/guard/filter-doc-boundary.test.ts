@@ -225,9 +225,9 @@ describe("the mounted filter store face is the read-only reader", () => {
   const readerProblems = (face: string): string[] => {
     const body = face.match(/interface FilterStoreReader \{([\s\S]*?)\n\}/)?.[1];
     if (body === undefined) return ["FilterStoreReader not found"];
-    return WRITE_MEMBERS.filter(name =>
-      new RegExp("\\b" + name + "\\(").test(body),
-    ).map(name => "FilterStoreReader must not declare " + name);
+    return WRITE_MEMBERS.filter(name => new RegExp(`\\b${name}\\(`).test(body)).map(
+      name => `FilterStoreReader must not declare ${name}`,
+    );
   };
 
   it("mounts only the reader and keeps every write member off it", () => {
