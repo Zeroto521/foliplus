@@ -18,7 +18,7 @@ import {
   hideOtherLayers,
   restoreHiddenLayers,
 } from "./pane.js";
-import { isGroupRow } from "#core/layer/index.js";
+import { isGroupRow, walkLeaf } from "#core/layer/index.js";
 import { ensureModes, guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { type FinalizeStep, finalize } from "#platform/finalize.js";
@@ -122,7 +122,15 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
   // no announce) behind.
   if (!bounds?.isValid()) {
     if (rejoinedLayer) ui.c.map.removeLayer(rejoinedLayer);
-    showFocusDisabledHint(ui, "no_bounds", rowNoun(layerInfo, layer));
+    // An empty container has no extent because it has no members, which is a
+    // different fix for the user than a layer that has members but no bounds.
+    let members = 0;
+    if (layer) walkLeaf(layer, () => { members += 1; });
+    showFocusDisabledHint(
+      ui,
+      layer && members === 0 ? "no_members" : "no_bounds",
+      rowNoun(layerInfo, layer),
+    );
     return;
   }
 

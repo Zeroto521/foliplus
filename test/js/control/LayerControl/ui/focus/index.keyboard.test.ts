@@ -470,6 +470,14 @@ describe("LayerUI focus", () => {
         "LayerControl.focus_no_bounds",
         { duration: expect.any(Number) },
       );
+
+      showFocusDisabledHint(ui, "no_members");
+      expect(hintSpy).toHaveBeenCalledWith(
+        "LayerControl",
+        "",
+        "LayerControl.focus_no_members",
+        { duration: expect.any(Number) },
+      );
     });
   });
 
