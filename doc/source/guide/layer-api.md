@@ -12,7 +12,14 @@ fallbacks below).
 `api.capabilities.version` is the API contract version (currently `4`), independent of
 the foliplus package version. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
-instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members. Version 3 adds the export snapshot read and the filter-host registration slots; `capabilities.filter.hosts` was already true in v2, so gate host registration on the version or the slot itself.
+instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members. Version 3 adds the
+export snapshot read and the filter-host registration slots (the `filter.hosts` bit
+itself dates from v2, so gate host registration on the version or the slot). Version
+4 is the removal of the `isLayerControl` diagnostic slot - the only breaking change
+in it: there is no replacement to adopt, because the slot only reported whether the
+mounted API was the full LayerControl. Ask the `capabilities` descriptor (or the
+`layers` getter) instead; downstream code needs nothing further. foliplus's own
+internal probe keeps the name, but it is not part of the public surface.
 
 ## When the API version bumps
 
