@@ -37,7 +37,7 @@ const scan = (root: string): Scan => {
       .forEach((text, i) => {
         if (/\bwithAggregates\s*\(/.test(text)) calls.push({ file: rel, line: i + 1 });
         if (/const withAggregates = \(/.test(text))
-          definitions.push({ file: rel, line: i + 1 });
+          {definitions.push({ file: rel, line: i + 1 });}
       });
   }
   return { calls, definitions };
@@ -63,10 +63,10 @@ const problems = (found: Scan, allowed = ALLOWED): string[] => {
   }
   const callers = found.calls.filter(call => call.file === CALLER).length;
   if (callers !== 1)
-    problems.push(`${CALLER}: predicate call sites = ${callers}, expected 1`);
+    {problems.push(`${CALLER}: predicate call sites = ${callers}, expected 1`);}
   const defs = found.definitions.filter(def => def.file === OWNER).length;
   if (defs !== 1)
-    problems.push(`${OWNER}: withAggregates definitions = ${defs}, expected 1`);
+    {problems.push(`${OWNER}: withAggregates definitions = ${defs}, expected 1`);}
   return problems;
 };
 
