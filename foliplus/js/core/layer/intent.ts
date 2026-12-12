@@ -10,13 +10,13 @@
 // LIVE / STYLE_KEYS / PARSE_OVERRIDE are not here: they are projections of the
 // one dimension table in command/dimensionRegistry.ts. This file keeps the value
 // shapes and the INTENT word vocabulary those projections are keyed by.
+import type { LayerFilterState } from "./model/filterIntent.js";
 import {
   type ClassifyMethod,
   VALUE_KIND,
   isClassifyMethod,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
-import type { LayerFilterState } from "./model/filterIntent.js";
 
 /** One mode of the value-based fill. Two shapes, discriminated by `kind`:
  *

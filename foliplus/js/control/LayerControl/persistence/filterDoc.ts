@@ -4,9 +4,9 @@
 // the layer record (layers[id].filter[namespace] = { value, owned }). This part
 // projects between the two shapes and schedules the write through the shared
 // layer-doc intent funnel. It holds no state.
-import type { FilterRecord, LayerFilterState } from "#core/layer/index.js";
 import type { LayerPersistedRecord, PersistedLayerState } from "../type.js";
 import type { LayerPersistence } from "./index.js";
+import type { FilterRecord, LayerFilterState } from "#core/layer/index.js";
 
 interface PersistenceFilterDocDeps {
   persistence: LayerPersistence;
@@ -53,7 +53,11 @@ const withFilterRecord = (
     layers[layerId] = { ...state, filter };
   }
   for (const [layerId, state] of Object.entries(layers)) {
-    if (state.overrides.length === 0 && state.label === undefined && state.filter === undefined) {
+    if (
+      state.overrides.length === 0 &&
+      state.label === undefined &&
+      state.filter === undefined
+    ) {
       delete layers[layerId];
     }
   }

@@ -1,6 +1,6 @@
 // Shared fixture for control tests: the production filter store is configured
 // by LayerControl's order doc, but a control-only fixture has no controller.
-// This binds the same store to a persisted OrderDoc.filters record under the
+// This binds the same store to a persisted LayerDoc.layers[id].filter[source] record under the
 // real layer_doc `order` domain, so a "reloaded" manager on the same map still
 // sees its intents and the tests observe the same single document shape as
 // production.

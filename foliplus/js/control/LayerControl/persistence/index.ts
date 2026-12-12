@@ -9,7 +9,12 @@ import type {
   LayerPersistedRecord,
   PersistedLayerState,
 } from "../type.js";
-import { flushLayerDoc, parseFilterState, queueLayerDoc, readLayerDoc } from "#core/layer/index.js";
+import {
+  flushLayerDoc,
+  parseFilterState,
+  queueLayerDoc,
+  readLayerDoc,
+} from "#core/layer/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a
  *  dimension you omit is left exactly as it stands in storage, so a caller that

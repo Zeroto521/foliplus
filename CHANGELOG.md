@@ -75,6 +75,8 @@
 - `core/layer` / `LayerControl`: the ui-domain fold and panel-open writes funnel through one `writeUiPreference` entry (internal write-path consolidation; no user-visible change) ([#2214](https://github.com/Zeroto521/foliplus/pull/2214))
 - `core/layer` / `LayerControl`: the test-only border row helpers `bindBorderRow`, `buildBorderRow` and `layerCanBorder` are no longer exported from `ui/style/border` (**Breaking** for test-only consumers); five exports remain ([#2219](https://github.com/Zeroto521/foliplus/pull/2219))
 
+- `core/layer` / `LayerControl`: filter conditions move from the order document to the layer record (`LayerDoc.layers[id].filter[source]`) (**Breaking**: the old order-document filter record is not migrated and is discarded once on load, so saved panel filters reset; the filter store now reads and writes the layer record only)
+
 ### Removed
 
 - `Package`: the internal annotation aliases `ControlPosition`/`Fraction`/`PositiveInt`/`Zoom` are no longer importable from `foliplus` (**Breaking**) ([#787](https://github.com/Zeroto521/foliplus/pull/787))

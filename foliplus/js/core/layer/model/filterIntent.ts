@@ -1,7 +1,7 @@
 // core/layer/model/filterIntent — user filter intents stored on the order document.
 //
 // A filter intent is a user choice, not a declaration and not a derived match
-// set. It lives on OrderDoc.filters[layerId][namespace] so the order document
+// set. It lives on LayerDoc.layers[id].filter[source][layerId][namespace] so the order document
 // is the only persisted intent record. `null` is an explicit tombstone (the
 // user chose no filter); a missing namespace means no user choice and the
 // declaration/author default applies. No DOM, no storage, no events: callers
@@ -150,9 +150,4 @@ export {
   resolveFilterIntent,
   setFilterIntent,
 };
-export type {
-  FilterNamespace,
-  FilterRecord,
-  FilterValue,
-  LayerFilterState,
-};
+export type { FilterNamespace, FilterRecord, FilterValue, LayerFilterState };
