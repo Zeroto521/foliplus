@@ -168,8 +168,8 @@ const getStyleSnapshot = (
 ): Partial<LayerStyleSnapshot> => {
   const out: Partial<LayerStyleSnapshot> = {};
   for (const key of DIM_ORDER) {
-    if (!(key in SNAPSHOT_READERS)) continue;
-    const reader = SNAPSHOT_READERS[key as DimensionSnapshotKey];
+    const reader: SnapshotReader | undefined =
+      SNAPSHOT_READERS[key as DimensionSnapshotKey];
     const partial = reader(ui, id, layerInfo);
     if (!partial) continue;
     if (Object.hasOwn(partial, "icon") && partial.icon) {
