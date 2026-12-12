@@ -7,7 +7,7 @@
 // chain (user opinion > author default > expanded) has exactly one
 // implementation. The store is structural and every map is optional, so a
 // partial test double that omits a mirror still reads as "no opinion".
-import { effectiveFolderFolded, folderFoldKey } from "./folder.js";
+import { effectiveFolderFolded } from "./folder.js";
 import { effectiveRoleFolded } from "./role.js";
 
 /** The fold maps a caller reads from — ListPanel satisfies this; every map is
@@ -53,25 +53,4 @@ const readFoldFacts = (store: FoldStore): FoldFacts => ({
   intentFolders: store.foldedFolders ?? {},
 });
 
-/** Write one explicit user opinion (both directions — an explicit expand over
- *  an author fold stays distinguishable from "never touched"). */
-const writeRoleFold = (
-  store: { foldedRoles: Record<string, boolean> },
-  role: string,
-  folded: boolean,
-): void => {
-  store.foldedRoles[role] = folded;
-};
-
-/** Write one explicit folder opinion; the key goes through folderFoldKey so
- *  the user opinion and the author default compare on one vocabulary. */
-const writeFolderFold = (
-  store: { foldedFolders: Record<string, boolean> },
-  role: string,
-  name: string,
-  folded: boolean,
-): void => {
-  store.foldedFolders[folderFoldKey(role, name)] = folded;
-};
-
-export { readFolderFold, readFoldFacts, readRoleFold, writeFolderFold, writeRoleFold };
+export { readFolderFold, readFoldFacts, readRoleFold };
