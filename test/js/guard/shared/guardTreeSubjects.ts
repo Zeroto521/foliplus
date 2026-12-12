@@ -44,6 +44,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "registration, retirement and delete docs are built by core presence commands; the controller only sends runtime facts through one apply funnel",
   "option-row-a11y":
     "option role/tabindex/aria-selected paint has one owner; consumers never write the contract by hand",
+  "duplicate-word":
+    "prose never repeats a word; legitimate collisions are allowlisted one by one with a reason",
   "heatmap-starting-selection":
     "Heatmap Reset never reopens the one-shot starting selection; the empty-source hint is decided in one module",
   "aggregate-funnel-writes":
