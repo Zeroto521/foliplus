@@ -563,7 +563,7 @@ describe("rail adapter remaining branch coverage", () => {
       value: undefined,
       configurable: true,
     });
-    expect(() => syncRailState(ui)).not.toThrow();
+    syncRailState(ui);
     flushRailState(ui);
     expect(orderView).toHaveBeenCalled();
     // The other leg: a role with no layers but a non-empty order list in the
@@ -572,7 +572,7 @@ describe("rail adapter remaining branch coverage", () => {
       value: { folders: [], order: { base: ["f"] }, members: {} },
       configurable: true,
     });
-    expect(() => syncRailState(ui)).not.toThrow();
+    syncRailState(ui);
     flushRailState(ui);
     expect(orderView).toHaveBeenCalledTimes(4);
     orderView.mockRestore();
@@ -584,7 +584,7 @@ describe("rail adapter remaining branch coverage", () => {
     ui.listPanel.authorDefaultFoldedRoles = {};
     Object.assign(ui, { overlayPanel: { surface: null } });
     expect(ui.c.folderView).toBeUndefined();
-    expect(() => syncRailState(ui)).not.toThrow();
+    syncRailState(ui);
     flushRailState(ui);
     expect(ui.uiContainer?.querySelector(`.${CONST.CLASSES.ROLE_ROW}`)).toBeNull();
   });
