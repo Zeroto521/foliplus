@@ -581,7 +581,7 @@ describe("LayerAPI capability contract", () => {
     expect(read(QTYPE)).toContain(`type LayerApiCapabilities = typeof ${VAR};`);
     expect(read(QTYPE)).toContain("type VisibilityVerdict");
     expect(read(BARREL)).toContain(`${VAR},`);
-    expect(read(BARREL)).toContain("VisibilityReason");
+    expect(read(BARREL)).toContain("LAYER_REASON");
   });
 
   it("turns RED on an injected spread copy in an implementation slot", () => {

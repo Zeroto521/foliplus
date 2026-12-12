@@ -13,7 +13,7 @@ import type {
   CreateLayersOpts,
 } from "../runtime/type.js";
 import type { LayerSnapshot, SnapshotPoint } from "../snapshot.js";
-import type { VisibilityQuery, VisibilityReason } from "../visibility.js";
+import type { VisibilityQuery } from "../visibility.js";
 import type { LAYER_API_CAPABILITIES, LAYER_REASON } from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
@@ -85,10 +85,10 @@ type LayerReason = FamilyValues<{
 
 /** The published visibility answer: the effective verdict plus the first
  *  failing factor's name. `visible` stays tied to VisibilityQuery; `reason`
- *  names the VisibilityReason union so callers can branch on it without
- *  re-deriving the six factors (those stay internal to the composition). */
+ *  names the LAYER_REASON.visibility subset so callers can branch on it
+ *  without re-deriving the six factors (those stay internal to the composition). */
 type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
-  readonly reason: VisibilityReason | null;
+  readonly reason: (typeof LAYER_REASON.visibility)[keyof typeof LAYER_REASON.visibility] | null;
 };
 
 /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
