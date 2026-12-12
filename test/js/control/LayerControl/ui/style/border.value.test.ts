@@ -20,8 +20,8 @@ import {
 } from "#control/LayerControl/ui/intent.js";
 import {
   applyBorderToLayer,
-  bindBorderRow,
-  buildBorderRow,
+  BORDER_DIMENSION,
+
   buildBorderRowShell,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
@@ -203,9 +203,9 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
     leaves: ReturnType<typeof makeFeatureLeaf>[],
   ) => {
     registerFeatureLayer(manager, ui, id, leaves);
-    const block = buildBorderRow(ui, id) as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, id) as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, id, block);
+    BORDER_DIMENSION.bind!(ui, id, block);
     return block;
   };
   const modeSelectOf = (block: HTMLElement) =>
@@ -291,9 +291,9 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
       },
     });
     ui.runtimeStore.setFields("vec1", [{ name: "count", numeric: true }]);
-    const block = buildBorderRow(ui, "vec1") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "vec1") as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, "vec1", block);
+    BORDER_DIMENSION.bind!(ui, "vec1", block);
     changeSelect(modeSelectOf(block), "value");
     const seeded = getIntent(ui, "vec1", "borderValue");
     expect(seeded).toMatchObject({ field: "count" });
@@ -575,9 +575,9 @@ describe("value-detail and shell wiring coverage", () => {
     leaves: ReturnType<typeof makeFeatureLeaf>[],
   ) => {
     registerFeatureLayer(manager, ui, id, leaves);
-    const block = buildBorderRow(ui, id) as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, id) as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, id, block);
+    BORDER_DIMENSION.bind!(ui, id, block);
     return block;
   };
   const modeSelectOf = (block: HTMLElement) =>
@@ -659,7 +659,7 @@ describe("value-detail and shell wiring coverage", () => {
     document.body.appendChild(row);
     // The bare row is not inside a data-style-dim block: bindBorderRow takes
     // the no-block branch and binds the shell directly.
-    bindBorderRow(ui, "vec1", row);
+    BORDER_DIMENSION.bind!(ui, "vec1", row);
 
     const swatch = row.querySelector(
       ".foliplus-style-border-color-input",
