@@ -116,7 +116,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 73,
+    nearLine: 76,
     lineAnchor: 'const PANEL_ROLE = { LAYER: "layer", LABEL: "label" } as const;',
     contextAnchor: "const PANEL_ROLE = {",
     reason:
@@ -124,7 +124,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 167,
+    nearLine: 170,
     lineAnchor: "const dimsInRole = (",
     contextAnchor: "const dimsInRole = (",
     reason:
@@ -132,7 +132,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 173,
+    nearLine: 177,
     lineAnchor: "d => !d.delegatedOwned && d.role === PANEL_ROLE.LAYER,",
     contextAnchor:
       "const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.delegatedOwned && d.role === PANEL_ROLE.LAYER,",
