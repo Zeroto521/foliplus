@@ -25,7 +25,6 @@ import {
 import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
 import "./shared/guardProbes.js";
 import { GUARD_TREE_SUBJECTS } from "./shared/guardTreeSubjects.js";
-import { redMarkerProblems, redMarkersOf } from "./shared/redMarkers.js";
 import {
   CACHE_REGISTRY,
   CURRENT_MILESTONE,
@@ -38,6 +37,7 @@ import {
   probeProblems,
   validateInvariantRegistry,
 } from "./shared/invariantRegistry.js";
+import { redMarkerProblems, redMarkersOf } from "./shared/redMarkers.js";
 import {
   STAGE_REGISTRY,
   type StageEntry,
