@@ -152,8 +152,8 @@ const disposeFilterFrame = (m: HeatmapManager) => {
  *  rebuild of the first open, and a per-rebuild warn would flood. */
 const warnDeclaredFilter = (m: HeatmapManager, reason: string) => {
   const key = `filter:${reason}`;
-  if (m.declarationWarned.has(key)) return;
-  m.declarationWarned.add(key);
+  if (m.state.declarationWarned.has(key)) return;
+  m.state.declarationWarned.add(key);
   m.log.warn("declared filter ignored:", reason);
 };
 

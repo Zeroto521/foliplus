@@ -69,7 +69,6 @@ const DECLARE_ALLOWED: DeclareAllowance[] = [
     file: "foliplus/js/control/HeatmapControl/manager/core.ts",
     names: [
       "events",
-      "declarationWarned",
       "styleProvider",
       "styleApply",
       "overlay",

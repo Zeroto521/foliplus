@@ -97,7 +97,7 @@ describe("HeatmapManager — declared filter guards", () => {
     expect(warn).not.toHaveBeenCalled();
     expect(debug).toHaveBeenCalledTimes(1);
     expect(String(debug.mock.calls[0][0])).toContain("not populated");
-    expect(manager.declarationWarned.size).toBe(0);
+    expect(manager.state.declarationWarned.size).toBe(0);
   });
 
   it("a snapshot that was never built is not a data problem either", () => {

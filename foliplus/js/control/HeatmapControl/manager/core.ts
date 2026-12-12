@@ -66,9 +66,6 @@ class HeatmapManager {
   declare events: EventBus;
   selectedLayerId: string | null;
   pointLayers: PointLayerInfo[];
-  /** Declaration names already warned about — one warning per missing name,
-   *  not one per rebuild on the way to the first render. */
-  declare declarationWarned: Set<string>;
   agg: string;
   /** The aggregation field the USER picked — empty means "nothing picked".
    *  Never holds a guess or a Python declaration: those are resolved at read
@@ -164,7 +161,11 @@ class HeatmapManager {
    *  declared starting layer; the holder widens as the remaining groups migrate. */
   readonly state = { declaredFilterInvalid: false } as Pick<
     HeatmapSharedState,
-    "declaredFilter" | "declaredFilterInvalid" | "declaredLayer" | "declaredField"
+    | "declaredFilter"
+    | "declaredFilterInvalid"
+    | "declaredLayer"
+    | "declaredField"
+    | "declarationWarned"
   >;
   declare renderAll: boolean;
   /**
@@ -418,7 +419,7 @@ class HeatmapManager {
     this.state.declaredFilter = parsePersistedFilter(rawDeclaredFilter);
     this.state.declaredFilterInvalid =
       rawDeclaredFilter != null && !this.state.declaredFilter;
-    this.declarationWarned = new Set();
+    this.state.declarationWarned = new Set();
     this.scheme = this.config.color_scheme;
     this.method = resolveClassifyMethod(this.config.method);
     this.numClasses = this.config.num_classes;

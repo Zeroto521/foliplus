@@ -239,8 +239,8 @@ const invalidateEffectiveField = (m: HeatmapManager) => {
  *  the way to the first render, and a per-rebuild warn would flood. */
 const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {
   const key = `${kind}:${name}`;
-  if (m.declarationWarned.has(key)) return;
-  m.declarationWarned.add(key);
+  if (m.state.declarationWarned.has(key)) return;
+  m.state.declarationWarned.add(key);
   m.log.warn(`declared ${kind} not found:`, name);
 };
 
