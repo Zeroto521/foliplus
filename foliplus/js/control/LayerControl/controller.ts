@@ -152,6 +152,11 @@ const ENUM_OPTION_LIMIT = 50;
  *  property-empty must declare its filterable field). */
 const PROBE_K = 64;
 
+const DISPATCH = LAYER_REASON.dispatch;
+const reject = (
+  reason: (typeof DISPATCH)[keyof typeof DISPATCH],
+): LayerDispatchResult => ({ ok: false, reason });
+
 /** The LayerAPI surface mounted on the map: exactly the public contract.
  *
  *  `map.foliplus.LayerAPI` used to be the LayerController itself, so a runtime
@@ -1118,36 +1123,20 @@ class LayerController implements LayerAPI {
     });
   }
 
-  /** The single public visibility write. `visible` omitted toggles the stored
-   *  intent. A REVEAL `uiIntent` only drives panel UI (expand / scroll /
-   *  brief highlight); it is never persisted or published, and core still
-   *  validates the id before any UI work happens. */
+  /** The single public visibility write: omitted `visible` toggles the stored intent. */
   dispatch(command: LayerVisibilityCommand): LayerDispatchResult {
-    if (command.kind !== "visibility") {
-      return { ok: false, reason: LAYER_REASON.dispatch.UNSUPPORTED };
-    }
-    if (!this.layerRegistry.get(command.id)) {
-      return { ok: false, reason: LAYER_REASON.dispatch.UNKNOWN_ID };
-    }
-    if (command.uiIntent === UI_INTENT.REVEAL && this.layerRegistry.get(command.id)) {
+    if (command.kind !== "visibility") return reject(DISPATCH.UNSUPPORTED);
+    if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
+    if (command.uiIntent === UI_INTENT.REVEAL) {
       const revealed = this.ui ? revealLayer(this.ui, command.id) : false;
-      // A reveal always repeats the stored visibility (the public entry passes
-      // it explicitly), so its visibility half is a provable no-op: answer with
-      // the UI outcome instead of a write that never happened. A different
-      // explicit `visible`, or an omitted one (toggle), still writes below.
-      if (
-        command.visible !== undefined &&
-        command.visible === this.intentVisible(command.id)
-      ) {
-        return revealed
-          ? { ok: true }
-          : { ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED };
+      if (command.visible === this.intentVisible(command.id)) {
+        return revealed ? { ok: true } : reject(DISPATCH.NOT_ATTACHED);
       }
     }
     const visible = command.visible ?? !this.intentVisible(command.id);
     return this.visibility.setVisibleCore(command.id, visible)
       ? { ok: true }
-      : { ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED };
+      : reject(DISPATCH.NOT_ATTACHED);
   }
 
   /** The public UI-only reveal: keep the stored visibility exactly as it is. */

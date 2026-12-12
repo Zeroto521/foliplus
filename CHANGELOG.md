@@ -71,7 +71,7 @@
 - `core/layer` / `LayerControl`, `HeatmapControl`, `MeasureControl`: the mounted filter store exposes reads only and host registration moves onto LayerAPI, which adds the export snapshot/id slots at version 3; every filter host answers invalidate ([#2181](https://github.com/Zeroto521/foliplus/pull/2181), [#2211](https://github.com/Zeroto521/foliplus/pull/2211))
 - `LayerControl`: the panel's leaf/branch and folder/group branches ask the order-kind descriptor faces instead of re-testing the kind by hand ([#2193](https://github.com/Zeroto521/foliplus/pull/2193))
 - `LayerControl`: a `LAYER_VIEW_CHANGED` hint reports an added or removed node as `membership` instead of `row`, so a row-set change is distinguishable from a repaint of an existing row ([#2200](https://github.com/Zeroto521/foliplus/pull/2200))
-- `core/layer` / `LayerControl`: reason codes are one frozen `LAYER_REASON` table and `dispatch` returns `{ ok: true }` or `{ ok: false, reason }` instead of a boolean (**Breaking**: `COMMAND_REJECTION` and `VisibilityReason` are deleted; code that compared the dispatch result to true/false must read `.ok`, and reason strings now carry their family prefix) ([#2216](https://github.com/Zeroto521/foliplus/pull/2216))
+- `core/layer` / `LayerControl`: reason codes are one frozen `LAYER_REASON` table and `dispatch` returns `{ ok: true }` or `{ ok: false, reason }` instead of a boolean (**Breaking**: `COMMAND_REJECTION` and the `VisibilityReason` export are deleted - use `LAYER_REASON.visibility` for visibility codes; code that compared the dispatch result to true/false must read `.ok`, and reason strings now carry their family prefix) ([#2216](https://github.com/Zeroto521/foliplus/pull/2216))
 
 ### Removed
 
