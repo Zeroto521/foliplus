@@ -4,11 +4,11 @@ import { vi } from "vitest";
 import {
   type LayerFilterFeatures,
   type OrderDoc,
-  orderKeyOf,
   rankBetween,
   rankFirst,
   saveLayerDoc,
 } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import { scopedStorageKey } from "#platform/storage.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";

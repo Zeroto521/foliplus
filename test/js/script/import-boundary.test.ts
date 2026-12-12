@@ -207,6 +207,51 @@ const ALLOWED: ReadonlyArray<{
 //     re-export, so the spy namespace MUST be the exact module production imports.
 //  3. A pure module deliberately kept out of the public barrel: its own test is
 //     the sole consumer and must import that module.
+/** The symbols each retired G3 barrel re-export carried, by deep module. */
+const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
+  "#core/layer/model/persist.js": "orderKeyOf and clearOrderDoc",
+  "#core/layer/runtime/capabilityProbe.js":
+    "FILL_OPT_IN, hasFillLeaf, hasRadiusLeaf and hasSetStyleLeaf",
+  "#core/layer/runtime/presence.js": "AppliedProjection",
+  "#core/layer/runtime/carrier.js": "CarrierDecl",
+  "#core/layer/paint.js": "readLeafPaints",
+  "#core/layer/model/folderName.js": "folderDisplayName",
+};
+
+/** Exact file+spec pairs that lost their barrel path in G3. */
+const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
+  ["control/HeatmapControl/manager/state.test.ts", "#core/layer/model/persist.js"],
+  ["control/HeatmapControl/scan/filter.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.delete.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.fixture.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.folder.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.order.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.rollback.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.teardown.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/ui/fixture.ts", "#core/layer/model/persist.js"],
+  [
+    "control/LayerControl/ui/listPanel/list.sync.test.ts",
+    "#core/layer/model/persist.js",
+  ],
+  ["control/MeasureControl/manager/index.fixture.ts", "#core/layer/model/persist.js"],
+  ["core/layer/model/doc.acceptance.test.ts", "#core/layer/model/persist.js"],
+  ["core/layer/model/persist.test.ts", "#core/layer/model/persist.js"],
+  ["core/layer/resolve/view.test.ts", "#core/layer/model/persist.js"],
+  ["filter-store.fixture.ts", "#core/layer/model/persist.js"],
+  [
+    "control/LayerControl/ui/style/pin.test.ts",
+    "#core/layer/runtime/capabilityProbe.js",
+  ],
+  [
+    "core/layer/runtime/capabilityProbe.test.ts",
+    "#core/layer/runtime/capabilityProbe.js",
+  ],
+  ["core/layer/runtime/presence.store.test.ts", "#core/layer/runtime/presence.js"],
+  ["core/layer/runtime/carrier.test.ts", "#core/layer/runtime/carrier.js"],
+  ["core/layer/paint.test.ts", "#core/layer/paint.js"],
+  ["core/layer/model/folderName.test.ts", "#core/layer/model/folderName.js"],
+];
+
 const TEST_JS_ALLOWED: ReadonlyArray<{
   file: string;
   spec: string;
@@ -281,6 +326,15 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
+  // G3 retired these #core/layer barrel re-exports (dead_barrel_export baseline
+  // -12, cap 98), so the tests that exercise the modules have no barrel path
+  // left. Exact file+spec rows only: no file-level exemption, and the rule is
+  // not widened to "any deep import is fine when the barrel has no export".
+  ...G3_RETIRED.map(([file, spec]) => ({
+    file,
+    spec,
+    reason: `G3 retired the #core/layer barrel re-export of ${G3_RETIRED_SYMBOLS[spec]}; the deep module is the only legal entry, and this file exercises its own contract`,
+  })),
 ];
 
 // Files exempt from the test/js barrel rule at the FILE level (paths-as-data).
@@ -521,6 +575,33 @@ const collectOnce = (): Array<[string, string, string]> =>
 // #platform deep imports remain allowed (no tier barrel exists for them).
 // Exemptions are structural and documented above (TEST_JS_ALLOWED +
 // TEST_JS_FILE_EXEMPT).
+/** Judge one test source against its exempt deep specs. Pure over its inputs,
+ *  so a mutated exemption map can be injected without touching the tree. */
+const testBarrelViolations = (
+  rel: string,
+  src: string,
+  allowed: ReadonlyMap<string, string>,
+): Array<[string, number, string, string]> => {
+  const problems: Array<[string, number, string, string]> = [];
+  for (const im of readRealImports(src)) {
+    const canonicalSpec = canonical(im.spec);
+    if (!CORE_CLUSTER_RE.test(canonicalSpec)) continue;
+    if (canonicalSpec.startsWith("#core/index.js")) continue;
+    const cluster = CORE_CLUSTER_RE.exec(canonicalSpec)![1];
+    if (canonicalSpec.startsWith(`#core/${cluster}/index.js`)) continue;
+    if (im.spec.includes("?raw")) continue;
+    const reason = allowed.get(canonical(im.spec));
+    if (reason) continue;
+    problems.push([
+      rel.replace(/^test\/js\//, ""),
+      im.line,
+      im.spec,
+      `must go through #core/${cluster}/index.js`,
+    ]);
+  }
+  return problems;
+};
+
 const collectTestJs = (): Array<[string, number, string, string]> => {
   const problems: Array<[string, number, string, string]> = [];
   const files = walkOnce(TEST_JS_ROOT);
@@ -537,23 +618,7 @@ const collectTestJs = (): Array<[string, number, string, string]> => {
     // character scanner over all 424 test sources is what made this the
     // slowest guard test in the suite under coverage.
     if (!src.includes("#core/") && !src.includes("#foliplus/core/")) continue;
-    const allowed = testJsAllowedFor(rel);
-    for (const im of readRealImports(src)) {
-      const canonicalSpec = canonical(im.spec);
-      if (!CORE_CLUSTER_RE.test(canonicalSpec)) continue;
-      if (canonicalSpec.startsWith("#core/index.js")) continue;
-      const cluster = CORE_CLUSTER_RE.exec(canonicalSpec)![1];
-      if (canonicalSpec.startsWith(`#core/${cluster}/index.js`)) continue;
-      if (im.spec.includes("?raw")) continue;
-      const reason = allowed.get(canonical(im.spec));
-      if (reason) continue;
-      problems.push([
-        rel.replace(/^test\/js\//, ""),
-        im.line,
-        im.spec,
-        `must go through #core/${cluster}/index.js`,
-      ]);
-    }
+    problems.push(...testBarrelViolations(rel, src, testJsAllowedFor(rel)));
   }
   return problems;
 };
@@ -904,6 +969,23 @@ describe("test/js barrel rule", () => {
       const present = srcs.some(src => src.includes(a.spec));
       expect(present, `dead exemption: ${a.file} -> ${a.spec}`).toBe(true);
     }
+  });
+
+  it("turns RED when a G3 exemption is deleted or its spec drifts", () => {
+    // Teeth for the exemption table: the real source judged with a mutated
+    // map must report the barrel suggestion, so a deleted row or a spec typo
+    // cannot hide a regression.
+    const rel = "test/js/core/layer/model/persist.test.ts";
+    const src = sourceOf(resolve(REPO_ROOT, rel));
+    const exact = testJsAllowedFor(rel);
+    expect(testBarrelViolations(rel, src, exact)).toEqual([]);
+    const deleted = new Map(exact);
+    deleted.delete("#core/layer/model/persist.js");
+    expect(testBarrelViolations(rel, src, deleted).map(v => v[2])).toContain(
+      "#core/layer/model/persist.js",
+    );
+    const drifted = new Map([["#core/layer/model/other.js", "injected"]]);
+    expect(testBarrelViolations(rel, src, drifted)).toHaveLength(1);
   });
 
   it("a deliberately deep test import goes red (real assertion)", () => {

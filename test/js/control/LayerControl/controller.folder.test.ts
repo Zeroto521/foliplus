@@ -11,8 +11,8 @@ import {
   FILTER_SOURCE,
   FOLDER_NAME_MAX,
   LayerRuntimeStore,
-  orderKeyOf,
 } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 
 describe("deleteFolder", () => {
   beforeEach(() => {

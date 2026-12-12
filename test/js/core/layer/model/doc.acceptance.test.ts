@@ -12,7 +12,6 @@ import {
   type OrderDoc,
   type Present,
   childrenOf,
-  clearOrderDoc,
   defaultDoc,
   isOrderDoc,
   layerKeyOf,
@@ -28,6 +27,7 @@ import {
   saveOrderDoc,
   suppress,
 } from "#core/layer/index.js";
+import { clearOrderDoc } from "#core/layer/model/persist.js";
 
 type Role = "overlay" | "base";
 

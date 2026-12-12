@@ -10,7 +10,8 @@ import {
 import { TEST_ENV, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { LayerRuntimeStore, orderKeyOf } from "#core/layer/index.js";
+import { LayerRuntimeStore } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
