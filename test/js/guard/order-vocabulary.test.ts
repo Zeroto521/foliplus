@@ -255,11 +255,11 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
     rel: "HeatmapControl/scan/extract.ts",
     nearLine: 186,
-    lineAnchor: 'm.warnDeclaration("layer", m.declaredLayer);',
+    lineAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     contextAnchor:
-      'if (!hit) { m.warnDeclaration("layer", m.declaredLayer); return null;',
+      'if (!hit) { m.warnDeclaration("layer", m.state.declaredLayer); return null;',
     reason:
-      'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind',
+      'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind; the declared layer now lives on the state holder',
   },
   {
     rel: "HeatmapControl/scan/extract.ts",

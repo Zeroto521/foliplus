@@ -66,10 +66,6 @@ class HeatmapManager {
   declare events: EventBus;
   selectedLayerId: string | null;
   pointLayers: PointLayerInfo[];
-  /** Python-declared starting layer name (`HeatmapControl(layer=...)`). A
-   *  starting selection only: a persisted record consumed the `hasScanned`
-   *  guard before the first rebuild, so a user's earlier choice wins. */
-  declare declaredLayer: string | null;
   /** Python-declared starting aggregation field (`HeatmapControl(field=...)`).
    *  A read-time default, not a record: it applies whenever the user has no
    *  stored field of their own (see {@link effectiveField}), so a declaration
@@ -169,11 +165,11 @@ class HeatmapManager {
    *  "not declared" — or a declaration the reader could not understand, in
    *  which case {@link declaredFilterInvalid} is true and the seed reports it
    *  once. */
-  /** Shared UI-local state. This round owns only the declared filter pair; the
-   *  holder widens as the remaining groups migrate. */
+  /** Shared UI-local state. This round owns the declared filter pair and the
+   *  declared starting layer; the holder widens as the remaining groups migrate. */
   readonly state = { declaredFilterInvalid: false } as Pick<
     HeatmapSharedState,
-    "declaredFilter" | "declaredFilterInvalid"
+    "declaredFilter" | "declaredFilterInvalid" | "declaredLayer"
   >;
   declare renderAll: boolean;
   /**
@@ -413,7 +409,7 @@ class HeatmapManager {
     // Python declarations: starting selections only. `applySavedConfig`
     // consumes the hasScanned guard when a persisted record exists, so the
     // user's earlier choice (or the filter row's Clear) always wins over these.
-    this.declaredLayer =
+    this.state.declaredLayer =
       typeof this.config.layer === "string" && this.config.layer
         ? this.config.layer
         : null;

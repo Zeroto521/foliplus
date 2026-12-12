@@ -180,10 +180,10 @@ const computeBounds = (m: HeatmapManager) => {
  *  layer (warned once — the panel then falls back to its normal
  *  auto-selection), or after a persisted record consumed the guard. */
 const resolveDeclaredLayer = (m: HeatmapManager) => {
-  if (!m.declaredLayer || m.hasScanned) return null;
-  const hit = m.pointLayers.find(info => info.name === m.declaredLayer);
+  if (!m.state.declaredLayer || m.hasScanned) return null;
+  const hit = m.pointLayers.find(info => info.name === m.state.declaredLayer);
   if (!hit) {
-    m.warnDeclaration("layer", m.declaredLayer);
+    m.warnDeclaration("layer", m.state.declaredLayer);
     return null;
   }
   return hit.id;
