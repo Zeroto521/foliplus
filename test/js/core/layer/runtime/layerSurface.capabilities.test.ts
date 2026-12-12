@@ -614,7 +614,7 @@ describe("LayerSurface bounds capability", () => {
   it("reports bounds for a container whose members carry it (BI-1)", () => {
     const { host } = makeMap();
     const group = new Group();
-    group.addLayer({ getBounds: () => ({}) } as unknown as L.Layer);
+    group.children.push({ getBounds: () => ({}) } as unknown as L.Layer);
     expect(surface(host, "bi1", group as unknown as L.Layer).capabilities.bounds).toBe(
       true,
     );
@@ -626,7 +626,7 @@ describe("LayerSurface bounds capability", () => {
       false,
     );
     const markerOnly = new Group();
-    markerOnly.addLayer(new Marker([1, 2]) as unknown as L.Layer);
+    markerOnly.children.push(new Marker() as unknown as L.Layer);
     // Marker carries getLatLng, not getBounds: the honest answer stays false.
     expect(
       surface(host, "bi6", markerOnly as unknown as L.Layer).capabilities.bounds,
@@ -637,8 +637,8 @@ describe("LayerSurface bounds capability", () => {
     const { host } = makeMap();
     const outer = new Group();
     const inner = new Group();
-    inner.addLayer({ getBounds: () => ({}) } as unknown as L.Layer);
-    outer.addLayer(inner as unknown as L.Layer);
+    inner.children.push({ getBounds: () => ({}) } as unknown as L.Layer);
+    outer.children.push(inner as unknown as L.Layer);
     expect(surface(host, "bi3", outer as unknown as L.Layer).capabilities.bounds).toBe(
       true,
     );
@@ -649,7 +649,7 @@ describe("LayerSurface bounds capability", () => {
     const group = new Group();
     const leaf = () =>
       ({ getBounds: () => ({}) as L.LatLngBounds }) as unknown as L.Layer;
-    for (let i = 0; i < 10_000; i += 1) group.addLayer(leaf());
+    for (let i = 0; i < 10_000; i += 1) group.children.push(leaf());
     const started = Date.now();
     const s = surface(host, "bi7", group as unknown as L.Layer);
     expect(s.capabilities.bounds).toBe(true);
