@@ -174,6 +174,16 @@ const isBranchKind = (
 
 /** True when a kind's branch keys carry the folder prefix. Derived from the
  *  descriptor's prefix, the one spelling of a kind's node keys. */
+/** A leaf is a kind whose descriptor accepts no child kind - the complement of
+ *  isBranchKind over the same table, so the two can never disagree. Takes the
+ *  table as an argument for the same injection reason as isBranchKind. */
+const isLeafKind = (
+  kind: OrderKind,
+  table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
+): kind is Exclude<OrderKind, BranchKind> => !isBranchKind(kind, table);
+
+/** True when a kind's branch keys carry the folder prefix. Derived from the
+ *  descriptor's prefix, the one spelling of a kind's node keys. */
 const isFolderKind = (
   kind: OrderKind,
   table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
@@ -196,6 +206,7 @@ export {
   ORDER_KIND_DESCRIPTOR,
   isBranchKind,
   isFolderKind,
+  isLeafKind,
   branchDocKeyOf,
   groupBodyOf,
   kindOfKey,
