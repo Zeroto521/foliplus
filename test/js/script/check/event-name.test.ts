@@ -519,4 +519,11 @@ describe("public event whitelist", () => {
       "public events array is not frozen",
     );
   });
+  it("keeps every event wire name unique", () => {
+    // #2157 pin finish: one wire name per constant. The "frozen" half is NOT
+    // pinned: EVENTS is `as const` but not Object.freeze'd at runtime, so an
+    // assertion would be red today - recorded as an open finding instead.
+    const values = Object.values(EVENTS);
+    expect(new Set(values).size).toBe(values.length);
+  });
 });
