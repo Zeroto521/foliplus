@@ -31,12 +31,13 @@
 import { type LayerFilter } from "#core/layer/index.js";
 
 /** Values at least two collaborators read or write. The holder widens as each
- *  group migrates; this round owns the declared filter pair and the declared
- *  starting layer. */
+ *  group migrates; this round owns the declared filter pair, the declared
+ *  starting layer and the declared starting field. */
 interface HeatmapSharedState {
   declaredFilter: LayerFilter;
   declaredFilterInvalid: boolean;
   declaredLayer: string | null;
+  declaredField: string | null;
 }
 
 export type { HeatmapSharedState };

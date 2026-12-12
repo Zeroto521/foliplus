@@ -66,11 +66,6 @@ class HeatmapManager {
   declare events: EventBus;
   selectedLayerId: string | null;
   pointLayers: PointLayerInfo[];
-  /** Python-declared starting aggregation field (`HeatmapControl(field=...)`).
-   *  A read-time default, not a record: it applies whenever the user has no
-   *  stored field of their own (see {@link effectiveField}), so a declaration
-   *  can never be persisted as if the user had chosen it. */
-  declare declaredField: string | null;
   /** Declaration names already warned about — one warning per missing name,
    *  not one per rebuild on the way to the first render. */
   declare declarationWarned: Set<string>;
@@ -169,7 +164,7 @@ class HeatmapManager {
    *  declared starting layer; the holder widens as the remaining groups migrate. */
   readonly state = { declaredFilterInvalid: false } as Pick<
     HeatmapSharedState,
-    "declaredFilter" | "declaredFilterInvalid" | "declaredLayer"
+    "declaredFilter" | "declaredFilterInvalid" | "declaredLayer" | "declaredField"
   >;
   declare renderAll: boolean;
   /**
@@ -413,7 +408,7 @@ class HeatmapManager {
       typeof this.config.layer === "string" && this.config.layer
         ? this.config.layer
         : null;
-    this.declaredField =
+    this.state.declaredField =
       typeof this.config.field === "string" && this.config.field
         ? this.config.field
         : null;

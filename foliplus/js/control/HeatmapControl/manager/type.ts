@@ -75,7 +75,6 @@ interface HeatmapHost {
     extent: Array<{ lat: number; lng: number }>;
     count: number;
   }>;
-  declaredField: string | null;
   declarationWarned: Set<string>;
   agg: string;
   field: string;

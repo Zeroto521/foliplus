@@ -202,12 +202,12 @@ const resolveEffectiveField = (m: HeatmapManager, fields: readonly string[]) => 
     // "" is "no user pick", not a pick: fall through to the declaration.
     // (?? would stop at the empty string and hide the declared field.)
     if (m.field !== "") return m.field;
-    return m.declaredField ?? "";
+    return m.state.declaredField ?? "";
   }
   if (m.field && fields.includes(m.field)) return m.field;
-  if (m.declaredField) {
-    if (fields.includes(m.declaredField)) return m.declaredField;
-    m.warnDeclaration("field", m.declaredField);
+  if (m.state.declaredField) {
+    if (fields.includes(m.state.declaredField)) return m.state.declaredField;
+    m.warnDeclaration("field", m.state.declaredField);
   }
   return fields[0] ?? "";
 };
