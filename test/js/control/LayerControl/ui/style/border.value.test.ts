@@ -19,9 +19,8 @@ import {
   setIntent,
 } from "#control/LayerControl/ui/intent.js";
 import {
-  applyBorderToLayer,
   BORDER_DIMENSION,
-
+  applyBorderToLayer,
   buildBorderRowShell,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";

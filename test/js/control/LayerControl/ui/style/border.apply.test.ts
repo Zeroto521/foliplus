@@ -20,8 +20,8 @@ import {
   setIntent,
 } from "#control/LayerControl/ui/intent.js";
 import {
-  applyBorderToLayer,
   BORDER_DIMENSION,
+  applyBorderToLayer,
 } from "#control/LayerControl/ui/style/border.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 

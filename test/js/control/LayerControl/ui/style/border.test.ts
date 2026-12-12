@@ -17,8 +17,8 @@ import {
   setIntent,
 } from "#control/LayerControl/ui/intent.js";
 import {
-  authoredBorder,
   BORDER_DIMENSION,
+  authoredBorder,
   commitBorderColor,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
