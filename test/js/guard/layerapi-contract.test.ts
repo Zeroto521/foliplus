@@ -411,14 +411,33 @@ const g5Hits = (src: string, file: string = QTYPE): G5Hit[] => {
   return hits;
 };
 
-/** The sunsets a live exemption may carry: v1.1 removes the pre-v3 tokens and
- *  v2.0 the DOM-bearing fields the v3 export snapshot deliberately exposes. */
+/** The horizons this policy knows: v1.1 removed the pre-v3 tokens (retired
+ *  entries only) and v2.0 removes the DOM-bearing fields the v3 export
+ *  snapshot deliberately exposes. */
 const G5_SUNSETS = ["v1.1", "v2.0"] as const;
-/** The sunset for the retired (already removed) tokens. */
+/** The retired horizon: it belongs to G5_RETIRED, never to a live allowance. */
 const G5_SUNSET = "v1.1";
 
-const sunsetAllowed = (sunset: string): boolean =>
-  (G5_SUNSETS as readonly string[]).includes(sunset);
+/** A reason must justify, not gesture: the live reasons are about 90 chars. */
+const SUNSET_REASON_MIN = 60;
+
+/** Policy for one allowance table (runtime validation, not a discriminated
+ *  union, so a RED case can inject an unknown horizon without an assertion):
+ *  known horizon, v1.1 only on retired entries, reason for a future horizon. */
+const sunsetProblems = (allowlist: readonly G5Allowance[]): string[] => {
+  const problems: string[] = [];
+  for (const entry of allowlist) {
+    if (!(G5_SUNSETS as readonly string[]).includes(entry.sunset)) {
+      // Unknown horizon: report once, it has no policy beyond being unknown.
+      problems.push(`${entry.context}: unknown sunset ${entry.sunset}`);
+    } else if (entry.sunset === G5_SUNSET) {
+      problems.push(`${entry.context}: ${G5_SUNSET} is retired, not a live horizon`);
+    } else if ((entry.reason ?? "").trim().length < SUNSET_REASON_MIN) {
+      problems.push(`${entry.context}: ${entry.sunset} needs a reason`);
+    }
+  }
+  return problems;
+};
 
 type G5Allowance = { context: string; token: string; sunset: string; reason?: string };
 
@@ -815,9 +834,21 @@ describe("G5 public DOM surface", () => {
     expect(hits.map(hit => `${hit.context}:${hit.token}`).sort()).toEqual(
       G5_ALLOWLIST.map(entry => `${entry.context}:${entry.token}`).sort(),
     );
-    for (const entry of G5_ALLOWLIST) expect(sunsetAllowed(entry.sunset)).toBe(true);
-    // Injected RED: a sunset outside the policy set is not an exemption.
-    expect(sunsetAllowed("v9.9")).toBe(false);
+    expect(sunsetProblems(G5_ALLOWLIST)).toEqual([]);
+    // Injected RED: retired horizon on a live entry, future horizon without a
+    // reason, unknown horizon (reported once, with no reason demand).
+    const live = G5_ALLOWLIST[0];
+    const one = (patch: Partial<G5Allowance>): string[] =>
+      sunsetProblems([{ ...live, ...patch }]);
+    expect(one({ sunset: G5_SUNSET })).toEqual([
+      `${live.context}: ${G5_SUNSET} is retired, not a live horizon`,
+    ]);
+    expect(one({ reason: undefined })).toEqual([
+      `${live.context}: ${live.sunset} needs a reason`,
+    ]);
+    expect(one({ sunset: "v9.9" })).toEqual([`${live.context}: unknown sunset v9.9`]);
+    expect(G5_ALLOWLIST.every(e => e.sunset !== G5_SUNSET)).toBe(true);
+    expect(G5_RETIRED.every(e => e.sunset === G5_SUNSET)).toBe(true);
     expect(staleG5(hits)).toEqual([]);
   });
 
