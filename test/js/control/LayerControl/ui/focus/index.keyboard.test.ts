@@ -435,7 +435,7 @@ describe("LayerUI focus", () => {
     });
 
     it("maps each reason to the locale sentence its tooltip and hint read", () => {
-      for (const reason of ["base", "hidden", "no_bounds"] as const) {
+      for (const reason of ["base", "hidden", "no_bounds", "no_members"] as const) {
         const text = focusDisabledText(ui, reason);
         expect(text.length).toBeGreaterThan(0);
         expect(text).not.toMatch(/^focus_/); // a raw locale key means the mapping is missing
