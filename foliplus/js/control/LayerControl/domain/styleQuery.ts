@@ -170,6 +170,7 @@ const getStyleSnapshot = (
   for (const key of DIM_ORDER) {
     const reader: SnapshotReader | undefined =
       SNAPSHOT_READERS[key as DimensionSnapshotKey];
+    if (reader === undefined) continue;
     const partial = reader(ui, id, layerInfo);
     if (!partial) continue;
     if (Object.hasOwn(partial, "icon") && partial.icon) {
