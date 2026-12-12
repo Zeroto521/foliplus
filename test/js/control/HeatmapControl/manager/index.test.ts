@@ -10,6 +10,8 @@ import {
   makeMarker,
   setupWithPoints,
 } from "../fixture.js";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, SettledOperation } from "#core/event/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
@@ -964,5 +966,69 @@ describe("HeatmapManager prototype surface", () => {
     expect(names).not.toEqual(MANAGER_SURFACE);
     expect(names).not.toContain("redrawHeatmap");
     expect(names).toContain("unexpectedMigrationArtifact");
+  });
+});
+
+/** Keys of each createHeatmap* factory, parsed from composition.ts source.
+ *  Parsed rather than imported: the factories are manager-private and must not
+ *  become an export just for a test. */
+const factoryKeySets = (src: string): Record<string, string[]> => {
+  const sets: Record<string, string[]> = {};
+  const factory =
+    /const (createHeatmap[A-Za-z]+) = \(host[^)]*\) => \(\{([\s\S]*?)\n\}\);/g;
+  for (const match of src.matchAll(factory)) {
+    sets[match[1]] = [...match[2].matchAll(/^ {2}([a-zA-Z_]+):/gm)].map(key => key[1]);
+  }
+  return sets;
+};
+
+/** The six collaborator factories partition the surface: their union is
+ *  MANAGER_SURFACE minus init, and no key belongs to two factories. */
+const factoryProblems = (src: string, surface: readonly string[]): string[] => {
+  const sets = factoryKeySets(src);
+  const problems: string[] = [];
+  const factories = Object.keys(sets).sort();
+  if (factories.length !== 6) {
+    problems.push(`expected six factories, found ${factories.length}`);
+  }
+  const expected = new Set(surface.filter(name => name !== "init"));
+  const owner = new Map<string, string>();
+  for (const name of factories) {
+    for (const key of sets[name]) {
+      const previous = owner.get(key);
+      if (previous !== undefined) {
+        problems.push(`${key}: claimed by both ${previous} and ${name}`);
+      }
+      owner.set(key, name);
+    }
+  }
+  for (const key of expected) {
+    if (!owner.has(key)) problems.push(`${key}: no factory owns it`);
+  }
+  for (const key of owner.keys()) {
+    if (!expected.has(key)) problems.push(`${key}: factory key not in the surface`);
+  }
+  return problems;
+};
+
+describe("HeatmapManager collaborator composition", () => {
+  const COMPOSITION = "foliplus/js/control/HeatmapControl/manager/composition.ts";
+  const read = (rel: string): string =>
+    readFileSync(resolve(process.cwd(), rel), "utf8").replace(/\r\n/g, "\n");
+
+  it("B4: the six factories partition the surface", () => {
+    expect(factoryProblems(read(COMPOSITION), MANAGER_SURFACE)).toEqual([]);
+  });
+
+  it("B4: turns RED on a fake factory key", () => {
+    const source = read(COMPOSITION);
+    const injected = source.replace(
+      "  initCaches: () => initMethods.initCaches(host),",
+      "  initCaches: () => initMethods.initCaches(host),\n  ghostMethod: () => initMethods.initCaches(host),",
+    );
+    expect(injected).not.toBe(source);
+    expect(factoryProblems(injected, MANAGER_SURFACE)).toContain(
+      "ghostMethod: factory key not in the surface",
+    );
   });
 });
