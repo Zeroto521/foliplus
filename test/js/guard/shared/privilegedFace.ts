@@ -96,5 +96,43 @@ const privilegedViolations = (
   return hits;
 };
 
-export { internalFaceSlots, privilegedViolations };
+/** The capability probe replaced the public flag: these are its only
+ *  first-party callers. Exact set - a new caller is a reviewed change. */
+const REAL_CONTROL_CALLERS = [
+  "core/layer/api.ts",
+  "control/HeatmapControl/render/lifecycle.ts",
+  "control/HeatmapControl/ui/scan.ts",
+  "control/LayerControl/ui/lifecycle.ts",
+] as const;
+
+/** R15/R16: the real-control probe is defined once and called only where
+ *  declared. A pinned caller that stopped calling (a renamed read) and a new
+ *  caller (a missed migration) are both reported by name. */
+const realControlProblems = (sources: ReadonlyMap<string, string>): string[] => {
+  const problems: string[] = [];
+  const calls = (src: string | undefined): boolean =>
+    /isRealLayerControl\(/.test(src ?? "");
+  if (!/const isRealLayerControl =/.test(sources.get("core/layer/api.ts") ?? "")) {
+    problems.push("the isRealLayerControl definition is missing");
+  }
+  const pinned: readonly string[] = [...REAL_CONTROL_CALLERS].sort();
+  for (const file of pinned) {
+    if (!calls(sources.get(file))) {
+      problems.push(`R15 ${file}: pinned caller no longer calls isRealLayerControl`);
+    }
+  }
+  for (const [file, src] of [...sources].sort(([a], [b]) => a.localeCompare(b))) {
+    if (calls(src) && !pinned.includes(file)) {
+      problems.push(`R16 ${file}: new caller - add it to REAL_CONTROL_CALLERS`);
+    }
+  }
+  return problems;
+};
+
+export {
+  REAL_CONTROL_CALLERS,
+  internalFaceSlots,
+  privilegedViolations,
+  realControlProblems,
+};
 export type { PrivilegedSlot };
