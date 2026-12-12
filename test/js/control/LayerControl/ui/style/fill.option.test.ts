@@ -11,11 +11,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
-import {
-  FILL_DIMENSION,
-  buildFillRow,
-  resetLayerFill,
-} from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("fill row — original colors option", () => {
@@ -31,7 +27,7 @@ describe("fill row — original colors option", () => {
   it("offers the original colors beside the other modes", () => {
     const { ui } = initWithPerFeatureLayer();
 
-    const row = buildFillRow(ui, "feature1");
+    const row = FILL_DIMENSION.row!(ui, "feature1");
 
     const select = modeSelect(row);
 
@@ -77,7 +73,7 @@ describe("fill row — original colors option", () => {
       perFeature: false,
     });
 
-    const select = modeSelect(buildFillRow(ui, "feature1"));
+    const select = modeSelect(FILL_DIMENSION.row!(ui, "feature1"));
 
     // Single-colour author, no intent: the honest baseline is ORIGINAL
 
@@ -97,7 +93,7 @@ describe("fill row — original colors option", () => {
       withProperties: false,
     });
 
-    const select = modeSelect(buildFillRow(ui, "feature1"));
+    const select = modeSelect(FILL_DIMENSION.row!(ui, "feature1"));
 
     // No author record and no intent: the baseline is still ORIGINAL
 
@@ -113,7 +109,7 @@ describe("fill row — original colors option", () => {
 
     setIntent(ui, "feature1", "fillStyleMode", "solid");
 
-    const select = modeSelect(buildFillRow(ui, "feature1"));
+    const select = modeSelect(FILL_DIMENSION.row!(ui, "feature1"));
 
     expect(select.value).toBe("solid");
 
@@ -125,7 +121,7 @@ describe("fill row — original colors option", () => {
   it("reads the original mode for an empty layer", () => {
     const { ui } = initWithPerFeatureLayer({ colors: [], perFeature: false });
 
-    const select = modeSelect(buildFillRow(ui, "feature1"));
+    const select = modeSelect(FILL_DIMENSION.row!(ui, "feature1"));
 
     // An empty layer has no leaf to read, but it is still fill-capable and
 
@@ -139,7 +135,7 @@ describe("fill row — original colors option", () => {
   it("choosing solid takes the paint over and binds the swatch", () => {
     const { ui, layer } = initWithPerFeatureLayer();
 
-    const row = buildFillRow(ui, "feature1");
+    const row = FILL_DIMENSION.row!(ui, "feature1");
 
     document.body.append(row);
 
@@ -185,7 +181,7 @@ describe("fill row — original colors option", () => {
   it("choosing the original colors back stores the choice and repaints", () => {
     const { ui, layer } = initWithPerFeatureLayer();
 
-    const row = buildFillRow(ui, "feature1");
+    const row = FILL_DIMENSION.row!(ui, "feature1");
 
     document.body.append(row);
 
@@ -257,13 +253,13 @@ describe("fill row — original colors option", () => {
       scheme: "Blues",
     });
 
-    expect(modeSelect(buildFillRow(ui, "feature1")).value).toBe("value");
+    expect(modeSelect(FILL_DIMENSION.row!(ui, "feature1")).value).toBe("value");
   });
 
   it("choosing the mode it is already in writes nothing", () => {
     const { ui } = initWithPerFeatureLayer();
 
-    const row = buildFillRow(ui, "feature1");
+    const row = FILL_DIMENSION.row!(ui, "feature1");
 
     document.body.append(row);
 
@@ -289,7 +285,7 @@ describe("fill row — original colors option", () => {
       });
     }
 
-    const row = buildFillRow(ui, "feature1");
+    const row = FILL_DIMENSION.row!(ui, "feature1");
 
     document.body.append(row);
 
@@ -357,7 +353,7 @@ describe("fill row — original colors option", () => {
       fill: true,
     });
 
-    expect(modeSelect(buildFillRow(ui, "feature1")).value).toBe("original");
+    expect(modeSelect(FILL_DIMENSION.row!(ui, "feature1")).value).toBe("original");
   });
 
   it("reset falls back to the leaf bag when a feature lost the property", () => {
@@ -636,7 +632,7 @@ describe("fill original availability (P1)", () => {
 
     const { ui } = origMakeLayer([{ fill: true }]);
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     const select = origSelect(block);
 
@@ -674,7 +670,7 @@ describe("fill original availability (P1)", () => {
       { perFeature: false, distinct: 1, stops: ["#aabbcc"] },
     );
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     const select = origSelect(block);
 
@@ -696,7 +692,7 @@ describe("fill original availability (P1)", () => {
       { perFeature: false, distinct: 1, stops: ["#aabbcc"] },
     );
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     const select = origSelect(block);
 
@@ -726,7 +722,7 @@ describe("fill original availability (P1)", () => {
 
     setIntent(ui, "overlay1", "fillOpacity", 0.4);
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     const select = origSelect(block);
 

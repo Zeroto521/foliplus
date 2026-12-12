@@ -17,7 +17,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  buildFillRow,
 } from "#control/LayerControl/ui/style/fill.js";
 import { valueForUi } from "#control/LayerControl/ui/style/fillValue.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -337,7 +336,7 @@ describe("category field fill — string-only layer", () => {
 
     ui.runtimeStore.setFields("overlay1", []);
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     FILL_DIMENSION.bind!(ui, "overlay1", block);
 
@@ -392,7 +391,7 @@ describe("category field fill — string-only layer", () => {
 
     // Rebind so the picker sees the second field.
 
-    const block2 = buildFillRow(ui, "overlay1");
+    const block2 = FILL_DIMENSION.row!(ui, "overlay1");
 
     FILL_DIMENSION.bind!(ui, "overlay1", block2);
 
@@ -531,7 +530,7 @@ describe("category field fill — string-only layer", () => {
       { name: "name", numeric: false },
     ]);
 
-    const block = buildFillRow(ui, "ghost");
+    const block = FILL_DIMENSION.row!(ui, "ghost");
 
     document.body.appendChild(block);
 

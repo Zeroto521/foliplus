@@ -21,7 +21,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  buildFillRow,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -669,7 +668,7 @@ describe("fill mode row — solid ↔ color by value", () => {
       leaf.feature.properties = {};
     }
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     FILL_DIMENSION.bind!(ui, "overlay1", block);
 
@@ -701,7 +700,7 @@ describe("fill mode row — solid ↔ color by value", () => {
       canvas: document.createElement("canvas"),
     });
 
-    const row = buildFillRow(ui, "colormap");
+    const row = FILL_DIMENSION.row!(ui, "colormap");
 
     FILL_DIMENSION.bind!(ui, "colormap", row);
 
@@ -731,7 +730,7 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     ui.runtimeStore.setFields("overlay1", []);
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     FILL_DIMENSION.bind!(ui, "overlay1", block);
 
@@ -773,7 +772,7 @@ describe("fill mode row — solid ↔ color by value", () => {
       scheme: "Blues",
     } as never);
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     const select = block.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,

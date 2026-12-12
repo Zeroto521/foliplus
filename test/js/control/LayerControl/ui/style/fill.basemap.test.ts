@@ -13,7 +13,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  buildFillRow,
   commitFillColor,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
@@ -113,7 +112,7 @@ describe("LayerUI style panel — fill color", () => {
   it("buildFillRow renders only the color swatch for a color basemap", () => {
     registerColorBasemap();
 
-    const row = buildFillRow(ui, CONST.SOLID_BASEMAP_ID);
+    const row = FILL_DIMENSION.row!(ui, CONST.SOLID_BASEMAP_ID);
 
     expect(
       row.querySelector(`.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`),
