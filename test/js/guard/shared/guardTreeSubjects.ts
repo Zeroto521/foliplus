@@ -54,6 +54,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "revision-funnel":
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
+  "decision-records":
+    "the design note's open-question rows have one machine copy with a status and a pointer",
   "reveal-consumer":
     "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives; uiIntent words are UI_INTENT members with one REVEAL write in public reveal()",
   "label-read-funnel":

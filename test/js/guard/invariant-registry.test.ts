@@ -37,6 +37,7 @@ import {
   probeProblems,
   validateInvariantRegistry,
 } from "./shared/invariantRegistry.js";
+import { redMarkerProblems, redMarkersOf } from "./shared/redMarkers.js";
 import {
   STAGE_REGISTRY,
   type StageEntry,
@@ -73,6 +74,7 @@ const rel = (path: string): string => relative(ROOT, path).replace(/\\/g, "/");
 
 describe("section 8 invariant registry", () => {
   it("covers every invariant once, and every owner guard exists", () => {
+    // invariant-red: test:covers every invariant once, and every owner guard exists
     expect(validateInvariantRegistry(INVARIANTS, stem => guardStems.has(stem))).toEqual(
       [],
     );
@@ -82,6 +84,64 @@ describe("section 8 invariant registry", () => {
     const names = registeredGuardProbes().map(probe => probe.name);
     expect(probeProblems(INVARIANTS, names)).toEqual([]);
     assertProbesReport(registeredGuardProbes());
+  });
+
+  it("carries a RED marker for every guarded row", () => {
+    const files = [...guardStems].map(stem => ({
+      stem,
+      source: readFileSync(resolve(GUARD_DIR, `${stem}.test.ts`), "utf8"),
+    }));
+    const registered = registeredGuardProbes().map(probe => probe.name);
+    expect(redMarkerProblems(INVARIANTS, files, registered)).toEqual([]);
+    // Anti-vacuous: every guarded row must really be covered by a marker.
+    const markers = files.flatMap(file => redMarkersOf(file.stem, file.source));
+    const guarded = INVARIANTS.filter(entry => entry.status === "guarded");
+    const covered = guarded.filter(entry =>
+      markers.some(marker => entry.guards.includes(marker.stem)),
+    );
+    expect(covered).toHaveLength(guarded.length);
+  });
+
+  it("rejects a guarded row without a RED marker (negative fixture)", () => {
+    expect(redMarkerProblems(INVARIANTS, [], [])).toContain(
+      `#${INVARIANTS[0].id}: guarded without a RED marker`,
+    );
+  });
+
+  it("rejects a marker outside an it() body (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const stem = first.guards[0];
+    const source = `// invariant-red: test:any\n${readFileSync(
+      resolve(GUARD_DIR, `${stem}.test.ts`),
+      "utf8",
+    )}`;
+    expect(redMarkerProblems([first], [{ stem, source }], [])).toContain(
+      `test/js/guard/${stem}.test.ts:1: invariant-red marker outside an it() body`,
+    );
+  });
+
+  it("rejects an unregistered probe owner and a ghost test owner (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const stem = first.guards[0];
+    const source =
+      'it("real", () => {\n  // invariant-red: ghost:probe\n  // invariant-red: test:ghost title\n});\n';
+    const problems = redMarkerProblems([first], [{ stem, source }], []);
+    expect(problems).toContain(
+      `test/js/guard/${stem}.test.ts:2: invariant-red owner ghost:probe is not a registered probe`,
+    );
+    expect(problems).toContain(
+      `test/js/guard/${stem}.test.ts:3: invariant-red test "ghost title" does not exist`,
+    );
+  });
+
+  it("rejects an orphan marker in a non-owner guard (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const source = 'it("x", () => {\n  // invariant-red: test:x\n});\n';
+    expect(
+      redMarkerProblems([first], [{ stem: "not-an-owner", source }], []),
+    ).toContain(
+      "test/js/guard/not-an-owner.test.ts:2: invariant-red marker in a non-owner guard",
+    );
   });
 
   // Negative controls: the validator must reject a broken copy, otherwise the

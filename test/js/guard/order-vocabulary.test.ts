@@ -417,6 +417,7 @@ describe("order-vocabulary guard", () => {
   }
 
   it("no bare order-vocabulary literal or hand-made prefix in the engine/UI", () => {
+    // invariant-red: test:no bare order-vocabulary literal or hand-made prefix in the engine/UI
     expect(fileCount).toBeGreaterThan(0);
     expect(violations).toEqual([]);
   });
