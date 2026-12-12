@@ -47,7 +47,6 @@ def test_the_parity_check_is_not_vacuous() -> None:
     assert mutated != generated
 
 
-
 def test_the_generator_output_is_shaped() -> None:
     data = json.loads(schema_to_json())
     assert data["version"]
@@ -57,8 +56,13 @@ def test_the_generator_output_is_shaped() -> None:
 
 def test_the_wheel_ships_the_generated_schema() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert "config-schema.json" in project["tool"]["setuptools"]["package-data"]["foliplus"]
+    assert (
+        "config-schema.json"
+        in project["tool"]["setuptools"]["package-data"]["foliplus"]
+    )
 
 
 def test_the_sdist_includes_the_generated_schema() -> None:
-    assert "include foliplus/config-schema.json" in (ROOT / "MANIFEST.in").read_text(encoding="utf-8")
+    assert "include foliplus/config-schema.json" in (ROOT / "MANIFEST.in").read_text(
+        encoding="utf-8"
+    )
