@@ -8,6 +8,7 @@ import {
   FILTER_SOURCE,
   type FilterStore,
   HIDDEN,
+  type LayerDispatchResult,
   type LayerFilterFeatures,
   type LayerInfo,
   type LayerInfoRegistry,
@@ -18,6 +19,11 @@ import {
   resolvePaintOpacity,
   resolveVisibility,
 } from "#core/layer/index.js";
+
+/** One closed dispatch answer: the controller owns the branch, this owns the shape. */
+const reject = (
+  reason: Extract<LayerDispatchResult, { ok: false }>["reason"],
+): LayerDispatchResult => ({ ok: false, reason });
 
 interface VisibilityDeps {
   uiOf: () => LayerUI | null;
@@ -160,4 +166,4 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
   return { setVisibleCore, intentVisible, visibilityQueryOf, visibilityOf };
 };
 
-export { createVisibilityPart };
+export { createVisibilityPart, reject };

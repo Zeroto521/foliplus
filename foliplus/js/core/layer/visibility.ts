@@ -15,12 +15,13 @@
 //
 // A projection never re-derives its factors: it reads the SAME record the
 // caller assembled for resolveVisibility, so the two answers cannot drift.
+import { LAYER_REASON } from "./query/public.js";
 
-/** Why a layer is not visible right now. The fixed evaluation order below is
- *  part of the contract: a caller can branch on the reason knowing it names the
- *  first failing factor, not an arbitrary one. */
-type VisibilityReason =
-  "declared" | "container" | "zoom" | "opacity" | "filter" | "ancestor";
+/** Why a layer is not visible right now: a subset of LAYER_REASON.visibility.
+ *  The fixed evaluation order below is part of the contract: a caller can
+ *  branch on the reason knowing it names the first failing factor. */
+type VisibilityReasonCode =
+  (typeof LAYER_REASON.visibility)[keyof typeof LAYER_REASON.visibility];
 
 /** The six independent visibility factors, gathered by the caller.
  *
@@ -51,27 +52,30 @@ type VisibilityFactors = {
 type VisibilityQuery = {
   visible: boolean;
   factors: VisibilityFactors;
-  reason: VisibilityReason | null;
+  reason: VisibilityReasonCode | null;
 };
 
 /** The fixed evaluation order for the reason. Declared first because it is the
  *  user's own choice (the most actionable), then container, then zoom, then
  *  opacity, then filter, then ancestor (the most indirect). */
-const REASON_ORDER: ReadonlyArray<keyof VisibilityFactors> = [
-  "declared",
-  "container",
-  "zoom",
-  "opacity",
-  "filter",
-  "ancestor",
+const REASON_ORDER: ReadonlyArray<{
+  factor: keyof VisibilityFactors;
+  reason: VisibilityReasonCode;
+}> = [
+  { factor: "declared", reason: LAYER_REASON.visibility.DECLARED },
+  { factor: "container", reason: LAYER_REASON.visibility.CONTAINER },
+  { factor: "zoom", reason: LAYER_REASON.visibility.ZOOM },
+  { factor: "opacity", reason: LAYER_REASON.visibility.OPACITY },
+  { factor: "filter", reason: LAYER_REASON.visibility.FILTER },
+  { factor: "ancestor", reason: LAYER_REASON.visibility.ANCESTOR },
 ];
 
 /** AND the six factors; name the first false one. Pure - no DOM, no map. */
 const resolveVisibility = (factors: VisibilityFactors): VisibilityQuery => {
-  let reason: VisibilityReason | null = null;
-  for (const key of REASON_ORDER) {
-    if (!factors[key]) {
-      reason = key;
+  let reason: VisibilityReasonCode | null = null;
+  for (const { factor, reason: code } of REASON_ORDER) {
+    if (!factors[factor]) {
+      reason = code;
       break;
     }
   }
@@ -92,4 +96,4 @@ const labelProjection = (f: VisibilityFactors, focused: boolean): boolean =>
 
 /** @internal - LayerControl-private composition; not part of the public LayerAPI. */
 export { labelProjection, paintProjection, resolveVisibility };
-export type { VisibilityFactors, VisibilityQuery, VisibilityReason };
+export type { VisibilityFactors, VisibilityQuery };

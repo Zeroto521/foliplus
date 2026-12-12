@@ -6,6 +6,8 @@
 // exactly one assignment site outside the controller's boot seed.
 import { layerKeyOf } from "../model/default.js";
 import { type OrderDoc, isOrderDoc } from "../model/doc.js";
+import { LAYER_REASON } from "../query/public.js";
+import type { LayerReason } from "../query/type.js";
 import type { LayerRole } from "../role.js";
 import { type ApplyPorts, type ApplyResult, applyOrder } from "./apply.js";
 import { restore, suppress } from "./operation.js";
@@ -28,20 +30,6 @@ const COMMAND_TYPES = {
 } as const;
 
 type CommandType = (typeof COMMAND_TYPES)[keyof typeof COMMAND_TYPES];
-
-/** Why the command funnel refused a command before any port ran. A closed set:
- *  callers branch on the code, never on a message. */
-const COMMAND_REJECTION = {
-  UNKNOWN_TYPE: "unknown-type",
-  INVALID_DOC: "invalid-doc",
-  INVALID_PERSIST: "invalid-persist",
-  /** A reentrant dispatch: the command was queued behind the apply that is
-   *  still running, so no synchronous outcome exists yet. The command still
-   *  runs exactly once when the outer apply drains; callers must not retry. */
-  REENTRANT: "reentrant",
-} as const;
-
-type CommandRejection = (typeof COMMAND_REJECTION)[keyof typeof COMMAND_REJECTION];
 
 /** Commands whose doc is derived by the caller (reorder/rename/filter). */
 type DocCommand = {
@@ -81,17 +69,17 @@ type Command = DocCommand | PresenceCommand;
 /** One dispatch answer: the apply result (null = same-reference no-op) or the
  *  rejection that kept every port from running. */
 type CommandOutcome =
-  { ok: true; result: ApplyResult } | { ok: false; reason: CommandRejection };
+  { ok: true; result: ApplyResult } | { ok: false; reason: LayerReason };
 
-const validateCommand = (cmd: Command): CommandRejection | null => {
+const validateCommand = (cmd: Command): LayerReason | null => {
   if (!Object.values(COMMAND_TYPES).includes(cmd.type)) {
-    return COMMAND_REJECTION.UNKNOWN_TYPE;
+    return LAYER_REASON.commandRejection.UNKNOWN_TYPE;
   }
   if ("doc" in cmd && !isOrderDoc(cmd.doc)) {
-    return COMMAND_REJECTION.INVALID_DOC;
+    return LAYER_REASON.commandRejection.INVALID_DOC;
   }
   if (typeof cmd.opts?.persist !== "boolean" && cmd.opts?.persist !== "auto") {
-    return COMMAND_REJECTION.INVALID_PERSIST;
+    return LAYER_REASON.commandRejection.INVALID_PERSIST;
   }
   return null;
 };
@@ -142,4 +130,4 @@ const dispatchCommand = (cmd: Command, ports: ApplyPorts): CommandOutcome => {
 };
 
 export type { Command, CommandOutcome };
-export { COMMAND_REJECTION, COMMAND_TYPES, dispatchCommand };
+export { COMMAND_TYPES, dispatchCommand };

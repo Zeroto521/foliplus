@@ -33,11 +33,7 @@ const CONTROLLER = resolve(
  *  raising it to the measured 2087.
  *  Pointerizing the boundary comment to the LayerAPI contract lowers it to the
  *  measured 2045. */
-/* The four public slots (export snapshot/id, filter-host registration and its
- *  declaration write) plus the dispatch result are real controller surface, so
- *  this feature PR sets the pin to the measured value; a later slice must
- *  lower it again. */
-const BUDGET = 2081;
+const BUDGET = 2080;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

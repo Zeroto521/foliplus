@@ -36,7 +36,10 @@ describe("LayerAPI view contract", () => {
     const api = ensureLayerAPI(stubMap());
     expect(api.view?.()).toEqual({ rows: [], version: 0 });
     expect(api.getLayer?.("missing")).toBeNull();
-    expect(api.dispatch?.({ kind: "visibility", id: "missing" })).toBe(false);
+    expect(api.dispatch?.({ kind: "visibility", id: "missing" })).toEqual({
+      ok: false,
+      reason: "dispatch.notAttached",
+    });
     expect(api.exportSnapshot?.("missing")).toBeNull();
     expect(api.exportLayerIds?.()).toEqual([]);
     expect(
@@ -122,12 +125,18 @@ describe("LayerAPI view contract", () => {
         visible: !before,
         uiIntent: "reveal",
       }),
-    ).toBe(true);
+    ).toEqual({ ok: true });
     expect(manager.intentVisible(id)).toBe(!before);
     expect(allStorage()).not.toContain("uiIntent");
     expect(allStorage()).not.toContain("reveal");
-    expect(manager.dispatch({ kind: "unknown" as never, id })).toBe(false);
-    expect(manager.dispatch({ kind: "visibility", id: "not-registered" })).toBe(false);
+    expect(manager.dispatch({ kind: "unknown" as never, id })).toEqual({
+      ok: false,
+      reason: "dispatch.unsupportedCommand",
+    });
+    expect(manager.dispatch({ kind: "visibility", id: "not-registered" })).toEqual({
+      ok: false,
+      reason: "dispatch.unknownId",
+    });
   });
 
   it("registers LAYER_VIEW_CHANGED as a notification and has no void compatibility event", () => {
