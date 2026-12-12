@@ -162,23 +162,7 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
-      "symbol": "bindBorderRow",
-      "line": 1393,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
       "symbol": "borderValueForUi",
-      "line": 1393,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
-      "symbol": "buildBorderRow",
       "line": 1393,
       "kind": "define",
       "card": 25,
@@ -195,14 +179,6 @@
     {
       "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
       "symbol": "commitBorderWeight",
-      "line": 1393,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
-      "symbol": "layerCanBorder",
       "line": 1393,
       "kind": "define",
       "card": 25,
