@@ -104,9 +104,9 @@ export const commitBorderNow = (
   value: string | number,
 ): void => {
   if (kind === "color") {
-    BORDER_DIMENSION.write(ui, layerId, { color: value as string });
+    BORDER_DIMENSION.write!(ui, layerId, { color: value as string });
   } else {
-    BORDER_DIMENSION.write(ui, layerId, { weight: value as number });
+    BORDER_DIMENSION.write!(ui, layerId, { weight: value as number });
   }
   flushStyleDimApply(FACE.STROKE, layerId);
 };

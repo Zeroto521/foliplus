@@ -913,7 +913,7 @@ const commit = (ui: LayerUI, dim: string): void => {
       flushStyleDimApply(FACE.FILL, id);
       return;
     case DIM.BORDER:
-      BORDER_DIMENSION.write(ui, id, { color: "#00ff00" });
+      BORDER_DIMENSION.write!(ui, id, { color: "#00ff00" });
       flushStyleDimApply(FACE.STROKE, id);
       return;
     case DIM.SIZE:

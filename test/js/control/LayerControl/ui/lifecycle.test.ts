@@ -740,7 +740,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       field: "name",
     });
     commitFillColor(ui, "grp1", "#ff0000");
-    BORDER_DIMENSION.write(ui, "grp1", { color: "#0000dd" });
+    BORDER_DIMENSION.write!(ui, "grp1", { color: "#0000dd" });
     commitSize(ui, "grp1", 30);
     // Land the commit walks first, so the assertions below count only the
     // content-change replay.

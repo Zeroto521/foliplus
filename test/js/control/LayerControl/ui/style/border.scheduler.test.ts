@@ -13,12 +13,8 @@ import {
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 import {
   BORDER_DIMENSION,
-  bindBorderRow,
   bindBorderRowShell,
-  buildBorderRow,
   buildBorderRowShell,
-  commitBorderColor,
-  commitBorderWeight,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
@@ -55,9 +51,9 @@ describe("border apply scheduler (drag coalesce)", () => {
     });
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    commitBorderColor(ui, "vec1", "#111111");
-    commitBorderColor(ui, "vec1", "#222222");
-    commitBorderWeight(ui, "vec1", 5);
+    BORDER_DIMENSION.write!(ui, "vec1", { color: "#111111" });
+    BORDER_DIMENSION.write!(ui, "vec1", { color: "#222222" });
+    BORDER_DIMENSION.write!(ui, "vec1", { weight: 5 });
     expect(leaf.setStyle).not.toHaveBeenCalled();
 
     for (const cb of frames.splice(0)) cb();
@@ -171,8 +167,8 @@ describe("border apply scheduler (drag coalesce)", () => {
     });
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    const row = buildBorderRow(ui, "vec1");
-    bindBorderRow(ui, "vec1", row);
+    const row = BORDER_DIMENSION.row(ui, "vec1");
+    BORDER_DIMENSION.bind!(ui, "vec1", row);
     const weight = row.querySelector(
       ".foliplus-style-border-weight-input",
     ) as HTMLInputElement;
@@ -198,7 +194,7 @@ describe("border apply scheduler (drag coalesce)", () => {
 
     // minimal panel chrome so closeStylePanel finds stylePanelLayerId
     openSurface(ui, { kind: "style", layerId: "vec1" });
-    commitBorderColor(ui, "vec1", "#333333");
+    BORDER_DIMENSION.write!(ui, "vec1", { color: "#333333" });
     expect(leaf.setStyle).not.toHaveBeenCalled();
 
     closeStylePanel(ui, false);
@@ -223,8 +219,8 @@ describe("border apply scheduler (drag coalesce)", () => {
     });
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    const row = buildBorderRow(ui, "vec1");
-    bindBorderRow(ui, "vec1", row);
+    const row = BORDER_DIMENSION.row(ui, "vec1");
+    BORDER_DIMENSION.bind!(ui, "vec1", row);
     const weight = row.querySelector(
       ".foliplus-style-border-weight-input",
     ) as HTMLInputElement;
@@ -247,7 +243,7 @@ describe("border apply scheduler (drag coalesce)", () => {
     });
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    commitBorderColor(ui, "vec1", "#333333");
+    BORDER_DIMENSION.write!(ui, "vec1", { color: "#333333" });
     flushStyleDimApply(FACE.STROKE, "vec1");
     expect(leaf.setStyle).toHaveBeenCalledWith({
       color: "#333333",
@@ -274,7 +270,7 @@ describe("border apply scheduler (drag coalesce)", () => {
     });
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    commitBorderColor(ui, "vec1", "#ff0000");
+    BORDER_DIMENSION.write!(ui, "vec1", { color: "#ff0000" });
     leaf.setStyle.mockClear();
     resetLayerBorder(ui, "vec1");
     expect(leaf.options.color).toBe("#aabbcc");
@@ -293,7 +289,7 @@ describe("border apply scheduler (drag coalesce)", () => {
     });
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    commitBorderColor(ui, "vec1", "#333333");
+    BORDER_DIMENSION.write!(ui, "vec1", { color: "#333333" });
     expect(hasStyleDimApply(FACE.STROKE, "vec1")).toBe(true);
 
     manager.unregisterLayer("vec1");
@@ -315,8 +311,8 @@ describe("border apply scheduler (drag coalesce)", () => {
     });
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    const row = buildBorderRow(ui, "vec1");
-    bindBorderRow(ui, "vec1", row);
+    const row = BORDER_DIMENSION.row(ui, "vec1");
+    BORDER_DIMENSION.bind!(ui, "vec1", row);
     const color = row.querySelector(
       ".foliplus-style-border-color-input",
     ) as HTMLInputElement;
@@ -368,7 +364,7 @@ describe("content-change replay", () => {
         BASE_LAYER,
       ],
     }));
-    commitBorderColor(ui, "grp1", "#ff0000");
+    BORDER_DIMENSION.write!(ui, "grp1", { color: "#ff0000" });
     flushStyleDimApply(FACE.STROKE, "grp1");
     expect(early.setStyle).toHaveBeenCalledWith(
       expect.objectContaining({ color: "#ff0000", stroke: true }),
@@ -402,7 +398,7 @@ describe("content-change replay", () => {
         BASE_LAYER,
       ],
     }));
-    commitBorderColor(ui, "grp1", "#ff0000");
+    BORDER_DIMENSION.write!(ui, "grp1", { color: "#ff0000" });
     flushStyleDimApply(FACE.STROKE, "grp1");
     expect(early.setStyle).toHaveBeenCalledTimes(1);
 
