@@ -703,7 +703,7 @@ describe("main", () => {
         ).rejects.toThrow("exit:1");
         expect(exitSpy).toHaveBeenCalledWith(1);
         expect(errorSpy.mock.calls.join("\n")).toContain(
-          "foliplus/js/config-schema.ts is out of date",
+          "carries a stale SCHEMA_FINGERPRINT",
         );
       } finally {
         errorSpy.mockRestore();
