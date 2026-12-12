@@ -259,3 +259,63 @@ describe("event payload contract", () => {
     expect(violations("", "")).not.toEqual([]);
   });
 });
+
+/** Strip comments so a formula quoted in prose cannot satisfy the pin. */
+const codeOnly = (source: string): string =>
+  source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/.*$/gm, " ");
+
+/** Both closure assertions are still applied in the dictionary module:
+ *  the teeth test proves the formula, this proves the formula is used. */
+const closureProblems = (source: string): string[] => {
+  const code = codeOnly(source).replace(/\s+/g, " ");
+  const problems: string[] = [];
+  if (
+    !/const EVERY_EVENT_HAS_PAYLOAD: Exclude<EventName, keyof EventPayloadMap> extends never \? true : never = true;/.test(
+      code,
+    )
+  ) {
+    problems.push("every event has a payload assertion is missing");
+  }
+  if (
+    !/const EVERY_PAYLOAD_IS_AN_EVENT: Exclude<keyof EventPayloadMap, EventName> extends never \? true : never = true;/.test(
+      code,
+    )
+  ) {
+    problems.push("every payload is an event assertion is missing");
+  }
+  if (!/void EVERY_EVENT_HAS_PAYLOAD;/.test(code)) {
+    problems.push("first assertion is not kept alive");
+  }
+  if (!/void EVERY_PAYLOAD_IS_AN_EVENT;/.test(code)) {
+    problems.push("second assertion is not kept alive");
+  }
+  return problems;
+};
+
+it("applies both closure assertions in the dictionary module", () => {
+  expect(closureProblems(read(CONST))).toEqual([]);
+});
+
+it("turns RED when an assertion is deleted or unkept", () => {
+  const source = read(CONST);
+  const withoutPayload = source.replace(/const EVERY_EVENT_HAS_PAYLOAD[^;]*;/, "");
+  expect(withoutPayload).not.toBe(source);
+  expect(closureProblems(withoutPayload)).toContain(
+    "every event has a payload assertion is missing",
+  );
+  const unkept = source.replace("void EVERY_PAYLOAD_IS_AN_EVENT;", "");
+  expect(unkept).not.toBe(source);
+  expect(closureProblems(unkept)).toContain("second assertion is not kept alive");
+});
+
+it("is not satisfied by the formula quoted in a comment", () => {
+  const source = read(CONST);
+  const quoted = source.replace(
+    /const EVERY_EVENT_HAS_PAYLOAD[^;]*;/,
+    "// const EVERY_EVENT_HAS_PAYLOAD: Exclude<EventName, keyof EventPayloadMap> extends never ? true : never = true;",
+  );
+  expect(quoted).not.toBe(source);
+  expect(closureProblems(quoted)).toContain(
+    "every event has a payload assertion is missing",
+  );
+});
