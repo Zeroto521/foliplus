@@ -132,6 +132,23 @@ describe("dimEnabled against a partial capability record", () => {
   });
 });
 
+describe("the capability slot comes from the core table", () => {
+  it("equals the core row's capability for every style dim", () => {
+    for (const spec of STYLE_DIM_TABLE) {
+      const row = DIMENSION_REGISTRY.find(candidate => candidate.key === spec.key);
+      expect(spec.capSlot, spec.key).toBe(row?.capability);
+    }
+  });
+
+  it("keeps the literal slots the panel reads today (change core -> RED here)", () => {
+    // Literal anchors, not a re-derivation: a core capability edit must show up
+    // as a failing pin, which is what proves the panel follows the core value.
+    expect(STYLE_DIM_TABLE.find(d => d.key === DIM.BORDER)?.capSlot).toBe("stroke");
+    expect(STYLE_DIM_TABLE.find(d => d.key === DIM.FILL)?.capSlot).toBe("fill");
+    expect(STYLE_DIM_TABLE.find(d => d.key === DIM.OPACITY)?.capSlot).toBe("opacity");
+  });
+});
+
 describe("the style table is a projection of the core dimension table", () => {
   it("covers every core dimension except the two non-style ones", () => {
     // The style table is projected from the core dimension table, so its keys

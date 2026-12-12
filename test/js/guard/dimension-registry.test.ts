@@ -122,6 +122,18 @@ describe("dimension registry table", () => {
     expect(problems([...real, "phantom"])).toEqual(["ghost phantom"]);
   });
 
+  it("declares one capability per DIM row and none for the non-dimension rows", () => {
+    const dims = Object.values(DIM) as readonly string[];
+    const rows = DIMENSION_REGISTRY.filter(row => dims.includes(row.key));
+    const slots = rows.map(row => row.capability);
+    expect(slots.every(slot => slot !== null)).toBe(true);
+    // One slot per dim: a copy-paste that reads a neighbour's slot is a RED.
+    expect(new Set(slots).size).toBe(rows.length);
+    for (const extra of DIMENSION_REGISTRY.filter(row => !dims.includes(row.key))) {
+      expect(extra.capability).toBeNull();
+    }
+  });
+
   it("keeps every intent key in LIVE, with no key owned twice", () => {
     expect([...Object.keys(LIVE)].sort()).toEqual([...Object.values(INTENT)].sort());
     for (const key of Object.values(INTENT)) {
