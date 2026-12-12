@@ -469,6 +469,17 @@ describe("stage table registry", () => {
     ).toContain("A: missing guard never-a-guard");
   });
 
+  it("anchors each gap reason to the current mechanism", () => {
+    // Prose pins: a reason that names a retired mechanism is a claim the table
+    // cannot see on its own. Each pattern is the fact the stage now rests on.
+    const reasons = new Map(
+      STAGE_REGISTRY.map(entry => [entry.id, entry.gapReason ?? ""]),
+    );
+    expect(reasons.get("B")).toMatch(/frozen/);
+    expect(reasons.get("C")).toMatch(/writeIntent|#2214/);
+    expect(reasons.get("D")).toMatch(/read is required|module: null/);
+  });
+
   it("rejects an owner guard that is on disk but not registered (injected RED)", () => {
     expect(
       validateStageRegistry(
