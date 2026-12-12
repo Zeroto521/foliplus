@@ -34,7 +34,6 @@ export { isFiniteNumber } from "./finite.js";
 export {
   CATEGORY_SCHEMES,
   DEFAULT_SCHEMES,
-  PaletteConfigError,
   SCHEME_FALLBACK_COLOR,
   getCategoryColors,
   getColorScale,

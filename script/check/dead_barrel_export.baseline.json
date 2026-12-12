@@ -647,22 +647,6 @@
       "kind": "re-export",
       "card": 62,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/index.ts",
-      "symbol": "PaletteConfigError",
-      "line": 32,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/palette.ts",
-      "symbol": "PaletteConfigError",
-      "line": 142,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
     }
   ],
   "private": []
