@@ -257,14 +257,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
-      "symbol": "layerCanIcon",
-      "line": 548,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
       "symbol": "buildIconColorRow",
       "line": 364,

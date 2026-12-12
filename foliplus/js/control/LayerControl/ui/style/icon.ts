@@ -567,5 +567,4 @@ export {
   commitGlyph,
   currentGlyph,
   resetLayerIcon,
-  layerCanIcon,
 };

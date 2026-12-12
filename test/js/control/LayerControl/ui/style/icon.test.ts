@@ -20,7 +20,6 @@ import {
   applyIconToLayer,
   buildIconRow,
   commitGlyph,
-  layerCanIcon,
   resetLayerIcon,
   syncColorRowVisibility,
 } from "#control/LayerControl/ui/style/icon.js";
@@ -152,7 +151,7 @@ const fixtureWithMarkers = (markers: any[]) => {
 
 const flushIcon = (id: string) => flushStyleDimApply(FACE.ICON, id);
 
-describe("layerCanIcon", () => {
+describe("ICON_DIMENSION.gate", () => {
   let manager: LayerController;
   let ui: LayerUI;
 
@@ -172,11 +171,11 @@ describe("layerCanIcon", () => {
   });
 
   it("accepts a marker layer", () => {
-    expect(layerCanIcon(ui, "overlay1")).toBe(true);
+    expect(ICON_DIMENSION.gate(ui, "overlay1")).toBe(true);
   });
 
   it("declines a layer outside the registry", () => {
-    expect(layerCanIcon(ui, "nope")).toBe(false);
+    expect(ICON_DIMENSION.gate(ui, "nope")).toBe(false);
   });
 
   it("declines a polygon and a tile layer", () => {
@@ -187,8 +186,8 @@ describe("layerCanIcon", () => {
       layer: makePoly(),
     });
     manager.registerLayer({ id: "g1", name: "G", role: "overlay", layer: makeGrid() });
-    expect(layerCanIcon(ui, "p1")).toBe(false);
-    expect(layerCanIcon(ui, "g1")).toBe(false);
+    expect(ICON_DIMENSION.gate(ui, "p1")).toBe(false);
+    expect(ICON_DIMENSION.gate(ui, "g1")).toBe(false);
   });
 });
 describe("buildIconRow", () => {
