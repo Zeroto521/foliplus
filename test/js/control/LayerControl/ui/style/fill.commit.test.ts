@@ -14,7 +14,6 @@ import { clearIntent, getIntent, setIntent } from "#control/LayerControl/ui/inte
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  bindFillRow,
   commitFillColor,
   commitFillOpacity,
 } from "#control/LayerControl/ui/style/fill.js";
@@ -249,7 +248,7 @@ describe("LayerUI style panel — fill color", () => {
 
     const row = item.querySelector(`.${CONST.CLASSES.STYLE_FILL_BLOCK}`) as HTMLElement;
 
-    bindFillRow(ui, "overlay1", row);
+    FILL_DIMENSION.bind!(ui, "overlay1", row);
 
     const opacity = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_OPACITY_NUMBER}`,
@@ -303,7 +302,7 @@ describe("LayerUI style panel — fill color", () => {
 
     color.onchange = prior;
 
-    bindFillRow(ui, "overlay1", row);
+    FILL_DIMENSION.bind!(ui, "overlay1", row);
 
     color.value = "#445544";
 
@@ -339,7 +338,7 @@ describe("LayerUI style panel — fill color", () => {
 
     const row = item.querySelector(`.${CONST.CLASSES.STYLE_FILL_BLOCK}`) as HTMLElement;
 
-    bindFillRow(ui, "overlay1", row);
+    FILL_DIMENSION.bind!(ui, "overlay1", row);
 
     const color = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`,
@@ -379,7 +378,7 @@ describe("LayerUI style panel — fill color", () => {
 
     const row = item.querySelector(`.${CONST.CLASSES.STYLE_FILL_BLOCK}`) as HTMLElement;
 
-    bindFillRow(ui, "overlay1", row);
+    FILL_DIMENSION.bind!(ui, "overlay1", row);
 
     const color = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`,

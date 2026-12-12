@@ -7,7 +7,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  buildFillRow,
 } from "#control/LayerControl/ui/style/fill.js";
 
 describe("declared fill — foliplus={'fill': ...}", () => {
@@ -566,7 +565,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       opacity: 0.4,
     });
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     const mode = block.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,

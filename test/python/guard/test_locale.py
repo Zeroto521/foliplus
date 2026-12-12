@@ -45,6 +45,7 @@ _DYNAMIC_SUPPLEMENT: set[str] = {
     "LayerControl.focus_base",
     "LayerControl.focus_hidden",
     "LayerControl.focus_no_bounds",
+    "LayerControl.focus_no_members",
     # withNoun(ui, key, noun) in ui/noun.ts — the sentence key is a parameter,
     # and the noun itself is built as `noun_${noun}`.
     "LayerControl.focus_tooltip",

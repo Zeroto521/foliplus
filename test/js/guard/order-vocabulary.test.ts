@@ -77,11 +77,9 @@ type AllowEntry = {
 const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
     rel: "LayerControl/ui/focus/hint.ts",
-    nearLine: 13,
-    lineAnchor:
-      'type FocusDisabledReason = "hidden" | "base" | "no_bounds" | undefined;',
-    contextAnchor:
-      'type FocusDisabledReason = "hidden" | "base" | "no_bounds" | undefined;',
+    nearLine: 14,
+    lineAnchor: '| "base"',
+    contextAnchor: "type FocusDisabledReason =",
     reason:
       'FocusDisabledReason: "base" is a focus-disabled reason code (a basemap with no bounds), not the layer role; hint.ts:57 already compares ROLE.BASE',
   },
