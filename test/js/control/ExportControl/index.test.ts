@@ -27,7 +27,6 @@ type CapturedControl = {
 
 /** The LayerAPI surface requireLayerAPI() requires to accept the entry. */
 const realLayerAPI = (): Record<string, unknown> => ({
-  isLayerControl: true,
   get layers() {
     return [];
   },

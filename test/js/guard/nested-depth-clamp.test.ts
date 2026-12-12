@@ -13,6 +13,7 @@ import {
 
 describe("nested depth clamp", () => {
   it("clamps depth-4 input to the render cap without losing the subtree", () => {
+    // invariant-red: test:clamps depth-4 input to the render cap without losing the subtree
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const before = overDepthDoc();

@@ -177,7 +177,10 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     // First scan finds nothing; a layer appears once LayerControl finishes
     // attaching (CONTROL_ATTACHED). This is still the initial scan phase
     // (hasScanned not yet set), so it auto-selects.
-    window.map.foliplus.LayerAPI.isLayerControl = true;
+    Object.defineProperty(window.map.foliplus.LayerAPI, "layers", {
+      get: () => [],
+      configurable: true,
+    });
     let calls = 0;
     window.map.foliplus.LayerAPI.view = vi.fn(() => {
       calls++;
@@ -233,7 +236,10 @@ describe("initScan — single-layer auto-select on first scan only", () => {
       clear: vi.fn(),
       registerIcon: vi.fn(),
     };
-    window.map.foliplus.LayerAPI.isLayerControl = false;
+    Object.defineProperty(window.map.foliplus.LayerAPI, "layers", {
+      value: [],
+      configurable: true,
+    });
     stubPointLayers([]);
     const ctrl = makeCtrl(m);
 
@@ -251,7 +257,10 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   it("cleanup unsubscribes CONTROL_ATTACHED and is idempotent", async () => {
     const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
-    window.map.foliplus.LayerAPI.isLayerControl = true;
+    Object.defineProperty(window.map.foliplus.LayerAPI, "layers", {
+      get: () => [],
+      configurable: true,
+    });
     let calls = 0;
     window.map.foliplus.LayerAPI.view = vi.fn(() => {
       calls++;

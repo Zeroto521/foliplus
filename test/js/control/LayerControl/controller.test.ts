@@ -412,7 +412,7 @@ describe("LayerController", () => {
     // Every contract slot consumers feature-detect must stay a getter:
     // isRealLayerControl distinguishes the facade from the lightweight stub
     // by the `layers` descriptor, and the other two are read as capabilities.
-    for (const key of ["layers", "capabilities", "isLayerControl"]) {
+    for (const key of ["layers", "capabilities"]) {
       expect(
         Object.getOwnPropertyDescriptor(api, key)?.get,
         `${key} must stay a getter`,
@@ -427,7 +427,6 @@ describe("LayerController", () => {
     const id = "facade_probe";
     manager.registerLayer({ id, name: "Facade", layer: tile });
     // Getters and reads.
-    expect(api.isLayerControl).toBe(true);
     expect(api.capabilities).toBe(manager.capabilities);
     expect(api.layers).toEqual(manager.layers);
     expect(api.visibilityOf(id)).toEqual(manager.visibilityOf(id));

@@ -9,10 +9,17 @@ fallbacks below).
 
 ## Version and capabilities
 
-`api.capabilities.version` is the API contract version (currently `3`), independent of
+`api.capabilities.version` is the API contract version (currently `4`), independent of
 the foliplus package version. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
-instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members. Version 3 adds the export snapshot read and the filter-host registration slots; `capabilities.filter.hosts` was already true in v2, so gate host registration on the version or the slot itself.
+instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members. Version 3 adds the
+export snapshot read and the filter-host registration slots (the `filter.hosts` bit
+itself dates from v2, so gate host registration on the version or the slot). Version
+4 is the removal of the `isLayerControl` diagnostic slot - the only breaking change
+in it: there is no replacement to adopt, because the slot only reported whether the
+mounted API was the full LayerControl. Ask the `capabilities` descriptor (or the
+`layers` getter) instead; downstream code needs nothing further. foliplus's own
+internal probe keeps the name, but it is not part of the public surface.
 
 ## When the API version bumps
 
@@ -27,7 +34,6 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 
 | Slot                      | Kind      | Contract                                                                                                                                                                                                                                                           |
 | ------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `isLayerControl`          | read      | Diagnostic marker only. `true` for LayerController, `false` for the lightweight stub; dependency checks use `isRealLayerControl`, never this flag.                                                                                                                 |
 | `capabilities`            | read      | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents.                                                                              |
 | `version`                 | `string`  | Human-readable structural version, the same constant `capabilities.version` derives from.                                                                                                                                                                          |
 | `visibilityOf`            | read      | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is internal vocabulary: declared then container then zoom then opacity then filter then ancestor.                                                                        |
@@ -43,7 +49,7 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 | `setBorder`               | write     | The single public border write; a delegated layer receives the validated patch from its style hook.                                                                                                                                                                |
 | `view`                    | read      | The ordered, read-only layer view derived from the same resolve facade as the panel rows. Both implementations provide it.                                                                                                                                         |
 | `getLayer`                | read      | One layer's view row by id, or `null` when unregistered. Both implementations provide it.                                                                                                                                                                          |
-| `dispatch`                | write     | Submit a visibility command through the one apply funnel; returns `false` for unknown commands, ids or pre-attach calls.                                                                                                                                           |
+| `dispatch`                | write     | Submit a visibility command through the one apply funnel (`capabilities.commands` lists the accepted kinds; currently `visibility`); returns `false` for unknown commands, ids or pre-attach calls.                                                                |
 | `reveal`                  | UI intent | Unfold, scroll to and briefly highlight a layer's panel row. Never changes visibility or any layer document state; the unfolded panel state is persisted like a manual unfold. Returns `false` for an unknown id, a detached panel, or a row that cannot be shown. |
 | `intentVisible`           | read      | The user's stored visibility choice, or the declared default when untouched. This is intent, not effective paint state.                                                                                                                                            |
 | `createCanvas`            | factory   | Create a canvas-owned layer from the shared canvas seam.                                                                                                                                                                                                           |

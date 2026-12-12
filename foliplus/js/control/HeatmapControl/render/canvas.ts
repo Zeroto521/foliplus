@@ -260,7 +260,7 @@ const renderFeatures = (
 
 /** Resolve label styling from the shared --foliplus-label-* tokens (cached once). The
  *  values are the same the label canvas reads — both go through
- *  ui/canvasLabel — so a hex value and an label label render as one
+ *  ui/canvasLabel — so a hex value and a label render as one
  *  language. */
 const resolveLabelStyle = (m: HeatmapManager) => {
   if (m.cachedLabelStyle) return m.cachedLabelStyle;

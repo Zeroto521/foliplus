@@ -3,7 +3,7 @@
 //
 // The order domain has applyCommand; the intent domain has writeIntent; the ui
 // domain (fold/panel open) still writes through its own helpers until C3 folds
-// them into setUiPreference, so its row is registered as planned. The table is
+// them into writeUiPreference, so its row is registered as planned. The table is
 // the machine-readable boundary fact: a domain without an entry, or an owner
 // guard that disappears from the guard tree, is a hole the meta-guard reports.
 
@@ -47,12 +47,12 @@ const APPLY_DOMAINS: readonly ApplyDomain[] = [
   {
     domain: "ui",
     store: "fold maps + panelOpen (fold/foldStore.ts, ui/controlState.ts)",
-    writeEntry: "setUiPreference",
+    writeEntry: "writeUiPreference",
     persistFn: "saveState",
     ownerGuards: ["derived-field-write-points", "ui-state-not-in-doc"],
-    status: "planned",
+    status: "guarded",
     reason:
-      "C3 folds the fold/panel-open writes into setUiPreference; registered now so the table is complete",
+      "every ui preference write dispatches through writeUiPreference; the guard pins the call shape",
   },
 ];
 

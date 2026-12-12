@@ -232,7 +232,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/menu.ts",
-    nearLine: 197,
+    nearLine: 198,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
@@ -417,6 +417,7 @@ describe("order-vocabulary guard", () => {
   }
 
   it("no bare order-vocabulary literal or hand-made prefix in the engine/UI", () => {
+    // invariant-red: test:no bare order-vocabulary literal or hand-made prefix in the engine/UI
     expect(fileCount).toBeGreaterThan(0);
     expect(violations).toEqual([]);
   });
@@ -871,7 +872,7 @@ describe("node-record membership tests use own keys", () => {
   const JS_ROOT = join(process.cwd(), "foliplus/js");
   /** Exact production module count at the pin: a silently dropped directory is
    *  a reviewed change, not a smaller floor. Update when a module is added. */
-  const PRODUCTION_FILES = 440;
+  const PRODUCTION_FILES = 441;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes and union discriminants.

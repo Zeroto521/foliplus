@@ -18,8 +18,6 @@ import {
 import {
   BORDER_DIMENSION,
   applyBorderToLayer,
-  bindBorderRow,
-  buildBorderRow,
   replayDeclaredBorder,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
@@ -74,9 +72,9 @@ describe("follow-fill border mode", () => {
 
   const openRow = (id: string, leaves: any[]) => {
     registerFeatureLayer(manager, ui, id, leaves);
-    const block = buildBorderRow(ui, id) as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, id) as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, id, block);
+    BORDER_DIMENSION.bind!(ui, id, block);
     return block;
   };
   const selectOf = (block: HTMLElement) =>
@@ -108,7 +106,7 @@ describe("follow-fill border mode", () => {
     setIntent(ui, "poly1", "borderStyleMode", "followFill");
     // Fill goes by-value (a state the old fallback collapsed to ORIGINAL).
     setIntent(ui, "poly1", "fillStyleMode", "value");
-    const block2 = buildBorderRow(ui, "poly1") as HTMLElement;
+    const block2 = BORDER_DIMENSION.row(ui, "poly1") as HTMLElement;
     document.body.appendChild(block2);
     const select2 = selectOf(block2);
     // Follow holds: the select still reads followFill, not original.
@@ -180,7 +178,7 @@ describe("follow-fill border mode", () => {
 
   it("follow DOM: no colour input, width-only row in the right column", () => {
     setIntent(ui, "poly1", "borderStyleMode", "followFill");
-    const block2 = buildBorderRow(ui, "poly1") as HTMLElement;
+    const block2 = BORDER_DIMENSION.row(ui, "poly1") as HTMLElement;
     document.body.appendChild(block2);
     expect(block2.querySelector("input[type=color]")).toBeNull();
     const weight = block2.querySelector(".foliplus-style-border-weight-input");
@@ -230,11 +228,11 @@ describe("follow-fill border mode", () => {
         scale: { kind: "continuous", column: "count" },
       },
     });
-    const block = buildBorderRow(ui, "pf1") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "pf1") as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, "pf1", block);
+    BORDER_DIMENSION.bind!(ui, "pf1", block);
     setIntent(ui, "pf1", "borderStyleMode", "original");
-    const block2 = buildBorderRow(ui, "pf1") as HTMLElement;
+    const block2 = BORDER_DIMENSION.row(ui, "pf1") as HTMLElement;
     document.body.appendChild(block2);
     // No colour input at all (the author has no single colour value).
     expect(block2.querySelector("input[type=color]")).toBeNull();
@@ -252,7 +250,7 @@ describe("follow-fill border mode", () => {
     const leaves = [makeAreaLeaf(1)];
     registerFeatureLayer(manager, ui, "poly1", leaves);
     setIntent(ui, "poly1", "borderStyleMode", "original");
-    const block = buildBorderRow(ui, "poly1") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "poly1") as HTMLElement;
     document.body.appendChild(block);
     // A single-colour author keeps the colour swatch (inert but present).
     const swatch = block.querySelector(".foliplus-style-border-color-input");
@@ -290,7 +288,7 @@ describe("follow-fill border mode", () => {
   it("declared follow_fill drives the display with no stored mode", () => {
     const leaves = [makeAreaLeaf(1), makeAreaLeaf(5)];
     registerDeclared("dpoly1", { mode: "follow_fill" }, leaves);
-    const block = buildBorderRow(ui, "dpoly1") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "dpoly1") as HTMLElement;
     document.body.appendChild(block);
     const select = selectOf(block)!;
     // The declaration is the default mode: the select shows followFill, and
@@ -311,7 +309,7 @@ describe("follow-fill border mode", () => {
   it("declared follow_fill is inapplicable on a line (no fill to follow)", () => {
     const leaves = [makeLineLeaf(1), makeLineLeaf(5)];
     registerDeclared("dline1", { mode: "follow_fill" }, leaves);
-    const block = buildBorderRow(ui, "dline1") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "dline1") as HTMLElement;
     document.body.appendChild(block);
     const select = selectOf(block);
     // A line cannot paint follow_fill: the declaration steps aside, so the
@@ -391,7 +389,7 @@ describe("follow-fill border mode", () => {
   it("a declared solid colour and weight are the border row's read-time defaults", () => {
     const leaves = [makeAreaLeaf(1)];
     registerDeclared("dsolid1", { mode: "solid", color: "#FF0000", weight: 5 }, leaves);
-    const block = buildBorderRow(ui, "dsolid1") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "dsolid1") as HTMLElement;
     document.body.appendChild(block);
     expect(selectOf(block)!.value).toBe("solid");
     expect(
@@ -564,7 +562,7 @@ describe("follow-fill border mode", () => {
     if (li) (li as any).layer = undefined;
     // buildBorderRow reads geometryKindOf: with the layer object absent it
     // falls through 973-974 and the row still renders a mode select.
-    const row = buildBorderRow(ui, "no_layer_obj") as HTMLElement;
+    const row = BORDER_DIMENSION.row(ui, "no_layer_obj") as HTMLElement;
     expect(row).not.toBeNull();
   });
   it("borderCarriesValue is true for a CircleMarker the surface reads as unknown", () => {
@@ -581,7 +579,7 @@ describe("follow-fill border mode", () => {
       { mode: "value", field: "count", scheme: "Reds" },
       leaves,
     );
-    const row = buildBorderRow(ui, "unknown_geom") as HTMLElement;
+    const row = BORDER_DIMENSION.row(ui, "unknown_geom") as HTMLElement;
     document.body.appendChild(row);
     const select = row.querySelector(
       ".foliplus-style-border-mode-select",
@@ -656,7 +654,7 @@ describe("follow-fill border mode", () => {
   it("declared value drives the display with no stored mode", () => {
     const leaves = [makeLineLeaf(1), makeLineLeaf(5)];
     registerDeclared("dv1", { mode: "value", field: "count", scheme: "Reds" }, leaves);
-    const block = buildBorderRow(ui, "dv1") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "dv1") as HTMLElement;
     document.body.appendChild(block);
     const select = selectOf(block)!;
     expect(select.value).toBe("value");
@@ -682,7 +680,7 @@ describe("follow-fill border mode", () => {
     // steps aside on a channel that cannot paint it, like a stored value.
     const leaves = [makeAreaLeaf(1), makeAreaLeaf(5)];
     registerDeclared("dv3", { mode: "value", field: "count", scheme: "Reds" }, leaves);
-    const block = buildBorderRow(ui, "dv3") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "dv3") as HTMLElement;
     document.body.appendChild(block);
     const select = selectOf(block);
     // value is not a mode option on a polygon border (only original+solid).
