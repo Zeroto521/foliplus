@@ -448,7 +448,7 @@ class LabelManager {
 
   /** Format a value for display according to the configured style.
    *  String values pass through unchanged; numeric values go through the shared
-   *  label formatter, so an label label and a heatmap hex label render the
+   *  label formatter, so a label and a heatmap hex label render the
    *  same value the same way. */
   formatValue(value: string, format: NumberStyle, locale = "en"): string {
     const n = parseNum(value);
@@ -521,7 +521,7 @@ class LabelManager {
     return labels;
   }
 
-  /** Remove every label label that belongs to a given layer, and the
+  /** Remove every label that belongs to a given layer, and the
    *  pan plan built from them. One repaint — this layer's own canvas,
    *  painted empty.
    *

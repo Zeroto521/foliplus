@@ -11,6 +11,7 @@
 // payload type. This guard is the completeness proof: it parses the real
 // sources with the TypeScript AST and compares the three sets, and the injected
 // controls below prove a mismatch is actually reported.
+import { walkFiles } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -318,4 +319,54 @@ it("is not satisfied by the formula quoted in a comment", () => {
   expect(closureProblems(quoted)).toContain(
     "every event has a payload assertion is missing",
   );
+});
+
+/** Every EVENTS key has at least one publisher, and no publisher names an
+ *  event outside the dictionary: the dictionary is the one owner table. */
+const ownerProblems = (
+  keys: readonly string[],
+  referenced: ReadonlySet<string>,
+): string[] => {
+  const problems: string[] = [];
+  for (const key of keys) {
+    if (!referenced.has(key)) problems.push(`${key}: event has no publisher`);
+  }
+  for (const name of referenced) {
+    if (!keys.includes(name)) {
+      problems.push(`${name}: publisher names an event that is not in EVENTS`);
+    }
+  }
+  return problems;
+};
+
+describe("event publisher ownership", () => {
+  const referenceScan = (): { keys: string[]; referenced: Set<string> } => {
+    const keys = [...eventDictionary(read(CONST)).keys()];
+    const files = walkFiles(resolve(ROOT, "foliplus/js"), { extensions: [".ts"] });
+    const referenced = new Set<string>();
+    for (const file of files) {
+      for (const match of lf(readFileSync(file, "utf8")).matchAll(
+        /\bEVENTS\.([A-Z_0-9]+)\b/g,
+      )) {
+        referenced.add(match[1]);
+      }
+    }
+    return { keys, referenced };
+  };
+
+  it("gives every event a publisher and every publisher an event", () => {
+    const { keys, referenced } = referenceScan();
+    expect(keys.length).toBeGreaterThanOrEqual(MIN_EVENTS);
+    expect(referenced.size).toBeGreaterThan(0);
+    expect(ownerProblems(keys, referenced)).toEqual([]);
+  });
+
+  it("RED: an unpublished event and a ghost publisher are reported", () => {
+    expect(ownerProblems(["ORPHAN"], new Set())).toContain(
+      "ORPHAN: event has no publisher",
+    );
+    expect(ownerProblems(["A"], new Set(["A", "GHOST"]))).toContain(
+      "GHOST: publisher names an event that is not in EVENTS",
+    );
+  });
 });

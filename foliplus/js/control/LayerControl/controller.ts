@@ -1967,7 +1967,7 @@ class LayerController implements LayerAPI {
   /** The generic filter's write-through: store the filter, compute the hidden
    *  set, toggle the hidden class on every geometry leaf's element (path /
    *  icon / shadow — one class write instead of a per-leaf style loop),
-   *  and announce LAYER_FILTER_CHANGE. The label label walk reads the
+   *  and announce LAYER_FILTER_CHANGE. The label walk reads the
    *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
    *  (the ramp/legend domain must not follow the filter). */
   /** Queue a panel-originated write. Panel sliders can land many times in
@@ -1986,7 +1986,7 @@ class LayerController implements LayerAPI {
 
   /** Compute the filter's hidden set and toggle the hidden class on every
    *  geometry leaf's element (path / icon / shadow — one class write
-   *  instead of a per-leaf style loop). The label label walk reads the
+   *  instead of a per-leaf style loop). The label walk reads the
    *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
    *  (the ramp/legend domain must not follow the filter). No event is
    *  published: a caller that also announces the change publishes separately. */
