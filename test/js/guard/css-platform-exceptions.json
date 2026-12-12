@@ -43,8 +43,8 @@
     },
     {
       "file": "foliplus/css/common/reset.css",
-      "from": 65,
-      "to": 72,
+      "from": 85,
+      "to": 87,
       "selectors": [".foliplus-hidden"],
       "anchor": "display: none !important",
       "importantCount": 1,

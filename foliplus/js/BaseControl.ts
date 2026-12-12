@@ -45,6 +45,7 @@
 //   - `this.signal` throws when the control is detached; a detached read
 //     is a programming error, and a silent fallback would hide it.
 import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
+import { ensureTileSnap } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
@@ -112,6 +113,10 @@ class BaseControl extends L.Control {
     } catch {
       return container;
     }
+    // Tiles are laid out in CSS pixels but rasterized on the device grid; at a
+    // fractional scale their shared edges anti-alias into a visible seam. The
+    // snap is per-map and idempotent, so every mounting control may ensure it.
+    ensureTileSnap(this._map);
     // origin-exempt: attachment is a lifecycle broadcast with no self-echo
     // consumer — every control is new, no subscriber initiated it.
     publish(events, EVENTS.CONTROL_ATTACHED, {
