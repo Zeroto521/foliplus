@@ -310,7 +310,6 @@ describe("LayerController user-assigned names", () => {
   describe("LayerAPI contract", () => {
     it("exposes every required LayerAPI member", () => {
       const required = [
-        "isLayerControl",
         "layers",
         "registerLayer",
         "unregisterLayer",
@@ -379,10 +378,6 @@ describe("LayerController user-assigned names", () => {
         "layers",
       );
       expect(Boolean(own && own.get) || Boolean(proto && proto.get)).toBe(true);
-    });
-
-    it("returns the real controller marker from isLayerControl", () => {
-      expect(manager.isLayerControl).toBe(true);
     });
 
     it("exposes `layers` as a read-only snapshot that refuses mutation", () => {
