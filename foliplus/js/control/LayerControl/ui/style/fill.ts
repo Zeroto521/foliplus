@@ -837,7 +837,6 @@ export {
   commitFillOpacity,
   disposeFillRow,
   FILL_DIMENSION,
-  layerCanFill,
   replayDeclaredFill,
   replayFillState,
   resetLayerFill,

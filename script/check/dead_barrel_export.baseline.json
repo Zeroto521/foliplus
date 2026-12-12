@@ -225,14 +225,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
-      "symbol": "layerCanFill",
-      "line": 844,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/fillValue.ts",
       "symbol": "resolveFillMode",
       "line": 115,
