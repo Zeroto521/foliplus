@@ -2,6 +2,7 @@
 import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
 import { type HeatmapControlUI } from "./type.js";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
+import { isRealLayerControl } from "#core/layer/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 
 /**
@@ -49,7 +50,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       // added), whereas true means LayerControl is present but the map has no
       // point layer. Hidden layers are NOT a cause: LayerControl visibility
       // only controls the map draw, and the heatmap selects its own source.
-      const missingLayerControl = !ctrl.mgr.map.foliplus?.LayerAPI?.isLayerControl;
+      const missingLayerControl = !isRealLayerControl(ctrl.mgr.map.foliplus?.LayerAPI);
       ctrl.mgr.map.foliplus!.hint.set(
         ctrl.config.name,
         "",

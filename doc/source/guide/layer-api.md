@@ -9,7 +9,7 @@ fallbacks below).
 
 ## Version and capabilities
 
-`api.capabilities.version` is the API contract version (currently `3`), independent of
+`api.capabilities.version` is the API contract version (currently `4`), independent of
 the foliplus package version. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
 instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members. Version 3 adds the export snapshot read and the filter-host registration slots; `capabilities.filter.hosts` was already true in v2, so gate host registration on the version or the slot itself.
@@ -27,7 +27,6 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 
 | Slot                      | Kind      | Contract                                                                                                                                                                                                                                                           |
 | ------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `isLayerControl`          | read      | Diagnostic marker only. `true` for LayerController, `false` for the lightweight stub; dependency checks use `isRealLayerControl`, never this flag.                                                                                                                 |
 | `capabilities`            | read      | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents.                                                                              |
 | `version`                 | `string`  | Human-readable structural version, the same constant `capabilities.version` derives from.                                                                                                                                                                          |
 | `visibilityOf`            | read      | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is internal vocabulary: declared then container then zoom then opacity then filter then ancestor.                                                                        |

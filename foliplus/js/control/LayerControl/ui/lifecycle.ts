@@ -95,6 +95,7 @@ import {
   ROLE,
   ensureLayerAPI,
   findLayer,
+  isRealLayerControl,
   layerIdOf,
 } from "#core/layer/index.js";
 import { unregisterIconReplay } from "#core/leaflet/index.js";
@@ -1109,7 +1110,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
  *  Returns true when the entry may construct the control. */
 const claimLayerControlEntry = (map: L.Map, name: string, text: string): boolean => {
   const api = map.foliplus?.LayerAPI;
-  if (api?.isLayerControl !== true) return true;
+  if (!isRealLayerControl(api)) return true;
   map.foliplus?.hint.set(name, "", text);
   return false;
 };

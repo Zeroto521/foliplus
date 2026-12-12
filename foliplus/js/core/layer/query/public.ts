@@ -9,7 +9,7 @@ import type { LayerVisibilityCommand } from "./type.js";
 import { EVENTS } from "#core/event/index.js";
 
 /** Human-readable structural version; the numeric capability version derives. */
-const LAYER_API_VERSION = "3" as const;
+const LAYER_API_VERSION = "4" as const;
 
 /** Command kinds a caller may dispatch through the public surface.
  *

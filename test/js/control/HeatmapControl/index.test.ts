@@ -42,7 +42,6 @@ class MockMap {
   constructor() {
     this.foliplus = {
       LayerAPI: {
-        isLayerControl: false,
         layers: [],
         createCanvas: vi.fn(() => {
           const stub: CanvasStub = {

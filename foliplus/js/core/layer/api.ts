@@ -37,7 +37,14 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
   if (!force && current) return current;
   // force (LayerController.destroy) downgrades a live full LayerAPI to the stub;
   // an existing stub is already the target state, so keep it — idempotent.
-  if (force && current?.isLayerControl === false) return current;
+  if (
+    force &&
+    current &&
+    !isRealLayerControl(current) &&
+    current.capabilities === LAYER_API_CAPABILITIES
+  ) {
+    return current;
+  }
 
   // Lightweight LayerAPI — no LayerControl, no registry, no panel.
   // createLayers/createCanvas are fully functional; query methods are no-ops.
@@ -60,7 +67,6 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
 
   const query = layerQueryOf({});
   mountMapApi(map, "LayerAPI", {
-    isLayerControl: false,
     // Same frozen object LayerController publishes, by reference: feature
     // detection must not depend on which implementation is mounted.
     capabilities: LAYER_API_CAPABILITIES,
@@ -160,4 +166,4 @@ const requireLayerAPI = (
   return api!;
 };
 
-export { ensureLayerAPI, requireLayerAPI };
+export { ensureLayerAPI, isRealLayerControl, requireLayerAPI };
