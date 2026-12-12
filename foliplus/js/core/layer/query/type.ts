@@ -88,15 +88,15 @@ type LayerReason = FamilyValues<{
  *  names the LAYER_REASON.visibility subset so callers can branch on it
  *  without re-deriving the six factors (those stay internal to the composition). */
 type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
-  readonly reason: (typeof LAYER_REASON.visibility)[keyof typeof LAYER_REASON.visibility] | null;
+  readonly reason:
+    (typeof LAYER_REASON.visibility)[keyof typeof LAYER_REASON.visibility] | null;
 };
 
 /** One public dispatch answer: the write was accepted, or the closed reason it
  *  was not. A boolean cannot carry the reason, so callers branch here instead
  *  of guessing from false. */
 type LayerDispatchResult =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly reason: LayerReason };
+  { readonly ok: true } | { readonly ok: false; readonly reason: LayerReason };
 
 /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
  *

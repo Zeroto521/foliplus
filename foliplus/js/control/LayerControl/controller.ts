@@ -62,8 +62,8 @@ import {
   type LabelConfig,
   type LayerAPI,
   type LayerApiCapabilities,
-  type LayerDispatchResult,
   type LayerDeclaration,
+  type LayerDispatchResult,
   type LayerExportSnapshot,
   LayerFactory,
   type LayerFilter,
@@ -1532,7 +1532,8 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if the layer was found and its visibility was set.
    */
   setVisible(id: string, visible: boolean): boolean {
-    return this.dispatch({ kind: "visibility", id, visible, uiIntent: UI_INTENT.NONE }).ok;
+    return this.dispatch({ kind: "visibility", id, visible, uiIntent: UI_INTENT.NONE })
+      .ok;
   }
 
   /**

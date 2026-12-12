@@ -322,7 +322,11 @@ export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command, CommandOutcome } from "./command/dispatch.js";
-export { LAYER_API_CAPABILITIES, LAYER_API_VERSION, LAYER_REASON } from "./query/public.js";
+export {
+  LAYER_API_CAPABILITIES,
+  LAYER_API_VERSION,
+  LAYER_REASON,
+} from "./query/public.js";
 export {
   SAVE_DEBOUNCE_MS,
   clearLayerDocDomain,

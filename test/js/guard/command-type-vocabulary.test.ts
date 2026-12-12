@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
+import { LAYER_API_CAPABILITIES } from "#core/layer/query/public.js";
 
 const ROOT = process.cwd();
 const COMMAND = resolve(ROOT, "foliplus/js/core/layer/command/dispatch.ts");
@@ -108,14 +109,54 @@ describe("command type vocabulary", () => {
     expect(dispatch).not.toMatch(/const COMMAND_REJECTION|type CommandRejection/);
   });
 
+  it("never imports a retired reason table in a test", () => {
+    const tests = globSync({
+      cwd: resolve(ROOT, "test/js"),
+      patterns: ["**/*.ts"],
+      absolute: true,
+    });
+    const offenders = tests.filter(file => {
+      const src = readFileSync(file, "utf8");
+      return /import[^;]*\b(COMMAND_REJECTION|CommandRejection|VisibilityReason)\b/.test(
+        src,
+      );
+    });
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps LAYER_REASON a production export, not a test-only one", () => {
+    const prod = globSync({
+      cwd: resolve(ROOT, "foliplus/js"),
+      patterns: ["**/*.ts"],
+      absolute: true,
+    });
+    const readers = prod.filter(file =>
+      readFileSync(file, "utf8").includes("LAYER_REASON"),
+    );
+    // public.ts defines it, dispatch.ts and controller.ts consume it.
+    expect(readers.length).toBeGreaterThanOrEqual(3);
+    const definitions = readers.filter(file =>
+      /const LAYER_REASON = Object\.freeze/.test(readFileSync(file, "utf8")),
+    );
+    expect(definitions.map(file => file.split(/[\\/]/).pop())).toEqual(["public.ts"]);
+  });
+
+  it("publishes exactly the command kinds the dispatcher accepts", () => {
+    const src = readFileSync(PUBLIC, "utf8");
+    const block =
+      src.match(
+        /const LAYER_COMMAND_KINDS = Object\.freeze\(\[([\s\S]*?)\] as const/,
+      )?.[1] ?? "";
+    const listed = [...block.matchAll(/"([a-z-]+)"/g)].map(m => m[1]);
+    expect(listed).toEqual(["visibility"]);
+    expect([...LAYER_API_CAPABILITIES.commands]).toEqual(listed);
+  });
+
   it("uses no raw rejection reason literal in controller or command modules", () => {
     const violations = rejectionScanned().flatMap(file =>
       rawReasonViolations(file, readFileSync(file, "utf8")),
     );
-    expect(
-      violations,
-      "return a LAYER_REASON member instead of a literal",
-    ).toEqual([]);
+    expect(violations, "return a LAYER_REASON member instead of a literal").toEqual([]);
   });
 
   it("detects an injected raw rejection reason", () => {
