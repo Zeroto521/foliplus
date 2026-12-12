@@ -58,9 +58,9 @@ const capSlotOf = (
   table: readonly CapabilityRow[] = DIMENSION_REGISTRY,
 ): keyof LayerCapabilities => {
   const slot = table.find(candidate => candidate.key === key)?.capability;
-  /* v8 ignore next 3 -- the style table is total over CoreDimKey and every
-   * style row's core row declares a capability (dimension-registry guard pins
-   * it), so this is a table-shape bug, not a runtime state. */
+  // type-enforced: the style table is total over CoreDimKey and every style
+  // row's core row declares a capability (the dimension-registry guard pins it).
+  /* v8 ignore next 3 */
   if (slot === null || slot === undefined) {
     throw new Error(`dimension ${key} declares no capability`);
   }
