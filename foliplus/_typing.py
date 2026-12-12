@@ -8,7 +8,7 @@ from ._validate import Bound
 # bare Literal: wrapping it in ``Annotated`` would change what
 # ``ControlPosition.__args__`` exposes (a public contract) and drop the
 # runtime check ``@validate`` reads from a ``Literal``. The schema tag
-# therefore lives in ``_config_schema.SHARED`` next to the other shared
+# therefore lives in ``_config_schema.COMMON`` next to the other shared
 # fields, where it belongs — the alias-metadata channel is for aliases
 # that are private to one control module.
 ControlPosition = Literal["topleft", "topright", "bottomleft", "bottomright"]
