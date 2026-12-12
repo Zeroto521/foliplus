@@ -347,20 +347,35 @@ const spellsPrefix = (line: string, prefix: string): boolean => {
 const PREFIX_OWNER = "layer/model/kind.ts";
 
 /** Second owners of a node-key prefix, keyed by file:line. The pure form lets
- *  the teeth below prove the check fails on a freshly added duplicate. */
+ *  the teeth below prove the check fails on a freshly added duplicate.
+ *
+ *  AST, not a text scan: a prefix counts only when it is spelled inside a real
+ *  string/template quasi, so a comment or a regex can never be a false owner
+ *  and the line number is the node's own start. */
 const foreignPrefixOwners = (sources: { rel: string; src: string }[]): string[] => {
   const found: string[] = [];
   for (const { rel, src } of sources) {
     if (rel === PREFIX_OWNER) continue;
-    stripComments(src)
-      .split("\n")
-      .forEach((line, i) => {
-        for (const prefix of PREFIXES) {
-          if (spellsPrefix(line, prefix)) {
-            found.push(`${rel}:${i + 1}: second owner of "${prefix}"`);
-          }
+    const file = ts.createSourceFile(`${rel}.ts`, src, ts.ScriptTarget.Latest, true);
+    const report = (pos: number, spelled: string): void => {
+      for (const prefix of PREFIXES) {
+        if (!spelled.includes(prefix)) continue;
+        const line = file.getLineAndCharacterOfPosition(pos).line + 1;
+        found.push(`${rel}:${line}: second owner of "${prefix}"`);
+      }
+    };
+    const visit = (node: ts.Node): void => {
+      if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+        report(node.getStart(file), node.text);
+      } else if (ts.isTemplateExpression(node)) {
+        report(node.head.getStart(file), node.head.text);
+        for (const span of node.templateSpans) {
+          report(span.literal.getStart(file), span.literal.text);
         }
-      });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
   }
   return found;
 };
