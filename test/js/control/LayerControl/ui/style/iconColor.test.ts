@@ -19,7 +19,6 @@ import { applyIconToLayer } from "#control/LayerControl/ui/style/icon.js";
 import {
   ICON_COLOR_DIMENSION,
   applyIconColorToLayer,
-  buildIconColorRow,
   commitIconColor,
   commitIconColorOpacity,
   layerCanIconColor,
@@ -135,7 +134,7 @@ describe("layerCanIconColor", () => {
     const a = makeMarker({ type: "school" }, makeAuthorIcon({ iconColor: "#3366ff" }));
     const b = makeMarker({ type: "school" }, makeAuthorIcon({ iconColor: "#ff0000" }));
     const { ui: u2 } = fixtureWithMarkers([a, b]);
-    const row = buildIconColorRow(u2, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(u2, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#3366ff");
   });
@@ -176,7 +175,7 @@ describe("layerCanIconColor", () => {
 
   it("declaredOrAuthorIconColor walks past a layer that left the map", () => {
     vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
-    const row = buildIconColorRow(ui, "overlay1");
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1");
     expect(row).not.toBeNull();
     const input = row!.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#ffffff");
@@ -202,14 +201,14 @@ describe("buildIconColorRow", () => {
   });
 
   it("renders the row for an awesome-markers carrier", () => {
-    const row = buildIconColorRow(ui, "overlay1");
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1");
     expect(row).not.toBeNull();
     expect(row!.classList.contains(CONST.CLASSES.STYLE_ICON_COLOR_ROW)).toBe(true);
     expect(row!.querySelector("input[type=color]")).not.toBeNull();
   });
 
   it("wraps the swatch in the shared inline flex shell", () => {
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]")!;
     expect(input.parentElement!.classList.contains("foliplus-form-inline")).toBe(true);
     expect(
@@ -218,7 +217,7 @@ describe("buildIconColorRow", () => {
   });
 
   it("renders the glyph-opacity number field on the same inline shell", () => {
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=number]") as HTMLInputElement;
     expect(input).not.toBeNull();
     expect(input.parentElement!.classList.contains("foliplus-form-number-group")).toBe(
@@ -232,13 +231,13 @@ describe("buildIconColorRow", () => {
 
   it("shows the user's stored opacity when one is set", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.ICON_COLOR_OPACITY, 50]]);
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=number]") as HTMLInputElement;
     expect(input.value).toBe("50");
   });
 
   it("commits a user opacity from the number field", () => {
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=number]") as HTMLInputElement;
     input.value = "25";
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -248,7 +247,7 @@ describe("buildIconColorRow", () => {
   it("returns null for an <img>-based icon (capability gate negative)", () => {
     const img = makeMarker({ type: "school" }, makeImgAuthor());
     const { ui: u6 } = fixtureWithMarkers([img]);
-    expect(buildIconColorRow(u6, "overlay1")).toBeNull();
+    expect(ICON_COLOR_DIMENSION.row!(u6, "overlay1")).toBeNull();
   });
 
   it("shows the author color as the default value", () => {
@@ -258,7 +257,7 @@ describe("buildIconColorRow", () => {
       makeAuthorIcon({ iconColor: "#3366ff" }),
     );
     const { ui: uHex } = fixtureWithMarkers([hex]);
-    const row = buildIconColorRow(uHex, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(uHex, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#3366ff");
   });
@@ -271,7 +270,7 @@ describe("buildIconColorRow", () => {
       makeAuthorIcon({ iconColor: "", innerColor: "#800080" }),
     );
     const { ui: uCustom } = fixtureWithMarkers([custom]);
-    const row = buildIconColorRow(uCustom, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(uCustom, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#800080");
   });
@@ -288,7 +287,7 @@ describe("buildIconColorRow", () => {
     nested.options = {};
     nested.eachLayer = vi.fn((fn: (child: unknown) => void) => fn(inner));
     const { ui: uNested } = fixtureWithMarkers([nested]);
-    const row = buildIconColorRow(uNested, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(uNested, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#3366ff");
   });
@@ -300,26 +299,26 @@ describe("buildIconColorRow", () => {
       makeAuthorIcon({ iconColor: "#ff0000" }),
     );
     const { ui: uDeclared } = fixtureWithMarkers([declared]);
-    const row = buildIconColorRow(uDeclared, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(uDeclared, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#ff0000");
   });
 
   it("shows the user's stored color when one is set", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.ICON_COLOR, "#ff0000"]]);
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#ff0000");
   });
   it("commits a valid color from the swatch input event", () => {
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     input.value = "#12abef";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR)).toBe("#12abef");
   });
   it("ignores an invalid hex from the swatch input event", () => {
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     // A color input coerces any value to a valid hex (or #000000), so the
     // guard's invalid arm is only reachable when the input carries a
@@ -737,7 +736,7 @@ describe("iconColor dimension descriptor", () => {
   it("row falls back to #ffffff when neither the user nor author paints", () => {
     const noPaint = makeMarker({ type: "school" }, makeAuthorIcon({ iconColor: "" }));
     const { ui: uNoPaint } = fixtureWithMarkers([noPaint]);
-    const row = buildIconColorRow(uNoPaint, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(uNoPaint, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#ffffff");
   });
