@@ -143,22 +143,28 @@ describe("runEffects", () => {
       expected: ViewChangeHint;
     }> = [
       {
-        name: "row: added node",
+        name: "membership: added node",
         current: docWith({}),
         next: docWith({ "layer:a": node() }),
-        expected: { kind: "row", key: "layer:a" },
+        expected: { kind: "membership", key: "layer:a" },
       },
       {
-        name: "row: removed node",
+        name: "membership: removed node",
         current: docWith({ "layer:a": node() }),
         next: docWith({}),
-        expected: { kind: "row", key: "layer:a" },
+        expected: { kind: "membership", key: "layer:a" },
       },
       {
         name: "membership: tombstone toggled",
         current: docWith({ "layer:a": node({}) }),
         next: docWith({ "layer:a": node({ tombstone: true }) }),
         expected: { kind: "membership", key: "layer:a" },
+      },
+      {
+        name: "order: parent moved",
+        current: docWith({ "layer:a": node({ parent: null }) }),
+        next: docWith({ "layer:a": node({ parent: "folder:overlay:x" }) }),
+        expected: { kind: "order", key: "layer:a" },
       },
       {
         name: "order: rank moved",
@@ -202,7 +208,9 @@ describe("runEffects", () => {
   it("emits sixteen per-key hints at the cap and collapses the seventeenth to one aggregate hint", () => {
     const empty = docWith({});
     expect(publishedHints(empty, manyDoc(16))).toHaveLength(16);
-    expect(publishedHints(empty, manyDoc(16)).every(h => h.kind === "row")).toBe(true);
+    expect(publishedHints(empty, manyDoc(16)).every(h => h.kind === "membership")).toBe(
+      true,
+    );
     expect(publishedHints(empty, manyDoc())).toEqual([{ kind: "aggregate", key: "*" }]);
   });
 

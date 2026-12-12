@@ -19,8 +19,10 @@ const hintKindOf = (
   before: OrderNode | undefined,
   after: OrderNode | undefined,
 ): ViewChangeHint["kind"] => {
+  // A node that appeared or disappeared changed the row SET, which is what
+  // membership names; ROW is for an existing row's face change.
   if (before === undefined || after === undefined) {
-    return VIEW_CHANGE_HINT_KIND.ROW;
+    return VIEW_CHANGE_HINT_KIND.MEMBERSHIP;
   }
   if (before.tombstone !== after.tombstone) return VIEW_CHANGE_HINT_KIND.MEMBERSHIP;
   if (before.parent !== after.parent || before.rank !== after.rank) {
@@ -60,7 +62,12 @@ const viewChangeHintsOf = (
     return [{ kind: VIEW_CHANGE_HINT_KIND.AGGREGATE, key: "*" }];
   }
   return [...changed].sort().map(key => ({
-    kind: hintKindOf(current.nodes[key], next.nodes[key]),
+    // "filters" is the filter record, not a node: its identity change is a
+    // data-plane repaint, not a row-set membership change.
+    kind:
+      key === "filters"
+        ? VIEW_CHANGE_HINT_KIND.ROW
+        : hintKindOf(current.nodes[key], next.nodes[key]),
     key,
   }));
 };
