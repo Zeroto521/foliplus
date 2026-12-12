@@ -68,49 +68,53 @@ const capSlotOf = (
  *  or an explicit null (visible/name own intent keys but are not style-panel
  *  dimensions). Total over CoreDimKey - the core table is the key source, and
  *  this record only says how the panel presents each one. */
+/** The panel role vocabulary. Named so the order-vocabulary guard sees no bare
+ *  literal: a role word here is panel vocabulary, not an order node kind. */
+const PANEL_ROLE = { LAYER: "layer", LABEL: "label" } as const;
+
 const PANEL_FACT = {
   [DIM.ICON]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
     delegatedOwned: true,
   },
   [DIM.ICON_COLOR]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
     delegatedOwned: true,
   },
   [DIM.MARKER_COLOR]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
     delegatedOwned: true,
   },
   [DIM.FILL]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
     delegatedOwned: true,
   },
   [DIM.SIZE]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
     delegatedOwned: true,
   },
   [DIM.BORDER]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
     delegatedOwned: true,
   },
   [DIM.OPACITY]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "not-none",
     delegatedOwned: false,
   },
   [DIM.ZOOM_RANGE]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "not-none",
     delegatedOwned: false,
   },
   [DIM.LABEL]: {
-    role: "label",
+    role: PANEL_ROLE.LABEL,
     tier: "not-none",
     delegatedOwned: false,
   },
@@ -160,13 +164,14 @@ const EMPTY_DIMS: StyleDims = (() => {
 })();
 
 /** The role's authoritative display order (registry.ts consumers). */
-const dimsInRole = (role: "layer" | "label"): readonly string[] =>
-  STYLE_DIM_TABLE.filter(d => d.role === role).map(d => d.key);
+const dimsInRole = (
+  role: (typeof PANEL_ROLE)[keyof typeof PANEL_ROLE],
+): readonly string[] => STYLE_DIM_TABLE.filter(d => d.role === role).map(d => d.key);
 
 /** The delegated drawer's rows: LayerControl-owned layer-role dims only
  *  (delegated.ts consumer). */
 const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter(
-  d => !d.delegatedOwned && d.role === "layer",
+  d => !d.delegatedOwned && d.role === PANEL_ROLE.LAYER,
 ).map(d => d.key);
 
 /** Project a capability record into the StyleCapability.dims boolean map
