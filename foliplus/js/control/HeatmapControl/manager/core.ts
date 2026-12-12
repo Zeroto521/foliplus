@@ -159,7 +159,11 @@ class HeatmapManager {
    *  once. */
   /** Shared UI-local state. This round owns the declared filter pair and the
    *  declared starting layer; the holder widens as the remaining groups migrate. */
-  readonly state = { declaredFilterInvalid: false, renderAll: false } as Pick<
+  readonly state = {
+    declaredFilterInvalid: false,
+    renderAll: false,
+    hasScanned: false,
+  } as Pick<
     HeatmapSharedState,
     | "declaredFilter"
     | "declaredFilterInvalid"
@@ -167,22 +171,8 @@ class HeatmapManager {
     | "declaredField"
     | "declarationWarned"
     | "renderAll"
+    | "hasScanned"
   >;
-  /**
-   * One-shot guard for the single-layer auto-select in buildLayerListItems.
-   * Set to true in initScan after the first successful rebuild (or the
-   * terminal no-layer hint), and also true in applySavedConfig when a
-   * persisted record is loaded — a record means the user already spoke in a
-   * previous session (picked a layer, or explicitly cleared it), and neither
-   * that choice nor the clear should be overridden by auto-select on reload.
-   * Only the absence of any record keeps the guard open, so a genuinely first
-   * open still auto-selects when there is exactly one point layer. Reset
-   * (Clear) never reopens it: Clear is the user's decision and must not be
-   * undone by the starting selection in the same session. Deleting the record
-   * means the NEXT fresh session (a reload with no record) may apply the
-   * declaration again.
-   */
-  declare hasScanned: boolean;
   declare mapCleanup: () => void;
   declare onZoomEnd: Debounced;
   declare onLayerChange: Debounced;
@@ -470,7 +460,7 @@ class HeatmapManager {
     this.initCaches();
     this.initFilterHost();
     this.state.renderAll = false;
-    this.hasScanned = false;
+    this.state.hasScanned = false;
 
     this.bindMapEvents();
   }

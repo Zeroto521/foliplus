@@ -111,8 +111,9 @@ interface HeatmapHost {
     declaredFilter: LayerFilter;
     declaredFilterInvalid: boolean;
     renderAll: boolean;
+    hasScanned: boolean;
   };
-  hasScanned: boolean;
+
   mapCleanup: () => void;
   onZoomEnd: Debounced;
   onLayerChange: Debounced;

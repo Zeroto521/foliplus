@@ -48,7 +48,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   // triggered later (zoomend, layeradd/layerremove, map reload) must not
   // re-fire this — otherwise a user's manual clear keeps being overridden.
   if (
-    !ctrl.mgr.hasScanned &&
+    !ctrl.mgr.state.hasScanned &&
     ctrl.mgr.pointLayers.length === 1 &&
     !ctrl.mgr.selectedLayerId
   ) {

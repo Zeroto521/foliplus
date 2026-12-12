@@ -290,7 +290,7 @@ describe("HeatmapManager — declared filter guards", () => {
     expect(manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId)).toBe(
       false,
     );
-    expect(manager.hasScanned).toBe(false);
+    expect(manager.state.hasScanned).toBe(false);
   });
 
   it("a data change that drops the field re-seeds the declaration on rebuild", () => {

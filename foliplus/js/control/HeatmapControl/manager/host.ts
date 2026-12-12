@@ -32,7 +32,7 @@ import { type LayerFilter } from "#core/layer/index.js";
 
 /** Values at least two collaborators read or write. The holder widens as each
  *  group migrates; this round owns the declared filter pair, the declared
- *  starting layer and field, the warned-name set and the export un-clip flag. */
+ *  starting layer and field, the warned-name set, the export un-clip flag and the one-shot auto-select guard. */
 interface HeatmapSharedState {
   declaredFilter: LayerFilter;
   declaredFilterInvalid: boolean;
@@ -40,6 +40,8 @@ interface HeatmapSharedState {
   declaredField: string | null;
   declarationWarned: Set<string>;
   renderAll: boolean;
+
+  hasScanned: boolean;
 }
 
 export type { HeatmapSharedState };

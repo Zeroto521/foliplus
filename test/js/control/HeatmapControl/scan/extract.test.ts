@@ -377,7 +377,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
     m.pointLayers = [{ id: "p1", name: "Facility Points", extent: [], count: 1 }];
     // applySavedConfig sets this for ANY stored record — including one where
     // the user explicitly cleared the selection.
-    m.hasScanned = true;
+    m.state.hasScanned = true;
     expect(m.resolveDeclaredLayer()).toBeNull();
   });
 
@@ -414,14 +414,14 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
     const m = makeManager({ layer: "Facility Points" });
     m.pointLayers = [{ id: "p1", name: "Facility Points", extent: [], count: 1 }];
     // A record consumed the guard...
-    m.hasScanned = true;
+    m.state.hasScanned = true;
     expect(m.resolveDeclaredLayer()).toBeNull();
     // ...and Reset (the Clear path) deletes that record. The declaration must
     // NOT re-apply in the same session: the rebuild after Clear would
     // re-select the declared layer and redraw it, making Clear look dead. A
     // fresh session (no record) is what applies the starting declaration.
     m.resetState({} as never);
-    expect(m.hasScanned).toBe(true);
+    expect(m.state.hasScanned).toBe(true);
     expect(m.resolveDeclaredLayer()).toBeNull();
   });
 
