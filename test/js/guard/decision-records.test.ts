@@ -46,7 +46,7 @@ describe("decision records", () => {
 
   it("RED: an unknown status, a duplicate and a bare pointer are reported", () => {
     const broken = [
-      { id: "10-1", status: "done", ref: "§10 self ruling (reject)" },
+      { id: "10-1", status: "done", ref: "section 10 self ruling (reject)" },
       { id: "10-1", status: "open", ref: "short" },
     ];
     expect(decisionProblems(broken)).toEqual(
