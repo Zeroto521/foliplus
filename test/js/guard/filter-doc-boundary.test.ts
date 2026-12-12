@@ -93,8 +93,9 @@ const violations = (files: Record<string, string>): string[] => {
   ) {
     found.push(`${MODEL}: namespace is not derived from FILTER_SOURCE`);
   }
-  if (!/touched:\s*true,\s*value:\s*null/.test(model)) {
-    found.push(`${MODEL}: tombstone write is missing`);
+  const command = strip(files["core/layer/command/filter.ts"] ?? "");
+  if (!/value\s*\?\?\s*null/.test(command)) {
+    found.push("core/layer/command/filter.ts: tombstone write is missing");
   }
   if (!/delete byNamespace\[namespace\]/.test(model)) {
     found.push(`${MODEL}: reset must delete the intent, not write a tombstone`);

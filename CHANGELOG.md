@@ -76,6 +76,8 @@
 - `core/layer` / `LayerControl`: reason codes are one frozen `LAYER_REASON` table and `dispatch` returns `{ ok: true }` or `{ ok: false, reason }` instead of a boolean (**Breaking**: `COMMAND_REJECTION` and the `VisibilityReason` export are deleted - use `LAYER_REASON.visibility` for visibility codes; code that compared the dispatch result to true/false must read `.ok`, and reason strings now carry their family prefix) ([#2216](https://github.com/Zeroto521/foliplus/pull/2216))
 - `core/layer` / `LayerControl`: the test-only border row helpers `bindBorderRow`, `buildBorderRow` and `layerCanBorder` are no longer exported from `ui/style/border` (**Breaking** for test-only consumers); five exports remain ([#2219](https://github.com/Zeroto521/foliplus/pull/2219))
 
+- `core/layer` / `LayerControl`: filter conditions move from the order document to the layer record (`LayerDoc.layers[id].filter[source]`) (**Breaking**: the old order-document filter record is not migrated and is discarded once on load, so saved panel filters reset; the filter store now reads and writes the layer record only)
+
 ### Removed
 
 - `Package`: the internal annotation aliases `ControlPosition`/`Fraction`/`PositiveInt`/`Zoom` are no longer importable from `foliplus` (**Breaking**) ([#787](https://github.com/Zeroto521/foliplus/pull/787))

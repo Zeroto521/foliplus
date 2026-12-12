@@ -6,7 +6,6 @@ import {
   assignmentOf,
   folderKeyByName,
   loadOrderDoc,
-  parsePersistedFilter,
   saveOrderDoc,
 } from "#core/layer/index.js";
 import { orderKeyOf } from "#core/layer/model/persist.js";
@@ -33,7 +32,7 @@ describe("loadOrderDoc", () => {
       { version: 2, order: savedNode("userCustom") },
       "LayerControl",
     );
-    const doc = loadOrderDoc(map, parsePersistedFilter);
+    const doc = loadOrderDoc(map);
     expect(doc).not.toBeNull();
     expect(doc!.nodes["layer:a"].rank).toBe("a0");
     expect(doc!.nodes["layer:a"].assignment).toBeUndefined();
@@ -46,7 +45,7 @@ describe("loadOrderDoc", () => {
       { version: 2, order: savedNode("author") },
       "LayerControl",
     );
-    const doc = loadOrderDoc(map, parsePersistedFilter);
+    const doc = loadOrderDoc(map);
     expect(doc).not.toBeNull();
     expect(doc!.nodes["layer:a"].rank).toBe("a0");
     // Deterministic repair: the removed word is dropped and reads as the
@@ -63,7 +62,7 @@ describe("loadOrderDoc", () => {
       { version: 2, order: savedNode("declared") },
       "LayerControl",
     );
-    const doc = loadOrderDoc(map, parsePersistedFilter);
+    const doc = loadOrderDoc(map);
     expect(doc!.nodes["layer:a"].assignment).toBe("declared");
   });
 
@@ -76,7 +75,7 @@ describe("loadOrderDoc", () => {
       },
       "LayerControl",
     );
-    expect(loadOrderDoc(map, parsePersistedFilter)).toBeNull();
+    expect(loadOrderDoc(map)).toBeNull();
   });
 
   it("round-trips a renamed folder and its suffixed sibling", () => {
@@ -104,7 +103,7 @@ describe("loadOrderDoc", () => {
       },
     };
     expect(saveOrderDoc(map, doc)).toBe(true);
-    const loaded = loadOrderDoc(map, parsePersistedFilter);
+    const loaded = loadOrderDoc(map);
     expect(loaded).toEqual(doc);
     // The key survives the round trip as the identity, and the name lookup
     // still finds each branch (the #N suffix is an ordinary key character).

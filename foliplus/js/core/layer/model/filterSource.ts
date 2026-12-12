@@ -10,7 +10,7 @@ import {
 } from "./filterAst.js";
 import type { FilterRecord } from "./filterIntent.js";
 
-/** The single persistence seam. The controller owns OrderDoc.filters and
+/** The single persistence seam. The controller owns LayerDoc.layers[id].filter[source] and
  *  hands the store a pair of closures: `read` is a pure lookup, `write`
  *  creates a new doc and funnels it through applyDoc (persist + dataChanged).
  *  No other filter module may call localStorage. */

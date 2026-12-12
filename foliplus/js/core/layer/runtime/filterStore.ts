@@ -6,7 +6,7 @@
 // surface meant re-wiring persistence by hand. This module is the single
 // runtime home for that state: one host registry, one declaration table and one
 // write funnel. It does NOT persist. The injected adapter reads and writes
-// OrderDoc.filters, so the order document is the only persisted intent record.
+// LayerDoc.layers[id].filter[source], so the order document is the only persisted intent record.
 //
 // A surface registers the variant bits it owns — how to normalize a candidate
 // into its domain, where to write the committed filter (the carrier), and the

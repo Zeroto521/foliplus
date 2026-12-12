@@ -210,7 +210,7 @@ class TestMeasureTypeFilterBrowser:
             restored = page.evaluate(READ_STATE)
 
             # One persistence rule for every control: a user filter is an
-            # OrderDoc.filters intent and reload restores it, not session-only
+            # LayerDoc.layers[id].filter[source] intent and reload restores it, not session-only
             # state owned by the panel.
             assert restored["filter"] == {
                 "kind": "enum",

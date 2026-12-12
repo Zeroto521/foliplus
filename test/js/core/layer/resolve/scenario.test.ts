@@ -11,7 +11,6 @@ import {
   defaultDoc,
   layerKeyOf,
   mergeOrderDocs,
-  parsePersistedFilter,
   rankAfter,
   resolveOrderView,
   resolveView,
@@ -37,7 +36,7 @@ const defaultView = (
   ids: readonly string[],
 ) =>
   resolveView(
-    mergeOrderDocs(defaultDoc([]), defaultDoc(declarations), parsePersistedFilter),
+    mergeOrderDocs(defaultDoc([]), defaultDoc(declarations)),
     presentOfIds(ids),
   );
 
@@ -151,7 +150,7 @@ describe("layer-order scenario matrix (design)", () => {
         [layerKeyOf("c")]: { kind: "layer", parent: null, rank: "a0" },
       },
     };
-    const doc = mergeOrderDocs(saved, defaults, parsePersistedFilter);
+    const doc = mergeOrderDocs(saved, defaults);
     const roles = { a: "overlay", b: "base", c: "base" } as const;
     const roleOf = (id: string): Role | null => roles[id as keyof typeof roles] ?? null;
     const registry = Object.entries(roles).map(
