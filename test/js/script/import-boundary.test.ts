@@ -206,7 +206,7 @@ const ALLOWED: ReadonlyArray<{
 //  2. vi.spyOn/vi.mock targets — an ESM live binding is NOT shared by a barrel
 //     re-export, so the spy namespace MUST be the exact module production imports.
 //  3. A pure module deliberately kept out of the public barrel: its own test is
-//     the sole consumer and must import that module.
+//     the sole test consumer and must import that module.
 /** The symbols each retired G3 barrel re-export carried, by deep module. */
 const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
   "#core/layer/model/persist.js": "orderKeyOf and clearOrderDoc",
@@ -261,7 +261,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     file: "core/layer/command/effect.test.ts",
     spec: "#core/layer/command/effect.js",
     reason:
-      "helper deliberately kept out of the public barrel; own test is sole consumer",
+      "helper deliberately kept out of the public barrel; own test is sole test consumer",
   },
   {
     file: "core/layer/command/presenceState.test.ts",
@@ -271,12 +271,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   },
   // The three helpers below are deliberately kept out of their cluster
   // barrel after the dead-export burn-down: importing the barrel would defeat
-  // the point of the split, so their own tests are the sole consumer.
+  // the point of the split, so their own tests are the sole test consumer.
   {
     file: "core/geocode/providerConfig.test.ts",
     spec: "#core/geocode/providerConfig.js",
     reason:
-      "helper deliberately kept out of the public barrel; own test is sole consumer",
+      "helper deliberately kept out of the public barrel; own test is sole test consumer",
   },
   {
     file: "core/interaction/pageHub.test.ts",
@@ -288,7 +288,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     file: "core/label/hide.test.ts",
     spec: "#core/label/hide.js",
     reason:
-      "helper deliberately kept out of the public barrel; own test is sole consumer",
+      "helper deliberately kept out of the public barrel; own test is sole test consumer",
   },
   {
     file: "core/label/labelCollision.test.ts",
@@ -318,7 +318,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     file: "core/layer/model/childKey.test.ts",
     spec: "#core/layer/model/childKey.js",
     reason:
-      "parseChildLayerKey is an internal strict parser deliberately kept out of the public barrel (childLayerKey is the public encoder); its own test module is the sole consumer",
+      "parseChildLayerKey is an internal strict parser deliberately kept out of the public barrel (childLayerKey is the public encoder); its own test module is the sole test consumer",
   },
   {
     file: "core/layer/runtime/layerSurface.materialize.test.ts",

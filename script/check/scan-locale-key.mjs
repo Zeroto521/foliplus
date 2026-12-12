@@ -145,7 +145,6 @@ export {
   ROOT,
   CONTROLS,
   prefixFor,
-  stripComments,
   extractLiterals,
   isFullKey,
   collect,

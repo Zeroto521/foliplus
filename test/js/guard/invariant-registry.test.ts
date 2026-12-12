@@ -536,8 +536,12 @@ describe("stage table registry", () => {
       STAGE_REGISTRY.map(entry => [entry.id, entry.gapReason ?? ""]),
     );
     expect(reasons.get("B")).toMatch(/frozen/);
-    expect(reasons.get("C")).toMatch(/writeIntent|#2214/);
+    // C is done: a done row carries no gap reason.
+    expect(reasons.get("C")).toBe("");
+    expect(STAGE_REGISTRY.find(entry => entry.id === "C")?.status).toBe("done");
     expect(reasons.get("D")).toMatch(/read is required|module: null/);
+    expect(reasons.get("E")).toMatch(/deferred/);
+    expect(reasons.get("F")).toMatch(/LayerRuntimeStore/);
   });
 
   it("rejects an owner guard that is on disk but not registered (injected RED)", () => {
