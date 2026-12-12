@@ -193,22 +193,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/delegated.ts",
-      "symbol": "buildDelegatedBorderRow",
-      "line": 178,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/dimTable.ts",
-      "symbol": "dimEnabled",
-      "line": 176,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
       "symbol": "applyFillToLayer",
       "line": 844,
@@ -218,31 +202,7 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
-      "symbol": "bindFillRow",
-      "line": 844,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
-      "symbol": "buildFillRow",
-      "line": 844,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
       "symbol": "commitFillColor",
-      "line": 844,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
-      "symbol": "layerCanFill",
       "line": 844,
       "kind": "define",
       "card": 25,
@@ -258,32 +218,8 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
-      "symbol": "buildIconRow",
-      "line": 548,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
       "symbol": "commitGlyph",
       "line": 548,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
-      "symbol": "layerCanIcon",
-      "line": 548,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-      "symbol": "buildIconColorRow",
-      "line": 364,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"

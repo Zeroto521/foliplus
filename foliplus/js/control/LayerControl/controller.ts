@@ -14,7 +14,7 @@ import { createPresenceRegister } from "./domain/presence/register.js";
 import { createPresenceRetire } from "./domain/presence/retire.js";
 import { createQueryWalk } from "./domain/queryWalk.js";
 import { createStyleQuery } from "./domain/styleQuery.js";
-import { createVisibilityPart } from "./domain/visibility.js";
+import { createVisibilityPart, reject } from "./domain/visibility.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
 import { LabelManager } from "./label/index.js";
@@ -40,7 +40,6 @@ import {
 } from "#core/event/index.js";
 import {
   type BorderPatch,
-  COMMAND_REJECTION,
   COMMAND_TYPES,
   type Command,
   type CommandOutcome,
@@ -59,10 +58,12 @@ import {
   type HiddenBit,
   LAYER_API_CAPABILITIES,
   LAYER_API_VERSION,
+  LAYER_REASON,
   type LabelConfig,
   type LayerAPI,
   type LayerApiCapabilities,
   type LayerDeclaration,
+  type LayerDispatchResult,
   type LayerExportSnapshot,
   LayerFactory,
   type LayerFilter,
@@ -150,6 +151,8 @@ const ENUM_OPTION_LIMIT = 50;
  *  filter explicitly (a column-shaped GeoJSON whose first 64 rows are
  *  property-empty must declare its filterable field). */
 const PROBE_K = 64;
+
+const DISPATCH = LAYER_REASON.dispatch;
 
 /** The LayerAPI surface mounted on the map: exactly the public contract.
  *
@@ -900,7 +903,7 @@ class LayerController implements LayerAPI {
       // synchronous outcome exists. The drain below still runs it exactly
       // once, so a caller must not retry on this rejection.
       this.applyQueue.push(() => this.applyCommand(cmd));
-      return { ok: false, reason: COMMAND_REJECTION.REENTRANT };
+      return { ok: false, reason: LAYER_REASON.commandRejection.REENTRANT };
     }
     this.applyInFlight = true;
     try {
@@ -1107,27 +1110,22 @@ class LayerController implements LayerAPI {
     });
   }
 
-  /** The single public visibility write. `visible` omitted toggles the stored
-   *  intent. A REVEAL `uiIntent` only drives panel UI (expand / scroll /
-   *  brief highlight); it is never persisted or published, and core still
-   *  validates the id before any UI work happens. */
-  dispatch(command: LayerVisibilityCommand): boolean {
-    if (command.kind !== "visibility") return false;
-    if (command.uiIntent === UI_INTENT.REVEAL && this.layerRegistry.get(command.id)) {
+  /** The single public visibility write: omitted `visible` toggles the stored intent. */
+  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {
+    if (command.kind !== "visibility") return reject(DISPATCH.UNSUPPORTED);
+    if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
+    if (command.uiIntent === UI_INTENT.REVEAL) {
       const revealed = this.ui ? revealLayer(this.ui, command.id) : false;
-      // A reveal always repeats the stored visibility (the public entry passes
-      // it explicitly), so its visibility half is a provable no-op: answer with
-      // the UI outcome instead of a write that never happened. A different
-      // explicit `visible`, or an omitted one (toggle), still writes below.
-      if (
-        command.visible !== undefined &&
-        command.visible === this.intentVisible(command.id)
-      ) {
-        return revealed;
+      // A reveal repeats the stored visibility, so its visibility half is a
+      // provable no-op: answer with the UI outcome instead of a write.
+      if (command.visible === this.intentVisible(command.id)) {
+        return revealed ? { ok: true } : reject(DISPATCH.NOT_ATTACHED);
       }
     }
     const visible = command.visible ?? !this.intentVisible(command.id);
-    return this.visibility.setVisibleCore(command.id, visible);
+    return this.visibility.setVisibleCore(command.id, visible)
+      ? { ok: true }
+      : reject(DISPATCH.NOT_ATTACHED);
   }
 
   /** The public UI-only reveal: keep the stored visibility exactly as it is. */
@@ -1137,7 +1135,7 @@ class LayerController implements LayerAPI {
       id,
       visible: this.intentVisible(id),
       uiIntent: UI_INTENT.REVEAL,
-    });
+    }).ok;
   }
 
   /** The display name of the folder a layer currently belongs to (from the
@@ -1512,7 +1510,8 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if the layer was found and its visibility was set.
    */
   setVisible(id: string, visible: boolean): boolean {
-    return this.dispatch({ kind: "visibility", id, visible, uiIntent: UI_INTENT.NONE });
+    return this.dispatch({ kind: "visibility", id, visible, uiIntent: UI_INTENT.NONE })
+      .ok;
   }
 
   /**

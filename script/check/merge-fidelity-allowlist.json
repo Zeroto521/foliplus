@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change. #2135 re-pins controller-size to the merged 2045 after #2146 raised main to 2087; main's #2146 reason is kept verbatim and only the #2135 sentence is appended. The tombstone PR refreshed the CHANGELOG and self pins after merging main.",
-    "mainBlob": "bc0a32aa902e8f786944fd2fc68bb1c9caba9ccd"
+    "mainBlob": "c873efb12d0794c41af37471454c8c357a50a5a1"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -258,5 +258,10 @@
     "file": "test/js/guard/layerapi-surface.json",
     "mainBlob": "dd26656ab045bb1bbe7c24c49250e693e7782b8b",
     "reason": "The first-party read face is declared data: this PR adds the 'privileged' section (layers/extractPoints/forEachPoint, each with a reason and card #1776) plus its _doc sentence. Main's deferred/commands/events/version entries are preserved verbatim; the whole-file difference from main is the intentional new section."
+  },
+  {
+    "file": "doc/source/guide/layer-api.md",
+    "mainBlob": "81f798883f9598a26640a6205fc5bc54378c986e",
+    "reason": "Main's v4 version text and the removal of the isLayerControl row are preserved by the merge; this PR intentionally rewrites the dispatch row and the visibilityOf reason wording and adds the Reason codes section for the LAYER_REASON contract. The one-hunk fidelity delta is PR-owned documentation, not a reverted main change."
   }
 ]

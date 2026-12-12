@@ -1,9 +1,9 @@
 // test/js/guard/command-type-vocabulary — command types are one source; callers never spell a type literal.
 //
-// The dispatcher owns COMMAND_TYPES and COMMAND_REJECTION. Controller and
-// command modules must pass a named vocabulary constant to
-// applyCommand/dispatchCommand and return a COMMAND_REJECTION member instead of
-// a reason literal: a raw value on either surface is a drift risk.
+// The dispatcher owns COMMAND_TYPES; query/public owns LAYER_REASON. Controller
+// and command modules must pass a named vocabulary constant to
+// applyCommand/dispatchCommand and return a LAYER_REASON member instead of a
+// reason literal: a raw value on either surface is a drift risk.
 // Test fixtures are intentionally out of scope: they construct invalid stub
 // commands to pin the rejection contract.
 import { staleLineAllowlist } from "./shared/vocabulary-scan.js";
@@ -11,9 +11,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
+import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const COMMAND = resolve(ROOT, "foliplus/js/core/layer/command/dispatch.ts");
+const PUBLIC = resolve(ROOT, "foliplus/js/core/layer/query/public.ts");
+const VISIBILITY = resolve(ROOT, "foliplus/js/core/layer/visibility.ts");
 const CONTROLLER = resolve(ROOT, "foliplus/js/control/LayerControl/controller.ts");
 const ORDER_COMMANDS = resolve(
   ROOT,
@@ -86,8 +89,8 @@ const vocabularyOf = (src: string): string[] => {
 
 const rejectionOf = (src: string): string[] => {
   const block =
-    src.match(/const COMMAND_REJECTION = \{([\s\S]*?)\} as const/)?.[1] ?? "";
-  return [...block.matchAll(/"([a-z-]+)"/g)].map(m => m[1]);
+    src.match(/commandRejection: Object\.freeze\(\{([\s\S]*?)\}\)/)?.[1] ?? "";
+  return [...block.matchAll(/"([a-zA-Z.]+)"/g)].map(m => m[1]);
 };
 
 /** A reason handed back as a literal forks the rejection vocabulary: the
@@ -147,27 +150,74 @@ const EVERY_COMMAND_KIND_LISTED: Exclude<
     );
   });
 
-  it("declares one four-value rejection vocabulary in dispatch.ts", () => {
-    const src = readFileSync(COMMAND, "utf8");
+  it("owns the rejection vocabulary in LAYER_REASON and nowhere else", () => {
+    const src = readFileSync(PUBLIC, "utf8");
     expect(rejectionOf(src)).toEqual([
-      "unknown-type",
-      "invalid-doc",
-      "invalid-persist",
-      "reentrant",
+      "commandRejection.unknownType",
+      "commandRejection.invalidDoc",
+      "commandRejection.invalidPersist",
+      "commandRejection.reentrant",
     ]);
+    const dispatch = readFileSync(COMMAND, "utf8");
+    expect(dispatch).not.toMatch(/const COMMAND_REJECTION|type CommandRejection/);
+  });
+
+  it("derives the visibility code type from LAYER_REASON", () => {
+    const src = readFileSync(VISIBILITY, "utf8");
     expect(src).toMatch(
-      /type CommandRejection = \(typeof COMMAND_REJECTION\)\[keyof typeof COMMAND_REJECTION\]/,
+      /type VisibilityReasonCode =\s*\(typeof LAYER_REASON\.visibility\)\[keyof typeof LAYER_REASON\.visibility\];/,
     );
+    expect(src).not.toMatch(/type VisibilityReasonCode =[^;]*\|/);
+  });
+
+  it("never imports a retired reason table in a test", () => {
+    const tests = globSync({
+      cwd: resolve(ROOT, "test/js"),
+      patterns: ["**/*.ts"],
+      absolute: true,
+    });
+    const offenders = tests.filter(file => {
+      const src = readFileSync(file, "utf8");
+      return /import[^;]*\b(COMMAND_REJECTION|CommandRejection|VisibilityReason)\b/.test(
+        src,
+      );
+    });
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps LAYER_REASON a production export, not a test-only one", () => {
+    const prod = globSync({
+      cwd: resolve(ROOT, "foliplus/js"),
+      patterns: ["**/*.ts"],
+      absolute: true,
+    });
+    const readers = prod.filter(file =>
+      readFileSync(file, "utf8").includes("LAYER_REASON"),
+    );
+    // public.ts defines it, dispatch.ts and controller.ts consume it.
+    expect(readers.length).toBeGreaterThanOrEqual(3);
+    const definitions = readers.filter(file =>
+      /const LAYER_REASON = Object\.freeze/.test(readFileSync(file, "utf8")),
+    );
+    expect(definitions.map(file => file.split(/[\\/]/).pop())).toEqual(["public.ts"]);
+  });
+
+  it("publishes exactly the command kinds the dispatcher accepts", () => {
+    const src = readFileSync(PUBLIC, "utf8");
+    const block =
+      src.match(
+        /const LAYER_COMMAND_KINDS = Object\.freeze\(\[([\s\S]*?)\] as const/,
+      )?.[1] ?? "";
+    const listed = [...block.matchAll(/"([a-z-]+)"/g)].map(m => m[1]);
+    expect(listed).toEqual(["visibility"]);
+    expect([...LAYER_API_CAPABILITIES.commands]).toEqual(listed);
   });
 
   it("uses no raw rejection reason literal in controller or command modules", () => {
     const violations = rejectionScanned().flatMap(file =>
       rawReasonViolations(file, readFileSync(file, "utf8")),
     );
-    expect(
-      violations,
-      "return a COMMAND_REJECTION member instead of a literal",
-    ).toEqual([]);
+    expect(violations, "return a LAYER_REASON member instead of a literal").toEqual([]);
   });
 
   it("detects an injected raw rejection reason", () => {

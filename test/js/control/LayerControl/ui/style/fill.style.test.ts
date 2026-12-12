@@ -17,8 +17,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  bindFillRow,
-  buildFillRow,
 } from "#control/LayerControl/ui/style/fill.js";
 import { valueForUi } from "#control/LayerControl/ui/style/fillValue.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -338,9 +336,9 @@ describe("category field fill — string-only layer", () => {
 
     ui.runtimeStore.setFields("overlay1", []);
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
-    bindFillRow(ui, "overlay1", block);
+    FILL_DIMENSION.bind!(ui, "overlay1", block);
 
     const select = block.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
@@ -393,9 +391,9 @@ describe("category field fill — string-only layer", () => {
 
     // Rebind so the picker sees the second field.
 
-    const block2 = buildFillRow(ui, "overlay1");
+    const block2 = FILL_DIMENSION.row!(ui, "overlay1");
 
-    bindFillRow(ui, "overlay1", block2);
+    FILL_DIMENSION.bind!(ui, "overlay1", block2);
 
     const select2 = block2.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_FIELD_SELECT}`,
@@ -532,11 +530,11 @@ describe("category field fill — string-only layer", () => {
       { name: "name", numeric: false },
     ]);
 
-    const block = buildFillRow(ui, "ghost");
+    const block = FILL_DIMENSION.row!(ui, "ghost");
 
     document.body.appendChild(block);
 
-    bindFillRow(ui, "ghost", block);
+    FILL_DIMENSION.bind!(ui, "ghost", block);
 
     const select = block.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,

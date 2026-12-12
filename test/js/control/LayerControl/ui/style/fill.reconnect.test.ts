@@ -8,7 +8,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  buildFillRow,
 } from "#control/LayerControl/ui/style/fill.js";
 
 describe("declared fill — foliplus={'fill': ...}", () => {
@@ -66,7 +65,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
     /** The fill row's own readout: panel values, not manager internals. */
 
     const readFillRow = (ui: LayerUI, id: string) => {
-      const row = buildFillRow(ui, id);
+      const row = FILL_DIMENSION.row!(ui, id);
 
       const value = (selector: string) =>
         (row.querySelector(selector) as HTMLSelectElement | null)?.value;
@@ -229,7 +228,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
       // must not degrade it into the solid mode.
 
-      const mode = buildFillRow(ui, "feature1").querySelector(
+      const mode = FILL_DIMENSION.row!(ui, "feature1").querySelector(
         `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
       ) as HTMLSelectElement;
 

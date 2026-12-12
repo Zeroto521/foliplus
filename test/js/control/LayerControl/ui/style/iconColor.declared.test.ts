@@ -8,7 +8,7 @@ import { initFixture, makeAuthorIcon } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
-  buildIconColorRow,
+  ICON_COLOR_DIMENSION,
   commitIconColor,
   commitIconColorOpacity,
   resetLayerIconColor,
@@ -86,7 +86,7 @@ describe("declared icon face — colour row", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui } = fixtureWithDeclared([marker], { icon: { color: "#00ff00" } });
 
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#00ff00");
   });
@@ -96,7 +96,7 @@ describe("declared icon face — colour row", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui } = fixtureWithDeclared([marker], { icon: { color_opacity: 40 } });
 
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=number]") as HTMLInputElement;
     expect((input as HTMLInputElement).value).toBe("40");
   });
@@ -108,7 +108,7 @@ describe("declared icon face — colour row", () => {
     commitIconColor(ui, "overlay1", "#ff0000");
     flushIconColor("overlay1");
 
-    const row = buildIconColorRow(ui, "overlay1")!;
+    const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#ff0000");
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR)).toBe("#ff0000");

@@ -75,7 +75,7 @@ describe("dispatchCommand", () => {
     } as unknown as Command;
     expect(dispatchCommand(legacy, p)).toEqual({
       ok: false,
-      reason: "unknown-type",
+      reason: "commandRejection.unknownType",
     });
     expect(calls).toEqual([]);
   });
@@ -90,7 +90,7 @@ describe("dispatchCommand", () => {
     } as unknown as Command;
     expect(dispatchCommand(invalid, p)).toEqual({
       ok: false,
-      reason: "invalid-doc",
+      reason: "commandRejection.invalidDoc",
     });
     expect(calls).toEqual([]);
   });
@@ -105,7 +105,7 @@ describe("dispatchCommand", () => {
     } as unknown as Command;
     expect(dispatchCommand(invalid, p)).toEqual({
       ok: false,
-      reason: "invalid-persist",
+      reason: "commandRejection.invalidPersist",
     });
     expect(calls).toEqual([]);
   });

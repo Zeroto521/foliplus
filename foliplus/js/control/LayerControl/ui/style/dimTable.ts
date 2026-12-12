@@ -167,12 +167,5 @@ const projectDims = (caps: Partial<LayerCapabilities>): StyleDims => {
   return out as StyleDims;
 };
 
-export {
-  DELEGATED_DIM_ORDER,
-  EMPTY_DIMS,
-  STYLE_DIM_TABLE,
-  dimEnabled,
-  dimsInRole,
-  projectDims,
-};
+export { DELEGATED_DIM_ORDER, EMPTY_DIMS, STYLE_DIM_TABLE, dimsInRole, projectDims };
 export type { StyleDimKey, StyleDims };

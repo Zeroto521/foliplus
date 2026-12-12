@@ -175,7 +175,7 @@ describe("reveal UI intent consumer", () => {
         visible: !before,
         uiIntent: "reveal",
       }),
-    ).toBe(true);
+    ).toEqual({ ok: true });
     expect(manager.intentVisible("rd1")).toBe(!before);
     expect(
       rowOf({ uiContainer: (manager as any).uiContainer }, "rd1")!.classList.contains(
@@ -234,7 +234,7 @@ describe("reveal UI intent consumer", () => {
     const before = manager.intentVisible("rd1");
     expect(
       manager.dispatch({ kind: "visibility", id: "rd1", uiIntent: "reveal" }),
-    ).toBe(true);
+    ).toEqual({ ok: true });
     expect(manager.intentVisible("rd1")).toBe(!before);
   });
 

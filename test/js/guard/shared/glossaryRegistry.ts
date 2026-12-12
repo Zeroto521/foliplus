@@ -132,7 +132,7 @@ const GLOSSARY: readonly GlossaryEntry[] = [
   {
     term: "reason code",
     family: "command",
-    owner: "core/layer/command/dispatch.ts:COMMAND_REJECTION",
+    owner: "core/layer/query/public.ts:LAYER_REASON",
     guard: "command-type-vocabulary",
     status: "defined",
   },
