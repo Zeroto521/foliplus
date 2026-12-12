@@ -6,11 +6,11 @@
 import { describe, expect, it } from "vitest";
 import {
   FOLDER_NAME_MAX,
-  folderDisplayName,
   folderNameLength,
   folderNameTooLong,
   normalizeFolderName,
 } from "#core/layer/index.js";
+import { folderDisplayName } from "#core/layer/model/folderName.js";
 
 describe("normalizeFolderName", () => {
   it("folds NFC, whitespace and case", () => {

@@ -19,7 +19,6 @@
 import L from "leaflet";
 import {
   CAP_TIER,
-  type CarrierDecl,
   LABEL_PANE_PREFIX,
   LayerSurface,
   PANE_ROLE,
@@ -31,6 +30,7 @@ import {
   labelPaneNameOf,
   visibleDomOf,
 } from "#core/layer/index.js";
+import { type CarrierDecl } from "#core/layer/runtime/carrier.js";
 
 // The mock `window.L` is swapped for the real library for this file only.
 // The modules under test resolve `L` at call time, so the swap reaches them;

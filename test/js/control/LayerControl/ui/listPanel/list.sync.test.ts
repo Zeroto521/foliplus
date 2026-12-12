@@ -10,7 +10,8 @@ import {
 } from "./list.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { type LayerInfo, ORDER_KIND, ROLE, orderKeyOf } from "#core/layer/index.js";
+import { type LayerInfo, ORDER_KIND, ROLE } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";

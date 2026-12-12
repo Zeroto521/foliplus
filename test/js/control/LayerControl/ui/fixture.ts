@@ -4,10 +4,10 @@ import {
   ROLE,
   folderDocKey,
   normalizeFolderName,
-  orderKeyOf,
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { type ComponentConfig, type ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
