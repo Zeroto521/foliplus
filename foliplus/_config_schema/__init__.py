@@ -71,10 +71,10 @@ from .export import (
 from .resolve import resolve_tag
 from .spec import (
     ARRAY_TAGS,
-    DICT_TAGS,
-    PRIMITIVES,
     COMMON,
     COMMON_PARAMS,
+    DICT_TAGS,
+    PRIMITIVES,
     ControlSchema,
     FieldSpec,
     evaluate,
