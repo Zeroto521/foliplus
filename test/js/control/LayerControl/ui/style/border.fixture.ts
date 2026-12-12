@@ -5,7 +5,10 @@ import { type ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
+import {
+  commitBorderColor,
+  commitBorderWeight,
+} from "#control/LayerControl/ui/style/border.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 /** A Leaflet vector leaf: an `options` bag plus the `setStyle` writer the
@@ -104,9 +107,9 @@ export const commitBorderNow = (
   value: string | number,
 ): void => {
   if (kind === "color") {
-    BORDER_DIMENSION.write!(ui, layerId, { color: value as string });
+    commitBorderColor(ui, layerId, value as string);
   } else {
-    BORDER_DIMENSION.write!(ui, layerId, { weight: value as number });
+    commitBorderWeight(ui, layerId, value as number);
   }
   flushStyleDimApply(FACE.STROKE, layerId);
 };

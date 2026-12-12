@@ -18,10 +18,8 @@ import {
 } from "#control/LayerControl/ui/intent.js";
 import {
   authoredBorder,
-  bindBorderRow,
-  buildBorderRow,
+  BORDER_DIMENSION,
   commitBorderColor,
-  layerCanBorder,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
 import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
@@ -50,11 +48,11 @@ describe("layerCanBorder", () => {
       name: "V",
       layer: makeLeaf(),
     });
-    expect(layerCanBorder(ui, "vec1")).toBe(true);
+    expect(BORDER_DIMENSION.gate!(ui, "vec1")).toBe(true);
   });
 
   it("declines a layer not in the registry", () => {
-    expect(layerCanBorder(ui, "nope")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "nope")).toBe(false);
   });
 
   it("declines a callback-only canvas layer — no eachLayer to walk", () => {
@@ -63,7 +61,7 @@ describe("layerCanBorder", () => {
       name: "C",
       canvas: document.createElement("canvas"),
     });
-    expect(layerCanBorder(ui, "can1")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "can1")).toBe(false);
   });
 
   it("declines a delegated layer — its own drawer owns the stroke", () => {
@@ -73,7 +71,7 @@ describe("layerCanBorder", () => {
       canvas: document.createElement("canvas"),
       styleApply: vi.fn(),
     });
-    expect(layerCanBorder(ui, "del1")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "del1")).toBe(false);
   });
 
   it("declines a delegated layer through the styleApply axis alone", () => {
@@ -86,7 +84,7 @@ describe("layerCanBorder", () => {
       name: "D",
       styleApply: vi.fn(),
     });
-    expect(layerCanBorder(ui, "del2")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "del2")).toBe(false);
   });
 
   it("declines a native-opacity surface — GridLayer / ImageOverlay paint through options", () => {
@@ -97,7 +95,7 @@ describe("layerCanBorder", () => {
     });
     const li = manager.layerRegistry.get("nat1")!;
     manager.surfaceFor(li).capabilities.stroke = "none";
-    expect(layerCanBorder(ui, "nat1")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "nat1")).toBe(false);
   });
 
   it("declines a none-opacity surface — no honest write target", () => {
@@ -108,7 +106,7 @@ describe("layerCanBorder", () => {
     });
     const li = manager.layerRegistry.get("non1")!;
     manager.surfaceFor(li).capabilities.stroke = "none";
-    expect(layerCanBorder(ui, "non1")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "non1")).toBe(false);
   });
 
   it("declines a basemap-like surface — pane opacity but no zoom range", () => {
@@ -121,7 +119,7 @@ describe("layerCanBorder", () => {
     });
     const li = manager.layerRegistry.get("bas1")!;
     manager.surfaceFor(li).capabilities.stroke = "none";
-    expect(layerCanBorder(ui, "bas1")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "bas1")).toBe(false);
   });
 
   // Gate unification: the third condition requires a real setStyle
@@ -145,7 +143,7 @@ describe("layerCanBorder", () => {
         })),
       } as never,
     });
-    expect(layerCanBorder(ui, "point1")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "point1")).toBe(false);
   });
 
   it("declines an empty group — eachLayer walks nothing", () => {
@@ -167,7 +165,7 @@ describe("layerCanBorder", () => {
         })),
       } as never,
     });
-    expect(layerCanBorder(ui, "empty1")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "empty1")).toBe(false);
   });
 
   it("declines an empty L.GeoJSON — its own setStyle is not a carrier when there is nothing to fan to", () => {
@@ -181,7 +179,7 @@ describe("layerCanBorder", () => {
       name: "G",
       layer: makeGeoJsonGroup(),
     });
-    expect(layerCanBorder(ui, "emptyGeo1")).toBe(false);
+    expect(BORDER_DIMENSION.gate!(ui, "emptyGeo1")).toBe(false);
   });
 });
 
@@ -470,8 +468,8 @@ describe("bindBorderRow", () => {
     // show for it.
     const leaf = makeLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
-    const row = buildBorderRow(ui, "vec1");
-    bindBorderRow(ui, "vec1", row);
+    const row = BORDER_DIMENSION.row(ui, "vec1");
+    BORDER_DIMENSION.bind!(ui, "vec1", row);
 
     const width = row.querySelector(
       ".foliplus-style-border-weight-input",
@@ -490,8 +488,8 @@ describe("bindBorderRow", () => {
     // Editable colour: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
-    const row = buildBorderRow(ui, "vec1");
-    bindBorderRow(ui, "vec1", row);
+    const row = BORDER_DIMENSION.row(ui, "vec1");
+    BORDER_DIMENSION.bind!(ui, "vec1", row);
 
     const swatch = row.querySelector(
       ".foliplus-style-border-color-input",
@@ -510,7 +508,7 @@ describe("bindBorderRow", () => {
     // input as #ff0000 — the input's value is defined as #rrggbb only.
     const leaf = makeLeaf("#f00", 2);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
     const swatch = row.querySelector(
       ".foliplus-style-border-color-input",
     ) as HTMLInputElement;
@@ -520,7 +518,7 @@ describe("bindBorderRow", () => {
   it("leaves a row alone that has neither control to bind", () => {
     const row = document.createElement("div");
 
-    expect(() => bindBorderRow(ui, "vec1", row)).not.toThrow();
+    expect(() => BORDER_DIMENSION.bind!(ui, "vec1", row)).not.toThrow();
   });
 });
 
