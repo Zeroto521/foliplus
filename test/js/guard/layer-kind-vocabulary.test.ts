@@ -15,6 +15,7 @@ import {
   ORDER_KIND_DESCRIPTOR,
   branchDocKeyOf,
   isFolderKind,
+  isLeafKind,
 } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
@@ -113,6 +114,11 @@ describe("layer kind vocabulary", () => {
       reason:
         "the folder row branch narrows the ProjectedEntry union; the leaf branch asks isLeafKind",
     },
+    "foliplus/js/core/layer/command/present.ts": {
+      count: 1,
+      reason:
+        "the leaf arm reads the registry role while the branch arm has its own stored role",
+    },
     "foliplus/js/core/layer/resolve/aggregate.ts": {
       count: 2,
       reason:
@@ -172,12 +178,34 @@ describe("layer kind vocabulary", () => {
     }
   });
 
+  it("classifies through the descriptor table, default and injected", () => {
+    // The default table: the one leaf kind is a leaf, the branch kinds are not.
+    expect(isLeafKind(ORDER_KIND.LAYER)).toBe(true);
+    expect(isLeafKind(ORDER_KIND.FOLDER)).toBe(false);
+    expect(isLeafKind(ORDER_KIND.GROUP)).toBe(false);
+    // An injected table: the face follows the table, not the kind's name.
+    const injected = {
+      ...ORDER_KIND_DESCRIPTOR,
+      [ORDER_KIND.LAYER]: {
+        ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER],
+        canContain: [ORDER_KIND.LAYER],
+      },
+      [ORDER_KIND.FOLDER]: {
+        ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER],
+        canContain: [],
+      },
+    } as typeof ORDER_KIND_DESCRIPTOR;
+    expect(isLeafKind(ORDER_KIND.LAYER, injected)).toBe(false);
+    expect(isLeafKind(ORDER_KIND.FOLDER, injected)).toBe(true);
+  });
+
   it("turns RED when a kind has no descriptor face (type level)", () => {
     // The descriptor table is total over ORDER_KIND: dropping a row is a type
     // error, so a new kind cannot ship without its faces.
     const partial: Partial<typeof ORDER_KIND_DESCRIPTOR> = {
       [ORDER_KIND.LAYER]: ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER],
     };
+    // Type-level only: this RED is enforced by typecheck, not at runtime.
     // @ts-expect-error a kind without a descriptor row does not satisfy the total table
     const _total: typeof ORDER_KIND_DESCRIPTOR = partial;
     expect(Object.keys(ORDER_KIND_DESCRIPTOR).sort()).toEqual(
