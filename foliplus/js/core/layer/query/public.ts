@@ -67,7 +67,9 @@ const LAYER_REASON = Object.freeze({
     ANCESTOR: "visibility.ancestor",
   }),
   dispatch: Object.freeze({
+    UNSUPPORTED: "dispatch.unsupportedCommand",
     UNKNOWN_ID: "dispatch.unknownId",
+    NOT_ATTACHED: "dispatch.notAttached",
   }),
 });
 

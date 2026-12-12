@@ -62,6 +62,7 @@ import {
   type LabelConfig,
   type LayerAPI,
   type LayerApiCapabilities,
+  type LayerDispatchResult,
   type LayerDeclaration,
   type LayerExportSnapshot,
   LayerFactory,
@@ -1121,8 +1122,13 @@ class LayerController implements LayerAPI {
    *  intent. A REVEAL `uiIntent` only drives panel UI (expand / scroll /
    *  brief highlight); it is never persisted or published, and core still
    *  validates the id before any UI work happens. */
-  dispatch(command: LayerVisibilityCommand): boolean {
-    if (command.kind !== "visibility") return false;
+  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {
+    if (command.kind !== "visibility") {
+      return { ok: false, reason: LAYER_REASON.dispatch.UNSUPPORTED };
+    }
+    if (!this.layerRegistry.get(command.id)) {
+      return { ok: false, reason: LAYER_REASON.dispatch.UNKNOWN_ID };
+    }
     if (command.uiIntent === UI_INTENT.REVEAL && this.layerRegistry.get(command.id)) {
       const revealed = this.ui ? revealLayer(this.ui, command.id) : false;
       // A reveal always repeats the stored visibility (the public entry passes
@@ -1133,11 +1139,15 @@ class LayerController implements LayerAPI {
         command.visible !== undefined &&
         command.visible === this.intentVisible(command.id)
       ) {
-        return revealed;
+        return revealed
+          ? { ok: true }
+          : { ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED };
       }
     }
     const visible = command.visible ?? !this.intentVisible(command.id);
-    return this.visibility.setVisibleCore(command.id, visible);
+    return this.visibility.setVisibleCore(command.id, visible)
+      ? { ok: true }
+      : { ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED };
   }
 
   /** The public UI-only reveal: keep the stored visibility exactly as it is. */
@@ -1147,7 +1157,7 @@ class LayerController implements LayerAPI {
       id,
       visible: this.intentVisible(id),
       uiIntent: UI_INTENT.REVEAL,
-    });
+    }).ok;
   }
 
   /** The display name of the folder a layer currently belongs to (from the
@@ -1522,7 +1532,7 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if the layer was found and its visibility was set.
    */
   setVisible(id: string, visible: boolean): boolean {
-    return this.dispatch({ kind: "visibility", id, visible, uiIntent: UI_INTENT.NONE });
+    return this.dispatch({ kind: "visibility", id, visible, uiIntent: UI_INTENT.NONE }).ok;
   }
 
   /**

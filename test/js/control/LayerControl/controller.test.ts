@@ -449,7 +449,7 @@ describe("LayerController", () => {
     expect(typeof api.setLabel(id, {})).toBe("boolean");
     expect(typeof api.setBorder(id, {})).toBe("boolean");
     expect(typeof api.touchLayer(id)).toBe("boolean");
-    expect(typeof api.dispatch({ kind: "visibility", id })).toBe("boolean");
+    expect(typeof api.dispatch({ kind: "visibility", id })).toBe("object");
     expect(typeof api.reveal(id)).toBe("boolean");
     expect(api.exportSnapshot!(id)?.id).toBe(id);
     expect(api.exportSnapshot!("missing")).toBeNull();

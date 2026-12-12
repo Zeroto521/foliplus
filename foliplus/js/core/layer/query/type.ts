@@ -91,6 +91,13 @@ type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
   readonly reason: (typeof LAYER_REASON.visibility)[keyof typeof LAYER_REASON.visibility] | null;
 };
 
+/** One public dispatch answer: the write was accepted, or the closed reason it
+ *  was not. A boolean cannot carry the reason, so callers branch here instead
+ *  of guessing from false. */
+type LayerDispatchResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: LayerReason };
+
 /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
  *
  * Two implementations must satisfy this contract:
@@ -261,7 +268,7 @@ interface LayerAPI {
    *  unsupported commands and pre-attach calls. A REVEAL command that repeats
    *  the stored visibility returns the reveal outcome instead (false when no
    *  panel is attached or the row cannot be shown). */
-  dispatch?(command: LayerVisibilityCommand): boolean;
+  dispatch?(command: LayerVisibilityCommand): LayerDispatchResult;
   /** Reveal a layer's panel row as a UI-only intent: unfold its role and
    *  ancestor folders, scroll its row into view and briefly highlight it.
    *  This never changes the layer's visibility or layer document state; the
@@ -473,6 +480,7 @@ interface LayerStyleSnapshot {
 export type {
   LayerAPI,
   LayerApiCapabilities,
+  LayerDispatchResult,
   LayerReason,
   LayerView,
   LayerViewLayer,
