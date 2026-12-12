@@ -16,7 +16,7 @@
 // declares `"native"` — the pane's paint *is* the fill.
 //
 // UI chrome: shared `form.colorInput` + `bindLiveColor`, the same recipe as
-// the HeatmapControl border row and the label label row — one
+// the HeatmapControl border row and the label row — one
 // <input type=color> inside a FORM_ROW, no reset button on the row itself
 // (the panel-wide Reset handles it, the way label color has it).
 import { showSolidBasemap } from "../color.js";

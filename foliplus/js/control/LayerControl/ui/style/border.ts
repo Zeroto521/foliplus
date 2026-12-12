@@ -20,7 +20,7 @@
 //
 // UI chrome: shared `form.colorInput` + `numberInput` inside one FORM_ROW via
 // `inlineControls` — the same recipe as the delegated border row and the
-// label label row, so a border row reads identically whether the layer
+// label row, so a border row reads identically whether the layer
 // paints through `setStyle` or through a component's own canvas.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
