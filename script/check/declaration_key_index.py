@@ -10,8 +10,8 @@ cross-checked here:
 * the ``*_KEY`` assignments in ``_declaration/key.py`` give each key its
   constant name and its declaration order;
 * the ``readDeclaredKey`` call sites in ``control/LayerControl/declared/``
-  are the JS side that actually consumes a key, extracted with one whole-file
-  regex. The scan asserts it found something (a vacuous scan is a problem),
+  are the JS side that actually consumes a key, extracted by a balanced-argument
+  scan (comments and string contents are masked, so only real calls count). The scan asserts it found something (a vacuous scan is a problem),
   so a renamed helper cannot silently pass the cross-check.
 
 Both files are parsed statically (no folium import), so the check runs cheaply in
@@ -82,11 +82,172 @@ def accepted_key_names(source: str) -> list[str]:
     return []
 
 
-# One readDeclaredKey call: generic arguments may carry commas, so the pattern
-# skips the layer and layerId arguments instead of trying to count nesting.
-READ_CALL = re.compile(
-    r"readDeclaredKey(?:<[^;()]*?>)?\(\s*[^,()]+,\s*[^,()]+,\s*([^,()]+?),"
-)
+# A call name, not a substring of a longer identifier.
+READ_CALL = re.compile(r"(?<![A-Za-z0-9_$])readDeclaredKey(?![A-Za-z0-9_$])")
+QUOTES = ('"', "'", chr(96))
+ESCAPE = chr(92)
+NEWLINE = chr(10)
+
+
+def masked_source(text: str) -> str:
+    """Same-length copy with comment and string contents blanked.
+
+    A textual readDeclaredKey( inside a comment or a string is not a call.
+    Blanking (instead of deleting) keeps every offset aligned, so the key
+    argument can still be read from the original text. A template literal's
+    text is blanked, but its ${...} expression is code: a call inside it stays
+    visible.
+    """
+    out = list(text)
+    i, n = 0, len(text)
+    # One frame per open template: "template" while in its text, or an int
+    # brace depth while in a ${...} expression.
+    frames: list[object] = []
+    mode = "code"
+    quote = ""
+    while i < n:
+        ch = text[i]
+        if mode == "code":
+            if ch == "/" and i + 1 < n and text[i + 1] == "/":
+                while i < n and text[i] != NEWLINE:
+                    out[i] = " "
+                    i += 1
+            elif ch == "/" and i + 1 < n and text[i + 1] == "*":
+                out[i] = out[i + 1] = " "
+                i += 2
+                while i + 1 < n and not (text[i] == "*" and text[i + 1] == "/"):
+                    out[i] = " "
+                    i += 1
+                if i + 1 < n:
+                    out[i] = out[i + 1] = " "
+                    i += 2
+            elif ch in ('"', "'"):
+                mode = "string"
+                quote = ch
+                i += 1
+            elif ch == chr(96):
+                frames.append("template")
+                mode = "template"
+                i += 1
+            elif ch == "{" and frames and isinstance(frames[-1], int):
+                frames[-1] = int(frames[-1]) + 1
+                i += 1
+            elif ch == "}" and frames and isinstance(frames[-1], int):
+                frames[-1] = int(frames[-1]) - 1
+                if frames[-1] == 0:
+                    frames.pop()
+                    mode = "template"
+                i += 1
+            else:
+                i += 1
+        elif mode == "string":
+            if ch == ESCAPE:
+                out[i] = " "
+                if i + 1 < n:
+                    out[i + 1] = " "
+                i += 2
+            elif ch == quote:
+                mode = "code"
+                i += 1
+            else:
+                out[i] = " "
+                i += 1
+        else:  # template text
+            if ch == ESCAPE:
+                out[i] = " "
+                if i + 1 < n:
+                    out[i + 1] = " "
+                i += 2
+            elif ch == chr(96):
+                frames.pop()
+                mode = "code"
+                i += 1
+            elif ch == "$" and i + 1 < n and text[i + 1] == "{":
+                out[i] = out[i + 1] = " "
+                frames.append(1)
+                mode = "code"
+                i += 2
+            else:
+                out[i] = " "
+                i += 1
+    return "".join(out)
+
+
+def call_arguments(masked: str, text: str, open_paren: int) -> list[str] | None:
+    """Top-level comma-separated arguments of the call at open_paren.
+
+    Balances parentheses, brackets and braces, so an earlier argument may
+    hold a call (getLayer()) or a function type, and reads from the original
+    text so a string argument keeps its content.
+    """
+    depth = 0
+    spans: list[tuple[int, int]] = []
+    start = open_paren + 1
+    i = open_paren
+    while i < len(masked):
+        ch = masked[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth == 0:
+                spans.append((start, i))
+                return [text[s:e].strip() for s, e in spans]
+        elif ch == "," and depth == 1:
+            spans.append((start, i))
+            start = i + 1
+        i += 1
+    return None
+
+
+def js_read_arguments(text: str) -> list[str]:
+    """The third argument of every real readDeclaredKey call in one source.
+
+    Generic arguments are skipped by balancing angle brackets (a
+    parenthesized group inside them is skipped whole), so a generic or a
+    first argument like getLayer() cannot hide the call.
+    """
+    masked = masked_source(text)
+    arguments: list[str] = []
+    for match in READ_CALL.finditer(masked):
+        i = match.end()
+        while i < len(masked) and masked[i].isspace():
+            i += 1
+        if i < len(masked) and masked[i] == "<":
+            depth = 0
+            while i < len(masked):
+                if masked[i] == "<":
+                    depth += 1
+                elif masked[i] == ">":
+                    depth -= 1
+                    if depth == 0:
+                        i += 1
+                        break
+                elif masked[i] == "=" and i + 1 < len(masked) and masked[i + 1] == ">":
+                    # An arrow function type: the ">" belongs to "=>", not to
+                    # the generic's angle brackets.
+                    i += 1
+                elif masked[i] == "(":
+                    pdepth = 0
+                    while i < len(masked):
+                        if masked[i] == "(":
+                            pdepth += 1
+                        elif masked[i] == ")":
+                            pdepth -= 1
+                            if pdepth == 0:
+                                break
+                        i += 1
+                i += 1
+            while i < len(masked) and masked[i].isspace():
+                i += 1
+        if i >= len(masked) or masked[i] != "(":
+            continue
+        found = call_arguments(masked, text, i)
+        if found is not None and len(found) >= 3:
+            arguments.append(found[2])
+    return arguments
+
+
 # The key argument is a DECLARED_KEY member (or a bare string in a test).
 DECLARED_MEMBER = re.compile(r"DECLARED_KEY\.([A-Z_][A-Z0-9_]*)")
 DECLARED_TABLE = re.compile(r"^\s*([A-Z_][A-Z0-9_]*):\s*\"([a-z_]+)\",?$", re.MULTILINE)
@@ -104,7 +265,7 @@ JS_READS_ELSEWHERE = {
 
 
 def js_declared_keys(directory: Path) -> list[str]:
-    """Declaration keys the JS readers pass to readDeclaredKey, in first-seen order.
+    """Declaration keys the JS readers pass to readDeclaredKey, one per call site.
 
     The shared skeleton keeps no key table (see key.ts: "no schema, no key
     list"), so the call sites are the source. A member argument is resolved
@@ -116,7 +277,7 @@ def js_declared_keys(directory: Path) -> list[str]:
     keys: list[str] = []
     for path in sources:
         text = path.read_text(encoding="utf-8")
-        for argument in READ_CALL.findall(text):
+        for argument in js_read_arguments(text):
             member = DECLARED_MEMBER.fullmatch(argument.strip())
             if member:
                 resolved = table.get(member.group(1))
@@ -130,8 +291,9 @@ def js_declared_keys(directory: Path) -> list[str]:
                 if literal is None:
                     continue
                 value = literal.group(1)
-            if value not in keys:
-                keys.append(value)
+            # One entry per call site: the test pins the exact multiset, so a
+            # missed call compensated by a duplicate cannot net out.
+            keys.append(value)
     return keys
 
 
