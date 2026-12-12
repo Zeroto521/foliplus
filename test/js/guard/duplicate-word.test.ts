@@ -40,7 +40,9 @@ const duplicateProblems = (
     const code = isDoc ? null : stripComments(raw).split("\n");
     raw.split("\n").forEach((line, index) => {
       for (const match of line.matchAll(PATTERN)) {
-        if (match[1].length < 2) continue;
+        if (match[1].length < 2) {
+          continue;
+        }
         if (code !== null && (code[index] ?? "").includes(match[0])) continue;
         const key = `${path}|${match[0]}`;
         seen.add(key);
