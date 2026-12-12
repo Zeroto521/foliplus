@@ -115,7 +115,7 @@
   },
   "foliplus/js/control/HeatmapControl/scan/extract.ts": {
     "LAYER_KIND": {
-      "reason": "order-kind and snapshot constructors are scan internals; admitted until a public point snapshot covers them tracked in #1776",
+      "reason": "kind exclusion list is a render policy detail; admitted until a public capability bit covers it tracked in #1776",
       "card": "#1776"
     },
     "ORDER_KIND": {

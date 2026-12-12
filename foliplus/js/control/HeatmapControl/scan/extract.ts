@@ -3,7 +3,7 @@ import * as CONST from "../const.js";
 import type { HeatmapManager } from "../manager/index.js";
 import { type HeatmapPointMarker, type SelectedPoint } from "../type.js";
 import { readMarkerField } from "./data.js";
-import { LAYER_KIND, isLeafKind, snapshotFromPoints } from "#core/layer/index.js";
+import { LAYER_KIND, ORDER_KIND, snapshotFromPoints } from "#core/layer/index.js";
 import { isInternalProperty } from "#core/value/index.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
@@ -30,7 +30,7 @@ const scanMapLayers = (m: HeatmapManager) => {
   m.viewVersion = view.version;
   const seenIds = new Set<string>();
   for (const row of view.rows) {
-    if (!isLeafKind(row.kind) || !row.id || seenIds.has(row.id)) continue;
+    if (row.kind !== ORDER_KIND.LAYER || !row.id || seenIds.has(row.id)) continue;
     seenIds.add(row.id);
     const info = api.getLayer?.(row.id) ?? null;
     if (!info) continue;

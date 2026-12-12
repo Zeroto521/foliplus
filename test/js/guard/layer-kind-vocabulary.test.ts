@@ -103,6 +103,11 @@ describe("layer kind vocabulary", () => {
     // asks the descriptor faces (isLeafKind / isBranchKind). These rows are the
     // legal closed-set discriminants that remain, one row per file with the
     // exact count; converting a site must update this table.
+    "foliplus/js/control/HeatmapControl/scan/extract.ts": {
+      count: 1,
+      reason:
+        "the heatmap row scan discriminates the View row union; the public point read has no kind face",
+    },
     "foliplus/js/control/LayerControl/ui/listPanel/list.ts": {
       count: 1,
       reason:
