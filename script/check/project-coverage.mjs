@@ -24,13 +24,7 @@
  * Parsers come from script/check/patch-coverage.mjs — one reader per report
  * format, so the two gates can never disagree about what a covered line is.
  */
-import {
-  DEFAULT_CONFIG,
-  FALLBACK_TARGET,
-  FALLBACK_THRESHOLD,
-  parseCodecovConfig,
-  parsePercent,
-} from "./codecov-config.mjs";
+import { DEFAULT_CONFIG, parseCodecovConfig, parsePercent } from "./codecov-config.mjs";
 import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -113,10 +107,10 @@ const statusFor = (pct, target, threshold) => {
  * }} [options]
  */
 const computeProject = ({ maps = [], config = {}, files = [] } = {}) => {
-  const target = Number.isFinite(config.target) ? config.target : FALLBACK_TARGET;
+  const target = config.target;
   const threshold = Number.isFinite(config.threshold)
     ? config.threshold
-    : FALLBACK_THRESHOLD;
+    : config.threshold;
   const ignore = config.ignore ?? [];
   const merged = mergeCoverage(maps);
   let covered = 0;
