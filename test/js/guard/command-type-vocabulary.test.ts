@@ -1,9 +1,9 @@
 // test/js/guard/command-type-vocabulary — command types are one source; callers never spell a type literal.
 //
-// The dispatcher owns COMMAND_TYPES and COMMAND_REJECTION. Controller and
-// command modules must pass a named vocabulary constant to
-// applyCommand/dispatchCommand and return a COMMAND_REJECTION member instead of
-// a reason literal: a raw value on either surface is a drift risk.
+// The dispatcher owns COMMAND_TYPES; query/public owns LAYER_REASON. Controller
+// and command modules must pass a named vocabulary constant to
+// applyCommand/dispatchCommand and return a LAYER_REASON member instead of a
+// reason literal: a raw value on either surface is a drift risk.
 // Test fixtures are intentionally out of scope: they construct invalid stub
 // commands to pin the rejection contract.
 import { staleLineAllowlist } from "./shared/vocabulary-scan.js";
@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const COMMAND = resolve(ROOT, "foliplus/js/core/layer/command/dispatch.ts");
+const PUBLIC = resolve(ROOT, "foliplus/js/core/layer/query/public.ts");
 const CONTROLLER = resolve(ROOT, "foliplus/js/control/LayerControl/controller.ts");
 const ORDER_COMMANDS = resolve(
   ROOT,
@@ -59,8 +60,8 @@ const vocabularyOf = (src: string): string[] => {
 
 const rejectionOf = (src: string): string[] => {
   const block =
-    src.match(/const COMMAND_REJECTION = \{([\s\S]*?)\} as const/)?.[1] ?? "";
-  return [...block.matchAll(/"([a-z-]+)"/g)].map(m => m[1]);
+    src.match(/commandRejection: Object\.freeze\(\{([\s\S]*?)\}\)/)?.[1] ?? "";
+  return [...block.matchAll(/"([a-zA-Z.]+)"/g)].map(m => m[1]);
 };
 
 /** A reason handed back as a literal forks the rejection vocabulary: the
@@ -95,17 +96,16 @@ describe("command type vocabulary", () => {
     );
   });
 
-  it("declares one four-value rejection vocabulary in dispatch.ts", () => {
-    const src = readFileSync(COMMAND, "utf8");
+  it("owns the rejection vocabulary in LAYER_REASON and nowhere else", () => {
+    const src = readFileSync(PUBLIC, "utf8");
     expect(rejectionOf(src)).toEqual([
-      "unknown-type",
-      "invalid-doc",
-      "invalid-persist",
-      "reentrant",
+      "commandRejection.unknownType",
+      "commandRejection.invalidDoc",
+      "commandRejection.invalidPersist",
+      "commandRejection.reentrant",
     ]);
-    expect(src).toMatch(
-      /type CommandRejection = \(typeof COMMAND_REJECTION\)\[keyof typeof COMMAND_REJECTION\]/,
-    );
+    const dispatch = readFileSync(COMMAND, "utf8");
+    expect(dispatch).not.toMatch(/const COMMAND_REJECTION|type CommandRejection/);
   });
 
   it("uses no raw rejection reason literal in controller or command modules", () => {
@@ -114,7 +114,7 @@ describe("command type vocabulary", () => {
     );
     expect(
       violations,
-      "return a COMMAND_REJECTION member instead of a literal",
+      "return a LAYER_REASON member instead of a literal",
     ).toEqual([]);
   });
 

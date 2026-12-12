@@ -40,7 +40,6 @@ import {
 } from "#core/event/index.js";
 import {
   type BorderPatch,
-  COMMAND_REJECTION,
   COMMAND_TYPES,
   type Command,
   type CommandOutcome,
@@ -59,6 +58,7 @@ import {
   type HiddenBit,
   LAYER_API_CAPABILITIES,
   LAYER_API_VERSION,
+  LAYER_REASON,
   type LabelConfig,
   type LayerAPI,
   type LayerApiCapabilities,
@@ -910,7 +910,7 @@ class LayerController implements LayerAPI {
       // synchronous outcome exists. The drain below still runs it exactly
       // once, so a caller must not retry on this rejection.
       this.applyQueue.push(() => this.applyCommand(cmd));
-      return { ok: false, reason: COMMAND_REJECTION.REENTRANT };
+      return { ok: false, reason: LAYER_REASON.commandRejection.REENTRANT };
     }
     this.applyInFlight = true;
     try {

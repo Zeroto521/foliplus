@@ -42,6 +42,35 @@ const PUBLIC_LAYER_EVENTS = Object.freeze([
   EVENTS.LAYER_CHANGE,
 ] as const);
 
+/** Every public failure code, grouped by the face that can produce it.
+ *
+ *  One frozen table: the command funnel, the visibility composition and the
+ *  dispatch result read the same members, so a code cannot exist on one face
+ *  and be missing on another. Values carry their family prefix; the derived
+ *  LayerReason union (query/type.ts) is the only type over them.
+ */
+const LAYER_REASON = Object.freeze({
+  commandRejection: Object.freeze({
+    UNKNOWN_TYPE: "commandRejection.unknownType",
+    INVALID_DOC: "commandRejection.invalidDoc",
+    INVALID_PERSIST: "commandRejection.invalidPersist",
+    /** Queued behind the running apply; no synchronous outcome exists yet.
+     *  The command still runs once when the outer apply drains - do not retry. */
+    REENTRANT: "commandRejection.reentrant",
+  }),
+  visibility: Object.freeze({
+    DECLARED: "visibility.declared",
+    CONTAINER: "visibility.container",
+    ZOOM: "visibility.zoom",
+    OPACITY: "visibility.opacity",
+    FILTER: "visibility.filter",
+    ANCESTOR: "visibility.ancestor",
+  }),
+  dispatch: Object.freeze({
+    UNKNOWN_ID: "dispatch.unknownId",
+  }),
+});
+
 /** One frozen capability record: the stub and the controller read the same object. */
 const LAYER_API_CAPABILITIES = Object.freeze({
   version: Number(LAYER_API_VERSION),
@@ -56,4 +85,4 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   filter: Object.freeze({ hosts: true }),
 } as const);
 
-export { LAYER_API_CAPABILITIES, LAYER_API_VERSION };
+export { LAYER_API_CAPABILITIES, LAYER_API_VERSION, LAYER_REASON };

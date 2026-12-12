@@ -14,7 +14,7 @@ import type {
 } from "../runtime/type.js";
 import type { LayerSnapshot, SnapshotPoint } from "../snapshot.js";
 import type { VisibilityQuery, VisibilityReason } from "../visibility.js";
-import type { LAYER_API_CAPABILITIES } from "./public.js";
+import type { LAYER_API_CAPABILITIES, LAYER_REASON } from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
 /** One row of the public layer-view projection. `order` is the facade's
@@ -73,6 +73,15 @@ interface LayerVisibilityCommand {
 /** The published API capability table, derived from LAYER_API_CAPABILITIES
  *  (const.ts) so the advertised shape and the runtime value cannot drift. */
 type LayerApiCapabilities = typeof LAYER_API_CAPABILITIES;
+
+/** One value from any family of a frozen reason table. */
+type FamilyValues<T> = T[keyof T];
+
+/** Every public reason code: the union of the three LAYER_REASON families.
+ *  Derived, never re-listed - a new code is one row in public.ts. */
+type LayerReason = FamilyValues<{
+  [K in keyof typeof LAYER_REASON]: FamilyValues<(typeof LAYER_REASON)[K]>;
+}>;
 
 /** The published visibility answer: the effective verdict plus the first
  *  failing factor's name. `visible` stays tied to VisibilityQuery; `reason`
@@ -464,6 +473,7 @@ interface LayerStyleSnapshot {
 export type {
   LayerAPI,
   LayerApiCapabilities,
+  LayerReason,
   LayerView,
   LayerViewLayer,
   LayerViewRow,
