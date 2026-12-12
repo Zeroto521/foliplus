@@ -73,6 +73,7 @@
 - `LayerControl`: a `LAYER_VIEW_CHANGED` hint reports an added or removed node as `membership` instead of `row`, so a row-set change is distinguishable from a repaint of an existing row ([#2200](https://github.com/Zeroto521/foliplus/pull/2200))
 - `LayerAPI`: the `isLayerControl` diagnostic slot is removed and `LAYER_API_VERSION` is now 4 (**Breaking**: feature-detect with the `layers` getter or `capabilities` instead) ([#2213](https://github.com/Zeroto521/foliplus/pull/2213))
 - `core/layer` / `LayerControl`: the ui-domain fold and panel-open writes funnel through one `writeUiPreference` entry (internal write-path consolidation; no user-visible change) ([#2214](https://github.com/Zeroto521/foliplus/pull/2214))
+- `core/layer` / `LayerControl`: the test-only border row helpers `bindBorderRow`, `buildBorderRow` and `layerCanBorder` are no longer exported from `ui/style/border` (**Breaking** for test-only consumers); five exports remain ([#2219](https://github.com/Zeroto521/foliplus/pull/2219))
 
 ### Removed
 
