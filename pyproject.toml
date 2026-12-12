@@ -83,6 +83,7 @@ foliplus = [
   "py.typed",
   "_whitespace.json",
   "cdn.json",
+  "config-schema.json",
   "locale/*.json",
   "dist/*.min.js",
   "dist/*.min.css",
