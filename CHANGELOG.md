@@ -70,8 +70,8 @@
 - `core/layer` / `LayerControl`: the order document's deleted-layer marker is renamed `hidden` -> `tombstone` (**Breaking**: no migration or dual read; the `RECORD_VERSION` bump discards the previous saved layer record once, so a deleted layer reappears and user layer preferences reset) ([#2167](https://github.com/Zeroto521/foliplus/pull/2167))
 - `core/layer` / `LayerControl`, `HeatmapControl`, `MeasureControl`: the mounted filter store exposes reads only and host registration moves onto LayerAPI, which adds the export snapshot/id slots at version 3; every filter host answers invalidate ([#2181](https://github.com/Zeroto521/foliplus/pull/2181))
 - `LayerControl`: the panel's leaf/branch and folder/group branches ask the order-kind descriptor faces instead of re-testing the kind by hand ([#2193](https://github.com/Zeroto521/foliplus/pull/2193))
-- `LayerAPI`: the `isLayerControl` diagnostic slot is removed and `LAYER_API_VERSION` is now 4 (**Breaking**: feature-detect with the `layers` getter or `capabilities` instead) ([#2194](https://github.com/Zeroto521/foliplus/pull/2213))
 - `LayerControl`: a `LAYER_VIEW_CHANGED` hint reports an added or removed node as `membership` instead of `row`, so a row-set change is distinguishable from a repaint of an existing row ([#2200](https://github.com/Zeroto521/foliplus/pull/2200))
+- `LayerAPI`: the `isLayerControl` diagnostic slot is removed and `LAYER_API_VERSION` is now 4 (**Breaking**: feature-detect with the `layers` getter or `capabilities` instead) ([#2213](https://github.com/Zeroto521/foliplus/pull/2213))
 
 ### Removed
 
