@@ -25,6 +25,8 @@ import {
   folderNameTooLong,
   folderOf,
   freeFolderDocKey,
+  isFolderKind,
+  isLeafKind,
   layerIdOf,
   layerKeyOf,
   normalizeFolderName,
@@ -547,18 +549,18 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
     nodeRoleOf(key: string): string | null {
       const node = docOf().nodes[key];
       if (node === undefined) return null;
-      if (node.kind === ORDER_KIND.LAYER) {
+      if (isLeafKind(node.kind)) {
         // The node kind already proves the prefix, so the decode is total.
         return registryOf().get(layerIdOf(key) as string)?.role ?? null;
       }
       const member = orderChildrenOf(docOf(), key)[0];
       if (member !== undefined) {
         const mn = docOf().nodes[member];
-        if (mn?.kind === ORDER_KIND.LAYER) {
+        if (mn !== undefined && isLeafKind(mn.kind)) {
           return registryOf().get(layerIdOf(member) as string)?.role ?? null;
         }
       }
-      return node.kind === ORDER_KIND.FOLDER ? (node.role ?? null) : null;
+      return isFolderKind(node.kind) ? (node.role ?? null) : null;
     },
 
     /** Step any panel row (layer, folder, or group branch) one position within its
@@ -582,7 +584,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       }
       const next = orderStepNode(docOf(), rowKey, up ? -1 : 1);
       if (next === docOf()) return false;
-      if (node.kind === ORDER_KIND.LAYER) {
+      if (isLeafKind(node.kind)) {
         const id = layerIdOf(rowKey) as string;
         const item = registryOf().get(id);
         if (!item) return false;
