@@ -79,6 +79,7 @@
 - `HeatmapControl` / `MeasureControl` / `SearchControl` / `LayerControl` / `ExportControl` / `core/event`: the backward-compat layer is gone and old saved records are dropped on load, not migrated (**Breaking**) — including the `fillMode` → `fillStyleMode` key remap, the void `LAYER_VIEW_CHANGE` event channel, the Heatmap `bareFieldName`/`properties.` read, and the `migrate` paths for Layer/Heatmap/Export records ([#945](https://github.com/Zeroto521/foliplus/pull/945), [#1736](https://github.com/Zeroto521/foliplus/pull/1736))
 - `LayerControl`: the redundant init filter mirror seed is dropped ([#1987](https://github.com/Zeroto521/foliplus/pull/1987))
 - `LayerAPI`: the DOM-typed `registerLayer` and `getLayersByType` members are removed and `getLayerPanes` now takes a layer id instead of a Leaflet layer, so no public member exposes a DOM/Leaflet type (**Breaking**); internal callers use the controller/runtime primitives ([#2080](https://github.com/Zeroto521/foliplus/pull/2080)).
+- `core/layer` / `LayerControl`: the test-only border row helpers `bindBorderRow`, `buildBorderRow` and `layerCanBorder` are no longer exported from `ui/style/border` (**Breaking** for test-only consumers); five exports remain ([#2219](https://github.com/Zeroto521/foliplus/pull/2219))
 
 ### Fixed
 
