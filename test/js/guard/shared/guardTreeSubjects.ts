@@ -6,6 +6,8 @@
 // layout rules that consume it.
 
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "layerapi-sunset":
+    "the G5 DOM allowance, its horizons and the reason policy; split by aspect from the contract guard",
   "asbuilt-claims":
     "the design's as-built claims are executable: retired symbols stay zero-hit in production code, one row per claim with a teeth sample and no allowlist",
   "geocode-no-dynamic-code":
