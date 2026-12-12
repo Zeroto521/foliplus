@@ -483,6 +483,91 @@ describe("intent domain write entry", () => {
   });
 });
 
+/** Every `controlState.schedule(` call in production, with its enclosing function. */
+const scanUiSchedules = (
+  root: string,
+): { file: string; line: number; enclosing: string }[] => {
+  const hits: { file: string; line: number; enclosing: string }[] = [];
+  for (const file of walkFiles(join(root, "foliplus/js"), { extensions: [".ts"] })) {
+    const rel = relative(root, file).replace(/\\/g, "/");
+    const sf = sourceFile(readFileSync(file, "utf8"), rel);
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === "schedule" &&
+        /(^|\.)controlState$/.test(node.expression.expression.getText(sf))
+      ) {
+        const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+        hits.push({ file: rel, line: line + 1, enclosing: enclosing(node, sf) });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return hits;
+};
+
+const UI_ENTRY = {
+  file: "foliplus/js/control/LayerControl/domain/uiPreferenceWrite.ts",
+  funnels: ["writeUiPreference"],
+  expected: 3,
+};
+
+/** Stray schedule calls, and the count-exact check of the one entry. */
+const uiProblems = (
+  hits: readonly { file: string; line: number; enclosing: string }[],
+  entry = UI_ENTRY,
+): string[] => {
+  const problems: string[] = [];
+  const inEntry = hits.filter(
+    hit => hit.file === entry.file && entry.funnels.includes(hit.enclosing),
+  );
+  for (const hit of hits) {
+    if (!(hit.file === entry.file && entry.funnels.includes(hit.enclosing))) {
+      problems.push(
+        `${hit.file}:${hit.line} ${hit.enclosing} calls controlState.schedule outside writeUiPreference`,
+      );
+    }
+  }
+  if (inEntry.length !== entry.expected) {
+    problems.push(
+      `${entry.file}: writeUiPreference holds ${inEntry.length} schedule calls, expected ${entry.expected} (stale allowlist or a new write)`,
+    );
+  }
+  return problems;
+};
+
+describe("ui domain write entry", () => {
+  it("scans the production tree and finds the entry's calls", () => {
+    const hits = scanUiSchedules(REPO);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(uiProblems(hits)).toEqual([]);
+  });
+
+  it("turns RED on a schedule call outside the entry", () => {
+    expect(
+      uiProblems([
+        {
+          file: "foliplus/js/control/LayerControl/ui/stray.ts",
+          line: 7,
+          enclosing: "strayWriter",
+        },
+      ]),
+    ).toContainEqual(
+      expect.stringContaining(
+        "strayWriter calls controlState.schedule outside writeUiPreference",
+      ),
+    );
+  });
+
+  it("turns RED on a stale entry count", () => {
+    expect(uiProblems([])).toContainEqual(
+      expect.stringContaining("stale allowlist or a new write"),
+    );
+  });
+});
+
 describe("apply domain registry", () => {
   it("registers each domain once", () => {
     for (const domain of ["order", "intent", "ui"] as const) {
@@ -510,5 +595,11 @@ describe("apply domain registry", () => {
     expect(APPLY_DOMAINS.find(row => row.domain === "intent")?.writeEntry).toBe(
       "writeIntent",
     );
+  });
+
+  it("pins the ui entry to writeUiPreference and marks it guarded", () => {
+    const ui = APPLY_DOMAINS.find(row => row.domain === "ui");
+    expect(ui?.writeEntry).toBe("writeUiPreference");
+    expect(ui?.status).toBe("guarded");
   });
 });
