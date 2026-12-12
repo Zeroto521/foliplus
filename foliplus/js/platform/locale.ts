@@ -160,10 +160,12 @@ const createTranslator = (
  * to every key. Callers write T("focus") instead of
  * _(`${CONFIG.name}.focus`).
  */
-const createScopedTranslator = (config: LocaleConfig): ((key: string) => string) => {
+const createScopedTranslator = (
+  config: LocaleConfig,
+  base: (key: string) => string = createTranslator(config),
+): ((key: string) => string) => {
   const name = config.name ?? "";
-  const _ = createTranslator(config);
-  return (k: string): string => _(`${name}.${k}`);
+  return (k: string): string => base(`${name}.${k}`);
 };
 
 export { createTranslator, createScopedTranslator, intlLocale };
