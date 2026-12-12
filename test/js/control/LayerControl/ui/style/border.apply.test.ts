@@ -22,10 +22,7 @@ import {
 import {
   applyBorderToLayer,
   authoredBorder,
-  bindBorderRow,
-  buildBorderRow,
-  commitBorderColor,
-  commitBorderWeight,
+  BORDER_DIMENSION,
 } from "#control/LayerControl/ui/style/border.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -143,7 +140,7 @@ describe("applyBorderToLayer", () => {
     setIntent(ui, "vec1", "borderColor", "#ff0000");
     // No borderStyleMode intent.
 
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
     const swatch = row.querySelector(
       ".foliplus-style-border-color-input",
     ) as HTMLInputElement;
@@ -192,8 +189,8 @@ describe("applyBorderToLayer", () => {
 
     // Solid: commit a user colour and weight.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
-    commitBorderColor(ui, "vec1", "#ff0000");
-    commitBorderWeight(ui, "vec1", 6);
+    BORDER_DIMENSION.write!(ui, "vec1", { color: "#ff0000" });
+    BORDER_DIMENSION.write!(ui, "vec1", { weight: 6 });
     flushStyleDimApply(FACE.STROKE, "vec1");
     expect(leaf.options).toMatchObject({ color: "#ff0000", weight: 6 });
 
@@ -223,7 +220,7 @@ describe("applyBorderToLayer", () => {
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
     setIntent(ui, "vec1", "borderStyleMode", "solid");
-    commitBorderWeight(ui, "vec1", 6);
+    BORDER_DIMENSION.write!(ui, "vec1", { weight: 6 });
     flushStyleDimApply(FACE.STROKE, "vec1");
 
     expect(leaf.setStyle).toHaveBeenLastCalledWith({ weight: 6, stroke: true });
@@ -254,7 +251,7 @@ describe("buildBorderRow", () => {
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
 
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
 
     expect(row.classList.contains("foliplus-style-border-block")).toBe(true);
     expect(row.getAttribute("data-style-dim")).toBe("border");
@@ -289,7 +286,7 @@ describe("buildBorderRow", () => {
     setIntent(ui, "vec1", "borderColor", "#ff0000");
     setIntent(ui, "vec1", "borderWeight", 5.5);
 
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
 
     expect(
       (row.querySelector(".foliplus-style-border-color-input") as HTMLInputElement)
@@ -307,7 +304,7 @@ describe("buildBorderRow", () => {
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
 
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
 
     expect(
       (row.querySelector(".foliplus-style-border-color-input") as HTMLInputElement)
@@ -330,7 +327,7 @@ describe("buildBorderRow", () => {
     // Editable colour: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "geo1", "borderStyleMode", "solid");
-    const row = buildBorderRow(ui, "geo1");
+    const row = BORDER_DIMENSION.row(ui, "geo1");
 
     expect(
       (row.querySelector(".foliplus-style-border-color-input") as HTMLInputElement)
@@ -351,7 +348,7 @@ describe("buildBorderRow", () => {
     // Editable colour: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
 
     expect(
       (row.querySelector(".foliplus-style-border-color-input") as HTMLInputElement)
@@ -373,7 +370,7 @@ describe("buildBorderRow", () => {
     // Editable colour: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
 
     expect(authoredBorder(ui, "vec1").color).toBe("notacolor");
     expect(
@@ -397,7 +394,7 @@ describe("buildBorderRow", () => {
     // Editable colour: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
 
     expect(authoredBorder(ui, "vec1").color).toBe("oklch(0.5 0.1 100)");
     expect(
@@ -419,7 +416,7 @@ describe("buildBorderRow", () => {
     // Editable colour: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "geo1", "borderStyleMode", "solid");
-    const row = buildBorderRow(ui, "geo1");
+    const row = BORDER_DIMENSION.row(ui, "geo1");
 
     expect(
       (row.querySelector(".foliplus-style-border-color-input") as HTMLInputElement)
@@ -438,7 +435,7 @@ describe("buildBorderRow", () => {
     const leaf = makeLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
 
     // Same colour control as the single-color mode — a real swatch input, so
     // the ORIGINAL row stays pixel-identical to SINGLE — only inert: it must
@@ -466,8 +463,8 @@ describe("buildBorderRow", () => {
     const leaf = makeLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    const row = buildBorderRow(ui, "vec1");
-    bindBorderRow(ui, "vec1", row);
+    const row = BORDER_DIMENSION.row(ui, "vec1");
+    BORDER_DIMENSION.bind!(ui, "vec1", row);
 
     const readOnly = row.querySelector(
       ".foliplus-style-border-color-input",
@@ -493,7 +490,7 @@ describe("buildBorderRow", () => {
     // Switch to ORIGINAL: the row rebuilds and must show the author's green,
     // not the user's red.
     setIntent(ui, "vec1", "borderStyleMode", "original");
-    const row = buildBorderRow(ui, "vec1");
+    const row = BORDER_DIMENSION.row(ui, "vec1");
     const swatch = row.querySelector(
       ".foliplus-style-border-color-input",
     ) as HTMLInputElement;
