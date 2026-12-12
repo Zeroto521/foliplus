@@ -12,6 +12,9 @@ import json
 import tomllib
 from pathlib import Path
 
+import pytest
+
+from foliplus._config_schema.__main__ import main
 from foliplus._config_schema.export import schema_to_json
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,6 +51,30 @@ def test_the_wheel_ships_the_schema() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     data = project["tool"]["setuptools"]["package-data"]["foliplus"]
     assert "config-schema.json" in data
+
+
+def test_the_check_entry_point_accepts_the_published_copy() -> None:
+    # The CLI branch itself, not just the helper: a broken --check would be green.
+    assert main(["--check", str(PUBLISHED)]) == 0
+
+
+def test_the_check_entry_point_rejects_a_drifted_copy(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    drifted = tmp_path / "config-schema.json"
+    data = json.loads(PUBLISHED.read_text(encoding="utf-8"))
+    first = next(iter(data["controls"]))
+    data["controls"][first] = {"__mutated__": True}
+    drifted.write_text(json.dumps(data), encoding="utf-8")
+    assert main(["--check", str(drifted)]) == 1
+    assert "config schema drift" in capsys.readouterr().err
+
+
+def test_the_out_entry_point_writes_lf(tmp_path: Path) -> None:
+    # CRLF is the Windows default of write_text; the tracked copy must stay LF.
+    out = tmp_path / "schema.json"
+    assert main(["--out", str(out)]) == 0
+    assert b"\r" not in out.read_bytes()
 
 
 def test_the_parity_check_is_not_vacuous() -> None:
