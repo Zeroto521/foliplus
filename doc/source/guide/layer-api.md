@@ -21,6 +21,18 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 - Internal-only changes (no LayerAPI member and no published capability): no bump.
 - Consumers gate on `capabilities.version >= N` or on the slot itself, never on a capability bit that predates the slot.
 
+## Reason codes
+
+Every public failure code is one member of the frozen `LAYER_REASON` table
+(`core/layer/query/public.ts`); the `LayerReason` type is their union. Values
+carry their family prefix. Branch on the value, never on a message.
+
+| Family | Codes |
+| --- | --- |
+| `commandRejection` | `commandRejection.unknownType`, `commandRejection.invalidDoc`, `commandRejection.invalidPersist`, `commandRejection.reentrant` |
+| `visibility` | `visibility.declared`, `visibility.container`, `visibility.zoom`, `visibility.opacity`, `visibility.filter`, `visibility.ancestor` |
+| `dispatch` | `dispatch.unsupportedCommand`, `dispatch.unknownId`, `dispatch.notAttached` |
+
 ## Public surface
 
 <!-- layer-api-surface-start -->
@@ -30,7 +42,7 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 | `isLayerControl`          | read      | Diagnostic marker only. `true` for LayerController, `false` for the lightweight stub; dependency checks use `isRealLayerControl`, never this flag.                                                                                                                 |
 | `capabilities`            | read      | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents.                                                                              |
 | `version`                 | `string`  | Human-readable structural version, the same constant `capabilities.version` derives from.                                                                                                                                                                          |
-| `visibilityOf`            | read      | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is internal vocabulary: declared then container then zoom then opacity then filter then ancestor.                                                                        |
+| `visibilityOf`            | read      | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is a `LAYER_REASON.visibility` code: declared then container then zoom then opacity then filter then ancestor.                                                                        |
 | `layers`                  | read      | Frozen snapshot of registered layers, not a live reference. Re-read it; do not hold it across registrations.                                                                                                                                                       |
 | `unregisterLayer`         | write     | Remove a layer from the registry without erasing its stored user state.                                                                                                                                                                                            |
 | `getLayerPanes`           | read      | Pane names a registered layer's content lives in, including panes the surface synthesized; unknown id returns an empty list.                                                                                                                                       |
@@ -43,7 +55,7 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 | `setBorder`               | write     | The single public border write; a delegated layer receives the validated patch from its style hook.                                                                                                                                                                |
 | `view`                    | read      | The ordered, read-only layer view derived from the same resolve facade as the panel rows. Both implementations provide it.                                                                                                                                         |
 | `getLayer`                | read      | One layer's view row by id, or `null` when unregistered. Both implementations provide it.                                                                                                                                                                          |
-| `dispatch`                | write     | Submit a visibility command through the one apply funnel; returns `false` for unknown commands, ids or pre-attach calls.                                                                                                                                           |
+| `dispatch`                | write     | Submit a visibility command through the one apply funnel; returns `{ ok: true }` or `{ ok: false, reason }` with a `LAYER_REASON.dispatch` code for unknown commands, ids or pre-attach calls.                                                                                                                                           |
 | `reveal`                  | UI intent | Unfold, scroll to and briefly highlight a layer's panel row. Never changes visibility or any layer document state; the unfolded panel state is persisted like a manual unfold. Returns `false` for an unknown id, a detached panel, or a row that cannot be shown. |
 | `intentVisible`           | read      | The user's stored visibility choice, or the declared default when untouched. This is intent, not effective paint state.                                                                                                                                            |
 | `createCanvas`            | factory   | Create a canvas-owned layer from the shared canvas seam.                                                                                                                                                                                                           |
