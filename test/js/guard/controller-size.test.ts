@@ -37,7 +37,7 @@ const CONTROLLER = resolve(
  *  declaration write) plus the dispatch result are real controller surface, so
  *  this feature PR sets the pin to the measured value; a later slice must
  *  lower it again. */
-const BUDGET = 2090;
+const BUDGET = 2089;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

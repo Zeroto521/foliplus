@@ -14,7 +14,7 @@ import { createPresenceRegister } from "./domain/presence/register.js";
 import { createPresenceRetire } from "./domain/presence/retire.js";
 import { createQueryWalk } from "./domain/queryWalk.js";
 import { createStyleQuery } from "./domain/styleQuery.js";
-import { createVisibilityPart } from "./domain/visibility.js";
+import { createVisibilityPart, reject } from "./domain/visibility.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
 import { LabelManager } from "./label/index.js";
@@ -153,9 +153,6 @@ const ENUM_OPTION_LIMIT = 50;
 const PROBE_K = 64;
 
 const DISPATCH = LAYER_REASON.dispatch;
-const reject = (
-  reason: (typeof DISPATCH)[keyof typeof DISPATCH],
-): LayerDispatchResult => ({ ok: false, reason });
 
 /** The LayerAPI surface mounted on the map: exactly the public contract.
  *
@@ -1129,6 +1126,8 @@ class LayerController implements LayerAPI {
     if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
     if (command.uiIntent === UI_INTENT.REVEAL) {
       const revealed = this.ui ? revealLayer(this.ui, command.id) : false;
+      // A reveal repeats the stored visibility, so its visibility half is a
+      // provable no-op: answer with the UI outcome instead of a write.
       if (command.visible === this.intentVisible(command.id)) {
         return revealed ? { ok: true } : reject(DISPATCH.NOT_ATTACHED);
       }
