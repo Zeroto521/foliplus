@@ -19,7 +19,7 @@ import {
 } from "#core/layer/index.js";
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { setUiPreference } from "#control/LayerControl/domain/uiPreferenceWrite.js";
+import { writeUiPreference } from "#control/LayerControl/domain/uiPreferenceWrite.js";
 import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 
 /** Fold or unfold one role. Shared by the pointer (row click) and the
@@ -28,7 +28,7 @@ const toggleFold = (ui: LayerUI, role: string): void => {
   // Flip the EFFECTIVE state and write it as an explicit user opinion (both
   // directions — a manual expand of an author-folded role records false).
   const current = readRoleFold(ui.listPanel, role);
-  setUiPreference(ui.c.controlState, {
+  writeUiPreference(ui.c.controlState, {
     op: "fold",
     listPanel: ui.listPanel,
     role,
@@ -47,7 +47,7 @@ const toggleFold = (ui: LayerUI, role: string): void => {
 const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
   // Record the flip as an explicit opinion in BOTH directions: an expand over
   // an author default fold has to be distinguishable from "never touched".
-  setUiPreference(ui.c.controlState, {
+  writeUiPreference(ui.c.controlState, {
     op: "fold",
     listPanel: ui.listPanel,
     folder: { role, name },

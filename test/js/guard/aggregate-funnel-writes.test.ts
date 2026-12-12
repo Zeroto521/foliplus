@@ -198,14 +198,14 @@ const RULES: Rule[] = [
   {
     key: "raw:listPanel.foldedRoles[",
     file: "control/LayerControl/domain/uiPreferenceWrite.ts",
-    funnels: ["setUiPreference"],
+    funnels: ["writeUiPreference"],
     versioned: false,
     why: "role folds stay version-free",
   },
   {
     key: "raw:listPanel.foldedFolders[",
     file: "control/LayerControl/domain/uiPreferenceWrite.ts",
-    funnels: ["setUiPreference"],
+    funnels: ["writeUiPreference"],
     versioned: false,
     why: "folder folds stay version-free",
   },
@@ -443,7 +443,7 @@ describe("role-aggregate version write channels", () => {
     inject(sources, file, anchor, "ui.bumpPanelVersion();");
     expect(
       violations(sources).some(h =>
-        h.includes("unversioned funnel setUiPreference() bumps"),
+        h.includes("unversioned funnel writeUiPreference() bumps"),
       ),
     ).toBe(true);
   });

@@ -510,7 +510,7 @@ const scanUiSchedules = (
 
 const UI_ENTRY = {
   file: "foliplus/js/control/LayerControl/domain/uiPreferenceWrite.ts",
-  funnels: ["setUiPreference"],
+  funnels: ["writeUiPreference"],
   expected: 3,
 };
 
@@ -526,13 +526,13 @@ const uiProblems = (
   for (const hit of hits) {
     if (!(hit.file === entry.file && entry.funnels.includes(hit.enclosing))) {
       problems.push(
-        `${hit.file}:${hit.line} ${hit.enclosing} calls controlState.schedule outside setUiPreference`,
+        `${hit.file}:${hit.line} ${hit.enclosing} calls controlState.schedule outside writeUiPreference`,
       );
     }
   }
   if (inEntry.length !== entry.expected) {
     problems.push(
-      `${entry.file}: setUiPreference holds ${inEntry.length} schedule calls, expected ${entry.expected} (stale allowlist or a new write)`,
+      `${entry.file}: writeUiPreference holds ${inEntry.length} schedule calls, expected ${entry.expected} (stale allowlist or a new write)`,
     );
   }
   return problems;
@@ -556,7 +556,7 @@ describe("ui domain write entry", () => {
       ]),
     ).toContainEqual(
       expect.stringContaining(
-        "strayWriter calls controlState.schedule outside setUiPreference",
+        "strayWriter calls controlState.schedule outside writeUiPreference",
       ),
     );
   });
@@ -597,9 +597,9 @@ describe("apply domain registry", () => {
     );
   });
 
-  it("pins the ui entry to setUiPreference and marks it guarded", () => {
+  it("pins the ui entry to writeUiPreference and marks it guarded", () => {
     const ui = APPLY_DOMAINS.find(row => row.domain === "ui");
-    expect(ui?.writeEntry).toBe("setUiPreference");
+    expect(ui?.writeEntry).toBe("writeUiPreference");
     expect(ui?.status).toBe("guarded");
   });
 });

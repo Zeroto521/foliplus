@@ -32,7 +32,7 @@ type UiPreferenceWrite =
   | { readonly op: "panelOpen"; readonly value: boolean };
 
 /** The one ui-domain write entry. */
-const setUiPreference = (
+const writeUiPreference = (
   controlState: ControlStatePersistence,
   write: UiPreferenceWrite,
 ): void => {
@@ -61,4 +61,4 @@ const setUiPreference = (
   }
 };
 
-export { setUiPreference };
+export { writeUiPreference };
