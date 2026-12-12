@@ -74,6 +74,7 @@
 - `LayerAPI`: the `isLayerControl` diagnostic slot is removed and `LAYER_API_VERSION` is now 4 (**Breaking**: feature-detect with the `layers` getter or `capabilities` instead) ([#2213](https://github.com/Zeroto521/foliplus/pull/2213))
 - `core/layer` / `LayerControl`: the ui-domain fold and panel-open writes funnel through one `writeUiPreference` entry (internal write-path consolidation; no user-visible change) ([#2214](https://github.com/Zeroto521/foliplus/pull/2214))
 - `core/layer` / `LayerControl`: reason codes are one frozen `LAYER_REASON` table and `dispatch` returns `{ ok: true }` or `{ ok: false, reason }` instead of a boolean (**Breaking**: `COMMAND_REJECTION` and the `VisibilityReason` export are deleted - use `LAYER_REASON.visibility` for visibility codes; code that compared the dispatch result to true/false must read `.ok`, and reason strings now carry their family prefix) ([#2216](https://github.com/Zeroto521/foliplus/pull/2216))
+- `core/layer` / `LayerControl`: the test-only border row helpers `bindBorderRow`, `buildBorderRow` and `layerCanBorder` are no longer exported from `ui/style/border` (**Breaking** for test-only consumers); five exports remain ([#2219](https://github.com/Zeroto521/foliplus/pull/2219))
 
 ### Removed
 
