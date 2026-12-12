@@ -54,7 +54,7 @@ const duplicateProblems = (
   }
   for (const key of Object.keys(allowed)) {
     if (!seen.has(key))
-      problems.push(`${key}: stale allowlist entry (${allowed[key]})`);
+      {problems.push(`${key}: stale allowlist entry (${allowed[key]})`);}
   }
   return problems;
 };
