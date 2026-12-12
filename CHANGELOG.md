@@ -71,6 +71,7 @@
 - `core/layer` / `LayerControl`, `HeatmapControl`, `MeasureControl`: the mounted filter store exposes reads only and host registration moves onto LayerAPI, which adds the export snapshot/id slots at version 3; every filter host answers invalidate ([#2181](https://github.com/Zeroto521/foliplus/pull/2181))
 - `LayerControl`: the panel's leaf/branch and folder/group branches ask the order-kind descriptor faces instead of re-testing the kind by hand ([#2193](https://github.com/Zeroto521/foliplus/pull/2193))
 - `LayerControl`: a `LAYER_VIEW_CHANGED` hint reports an added or removed node as `membership` instead of `row`, so a row-set change is distinguishable from a repaint of an existing row ([#2200](https://github.com/Zeroto521/foliplus/pull/2200))
+- `core/layer` / `LayerControl`: the ui-domain fold and panel-open writes funnel through one `writeUiPreference` entry (internal write-path consolidation; no user-visible change) ([#2214](https://github.com/Zeroto521/foliplus/pull/2214))
 
 ### Removed
 
