@@ -28,7 +28,7 @@ import {
   toggleAll,
   toggleFold,
 } from "#control/LayerControl/ui/listPanel/index.js";
-import { commitBorderColor } from "#control/LayerControl/ui/style/border.js";
+import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
 import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
 import { applyValueFill } from "#control/LayerControl/ui/style/fillValue.js";
 import { registerDimension } from "#control/LayerControl/ui/style/registry.js";
@@ -740,7 +740,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       field: "name",
     });
     commitFillColor(ui, "grp1", "#ff0000");
-    commitBorderColor(ui, "grp1", "#0000dd");
+    BORDER_DIMENSION.write(ui, "grp1", { color: "#0000dd" });
     commitSize(ui, "grp1", 30);
     // Land the commit walks first, so the assertions below count only the
     // content-change replay.
