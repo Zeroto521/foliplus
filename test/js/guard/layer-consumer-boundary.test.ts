@@ -62,12 +62,24 @@ const NON_CONSUMER: Record<string, string> = {
   LocateControl: "map chrome: it reads no layer state",
   ScaleControl: "map chrome: it reads no layer state",
 };
-const uncoveredControls = (
+const scanProblems = (
   dirs: readonly string[],
   consumers: readonly string[],
+  allowlist: Record<string, string>,
 ): string[] => {
+  if (!dirs.length) return ["no control directory was scanned"];
   const covered = new Set(consumers);
-  return dirs.filter(dir => !covered.has(dir) && !(dir in NON_CONSUMER));
+  const problems = dirs
+    .filter(dir => !covered.has(dir) && !Object.hasOwn(allowlist, dir))
+    .map(dir => `${dir}: no CONSUMERS row and no NON_CONSUMER reason`);
+  for (const dir of Object.keys(allowlist)) {
+    if (!dirs.includes(dir)) {
+      problems.push(
+        `${dir}: stale NON_CONSUMER row (the directory is gone or is a consumer now)`,
+      );
+    }
+  }
+  return problems;
 };
 const controlDirs = (): string[] =>
   [
@@ -112,17 +124,22 @@ describe("layer consumer boundary guard", () => {
   it("covers every first-party control directory", () => {
     expect(CONSUMERS.length).toBeGreaterThan(0);
     expect(
-      uncoveredControls(
+      scanProblems(
         controlDirs(),
         CONSUMERS.map(c => c.name),
+        NON_CONSUMER,
       ),
     ).toEqual([]);
   });
 
-  it("goes RED when a consumer directory loses its row", () => {
+  it("goes RED on an uncovered directory, a stale row and an empty scan", () => {
     expect(
-      uncoveredControls(["SearchControl", "NewControl"], ["SearchControl"]),
-    ).toEqual(["NewControl"]);
+      scanProblems(["SearchControl", "NewControl"], ["SearchControl"], {}),
+    ).toEqual(["NewControl: no CONSUMERS row and no NON_CONSUMER reason"]);
+    expect(scanProblems(["SearchControl"], ["SearchControl"], { Gone: "x" })).toEqual([
+      "Gone: stale NON_CONSUMER row (the directory is gone or is a consumer now)",
+    ]);
+    expect(scanProblems([], [], {})).toEqual(["no control directory was scanned"]);
   });
 
   it("rejects synthetic violations for every rule (injected RED)", () => {
