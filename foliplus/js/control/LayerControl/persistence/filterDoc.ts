@@ -1,4 +1,4 @@
-// control/LayerControl/persistence/filterDoc - the single filter-write funnel.
+// control/LayerControl/persistence/filterDoc — the single filter-write funnel.
 //
 // The filter store hands back a whole FilterRecord; the one persisted home is
 // the layer record (layers[id].filter[namespace] = { value, owned }). This part

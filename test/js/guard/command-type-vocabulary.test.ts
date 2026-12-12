@@ -102,7 +102,7 @@ const rawReasonViolations = (file: string, src: string): string[] => {
 };
 
 describe("command type vocabulary", () => {
-  it("declares one ten-value vocabulary in dispatch.ts", () => {
+  it("declares one nine-value vocabulary in dispatch.ts", () => {
     // invariant-red: test:declares one ten-value vocabulary in dispatch.ts
     const src = readFileSync(COMMAND, "utf8");
     const values = vocabularyOf(src);
@@ -113,7 +113,6 @@ describe("command type vocabulary", () => {
       "create-folder",
       "rename-folder",
       "drop-slot",
-      "filter-write",
       "present",
       "absent",
       "request-delete",

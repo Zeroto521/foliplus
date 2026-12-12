@@ -48,7 +48,7 @@ const parseFilterState = (raw: unknown): LayerFilterState | undefined => {
   const state: LayerFilterState = {};
   for (const [namespace, rawSlot] of Object.entries(raw)) {
     if (!namespace || !isRecord(rawSlot) || rawSlot.owned !== true) continue;
-    if (!("value" in rawSlot)) continue;
+    if (!Object.hasOwn(rawSlot, "value")) continue;
     const value = rawSlot.value;
     if (value !== null && !isRecord(value)) continue;
     state[namespace] = { value: value as FilterValue, owned: true };

@@ -61,12 +61,7 @@ const viewChangeHintsOf = (
     return [{ kind: VIEW_CHANGE_HINT_KIND.AGGREGATE, key: "*" }];
   }
   return [...changed].sort().map(key => ({
-    // "filters" is the filter record, not a node: its identity change is a
-    // data-plane repaint, not a row-set membership change.
-    kind:
-      key === "filters"
-        ? VIEW_CHANGE_HINT_KIND.ROW
-        : hintKindOf(current.nodes[key], next.nodes[key]),
+    kind: hintKindOf(current.nodes[key], next.nodes[key]),
     key,
   }));
 };
