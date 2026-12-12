@@ -188,8 +188,8 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   // (owned) also wins. Only an un-owned slot takes the declaration.
   if (m.filterStore.isOwned(m.layerId, sourceId)) return;
   if (m.filterStore.getFilter(m.layerId, sourceId) !== undefined) return;
-  if (!m.declaredFilter) {
-    if (m.declaredFilterInvalid) {
+  if (!m.state.declaredFilter) {
+    if (m.state.declaredFilterInvalid) {
       m.warnDeclaredFilter("unreadable declaration");
     }
     return;
@@ -211,7 +211,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
     return;
   }
   const field = pickFilterField(snapshot, m.effectiveField());
-  const declared = m.declaredFilter;
+  const declared = m.state.declaredFilter;
   if (declared.kind !== FILTER_KIND.ATOM) {
     // The panel's only dimension is a numeric range; a declared enum/logical
     // node has no numeric row yet (only the atom range shape is supported).

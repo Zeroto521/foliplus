@@ -17,6 +17,7 @@ import {
   createHeatmapLifecycle,
   createHeatmapState,
 } from "./composition.js";
+import { type HeatmapSharedState } from "./host.js";
 import { resolveClassifyMethod } from "./persistence.js";
 import {
   type FilterResetScope,
@@ -168,8 +169,12 @@ class HeatmapManager {
    *  "not declared" — or a declaration the reader could not understand, in
    *  which case {@link declaredFilterInvalid} is true and the seed reports it
    *  once. */
-  declare declaredFilter: LayerFilter;
-  declare declaredFilterInvalid: boolean;
+  /** Shared UI-local state. This round owns only the declared filter pair; the
+   *  holder widens as the remaining groups migrate. */
+  readonly state = { declaredFilterInvalid: false } as Pick<
+    HeatmapSharedState,
+    "declaredFilter" | "declaredFilterInvalid"
+  >;
   declare renderAll: boolean;
   /**
    * One-shot guard for the single-layer auto-select in buildLayerListItems.
@@ -419,8 +424,9 @@ class HeatmapManager {
     // Declared filter: a starting condition, never user intent. Parsed here so
     // the seed can report an unreadable payload once instead of per rebuild.
     const rawDeclaredFilter: unknown = this.config.filter;
-    this.declaredFilter = parsePersistedFilter(rawDeclaredFilter);
-    this.declaredFilterInvalid = rawDeclaredFilter != null && !this.declaredFilter;
+    this.state.declaredFilter = parsePersistedFilter(rawDeclaredFilter);
+    this.state.declaredFilterInvalid =
+      rawDeclaredFilter != null && !this.state.declaredFilter;
     this.declarationWarned = new Set();
     this.scheme = this.config.color_scheme;
     this.method = resolveClassifyMethod(this.config.method);

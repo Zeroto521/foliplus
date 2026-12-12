@@ -110,8 +110,10 @@ interface HeatmapHost {
   filterHostApi: LayerAPI | null;
   /** One idempotent unregister per registered source, keyed by source id. */
   filterHostDisposers: Map<string, () => void>;
-  declaredFilter: LayerFilter;
-  declaredFilterInvalid: boolean;
+  state: {
+    declaredFilter: LayerFilter;
+    declaredFilterInvalid: boolean;
+  };
   renderAll: boolean;
   hasScanned: boolean;
   mapCleanup: () => void;
