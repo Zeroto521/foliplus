@@ -185,7 +185,6 @@ const withDependencyFallback = <T>(
 export {
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
-  ClassifierDependencyError,
   METHOD,
   METHOD_ORDER,
   computeBreaks,

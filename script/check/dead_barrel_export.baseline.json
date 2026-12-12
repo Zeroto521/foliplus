@@ -633,26 +633,10 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/value/classify.ts",
-      "symbol": "ClassifierDependencyError",
-      "line": 185,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/value/field.ts",
       "symbol": "categoryDomain",
       "line": 220,
       "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/index.ts",
-      "symbol": "ClassifierDependencyError",
-      "line": 10,
-      "kind": "re-export",
       "card": 62,
       "reason": "move to live root"
     },

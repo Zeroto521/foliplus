@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
-  ClassifierDependencyError,
   METHOD,
   METHOD_ORDER,
   computeBreaks,
@@ -220,7 +219,9 @@ describe("withDependencyFallback", () => {
       onDegrade,
     );
     expect(onDegrade).toHaveBeenCalledTimes(1);
-    expect(onDegrade.mock.calls[0][0]).toBeInstanceOf(ClassifierDependencyError);
+    expect(onDegrade.mock.calls[0][0]).toMatchObject({
+      message: expect.stringContaining("simple-statistics is not loaded"),
+    });
     // Equal over 6 values, 3 classes: 4 breaks.
     expect(breaks.length).toBe(4);
   });
