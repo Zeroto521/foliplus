@@ -108,9 +108,9 @@ describe("test targets build before asserting on dist/", () => {
     // owner guard asserts the target list has no duplicate.
     // Only a line that starts with a name and a colon is a rule header; recipe
     // bodies (shell "fi", "done") are indented and never match.
-    const names = MAKEFILE.map(line => (line.match(/^([A-Za-z0-9_.-]+):/) ?? [])[1]).filter(
-      (name): name is string => name !== undefined && !name.startsWith("."),
-    );
+    const names = MAKEFILE.map(
+      line => (line.match(/^([A-Za-z0-9_.-]+):/) ?? [])[1],
+    ).filter((name): name is string => name !== undefined && !name.startsWith("."));
     const dupes = names.filter((name, index) => names.indexOf(name) !== index);
     expect(dupes).toEqual([]);
   });
