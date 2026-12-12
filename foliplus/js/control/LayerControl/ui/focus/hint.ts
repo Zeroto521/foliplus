@@ -10,12 +10,7 @@ import * as CONST from "#control/LayerControl/const.js";
 /** Why a row's focus action is off. Carried as the menu item's title and as
  *  the hint text when a keyboard/double-click path tries to focus a row the
  *  surface cannot focus. `undefined` means focus is available. */
-type FocusDisabledReason =
-  | "hidden"
-  | "base"
-  | "no_bounds"
-  | "no_members"
-  | undefined;
+type FocusDisabledReason = "hidden" | "base" | "no_bounds" | "no_members" | undefined;
 
 /** A reason focus is off — every value but "focus is available". */
 type FocusDisabled = Exclude<FocusDisabledReason, undefined>;

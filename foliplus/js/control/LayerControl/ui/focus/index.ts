@@ -125,7 +125,11 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
     // An empty container has no extent because it has no members, which is a
     // different fix for the user than a layer that has members but no bounds.
     let members = 0;
-    if (layer) walkLeaf(layer, () => { members += 1; });
+    if (layer) {
+      walkLeaf(layer, () => {
+        members += 1;
+      });
+    }
     showFocusDisabledHint(
       ui,
       layer && members === 0 ? "no_members" : "no_bounds",

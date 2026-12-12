@@ -622,9 +622,9 @@ describe("LayerSurface bounds capability", () => {
 
   it("keeps bounds off for an empty container and a member without it (BI-2, BI-6)", () => {
     const { host } = makeMap();
-    expect(surface(host, "bi2", new Group() as unknown as L.Layer).capabilities.bounds).toBe(
-      false,
-    );
+    expect(
+      surface(host, "bi2", new Group() as unknown as L.Layer).capabilities.bounds,
+    ).toBe(false);
     const markerOnly = new Group();
     markerOnly.children.push(new Marker() as unknown as L.Layer);
     // Marker carries getLatLng, not getBounds: the honest answer stays false.
