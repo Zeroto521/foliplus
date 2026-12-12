@@ -51,6 +51,33 @@ const MODEL_RULES = [
   { label: "resolve import", re: /from\s+["'][^"']*resolve\/[^"']+["']/ },
 ] as const;
 
+/** Every first-party control directory that reads layer state must have a
+ *  CONSUMERS row, or the scan silently skips it. The panel owner is the only
+ *  documented non-consumer: it renders the control surface instead of reading
+ *  it. */
+const CONTROL_DIR = resolve(process.cwd(), "foliplus", "js", "control");
+const NON_CONSUMER: Record<string, string> = {
+  LayerControl: "the panel owner renders the control surface, it does not consume it",
+  FullscreenControl: "map chrome: it reads no layer state",
+  LocateControl: "map chrome: it reads no layer state",
+  ScaleControl: "map chrome: it reads no layer state",
+};
+const uncoveredControls = (
+  dirs: readonly string[],
+  consumers: readonly string[],
+): string[] => {
+  const covered = new Set(consumers);
+  return dirs.filter(dir => !covered.has(dir) && !(dir in NON_CONSUMER));
+};
+const controlDirs = (): string[] =>
+  [
+    ...new Set(
+      [...walkFiles(CONTROL_DIR, { extensions: [".ts"] })].map(
+        file => relative(CONTROL_DIR, file).split(/[\\/]/)[0],
+      ),
+    ),
+  ].sort();
+
 const modelViolations = (sources: Map<string, string>): string[] => {
   const out: string[] = [];
   for (const [rel, src] of sources) {
@@ -80,6 +107,22 @@ describe("layer consumer boundary guard", () => {
       ),
     );
     expect(hits).toEqual([]);
+  });
+
+  it("covers every first-party control directory", () => {
+    expect(CONSUMERS.length).toBeGreaterThan(0);
+    expect(
+      uncoveredControls(
+        controlDirs(),
+        CONSUMERS.map(c => c.name),
+      ),
+    ).toEqual([]);
+  });
+
+  it("goes RED when a consumer directory loses its row", () => {
+    expect(
+      uncoveredControls(["SearchControl", "NewControl"], ["SearchControl"]),
+    ).toEqual(["NewControl"]);
   });
 
   it("rejects synthetic violations for every rule (injected RED)", () => {
