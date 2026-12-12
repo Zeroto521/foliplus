@@ -33,7 +33,7 @@ const CONTROLLER = resolve(
  *  raising it to the measured 2087.
  *  Pointerizing the boundary comment to the LayerAPI contract lowers it to the
  *  measured 2045. */
-const BUDGET = 2081;
+const BUDGET = 2080;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
