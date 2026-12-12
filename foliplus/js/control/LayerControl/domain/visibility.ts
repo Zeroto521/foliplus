@@ -8,9 +8,8 @@ import {
   FILTER_SOURCE,
   type FilterStore,
   HIDDEN,
-  LAYER_REASON,
-  type LayerFilterFeatures,
   type LayerDispatchResult,
+  type LayerFilterFeatures,
   type LayerInfo,
   type LayerInfoRegistry,
   type VisibilityQuery,
@@ -23,7 +22,7 @@ import {
 
 /** One closed dispatch answer: the controller owns the branch, this owns the shape. */
 const reject = (
-  reason: (typeof LAYER_REASON.dispatch)[keyof typeof LAYER_REASON.dispatch],
+  reason: Extract<LayerDispatchResult, { ok: false }>["reason"],
 ): LayerDispatchResult => ({ ok: false, reason });
 
 interface VisibilityDeps {
