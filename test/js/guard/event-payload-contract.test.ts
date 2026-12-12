@@ -4,7 +4,8 @@
 // `EVENTS` (core/event/const.ts) is the runtime dictionary, `EventPayloadMap`
 // (core/event/type.ts) is the typed payload contract and `EVENT_POLICY` is the
 // exception policy per event. They are three hand-kept declarations of ONE set,
-// and nothing in the compiler compares them: the bus only constrains
+// (the compile-time closure assertion in const.ts is the compiler half; this
+// guard is the independent runtime mirror). The bus only constrains
 // `K extends keyof EventPayloadMap`, so an event added to EVENTS without a
 // payload arm still compiles and simply cannot be subscribed to with its
 // payload type. This guard is the completeness proof: it parses the real
@@ -235,6 +236,23 @@ describe("event payload contract", () => {
     expect(violations(droppedPolicy, lf(read(TYPE)))).toContain(
       "EVENTS.OVERLAY_CLEAR has no EVENT_POLICY entry",
     );
+  });
+
+  it("the compile-time closure formula has teeth (type-level RED)", () => {
+    type EventName = (typeof EVENTS)[keyof typeof EVENTS];
+    type Closed<M> = Exclude<EventName, keyof M> extends never ? true : never;
+    type NoExtras<M> = Exclude<keyof M, EventName> extends never ? true : never;
+    const closed: Closed<Record<EventName, unknown>> = true;
+    expect(closed).toBe(true);
+    // @ts-expect-error - a map missing one event is not closed
+    const missing: Closed<
+      Omit<Record<EventName, unknown>, (typeof EVENTS)["LAYER_CHANGE"]>
+    > = true;
+    expect(missing).toBe(true);
+    // @ts-expect-error - a map with a key EVENTS does not name is not closed
+    const extra: NoExtras<Record<EventName, unknown> & { "foliplus:probe": unknown }> =
+      true;
+    expect(extra).toBe(true);
   });
 
   it("does not pass vacuously on empty sources", () => {
