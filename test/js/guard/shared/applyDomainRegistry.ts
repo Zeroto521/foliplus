@@ -50,9 +50,9 @@ const APPLY_DOMAINS: readonly ApplyDomain[] = [
     writeEntry: "setUiPreference",
     persistFn: "saveState",
     ownerGuards: ["derived-field-write-points", "ui-state-not-in-doc"],
-    status: "planned",
+    status: "guarded",
     reason:
-      "C3 folds the fold/panel-open writes into setUiPreference; registered now so the table is complete",
+      "every ui preference write dispatches through setUiPreference; the guard pins the call shape",
   },
 ];
 

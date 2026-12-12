@@ -1,10 +1,6 @@
 // control/LayerControl/ui/reveal — turn a reveal UI intent into expanded ancestors, a scrolled row and a brief row highlight.
-import {
-  readFolderFold,
-  readRoleFold,
-  writeFolderFold,
-  writeRoleFold,
-} from "../fold/index.js";
+import { setUiPreference } from "../domain/uiPreferenceWrite.js";
+import { readFolderFold, readRoleFold } from "../fold/index.js";
 import { rebuildList } from "./listPanel/list.js";
 import { saveFoldState } from "./state.js";
 import type { LayerUI } from "./surface.js";
@@ -27,7 +23,11 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
 
   let changed = false;
   if (readRoleFold(ui.listPanel, layer.role)) {
-    writeRoleFold(ui.listPanel, layer.role, false);
+    setUiPreference(ui.c.controlState, {
+      op: "fold",
+      listPanel: ui.listPanel,
+      role: layer.role,
+    });
     changed = true;
   }
   // The public view path drops folded rows, so walk the persisted order doc
@@ -45,11 +45,19 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
       // the name, so keying on the name would miss the stored opinion.
       const bare = folderBareOf(cursor);
       if (readRoleFold(ui.listPanel, role)) {
-        writeRoleFold(ui.listPanel, role, false);
+        setUiPreference(ui.c.controlState, {
+          op: "fold",
+          listPanel: ui.listPanel,
+          role,
+        });
         changed = true;
       }
       if (readFolderFold(ui.listPanel, role, bare)) {
-        writeFolderFold(ui.listPanel, role, bare, false);
+        setUiPreference(ui.c.controlState, {
+          op: "fold",
+          listPanel: ui.listPanel,
+          folder: { role, name: bare },
+        });
         changed = true;
       }
     }

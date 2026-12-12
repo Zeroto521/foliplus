@@ -196,39 +196,18 @@ const RULES: Rule[] = [
     why: "order doc writes happen only in the setOrderDoc storage port/applyCommand",
   },
   {
-    key: "raw:writeRoleFold(",
-    file: "control/LayerControl/ui/listPanel/drag.ts",
-    funnels: ["toggleFold"],
+    key: "raw:listPanel.foldedRoles[",
+    file: "control/LayerControl/domain/uiPreferenceWrite.ts",
+    funnels: ["setUiPreference"],
     versioned: false,
     why: "role folds stay version-free",
   },
   {
-    key: "raw:writeFolderFold(",
-    file: "control/LayerControl/ui/listPanel/drag.ts",
-    funnels: ["toggleFolderFold"],
+    key: "raw:listPanel.foldedFolders[",
+    file: "control/LayerControl/domain/uiPreferenceWrite.ts",
+    funnels: ["setUiPreference"],
     versioned: false,
     why: "folder folds stay version-free",
-  },
-  {
-    key: "raw:writeFolderFold(",
-    file: "control/LayerControl/ui/overlayPanel/menu.ts",
-    funnels: ["setAllFoldersFolded"],
-    versioned: false,
-    why: "expand-all stays version-free",
-  },
-  {
-    key: "raw:writeRoleFold(",
-    file: "control/LayerControl/ui/reveal.ts",
-    funnels: ["revealLayer"],
-    versioned: false,
-    why: "a reveal's unfold stays version-free",
-  },
-  {
-    key: "raw:writeFolderFold(",
-    file: "control/LayerControl/ui/reveal.ts",
-    funnels: ["revealLayer"],
-    versioned: false,
-    why: "a reveal's folder unfold stays version-free",
   },
 ];
 
@@ -399,10 +378,7 @@ describe("role-aggregate version write channels", () => {
   });
   it("never bumps the aggregate version from a fold funnel", () => {
     const sources = realSources();
-    for (const file of [
-      "control/LayerControl/ui/listPanel/drag.ts",
-      "control/LayerControl/ui/overlayPanel/menu.ts",
-    ]) {
+    for (const file of ["control/LayerControl/domain/uiPreferenceWrite.ts"]) {
       expect(strip(sources[file]), `${file} must stay version-free`).not.toContain(
         "bumpPanelVersion(",
       );
@@ -462,12 +438,12 @@ describe("role-aggregate version write channels", () => {
   });
   it("goes RED when a fold funnel bumps the version", () => {
     const sources = realSources();
-    const file = "control/LayerControl/ui/listPanel/drag.ts";
-    const anchor = "  writeRoleFold(ui.listPanel, role, !current);";
+    const file = "control/LayerControl/domain/uiPreferenceWrite.ts";
+    const anchor = "      controlState.schedule({";
     inject(sources, file, anchor, "ui.bumpPanelVersion();");
     expect(
       violations(sources).some(h =>
-        h.includes("unversioned funnel toggleFold() bumps"),
+        h.includes("unversioned funnel setUiPreference() bumps"),
       ),
     ).toBe(true);
   });

@@ -1,5 +1,4 @@
 // LayerControl UI — HTML5 drag reorder + role fold.
-import { saveFoldState } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { displayEntries, refreshFoldRows } from "./list.js";
 import {
@@ -20,12 +19,8 @@ import {
 } from "#core/layer/index.js";
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import {
-  readFolderFold,
-  readRoleFold,
-  writeFolderFold,
-  writeRoleFold,
-} from "#control/LayerControl/fold/index.js";
+import { setUiPreference } from "#control/LayerControl/domain/uiPreferenceWrite.js";
+import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 
 /** Fold or unfold one role. Shared by the pointer (row click) and the
  *  keyboard (Enter / Space over the chevron) so both paths stay in sync. */
@@ -33,14 +28,17 @@ const toggleFold = (ui: LayerUI, role: string): void => {
   // Flip the EFFECTIVE state and write it as an explicit user opinion (both
   // directions — a manual expand of an author-folded role records false).
   const current = readRoleFold(ui.listPanel, role);
-  writeRoleFold(ui.listPanel, role, !current);
+  setUiPreference(ui.c.controlState, {
+    op: "fold",
+    listPanel: ui.listPanel,
+    role,
+  });
   // Fold is a fact on the leaf mask, not a leaf class: only the panel row
   // projects it. The fact write never bumps panelVersion or repaints leaves.
   ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !current);
   // Fold repaint only: skip the author-seed / order-replay funnels so a fold
   // cannot invalidate the role-aggregate cache it is about to read.
   refreshFoldRows(ui);
-  saveFoldState(ui);
 };
 
 /** Fold or unfold one folder. The single entry for the pointer (row click /
@@ -49,10 +47,13 @@ const toggleFold = (ui: LayerUI, role: string): void => {
 const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
   // Record the flip as an explicit opinion in BOTH directions: an expand over
   // an author default fold has to be distinguishable from "never touched".
-  writeFolderFold(ui.listPanel, role, name, !isFolderFolded(ui, role, name));
+  setUiPreference(ui.c.controlState, {
+    op: "fold",
+    listPanel: ui.listPanel,
+    folder: { role, name },
+  });
   ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !isFolderFolded(ui, role, name));
   refreshFoldRows(ui);
-  saveFoldState(ui);
 };
 
 /** Whether a folder is currently folded, honoring the priority chain

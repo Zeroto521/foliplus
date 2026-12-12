@@ -11,6 +11,7 @@
 // unchanged.
 import * as CONST from "../const.js";
 import { writeIntent } from "../domain/intentWrite.js";
+import { setUiPreference } from "../domain/uiPreferenceWrite.js";
 import {
   authorDefaultRoleFolds,
   authorFoldedKeys,
@@ -47,7 +48,7 @@ const loadPersistedState = (ui: LayerUI) => {
   // forever, because the next write happens only when the user folds again.
   // pruneFolderFolds only removes keys, so a shorter map means it dropped some.
   if (Object.keys(prunedFolders).length !== Object.keys(storedFolders).length) {
-    ui.c.controlState.schedule({ foldedFolders: () => ({ ...prunedFolders }) });
+    setUiPreference(ui.c.controlState, { op: "pruneFolders", folders: prunedFolders });
   }
   // The author declares folders by display name; the fold record is keyed by
   // the folder's identity (its doc key). Resolve through the live document so
@@ -72,10 +73,7 @@ const loadPersistedState = (ui: LayerUI) => {
 
 /** Save fold state to the control-local record. */
 const saveFoldState = (ui: LayerUI) => {
-  ui.c.controlState.schedule({
-    foldedRoles: () => ({ ...ui.listPanel.foldedRoles }),
-    foldedFolders: () => ({ ...ui.listPanel.foldedFolders }),
-  });
+  setUiPreference(ui.c.controlState, { op: "fold", listPanel: ui.listPanel });
 };
 
 /** Whether one dimension still holds a live value. An override with none means
