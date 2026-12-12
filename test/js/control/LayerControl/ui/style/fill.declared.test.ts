@@ -16,7 +16,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  bindFillRow,
   buildFillRow,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
@@ -310,7 +309,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     const row = buildFillRow(ui, "overlay1");
 
-    bindFillRow(ui, "overlay1", row);
+    FILL_DIMENSION.bind!(ui, "overlay1", row);
 
     const classes = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_CLASSES_SELECT}`,

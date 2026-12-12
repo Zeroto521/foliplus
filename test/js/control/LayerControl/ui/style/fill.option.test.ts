@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
-  bindFillRow,
+  FILL_DIMENSION,
   buildFillRow,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
@@ -143,7 +143,7 @@ describe("fill row — original colors option", () => {
 
     document.body.append(row);
 
-    bindFillRow(ui, "feature1", row);
+    FILL_DIMENSION.bind!(ui, "feature1", row);
 
     const select = modeSelect(row);
 
@@ -189,7 +189,7 @@ describe("fill row — original colors option", () => {
 
     document.body.append(row);
 
-    bindFillRow(ui, "feature1", row);
+    FILL_DIMENSION.bind!(ui, "feature1", row);
 
     const select = modeSelect(row);
 
@@ -267,7 +267,7 @@ describe("fill row — original colors option", () => {
 
     document.body.append(row);
 
-    bindFillRow(ui, "feature1", row);
+    FILL_DIMENSION.bind!(ui, "feature1", row);
 
     modeSelect(row).dispatchEvent(new Event("change", { bubbles: true }));
 
@@ -293,7 +293,7 @@ describe("fill row — original colors option", () => {
 
     document.body.append(row);
 
-    bindFillRow(ui, "feature1", row);
+    FILL_DIMENSION.bind!(ui, "feature1", row);
 
     const select = modeSelect(row);
 

@@ -13,7 +13,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  bindFillRow,
   buildFillRow,
   commitFillColor,
   resetLayerFill,
@@ -228,7 +227,7 @@ describe("LayerUI style panel — fill color", () => {
 
     const row = document.createElement("div");
 
-    expect(() => bindFillRow(ui, "overlay1", row)).not.toThrow();
+    expect(() => FILL_DIMENSION.bind!(ui, "overlay1", row)).not.toThrow();
   });
 
   // ─────────────────── panel integration ───────────────────

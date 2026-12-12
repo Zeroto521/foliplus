@@ -21,7 +21,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  bindFillRow,
   buildFillRow,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
@@ -672,7 +671,7 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     const block = buildFillRow(ui, "overlay1");
 
-    bindFillRow(ui, "overlay1", block);
+    FILL_DIMENSION.bind!(ui, "overlay1", block);
 
     const select = block.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
@@ -704,7 +703,7 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     const row = buildFillRow(ui, "colormap");
 
-    bindFillRow(ui, "colormap", row);
+    FILL_DIMENSION.bind!(ui, "colormap", row);
 
     expect(row.querySelector(`.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`)).toBeNull();
 
@@ -734,7 +733,7 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     const block = buildFillRow(ui, "overlay1");
 
-    bindFillRow(ui, "overlay1", block);
+    FILL_DIMENSION.bind!(ui, "overlay1", block);
 
     const select = modeSelect(block);
 

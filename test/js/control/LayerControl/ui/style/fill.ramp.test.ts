@@ -18,7 +18,6 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { clearIntent, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
-  bindFillRow,
   buildFillRow,
   replayFillState,
   resetLayerFill,
@@ -433,7 +432,7 @@ describe("fill mode switch after the layer's fields changed", () => {
 
     // Binding follows the same fallback: the solid binder attaches the swatch
     // and commits to the fill dimension instead of touching a missing ramp.
-    expect(() => bindFillRow(ui, "feature1", row)).not.toThrow();
+    expect(() => FILL_DIMENSION.bind!(ui, "feature1", row)).not.toThrow();
     const color = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`,
     ) as HTMLInputElement;

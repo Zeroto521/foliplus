@@ -831,7 +831,6 @@ export {
   resolvedValue,
   valueFields,
   applyFillToLayer,
-  bindFillRow,
   buildFillRow,
   commitFillColor,
   commitFillOpacity,
