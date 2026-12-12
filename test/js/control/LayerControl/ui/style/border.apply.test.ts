@@ -21,7 +21,6 @@ import {
 } from "#control/LayerControl/ui/intent.js";
 import {
   applyBorderToLayer,
-  authoredBorder,
   BORDER_DIMENSION,
 } from "#control/LayerControl/ui/style/border.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -361,18 +360,17 @@ describe("buildBorderRow", () => {
     // not as a hex we invented: fabricating one would claim a stroke the
     // author never wrote and the layer is not said to paint. The authored
     // value stays intact, and the control is left to show its own default.
-    manager.registerLayer({
-      id: "vec1",
-      name: "V",
-      layer: makeLeaf("notacolor", 2),
-    });
+    const leaf = makeLeaf("notacolor", 2);
+    manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
     // Editable colour: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     const row = BORDER_DIMENSION.row(ui, "vec1");
 
-    expect(authoredBorder(ui, "vec1").color).toBe("notacolor");
+    // The public leaf option is the author's stroke source; the row's input
+    // value below covers the display resolution.
+    expect(leaf.options.color).toBe("notacolor");
     expect(
       (row.querySelector(".foliplus-style-border-color-input") as HTMLInputElement)
         .value,
@@ -385,18 +383,15 @@ describe("buildBorderRow", () => {
     // unnormalized and never as rgb(). The rgb parse therefore finds no
     // channel, the authored declaration is preserved, and the color input is
     // left to its own default rather than to a hex we invented.
-    manager.registerLayer({
-      id: "vec1",
-      name: "V",
-      layer: makeLeaf("oklch(0.5 0.1 100)", 2),
-    });
+    const leaf = makeLeaf("oklch(0.5 0.1 100)", 2);
+    manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
     // Editable colour: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     const row = BORDER_DIMENSION.row(ui, "vec1");
 
-    expect(authoredBorder(ui, "vec1").color).toBe("oklch(0.5 0.1 100)");
+    expect(leaf.options.color).toBe("oklch(0.5 0.1 100)");
     expect(
       (row.querySelector(".foliplus-style-border-color-input") as HTMLInputElement)
         .value,
