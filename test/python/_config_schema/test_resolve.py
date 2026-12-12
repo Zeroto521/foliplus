@@ -23,7 +23,7 @@ from foliplus import (
     SearchControl,
 )
 from foliplus._config_schema import (
-    SHARED,
+    COMMON,
     UNSET,
     FieldSpec,
     config_fields,
@@ -55,8 +55,8 @@ class TestSchemaTypes:
 
     def test_all_shared_and_control_specs_render(self) -> None:
         specs: list[tuple[str, FieldSpec]] = []
-        for name, field in SHARED.items():
-            specs.append((f"SHARED.{name}", field))
+        for name, field in COMMON.items():
+            specs.append((f"COMMON.{name}", field))
 
         for name in CONTROL_CLASSES:
             for field_name, field in _derived(name).items():

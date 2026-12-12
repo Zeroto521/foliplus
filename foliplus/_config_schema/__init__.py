@@ -71,10 +71,10 @@ from .export import (
 from .resolve import resolve_tag
 from .spec import (
     ARRAY_TAGS,
+    COMMON,
+    COMMON_PARAMS,
     DICT_TAGS,
     PRIMITIVES,
-    SHARED,
-    SHARED_PARAMS,
     ControlSchema,
     FieldSpec,
     evaluate,
@@ -98,8 +98,8 @@ __all__ = [
     "DICT_TAGS",
     "IMPORTS",
     "PRIMITIVES",
-    "SHARED",
-    "SHARED_PARAMS",
+    "COMMON",
+    "COMMON_PARAMS",
     "SUPPORTED_TAGS",
     "TS_OBJECTS",
     "TS_PRIMITIVES",

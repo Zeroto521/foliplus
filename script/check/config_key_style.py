@@ -165,9 +165,9 @@ def dump_violations(payload: Any, label: str) -> list[str]:
     (``fill_author``, ``per_feature``, ``base_url``, ...).
     """
     violations: list[str] = []
-    shared = payload.get("shared") if isinstance(payload, dict) else None
+    shared = payload.get("common") if isinstance(payload, dict) else None
     if isinstance(shared, dict):
-        violations.extend(_field_map_violations(shared, label, "shared"))
+        violations.extend(_field_map_violations(shared, label, "common"))
     controls = payload.get("controls") if isinstance(payload, dict) else None
     if isinstance(controls, dict):
         for control_name, fields in controls.items():

@@ -106,6 +106,7 @@ build-python:
 	# `uv build` happily ships a wheel with zero bundled JS/CSS — it installs,
 	# imports, and renders maps with no controls. Fail here instead.
 	npm run build:verify
+	uv run python -m foliplus._config_schema --out foliplus/config-schema.json
 	uv build
 	uvx twine check --strict dist/*
 	ls -l dist

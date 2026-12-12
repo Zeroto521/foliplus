@@ -35,7 +35,7 @@ const TEST_FP = "aaaaaaaaaaaa";
 // A minimal but representative schema dump (shape matches the foliplus._config_schema dump).
 const schema = {
   version: 1,
-  shared: {
+  common: {
     name: {
       ts: "string",
       optional: false,
@@ -373,7 +373,7 @@ describe("collectNamedTypes", () => {
     // time instead of waiting for a downstream "Cannot find name" error.
     const orphan = {
       version: 1,
-      shared: {},
+      common: {},
       controls: {
         SearchControl: {
           provider_config: { ts: "ProviderConfig", name: "ProviderConfig" },
@@ -531,7 +531,7 @@ describe("buildConfigSchema", () => {
     async () => {
       const bare = {
         version: 1,
-        shared: {
+        common: {
           name: {
             ts: "string",
             optional: false,
@@ -600,12 +600,12 @@ describe("buildConfigSchema", () => {
   );
 
   it("throws on a union without values", async () => {
-    const bad = { ...schema, shared: { mode: { ts: "union", values: [] } } };
+    const bad = { ...schema, common: { mode: { ts: "union", values: [] } } };
     await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow("non-empty values");
   });
 
   it("throws on an unknown ts tag", async () => {
-    const bad = { ...schema, shared: { bogus: { ts: "bogus" } } };
+    const bad = { ...schema, common: { bogus: { ts: "bogus" } } };
     await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow(
       "Unknown FieldSpec.ts tag",
     );
@@ -703,7 +703,7 @@ describe("main", () => {
         ).rejects.toThrow("exit:1");
         expect(exitSpy).toHaveBeenCalledWith(1);
         expect(errorSpy.mock.calls.join("\n")).toContain(
-          "foliplus/js/config-schema.ts is out of date",
+          "carries a stale SCHEMA_FINGERPRINT",
         );
       } finally {
         errorSpy.mockRestore();
@@ -909,7 +909,7 @@ describe("shape and alias fail-loud", () => {
   it("rejects one alias name declared with two different shapes", () => {
     const collision = {
       version: 1,
-      shared: {
+      common: {
         a: { ts: "object", name: "Alias", shape: { x: "string" } },
       },
       controls: {
@@ -924,7 +924,7 @@ describe("shape and alias fail-loud", () => {
   it("rejects a named field whose alias has no renderable descriptor", () => {
     const orphan = {
       version: 1,
-      shared: {},
+      common: {},
       controls: {
         SearchControl: {
           provider_config: { ts: "ProviderConfig", name: "ProviderConfig" },
