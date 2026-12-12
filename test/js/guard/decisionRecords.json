@@ -1,0 +1,40 @@
+{
+  "_doc": "Machine copy of the design note's section 10 open-question rows. The local source is .foliplus/notes/core-layer-holistic-design.md section 10 (untracked). status is open / decided / obsolete; ref points at where the decision lives, and an open row names its owner.",
+  "rows": [
+    {
+      "id": "10-1",
+      "status": "decided",
+      "ref": "section 10 self ruling: cross-container group drag is rejected"
+    },
+    {
+      "id": "10-2",
+      "status": "decided",
+      "ref": "section 3.2.2 baseline C; doc-only RESTORE is not implemented this version"
+    },
+    {
+      "id": "10-3",
+      "status": "decided",
+      "ref": "section 13.2 #8: per-map single owner; storage.ts:21, mapApi.ts:19-31"
+    },
+    {
+      "id": "10-4",
+      "status": "open",
+      "ref": "owner lead: doc sharding for very large docs is undecided"
+    },
+    {
+      "id": "10-5",
+      "status": "open",
+      "ref": "owner lead: registerDimension gate stays closed"
+    },
+    {
+      "id": "10-6",
+      "status": "obsolete",
+      "ref": "no deleted array any more; presence/tombstone expresses the states"
+    },
+    {
+      "id": "10-7",
+      "status": "open",
+      "ref": "owner lead: publicView is not recursively frozen (resolve/view.ts:97-106 freezes the rest)"
+    }
+  ]
+}

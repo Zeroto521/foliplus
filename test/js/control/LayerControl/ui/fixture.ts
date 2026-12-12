@@ -4,11 +4,11 @@ import {
   ROLE,
   folderDocKey,
   normalizeFolderName,
-  orderKeyOf,
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
-import { type OverlayRegistry, ensureOverlayRegistry } from "#core/overlay/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
+import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { type ComponentConfig, type ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
@@ -233,7 +233,7 @@ const installLeafletGlobals = () => {
 // never unloaded, so each fixture would leave its dispatcher behind and an
 // earlier test's still-open surface would swallow the next test's Escape.
 // Destroy the tracked registry after every test instead.
-const createdRegistries: OverlayRegistry[] = [];
+const createdRegistries: ReturnType<typeof ensureOverlayRegistry>[] = [];
 afterEach(() => {
   for (const registry of createdRegistries.splice(0)) registry.destroy();
 });

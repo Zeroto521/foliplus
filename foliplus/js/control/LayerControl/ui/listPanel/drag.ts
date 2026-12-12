@@ -1,5 +1,4 @@
 // LayerControl UI — HTML5 drag reorder + role fold.
-import { saveFoldState } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { displayEntries, refreshFoldRows } from "./list.js";
 import {
@@ -14,17 +13,14 @@ import {
   HIDDEN_BIT,
   type LayerRole,
   ORDER_KIND,
+  isFolderKind,
   isGroupRow,
   rootLayerEntry,
 } from "#core/layer/index.js";
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import {
-  readFolderFold,
-  readRoleFold,
-  writeFolderFold,
-  writeRoleFold,
-} from "#control/LayerControl/fold/index.js";
+import { writeUiPreference } from "#control/LayerControl/domain/uiPreferenceWrite.js";
+import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 
 /** Fold or unfold one role. Shared by the pointer (row click) and the
  *  keyboard (Enter / Space over the chevron) so both paths stay in sync. */
@@ -32,14 +28,17 @@ const toggleFold = (ui: LayerUI, role: string): void => {
   // Flip the EFFECTIVE state and write it as an explicit user opinion (both
   // directions — a manual expand of an author-folded role records false).
   const current = readRoleFold(ui.listPanel, role);
-  writeRoleFold(ui.listPanel, role, !current);
+  writeUiPreference(ui.c.controlState, {
+    op: "fold",
+    listPanel: ui.listPanel,
+    role,
+  });
   // Fold is a fact on the leaf mask, not a leaf class: only the panel row
   // projects it. The fact write never bumps panelVersion or repaints leaves.
   ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !current);
   // Fold repaint only: skip the author-seed / order-replay funnels so a fold
   // cannot invalidate the role-aggregate cache it is about to read.
   refreshFoldRows(ui);
-  saveFoldState(ui);
 };
 
 /** Fold or unfold one folder. The single entry for the pointer (row click /
@@ -48,10 +47,13 @@ const toggleFold = (ui: LayerUI, role: string): void => {
 const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
   // Record the flip as an explicit opinion in BOTH directions: an expand over
   // an author default fold has to be distinguishable from "never touched".
-  writeFolderFold(ui.listPanel, role, name, !isFolderFolded(ui, role, name));
+  writeUiPreference(ui.c.controlState, {
+    op: "fold",
+    listPanel: ui.listPanel,
+    folder: { role, name },
+  });
   ui.c.setScopeHiddenFact?.(HIDDEN_BIT.Fold, role, !isFolderFolded(ui, role, name));
   refreshFoldRows(ui);
-  saveFoldState(ui);
 };
 
 /** Whether a folder is currently folded, honoring the priority chain
@@ -66,7 +68,9 @@ const isFolderFolded = (ui: LayerUI, role: string, name: string): boolean =>
  *  the model's: an entry of kind folder is the only row a folder gesture may
  *  start from or land on. */
 const folderKeyOf = (row: RowModel | null | undefined): string | null =>
-  row?.entry?.kind === ORDER_KIND.FOLDER ? row.entry.key : null;
+  row?.entry && "members" in row.entry && isFolderKind(row.entry.kind)
+    ? row.entry.key
+    : null;
 
 /** The committed row under the pointer, plus its element. DOM does one job
  *  here: finding the element the event landed in (closest). Every identity and
@@ -205,18 +209,15 @@ const isGroupDrag = (ui: LayerUI, layerId: string): boolean =>
 const entryAfter = (ui: LayerUI, role: string, entry: string): string | null => {
   const entries = displayEntries(ui, role);
   const idx = entries.findIndex(candidate =>
-    candidate.kind === ORDER_KIND.FOLDER
+    "members" in candidate && isFolderKind(candidate.kind)
       ? candidate.key === entry
-      : candidate.kind === ORDER_KIND.LAYER &&
-        rootLayerEntry(candidate.layer.id) === entry,
+      : ORDER_KIND.LAYER in candidate && rootLayerEntry(candidate.layer.id) === entry,
   );
   if (idx < 0 || idx + 1 >= entries.length) return null;
   const next = entries[idx + 1];
-  return next.kind === ORDER_KIND.FOLDER
-    ? next.key
-    : next.kind === ORDER_KIND.LAYER
-      ? rootLayerEntry(next.layer.id)
-      : null;
+  // `in` narrows; the descriptor face decides which branch kind owns a key.
+  if ("members" in next && isFolderKind(next.kind)) return next.key;
+  return ORDER_KIND.LAYER in next ? rootLayerEntry(next.layer.id) : null;
 };
 
 /** Which third of a folder row the pointer is over. The middle takes the layer

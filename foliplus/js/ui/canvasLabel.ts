@@ -3,7 +3,7 @@
 // HeatmapControl's hex values and LayerControl's label labels both draw
 // text with a halo on a canvas, and both take their typography from the shared
 // --foliplus-label-* tokens. One resolver and one drawer, so the two can never drift:
-// same font, same fill, same halo — an label label and a hex value over
+// same font, same fill, same halo — a label and a hex value over
 // the same feature read as one language.
 import type { CanvasLabelStyle } from "./type.js";
 import { cssVar } from "#platform/cssvar.js";

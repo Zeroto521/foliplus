@@ -5,7 +5,7 @@
 // document builders here (default + view) build keys from declarations and wire
 // the resulting document into persist + resolve + normalizeGroups.
 import { type OrderDoc, type OrderKind } from "../model/doc.js";
-import { ORDER_KIND, ORDER_KIND_DESCRIPTOR, isBranchKind } from "../model/kind.js";
+import { ORDER_KIND_DESCRIPTOR, isBranchKind, isFolderKind } from "../model/kind.js";
 import { rankBetween, rankFirst } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "../role.js";
@@ -219,7 +219,7 @@ const deleteBranch = (doc: OrderDoc, key: string): OrderDoc => {
 const pruneEmptyFolders = (doc: OrderDoc, role: LayerRole): OrderDoc => {
   const docKeys = Object.keys(doc.nodes).filter(
     k =>
-      doc.nodes[k].kind === ORDER_KIND.FOLDER &&
+      isFolderKind(doc.nodes[k].kind) &&
       doc.nodes[k].role === role &&
       childrenOf(doc, k).length === 0,
   );

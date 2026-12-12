@@ -154,89 +154,32 @@ interface Rule {
 // not per token spelling: setValue / setRaw / seedValues / clear / dropRow all
 // reach intentVisibleOf and must be declared with their funnel and reason.
 const RULES: Rule[] = [
+  // The intent domain has one write entry: every store channel below is
+  // dispatched from writeIntent, which never bumps. The visibility bump is
+  // pinned at the caller by the INTENT.VISIBLE raw rule that follows.
+  ...(
+    [
+      "set",
+      "setValue",
+      "setRaw",
+      "clear",
+      "clearValue",
+      "dropRow",
+      "seedValues",
+    ] as const
+  ).map((method): Rule => ({
+    key: `intentStore.${method}`,
+    file: "control/LayerControl/domain/intentWrite.ts",
+    funnels: ["writeIntent"],
+    versioned: false,
+    why: "the one intent write entry dispatches this channel; the bump stays in the caller funnel",
+  })),
   {
-    key: "intentStore.set",
+    key: "raw:INTENT.VISIBLE",
     file: "control/LayerControl/ui/state.ts",
     funnels: ["setVisibleIntent"],
     versioned: true,
-    why: "user visibility (visible) must bump",
-  },
-  {
-    key: "intentStore.mark",
-    file: "control/LayerControl/ui/state.ts",
-    funnels: ["markOverride"],
-    versioned: false,
-    why: "provenance only; the value write is setVisibleIntent",
-  },
-  {
-    key: "intentStore.unmark",
-    file: "control/LayerControl/ui/state.ts",
-    funnels: ["unmarkOverride"],
-    versioned: false,
-    why: "provenance only; the visibility reset is setVisibleIntent",
-  },
-  {
-    key: "intentStore.dropRow",
-    file: "control/LayerControl/ui/state.ts",
-    funnels: ["dropPersistedLayerState"],
-    versioned: true,
-    why: "dropRow clears visible intent; the funnel itself bumps (no order-slot dependency)",
-  },
-  {
-    key: "intentStore.setValue",
-    file: "control/LayerControl/ui/intent.ts",
-    funnels: ["setIntent"],
-    versioned: false,
-    why: "name-only value helper; visible writes must use setVisibleIntent",
-  },
-  {
-    key: "intentStore.clearValue",
-    file: "control/LayerControl/ui/intent.ts",
-    funnels: ["clearIntent", "dropIntent"],
-    versioned: false,
-    why: "name/style value clears; visible writes must use setVisibleIntent",
-  },
-  {
-    key: "intentStore.seedValues",
-    file: "control/LayerControl/ui/intent.ts",
-    funnels: ["seedIntentMap"],
-    versioned: false,
-    why: "test / bulk-restore seed; no runtime visible seed path",
-  },
-  {
-    key: "intentStore.setRaw",
-    file: "control/LayerControl/ui/style/dimensionRegistry.ts",
-    funnels: ["writeIntentKeys"],
-    versioned: false,
-    why: "descriptor style patch; visible is not a style dimension",
-  },
-  {
-    key: "intentStore.clear",
-    file: "control/LayerControl/ui/style/dimensionRegistry.ts",
-    funnels: ["resetIntentKeys"],
-    versioned: false,
-    why: "descriptor style reset; visible is not a style dimension",
-  },
-  {
-    key: "intentStore.setValue",
-    file: "control/LayerControl/ui/style/zoomRange.ts",
-    funnels: ["applyZoomRangeLive"],
-    versioned: false,
-    why: "zoom-range dimension only; visible has its own funnel",
-  },
-  {
-    key: "intentStore.dropRow",
-    file: "control/LayerControl/domain/orchestration.ts",
-    funnels: ["deleteEntry"],
-    versioned: false,
-    why: "layer deletion; controller applies the doc and bumps",
-  },
-  {
-    key: "intentStore.clearValue",
-    file: "control/LayerControl/domain/orchestration.ts",
-    funnels: ["deleteEntry"],
-    versioned: false,
-    why: "name clear on deletion; no visibility effect",
+    why: "the visibility write enters writeIntent from here; this funnel owns the bump",
   },
   {
     key: "runtimeStore.setAuthorVisible",
@@ -253,39 +196,18 @@ const RULES: Rule[] = [
     why: "order doc writes happen only in the setOrderDoc storage port/applyCommand",
   },
   {
-    key: "raw:writeRoleFold(",
-    file: "control/LayerControl/ui/listPanel/drag.ts",
-    funnels: ["toggleFold"],
+    key: "raw:listPanel.foldedRoles[",
+    file: "control/LayerControl/domain/uiPreferenceWrite.ts",
+    funnels: ["writeUiPreference"],
     versioned: false,
     why: "role folds stay version-free",
   },
   {
-    key: "raw:writeFolderFold(",
-    file: "control/LayerControl/ui/listPanel/drag.ts",
-    funnels: ["toggleFolderFold"],
+    key: "raw:listPanel.foldedFolders[",
+    file: "control/LayerControl/domain/uiPreferenceWrite.ts",
+    funnels: ["writeUiPreference"],
     versioned: false,
     why: "folder folds stay version-free",
-  },
-  {
-    key: "raw:writeFolderFold(",
-    file: "control/LayerControl/ui/overlayPanel/menu.ts",
-    funnels: ["setAllFoldersFolded"],
-    versioned: false,
-    why: "expand-all stays version-free",
-  },
-  {
-    key: "raw:writeRoleFold(",
-    file: "control/LayerControl/ui/reveal.ts",
-    funnels: ["revealLayer"],
-    versioned: false,
-    why: "a reveal's unfold stays version-free",
-  },
-  {
-    key: "raw:writeFolderFold(",
-    file: "control/LayerControl/ui/reveal.ts",
-    funnels: ["revealLayer"],
-    versioned: false,
-    why: "a reveal's folder unfold stays version-free",
   },
 ];
 
@@ -456,10 +378,7 @@ describe("role-aggregate version write channels", () => {
   });
   it("never bumps the aggregate version from a fold funnel", () => {
     const sources = realSources();
-    for (const file of [
-      "control/LayerControl/ui/listPanel/drag.ts",
-      "control/LayerControl/ui/overlayPanel/menu.ts",
-    ]) {
+    for (const file of ["control/LayerControl/domain/uiPreferenceWrite.ts"]) {
       expect(strip(sources[file]), `${file} must stay version-free`).not.toContain(
         "bumpPanelVersion(",
       );
@@ -505,14 +424,26 @@ describe("role-aggregate version write channels", () => {
       ),
     ).toBe(true);
   });
+  it("goes RED when the raw visibility token escapes its funnel", () => {
+    const sources = realSources();
+    const file = "control/LayerControl/ui/state.ts";
+    // A token outside every function range is the caller-level bypass: the
+    // funnel still bumps, but a second raw write reads/writes visible.
+    sources[file] = ["const escaped = INTENT.VISIBLE;", sources[file]].join("\n");
+    expect(sources[file].startsWith("const escaped = INTENT.VISIBLE;")).toBe(true);
+    expect(
+      violations(sources).some(h => h.includes("INTENT.VISIBLE outside its funnel")),
+      "raw visibility escape must be detected",
+    ).toBe(true);
+  });
   it("goes RED when a fold funnel bumps the version", () => {
     const sources = realSources();
-    const file = "control/LayerControl/ui/listPanel/drag.ts";
-    const anchor = "  writeRoleFold(ui.listPanel, role, !current);";
+    const file = "control/LayerControl/domain/uiPreferenceWrite.ts";
+    const anchor = "      controlState.schedule({";
     inject(sources, file, anchor, "ui.bumpPanelVersion();");
     expect(
       violations(sources).some(h =>
-        h.includes("unversioned funnel toggleFold() bumps"),
+        h.includes("unversioned funnel writeUiPreference() bumps"),
       ),
     ).toBe(true);
   });

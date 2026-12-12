@@ -27,7 +27,11 @@ type MapLike = { getContainer: () => { id: string } };
 /** The single storage-key suffix for the aggregated record. */
 const STORAGE_SUFFIX = "layer_doc" as const;
 
-/** The pre-aggregation keys, removed after the first successful write. */
+/** The pre-aggregation keys, removed after the first successful write.
+ *  **Delete-only**: they are never read, written or migrated - the record is
+ *  discarded once by the version gate above - and removeLegacyKeys is the only
+ *  user. The storage-key vocabulary guard pins this list to its FORBIDDEN set
+ *  and to the removal loop, so a read of one is red. */
 const LEGACY_SUFFIXES = ["layer_order", "layer_state", "control_state"] as const;
 
 /** The one shape gate: a record with any other version is discarded whole.

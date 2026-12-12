@@ -206,7 +206,52 @@ const ALLOWED: ReadonlyArray<{
 //  2. vi.spyOn/vi.mock targets — an ESM live binding is NOT shared by a barrel
 //     re-export, so the spy namespace MUST be the exact module production imports.
 //  3. A pure module deliberately kept out of the public barrel: its own test is
-//     the sole consumer and must import that module.
+//     the sole test consumer and must import that module.
+/** The symbols each retired G3 barrel re-export carried, by deep module. */
+const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
+  "#core/layer/model/persist.js": "orderKeyOf and clearOrderDoc",
+  "#core/layer/runtime/capabilityProbe.js":
+    "FILL_OPT_IN, hasFillLeaf, hasRadiusLeaf and hasSetStyleLeaf",
+  "#core/layer/runtime/presence.js": "AppliedProjection",
+  "#core/layer/runtime/carrier.js": "CarrierDecl",
+  "#core/layer/paint.js": "readLeafPaints",
+  "#core/layer/model/folderName.js": "folderDisplayName",
+};
+
+/** Exact file+spec pairs that lost their barrel path in G3. */
+const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
+  ["control/HeatmapControl/manager/state.test.ts", "#core/layer/model/persist.js"],
+  ["control/HeatmapControl/scan/filter.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.delete.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.fixture.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.folder.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.order.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.rollback.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/controller.teardown.test.ts", "#core/layer/model/persist.js"],
+  ["control/LayerControl/ui/fixture.ts", "#core/layer/model/persist.js"],
+  [
+    "control/LayerControl/ui/listPanel/list.sync.test.ts",
+    "#core/layer/model/persist.js",
+  ],
+  ["control/MeasureControl/manager/index.fixture.ts", "#core/layer/model/persist.js"],
+  ["core/layer/model/doc.acceptance.test.ts", "#core/layer/model/persist.js"],
+  ["core/layer/model/persist.test.ts", "#core/layer/model/persist.js"],
+  ["core/layer/resolve/view.test.ts", "#core/layer/model/persist.js"],
+  ["filter-store.fixture.ts", "#core/layer/model/persist.js"],
+  [
+    "control/LayerControl/ui/style/pin.test.ts",
+    "#core/layer/runtime/capabilityProbe.js",
+  ],
+  [
+    "core/layer/runtime/capabilityProbe.test.ts",
+    "#core/layer/runtime/capabilityProbe.js",
+  ],
+  ["core/layer/runtime/presence.store.test.ts", "#core/layer/runtime/presence.js"],
+  ["core/layer/runtime/carrier.test.ts", "#core/layer/runtime/carrier.js"],
+  ["core/layer/paint.test.ts", "#core/layer/paint.js"],
+  ["core/layer/model/folderName.test.ts", "#core/layer/model/folderName.js"],
+];
+
 const TEST_JS_ALLOWED: ReadonlyArray<{
   file: string;
   spec: string;
@@ -216,7 +261,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     file: "core/layer/command/effect.test.ts",
     spec: "#core/layer/command/effect.js",
     reason:
-      "helper deliberately kept out of the public barrel; own test is sole consumer",
+      "helper deliberately kept out of the public barrel; own test is sole test consumer",
   },
   {
     file: "core/layer/command/presenceState.test.ts",
@@ -226,12 +271,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   },
   // The three helpers below are deliberately kept out of their cluster
   // barrel after the dead-export burn-down: importing the barrel would defeat
-  // the point of the split, so their own tests are the sole consumer.
+  // the point of the split, so their own tests are the sole test consumer.
   {
     file: "core/geocode/providerConfig.test.ts",
     spec: "#core/geocode/providerConfig.js",
     reason:
-      "helper deliberately kept out of the public barrel; own test is sole consumer",
+      "helper deliberately kept out of the public barrel; own test is sole test consumer",
   },
   {
     file: "core/interaction/pageHub.test.ts",
@@ -243,7 +288,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     file: "core/label/hide.test.ts",
     spec: "#core/label/hide.js",
     reason:
-      "helper deliberately kept out of the public barrel; own test is sole consumer",
+      "helper deliberately kept out of the public barrel; own test is sole test consumer",
   },
   {
     file: "core/label/labelCollision.test.ts",
@@ -273,7 +318,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     file: "core/layer/model/childKey.test.ts",
     spec: "#core/layer/model/childKey.js",
     reason:
-      "parseChildLayerKey is an internal strict parser deliberately kept out of the public barrel (childLayerKey is the public encoder); its own test module is the sole consumer",
+      "parseChildLayerKey is an internal strict parser deliberately kept out of the public barrel (childLayerKey is the public encoder); its own test module is the sole test consumer",
   },
   {
     file: "core/layer/runtime/layerSurface.materialize.test.ts",
@@ -281,6 +326,15 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     reason:
       "vi.spyOn target namespace must match the prod module's direct import (ESM live binding; a barrel re-export does not share it)",
   },
+  // G3 retired these #core/layer barrel re-exports (dead_barrel_export baseline
+  // -12, cap 98), so the tests that exercise the modules have no barrel path
+  // left. Exact file+spec rows only: no file-level exemption, and the rule is
+  // not widened to "any deep import is fine when the barrel has no export".
+  ...G3_RETIRED.map(([file, spec]) => ({
+    file,
+    spec,
+    reason: `G3 retired the #core/layer barrel re-export of ${G3_RETIRED_SYMBOLS[spec]}; the deep module is the only legal entry, and this file exercises its own contract`,
+  })),
 ];
 
 // Files exempt from the test/js barrel rule at the FILE level (paths-as-data).
@@ -521,6 +575,33 @@ const collectOnce = (): Array<[string, string, string]> =>
 // #platform deep imports remain allowed (no tier barrel exists for them).
 // Exemptions are structural and documented above (TEST_JS_ALLOWED +
 // TEST_JS_FILE_EXEMPT).
+/** Judge one test source against its exempt deep specs. Pure over its inputs,
+ *  so a mutated exemption map can be injected without touching the tree. */
+const testBarrelViolations = (
+  rel: string,
+  src: string,
+  allowed: ReadonlyMap<string, string>,
+): Array<[string, number, string, string]> => {
+  const problems: Array<[string, number, string, string]> = [];
+  for (const im of readRealImports(src)) {
+    const canonicalSpec = canonical(im.spec);
+    if (!CORE_CLUSTER_RE.test(canonicalSpec)) continue;
+    if (canonicalSpec.startsWith("#core/index.js")) continue;
+    const cluster = CORE_CLUSTER_RE.exec(canonicalSpec)![1];
+    if (canonicalSpec.startsWith(`#core/${cluster}/index.js`)) continue;
+    if (im.spec.includes("?raw")) continue;
+    const reason = allowed.get(canonical(im.spec));
+    if (reason) continue;
+    problems.push([
+      rel.replace(/^test\/js\//, ""),
+      im.line,
+      im.spec,
+      `must go through #core/${cluster}/index.js`,
+    ]);
+  }
+  return problems;
+};
+
 const collectTestJs = (): Array<[string, number, string, string]> => {
   const problems: Array<[string, number, string, string]> = [];
   const files = walkOnce(TEST_JS_ROOT);
@@ -537,23 +618,7 @@ const collectTestJs = (): Array<[string, number, string, string]> => {
     // character scanner over all 424 test sources is what made this the
     // slowest guard test in the suite under coverage.
     if (!src.includes("#core/") && !src.includes("#foliplus/core/")) continue;
-    const allowed = testJsAllowedFor(rel);
-    for (const im of readRealImports(src)) {
-      const canonicalSpec = canonical(im.spec);
-      if (!CORE_CLUSTER_RE.test(canonicalSpec)) continue;
-      if (canonicalSpec.startsWith("#core/index.js")) continue;
-      const cluster = CORE_CLUSTER_RE.exec(canonicalSpec)![1];
-      if (canonicalSpec.startsWith(`#core/${cluster}/index.js`)) continue;
-      if (im.spec.includes("?raw")) continue;
-      const reason = allowed.get(canonical(im.spec));
-      if (reason) continue;
-      problems.push([
-        rel.replace(/^test\/js\//, ""),
-        im.line,
-        im.spec,
-        `must go through #core/${cluster}/index.js`,
-      ]);
-    }
+    problems.push(...testBarrelViolations(rel, src, testJsAllowedFor(rel)));
   }
   return problems;
 };
@@ -904,6 +969,23 @@ describe("test/js barrel rule", () => {
       const present = srcs.some(src => src.includes(a.spec));
       expect(present, `dead exemption: ${a.file} -> ${a.spec}`).toBe(true);
     }
+  });
+
+  it("turns RED when a G3 exemption is deleted or its spec drifts", () => {
+    // Teeth for the exemption table: the real source judged with a mutated
+    // map must report the barrel suggestion, so a deleted row or a spec typo
+    // cannot hide a regression.
+    const rel = "test/js/core/layer/model/persist.test.ts";
+    const src = sourceOf(resolve(REPO_ROOT, rel));
+    const exact = testJsAllowedFor(rel);
+    expect(testBarrelViolations(rel, src, exact)).toEqual([]);
+    const deleted = new Map(exact);
+    deleted.delete("#core/layer/model/persist.js");
+    expect(testBarrelViolations(rel, src, deleted).map(v => v[2])).toContain(
+      "#core/layer/model/persist.js",
+    );
+    const drifted = new Map([["#core/layer/model/other.js", "injected"]]);
+    expect(testBarrelViolations(rel, src, drifted)).toHaveLength(1);
   });
 
   it("a deliberately deep test import goes red (real assertion)", () => {
@@ -1409,6 +1491,144 @@ describe("barrelFor rejects synthetic violations", () => {
     expect(
       barrelFor("foliplus/js/core/value/ramp.ts", "#core/value/classify.js"),
     ).toBeNull();
+  });
+});
+
+// platform holds host primitives, not foliplus chrome vocabulary. These are
+// the reviewed exceptions: literals embedded in scanner-blind template strings,
+// or shared class names whose owner file must stay visible to class-owner.
+// Keyed by file + token; count-exact, so a new token and a vanished one are red.
+const PLATFORM_CHROME_ALLOWED: readonly {
+  file: string;
+  token: string;
+  reason: string;
+}[] = [
+  {
+    file: "platform/iconClassName.ts",
+    token: "foliplus-spin",
+    reason: "spinner class embedded in platform/icon.ts's template string",
+  },
+  {
+    file: "platform/iconClassName.ts",
+    token: "foliplus-pin",
+    reason:
+      "measure pin shell embedded in the icon template; styled by css/common/menu.css",
+  },
+  {
+    file: "platform/domClassName.ts",
+    token: "foliplus-popup-content",
+    reason: "shared popup content class consumed by controls",
+  },
+];
+
+// #foliplus/style deep imports from control are allowed by precedent: control
+// sits above style and style has no tier barrel. The exact set is pinned so a
+// fourth import is a reviewed change.
+const STYLE_DEEP_ALLOWED: readonly { file: string; spec: string; reason: string }[] = [
+  {
+    file: "control/LayerControl/ui/style/border.ts",
+    spec: "#foliplus/style/displayMode.js",
+    reason: "control may read the style tier; displayMode has no barrel export",
+  },
+  {
+    file: "control/LayerControl/ui/style/fill.ts",
+    spec: "#foliplus/style/displayMode.js",
+    reason: "control may read the style tier; displayMode has no barrel export",
+  },
+  {
+    file: "control/LayerControl/ui/style/paintDimension.ts",
+    spec: "#foliplus/style/displayMode.js",
+    reason: "control may read the style tier; displayMode has no barrel export",
+  },
+];
+
+/** Production file -> comment-stripped source, relative to foliplus/js. */
+const productionSources = (): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const file of walkOnce(JS_ROOT)) {
+    const rel = relative(JS_ROOT, file).replaceAll("\\", "/");
+    out[rel] = sourceOf(file)
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+  }
+  return out;
+};
+
+/** Chrome class tokens platform spells in its own sources. */
+const chromeHits = (sources: Record<string, string>): string[] =>
+  Object.entries(sources)
+    .filter(([rel]) => rel.startsWith("platform/"))
+    .flatMap(([rel, src]) =>
+      [...src.matchAll(/"([^"]*foliplus-[a-z-]+[^"]*)"/g)].map(
+        match => `${rel}: ${match[1]}`,
+      ),
+    );
+
+/** #foliplus/style deep imports anywhere in production. */
+const styleDeepHits = (sources: Record<string, string>): string[] =>
+  Object.entries(sources).flatMap(([rel, src]) =>
+    readRealImports(src)
+      .filter(im => im.spec.startsWith("#foliplus/style/"))
+      .map(im => `${rel}: ${im.spec}`),
+  );
+
+/** Extra hits plus stale allowlist entries - the bidirectional pin. */
+const pinProblems = (
+  hits: readonly string[],
+  allowed: ReadonlyArray<{ file: string; entry: string }>,
+  what: string,
+): string[] => {
+  const keys = new Set(allowed.map(a => `${a.file}: ${a.entry}`));
+  const hitKeys = new Set(hits);
+  const problems = [...hitKeys]
+    .filter(key => !keys.has(key))
+    .map(key => `${key}: unreviewed ${what}`);
+  for (const key of keys) {
+    if (!hitKeys.has(key)) problems.push(`${key}: stale allowlist entry`);
+  }
+  return problems;
+};
+
+describe("platform and style boundaries stay pinned", () => {
+  it("keeps platform free of unreviewed foliplus chrome class tokens", () => {
+    const hits = chromeHits(productionSources());
+    expect(hits.length, "the platform scan must not be empty").toBeGreaterThan(0);
+    expect(
+      pinProblems(
+        hits,
+        PLATFORM_CHROME_ALLOWED.map(a => ({ file: a.file, entry: a.token })),
+        "chrome token in platform",
+      ),
+    ).toEqual([]);
+  });
+
+  it("pins the #foliplus/style deep imports to the reviewed set", () => {
+    const hits = styleDeepHits(productionSources());
+    expect(hits.length, "the style scan must not be empty").toBeGreaterThan(0);
+    expect(
+      pinProblems(
+        hits,
+        STYLE_DEEP_ALLOWED.map(a => ({ file: a.file, entry: a.spec })),
+        "style deep import",
+      ),
+    ).toEqual([]);
+  });
+
+  it("turns RED on an unregistered chrome token and on a stale one", () => {
+    const allowed = PLATFORM_CHROME_ALLOWED.map(a => ({
+      file: a.file,
+      entry: a.token,
+    }));
+    expect(
+      pinProblems(
+        ["platform/probe.ts: foliplus-pin"],
+        allowed,
+        "chrome token in platform",
+      ),
+    ).toContain("platform/probe.ts: foliplus-pin: unreviewed chrome token in platform");
+    expect(pinProblems([], allowed, "chrome token in platform")).toContain(
+      "platform/iconClassName.ts: foliplus-pin: stale allowlist entry",
+    );
   });
 });
 

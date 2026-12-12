@@ -22,7 +22,8 @@ import * as Icons from "#platform/icon.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { FORM_CLASS, PANEL_CLASS, placeSurface } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { readFolderFold, writeFolderFold } from "#control/LayerControl/fold/index.js";
+import { writeUiPreference } from "#control/LayerControl/domain/uiPreferenceWrite.js";
+import { readFolderFold } from "#control/LayerControl/fold/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import {
   type Dismiss,
@@ -707,7 +708,12 @@ const setAllFoldersFolded = (ui: LayerUI, role: string, folded: boolean) => {
   for (const key of roleFolderKeys(ui, role)) {
     // An explicit opinion in both directions, so expand-all opens an
     // author-folded folder instead of leaving it folded.
-    writeFolderFold(ui.listPanel, role, key, folded);
+    writeUiPreference(ui.c.controlState, {
+      op: "fold",
+      listPanel: ui.listPanel,
+      folder: { role, name: key },
+      folded,
+    });
   }
   rebuildList(ui, { replay: false });
   saveState(ui);

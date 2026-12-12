@@ -88,7 +88,7 @@ type HintAllow = { rel: string; line: number; symbol: string; reason: string };
 const HINT_KIND_ALLOWLIST: readonly HintAllow[] = [
   {
     rel: "core/layer/command/effect.ts",
-    line: 63,
+    line: 68,
     symbol: "hintKindOf",
     reason:
       'hintKindOf returns ViewChangeHint["kind"] and only returns VIEW_CHANGE_HINT_KIND members; the call is the typed form of the same table read',

@@ -10,7 +10,7 @@ import {
 
 describe("public LayerAPI type face", () => {
   it("pins the version and its one numeric derivation", () => {
-    expect(LAYER_API_VERSION).toBe("2");
+    expect(LAYER_API_VERSION).toBe("4");
     expect(LAYER_API_CAPABILITIES.version).toBe(Number(LAYER_API_VERSION));
   });
 

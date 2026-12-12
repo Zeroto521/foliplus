@@ -83,8 +83,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 381,
-    lines: [381, 382, 386, 401, 402, 408, 479, 484, 549],
+    line: 360,
+    lines: [360, 361, 365, 380, 381, 387, 458, 463, 528],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
@@ -181,9 +181,9 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 384,
+    line: 385,
     lines: [
-      384, 385, 386, 387, 388, 389, 390, 391, 392, 395, 408, 409, 425, 711, 959, 964,
+      385, 386, 387, 388, 389, 390, 391, 392, 393, 396, 409, 410, 426, 712, 960, 965,
     ],
     reason: "container/map listeners are unbound through this lifecycle",
   },
@@ -201,8 +201,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
-    line: 148,
-    lines: [148, 149, 170, 171, 226, 233],
+    line: 149,
+    lines: [149, 150, 171, 172, 227, 234],
     reason: "menu owns window scroll/resize plus events.on subscriptions",
   },
   {
@@ -231,8 +231,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 469,
-    lines: [469, 500],
+    line: 492,
+    lines: [492, 523],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {

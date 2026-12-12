@@ -9,10 +9,24 @@ fallbacks below).
 
 ## Version and capabilities
 
-`api.capabilities.version` is the API contract version (currently `2`), independent of
+`api.capabilities.version` is the API contract version (currently `4`), independent of
 the foliplus package version. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
-instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members.
+instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members. Version 3 adds the
+export snapshot read and the filter-host registration slots (the `filter.hosts` bit
+itself dates from v2, so gate host registration on the version or the slot). Version
+4 is the removal of the `isLayerControl` diagnostic slot - the only breaking change
+in it: there is no replacement to adopt, because the slot only reported whether the
+mounted API was the full LayerControl. Ask the `capabilities` descriptor (or the
+`layers` getter) instead; downstream code needs nothing further. foliplus's own
+internal probe keeps the name, but it is not part of the public surface.
+
+## When the API version bumps
+
+- Adding an optional LayerAPI slot, a public type, or a capability field: bump `LAYER_API_VERSION` and add the slot to the surface table and the machine copy.
+- Changing or removing an existing slot, its parameters, or its return shape: bump and mark the CHANGELOG entry **Breaking** (under the pre-v0.5.0 exception, implement directly without a deprecation window).
+- Internal-only changes (no LayerAPI member and no published capability): no bump.
+- Consumers gate on `capabilities.version >= N` or on the slot itself, never on a capability bit that predates the slot.
 
 ## Public surface
 
@@ -20,7 +34,6 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 
 | Slot                      | Kind      | Contract                                                                                                                                                                                                                                                           |
 | ------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `isLayerControl`          | read      | Diagnostic marker only. `true` for LayerController, `false` for the lightweight stub; dependency checks use `isRealLayerControl`, never this flag.                                                                                                                 |
 | `capabilities`            | read      | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents.                                                                              |
 | `version`                 | `string`  | Human-readable structural version, the same constant `capabilities.version` derives from.                                                                                                                                                                          |
 | `visibilityOf`            | read      | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is internal vocabulary: declared then container then zoom then opacity then filter then ancestor.                                                                        |
@@ -36,7 +49,7 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 | `setBorder`               | write     | The single public border write; a delegated layer receives the validated patch from its style hook.                                                                                                                                                                |
 | `view`                    | read      | The ordered, read-only layer view derived from the same resolve facade as the panel rows. Both implementations provide it.                                                                                                                                         |
 | `getLayer`                | read      | One layer's view row by id, or `null` when unregistered. Both implementations provide it.                                                                                                                                                                          |
-| `dispatch`                | write     | Submit a visibility command through the one apply funnel; returns `false` for unknown commands, ids or pre-attach calls.                                                                                                                                           |
+| `dispatch`                | write     | Submit a visibility command through the one apply funnel (`capabilities.commands` lists the accepted kinds; currently `visibility`); returns `false` for unknown commands, ids or pre-attach calls.                                                                |
 | `reveal`                  | UI intent | Unfold, scroll to and briefly highlight a layer's panel row. Never changes visibility or any layer document state; the unfolded panel state is persisted like a manual unfold. Returns `false` for an unknown id, a detached panel, or a row that cannot be shown. |
 | `intentVisible`           | read      | The user's stored visibility choice, or the declared default when untouched. This is intent, not effective paint state.                                                                                                                                            |
 | `createCanvas`            | factory   | Create a canvas-owned layer from the shared canvas seam.                                                                                                                                                                                                           |
@@ -49,6 +62,10 @@ instead of sniffing the implementation or trying the slot and catching errors. V
 | `moveLayerDown`           | write     | Move a layer one slot away from index 0 within its role; `false` at a boundary or for an unknown id. Optional slot: the lightweight stub omits it (`undefined`), so a consumer must treat an absent slot as `false`.                                               |
 | `getStyle`                | read      | One layer's effective style snapshot with per-dimension provenance; the only public style read.                                                                                                                                                                    |
 | `dataChanged`             | write     | The single content-change funnel: invalidates the derived filter snapshot, replays the committed filter classes, moves the count revision and publishes one terminal item-content event. Persisting a filter condition does not enter this funnel.                 |
+| `exportSnapshot`          | read      | One layer's export-facing facts as a snapshot: carrier, canvas and pane names, or `null` for an unknown id. Optional slot: gate on `capabilities.version >= 3` or on the slot itself.                                                                              |
+| `exportLayerIds`          | read      | Registered layer ids in registry order - the id source for an export walk. Deliberately not the View: a transient layer is on the map but not projected. Optional slot.                                                                                            |
+| `registerHost`            | write     | Register a component's filter host for one of its layers; returns an idempotent unregister, or `null` when no store answers. Optional slot: old runtimes lack it.                                                                                                  |
+| `setFilterDeclaration`    | write     | Write the author declaration of one (layer, source) filter slot. Optional slot.                                                                                                                                                                                    |
 
 <!-- layer-api-surface-end -->
 
@@ -84,11 +101,29 @@ seam. The event bus guide documents when each event fires.
 
 Rules:
 
-- A payload carries only *what changed* (ids and dimensions), never the new
+- A payload carries only _what changed_ (ids and dimensions), never the new
   value's details; re-read state through the API.
 - Public event names only grow: adding one is a minor change; removing one or
   changing its meaning needs a major version. Internal events may change or
   disappear without a version bump.
+
+<!-- layer-api-deferred-start -->
+
+### Deferred v1 slots
+
+These slots are part of the v1 contract but are not implemented yet. They are
+declared in the machine copy of the contract and tracked by the card named
+there; feature-detect with `capabilities` / `version`, never by calling the
+slot and catching the error.
+
+| Slot                | Status   | What it will do                                     | Tracking |
+| ------------------- | -------- | --------------------------------------------------- | -------- |
+| `registerLayerType` | deferred | declare a custom layer type descriptor              | #1776    |
+| `registerRowAction` | deferred | add a row menu action for third-party plugins       | #1776    |
+| `setExtension`      | deferred | persist one plugin's private state in the layer doc | #1776    |
+| `clearExtension`    | deferred | drop one plugin's private state                     | #1776    |
+
+<!-- layer-api-deferred-end -->
 
 ## Accessor helpers
 
@@ -139,7 +174,8 @@ and the mode manager).
 
 These names are exported from the `#core/layer` barrel for first-party
 controls (the tier-barrel rule). A third party obtains the store from
-`map.foliplus.filterStore` (its type is `FilterStore`); the `window.foliplus.core.*`
+`map.foliplus.filterStore` (its type is `FilterStoreReader`: a read-only face; host
+registration goes through `LayerAPI.registerHost`); the `window.foliplus.core.*`
 namespace is not a contract and may disappear with a build. The store's engine internals
 (`buildFilterFeatures`, `filterLeafSet`, `normalizeFilter`, `pickFilterField`, ...)
 are not part of this sub-contract: a first-party control that still needs one is
@@ -150,6 +186,13 @@ reason and a tracking card.
 
 Read effective state from `view()`, `getLayer(id)`, `visibilityOf(id)` and
 `getStyle(id)`; read user intent from `intentVisible(id)`. Never reconstruct
-state from panel DOM, row order or class names. Writes go through the named
+state from panel DOM, row order or class names.
+
+`getStyle(id)` returns the resolved declared / intent values, not a read-back
+of the map paint. An external `layer.setStyle()` / `setIcon()` / `setOpacity()`
+is unobservable - Leaflet emits no style-change event - so the physical value
+may be stale; the map paint is authoritative for what is actually drawn.
+
+Writes go through the named
 methods above; they are the only supported way to change layer state, and they
 share the panel's funnel so the persisted document, map and panel stay in sync.

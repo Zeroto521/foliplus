@@ -16,8 +16,8 @@ import {
   ROLE,
   defaultDoc,
   mergeOrderDocs,
-  orderKeyOf,
 } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";

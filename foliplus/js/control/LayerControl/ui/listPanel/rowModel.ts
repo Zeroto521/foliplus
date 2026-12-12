@@ -11,7 +11,7 @@
  * fold state is still supplied by the caller's fold facts.
  */
 import { type RailRow } from "./railState.js";
-import { ROW_KIND, type RowKind } from "./railVocabulary.js";
+import { ROW_KIND, type RowKind, rowKindOf } from "./railVocabulary.js";
 import { rolesWithHeader } from "./rolesWithHeader.js";
 import type { RowCell } from "./rowView.js";
 import {
@@ -22,8 +22,7 @@ import {
   type OrderView,
   type ProjectedEntry,
   ROLE_ORDER,
-  folderDocKey,
-  groupKeyOf,
+  branchDocKeyOf,
   layerKeyOf,
   rootLayerEntry,
 } from "#core/layer/index.js";
@@ -154,7 +153,9 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
     const entries = input.entries[role] ?? [];
     entries.forEach((entry, entryIndex) => {
       const isLastEntry = entryIndex === entries.length - 1;
-      if (entry.kind === ORDER_KIND.LAYER) {
+      // The entry shape narrows; a leaf kind is exactly the layer face
+      // (isLeafKind is the descriptor's answer, not a second kind list).
+      if (ORDER_KIND.LAYER in entry) {
         out.push({
           key: layerKeyOf(entry.layer.id),
           kind: ROW_KIND.LAYER,
@@ -171,12 +172,8 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
         });
         return;
       }
-      const branchKey =
-        entry.kind === ORDER_KIND.GROUP
-          ? groupKeyOf(role, entry.key)
-          : folderDocKey(role, entry.key);
-      const branchKind =
-        entry.kind === ORDER_KIND.GROUP ? ROW_KIND.GROUP : ROW_KIND.FOLDER;
+      const branchKey = branchDocKeyOf(entry.kind, role, entry.key);
+      const branchKind = rowKindOf(entry.kind);
       const branchFolded = effectiveFolderFolded(
         input.fold.authorFolders,
         input.fold.intentFolders,
@@ -197,19 +194,24 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
         entryKey: entry.key,
         paint: paintOfCount(ROW_KIND.FOLDER, role, entry.key),
       });
+      // Hoist the narrowed branch facts: a parameter's narrowing is reset in a
+      // nested function, but these consts carry it in.
+      const memberCount = entry.members.length;
+      const branchDepth = entry.depth;
+      const branchEntryKey = entry.key;
       entry.members.forEach((member, memberIndex) => {
         out.push({
           key: layerKeyOf(member.id),
           kind: ROW_KIND.LAYER,
-          depth: entry.depth + 1,
+          depth: branchDepth + 1,
           parentKey: branchKey,
-          isLastSibling: memberIndex === entry.members.length - 1,
+          isLastSibling: memberIndex === memberCount - 1,
           role,
           layer: member,
           folded: false,
           hiddenByAncestor: roleFolded || branchFolded,
           ariaExpanded: null,
-          entryKey: entry.key,
+          entryKey: branchEntryKey,
           paint: paintOfLayer(member),
         });
       });

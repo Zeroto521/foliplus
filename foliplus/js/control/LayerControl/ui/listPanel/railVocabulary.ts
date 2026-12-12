@@ -1,15 +1,26 @@
 // control/LayerControl/ui/listPanel/railVocabulary — Single-source row, rail-state, event, and DOM-attribute vocabulary.
 import { ORDER_KIND, ORDER_KIND_DESCRIPTOR } from "#core/layer/index.js";
 
-/** Row kind = node kind. Nesting is expressed by parentKey/depth, never a fifth "child" kind. */
-const ROW_KIND = {
-  ROLE: "role",
-  LAYER: ORDER_KIND.LAYER,
-  FOLDER: ORDER_KIND.FOLDER,
-  GROUP: ORDER_KIND.GROUP,
-} as const;
+/** The document kind vocabulary, derived here so the panel imports no
+ *  core-internal type path. */
+type OrderKind = (typeof ORDER_KIND)[keyof typeof ORDER_KIND];
+
+/** Row kind = node kind plus the synthetic role header. Derived from the
+ *  document vocabulary, so a new kind flows in without a second list.
+ *  Nesting is expressed by parentKey/depth, never a fifth "child" kind. */
+const rowKindsOf = <T extends Record<string, string>>(
+  orderKinds: T,
+): { readonly ROLE: "role" } & T => ({ ROLE: "role", ...orderKinds });
+
+const ROW_KIND = rowKindsOf(ORDER_KIND);
 
 type RowKind = (typeof ROW_KIND)[keyof typeof ROW_KIND];
+
+/** The row face of a document kind: `RowKind = OrderKind | "role"`, so the
+ *  projection is identity today; it exists as the one door so the panel never
+ *  re-tests a kind by hand. Exhaustiveness is pinned on the ROW_KIND type
+ *  (see railVocabulary.test.ts), not on an injectable runtime table. */
+const rowKindOf = (kind: OrderKind): RowKind => kind;
 
 /** How the rail narrows the document's parent -> child capability for an
  *  inside-zone drop. The document descriptor is the capability; this policy is
@@ -176,4 +187,5 @@ export {
   ROW_KEY_PREFIX,
   ROW_KIND,
   railCanContain,
+  rowKindOf,
 };

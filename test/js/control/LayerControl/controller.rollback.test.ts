@@ -6,7 +6,7 @@ import {
 import { attachedPanel, initFixture } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { orderKeyOf } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 

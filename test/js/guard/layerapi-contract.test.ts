@@ -20,7 +20,7 @@ import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
+import { LAYER_API_CAPABILITIES, LAYER_API_VERSION } from "#core/layer/index.js";
 
 const ROOT = resolve(".");
 const PUBLIC = "foliplus/js/core/layer/query/public.ts";
@@ -32,6 +32,8 @@ const BARREL = "foliplus/js/core/layer/index.ts";
 const DOC = "doc/source/guide/layer-api.md";
 const DOC_START = "<!-- layer-api-surface-start -->";
 const DOC_END = "<!-- layer-api-surface-end -->";
+const DEFERRED_START = "<!-- layer-api-deferred-start -->";
+const DEFERRED_END = "<!-- layer-api-deferred-end -->";
 const VAR = "LAYER_API_CAPABILITIES";
 const SURFACE = "test/js/guard/layerapi-surface.json";
 /** Files allowed to mention the table: declaration, barrel, derived type, and
@@ -250,7 +252,7 @@ const structuralViolations = (src: string): string[] => {
     version && ts.isPropertyAssignment(version) ? version.initializer : undefined;
   const versionOk =
     versionInit !== undefined &&
-    ((ts.isNumericLiteral(versionInit) && versionInit.text === "2") ||
+    ((ts.isNumericLiteral(versionInit) && versionInit.text === "3") ||
       (ts.isCallExpression(versionInit) &&
         ts.isIdentifier(versionInit.expression) &&
         versionInit.expression.text === "Number" &&
@@ -258,7 +260,7 @@ const structuralViolations = (src: string): string[] => {
         ts.isIdentifier(versionInit.arguments[0]) &&
         versionInit.arguments[0].text === "LAYER_API_VERSION"));
   if (!versionOk) {
-    hits.push(`${PUBLIC}: capabilities.version must be 2 or Number(LAYER_API_VERSION)`);
+    hits.push(`${PUBLIC}: capabilities.version must be 3 or Number(LAYER_API_VERSION)`);
   }
   // S3/S4 are deferred: the public capabilities table must not advertise an
   // extensions namespace at all. A reintroduced property is a RED guard hit,
@@ -358,71 +360,19 @@ const documentedSurfaceNames = (src: string): string[] => {
   return rows.sort();
 };
 
-const isG5Token = (text: string): boolean =>
-  text.endsWith("Element") ||
-  (text.startsWith("L.") && text !== "L.Marker" && text !== "L.CircleMarker");
-
-type G5Hit = { context: string; text: string; token: string };
-
-/** Every DOM/Leaflet type token in the public type file, with the declaration
- *  (and LayerAPI member) that owns it. AST-based, so comments cannot satisfy or
- *  trip it. */
-const g5Hits = (src: string, file: string = QTYPE): G5Hit[] => {
-  const sf = parse(file, src);
-  const hits: G5Hit[] = [];
-  const collect = (node: ts.Node, context: string, text: string): void => {
-    if (ts.isTypeReferenceNode(node)) {
-      const token = node.typeName.getText(sf);
-      if (isG5Token(token)) hits.push({ context, text, token });
-    }
-    ts.forEachChild(node, child => collect(child, context, text));
-  };
-  const visit = (node: ts.Node): void => {
-    if (ts.isInterfaceDeclaration(node)) {
-      for (const member of node.members) {
-        const memberName = member.name?.getText(sf) ?? "(anonymous)";
-        collect(member, `${node.name.text}.${memberName}`, member.getText(sf));
-      }
-      return;
-    }
-    if (ts.isTypeAliasDeclaration(node)) {
-      collect(node, node.name.text, node.getText(sf));
-      return;
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sf);
-  return hits;
+/** Slot names of the deferred section, one per documented row. Same marker
+ *  discipline as the surface table: only the rows between the two comments. */
+const documentedDeferredNames = (src: string): string[] => {
+  const start = src.indexOf(DEFERRED_START);
+  const end = src.indexOf(DEFERRED_END);
+  if (start < 0 || end <= start) return [];
+  const rows: string[] = [];
+  for (const line of src.slice(start, end).split(/\r?\n/)) {
+    const match = /^\s*\|\s*`([^`]+)`\s*\|/.exec(line);
+    if (match?.[1]) rows.push(match[1]);
+  }
+  return rows.sort();
 };
-
-/** The one sunset for every DOM exemption: the public face removes them at v1.1. */
-const G5_SUNSET = "v1.1";
-
-type G5Allowance = { context: string; token: string; sunset: string };
-
-/** Live exemptions. Empty at this head: the two historical entries
- *  (`registerLayer` returned `HTMLElement`, `getLayerPanes` took `L.Layer`)
- *  were removed by #2080, and a stale exemption is a guard failure. */
-const G5_ALLOWLIST: readonly G5Allowance[] = [];
-
-/** The two pre-#2080 entries, kept as retirement proof: re-adding either to the
- *  live list must be rejected as stale. */
-const G5_RETIRED: readonly G5Allowance[] = [
-  { context: "LayerAPI.registerLayer", token: "HTMLElement", sunset: G5_SUNSET },
-  { context: "LayerAPI.getLayerPanes", token: "L.Layer", sunset: G5_SUNSET },
-];
-
-/** Exemptions that no longer match a token: pointing at a deleted line is RED. */
-const staleG5 = (
-  hits: readonly G5Hit[],
-  allowlist: readonly G5Allowance[] = G5_ALLOWLIST,
-): string[] =>
-  allowlist
-    .filter(
-      entry =>
-        !hits.some(hit => hit.context === entry.context && hit.token === entry.token),
-    )
-    .map(entry => `${entry.context}:${entry.token} (sunset ${entry.sunset})`);
 
 /** Fields of every interface in one source that are not `readonly`. The public
  *  view shapes are read-only by contract, so a mutable field is a violation. */
@@ -449,9 +399,10 @@ const readonlyProblems = (file: string, src: string): string[] => {
 
 describe("LayerAPI capability contract", () => {
   const sources = productionSources();
+  const surface = readSurface();
 
   it("publishes one frozen table whose advertised bits are implemented", () => {
-    expect(LAYER_API_CAPABILITIES.version).toBe(2);
+    expect(LAYER_API_CAPABILITIES.version).toBe(surface.version);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);
@@ -460,6 +411,21 @@ describe("LayerAPI capability contract", () => {
       "public capabilities no longer expose extensions",
     ).toBe(false);
     expect(LAYER_API_CAPABILITIES.filter.hosts).toBe(true);
+    // The version value has one source; the machine copy and the guide derive.
+    expect(surface.version).toBe(Number(LAYER_API_VERSION));
+    expect(documentedVersion(read(DOC))).toBe(Number(LAYER_API_VERSION));
+    // R6: the hosts capability and the slots that carry it must agree.
+    const hostsCovered = (hosts: boolean, names: ReadonlySet<string>): boolean =>
+      hosts === (names.has("registerHost") || names.has("setFilterDeclaration"));
+    expect(
+      hostsCovered(
+        LAYER_API_CAPABILITIES.filter.hosts,
+        new Set(publicInterfaceNames(read(QTYPE))),
+      ),
+    ).toBe(true);
+    // Injected RED: a true bit with no slot, and a slot with a false bit.
+    expect(hostsCovered(true, new Set())).toBe(false);
+    expect(hostsCovered(false, new Set(["registerHost"]))).toBe(false);
     expect(
       advertisedButUnimplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),
       "a true register bit needs an implementation entry",
@@ -749,52 +715,21 @@ describe("LayerAPI mounted facade", () => {
   });
 });
 
-describe("G5 public DOM surface", () => {
-  it("keeps the public face to the sunset allowlist", () => {
-    const hits = [...g5Hits(read(QTYPE), QTYPE), ...g5Hits(read(PUBLIC), PUBLIC)];
-    // Prove the scan read real sources before trusting an empty result.
-    expect(publicInterfaceNames(read(QTYPE)).length).toBeGreaterThan(20);
-    expect(read(PUBLIC)).toContain("LAYER_API_CAPABILITIES");
-    expect(hits.map(hit => `${hit.context}:${hit.token}`).sort()).toEqual(
-      G5_ALLOWLIST.map(entry => `${entry.context}:${entry.token}`).sort(),
-    );
-    for (const entry of G5_ALLOWLIST) expect(entry.sunset).toBe(G5_SUNSET);
-    expect(staleG5(hits)).toEqual([]);
-  });
-
-  it("turns RED on an allowlist entry whose token is gone", () => {
-    expect(staleG5([], G5_RETIRED)).toEqual([
-      "LayerAPI.registerLayer:HTMLElement (sunset v1.1)",
-      "LayerAPI.getLayerPanes:L.Layer (sunset v1.1)",
-    ]);
-  });
-
-  it("turns RED on a DOM or Leaflet token", () => {
-    const inject = (member: string) =>
-      read(QTYPE).replace("  view(): LayerView;", `  view(): LayerView;\n${member}`);
-    const contexts = (src: string) =>
-      g5Hits(src).map(hit => `${hit.context}:${hit.token}`);
-
-    const dom = inject("  probeDom(el: HTMLElement): void;");
-    expect(dom).not.toBe(read(QTYPE));
-    expect(contexts(dom)).toContain("LayerAPI.probeDom:HTMLElement");
-
-    const canvas = inject("  probeCanvas(el: HTMLCanvasElement): void;");
-    expect(contexts(canvas)).toContain("LayerAPI.probeCanvas:HTMLCanvasElement");
-
-    const leaflet = inject("  probeLayer(l: L.Layer): void;");
-    expect(contexts(leaflet)).toContain("LayerAPI.probeLayer:L.Layer");
-  });
-});
-
 /** The v1 contract copy: the machine half of the whitelist. The design note is
  *  local-only, so this tracked fixture is what CI can read. */
 type DeferredSlot = { reason: string; card: string };
 type SurfaceContract = {
+  version: number;
   contract: string[];
   deferred: Record<string, DeferredSlot>;
   commands: string[];
   events: string[];
+};
+
+/** The guide's one version statement, or null when it is absent (fail closed). */
+const documentedVersion = (guide: string): number | null => {
+  const match = guide.match(/currently `(\d+)`/);
+  return match ? Number(match[1]) : null;
 };
 
 const readSurface = (file: string = SURFACE): SurfaceContract =>
@@ -1062,5 +997,41 @@ describe("G1 derived types are readonly", () => {
     expect(mutableMembers(file, broken, names)).toContain(
       `${file}: ParentView.nestedProbe.inner is missing readonly`,
     );
+  });
+});
+
+describe("deferred slot documentation", () => {
+  it("documents every deferred slot and invents none", () => {
+    const surface = readSurface();
+    const documented = documentedDeferredNames(read(DOC));
+    // Anti-vacuous: the section must exist and list exactly the deferred slots.
+    expect(documented.length).toBe(Object.keys(surface.deferred).length);
+    expect(documented).toEqual(Object.keys(surface.deferred).sort());
+  });
+
+  it("turns RED on a missing deferred row", () => {
+    const injected = read(DOC).replace("| `registerRowAction` |", "| `goneSlot` |");
+    expect(injected).not.toBe(read(DOC));
+    expect(documentedDeferredNames(injected)).not.toEqual(
+      Object.keys(readSurface().deferred).sort(),
+    );
+  });
+
+  it("turns RED on a ghost deferred row", () => {
+    const injected = read(DOC).replace(
+      DEFERRED_START,
+      [DEFERRED_START, "", "| `ghostSlot` | deferred | injected | #1 |"].join("\n"),
+    );
+    expect(documentedDeferredNames(injected)).toContain("ghostSlot");
+    expect(documentedDeferredNames(injected)).not.toEqual(
+      Object.keys(readSurface().deferred).sort(),
+    );
+  });
+
+  it("turns RED when the whole section is missing", () => {
+    const injected = read(DOC)
+      .replace(DEFERRED_START, "gone")
+      .replace(DEFERRED_END, "gone");
+    expect(documentedDeferredNames(injected)).toEqual([]);
   });
 });

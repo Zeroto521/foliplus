@@ -138,7 +138,6 @@ const resetFilterIntent = (
 /** Parse one persisted filter value into the AST. The model owns the
  *  persisted shape, resolve owns the AST parser, so the parser is injected by
  *  the caller that crosses the read boundary instead of imported here. */
-type ParseFilter = (raw: unknown) => LayerFilter;
 
 export {
   FILTER_SOURCE,

@@ -4,12 +4,14 @@
 // `EVENTS` (core/event/const.ts) is the runtime dictionary, `EventPayloadMap`
 // (core/event/type.ts) is the typed payload contract and `EVENT_POLICY` is the
 // exception policy per event. They are three hand-kept declarations of ONE set,
-// and nothing in the compiler compares them: the bus only constrains
+// (the compile-time closure assertion in const.ts is the compiler half; this
+// guard is the independent runtime mirror). The bus only constrains
 // `K extends keyof EventPayloadMap`, so an event added to EVENTS without a
 // payload arm still compiles and simply cannot be subscribed to with its
 // payload type. This guard is the completeness proof: it parses the real
 // sources with the TypeScript AST and compares the three sets, and the injected
 // controls below prove a mismatch is actually reported.
+import { walkFiles } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -237,7 +239,134 @@ describe("event payload contract", () => {
     );
   });
 
+  it("the compile-time closure formula has teeth (type-level RED)", () => {
+    type EventName = (typeof EVENTS)[keyof typeof EVENTS];
+    type Closed<M> = Exclude<EventName, keyof M> extends never ? true : never;
+    type NoExtras<M> = Exclude<keyof M, EventName> extends never ? true : never;
+    const closed: Closed<Record<EventName, unknown>> = true;
+    expect(closed).toBe(true);
+    // @ts-expect-error - a map missing one event is not closed
+    const missing: Closed<
+      Omit<Record<EventName, unknown>, (typeof EVENTS)["LAYER_CHANGE"]>
+    > = true;
+    expect(missing).toBe(true);
+    // @ts-expect-error - a map with a key EVENTS does not name is not closed
+    const extra: NoExtras<Record<EventName, unknown> & { "foliplus:probe": unknown }> =
+      true;
+    expect(extra).toBe(true);
+  });
+
   it("does not pass vacuously on empty sources", () => {
     expect(violations("", "")).not.toEqual([]);
+  });
+});
+
+/** Strip comments so a formula quoted in prose cannot satisfy the pin. */
+const codeOnly = (source: string): string =>
+  source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/.*$/gm, " ");
+
+/** Both closure assertions are still applied in the dictionary module:
+ *  the teeth test proves the formula, this proves the formula is used. */
+const closureProblems = (source: string): string[] => {
+  const code = codeOnly(source).replace(/\s+/g, " ");
+  const problems: string[] = [];
+  if (
+    !/const EVERY_EVENT_HAS_PAYLOAD: Exclude<EventName, keyof EventPayloadMap> extends never \? true : never = true;/.test(
+      code,
+    )
+  ) {
+    problems.push("every event has a payload assertion is missing");
+  }
+  if (
+    !/const EVERY_PAYLOAD_IS_AN_EVENT: Exclude<keyof EventPayloadMap, EventName> extends never \? true : never = true;/.test(
+      code,
+    )
+  ) {
+    problems.push("every payload is an event assertion is missing");
+  }
+  if (!/void EVERY_EVENT_HAS_PAYLOAD;/.test(code)) {
+    problems.push("first assertion is not kept alive");
+  }
+  if (!/void EVERY_PAYLOAD_IS_AN_EVENT;/.test(code)) {
+    problems.push("second assertion is not kept alive");
+  }
+  return problems;
+};
+
+it("applies both closure assertions in the dictionary module", () => {
+  expect(closureProblems(read(CONST))).toEqual([]);
+});
+
+it("turns RED when an assertion is deleted or unkept", () => {
+  const source = read(CONST);
+  const withoutPayload = source.replace(/const EVERY_EVENT_HAS_PAYLOAD[^;]*;/, "");
+  expect(withoutPayload).not.toBe(source);
+  expect(closureProblems(withoutPayload)).toContain(
+    "every event has a payload assertion is missing",
+  );
+  const unkept = source.replace("void EVERY_PAYLOAD_IS_AN_EVENT;", "");
+  expect(unkept).not.toBe(source);
+  expect(closureProblems(unkept)).toContain("second assertion is not kept alive");
+});
+
+it("is not satisfied by the formula quoted in a comment", () => {
+  const source = read(CONST);
+  const quoted = source.replace(
+    /const EVERY_EVENT_HAS_PAYLOAD[^;]*;/,
+    "// const EVERY_EVENT_HAS_PAYLOAD: Exclude<EventName, keyof EventPayloadMap> extends never ? true : never = true;",
+  );
+  expect(quoted).not.toBe(source);
+  expect(closureProblems(quoted)).toContain(
+    "every event has a payload assertion is missing",
+  );
+});
+
+/** Every EVENTS key has at least one publisher, and no publisher names an
+ *  event outside the dictionary: the dictionary is the one owner table. */
+const ownerProblems = (
+  keys: readonly string[],
+  referenced: ReadonlySet<string>,
+): string[] => {
+  const problems: string[] = [];
+  for (const key of keys) {
+    if (!referenced.has(key)) problems.push(`${key}: event has no publisher`);
+  }
+  for (const name of referenced) {
+    if (!keys.includes(name)) {
+      problems.push(`${name}: publisher names an event that is not in EVENTS`);
+    }
+  }
+  return problems;
+};
+
+describe("event publisher ownership", () => {
+  const referenceScan = (): { keys: string[]; referenced: Set<string> } => {
+    const keys = [...eventDictionary(read(CONST)).keys()];
+    const files = walkFiles(resolve(ROOT, "foliplus/js"), { extensions: [".ts"] });
+    const referenced = new Set<string>();
+    for (const file of files) {
+      for (const match of lf(readFileSync(file, "utf8")).matchAll(
+        /\bEVENTS\.([A-Z_0-9]+)\b/g,
+      )) {
+        referenced.add(match[1]);
+      }
+    }
+    return { keys, referenced };
+  };
+
+  it("gives every event a publisher and every publisher an event", () => {
+    const { keys, referenced } = referenceScan();
+    expect(keys.length).toBeGreaterThanOrEqual(MIN_EVENTS);
+    expect(referenced.size).toBeGreaterThan(0);
+    expect(ownerProblems(keys, referenced)).toEqual([]);
+  });
+
+  it("RED: an unpublished event and a ghost publisher are reported", () => {
+    expect(ownerProblems(["ORPHAN"], new Set())).toContain(
+      "ORPHAN: event has no publisher",
+    );
+    expect(ownerProblems(["A"], new Set(["A", "GHOST"]))).toContain(
+      "GHOST: publisher names an event that is not in EVENTS",
+    );
   });
 });

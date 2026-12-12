@@ -88,7 +88,8 @@ describe("ensureLayerAPI", () => {
     map.foliplus = { LayerAPI: existing };
     const api = ensureLayerAPI(map, true);
     expect(api).not.toBe(existing);
-    expect(api.isLayerControl).toBe(false);
+    // The removed diagnostic slot must not come back on the stub.
+    expect("isLayerControl" in api).toBe(false);
   });
 
   it("force=true repeated calls stay idempotent after the first replacement", () => {
@@ -282,7 +283,7 @@ describe("ensureLayerAPI", () => {
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
     expect(Object.isFrozen(api.capabilities.filter)).toBe(true);
-    expect(api.capabilities.version).toBe(2);
+    expect(api.capabilities.version).toBe(4);
   });
 
   it("answers visibilityOf with null — no registry, no verdict", () => {
@@ -402,7 +403,7 @@ describe("requireLayerAPI", () => {
   it("throws even when isLayerControl flag is tampered to true", () => {
     // Capability assertion is the authority; the self-report flag alone
     // cannot bypass the guard.
-    const api = { layers: [], isLayerControl: true } as any;
+    const api = { layers: [] } as any;
     const map = {
       foliplus: {
         hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },

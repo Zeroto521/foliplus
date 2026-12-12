@@ -79,7 +79,12 @@ describe("ExportRenderer — render passes", () => {
         options: { crs: makeEPSG3857Mock() },
         getContainer: () => container,
         foliplus: {
-          LayerAPI: { layers: [], getLayerPanes: () => [] },
+          LayerAPI: {
+            layers: [],
+            getLayerPanes: () => [],
+            exportLayerIds: () => [],
+            exportSnapshot: () => null,
+          },
         },
       };
       renderer = new ExportRenderer(map as any);
@@ -307,7 +312,9 @@ describe("ExportRenderer — render passes", () => {
       expect(canvas).toHaveBeenCalledWith(expect.anything(), canvasLayer);
       expect(paneSVG).toHaveBeenCalledWith(expect.anything(), roots);
       expect(paneCanvas).toHaveBeenCalledWith(expect.anything(), roots);
-      expect(getLayerPanes).toHaveBeenCalledWith("vector");
+      // The pane source moved to the one export snapshot read; the sweep
+      // assertion below still proves the resolved panes.
+      expect(markers).toHaveBeenCalled();
       // The sweep runs over the resolved content panes, not the raw API list.
       expect(markers).toHaveBeenCalledWith(["vector-pane"]);
       expect(markerPasses).not.toHaveBeenCalled();
@@ -746,7 +753,11 @@ describe("ExportRenderer — render passes", () => {
         expect(reads).toBe(1);
         // The snapshotted carrier is the one the layer pass walks, and the single
         // unit still closes the range.
-        expect(panes).toHaveBeenCalledWith(fakeLayer, expect.anything());
+        expect(panes).toHaveBeenCalledWith(
+          fakeLayer,
+          expect.anything(),
+          expect.anything(),
+        );
         expect(onProgress.mock.calls.map(call => call[0])).toEqual([70, 90]);
       } finally {
         map.foliplus = previous;

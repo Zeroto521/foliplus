@@ -6,9 +6,9 @@ import {
   assignmentOf,
   folderKeyByName,
   loadOrderDoc,
-  orderKeyOf,
   saveOrderDoc,
 } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import { saveRecord } from "#platform/storage.js";
 
 const map = { getContainer: () => ({ id: "persist-probe" }) };

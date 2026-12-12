@@ -13,8 +13,9 @@ import { walkFiles } from "./shared/source-scan.js";
 // single source, HeatmapControl T("layer") / warnDeclaration("layer")) are
 // registered in ALLOW_ENTRIES with a reason, so a NEW bare literal still fails.
 import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import {
   NODE_KEY_PREFIX,
@@ -231,7 +232,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/menu.ts",
-    nearLine: 197,
+    nearLine: 198,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
@@ -272,10 +273,9 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 282,
+    nearLine: 286,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
-    contextAnchor:
-      'warnDeclaration(kind: "layer" | "field", name: string): void { return this.parts.extract.warnDeclaration(kind, name);',
+    contextAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },
@@ -417,6 +417,7 @@ describe("order-vocabulary guard", () => {
   }
 
   it("no bare order-vocabulary literal or hand-made prefix in the engine/UI", () => {
+    // invariant-red: test:no bare order-vocabulary literal or hand-made prefix in the engine/UI
     expect(fileCount).toBeGreaterThan(0);
     expect(violations).toEqual([]);
   });
@@ -868,83 +869,229 @@ describe("descriptor faces agree with the resolve projection", () => {
 });
 
 describe("node-record membership tests use own keys", () => {
-  const MODEL_DIR = join(process.cwd(), "foliplus/js/core/layer/model");
-  /** A membership test reads the prototype chain: `x in record` answers true
-   *  for every Object.prototype member, so a corrupt key ("constructor") passes
-   *  a containment check and the reader then indexes the inherited value -
-   *  isOrderDoc threw exactly that way on a persisted document. Object.hasOwn
-   *  is the own-key answer. A for-in loop and a mapped type are not membership
-   *  tests and stay allowed. */
-  const MEMBERSHIP =
-    /(?:^|[^.\w$])(?:[\w$]+(?:\.[\w$]+)*|"[^"]*"|'[^']*')\s+in\s+[\w$.]+/;
-  const isForIn = (line: string): boolean => /^\s*for\s*\(/.test(line);
-  const isMappedType = (line: string): boolean => /\[[\w$]+\s+in\s+/.test(line);
-  /** Every membership test as "file:line", minus the reviewed allowlist; an
-   *  allowlist entry that no longer hits is reported (stale). */
-  const membershipViolations = (
-    sources: Readonly<Record<string, string>>,
-    allow: Readonly<Record<string, string>> = {},
+  const JS_ROOT = join(process.cwd(), "foliplus/js");
+  /** Exact production module count at the pin: a silently dropped directory is
+   *  a reviewed change, not a smaller floor. Update when a module is added. */
+  const PRODUCTION_FILES = 441;
+  /** One membership test: a textual in test is an InKeyword binary expression. */
+  type MembershipHit = { readonly file: string; readonly expr: string };
+  /** Reviewed prototype-chain reads: capability probes and union discriminants.
+   *  Keyed by file + exact expression text; a hit that disappears is stale. */
+  const OWN_KEY_ALLOWED: readonly {
+    file: string;
+    expr: string;
+    reason: string;
+  }[] = [
+    // Capability probes: the inherited member IS the question.
+    {
+      file: "foliplus/js/control/FullscreenControl/api.ts",
+      expr: '"fullscreenEnabled" in document',
+      reason: "Document.prototype member; the inherited value is the point",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/controller.ts",
+      expr: '"clearLayers" in layer',
+      reason: "Leaflet method lives on the layer prototype, not the instance",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/controller.ts",
+      expr: '"eachLayer" in layer',
+      reason: "Leaflet method lives on the layer prototype, not the instance",
+    },
+    {
+      file: "foliplus/js/platform/dom.ts",
+      expr: '"appendChild" in val',
+      reason: "Node.prototype member; the probe asks for the DOM method",
+    },
+    // Union discriminants: in is the TS narrowing idiom on in-process objects.
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
+      expr: '"key" in row.entry',
+      reason: "union discriminant on an in-process row entry",
+    },
+    {
+      file: "foliplus/js/core/layer/runtime/leafHiddenState.ts",
+      expr: '"leaf" in subject',
+      reason: "union discriminant for narrowing",
+    },
+    {
+      file: "foliplus/js/core/layer/runtime/leafClassDiff.ts",
+      expr: '"leaf" in subject',
+      reason: "union discriminant for narrowing",
+    },
+    {
+      file: "foliplus/js/core/layer/command/dispatch.ts",
+      expr: '"doc" in cmd',
+      reason: "internal command union discriminant",
+    },
+    {
+      file: "foliplus/js/core/layer/command/dispatch.ts",
+      expr: '"to" in transition',
+      reason: "presence transition union discriminant",
+    },
+    {
+      file: "foliplus/js/core/layer/resolve/filterEval.ts",
+      expr: '"field" in prev',
+      reason: "filter AST node discriminant",
+    },
+    {
+      file: "foliplus/js/core/layer/runtime/traverse.ts",
+      expr: '"feature" in child',
+      reason: "Leaflet child shape narrowing on an in-process object",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/rowModel.ts",
+      expr: "ORDER_KIND.LAYER in entry",
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts",
+      expr: "ORDER_KIND.LAYER in entry",
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/cursor.ts",
+      expr: '"members" in entry',
+      reason:
+        "closed entry union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts",
+      expr: '"members" in entry',
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: '"members" in row.entry',
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: '"members" in candidate',
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: "ORDER_KIND.LAYER in candidate",
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: '"members" in next',
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
+      expr: "ORDER_KIND.LAYER in next",
+      reason:
+        "closed entry/ref union discriminant; the object is an in-process projection, not user input",
+    },
+  ];
+  /** Every InKeyword binary expression in one source text, with its file. */
+  const membershipTests = (file: string, src: string): MembershipHit[] => {
+    const sf = ts.createSourceFile(
+      file,
+      src,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    );
+    const out: MembershipHit[] = [];
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.InKeyword
+      ) {
+        out.push({ file, expr: node.getText(sf) });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+    return out;
+  };
+  const hitKey = (hit: { file: string; expr: string }): string =>
+    `${hit.file}: ${hit.expr}`;
+  /** Unregistered membership tests plus allowlist entries that no longer hit. */
+  const membershipProblems = (
+    hits: readonly MembershipHit[],
+    allowed: readonly { file: string; expr: string }[] = OWN_KEY_ALLOWED,
   ): string[] => {
-    const out: string[] = [];
-    const hits = new Set<string>();
-    for (const [rel, src] of Object.entries(sources)) {
-      stripComments(src)
-        .split("\n")
-        .forEach((line, i) => {
-          if (isForIn(line) || isMappedType(line)) return;
-          if (!MEMBERSHIP.test(line)) return;
-          const key = `${rel}:${String(i + 1)}`;
-          hits.add(key);
-          if (!Object.hasOwn(allow, key)) {
-            out.push(`${key}: membership test reads the prototype chain`);
-          }
-        });
+    const allowedKeys = new Set(allowed.map(hitKey));
+    const hitKeys = new Set(hits.map(hitKey));
+    const problems: string[] = [];
+    // A duplicated allowlist key would collapse in the Set above, so the exact
+    // hit pin could pass while one entry is dead weight; report it explicitly.
+    const seen = new Set<string>();
+    for (const entry of allowed) {
+      const key = hitKey(entry);
+      if (seen.has(key)) problems.push(`${key}: duplicate allowlist entry`);
+      seen.add(key);
     }
-    for (const key of Object.keys(allow)) {
-      if (!hits.has(key)) out.push(`${key}: stale allowlist entry`);
+    for (const key of hitKeys) {
+      if (!allowedKeys.has(key)) {
+        problems.push(`${key} reads the prototype chain - use Object.hasOwn`);
+      }
     }
-    return out;
+    for (const key of allowedKeys) {
+      if (!hitKeys.has(key)) problems.push(`${key}: stale allowlist entry`);
+    }
+    return problems;
   };
-  const modelSources = (): Record<string, string> => {
+  const productionSources = (): Record<string, string> => {
     const out: Record<string, string> = {};
-    for (const file of walkFiles(MODEL_DIR, { extensions: [".ts"] })) {
-      out[relative(MODEL_DIR, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
+      out[relative(process.cwd(), file).split(sep).join("/")] = readFileSync(
+        file,
+        "utf8",
+      );
     }
     return out;
   };
 
-  it("uses Object.hasOwn instead of the in operator for record membership", () => {
-    const sources = modelSources();
-    expect(Object.keys(sources).length).toBeGreaterThan(0);
-    expect(sources["doc.ts"]).toBeDefined();
-    expect(membershipViolations(sources)).toEqual([]);
+  it("allows only the reviewed prototype-chain reads", () => {
+    const sources = productionSources();
+    expect(Object.keys(sources).length).toBe(PRODUCTION_FILES);
+    const hits = Object.entries(sources).flatMap(([file, src]) =>
+      membershipTests(file, src),
+    );
+    expect(membershipProblems(hits)).toEqual([]);
+    // Exact pin: one unregistered test or one vanished allowed read is red.
+    expect(new Set(hits.map(hitKey)).size).toBe(OWN_KEY_ALLOWED.length);
   });
 
-  it("teeth: an in-operator test is reported, for-in and mapped types are not", () => {
-    expect(
-      membershipViolations({ "probe.ts": "if (node.parent in nodes) return false;" }),
-    ).toEqual(["probe.ts:1: membership test reads the prototype chain"]);
-    expect(
-      membershipViolations({ "probe.ts": "for (const k in nodes) void k;" }),
-    ).toEqual([]);
-    expect(
-      membershipViolations({
-        "probe.ts": "type M = { [K in LayerDocDomain]?: unknown };",
-      }),
-    ).toEqual([]);
-    expect(
-      membershipViolations({ "probe.ts": 'if ("constructor" in record) return;' }),
-    ).toHaveLength(1);
+  it("teeth: the AST sees membership tests only", () => {
+    const scan = (src: string): MembershipHit[] => membershipTests("probe.ts", src);
+    expect(scan("if (node.parent in nodes) return false;")).toHaveLength(1);
+    expect(scan("for (const k in nodes) void k;")).toHaveLength(0);
+    expect(scan("type M = { [K in LayerDocDomain]?: unknown };")).toHaveLength(0);
+    expect(scan('const msg = "a in b";')).toHaveLength(0);
+    expect(scan("// x in y")).toHaveLength(0);
   });
 
-  it("teeth: an allowlist reason suppresses a hit and a stale entry is reported", () => {
-    const hit = { "probe.ts": "if (key in record) return;" };
-    expect(membershipViolations(hit, { "probe.ts:1": "reviewed reason" })).toEqual([]);
+  it("teeth: an unregistered test and a stale allowlist entry are red", () => {
     expect(
-      membershipViolations(
-        { "probe.ts": "const x = 1;" },
-        { "probe.ts:1": "reviewed" },
+      membershipProblems([{ file: "probe.ts", expr: "key in record" }], []),
+    ).toEqual([
+      "probe.ts: key in record reads the prototype chain - use Object.hasOwn",
+    ]);
+    expect(
+      membershipProblems([], [{ file: "probe.ts", expr: "key in record" }]),
+    ).toEqual(["probe.ts: key in record: stale allowlist entry"]);
+    expect(
+      membershipProblems(
+        [],
+        [
+          { file: "probe.ts", expr: "key in record" },
+          { file: "probe.ts", expr: "key in record" },
+        ],
       ),
-    ).toEqual(["probe.ts:1: stale allowlist entry"]);
+    ).toContain("probe.ts: key in record: duplicate allowlist entry");
   });
 });

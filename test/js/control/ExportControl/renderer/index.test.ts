@@ -200,6 +200,13 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
     layers: [{ id: "markers", visible: true, layer }],
     intentVisible: () => true,
     getLayerPanes: () => apiPanes,
+    exportLayerIds: () => ["markers"],
+    exportSnapshot: () => ({
+      id: "markers",
+      carrier: layer,
+      canvas: null,
+      panes: apiPanes,
+    }),
   };
   if (!opts.withoutPaneHost) api.panes = { defaultPanes: new Set<string>() };
 
@@ -284,6 +291,7 @@ describe("resolveExportPanes", () => {
       fixture.renderer.resolveExportPanes(
         fixture.layer,
         new Set(["another-layers-shadow"]),
+        ["layer-content", "layer-content-shadow"],
       ),
     ).toEqual(["layer-content", "layer-content-shadow"]);
   });
@@ -550,6 +558,13 @@ describe("render — marker shadows", () => {
           ],
           intentVisible: () => true,
           getLayerPanes: (id: any) => (id === "a" ? ["a", "shared-shadow"] : ["b"]),
+          exportLayerIds: () => ["a", "b"],
+          exportSnapshot: (id: string) => ({
+            id,
+            carrier: id === "a" ? layerA : layerB,
+            canvas: null,
+            panes: id === "a" ? ["a", "shared-shadow"] : ["b"],
+          }),
         },
       },
     };
@@ -692,7 +707,6 @@ describe("export panes over a real LayerController", () => {
       // controller: the runtime surface must not widen back to its internals.
       const api = map.foliplus!.LayerAPI!;
       expect(api).not.toBe(controller);
-      expect(api.isLayerControl).toBe(true);
       expect(api.getLayerPanes("markers")).toEqual(controller.layerPanesOf(group));
 
       // Pane coverage is unchanged: the controller reports the whole surface,
@@ -709,7 +723,7 @@ describe("export panes over a real LayerController", () => {
       const roots = renderer.collectLayerShadows(group, shadowPanes);
       expect(roots).toHaveLength(1);
       expect(shadowPanes.has(shadowPane)).toBe(true);
-      expect(renderer.resolveExportPanes(group, shadowPanes)).toEqual([raw[0]]);
+      expect(renderer.resolveExportPanes(group, shadowPanes, raw)).toEqual([raw[0]]);
     } finally {
       map.remove();
     }

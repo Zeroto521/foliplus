@@ -10,6 +10,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
+import {
+  ORDER_KIND,
+  ORDER_KIND_DESCRIPTOR,
+  branchDocKeyOf,
+  isFolderKind,
+  isLeafKind,
+} from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const VOCAB = "foliplus/js/core/layer/const.ts";
@@ -93,68 +100,37 @@ describe("layer kind vocabulary", () => {
   };
 
   const LEAF_PREDICATE_ALLOWED: Record<string, { count: number; reason: string }> = {
-    // K1 remainder: leaf/branch questions that still compare to the leaf kind
-    // in the projection or command layer. Each row is one site; converting it
-    // must update this table (the count is exact).
-    "foliplus/js/core/layer/resolve/view.ts": {
-      count: 2,
+    // K1: every leaf/branch question in the projection and command layer now
+    // asks the descriptor faces (isLeafKind / isBranchKind). These rows are the
+    // legal closed-set discriminants that remain, one row per file with the
+    // exact count; converting a site must update this table.
+    "foliplus/js/control/HeatmapControl/scan/extract.ts": {
+      count: 1,
       reason:
-        "view adapter splits leaf rows from branch entries; K1 remainder outside this batch",
+        "the heatmap row scan discriminates the View row union; the public point read has no kind face",
     },
-    "foliplus/js/core/layer/resolve/aggregate.ts": {
-      count: 2,
+    "foliplus/js/control/LayerControl/ui/listPanel/list.ts": {
+      count: 1,
       reason:
-        "role table separates layer rows from branch members; K1 remainder outside this batch",
+        "the folder row branch narrows the ProjectedEntry union; the leaf branch asks isLeafKind",
     },
     "foliplus/js/core/layer/command/present.ts": {
       count: 1,
       reason:
-        "leaf role comes from the registry; the branch arm has its own stored role",
+        "the leaf arm reads the registry role while the branch arm has its own stored role",
+    },
+    "foliplus/js/core/layer/resolve/aggregate.ts": {
+      count: 2,
+      reason:
+        "role table separates layer rows from branch members by the union discriminant",
     },
     "foliplus/js/core/layer/model/doc.ts": {
       count: 1,
       reason: "sanitize reparents an over-depth leaf while a branch keeps its children",
     },
-    "foliplus/js/control/HeatmapControl/scan/extract.ts": {
-      count: 1,
-      reason: "heatmap scan skips branch rows before reading a layer id",
-    },
-    "foliplus/js/control/LayerControl/domain/orderCommand.ts": {
-      count: 3,
-      reason:
-        "panel-domain role and step reads: the branch arm has its own role source",
-    },
-    "foliplus/js/control/LayerControl/domain/presence/retire.ts": {
-      count: 1,
-      reason:
-        "presence retirement: the leaf check decides whether the tombstone marker is persisted",
-    },
-    // K2/K3 vocabulary: the panel derives row identity and drop targets from
-    // the entry kind; the descriptor already holds the same facts.
-    "foliplus/js/control/LayerControl/ui/listPanel/cursor.ts": {
-      count: 1,
-      reason: "row-identity dispatch: the cursor's ref union is branch-aware (K2/K3)",
-    },
-    "foliplus/js/control/LayerControl/ui/listPanel/drag.ts": {
-      count: 2,
-      reason:
-        "drop position: the entry kind decides whether the target is a layer (K2)",
-    },
-    "foliplus/js/control/LayerControl/ui/listPanel/list.ts": {
-      count: 2,
-      reason: "row construction: the entry kind selects the row shape (K2/K3)",
-    },
-    "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts": {
-      count: 1,
-      reason: "rail drop target mirrors the branch's canContain (K2)",
-    },
     "foliplus/js/control/LayerControl/ui/listPanel/rowFrame.ts": {
       count: 1,
       reason: "late-entry framing: the kind selects the framed row (K3)",
-    },
-    "foliplus/js/control/LayerControl/ui/listPanel/rowModel.ts": {
-      count: 1,
-      reason: "kind -> ROW_KIND mapping for the panel row (K3)",
     },
     "foliplus/js/core/layer/model/childKey.ts": {
       count: 1,
@@ -202,6 +178,41 @@ describe("layer kind vocabulary", () => {
     }
   });
 
+  it("classifies through the descriptor table, default and injected", () => {
+    // The default table: the one leaf kind is a leaf, the branch kinds are not.
+    expect(isLeafKind(ORDER_KIND.LAYER)).toBe(true);
+    expect(isLeafKind(ORDER_KIND.FOLDER)).toBe(false);
+    expect(isLeafKind(ORDER_KIND.GROUP)).toBe(false);
+    // An injected table: the face follows the table, not the kind's name.
+    const injected = {
+      ...ORDER_KIND_DESCRIPTOR,
+      [ORDER_KIND.LAYER]: {
+        ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER],
+        canContain: [ORDER_KIND.LAYER],
+      },
+      [ORDER_KIND.FOLDER]: {
+        ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER],
+        canContain: [],
+      },
+    } as typeof ORDER_KIND_DESCRIPTOR;
+    expect(isLeafKind(ORDER_KIND.LAYER, injected)).toBe(false);
+    expect(isLeafKind(ORDER_KIND.FOLDER, injected)).toBe(true);
+  });
+
+  it("turns RED when a kind has no descriptor face (type level)", () => {
+    // The descriptor table is total over ORDER_KIND: dropping a row is a type
+    // error, so a new kind cannot ship without its faces.
+    const partial: Partial<typeof ORDER_KIND_DESCRIPTOR> = {
+      [ORDER_KIND.LAYER]: ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER],
+    };
+    // Type-level only: this RED is enforced by typecheck, not at runtime.
+    // @ts-expect-error a kind without a descriptor row does not satisfy the total table
+    const _total: typeof ORDER_KIND_DESCRIPTOR = partial;
+    expect(Object.keys(ORDER_KIND_DESCRIPTOR).sort()).toEqual(
+      Object.values(ORDER_KIND).sort(),
+    );
+  });
+
   it("turns RED on an injected handwritten predicate and a count drift", () => {
     const injected = new Map(sources);
     injected.set(
@@ -235,5 +246,26 @@ describe("layer kind vocabulary", () => {
     expect(valuesOf(vocab.replace('TILE: "tile"', 'TILE: "raster"'))).not.toEqual(
       EXPECTED,
     );
+  });
+
+  it("derives the panel's kind faces from the descriptor table", () => {
+    // A fourth kind proves the faces answer from descriptor data, not from a
+    // second hand-written kind list: the probe is injected into a copy.
+    const probe = {
+      ...ORDER_KIND_DESCRIPTOR,
+      PROBE: {
+        ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER],
+        prefix: "probe:",
+        canContain: [],
+      },
+    } as typeof ORDER_KIND_DESCRIPTOR;
+    expect(isFolderKind("PROBE" as never, probe)).toBe(false);
+    expect(branchDocKeyOf("PROBE" as never, "overlay", "x", probe)).toBe(
+      "probe:overlay:x",
+    );
+    expect(isFolderKind(ORDER_KIND.FOLDER)).toBe(true);
+    expect(isFolderKind(ORDER_KIND.GROUP)).toBe(false);
+    expect(branchDocKeyOf(ORDER_KIND.FOLDER, "overlay", "f")).toBe("folder:overlay:f");
+    expect(branchDocKeyOf(ORDER_KIND.GROUP, "base", "g")).toBe("group:base:g");
   });
 });

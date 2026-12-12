@@ -16,8 +16,15 @@
 //   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
 //   R6 delete a guard's RED self-test  -> NOT covered; no assertion owns this yet.
 import { CACHE_EXEMPTIONS } from "./shared/cacheExemptions.js";
+import {
+  GLOSSARY,
+  type GlossaryEntry,
+  type GlossaryFamily,
+  glossaryProblems,
+} from "./shared/glossaryRegistry.js";
 import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
 import "./shared/guardProbes.js";
+import { GUARD_TREE_SUBJECTS } from "./shared/guardTreeSubjects.js";
 import {
   CACHE_REGISTRY,
   CURRENT_MILESTONE,
@@ -30,13 +37,20 @@ import {
   probeProblems,
   validateInvariantRegistry,
 } from "./shared/invariantRegistry.js";
+import { redMarkerProblems, redMarkersOf } from "./shared/redMarkers.js";
 import {
   STAGE_REGISTRY,
   type StageEntry,
   validateStageRegistry,
 } from "./shared/stageRegistry.js";
-import { readFileSync, readdirSync } from "node:fs";
+import {
+  TEST_STRATEGY_IDS,
+  TEST_STRATEGY_REGISTRY,
+  validateTestStrategyRegistry,
+} from "./shared/testStrategyRegistry.js";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(".");
@@ -60,6 +74,7 @@ const rel = (path: string): string => relative(ROOT, path).replace(/\\/g, "/");
 
 describe("section 8 invariant registry", () => {
   it("covers every invariant once, and every owner guard exists", () => {
+    // invariant-red: test:covers every invariant once, and every owner guard exists
     expect(validateInvariantRegistry(INVARIANTS, stem => guardStems.has(stem))).toEqual(
       [],
     );
@@ -69,6 +84,64 @@ describe("section 8 invariant registry", () => {
     const names = registeredGuardProbes().map(probe => probe.name);
     expect(probeProblems(INVARIANTS, names)).toEqual([]);
     assertProbesReport(registeredGuardProbes());
+  });
+
+  it("carries a RED marker for every guarded row", () => {
+    const files = [...guardStems].map(stem => ({
+      stem,
+      source: readFileSync(resolve(GUARD_DIR, `${stem}.test.ts`), "utf8"),
+    }));
+    const registered = registeredGuardProbes().map(probe => probe.name);
+    expect(redMarkerProblems(INVARIANTS, files, registered)).toEqual([]);
+    // Anti-vacuous: every guarded row must really be covered by a marker.
+    const markers = files.flatMap(file => redMarkersOf(file.stem, file.source));
+    const guarded = INVARIANTS.filter(entry => entry.status === "guarded");
+    const covered = guarded.filter(entry =>
+      markers.some(marker => entry.guards.includes(marker.stem)),
+    );
+    expect(covered).toHaveLength(guarded.length);
+  });
+
+  it("rejects a guarded row without a RED marker (negative fixture)", () => {
+    expect(redMarkerProblems(INVARIANTS, [], [])).toContain(
+      `#${INVARIANTS[0].id}: guarded without a RED marker`,
+    );
+  });
+
+  it("rejects a marker outside an it() body (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const stem = first.guards[0];
+    const source = `// invariant-red: test:any\n${readFileSync(
+      resolve(GUARD_DIR, `${stem}.test.ts`),
+      "utf8",
+    )}`;
+    expect(redMarkerProblems([first], [{ stem, source }], [])).toContain(
+      `test/js/guard/${stem}.test.ts:1: invariant-red marker outside an it() body`,
+    );
+  });
+
+  it("rejects an unregistered probe owner and a ghost test owner (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const stem = first.guards[0];
+    const source =
+      'it("real", () => {\n  // invariant-red: ghost:probe\n  // invariant-red: test:ghost title\n});\n';
+    const problems = redMarkerProblems([first], [{ stem, source }], []);
+    expect(problems).toContain(
+      `test/js/guard/${stem}.test.ts:2: invariant-red owner ghost:probe is not a registered probe`,
+    );
+    expect(problems).toContain(
+      `test/js/guard/${stem}.test.ts:3: invariant-red test "ghost title" does not exist`,
+    );
+  });
+
+  it("rejects an orphan marker in a non-owner guard (negative fixture)", () => {
+    const [first] = INVARIANTS;
+    const source = 'it("x", () => {\n  // invariant-red: test:x\n});\n';
+    expect(
+      redMarkerProblems([first], [{ stem: "not-an-owner", source }], []),
+    ).toContain(
+      "test/js/guard/not-an-owner.test.ts:2: invariant-red marker in a non-owner guard",
+    );
   });
 
   // Negative controls: the validator must reject a broken copy, otherwise the
@@ -392,11 +465,14 @@ describe("cache registry completeness", () => {
 
 describe("stage table registry", () => {
   const guardExists = (stem: string): boolean => guardStems.has(stem);
+  const guardRegistered = (stem: string): boolean => stem in GUARD_TREE_SUBJECTS;
   const withRow = (id: StageEntry["id"], patch: Partial<StageEntry>): StageEntry[] =>
     STAGE_REGISTRY.map(entry => (entry.id === id ? { ...entry, ...patch } : entry));
 
   it("covers every stage once, with live owner guards", () => {
-    expect(validateStageRegistry(STAGE_REGISTRY, guardExists)).toEqual([]);
+    expect(validateStageRegistry(STAGE_REGISTRY, guardExists, guardRegistered)).toEqual(
+      [],
+    );
   });
 
   it("rejects a missing stage row (negative fixture)", () => {
@@ -453,6 +529,31 @@ describe("stage table registry", () => {
     ).toContain("A: missing guard never-a-guard");
   });
 
+  it("anchors each gap reason to the current mechanism", () => {
+    // Prose pins: a reason that names a retired mechanism is a claim the table
+    // cannot see on its own. Each pattern is the fact the stage now rests on.
+    const reasons = new Map(
+      STAGE_REGISTRY.map(entry => [entry.id, entry.gapReason ?? ""]),
+    );
+    expect(reasons.get("B")).toMatch(/frozen/);
+    // C is done: a done row carries no gap reason.
+    expect(reasons.get("C")).toBe("");
+    expect(STAGE_REGISTRY.find(entry => entry.id === "C")?.status).toBe("done");
+    expect(reasons.get("D")).toMatch(/read is required|module: null/);
+    expect(reasons.get("E")).toMatch(/deferred/);
+    expect(reasons.get("F")).toMatch(/LayerRuntimeStore/);
+  });
+
+  it("rejects an owner guard that is on disk but not registered (injected RED)", () => {
+    expect(
+      validateStageRegistry(
+        STAGE_REGISTRY,
+        guardExists,
+        stem => stem !== "resolve-once",
+      ),
+    ).toContain("B: guard resolve-once is not registered in the toolchain guard");
+  });
+
   it("rejects a duplicate owner guard (negative fixture)", () => {
     expect(
       validateStageRegistry(
@@ -505,5 +606,186 @@ describe("stage table registry", () => {
         guardExists,
       ),
     ).toContain("A: evidenceCommand must start with a known tool");
+  });
+});
+
+describe("glossary table registry", () => {
+  /** Resolve `<module>:<Symbol>` to an exported declaration in that module. */
+  const exportsSymbol = (owner: string): boolean => {
+    const [modulePath, symbol] = owner.split(":");
+    if (!modulePath || !symbol) return false;
+    const file = resolve(JS_DIR, modulePath);
+    if (!existsSync(file)) return false;
+    const source = ts.createSourceFile(
+      file,
+      readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    );
+    const names = new Set<string>();
+    const isExported = (node: ts.Node): boolean =>
+      ts.canHaveModifiers(node) &&
+      (ts.getModifiers(node) ?? []).some(
+        modifier => modifier.kind === ts.SyntaxKind.ExportKeyword,
+      );
+    for (const statement of source.statements) {
+      if (ts.isVariableStatement(statement) && isExported(statement)) {
+        for (const declaration of statement.declarationList.declarations) {
+          if (ts.isIdentifier(declaration.name)) {
+            names.add(declaration.name.text);
+          }
+        }
+      } else if (
+        (ts.isInterfaceDeclaration(statement) ||
+          ts.isTypeAliasDeclaration(statement) ||
+          ts.isFunctionDeclaration(statement) ||
+          ts.isClassDeclaration(statement) ||
+          ts.isEnumDeclaration(statement)) &&
+        statement.name &&
+        isExported(statement)
+      ) {
+        names.add(statement.name.text);
+      } else if (
+        ts.isExportDeclaration(statement) &&
+        statement.exportClause &&
+        ts.isNamedExports(statement.exportClause)
+      ) {
+        for (const element of statement.exportClause.elements) {
+          names.add(element.name.text);
+        }
+      }
+    }
+    return names.has(symbol);
+  };
+  const guardRegistered = (stem: string): boolean =>
+    guardStems.has(stem) && stem in GUARD_TREE_SUBJECTS;
+  const defined = GLOSSARY.find(row => row.status === "defined")!;
+  const withRow = (patch: Partial<GlossaryEntry>): GlossaryEntry[] =>
+    GLOSSARY.map(row => (row === defined ? { ...row, ...patch } : row));
+  const problems = (rows: GlossaryEntry[]): string[] =>
+    glossaryProblems(rows, exportsSymbol, guardRegistered);
+
+  it("classifies every term against a live owner and a live guard", () => {
+    expect(glossaryProblems(GLOSSARY, exportsSymbol, guardRegistered)).toEqual([]);
+    expect(GLOSSARY.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it("turns RED on a duplicate term", () => {
+    expect(problems([...GLOSSARY, GLOSSARY[0]])).toContain(
+      `${GLOSSARY[0].term}: duplicate term`,
+    );
+  });
+
+  it("turns RED on an unknown family", () => {
+    expect(problems(withRow({ family: "nonsense" as GlossaryFamily }))).toContain(
+      `${defined.term}: unknown family nonsense`,
+    );
+  });
+
+  it("turns RED on a defined row without a guard", () => {
+    expect(problems(withRow({ guard: undefined }))).toContain(
+      `${defined.term}: defined without a guard`,
+    );
+  });
+
+  it("turns RED on an owner that does not resolve", () => {
+    expect(problems(withRow({ owner: "core/layer/nowhere.ts:NOPE" }))).toContain(
+      `${defined.term}: owner core/layer/nowhere.ts:NOPE does not resolve`,
+    );
+  });
+
+  it("turns RED on a guard that is not on disk", () => {
+    expect(problems(withRow({ guard: "never-a-guard" }))).toContain(
+      `${defined.term}: guard never-a-guard is not on disk`,
+    );
+  });
+
+  it("turns RED on a missing row without a reason", () => {
+    const missing = GLOSSARY.find(row => row.status === "missing")!;
+    const short = GLOSSARY.map(row =>
+      row === missing ? { ...row, reason: "short" } : row,
+    );
+    expect(problems(short)).toContain(`${missing.term}: missing needs a reason`);
+  });
+
+  it("turns RED on a stale owner", () => {
+    expect(glossaryProblems(GLOSSARY, () => false, guardRegistered)).toContain(
+      `${GLOSSARY[0].term}: owner ${GLOSSARY[0].owner} does not resolve`,
+    );
+  });
+
+  it("turns RED when the table is nearly empty (anti-vacuous)", () => {
+    expect(problems([GLOSSARY[0]])).toContain("table has 1 rows (< 20)");
+  });
+
+  it("turns RED on one owner defined in two families", () => {
+    const first = GLOSSARY.find(row => row.family === "structure" && row.owner)!;
+    const second = GLOSSARY.find(row => row.family === "command" && row.owner)!;
+    const cross = GLOSSARY.map(row =>
+      row === second ? { ...row, owner: first.owner } : row,
+    );
+    expect(problems(cross)).toContain(
+      `${second.term}: owner ${first.owner} is defined in several families`,
+    );
+  });
+});
+
+describe("test strategy registry", () => {
+  const testExists = (path: string): boolean =>
+    existsSync(resolve(process.cwd(), "test/js", path));
+
+  it("covers every test-strategy obligation with a live owner test", () => {
+    expect(validateTestStrategyRegistry(TEST_STRATEGY_REGISTRY, testExists)).toEqual(
+      [],
+    );
+    // Anti-vacuous: the existence probe must really find the pinned files.
+    const owned = TEST_STRATEGY_REGISTRY.flatMap(entry => entry.ownerTests);
+    expect(owned.length).toBeGreaterThan(0);
+    expect(owned.filter(testExists)).toHaveLength(owned.length);
+  });
+
+  it("declares exactly the closed id set", () => {
+    expect(TEST_STRATEGY_REGISTRY.map(entry => entry.id).sort()).toEqual(
+      [...TEST_STRATEGY_IDS].sort(),
+    );
+  });
+
+  it("rejects a missing row, a stale owner, a bare covered row and an unexplained gap", () => {
+    const accept = () => true;
+    const drop = TEST_STRATEGY_REGISTRY.filter(entry => entry.id !== "view-golden");
+    expect(validateTestStrategyRegistry(drop, accept)).toContain(
+      "view-golden: missing row",
+    );
+    const stale = TEST_STRATEGY_REGISTRY.map(entry =>
+      entry.id === "effects-order" ? { ...entry, ownerTests: ["gone.test.ts"] } : entry,
+    );
+    expect(
+      validateTestStrategyRegistry(stale, path => path !== "gone.test.ts"),
+    ).toContain("effects-order: owner test gone.test.ts does not exist");
+    const bare = TEST_STRATEGY_REGISTRY.map(entry =>
+      entry.id === "view-golden" ? { ...entry, ownerTests: [] } : entry,
+    );
+    expect(validateTestStrategyRegistry(bare, accept)).toContain(
+      "view-golden: covered without an owner test",
+    );
+    const unexplained = TEST_STRATEGY_REGISTRY.map(entry =>
+      entry.id === "parity" ? { ...entry, gapReason: "" } : entry,
+    );
+    expect(validateTestStrategyRegistry(unexplained, accept)).toContain(
+      "parity: partial needs a gap reason",
+    );
+  });
+
+  it("rejects an empty table and an unknown status", () => {
+    expect(validateTestStrategyRegistry([], () => true)).toEqual([
+      "the test-strategy registry is empty",
+    ]);
+    const bad = TEST_STRATEGY_REGISTRY.map(entry =>
+      entry.id === "parity" ? { ...entry, status: "done" as never } : entry,
+    );
+    expect(validateTestStrategyRegistry(bad, () => true)).toContain(
+      "parity: unknown status done",
+    );
   });
 });

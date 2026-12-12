@@ -66,6 +66,7 @@ describe("resolve-once", () => {
   });
 
   it("pins the resolver and the presence derivation tree-wide", () => {
+    // invariant-red: test:pins the resolver and the presence derivation tree-wide
     expect(countCalls("resolveView(").files, "the facade is the only resolver").toEqual(
       ["foliplus/js/core/layer/resolve/view.ts x1"],
     );

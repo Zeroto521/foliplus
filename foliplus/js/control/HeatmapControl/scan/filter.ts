@@ -28,7 +28,13 @@ const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
       `HeatmapControl: filter source "${sourceId}" is reserved (built-in slots: ${Object.values(FILTER_SOURCE).join(", ")})`,
     );
   }
-  m.filterStore.registerHost(m.layerId, sourceId, m.filterHost);
+  const release = m.filterHostApi?.registerHost?.({
+    layerId: m.layerId,
+    source: sourceId,
+    host: m.filterHost,
+  });
+  if (release) m.filterHostDisposers.set(sourceId, release);
+  else m.filterStore.registerHost(m.layerId, sourceId, m.filterHost);
 };
 
 // --- Filter capability ---
@@ -244,7 +250,11 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   // Undefined here means the declaration covers the whole extent: the same
   // state as "no filter", so declare nothing and stay quiet.
   if (!next) return;
-  m.filterStore.setDeclaration(m.layerId, sourceId, next);
+  if (m.filterHostApi?.setFilterDeclaration) {
+    m.filterHostApi.setFilterDeclaration(m.layerId, sourceId, next);
+  } else {
+    m.filterStore.setDeclaration(m.layerId, sourceId, next);
+  }
 };
 
 /** Align the stored filter for the selected source with the freshly
@@ -275,6 +285,8 @@ const revalidateFilter = (m: HeatmapManager) => {
  *  map-level and outlives the control, so the only thing to drop here is the
  *  host entry — the persisted filters stay for a fresh control to read. */
 const unregisterFilterHosts = (m: HeatmapManager) => {
+  for (const release of m.filterHostDisposers.values()) release();
+  m.filterHostDisposers.clear();
   if (!m.filterStore) return;
   for (const source of m.filterStore.sources(m.layerId)) {
     m.filterStore.unregisterHost(m.layerId, source);

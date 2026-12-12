@@ -1,4 +1,5 @@
 import {
+  type EscapeHandled,
   type FakeEntry,
   child,
   escape,
@@ -10,7 +11,7 @@ import {
   restoreRegistry,
 } from "./overlayRegistry.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type EscapeHandled, OVERLAY_IDS } from "#core/overlay/index.js";
+import { OVERLAY_IDS } from "#core/overlay/index.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 
 beforeEach(installRegistry);

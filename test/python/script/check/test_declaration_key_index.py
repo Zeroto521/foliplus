@@ -9,6 +9,8 @@ drift; these tests run the same pure helpers the CLI runs.
 from __future__ import annotations
 
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -332,7 +334,280 @@ def test_write_preserves_raw_bytes_outside_the_block(
     assert mod.index_problems(_read(guide), pairs, accepted, mod.DETAIL_ANCHOR) == []
 
 
+def test_the_js_call_sites_match_the_python_vocabulary() -> None:
+    pairs, _ = _sources()
+    js_keys = mod.js_declared_keys(mod.DECLARED_DIR)
+    # The exact multiset, not just a count: one missed call compensated by one
+    # duplicate keeps the length but changes this list. A silent zero-match is
+    # still caught by the vacuous-scan rule in js_problems.
+    assert sorted(js_keys) == [
+        "border",
+        "fill",
+        "icon",
+        "icon_size",
+        "marker",
+        "marker_color",
+        "opacity",
+    ]
+    assert set(js_keys) <= {key for _, key in pairs}
+    assert sorted(mod.JS_READS_ELSEWHERE) == ["filter", "folder", "label", "zoom_range"]
+    assert mod.js_problems(pairs, js_keys) == []
+
+
+def test_the_read_scanner_counts_nesting_and_ignores_text() -> None:
+    call = "readDeclaredKey<Record<() => void>>(getLayer(), id, DECLARED_KEY.FILL);"
+    assert mod.js_read_arguments(call) == ["DECLARED_KEY.FILL"]
+    # A commented-out or string-embedded call is not a call.
+    assert mod.js_read_arguments("// readDeclaredKey(a, b, DECLARED_KEY.FILL);") == []
+    assert (
+        mod.js_read_arguments('const s = "readDeclaredKey(a, b, DECLARED_KEY.FILL);";')
+        == []
+    )
+    # A real call after a comment still counts.
+    assert mod.js_read_arguments(
+        "// readDeclaredKey(a, b, DECLARED_KEY.ICON);\nreadDeclaredKey(a, b, DECLARED_KEY.OPACITY);"
+    ) == ["DECLARED_KEY.OPACITY"]
+
+
+def test_a_stale_elsewhere_entry_is_reported_in_both_directions() -> None:
+    pairs = [("A_KEY", "a")]
+    # An entry Python no longer declares.
+    assert any(
+        "Python declares no such key" in p
+        for p in mod.js_problems(pairs, ["a"], {"gone": "reason"})
+    )
+    # An entry the shared skeleton now reads.
+    assert any(
+        "the shared skeleton now reads it" in p
+        for p in mod.js_problems(pairs, ["a"], {"a": "reason"})
+    )
+
+
+def test_a_js_only_key_is_reported() -> None:
+    pairs, _ = _sources()
+    js_keys = mod.js_declared_keys(mod.DECLARED_DIR) + ["ghost"]
+    problems = mod.js_problems(pairs, js_keys)
+    assert any(
+        "JS reads keys Python does not declare" in p and "ghost" in p for p in problems
+    )
+
+
+def test_a_python_only_key_is_reported() -> None:
+    pairs, _ = _sources()
+    js_keys = [
+        key for key in mod.js_declared_keys(mod.DECLARED_DIR) if key != "opacity"
+    ]
+    problems = mod.js_problems(pairs, js_keys)
+    assert any(
+        "Python declares keys no JS reader reads" in p and "opacity" in p
+        for p in problems
+    )
+
+
+def test_an_empty_scan_on_both_sides_is_reported() -> None:
+    problems = mod.js_problems([], [])
+    assert any(
+        "both the Python vocabulary and the JS call sites are empty" in p
+        for p in problems
+    )
+
+
+def test_a_vacuous_js_scan_is_reported() -> None:
+    # A regex that matches nothing must never read as "the two sides agree".
+    pairs, _ = _sources()
+    problems = mod.js_problems(pairs, [])
+    assert any("vacuous scan" in p for p in problems)
+
+
+def test_index_problems_runs_the_js_check_only_when_given_keys() -> None:
+    pairs, accepted = _sources()
+    guide = _read(mod.GUIDE)
+    assert mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR) == []
+    problems = mod.index_problems(guide, pairs, accepted, mod.DETAIL_ANCHOR, ["ghost"])
+    assert any("ghost" in p for p in problems)
+
+
 def test_the_docstring_names_the_module_under_test() -> None:
     # The test module's own docstring names the module under test; a rename
     # must update it, so the assertion reads __doc__ of this module.
     assert SCRIPT.stem in (__doc__ or "")
+
+
+def test_an_unresolved_declared_key_member_is_an_error(tmp_path: Path) -> None:
+    # A DECLARED_KEY member with no const.ts row is a source bug, not a skip:
+    # the reader would look up a key the table cannot name.
+    (tmp_path / "const.ts").write_text(
+        'const DECLARED_KEY = {\n  KNOWN: "known_key",\n} as const;\n', encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        "readDeclaredKey(layer, id, DECLARED_KEY.GHOST, parse);\n", encoding="utf-8"
+    )
+    with pytest.raises(
+        ValueError, match="reader.ts: DECLARED_KEY.GHOST is not in const.ts"
+    ):
+        mod.js_declared_keys(tmp_path)
+
+
+def test_a_non_literal_key_argument_is_skipped(tmp_path: Path) -> None:
+    # Only a DECLARED_KEY member or a bare string is a key; a variable is not
+    # statically knowable and must be skipped, not guessed.
+    (tmp_path / "const.ts").write_text(
+        'const DECLARED_KEY = {\n  KNOWN: "known_key",\n} as const;\n', encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        "readDeclaredKey(layer, id, keyVariable, parse);\n"
+        "readDeclaredKey(layer, id, DECLARED_KEY.KNOWN, parse);\n",
+        encoding="utf-8",
+    )
+    assert mod.js_declared_keys(tmp_path) == ["known_key"]
+
+
+def test_the_mask_handles_block_comments_and_escapes() -> None:
+    # A block comment is masked like a line comment.
+    assert (
+        mod.js_read_arguments("/* readDeclaredKey(a, b, DECLARED_KEY.FILL); */") == []
+    )
+    # An escaped quote does not end the string early, so the call inside stays text.
+    assert (
+        mod.js_read_arguments(
+            r'const s = "\" readDeclaredKey(a, b, DECLARED_KEY.ICON);"'
+        )
+        == []
+    )
+    # A real call after the string still counts.
+    assert mod.js_read_arguments(
+        'const s = "text"; readDeclaredKey(a, b, DECLARED_KEY.OPACITY);'
+    ) == ["DECLARED_KEY.OPACITY"]
+
+
+def test_an_unbalanced_call_is_skipped() -> None:
+    src = "readDeclaredKey(a, b, DECLARED_KEY.FILL;"
+    assert mod.call_arguments(mod.masked_source(src), src, src.index("(")) is None
+    assert mod.js_read_arguments(src) == []
+
+
+def test_the_scanner_skips_what_it_cannot_read() -> None:
+    # Unterminated comment and string: the mask stops at the end, no crash.
+    assert "readDeclaredKey" not in mod.masked_source("/* readDeclaredKey")
+    assert "readDeclaredKey" not in mod.masked_source('"readDeclaredKey')
+    # Brackets and braces in earlier arguments are balanced, not split.
+    assert mod.js_read_arguments(
+        "readDeclaredKey([a, b], {c: 1}, DECLARED_KEY.FILL);"
+    ) == ["DECLARED_KEY.FILL"]
+    # A name without a call, too few arguments, an unclosed generic, empty text.
+    assert mod.js_read_arguments("readDeclaredKey;") == []
+    assert mod.js_read_arguments("readDeclaredKey(a, b);") == []
+    assert mod.js_read_arguments("readDeclaredKey<Foo(a, b, DECLARED_KEY.FILL);") == []
+    assert mod.js_read_arguments("") == []
+
+
+def test_the_scanner_rejects_incomplete_or_non_call_text() -> None:
+    # Each asserts the returned value: an unbalanced generic must terminate,
+    # a reference is not an invocation, and a two-argument call has no key.
+    assert mod.js_read_arguments("readDeclaredKey<Record<") == []
+    assert mod.js_read_arguments("const f = readDeclaredKey;") == []
+    assert mod.js_read_arguments("readDeclaredKey(a, b)") == []
+
+
+def test_the_mask_ends_on_an_escape_at_eof() -> None:
+    # An escape as the last character: the string never closes and the mask
+    # stops at the end instead of reading past it.
+    assert mod.masked_source('"' + chr(92)) == '" '
+
+
+def test_a_space_after_the_generic_is_skipped() -> None:
+    assert mod.js_read_arguments(
+        "readDeclaredKey<Record<() => void>> (a, b, DECLARED_KEY.FILL);"
+    ) == ["DECLARED_KEY.FILL"]
+
+
+def test_an_unclosed_group_inside_a_generic_terminates() -> None:
+    assert mod.js_read_arguments("readDeclaredKey<Foo(bar") == []
+
+
+def test_nested_parentheses_inside_a_generic_are_skipped_whole() -> None:
+    assert mod.js_read_arguments(
+        "readDeclaredKey<Foo<((a))>>(x, y, DECLARED_KEY.FILL);"
+    ) == ["DECLARED_KEY.FILL"]
+
+
+def test_the_mask_ends_on_an_escape_at_eof_inside_a_template() -> None:
+    # An escape as the last character of an unterminated template: the mask
+    # stops at the end instead of reading past it.
+    assert mod.masked_source(chr(96) + chr(92)) == chr(96) + " "
+
+
+def test_the_scan_ignores_a_longer_identifier() -> None:
+    # The call name is not a substring of another identifier.
+    assert mod.js_read_arguments("myReadDeclaredKey(a, b, DECLARED_KEY.FILL);") == []
+    assert mod.js_read_arguments("readDeclaredKeyX(a, b, DECLARED_KEY.FILL);") == []
+
+
+def test_a_call_inside_a_template_expression_counts() -> None:
+    # Template text is blanked, but ${...} is code.
+    assert (
+        mod.js_read_arguments("const t = `readDeclaredKey(a, b, DECLARED_KEY.ICON)`;")
+        == []
+    )
+    assert mod.js_read_arguments(
+        "const t = `${readDeclaredKey(a, b, DECLARED_KEY.ICON)}`;"
+    ) == ["DECLARED_KEY.ICON"]
+    # A nested template and braces inside the expression keep the frame depth.
+    assert mod.js_read_arguments(
+        "const t = `a ${`b ${readDeclaredKey(c, d, DECLARED_KEY.SIZE)}`}`;"
+    ) == ["DECLARED_KEY.SIZE"]
+    assert mod.js_read_arguments("const t = `${ {a: 1}.a }`;") == []
+    # An escaped backtick does not close the template.
+    escaped = (
+        "const t = `" + chr(92) + chr(96) + "readDeclaredKey(a, b, DECLARED_KEY.FILL)`;"
+    )
+    assert mod.js_read_arguments(escaped) == []
+
+
+def test_a_bare_string_key_is_read(tmp_path: Path) -> None:
+    (tmp_path / "const.ts").write_text(
+        "const DECLARED_KEY = {} as const;\n", encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        'readDeclaredKey(layer, id, "opacity", parse);\n', encoding="utf-8"
+    )
+    assert mod.js_declared_keys(tmp_path) == ["opacity"]
+
+
+def test_a_bare_literal_key_argument_is_taken_as_is(tmp_path: Path) -> None:
+    # A bare string is the key itself: tests and one-off readers pass it
+    # without a DECLARED_KEY member.
+    (tmp_path / "const.ts").write_text(
+        "const DECLARED_KEY = {} as const;\n", encoding="utf-8"
+    )
+    (tmp_path / "reader.ts").write_text(
+        'readDeclaredKey(layer, id, "bare_key", parse);\n', encoding="utf-8"
+    )
+    assert mod.js_declared_keys(tmp_path) == ["bare_key"]
+
+
+def test_a_stale_elsewhere_read_is_reported_in_both_directions() -> None:
+    # An elsewhere entry is stale when Python stopped declaring the key, and
+    # when the shared skeleton starts reading it - one direction each.
+    pairs, _ = _sources()
+    js_keys = mod.js_declared_keys(mod.DECLARED_DIR)
+    unknown = mod.js_problems(pairs, js_keys, {"ghost_key": "why"})
+    assert any(
+        "stale elsewhere-read entry 'ghost_key'" in p
+        and "Python declares no such key" in p
+        for p in unknown
+    )
+    now_read = mod.js_problems(pairs, js_keys, {js_keys[0]: "why"})
+    assert any(
+        "stale elsewhere-read entry" in p and "the shared skeleton now reads it" in p
+        for p in now_read
+    )
+
+
+def test_the_cli_entry_point_runs_the_check() -> None:
+    # Covers the if __name__ == "__main__": sys.exit(main()) line.
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--check"], capture_output=True, text=True
+    )
+    assert result.returncode == 0
+    assert "declaration key index is current" in result.stdout

@@ -35,7 +35,10 @@ describe("HeatmapControl empty-source hint", () => {
     // LayerControl visibility only controls the map draw: the heatmap keeps
     // its own source list, so a hidden layer is selectable and not "missing".
     const m = makeManager();
-    window.map.foliplus!.LayerAPI!.isLayerControl = true;
+    Object.defineProperty(window.map.foliplus!.LayerAPI!, "layers", {
+      get: () => [],
+      configurable: true,
+    });
     stubPointLayers([{ id: "hidden", name: "Hidden", visible: false }]);
     window.map.foliplus!.LayerAPI!.extractPoints = vi.fn(() => [
       { lat: 1, lng: 2, marker: {} },
@@ -53,7 +56,10 @@ describe("HeatmapControl empty-source hint", () => {
 
   it("keeps the no-layer hint when the map really has no point layer", async () => {
     const m = makeManager();
-    window.map.foliplus!.LayerAPI!.isLayerControl = true;
+    Object.defineProperty(window.map.foliplus!.LayerAPI!, "layers", {
+      get: () => [],
+      configurable: true,
+    });
     stubPointLayers([]);
     const hint = mountHint();
     const ctrl = makeCtrl(m);
@@ -71,7 +77,10 @@ describe("HeatmapControl empty-source hint", () => {
 
   it("clears the stale hint when a source appears after the settle pass", async () => {
     const m = makeManager();
-    window.map.foliplus!.LayerAPI!.isLayerControl = true;
+    Object.defineProperty(window.map.foliplus!.LayerAPI!, "layers", {
+      get: () => [],
+      configurable: true,
+    });
     stubPointLayers([]);
     const hint = mountHint();
     const ctrl = makeCtrl(m);

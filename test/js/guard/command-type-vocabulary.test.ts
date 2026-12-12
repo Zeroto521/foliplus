@@ -20,6 +20,33 @@ const ORDER_COMMANDS = resolve(
   "foliplus/js/control/LayerControl/domain/orderCommand.ts",
 );
 const QUERY_API = resolve(ROOT, "foliplus/js/core/layer/query/api.ts");
+const QUERY_PUBLIC = resolve(ROOT, "foliplus/js/core/layer/query/public.ts");
+const GUIDE = resolve(ROOT, "doc/source/guide/layer-api.md");
+
+/** The one public command table: LAYER_COMMAND_KINDS in query/public.ts. */
+const publicKindsOf = (src: string): string[] => {
+  const block =
+    src.match(/const LAYER_COMMAND_KINDS = Object\.freeze\(\[([\s\S]*?)\] as const/) ??
+    [];
+  return [...(block[1] ?? "").matchAll(/"([a-z-]+)"/g)].map(m => m[1]);
+};
+
+/** The kind list, its compile-time exhaustiveness assertion and the guide row
+ *  are one contract: advertising a kind nobody documents is drift. */
+const publicCommandProblems = (publicSrc: string, guide: string): string[] => {
+  const problems: string[] = [];
+  const kinds = publicKindsOf(publicSrc);
+  if (kinds.length === 0) problems.push("no public command kind is declared");
+  if (!/Exclude<\s*LayerVisibilityCommand\["kind"\],/.test(publicSrc)) {
+    problems.push("the exhaustiveness assertion over LayerVisibilityCommand is gone");
+  }
+  for (const kind of kinds) {
+    if (!guide.includes(`\`${kind}\``)) {
+      problems.push(`guide does not document command ${kind}`);
+    }
+  }
+  return problems;
+};
 
 /** Exact file|source-line exemptions; test fixtures are excluded by scope. */
 const ALLOWED_RAW_TYPES: Record<string, string> = {};
@@ -76,6 +103,7 @@ const rawReasonViolations = (file: string, src: string): string[] => {
 
 describe("command type vocabulary", () => {
   it("declares one ten-value vocabulary in dispatch.ts", () => {
+    // invariant-red: test:declares one ten-value vocabulary in dispatch.ts
     const src = readFileSync(COMMAND, "utf8");
     const values = vocabularyOf(src);
     expect(values).toEqual([
@@ -92,6 +120,31 @@ describe("command type vocabulary", () => {
     ]);
     expect(src).toMatch(
       /type CommandType = \(typeof COMMAND_TYPES\)\[keyof typeof COMMAND_TYPES\]/,
+    );
+  });
+
+  it("advertises exactly the documented public command kinds", () => {
+    expect(
+      publicCommandProblems(
+        readFileSync(QUERY_PUBLIC, "utf8"),
+        readFileSync(GUIDE, "utf8"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("RED: an undocumented public kind is reported", () => {
+    const injected = `const LAYER_COMMAND_KINDS = Object.freeze([
+  "visibility",
+  "ghost",
+] as const satisfies readonly LayerVisibilityCommand["kind"][]);
+const EVERY_COMMAND_KIND_LISTED: Exclude<
+  LayerVisibilityCommand["kind"],
+  (typeof LAYER_COMMAND_KINDS)[number]
+> extends never
+  ? true
+  : never = true;`;
+    expect(publicCommandProblems(injected, readFileSync(GUIDE, "utf8"))).toContain(
+      "guide does not document command ghost",
     );
   });
 

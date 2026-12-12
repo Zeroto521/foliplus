@@ -7,7 +7,9 @@ const TEMPLATE_RE = /\{(\w+)\}/g;
 /** Interpolate {q}/{limit}/{lon}/{lat} placeholders in a URL template. */
 const interpolate = (template: string, vars: Record<string, string | number>): string =>
   template.replace(TEMPLATE_RE, (match, key: string) =>
-    key in vars && vars[key] !== "" ? encodeURIComponent(String(vars[key])) : match,
+    Object.hasOwn(vars, key) && vars[key] !== ""
+      ? encodeURIComponent(String(vars[key]))
+      : match,
   );
 
 /** Resolve an operation URL against an optional base URL prefix. */
@@ -75,9 +77,9 @@ const toItems = (value: unknown): SuggestItem[] => {
     (v): v is SuggestItem =>
       v != null &&
       typeof v === "object" &&
-      "lng" in v &&
-      "lat" in v &&
-      "display_name" in v &&
+      Object.hasOwn(v, "lng") &&
+      Object.hasOwn(v, "lat") &&
+      Object.hasOwn(v, "display_name") &&
       !Number.isNaN(parseFloat(v.lng as string)) &&
       !Number.isNaN(parseFloat(v.lat as string)),
   );

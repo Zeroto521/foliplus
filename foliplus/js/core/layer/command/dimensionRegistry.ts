@@ -62,12 +62,16 @@ type DimensionRead =
     };
 
 /** A dimension's declarative facts: its key, the intent specs it owns, and
- *  the one read seam when it has a resolve module.
- *  Visibility and name are non-panel dimensions that still own intent keys. */
+ *  the one read. The field is mandatory: a dimension without a value owner
+ *  records the reason instead of omitting the field, so the guard can pin the
+ *  exact burn-down set.
+ *  `visible` and `name` are non-dimension entries: they are not `DIM` members,
+ *  they gate no capability, and they are not in `capabilities.dims`; they sit
+ *  here only because they own intent keys like a dimension does. */
 interface DimensionSpec {
   key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";
   intent: readonly IntentSpec[];
-  read?: DimensionRead;
+  read: DimensionRead;
 }
 
 const DIMENSION_REGISTRY = [

@@ -28,7 +28,7 @@ import {
   toggleAll,
   toggleFold,
 } from "#control/LayerControl/ui/listPanel/index.js";
-import { commitBorderColor } from "#control/LayerControl/ui/style/border.js";
+import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
 import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
 import { applyValueFill } from "#control/LayerControl/ui/style/fillValue.js";
 import { registerDimension } from "#control/LayerControl/ui/style/registry.js";
@@ -296,12 +296,16 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const rowsBefore = attachedPanel(ui).querySelectorAll(
         CONST.SEL.LAYER_ITEM,
       ).length;
-      expect(() =>
-        ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
-          version: manager.view().version + 1,
-          changes: [{ kind: "row", key: "never-registered" }],
-        }),
-      ).not.toThrow();
+      // Both hint kinds reach the same retired-id branch, which invalidates the
+      // keyed field cache and returns before any hint flag is read.
+      for (const [i, kind] of (["row", "membership"] as const).entries()) {
+        expect(() =>
+          ensureEvents(map).publish(EVENTS.LAYER_VIEW_CHANGED, {
+            version: manager.view().version + 1 + i,
+            changes: [{ kind, key: "never-registered" }],
+          }),
+        ).not.toThrow();
+      }
       expect(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM).length).toBe(
         rowsBefore,
       );
@@ -736,7 +740,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       field: "name",
     });
     commitFillColor(ui, "grp1", "#ff0000");
-    commitBorderColor(ui, "grp1", "#0000dd");
+    BORDER_DIMENSION.write!(ui, "grp1", { color: "#0000dd" });
     commitSize(ui, "grp1", 30);
     // Land the commit walks first, so the assertions below count only the
     // content-change replay.
@@ -1081,13 +1085,17 @@ describe("claimLayerControlEntry — one full owner per map", () => {
   });
 
   it("admits the entry over the lightweight stub", () => {
-    const map = mapWith({ isLayerControl: false });
+    const map = mapWith({ layers: [] });
     expect(claimLayerControlEntry(map, "LayerControl", "only one")).toBe(true);
     expect(map.foliplus!.hint.set).not.toHaveBeenCalled();
   });
 
   it("refuses a second full control and shows the hint", () => {
-    const map = mapWith({ isLayerControl: true });
+    const map = mapWith({
+      get layers() {
+        return [];
+      },
+    });
     expect(claimLayerControlEntry(map, "LayerControl", "only one")).toBe(false);
     expect(map.foliplus!.hint.set).toHaveBeenCalledWith("LayerControl", "", "only one");
   });
@@ -1095,7 +1103,11 @@ describe("claimLayerControlEntry — one full owner per map", () => {
   it("never writes to or downgrades the mounted LayerAPI", () => {
     // R3-B/R4 death: a refused entry keeps the owner's object identity and
     // touches nothing, so a later teardown cannot replace it with the stub.
-    const api = { isLayerControl: true, layers: [] as unknown[] };
+    const api = {
+      get layers(): unknown[] {
+        return [];
+      },
+    };
     const writes: string[] = [];
     const recorded = new Proxy(api, {
       set(target, prop, value) {
@@ -1112,12 +1124,16 @@ describe("claimLayerControlEntry — one full owner per map", () => {
     expect(claimLayerControlEntry(map, "LayerControl", "only one")).toBe(false);
     expect(writes).toEqual([]);
     expect(map.foliplus!.LayerAPI).toBe(recorded);
-    expect(recorded.isLayerControl).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(recorded, "layers")?.get).toBeDefined();
   });
 
   it("remove-then-add: a destroyed owner leaves the slot claimable", () => {
     const { manager, map } = initFixture({});
-    expect((map as any).foliplus.LayerAPI.isLayerControl).toBe(true);
+    const apiAfter = (map as any).foliplus.LayerAPI;
+    expect(
+      Object.getOwnPropertyDescriptor(apiAfter, "layers")?.get ??
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(apiAfter), "layers")?.get,
+    ).toBeDefined();
     manager.destroy();
     expect((map as any).foliplus.LayerAPI?.isLayerControl).not.toBe(true);
     expect(claimLayerControlEntry(map, "LayerControl", "only one")).toBe(true);

@@ -9,6 +9,7 @@ import * as CONST from "#control/LayerControl/const.js";
 
 describe("row identity: every row kind carries .foliplus-row", () => {
   it("role header, folder row and layer row all carry the identity", () => {
+    // invariant-red: test:role header, folder row and layer row all carry the identity
     const { manager, ui } = initFixture({
       seed: { order: ["A", "rd1"] },
       seedLayout: {

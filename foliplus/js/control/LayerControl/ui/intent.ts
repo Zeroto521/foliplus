@@ -14,6 +14,7 @@
 // intent-domain types sunk to `core/layer/intent.ts` — re-exported
 // here so every `ui/intent.js` import keeps working unchanged.
 import { LIVE, STYLE_KEYS } from "../domain/dimensionVocabulary.js";
+import { writeIntent } from "../domain/intentWrite.js";
 import type { LayerUI } from "./surface.js";
 import {
   ICON_KIND,
@@ -32,18 +33,18 @@ const setIntent = <K extends IntentKey>(
   key: K,
   value: NonNullable<LayerIntent[K]>,
 ): void => {
-  ui.intentStore.setValue(id, key, value);
+  writeIntent(ui.intentStore, { op: "setValue", id, key, value });
 };
 
 /** Drop one intent dimension (back to the author's default). */
 const clearIntent = (ui: LayerUI, id: string, key: IntentKey): void => {
-  ui.intentStore.clearValue(id, key);
+  writeIntent(ui.intentStore, { op: "clearValue", id, key });
 };
 
 /** Drop the style dimensions for one layer (user deleted the layer). */
 const dropIntent = (ui: LayerUI, id: string): void => {
   for (const key of Object.values(STYLE_KEYS)) {
-    ui.intentStore.clearValue(id, key);
+    writeIntent(ui.intentStore, { op: "clearValue", id, key });
   }
 };
 
@@ -67,7 +68,7 @@ const seedIntentMap = <K extends IntentKey>(
   key: K,
   record: Record<string, NonNullable<LayerIntent[K]>>,
 ): void => {
-  ui.intentStore.seedValues(key, record);
+  writeIntent(ui.intentStore, { op: "seed", key, record });
 };
 
 /** Seed the author's declared visibility for one layer.

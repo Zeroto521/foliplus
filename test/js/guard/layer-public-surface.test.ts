@@ -311,8 +311,13 @@ describe("layer public surface (G3)", () => {
   it("turns RED on a stale admission after the import is removed", () => {
     const shrunk = new Map(sources);
     const file = `${CONTROL_ROOT}ExportControl/renderer/index.ts`;
-    shrunk.set(file, (sources.get(file) ?? "").replace(/LayerInfo\b/g, "RemovedInfo"));
-    expect(staleEntries(coreImports(shrunk), list)).toContain(`${file}: LayerInfo`);
+    shrunk.set(
+      file,
+      (sources.get(file) ?? "").replace(/contentPanesOf\b/g, "RemovedPanes"),
+    );
+    expect(staleEntries(coreImports(shrunk), list)).toContain(
+      `${file}: contentPanesOf`,
+    );
     expect(staleEntries(imports, list)).toEqual([]);
   });
 

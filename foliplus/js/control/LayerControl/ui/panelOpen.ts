@@ -5,6 +5,7 @@
 // write time. Mounting reads the intent once; the toggle callbacks (which fire
 // only on an actual state change) write it back through the shared debounce.
 import type { ControlStatePersistence } from "../controlState.js";
+import { writeUiPreference } from "../domain/uiPreferenceWrite.js";
 
 /** The `createPanelControl` knobs that bind the panel's open state to the
  *  control record: restore on mount, persist each user flip. */
@@ -26,7 +27,7 @@ const readPanelOpen = (
  *  so mounting a restored panel never writes and a no-op click never schedules
  *  a redundant record. */
 const savePanelOpen = (controlState: ControlStatePersistence, open: boolean): void => {
-  controlState.schedule({ panelOpen: () => open });
+  writeUiPreference(controlState, { op: "panelOpen", value: open });
 };
 
 /** The panel's persistence binding: one call site for the restore read and the

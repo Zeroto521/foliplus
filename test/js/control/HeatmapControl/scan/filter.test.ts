@@ -17,7 +17,8 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
-import { type LayerFilter, orderKeyOf } from "#core/layer/index.js";
+import { type LayerFilter } from "#core/layer/index.js";
+import { orderKeyOf } from "#core/layer/model/persist.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 afterEach(() => {

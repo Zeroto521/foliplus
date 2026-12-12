@@ -2,6 +2,8 @@
 // Final ownership follows query/api; do not anchor new logic here.
 import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
+import type { LayerFilter } from "../model/filterAst.js";
+import type { FilterSourceHost } from "../model/filterSource.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 import type {
@@ -100,9 +102,32 @@ type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
  * Any future read accessor added to this interface (visibility, role, folder,
  * …) must report the effective map state - registry membership, pane
  * membership, the map's own layer state - never the panel's stored UI intent.
- * getStyle sets the precedent: it reports what the map paints, not what a
- * panel happens to have stored.
+ * getStyle is the one documented exception: it returns the declared / intent
+ * values the panel holds, not a read-back of the current paint. The physical
+ * style can be stale - a third party calling the Leaflet layer's setStyle /
+ * setIcon / setOpacity directly is not observable (Leaflet emits no
+ * style-change event) - and the map paint stays authoritative for what is
+ * actually drawn.
  */
+/** One component's filter-host capability for one of its layers. */
+interface FilterHostRegistration {
+  readonly layerId: string;
+  /** FILTER_SOURCE member the host answers for. */
+  readonly source: string;
+  /** The component-owned host callbacks; the store only routes them. */
+  readonly host: FilterSourceHost;
+}
+
+/** One layer's export-facing physical facts: the carrier Leaflet object, the
+ *  layer-owned canvas face and the panes its content lives in. A snapshot, not
+ *  a live handle - Export reads it once before its first await. */
+interface LayerExportSnapshot {
+  readonly id: string;
+  readonly carrier: L.Layer | null;
+  readonly canvas: HTMLCanvasElement | null;
+  readonly panes: readonly string[];
+}
+
 interface LayerAPI {
   /**
    * Null/undefined convention for the methods below that look a layer up
@@ -110,12 +135,6 @@ interface LayerAPI {
    * id exists but the value is unset. An optional slot reads `undefined`
    * when the feature is unimplemented — see each method's own note.
    */
-  /** Diagnostic marker (true = LayerController, false = lightweight stub).
-   * Not authoritative for dependency checks — use isRealLayerControl, which
-   * asserts the registry-delegating `layers` getter that only LayerController
-   * has.  Kept for ad-hoc logging / debugging convenience.
-   */
-  isLayerControl: boolean;
   /** API shape capabilities: structural version plus unimplemented-bit flags.
    *  The stub and LayerController hand out the SAME frozen object by reference,
    *  so feature detection cannot depend on which implementation is mounted. */
@@ -265,6 +284,25 @@ interface LayerAPI {
   /** Pane names a registered layer's content lives in (the surface's
    *  synthesized panes included). Unknown id → empty list. */
   getLayerPanes: (id: string) => string[];
+  /** Export-facing facts for one registered layer, or null for an unknown id.
+   *  Optional: an older common runtime lacks it - consumers check
+   *  capabilities.version >= 3 (or the slot) and degrade. */
+  exportSnapshot?: (id: string) => LayerExportSnapshot | null;
+  /** Ordered registered layer ids: the id source for an export walk.
+   *  Deliberately NOT `view().rows` - a transient layer is on the map (it takes
+   *  part in z and pane pricing) but stays out of the View by design (only the
+   *  panel's layers are projected). */
+  exportLayerIds?: () => readonly string[];
+  /** Register a component's filter host for one of its layers; returns the
+   *  idempotent unregister, or null when no store answers or the layer is
+   *  unknown. Optional for older runtimes. */
+  registerHost?: (registration: FilterHostRegistration) => (() => void) | null;
+  /** Write the author declaration of one (layer, source) slot. */
+  setFilterDeclaration?: (
+    layerId: string,
+    source: string,
+    declared: LayerFilter,
+  ) => void;
   /** Return the number of geometric features in a registered layer.
    *
    *  Boundary:
@@ -309,6 +347,13 @@ interface LayerAPI {
    *  - Delegated layer (Heatmap/Measure declare `styleProvider`) →
    *    the provider's values are merged in so a host reads one shape
    *    regardless of who owns the paint.
+   *
+   *  Stale-physical caveat: the snapshot is the resolved declared / intent
+   *  state, not a read-back of the map. An external mutation of the Leaflet
+   *  layer (setStyle / setIcon / setOpacity by a host page or another plugin)
+   *  cannot be observed - Leaflet emits no style-change event - so a returned
+   *  value may differ from what is currently painted; the map paint is the
+   *  authority for the physical value.
    *
    *  This is the ONLY public read API for a layer's effective style.
    *  `styleProvider` is an internal delegation hook (see
@@ -419,6 +464,8 @@ export type {
   LayerVisibilityCommand,
   StyleProvenance,
   LayerStyleSnapshot,
+  FilterHostRegistration,
+  LayerExportSnapshot,
   SnapshotPoint,
   LayerSnapshot,
   VisibilityVerdict,

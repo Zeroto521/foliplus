@@ -8,11 +8,11 @@ import {
   type FilterRecord,
   type FilterStore,
   type OrderDoc,
-  clearOrderDoc,
   ensureFilterStore,
   loadOrderDoc,
   saveOrderDoc,
 } from "#core/layer/index.js";
+import { clearOrderDoc } from "#core/layer/model/persist.js";
 
 type MapWithFoliplus = {
   getContainer?: () => { id: string };

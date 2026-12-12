@@ -39,7 +39,7 @@ const CONSUMER_DIRS = [
   resolve(ROOT, "test/js"),
   resolve(ROOT, "script"),
 ];
-const CONSUMER_EXTENSIONS = [".py", ".ts", ".mjs", ".json"] as const;
+const CONSUMER_EXTENSIONS = [".py", ".ts", ".mjs"] as const;
 /** A file whose quoted literals can cite a snippet. */
 const isConsumerFile = (abs: string): boolean =>
   CONSUMER_EXTENSIONS.some(ext => abs.endsWith(ext));
@@ -145,8 +145,10 @@ describe("browser snippet guard teeth", () => {
     ]);
   });
 
-  it("counts a .json fixture as a consumer file", () => {
-    expect(isConsumerFile("test/js/browser/manifest.json")).toBe(true);
+  it("does not treat .json as a consumer until the corpus has one", () => {
+    // test/js/browser holds no .json today; add the extension back with a real
+    // fixture when a JSON consumer appears (issue #687).
+    expect(isConsumerFile("test/js/browser/manifest.json")).toBe(false);
     expect(isConsumerFile("test/js/browser/read.ts")).toBe(true);
     expect(isConsumerFile("test/js/browser/read.css")).toBe(false);
   });

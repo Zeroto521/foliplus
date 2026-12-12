@@ -6,7 +6,10 @@
 const ICON_CLASS = {
   /** The loading spinner's animation/rotation class. */
   SPIN: "foliplus-spin",
-  /** The measure pin's shell (the `.foliplus-pin` div). */
+  /** The measure pin's shell (the `.foliplus-pin` div). The literal lives
+   *  here because platform/icon.ts embeds it in a template string (scanner
+   *  blind); its style is owned by css/common/menu.css. This is the reviewed
+   *  exception pinned by import-boundary's platform-chrome-token rule. */
   PIN: "foliplus-pin",
 } as const;
 

@@ -31,7 +31,6 @@ export {
   labelPaneNameOf,
   visibleDomOf,
 } from "./runtime/carrier.js";
-export type { CarrierDecl } from "./runtime/carrier.js";
 export { safeRead } from "./runtime/safeRead.js";
 export {
   applyLeafClass,
@@ -61,7 +60,6 @@ export {
 export {
   FOLDER_NAME_MAX,
   normalizeFolderName,
-  folderDisplayName,
   folderNameLength,
   folderNameTooLong,
 } from "./model/folderName.js";
@@ -127,22 +125,17 @@ export type {
 // `isArealStyleLeaf` is the fill walker's leaf predicate. The build's registry
 // scan folds any `#core/layer/<file>.js` import into this barrel, so a name
 // the barrel does not re-export fails the build loudly rather than shimming to
-// `undefined` on `window.foliplus.core.layer`. `FILL_OPT_IN` rides along as
-// the public spelling of the cross-realm / third-party fill declaration.
+// `undefined` on `window.foliplus.core.layer`.
 export {
-  FILL_OPT_IN,
-  hasFillLeaf,
-  hasRadiusLeaf,
-  hasSetStyleLeaf,
   isArealStyleLeaf,
   isMarkerLeaf,
   isPathLeaf,
   probeLayerCarrier,
 } from "./runtime/capabilityProbe.js";
-export { readLayerPaint, readLeafPaints } from "./paint.js";
+export { readLayerPaint } from "./paint.js";
 export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintObservation } from "./paintObservation.js";
-export { ensureLayerAPI, requireLayerAPI } from "./api.js";
+export { ensureLayerAPI, isLayerControl, requireLayerAPI } from "./api.js";
 export { forwardDispatch, layerQueryOf } from "./query/api.js";
 export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";
@@ -155,12 +148,7 @@ export { mergeOrderDocs } from "./model/merge.js";
 export { derivePresenceIndex } from "./runtime/presence.js";
 export { resolveOrderView, withAggregates } from "./resolve/view.js";
 export type { OrderView, ProjectedEntry } from "./resolve/view.js";
-export {
-  clearOrderDoc,
-  loadOrderDoc,
-  orderKeyOf,
-  saveOrderDoc,
-} from "./model/persist.js";
+export { loadOrderDoc, saveOrderDoc } from "./model/persist.js";
 // The order command library is published from its one implementation module:
 // the old pure `order/` barrel was folded into this barrel. An explicit list,
 // not `export *`, keeps the public surface exactly the 14 commands operation.ts
@@ -187,11 +175,12 @@ export {
   ORDER_KIND_DESCRIPTOR,
   layerIdOf,
   groupBodyOf,
-  groupKeyOf,
   parseGroupKey,
+  isBranchKind,
+  isLeafKind,
+  isFolderKind,
+  branchDocKeyOf,
 } from "./model/kind.js";
-export { childLayerKey } from "./model/childKey.js";
-export type { ChildLayerKey } from "./model/childKey.js";
 export { rankAfter, rankBetween, rankFirst, rankStart } from "./model/order.js";
 export {
   isOrderDoc,
@@ -261,7 +250,6 @@ export type { IconKind } from "./intent.js";
 // eslint-disable-next-line import-x/no-cycle
 export { ensureFilterStore } from "./runtime/filterStore.js";
 export type { FilterSourceHost, FilterStore } from "./model/filterSource.js";
-export type { AppliedProjection } from "./runtime/presence.js";
 export type {
   FilterDimension,
   FilterEnumDimension,
@@ -325,6 +313,8 @@ export type {
   LayerViewLayer,
   LayerViewRow,
   LayerVisibilityCommand,
+  FilterHostRegistration,
+  LayerExportSnapshot,
   LayerSnapshot,
   LayerStyleSnapshot,
   SnapshotPoint,

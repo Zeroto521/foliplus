@@ -412,7 +412,7 @@ describe("LayerController", () => {
     // Every contract slot consumers feature-detect must stay a getter:
     // isRealLayerControl distinguishes the facade from the lightweight stub
     // by the `layers` descriptor, and the other two are read as capabilities.
-    for (const key of ["layers", "capabilities", "isLayerControl"]) {
+    for (const key of ["layers", "capabilities"]) {
       expect(
         Object.getOwnPropertyDescriptor(api, key)?.get,
         `${key} must stay a getter`,
@@ -427,7 +427,6 @@ describe("LayerController", () => {
     const id = "facade_probe";
     manager.registerLayer({ id, name: "Facade", layer: tile });
     // Getters and reads.
-    expect(api.isLayerControl).toBe(true);
     expect(api.capabilities).toBe(manager.capabilities);
     expect(api.layers).toEqual(manager.layers);
     expect(api.visibilityOf(id)).toEqual(manager.visibilityOf(id));
@@ -451,6 +450,30 @@ describe("LayerController", () => {
     expect(typeof api.touchLayer(id)).toBe("boolean");
     expect(typeof api.dispatch({ kind: "visibility", id })).toBe("boolean");
     expect(typeof api.reveal(id)).toBe("boolean");
+    expect(api.exportSnapshot!(id)?.id).toBe(id);
+    expect(api.exportSnapshot!("missing")).toBeNull();
+    expect(api.exportSnapshot!("facade_null")).toMatchObject({
+      id: "facade_null",
+      carrier: null,
+    });
+    expect(api.exportLayerIds!()).toEqual(
+      api.layers.map((layer: { id: string }) => layer.id),
+    );
+    const release = api.registerHost!({
+      layerId: id,
+      source: "generic",
+      host: { dimensions: () => [] } as never,
+    });
+    expect(typeof release).toBe("function");
+    release!();
+    release!();
+    api.setFilterDeclaration!(id, "generic", undefined);
+    const savedFilterStore = (manager as any).filterStore;
+    (manager as any).filterStore = undefined;
+    expect(
+      api.registerHost!({ layerId: id, source: "generic", host: {} as never }),
+    ).toBeNull();
+    (manager as any).filterStore = savedFilterStore;
     expect(typeof api.forgetSavedOrder(id)).toBe("boolean");
     expect(typeof api.dropPersistedLayerState(id)).toBe("boolean");
     expect(api.bringLayerToFront(id)).toBeUndefined();

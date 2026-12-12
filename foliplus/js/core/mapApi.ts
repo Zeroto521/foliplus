@@ -81,4 +81,4 @@ const unmountMapApi = <K extends MapApiField>(
   else Object.assign(ensureMapFoliplus(map), { [field]: replacement });
 };
 
-export { ensureMapFoliplus, mountMapApi, unmountMapApi };
+export { mountMapApi, unmountMapApi };

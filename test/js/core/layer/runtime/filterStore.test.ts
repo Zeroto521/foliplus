@@ -19,9 +19,10 @@ const fakeMap = (id = "test-map"): { getContainer: () => { id: string } } => ({
 /** An OrderDoc-shaped memory adapter. `writes` records the funnel calls so a
  *  no-op write is distinguishable from a real one without a storage key. */
 const createMemoryStore = () => {
+  const map = fakeMap();
   let filters: FilterRecord | undefined;
   const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
-  const store = ensureFilterStore(fakeMap(), {
+  const store = ensureFilterStore(map, {
     read: () => filters,
     write: (next, layerId) => {
       filters = next;
@@ -29,6 +30,7 @@ const createMemoryStore = () => {
     },
   });
   return {
+    map,
     store,
     snapshot: () => filters,
     writes,
@@ -56,6 +58,37 @@ const enumFilter = (...values: string[]): LayerFilter => ({
   kind: "enum",
   field: "type",
   values,
+});
+
+describe("filterStore — mounted read face", () => {
+  it("exposes every reader method and no write method", () => {
+    const { map, store } = createMemoryStore();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
+    store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    const reader = (map as { foliplus?: { filterStore?: Record<string, unknown> } })
+      .foliplus!.filterStore! as {
+      sources: (id: string) => readonly string[];
+      getFilter: (id: string, name: string) => LayerFilter | undefined;
+      isOwned: (id: string, name: string) => boolean;
+      resolve: (id: string, name: string, declared: LayerFilter) => LayerFilter;
+      filterModel: (id: string, name: string) => unknown;
+    };
+    expect(reader.sources("L1")).toEqual(store.sources("L1"));
+    expect(reader.getFilter("L1", FILTER_SOURCE.GENERIC)).toBe(
+      store.getFilter("L1", FILTER_SOURCE.GENERIC),
+    );
+    expect(reader.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(
+      store.isOwned("L1", FILTER_SOURCE.GENERIC),
+    );
+    expect(reader.resolve("L1", FILTER_SOURCE.GENERIC, undefined)).toBe(
+      store.resolve("L1", FILTER_SOURCE.GENERIC, undefined),
+    );
+    expect(reader.filterModel("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      store.filterModel("L1", FILTER_SOURCE.GENERIC),
+    );
+    expect("registerHost" in reader).toBe(false);
+    expect("setDeclaration" in reader).toBe(false);
+  });
 });
 
 describe("filterStore — write funnel", () => {
@@ -648,6 +681,7 @@ describe("filterStore — invariants", () => {
     const { store } = createMemoryStore();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, {
       normalize: filter => filter,
+      invalidate: vi.fn(),
       apply: vi.fn(),
       publish: vi.fn(),
     });
@@ -675,6 +709,7 @@ describe("filterStore — invariants", () => {
     const apply = vi.fn();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, {
       normalize: filter => filter,
+      invalidate: vi.fn(),
       apply,
       publish: vi.fn(),
     });

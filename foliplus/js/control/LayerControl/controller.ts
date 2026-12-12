@@ -52,6 +52,7 @@ import {
   type CreateLayersOpts,
   DIM,
   FILTER_SOURCE,
+  type FilterHostRegistration,
   type FilterStore,
   type FolderView,
   HIDDEN_BIT,
@@ -62,6 +63,7 @@ import {
   type LayerAPI,
   type LayerApiCapabilities,
   type LayerDeclaration,
+  type LayerExportSnapshot,
   LayerFactory,
   type LayerFilter,
   type LayerFilterFeatures,
@@ -160,9 +162,6 @@ const PROBE_K = 64;
  *  isRealLayerControl's descriptor probe still tells the facade apart from the
  *  lightweight stub. */
 const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
-  get isLayerControl() {
-    return ctrl.isLayerControl;
-  },
   get capabilities() {
     return ctrl.capabilities;
   },
@@ -191,6 +190,11 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   extractPoints: id => ctrl.extractPoints(id),
   forEachPoint: (id, fn) => ctrl.forEachPoint(id, fn),
   getLayerPanes: id => ctrl.getLayerPanes(id),
+  exportSnapshot: id => ctrl.exportSnapshot(id),
+  exportLayerIds: () => ctrl.exportLayerIds(),
+  registerHost: registration => ctrl.registerHost(registration),
+  setFilterDeclaration: (layerId, source, declared) =>
+    ctrl.setFilterDeclaration(layerId, source, declared),
   getFeatureCount: id => ctrl.getFeatureCount(id),
   touchLayer: id => ctrl.touchLayer(id),
   moveLayerUp: id => ctrl.moveLayerUp(id),
@@ -200,12 +204,6 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
 });
 
 class LayerController implements LayerAPI {
-  /** Diagnostic marker: set by LayerController (true).  The lightweight stub
-   * sets this to false.  For the actual LayerControl check, prefer
-   * isRealLayerControl — a capability assertion that cannot be bypassed
-   * by flag tampering — but this flag is convenient for ad-hoc logging.
-   */
-  isLayerControl = true;
   /** Published API shape capabilities: the SAME frozen table the lightweight
    *  stub hands out, by reference, so feature detection is implementation-
    *  independent. */
@@ -400,6 +398,44 @@ class LayerController implements LayerAPI {
   getLayerPanes(id: string): string[] {
     const layer = this.layers.find(info => info.id === id)?.layer;
     return layer ? this.layerPanesOf(layer) : [];
+  }
+
+  /** The export read: one snapshot per layer, never the registry record. */
+  exportSnapshot(id: string): LayerExportSnapshot | null {
+    const info = this.layerRegistry.get(id);
+    if (!info) return null;
+    return Object.freeze({
+      id,
+      carrier: info.layer ?? null,
+      canvas: info.canvas ?? null,
+      panes: Object.freeze(this.getLayerPanes(id)),
+    });
+  }
+
+  /** The ordered id list an export walks: registry order, not the panel
+   *  projection (a transient layer is on the map but stays out of the View). */
+  exportLayerIds(): readonly string[] {
+    return Object.freeze(this.layerRegistry.layers.map(info => info.id));
+  }
+
+  /** Register a component's filter host for one of its layers; the returned
+   *  disposer is idempotent. Null when this controller has no store. */
+  registerHost(registration: FilterHostRegistration): (() => void) | null {
+    const store = this.filterStore;
+    if (!store) return null;
+    const { layerId, source, host } = registration;
+    store.registerHost(layerId, source, host);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      store.unregisterHost(layerId, source);
+    };
+  }
+
+  /** Write the author declaration of one (layer, source) slot. */
+  setFilterDeclaration(layerId: string, source: string, declared: LayerFilter): void {
+    this.filterStore?.setDeclaration(layerId, source, declared);
   }
   private readonly T: (key: string) => string;
   private readonly log: Logger;
@@ -1046,7 +1082,7 @@ class LayerController implements LayerAPI {
       }
     }
     this.layerRowById = byId;
-    this.publicView = { rows: Object.freeze(rows), version };
+    this.publicView = Object.freeze({ rows: Object.freeze(rows), version });
   }
 
   /** The public read-only view snapshot. Same object until the next applyCommand. */
@@ -1059,7 +1095,7 @@ class LayerController implements LayerAPI {
     const info = this.layerRegistry.get(id);
     if (!info) return null;
     const row = this.layerRowById.get(id);
-    return {
+    return Object.freeze({
       id: info.id,
       kind: info.kind,
       name: info.name,
@@ -1068,7 +1104,7 @@ class LayerController implements LayerAPI {
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
       label: this.label.resolveConfig(id),
-    };
+    });
   }
 
   /** The single public visibility write. `visible` omitted toggles the stored
@@ -1931,7 +1967,7 @@ class LayerController implements LayerAPI {
   /** The generic filter's write-through: store the filter, compute the hidden
    *  set, toggle the hidden class on every geometry leaf's element (path /
    *  icon / shadow — one class write instead of a per-leaf style loop),
-   *  and announce LAYER_FILTER_CHANGE. The label label walk reads the
+   *  and announce LAYER_FILTER_CHANGE. The label walk reads the
    *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
    *  (the ramp/legend domain must not follow the filter). */
   /** Queue a panel-originated write. Panel sliders can land many times in
@@ -1950,7 +1986,7 @@ class LayerController implements LayerAPI {
 
   /** Compute the filter's hidden set and toggle the hidden class on every
    *  geometry leaf's element (path / icon / shadow — one class write
-   *  instead of a per-leaf style loop). The label label walk reads the
+   *  instead of a per-leaf style loop). The label walk reads the
    *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
    *  (the ramp/legend domain must not follow the filter). No event is
    *  published: a caller that also announces the change publishes separately. */

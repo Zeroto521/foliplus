@@ -1,7 +1,7 @@
 {
-  "_doc": "Machine copy of the v1 LayerAPI contract. This is the tracked machine copy CI reads; update it in the same change as the interface or guide. 'contract' is the full v1 whitelist (implemented interface slots plus deferred slots). 'deferred' = contract slots deliberately not implemented yet; each entry needs a reason and a real GitHub card id. 'commands'/'events' pin capabilities.commands/capabilities.events.",
+  "_doc": "Machine copy of the v1 LayerAPI contract. This is the tracked machine copy CI reads; update it in the same change as the interface or guide. 'contract' is the full v1 whitelist (implemented interface slots plus deferred slots). 'deferred' = contract slots deliberately not implemented yet; each entry needs a reason and a real GitHub card id. 'commands'/'events' pin capabilities.commands/capabilities.events. 'version' is the machine copy of LAYER_API_VERSION. 'privileged' = implemented slots that hand out a runtime object on purpose (the first-party read face); each entry needs a reason and a real GitHub card id, and a slot may not be both deferred and privileged.",
+  "version": 4,
   "contract": [
-    "isLayerControl",
     "capabilities",
     "version",
     "visibilityOf",
@@ -24,6 +24,10 @@
     "extractPoints",
     "forEachPoint",
     "getLayerPanes",
+    "exportSnapshot",
+    "exportLayerIds",
+    "registerHost",
+    "setFilterDeclaration",
     "getFeatureCount",
     "touchLayer",
     "moveLayerUp",
@@ -53,9 +57,21 @@
       "card": "#1776"
     }
   },
-  "commands": [
-    "visibility"
-  ],
+  "privileged": {
+    "extractPoints": {
+      "reason": "first-party read face: Heatmap point scan reads coordinates; the marker is kept for the forEachPoint fallback",
+      "card": "#1776"
+    },
+    "forEachPoint": {
+      "reason": "first-party read face: Heatmap field scan reads marker feature properties",
+      "card": "#1776"
+    },
+    "layers": {
+      "reason": "first-party read face: ExportControl needs painter order and the Leaflet carrier; the View subtree has no carrier",
+      "card": "#1776"
+    }
+  },
+  "commands": ["visibility"],
   "events": [
     "foliplus:layer:view-changed",
     "foliplus:layer:intent-change",

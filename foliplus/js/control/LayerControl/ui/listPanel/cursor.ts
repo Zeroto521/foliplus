@@ -4,8 +4,8 @@
 // so they don't need to import each other.
 import { owningRow } from "../context.js";
 import type { LayerUI } from "../surface.js";
-import { ROW_KIND } from "./railVocabulary.js";
-import { type LayerRole, ORDER_KIND } from "#core/layer/index.js";
+import { ROW_KIND, type RowKind } from "./railVocabulary.js";
+import { type LayerRole, isFolderKind } from "#core/layer/index.js";
 import { ListCursor } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
@@ -34,17 +34,41 @@ const syncListCursor = (ui: LayerUI): void => {
  *  would let a same-named header steal the re-home (the header sits ahead
  *  of the rows in every findIndex). */
 type CursorRef =
-  | { kind: typeof ORDER_KIND.LAYER; id: string }
-  | { kind: typeof ORDER_KIND.FOLDER; role: string; key: string }
+  | { kind: typeof ROW_KIND.LAYER; id: string }
+  | { kind: typeof ROW_KIND.FOLDER; role: string; key: string }
   | { kind: typeof ROW_KIND.ROLE; role: string }
   | null;
+
+/** A ref that is actually pointing at something. */
+type NonNullRef = Exclude<CursorRef, null>;
+
+/** One matcher per ref kind: `refOf` constructs a ref and `rowByRef` reads it
+ *  back through this same table, so construction and lookup cannot drift.
+ *  Exhaustive by type: a new row kind without a matcher is a compile error. */
+const REF_MATCHERS: Readonly<
+  Record<
+    Exclude<RowKind, typeof ROW_KIND.GROUP>,
+    (el: HTMLElement, ref: NonNullRef) => boolean
+  >
+> = {
+  [ROW_KIND.LAYER]: (el, ref) =>
+    ref.kind === ROW_KIND.LAYER && el.getAttribute(CONST.DATA.LAYER_ID) === ref.id,
+  [ROW_KIND.FOLDER]: (el, ref) =>
+    ref.kind === ROW_KIND.FOLDER &&
+    el.getAttribute(CONST.DATA.FOLDER_KEY) === ref.key &&
+    el.getAttribute(CONST.DATA.ROLE) === ref.role,
+  [ROW_KIND.ROLE]: (el, ref) =>
+    ref.kind === ROW_KIND.ROLE &&
+    el.getAttribute(CONST.DATA.ROLE) === ref.role &&
+    !el.hasAttribute(CONST.DATA.FOLDER_KEY),
+};
 
 /** Read one row's cursor identity: layer rows key on data-layer-id,
  *  toggle-all rows on data-role — the two attributes never co-occur on a
  *  row. */
 const refOf = (el: HTMLElement): CursorRef => {
   const id = el.getAttribute(CONST.DATA.LAYER_ID);
-  if (id) return { kind: ORDER_KIND.LAYER, id };
+  if (id) return { kind: ROW_KIND.LAYER, id };
   const role = el.getAttribute(CONST.DATA.ROLE);
   if (!role) return null;
   // A folder row carries data-role too (it belongs to a role), so it needs its
@@ -52,7 +76,7 @@ const refOf = (el: HTMLElement): CursorRef => {
   // the first element with that data-role — and clicking a folder row moved
   // the cursor onto the role row.
   const key = el.getAttribute(CONST.DATA.FOLDER_KEY);
-  return key ? { kind: ORDER_KIND.FOLDER, role, key } : { kind: ROW_KIND.ROLE, role };
+  return key ? { kind: ROW_KIND.FOLDER, role, key } : { kind: ROW_KIND.ROLE, role };
 };
 
 /** The one row lookup both re-home paths share (the rebuild-grade restore
@@ -63,24 +87,16 @@ const refOf = (el: HTMLElement): CursorRef => {
  *  panel (hundreds at most), a re-home runs only on a move/rebuild (not per
  *  frame), and a Map index would be a second cache to keep in sync with the
  *  DOM the rows own. Revisit if the row count or re-home frequency grows. */
-const rowByRef = (items: HTMLElement[], ref: Exclude<CursorRef, null>): number => {
-  if (ref.kind === ORDER_KIND.LAYER) {
-    return items.findIndex(el => el.getAttribute(CONST.DATA.LAYER_ID) === ref.id);
-  }
-  if (ref.kind === ORDER_KIND.FOLDER) {
-    return items.findIndex(
-      el =>
-        el.getAttribute(CONST.DATA.FOLDER_KEY) === ref.key &&
-        el.getAttribute(CONST.DATA.ROLE) === ref.role,
-    );
-  }
-  // The role header is the one row with this data-role and no folder key.
-  return items.findIndex(
-    el =>
-      el.getAttribute(CONST.DATA.ROLE) === ref.role &&
-      !el.hasAttribute(CONST.DATA.FOLDER_KEY),
-  );
-};
+const rowByRef = (items: HTMLElement[], ref: NonNullRef): number =>
+  items.findIndex(el => {
+    // One dispatch cast: the table row and the ref share the kind by
+    // construction (the union's tag), which TypeScript cannot correlate.
+    const matcher = REF_MATCHERS[ref.kind] as (
+      el: HTMLElement,
+      ref: NonNullRef,
+    ) => boolean;
+    return matcher(el, ref);
+  });
 
 const cursorRef = (ui: LayerUI): CursorRef => {
   if (ui.listPanel.activeIdx === null) return null;
@@ -107,7 +123,8 @@ const foldedAwayOf = (ui: LayerUI, el: HTMLElement): boolean => {
   if (!id || typeof ui.c.orderView !== "function") return false;
   for (const entry of ui.c.orderView().entries[role] ?? []) {
     if (
-      entry.kind === ORDER_KIND.FOLDER &&
+      "members" in entry &&
+      isFolderKind(entry.kind) &&
       entry.members.some(member => member.id === id)
     ) {
       return readFolderFold(ui.listPanel, role, entry.key);
