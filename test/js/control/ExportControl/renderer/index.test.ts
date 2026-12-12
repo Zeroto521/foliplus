@@ -707,7 +707,6 @@ describe("export panes over a real LayerController", () => {
       // controller: the runtime surface must not widen back to its internals.
       const api = map.foliplus!.LayerAPI!;
       expect(api).not.toBe(controller);
-      expect(api.isLayerControl).toBe(true);
       expect(api.getLayerPanes("markers")).toEqual(controller.layerPanesOf(group));
 
       // Pane coverage is unchanged: the controller reports the whole surface,

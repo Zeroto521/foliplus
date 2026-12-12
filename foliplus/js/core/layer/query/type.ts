@@ -135,12 +135,6 @@ interface LayerAPI {
    * id exists but the value is unset. An optional slot reads `undefined`
    * when the feature is unimplemented — see each method's own note.
    */
-  /** Diagnostic marker (true = LayerController, false = lightweight stub).
-   * Not authoritative for dependency checks — use isRealLayerControl, which
-   * asserts the registry-delegating `layers` getter that only LayerController
-   * has.  Kept for ad-hoc logging / debugging convenience.
-   */
-  isLayerControl: boolean;
   /** API shape capabilities: structural version plus unimplemented-bit flags.
    *  The stub and LayerController hand out the SAME frozen object by reference,
    *  so feature detection cannot depend on which implementation is mounted. */

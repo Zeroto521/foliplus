@@ -162,9 +162,6 @@ const PROBE_K = 64;
  *  isRealLayerControl's descriptor probe still tells the facade apart from the
  *  lightweight stub. */
 const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
-  get isLayerControl() {
-    return ctrl.isLayerControl;
-  },
   get capabilities() {
     return ctrl.capabilities;
   },
@@ -207,12 +204,6 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
 });
 
 class LayerController implements LayerAPI {
-  /** Diagnostic marker: set by LayerController (true).  The lightweight stub
-   * sets this to false.  For the actual LayerControl check, prefer
-   * isRealLayerControl — a capability assertion that cannot be bypassed
-   * by flag tampering — but this flag is convenient for ad-hoc logging.
-   */
-  isLayerControl = true;
   /** Published API shape capabilities: the SAME frozen table the lightweight
    *  stub hands out, by reference, so feature detection is implementation-
    *  independent. */
