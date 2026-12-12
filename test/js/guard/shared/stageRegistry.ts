@@ -65,12 +65,10 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
   {
     id: "C",
     criteria: "apply runs the five-step pipeline and presence is command-ized",
-    status: "partial",
+    status: "done",
     ownerGuards: ["order-write-funnel", "assignment-schema", "command-type-vocabulary"],
     evidenceCommand:
       "git grep -n applyCommand origin/main -- foliplus/js/control/LayerControl/controller.ts",
-    gapReason:
-      "intent writes go through the guarded writeIntent seam (#2177); style, fold and rename still write locally; #2214 flips the stage to done",
   },
   {
     id: "D",
