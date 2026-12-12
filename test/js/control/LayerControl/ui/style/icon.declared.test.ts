@@ -11,9 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
+  ICON_DIMENSION,
   applyIconToLayer,
   authorGlyphName,
-  buildIconRow,
   commitGlyph,
   resetLayerIcon,
 } from "#control/LayerControl/ui/style/icon.js";
@@ -102,7 +102,9 @@ describe("declared icon face — panel face", () => {
     const { ui } = fixtureWithDeclared([marker], { icon: { glyph: "heart" } });
 
     expect(authorGlyphName(ui, "overlay1")).toEqual({ name: "heart", valid: true });
-    expect(triggerOf(buildIconRow(ui, "overlay1")!).textContent).toContain("heart");
+    expect(triggerOf(ICON_DIMENSION.row!(ui, "overlay1")!).textContent).toContain(
+      "heart",
+    );
   });
 
   it("keeps the author's drawn glyph when the face declares none", () => {

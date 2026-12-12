@@ -18,7 +18,6 @@ import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
 import {
   ICON_DIMENSION,
   applyIconToLayer,
-  buildIconRow,
   commitGlyph,
   resetLayerIcon,
   syncColorRowVisibility,
@@ -190,7 +189,7 @@ describe("ICON_DIMENSION.gate", () => {
     expect(ICON_DIMENSION.gate(ui, "g1")).toBe(false);
   });
 });
-describe("buildIconRow", () => {
+describe("ICON_DIMENSION.row", () => {
   let manager: LayerController;
   let ui: LayerUI;
 
@@ -210,7 +209,7 @@ describe("buildIconRow", () => {
   });
 
   it("returns null for a layer that cannot carry icons", () => {
-    expect(buildIconRow(ui, "nope")).toBeNull();
+    expect(ICON_DIMENSION.row!(ui, "nope")).toBeNull();
   });
 
   it("shows the unavailable state when the author glyph is not painted", () => {
@@ -237,7 +236,7 @@ describe("buildIconRow", () => {
       data: [{ id: "mix3", name: "MIX3", role: "overlay", layer: group }, BASE_LAYER],
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u8, "mix3")!;
+    const row = ICON_DIMENSION.row!(u8, "mix3")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -264,7 +263,7 @@ describe("buildIconRow", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { manager: m9, ui: u9 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u9, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u9, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -284,7 +283,7 @@ describe("buildIconRow", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { manager: m12, ui: u12 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u12, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u12, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -309,7 +308,7 @@ describe("buildIconRow", () => {
     const marker = makeMarker({ type: "school" }, makeAuthorIcon());
     const { manager: m13, ui: u13 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u13, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u13, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -336,7 +335,7 @@ describe("buildIconRow", () => {
       data: [{ id: "grp1", name: "GRP1", role: "overlay", layer: group }, BASE_LAYER],
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u10, "grp1")!;
+    const row = ICON_DIMENSION.row!(u10, "grp1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -354,7 +353,7 @@ describe("buildIconRow", () => {
     ]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     vi.spyOn(u11.c, "findLayer").mockReturnValue(null as never);
-    const row = buildIconRow(u11, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u11, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -377,7 +376,7 @@ describe("buildIconRow", () => {
     (window as any).__glyphProbePainted = false;
     const { manager: m6, ui: u6 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u6, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u6, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -396,7 +395,7 @@ describe("buildIconRow", () => {
     vi.clearAllMocks();
   });
   it("shows the author-original label when no glyph is chosen", () => {
-    const row = buildIconRow(ui, "overlay1");
+    const row = ICON_DIMENSION.row!(ui, "overlay1");
     expect(row).not.toBeNull();
     const trigger = row!.querySelector(`.${CONST.CLASSES.STYLE_ICON_TRIGGER}`)!;
     expect(trigger.textContent).toContain(ui.T("style_icon_original"));
@@ -404,7 +403,7 @@ describe("buildIconRow", () => {
   });
 
   it("opens a grid of every glyph on trigger click and applies a selection", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -421,7 +420,7 @@ describe("buildIconRow", () => {
   });
 
   it("re-renders the trigger to show the selected glyph", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -445,7 +444,7 @@ describe("buildIconRow", () => {
 
   it("highlights the current glyph cell", () => {
     writeIntentKeys(ui, "overlay1", [[DIM.ICON, { kind: "glyph", value: "star" }]]);
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -457,7 +456,7 @@ describe("buildIconRow", () => {
   });
 
   it("closes on Escape and returns focus to the trigger", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -470,7 +469,7 @@ describe("buildIconRow", () => {
   });
 
   it("navigates the grid with arrow keys and activates with Enter", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -518,7 +517,7 @@ describe("buildIconRow", () => {
     // the layer behind the popup. The real fix is DOM focus — the grid takes
     // focus on open, and the claim is the dispatcher guard that stands the
     // row shortcut aside while it is open.
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -582,7 +581,7 @@ describe("buildIconRow", () => {
   });
 
   it("Space/Enter on a grid cell commits and closes without toggling the layer", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -617,7 +616,7 @@ describe("buildIconRow", () => {
   });
 
   it("clamps keyboard navigation at the grid edges", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -646,7 +645,7 @@ describe("buildIconRow", () => {
   });
 
   it("closes on an outside pointerdown", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -659,7 +658,7 @@ describe("buildIconRow", () => {
   });
 
   it("cleans up its document listeners when the grid is removed", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -677,7 +676,7 @@ describe("buildIconRow", () => {
   });
 
   it("ignores an unrecognized key while navigating", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -698,7 +697,7 @@ describe("buildIconRow", () => {
     // The trigger click handler closes when open and opens when closed. The
     // `if (grid) return` guard in open() is the close/open toggle's other
     // half: an already-open grid is never built twice.
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -714,7 +713,7 @@ describe("buildIconRow", () => {
   it("focusIndex clamps an out-of-range index (no focus, no throw)", () => {
     // The `if (index >= 0 && index < cells.length)` guard in focusIndex: a
     // clamped movement to a negative/overflow index is a no-op, not a throw.
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -740,7 +739,7 @@ describe("buildIconRow", () => {
     }).not.toThrow();
   });
   it("outside press still closes after five open/close cycles", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -754,7 +753,7 @@ describe("buildIconRow", () => {
   });
 
   it("Escape returns focus to the trigger", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -769,7 +768,7 @@ describe("buildIconRow", () => {
   it("document listeners are paired across open/close (no leak)", () => {
     const addSpy = vi.spyOn(document, "addEventListener");
     const removeSpy = vi.spyOn(document, "removeEventListener");
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -790,7 +789,7 @@ describe("buildIconRow", () => {
     // grid after close; the live read returns [] the moment grid is null.
     const registry = ensureOverlayRegistry(ui.c.map);
     const registerSpy = vi.spyOn(registry, "register");
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     document.body.appendChild(row);
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -831,7 +830,7 @@ describe("glyph grid cell contract (id single-source + role kept)", () => {
   });
 
   it("gives every cell a single-source id and keeps gridcell role", () => {
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -851,7 +850,7 @@ describe("glyph grid cell contract (id single-source + role kept)", () => {
 
   it("marks the current glyph cell with aria-current, not aria-selected", () => {
     writeIntentKeys(ui, "overlay1", [[DIM.ICON, { kind: "glyph", value: "star" }]]);
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -1011,7 +1010,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
       [DIM.ICON, { kind: "glyph", value: "map-marker" }],
     ]);
     (window as any).__glyphProbePainted = false;
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -1034,7 +1033,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     writeIntentKeys(ui, "overlay1", [
       [DIM.ICON, { kind: "glyph", value: "not a glyph!" }],
     ]);
-    const row = buildIconRow(ui, "overlay1")!;
+    const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -1326,7 +1325,7 @@ describe("icon rehydrate drift guard", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui: u10 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u10, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u10, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -1344,7 +1343,7 @@ describe("icon rehydrate drift guard", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui: u11 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u11, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u11, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -1360,7 +1359,7 @@ describe("icon rehydrate drift guard", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui: u12 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u12, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u12, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -1376,7 +1375,7 @@ describe("icon rehydrate drift guard", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui: u13 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u13, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u13, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -1398,7 +1397,7 @@ describe("icon rehydrate drift guard", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui: u11 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    const row = buildIconRow(u11, "overlay1")!;
+    const row = ICON_DIMENSION.row!(u11, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
@@ -1531,8 +1530,8 @@ describe("declared url / divicon trigger + URL-mode color-row sync", () => {
     writeIntentKeys(uiB, "overlay1", [[INTENT.ICON, { kind: "glyph", value: "star" }]]);
     // Build A FIRST, then B: a module-level slot (if any) now points at B,
     // so A no-panelRoot sync would leak onto B and hide its color rows.
-    const rowA = buildIconRow(uiA, "overlay1")!;
-    const rowB = buildIconRow(uiB, "overlay1")!;
+    const rowA = ICON_DIMENSION.row!(uiA, "overlay1")!;
+    const rowB = ICON_DIMENSION.row!(uiB, "overlay1")!;
     const mount = (row: HTMLElement) => {
       const panel = document.createElement("div");
       panel.className = CONST.CLASSES.STYLE_PANEL;
