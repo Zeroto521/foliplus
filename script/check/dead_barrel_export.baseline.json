@@ -633,22 +633,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/value/classify.ts",
-      "symbol": "ClassifierDependencyError",
-      "line": 185,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/classify.ts",
-      "symbol": "ClassifyMethodError",
-      "line": 185,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/value/field.ts",
       "symbol": "categoryDomain",
       "line": 220,
@@ -658,41 +642,9 @@
     },
     {
       "path": "foliplus/js/core/value/index.ts",
-      "symbol": "ClassifierDependencyError",
-      "line": 10,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/index.ts",
-      "symbol": "ClassifyMethodError",
-      "line": 10,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/index.ts",
       "symbol": "categoryDomain",
       "line": 22,
       "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/index.ts",
-      "symbol": "PaletteConfigError",
-      "line": 32,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/palette.ts",
-      "symbol": "PaletteConfigError",
-      "line": 142,
-      "kind": "define",
       "card": 62,
       "reason": "move to live root"
     }

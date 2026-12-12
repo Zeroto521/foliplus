@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CATEGORY_SCHEMES,
   DEFAULT_SCHEMES,
-  PaletteConfigError,
   SCHEME_FALLBACK_COLOR,
   getCategoryColors,
   getColorScale,
@@ -59,7 +58,9 @@ describe("getColorScale", () => {
         throw new Error("unknown scheme");
       },
     } as never;
-    expect(() => getColorScale("NotAScheme", 2)).toThrow(PaletteConfigError);
+    expect(() => getColorScale("NotAScheme", 2)).toThrow(
+      /chroma cannot build a scale from "NotAScheme"/,
+    );
     // Namespaced like every other foliplus diagnostic.
     expect(() => getColorScale("NotAScheme", 2)).toThrow(/^\[foliplus\] /);
   });
@@ -74,7 +75,9 @@ describe("getColorScale", () => {
         throw thrown;
       },
     } as never;
-    expect(() => getColorScale("Reds", 2)).toThrow(PaletteConfigError);
+    expect(() => getColorScale("Reds", 2)).toThrow(
+      /chroma cannot build a scale from "Reds"/,
+    );
     expect(safeColorScale("Reds", 2)).toEqual([
       SCHEME_FALLBACK_COLOR,
       SCHEME_FALLBACK_COLOR,

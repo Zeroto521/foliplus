@@ -10,8 +10,6 @@
 export {
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
-  ClassifierDependencyError,
-  ClassifyMethodError,
   METHOD,
   METHOD_ORDER,
   computeBreaks,
@@ -36,7 +34,6 @@ export { isFiniteNumber } from "./finite.js";
 export {
   CATEGORY_SCHEMES,
   DEFAULT_SCHEMES,
-  PaletteConfigError,
   SCHEME_FALLBACK_COLOR,
   getCategoryColors,
   getColorScale,
