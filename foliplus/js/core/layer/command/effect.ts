@@ -52,7 +52,6 @@ const viewChangeHintsOf = (
   for (const key of Object.keys(current.nodes)) {
     if (next.nodes[key] === undefined) changed.add(key);
   }
-  if (current.filters !== next.filters) changed.add("filters");
   if (changed.size === 0) {
     return [{ kind: VIEW_CHANGE_HINT_KIND.VIEW, key: "*" }];
   }

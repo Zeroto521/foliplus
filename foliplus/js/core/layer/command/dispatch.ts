@@ -21,7 +21,6 @@ const COMMAND_TYPES = {
   CREATE_FOLDER: "create-folder",
   RENAME_FOLDER: "rename-folder",
   DROP_SLOT: "drop-slot",
-  FILTER_WRITE: "filter-write",
   PRESENT: "present",
   ABSENT: "absent",
   REQUEST_DELETE: "request-delete",

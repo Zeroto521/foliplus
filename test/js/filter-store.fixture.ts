@@ -11,7 +11,6 @@ import {
   clearOrderDoc,
   ensureFilterStore,
   loadOrderDoc,
-  parsePersistedFilter,
   saveOrderDoc,
 } from "#core/layer/index.js";
 
@@ -21,7 +20,7 @@ type MapWithFoliplus = {
 };
 
 const readDoc = (map: MapWithFoliplus): Record<string, unknown> =>
-  (loadOrderDoc(map as never, parsePersistedFilter) ?? {
+  (loadOrderDoc(map as never) ?? {
     nodes: {},
   }) as unknown as Record<string, unknown>;
 

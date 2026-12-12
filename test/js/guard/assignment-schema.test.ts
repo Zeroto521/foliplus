@@ -16,12 +16,7 @@ import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  PLACEMENT_SOURCE,
-  assignmentOf,
-  parsePersistedFilter,
-  sanitizeOrderDoc,
-} from "#core/layer/index.js";
+import { PLACEMENT_SOURCE, assignmentOf, sanitizeOrderDoc } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const DOC = resolve(ROOT, "foliplus/js/core/layer/model/doc.ts");
@@ -62,13 +57,13 @@ describe("assignment schema", () => {
   });
 
   it("reads a missing assignment as intent", () => {
-    const out = sanitizeOrderDoc(nodeAt(), parsePersistedFilter)!;
+    const out = sanitizeOrderDoc(nodeAt())!;
     expect(out.nodes["layer:a"].assignment).toBeUndefined();
     expect(assignmentOf(out.nodes["layer:a"])).toBe(PLACEMENT_SOURCE.INTENT);
   });
 
   it("repairs an invalid assignment without dropping the saved layout", () => {
-    const out = sanitizeOrderDoc(nodeAt("userCustom"), parsePersistedFilter)!;
+    const out = sanitizeOrderDoc(nodeAt("userCustom"))!;
     expect(out).not.toBeNull();
     expect(out.nodes["layer:a"].assignment).toBeUndefined();
     expect(assignmentOf(out.nodes["layer:a"])).toBe(PLACEMENT_SOURCE.INTENT);
@@ -77,7 +72,7 @@ describe("assignment schema", () => {
 
   it("preserves each legal value", () => {
     for (const value of VALUES) {
-      const out = sanitizeOrderDoc(nodeAt(value), parsePersistedFilter)!;
+      const out = sanitizeOrderDoc(nodeAt(value))!;
       expect(out.nodes["layer:a"].assignment).toBe(value);
     }
   });

@@ -330,7 +330,7 @@ class LayerController implements LayerAPI {
    *  identity so destroy releases exactly its own binding and never a second
    *  controller's. */
   private readonly filterAdapter: Parameters<FilterStore["setAdapter"]>[0] = {
-    read: () => this.orderDoc?.filters,
+    read: () => this.persistenceFilterDoc.readFilterDoc(),
     write: filters => this.persistenceFilterDoc.writeFilterDoc(filters),
   };
   /** Generic filter hosts already registered on the store, per layer id. */
@@ -494,8 +494,7 @@ class LayerController implements LayerAPI {
       declarationsOf: () => this.declarations,
     });
     this.persistenceFilterDoc = createPersistenceFilterDoc({
-      docOf: () => this.orderDoc,
-      apply: cmd => this.applyCommand(cmd),
+      persistence: this.persistence,
     });
     this.persistenceSavedOrder = createPersistenceSavedOrder({
       docOf: () => this.orderDoc,

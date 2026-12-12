@@ -16,6 +16,7 @@ import {
   isClassifyMethod,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
+import type { LayerFilterState } from "./model/filterIntent.js";
 
 /** One mode of the value-based fill. Two shapes, discriminated by `kind`:
  *
@@ -365,6 +366,10 @@ type PersistedLayerState = {
    *  an empty `overrides` array (a layer the user configured *only* labels
    *  for is still an entry here). */
   label?: LabelConfig;
+  /** The user's filter conditions per source: the one persisted home of
+   *  filter intent (see model/filterIntent.ts). A missing source has no user
+   *  choice and falls back to the declaration. */
+  filter?: LayerFilterState;
   overrides: LayerOverride[];
 };
 

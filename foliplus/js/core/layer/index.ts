@@ -216,16 +216,17 @@ export {
   HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
   isBuiltinFilterSource,
+  parseFilterState,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,
-  sanitizeFilterRecord,
   setFilterIntent,
 } from "./model/filterIntent.js";
 export type {
   FilterNamespace,
   FilterRecord,
   FilterValue,
+  LayerFilterState,
 } from "./model/filterIntent.js";
 export { snapshotFromPoints } from "./snapshot.js";
 export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
