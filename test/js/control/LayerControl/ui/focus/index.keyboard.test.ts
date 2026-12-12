@@ -293,6 +293,44 @@ describe("LayerUI focus", () => {
     });
   });
 
+  // ─────────────────── no_members / no_bounds hints ───────────────────
+
+  describe("focusLayer rejects without bounds", () => {
+    it("hints no_members when the container has no members", () => {
+      const layer = manager.findLayer(manager.layerRegistry.get("overlay1")!);
+      layer.getBounds.mockReturnValue({ isValid: () => false });
+      (layer as any).eachLayer = () => {};
+      const hintSpy = vi.fn();
+      map.foliplus.hint.set = hintSpy;
+
+      ui.focusLayer("overlay1");
+
+      expect(hintSpy).toHaveBeenCalledWith(
+        "LayerControl",
+        "",
+        "LayerControl.focus_no_members",
+        { duration: expect.any(Number) },
+      );
+    });
+
+    it("hints no_bounds when members exist but carry no bounds", () => {
+      const layer = manager.findLayer(manager.layerRegistry.get("overlay1")!);
+      layer.getBounds.mockReturnValue({ isValid: () => false });
+      (layer as any).eachLayer = (cb: (l: any) => void) => cb({});
+      const hintSpy = vi.fn();
+      map.foliplus.hint.set = hintSpy;
+
+      ui.focusLayer("overlay1");
+
+      expect(hintSpy).toHaveBeenCalledWith(
+        "LayerControl",
+        "",
+        "LayerControl.focus_no_bounds",
+        { duration: expect.any(Number) },
+      );
+    });
+  });
+
   // ─────────────────── destroy ───────────────────
   // ─────────────────── destroy() ───────────────────
 
@@ -435,7 +473,7 @@ describe("LayerUI focus", () => {
     });
 
     it("maps each reason to the locale sentence its tooltip and hint read", () => {
-      for (const reason of ["base", "hidden", "no_bounds"] as const) {
+      for (const reason of ["base", "hidden", "no_bounds", "no_members"] as const) {
         const text = focusDisabledText(ui, reason);
         expect(text.length).toBeGreaterThan(0);
         expect(text).not.toMatch(/^focus_/); // a raw locale key means the mapping is missing
@@ -468,6 +506,14 @@ describe("LayerUI focus", () => {
         "LayerControl",
         "",
         "LayerControl.focus_no_bounds",
+        { duration: expect.any(Number) },
+      );
+
+      showFocusDisabledHint(ui, "no_members");
+      expect(hintSpy).toHaveBeenCalledWith(
+        "LayerControl",
+        "",
+        "LayerControl.focus_no_members",
         { duration: expect.any(Number) },
       );
     });
