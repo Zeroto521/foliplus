@@ -129,7 +129,7 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # the cap only ever moves down. G2 border retired three test-only exports,
 # leaving 95.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 95
+BASELINE_MAX_EXPORTS = 94
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

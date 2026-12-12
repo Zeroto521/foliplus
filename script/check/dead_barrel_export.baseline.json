@@ -193,14 +193,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/delegated.ts",
-      "symbol": "buildDelegatedBorderRow",
-      "line": 178,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/dimTable.ts",
       "symbol": "dimEnabled",
       "line": 176,
