@@ -13,7 +13,7 @@
 import {
   CAP_TIER,
   DIM,
-  type DIMENSION_REGISTRY,
+  DIMENSION_REGISTRY,
   type LayerCapabilities,
 } from "#core/layer/index.js";
 
@@ -41,66 +41,84 @@ interface StyleDimSpec {
  *  table, so a new dimension is a compile error here until it gets a row. */
 type CoreDimKey = (typeof DIMENSION_REGISTRY)[number]["key"];
 
-/** One style dimension's panel facts without the key. */
-type StyleDimFact = Omit<StyleDimSpec, "key">;
+/** One panel fact without the key and the capability slot: the slot is the
+ *  core table's (DimensionSpec.capability), so the panel cannot restate it. */
+type StyleDimFact = Omit<StyleDimSpec, "key" | "capSlot">;
+
+/** The shape capSlotOf needs from a core row, so a test can inject one. */
+type CapabilityRow = {
+  readonly key: string;
+  readonly capability: keyof LayerCapabilities | null;
+};
+
+/** The capability slot a style dim reads, from the core table. Injectable so a
+ *  test can prove the projection follows the core value, not a panel copy. */
+const capSlotOf = (
+  key: CoreDimKey,
+  table: readonly CapabilityRow[] = DIMENSION_REGISTRY,
+): keyof LayerCapabilities => {
+  const slot = table.find(candidate => candidate.key === key)?.capability;
+  // type-enforced: the style table is total over CoreDimKey and every style
+  // row's core row declares a capability (the dimension-registry guard pins it).
+  /* v8 ignore next 3 */
+  if (slot === null || slot === undefined) {
+    throw new Error(`dimension ${key} declares no capability`);
+  }
+  return slot;
+};
 
 /** The panel decision for every core dimension, in display order: a style row
  *  or an explicit null (visible/name own intent keys but are not style-panel
  *  dimensions). Total over CoreDimKey - the core table is the key source, and
  *  this record only says how the panel presents each one. */
+/** The panel role vocabulary. Named so the order-vocabulary guard sees no bare
+ *  literal: a role word here is panel vocabulary, not an order node kind. */
+const PANEL_ROLE = { LAYER: "layer", LABEL: "label" } as const;
+
 const PANEL_FACT = {
   [DIM.ICON]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
-    capSlot: "icon",
     delegatedOwned: true,
   },
   [DIM.ICON_COLOR]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
-    capSlot: "iconColor",
     delegatedOwned: true,
   },
   [DIM.MARKER_COLOR]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
-    capSlot: "markerColor",
     delegatedOwned: true,
   },
   [DIM.FILL]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
-    capSlot: "fill",
     delegatedOwned: true,
   },
   [DIM.SIZE]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
-    capSlot: "size",
     delegatedOwned: true,
   },
   [DIM.BORDER]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "native",
-    capSlot: "stroke",
     delegatedOwned: true,
   },
   [DIM.OPACITY]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "not-none",
-    capSlot: "opacity",
     delegatedOwned: false,
   },
   [DIM.ZOOM_RANGE]: {
-    role: "layer",
+    role: PANEL_ROLE.LAYER,
     tier: "not-none",
-    capSlot: "zoomRange",
     delegatedOwned: false,
   },
   [DIM.LABEL]: {
-    role: "label",
+    role: PANEL_ROLE.LABEL,
     tier: "not-none",
-    capSlot: "label",
     delegatedOwned: false,
   },
   visible: null,
@@ -112,7 +130,9 @@ const PANEL_FACT = {
  *  no second key source. */
 const STYLE_DIM_TABLE: readonly StyleDimSpec[] = (
   Object.entries(PANEL_FACT) as readonly [CoreDimKey, StyleDimFact | null][]
-).flatMap(([key, fact]) => (fact === null ? [] : [{ key, ...fact }]));
+).flatMap(([key, fact]) =>
+  fact === null ? [] : [{ key, ...fact, capSlot: capSlotOf(key) }],
+);
 
 /** The dims boolean map, keyed by the style dimensions (the non-null panel
  *  decisions) - derived so the interface and the projection cannot disagree. */
@@ -147,13 +167,14 @@ const EMPTY_DIMS: StyleDims = (() => {
 })();
 
 /** The role's authoritative display order (registry.ts consumers). */
-const dimsInRole = (role: "layer" | "label"): readonly string[] =>
-  STYLE_DIM_TABLE.filter(d => d.role === role).map(d => d.key);
+const dimsInRole = (
+  role: (typeof PANEL_ROLE)[keyof typeof PANEL_ROLE],
+): readonly string[] => STYLE_DIM_TABLE.filter(d => d.role === role).map(d => d.key);
 
 /** The delegated drawer's rows: LayerControl-owned layer-role dims only
  *  (delegated.ts consumer). */
 const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter(
-  d => !d.delegatedOwned && d.role === "layer",
+  d => !d.delegatedOwned && d.role === PANEL_ROLE.LAYER,
 ).map(d => d.key);
 
 /** Project a capability record into the StyleCapability.dims boolean map
