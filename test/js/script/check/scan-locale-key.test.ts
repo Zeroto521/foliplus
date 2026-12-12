@@ -8,9 +8,9 @@ import {
   extractLiterals,
   isFullKey,
   prefixFor,
-  stripComments,
   walk,
 } from "#script/check/scan-locale-key.mjs";
+import { stripComments } from "#script/check/source-scan.mjs";
 
 // scan-locale-key.mjs — the locale-key scanner drives the Python test suite's
 // _JS_USED_KEYS derivation. Test the pure extractors/collectors against
