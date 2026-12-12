@@ -118,7 +118,7 @@ describe("projectDims against a partial capability record", () => {
 
   it("an undeclared native dim reads disabled (no write carrier declared)", () => {
     for (const key of [DIM.FILL, DIM.BORDER, DIM.SIZE, DIM.ICON]) {
-      expect(projectDims({})[specOf(key).key]).toBe(false);
+      expect(projectDims({})[specOf(key).key as keyof typeof EMPTY_DIMS]).toBe(false);
     }
   });
 
