@@ -138,10 +138,6 @@ describe("layer kind vocabulary", () => {
     // K2b: the panel's layer/branch and folder/group branches now ask the
     // descriptor faces (isLeafKind / isFolderKind / branchDocKeyOf); the rows
     // for these four files were removed with the hand-written predicates.
-    "foliplus/js/control/LayerControl/ui/listPanel/cursor.ts": {
-      count: 1,
-      reason: "row-identity dispatch: the cursor's ref union is branch-aware (K2/K3)",
-    },
     "foliplus/js/control/LayerControl/ui/listPanel/list.ts": {
       count: 2,
       reason: "row construction: the entry kind selects the row shape (K2/K3)",

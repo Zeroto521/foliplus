@@ -11,7 +11,7 @@
  * fold state is still supplied by the caller's fold facts.
  */
 import { type RailRow } from "./railState.js";
-import { ROW_KIND, type RowKind } from "./railVocabulary.js";
+import { ROW_KIND, type RowKind, rowKindOf } from "./railVocabulary.js";
 import { rolesWithHeader } from "./rolesWithHeader.js";
 import type { RowCell } from "./rowView.js";
 import {
@@ -173,8 +173,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
         return;
       }
       const branchKey = branchDocKeyOf(entry.kind, role, entry.key);
-      const branchKind =
-        entry.kind === ORDER_KIND.GROUP ? ROW_KIND.GROUP : ROW_KIND.FOLDER;
+      const branchKind = rowKindOf(entry.kind);
       const branchFolded = effectiveFolderFolded(
         input.fold.authorFolders,
         input.fold.intentFolders,

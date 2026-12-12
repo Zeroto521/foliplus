@@ -951,6 +951,12 @@ describe("node-record membership tests use own keys", () => {
         "closed entry/ref union discriminant; the object is an in-process projection, not user input",
     },
     {
+      file: "foliplus/js/control/LayerControl/ui/listPanel/cursor.ts",
+      expr: '"members" in entry',
+      reason:
+        "closed entry union discriminant; the object is an in-process projection, not user input",
+    },
+    {
       file: "foliplus/js/control/LayerControl/ui/listPanel/railAdapter.ts",
       expr: '"members" in entry',
       reason:
