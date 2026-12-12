@@ -77,7 +77,6 @@ const DECLARE_ALLOWED: DeclareAllowance[] = [
       "cachedFeatures",
       "cachedBins",
       "cachedAgg",
-      "cachedLabelStyle",
       "cachedSnapshot",
       "cachedSnapshotLayerId",
       "filterStore",

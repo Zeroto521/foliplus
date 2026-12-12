@@ -68,12 +68,12 @@ const initStyleDelegation = (m: HeatmapHost) => {
     }
     if (typeof label.color === "string") {
       m.labelColor = normalizeHexColor(label.color);
-      m.cachedLabelStyle = null;
+      m.cache.cachedLabelStyle = null;
       painted = true;
     }
     if (isFiniteNumber(label.size)) {
       m.labelSize = clampLabelSize(label.size);
-      m.cachedLabelStyle = null;
+      m.cache.cachedLabelStyle = null;
       painted = true;
     }
     if (label.format !== undefined) {
@@ -186,7 +186,7 @@ const initCaches = (m: HeatmapHost) => {
   m.cachedFeatures = null;
   m.cachedBins = null;
   m.cachedAgg = null;
-  m.cachedLabelStyle = null;
+  m.cache.cachedLabelStyle = null;
   m.cachedSnapshot = null;
   m.cachedSnapshotLayerId = null;
 };

@@ -7,6 +7,7 @@ import {
   type StyleDefaults,
 } from "../type.js";
 import type { HeatmapControlUI } from "../ui/index.js";
+import { type HeatmapCache } from "./host.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
@@ -24,7 +25,6 @@ import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
 import { type Persisted } from "#platform/storage.js";
 import { type Logger } from "#platform/type.js";
-import { type CanvasLabelStyle } from "#ui/index.js";
 
 /** A point layer collected from LayerControl. */
 interface PointLayerInfo {
@@ -61,6 +61,7 @@ type FilterResetScope = "source" | "all";
 
 /** Structural slice of HeatmapManager shared by the explicit collaborators. */
 interface HeatmapHost {
+  cache: HeatmapCache;
   map: L.Map;
   T: (key: string) => string;
   readonly log: Logger;
@@ -98,7 +99,6 @@ interface HeatmapHost {
   cachedFeatures: HexFeature[] | null;
   cachedBins: { key: string; bins: Map<string, number[]> } | null;
   cachedAgg: { key: string; data: AggregatedData } | null;
-  cachedLabelStyle: CanvasLabelStyle | null;
   cachedSnapshot: LayerSnapshot | null;
   cachedSnapshotLayerId: string | null;
   filterStore: FilterStore;

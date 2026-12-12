@@ -263,9 +263,9 @@ const renderFeatures = (
  *  ui/canvasLabel — so a hex value and an label label render as one
  *  language. */
 const resolveLabelStyle = (m: HeatmapManager) => {
-  if (m.cachedLabelStyle) return m.cachedLabelStyle;
-  m.cachedLabelStyle = resolveLabelStyleFn(m.ui!.ctrl, m.labelSize, m.labelColor);
-  return m.cachedLabelStyle;
+  if (m.cache.cachedLabelStyle) return m.cache.cachedLabelStyle;
+  m.cache.cachedLabelStyle = resolveLabelStyleFn(m.ui!.ctrl, m.labelSize, m.labelColor);
+  return m.cache.cachedLabelStyle;
 };
 
 /** Draw a formatted value label centered on the hexagon. */

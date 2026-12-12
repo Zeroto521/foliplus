@@ -197,7 +197,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const style1 = m.resolveLabelStyle();
     const style2 = m.resolveLabelStyle();
     expect(style1).toBe(style2);
-    expect(m.cachedLabelStyle).toBe(style1);
+    expect(m.cache.cachedLabelStyle).toBe(style1);
   });
 
   it("resolveLabelStyle picks up a runtime size change after cache clear", () => {
@@ -205,7 +205,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     m.ui = { ctrl: document.createElement("div") } as any;
     m.resolveLabelStyle();
     m.labelSize = 18;
-    m.cachedLabelStyle = null;
+    m.cache.cachedLabelStyle = null;
     expect(m.resolveLabelStyle().font).toContain("18px");
   });
 

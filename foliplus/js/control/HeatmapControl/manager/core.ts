@@ -17,7 +17,7 @@ import {
   createHeatmapLifecycle,
   createHeatmapState,
 } from "./composition.js";
-import { type HeatmapSharedState } from "./host.js";
+import { type HeatmapCache, type HeatmapSharedState } from "./host.js";
 import { resolveClassifyMethod } from "./persistence.js";
 import {
   type FilterResetScope,
@@ -125,7 +125,6 @@ class HeatmapManager {
    *  `clearHeatmapCanvas`. */
   declare cachedBins: { key: string; bins: Map<string, number[]> } | null;
   declare cachedAgg: { key: string; data: AggregatedData } | null;
-  declare cachedLabelStyle: CanvasLabelStyle | null;
   /** Snapshot cache — built once per source layer, reused across filter
    *  changes. `snapshotFromPoints` normalises the extracted points; the
    *  filter evaluator (`matches`) reads `fields` directly.
@@ -173,6 +172,9 @@ class HeatmapManager {
     | "renderAll"
     | "hasScanned"
   >;
+  /** Memo hub whose invalidation points cross scan/filter/render. This round
+   *  owns the label style; the holder widens as the remaining caches migrate. */
+  readonly cache = { cachedLabelStyle: null } as Pick<HeatmapCache, "cachedLabelStyle">;
   declare mapCleanup: () => void;
   declare onZoomEnd: Debounced;
   declare onLayerChange: Debounced;

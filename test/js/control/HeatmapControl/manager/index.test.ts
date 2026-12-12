@@ -173,7 +173,7 @@ describe("HeatmapManager — style delegation", () => {
 
     opts.styleApply!({ label: { color: "#00ff00" } });
     expect(m.labelColor).toBe("#00ff00");
-    expect(m.cachedLabelStyle).toBeNull();
+    expect(m.cache.cachedLabelStyle).toBeNull();
 
     opts.styleApply!({ label: { size: 18 } });
     expect(m.labelSize).toBe(18);
