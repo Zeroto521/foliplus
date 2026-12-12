@@ -11,11 +11,9 @@ import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
+  FILL_DIMENSION,
   applyFillToLayer,
-  bindFillRow,
-  buildFillRow,
   commitFillColor,
-  layerCanFill,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -83,10 +81,10 @@ describe("LayerUI style panel — fill color", () => {
 
     ui.runtimeStore.setFields(CONST.SOLID_BASEMAP_ID, []);
   };
-  it("layerCanFill returns true for a color basemap", () => {
+  it("FILL_DIMENSION.gate returns true for a color basemap", () => {
     registerColorBasemap();
 
-    expect(layerCanFill(ui, CONST.SOLID_BASEMAP_ID)).toBe(true);
+    expect(FILL_DIMENSION.gate(ui, CONST.SOLID_BASEMAP_ID)).toBe(true);
   });
 
   it("applyFillToLayer routes a color basemap to showSolidBasemap, not leaf walk", () => {
@@ -114,7 +112,7 @@ describe("LayerUI style panel — fill color", () => {
   it("buildFillRow renders only the color swatch for a color basemap", () => {
     registerColorBasemap();
 
-    const row = buildFillRow(ui, CONST.SOLID_BASEMAP_ID);
+    const row = FILL_DIMENSION.row!(ui, CONST.SOLID_BASEMAP_ID);
 
     expect(
       row.querySelector(`.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`),
@@ -228,7 +226,7 @@ describe("LayerUI style panel — fill color", () => {
 
     const row = document.createElement("div");
 
-    expect(() => bindFillRow(ui, "overlay1", row)).not.toThrow();
+    expect(() => FILL_DIMENSION.bind!(ui, "overlay1", row)).not.toThrow();
   });
 
   // ─────────────────── panel integration ───────────────────
