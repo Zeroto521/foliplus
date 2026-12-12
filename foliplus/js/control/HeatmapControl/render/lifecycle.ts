@@ -8,7 +8,7 @@ import {
   ORIGIN_KIND,
   SettledOperation,
 } from "#core/event/index.js";
-import { NO_FEATURE_TREE_KINDS, isRealLayerControl } from "#core/layer/index.js";
+import { NO_FEATURE_TREE_KINDS, isLayerControl } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
 
@@ -131,12 +131,12 @@ const bindMapEvents = (m: HeatmapHost) => {
     // here would revalidate + emit a second time — the double notify this
     // guard removes. addLayer/removeLayer keep the row registered, so they
     // still flow through this content render. The lightweight LayerAPI stub
-    // has no registry to consult (isLayerControl false), so it always
+    // has no registry to consult (isLayerControl(api) false), so it always
     // renders — the stub has no departure semantics to coordinate with.
     // Membership is read from the published View, never from the registry.
     const api = map.foliplus!.LayerAPI!;
     const stillRegistered =
-      !isRealLayerControl(api) ||
+      !isLayerControl(api) ||
       api.view?.().rows.some(row => row.id === m.selectedLayerId) === true;
     if (!stillRegistered) return;
     const operation = new SettledOperation(m.events);

@@ -6,11 +6,11 @@
 // layerapi-surface.json with a reason and a card, and this guard derives the set
 // from the interface AST so a new internal face cannot slip in undeclared.
 import {
+  LAYER_CONTROL_CALLS,
   type PrivilegedSlot,
-  REAL_CONTROL_CALLERS,
   internalFaceSlots,
+  layerControlCallProblems,
   privilegedViolations,
-  realControlProblems,
 } from "./shared/privilegedFace.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -137,23 +137,27 @@ describe("first-party read face", () => {
       new Map(CALLERS.map(file => [file, read(`foliplus/js/${file}`)]));
 
     it("keeps the exact first-party caller set", () => {
-      expect(REAL_CONTROL_CALLERS).toHaveLength(4);
-      expect(realControlProblems(readCallers())).toEqual([]);
+      expect(LAYER_CONTROL_CALLS).toHaveLength(4);
+      // One definition, and the pin covers every caller file.
+      expect(
+        read("foliplus/js/core/layer/api.ts").match(/const isLayerControl = /g) ?? [],
+      ).toHaveLength(1);
+      expect(layerControlCallProblems(readCallers())).toEqual([]);
     });
 
     it("turns RED when a pinned caller is renamed away", () => {
       const sources = readCallers();
       sources.delete("control/HeatmapControl/ui/scan.ts");
       expect(
-        has(realControlProblems(sources), "R15 control/HeatmapControl/ui/scan.ts"),
+        has(layerControlCallProblems(sources), "R15 control/HeatmapControl/ui/scan.ts"),
       ).toBe(true);
     });
 
     it("turns RED when a caller was missed", () => {
       const sources = readCallers();
-      sources.set("control/LayerControl/ui/extra.ts", "isRealLayerControl(api);");
+      sources.set("control/LayerControl/ui/extra.ts", "isLayerControl(api);");
       expect(
-        has(realControlProblems(sources), "R16 control/LayerControl/ui/extra.ts"),
+        has(layerControlCallProblems(sources), "R16 control/LayerControl/ui/extra.ts"),
       ).toBe(true);
     });
   });

@@ -40,7 +40,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
   if (
     force &&
     current &&
-    !isRealLayerControl(current) &&
+    !isLayerControl(current) &&
     current.capabilities === LAYER_API_CAPABILITIES
   ) {
     return current;
@@ -111,6 +111,9 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
  * True when the LayerAPI is LayerController (the real LayerControl), false
  * when it is ensureLayerAPI's lightweight stub.
  *
+ * @internal not a LayerAPI member; first-party probe for a mounted
+ * LayerController vs the stub.
+ *
  * We use a capability assertion rather than trusting the isLayerControl
  * self-report flag: LayerController exposes `layers` as a getter that
  * delegates to its layerRegistry, while the lightweight stub sets `layers`
@@ -118,7 +121,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
  * Object.getOwnPropertyDescriptor distinguishes the two reliably even if
  * isLayerControl were manually tampered with.
  */
-const isRealLayerControl = (api: LayerAPI | undefined): boolean => {
+const isLayerControl = (api: LayerAPI | undefined): boolean => {
   if (!api) return false;
   // LayerController defines `layers` as a class getter (prototype property),
   // while the lightweight stub sets it as a plain data property (own).
@@ -136,7 +139,7 @@ const isRealLayerControl = (api: LayerAPI | undefined): boolean => {
  *
  * We can't just test `map.foliplus?.LayerAPI` — other foliplus subsystems
  * (hint/mode/interaction) install a lightweight LayerAPI stub that is
- * always truthy even when LayerControl was never added.  isRealLayerControl
+ * always truthy even when LayerControl was never added.  isLayerControl
  * asserts the registry-delegating `layers` getter that only LayerController
  * has, so the guard only accepts a real LayerControl.
  *
@@ -154,16 +157,16 @@ const requireLayerAPI = (
 ): LayerAPI => {
   const log = createLogger(componentName);
   const api = map.foliplus?.LayerAPI;
-  if (!isRealLayerControl(api)) {
+  if (!isLayerControl(api)) {
     const msg = T("no_layercontrol");
     // PERSIST: the message must outlive the thrown error; a partial namespace
     // without the hint API still throws the real error below.
     map.foliplus?.hint?.set(componentName, "", msg, { duration: 0 });
     throw new Error(log.msg(msg));
   }
-  // isRealLayerControl returned true, so `api` is non-null (a real
+  // isLayerControl returned true, so `api` is non-null (a real
   // LayerController).  Use the narrowed local to satisfy TS control-flow.
   return api!;
 };
 
-export { ensureLayerAPI, isRealLayerControl, requireLayerAPI };
+export { ensureLayerAPI, isLayerControl, requireLayerAPI };

@@ -135,7 +135,7 @@ export {
 export { readLayerPaint } from "./paint.js";
 export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintObservation } from "./paintObservation.js";
-export { ensureLayerAPI, isRealLayerControl, requireLayerAPI } from "./api.js";
+export { ensureLayerAPI, isLayerControl, requireLayerAPI } from "./api.js";
 export { forwardDispatch, layerQueryOf } from "./query/api.js";
 export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";
