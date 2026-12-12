@@ -6,7 +6,6 @@ import {
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
   ClassifierDependencyError,
-  ClassifyMethodError,
   METHOD,
   METHOD_ORDER,
   computeBreaks,
@@ -65,21 +64,23 @@ describe("computeBreaks — the closed method protocol", () => {
     } as never;
   });
 
-  it("throws a ClassifyMethodError instead of running the equal split", () => {
+  it("throws on an unknown method instead of running the equal split", () => {
     // The old trailing branch made every unmatched string an equal split, which
     // silently changed what a stale record meant.
     expect(() => computeBreaks([1, 2, 3], 2, "bogus" as never)).toThrow(
-      ClassifyMethodError,
+      /unknown classification method/,
     );
     expect(() => computeBreaks([1, 2, 3], 2, " equal " as never)).toThrow(
-      ClassifyMethodError,
+      /unknown classification method/,
     );
   });
 
   it("validates the method even when there is nothing to classify", () => {
     // The contract is about the config, not the sample: a caller must not
     // learn the method is unrecognised only once the layer has values.
-    expect(() => computeBreaks([], 2, "bogus" as never)).toThrow(ClassifyMethodError);
+    expect(() => computeBreaks([], 2, "bogus" as never)).toThrow(
+      /unknown classification method/,
+    );
   });
 
   it("still computes all four implemented methods", () => {
