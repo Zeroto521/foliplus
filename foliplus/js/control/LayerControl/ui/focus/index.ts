@@ -290,6 +290,20 @@ const focusFolder = (ui: LayerUI, folderKey: string): void => {
       ui.c.map.getZoom() + CONST.FOCUS.MAX_ZOOM_STEP,
     ),
   });
+
+  // Same teardown as focusLayer, with a prefixed identity: a folder is not a
+  // layer, so the id only names the focus for comparison and must never be
+  // used to restore a layer's hidden state (a folder does no pane lift).
+  ui.focusController.focusedPaneRestores = [];
+  const ref = ui.focusController.focusRect;
+  ui.timers.timeout(
+    "focus-rect",
+    () => {
+      if (ui.focusController.focusRect === ref) dismissFocus(ui);
+    },
+    CONST.FOCUS.RECT_DURATION_MS,
+  );
+  registerAutoCancel(ui, "folder:" + folderKey);
 };
 
 /** Return true if a focus animation is currently active. */
