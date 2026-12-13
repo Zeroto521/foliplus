@@ -217,7 +217,7 @@ const resolveEffectiveField = (m: HeatmapManager, fields: readonly string[]) => 
  *  `getPointValue` runs once per feature: re-resolving a list scan for 20k
  *  points would cost more than the guess it replaces. */
 const effectiveField = (m: HeatmapManager) => {
-  return (m.effectiveFieldCache ??= m.resolveEffectiveField(m.availableFields));
+  return (m.cache.effectiveFieldCache ??= m.resolveEffectiveField(m.availableFields));
 };
 
 /** Publish the fields the current scan offers and resolve the effective
@@ -225,14 +225,14 @@ const effectiveField = (m: HeatmapManager) => {
  *  handed over (one resolver, no second opinion). */
 const setAvailableFields = (m: HeatmapManager, fields: readonly string[]) => {
   m.availableFields = [...fields];
-  m.effectiveFieldCache = m.resolveEffectiveField(m.availableFields);
-  return m.effectiveFieldCache;
+  m.cache.effectiveFieldCache = m.resolveEffectiveField(m.availableFields);
+  return m.cache.effectiveFieldCache;
 };
 
 /** Drop the memoised field (next read re-resolves). Called wherever the
  *  inputs move: a new field list, a persistence write, Reset. */
 const invalidateEffectiveField = (m: HeatmapManager) => {
-  m.effectiveFieldCache = null;
+  m.cache.effectiveFieldCache = null;
 };
 
 /** One warning per missing declared name: the scan runs more than once on

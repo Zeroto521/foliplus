@@ -54,6 +54,7 @@ interface HeatmapCache {
   cachedFeatures: HexFeature[] | null;
   cachedBins: { key: string; bins: Map<string, number[]> } | null;
   cachedAgg: { key: string; data: AggregatedData } | null;
+  effectiveFieldCache: string | null;
   cachedSnapshot: LayerSnapshot | null;
   cachedSnapshotLayerId: string | null;
 }

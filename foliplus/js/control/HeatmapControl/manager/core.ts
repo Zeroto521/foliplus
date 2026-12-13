@@ -79,7 +79,6 @@ class HeatmapManager {
   /** Memoised {@link effectiveField} result. `null` = recompute. Invalidated
    *  by a new field list, a persistence write (the user's pick just moved) and
    *  Reset — and nowhere else, so the per-feature read path never re-resolves. */
-  effectiveFieldCache: string | null;
   scheme: string;
   method: ClassifyMethod;
   numClasses: number;
@@ -175,6 +174,7 @@ class HeatmapManager {
     cachedFeatures: null,
     cachedBins: null,
     cachedAgg: null,
+    effectiveFieldCache: null,
   } as Pick<
     HeatmapCache,
     | "cachedLabelStyle"
@@ -184,6 +184,7 @@ class HeatmapManager {
     | "cachedFeatures"
     | "cachedBins"
     | "cachedAgg"
+    | "effectiveFieldCache"
   >;
   declare mapCleanup: () => void;
   declare onZoomEnd: Debounced;
@@ -403,7 +404,7 @@ class HeatmapManager {
     this.agg = this.config.agg;
     this.field = "";
     this.availableFields = [];
-    this.effectiveFieldCache = null;
+    this.cache.effectiveFieldCache = null;
     // Python declarations: starting selections only. `applySavedConfig`
     // consumes the hasScanned guard when a persisted record exists, so the
     // user's earlier choice (or the filter row's Clear) always wins over these.

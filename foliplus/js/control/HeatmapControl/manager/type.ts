@@ -72,7 +72,6 @@ interface HeatmapHost {
   agg: string;
   field: string;
   availableFields: string[];
-  effectiveFieldCache: string | null;
   scheme: string;
   method: ClassifyMethod;
   numClasses: number;
