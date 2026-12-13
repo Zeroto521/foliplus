@@ -74,6 +74,14 @@ const violations = (apply: string, effects: string): string[] => {
   if (!/\}\s*catch\s*\{/.test(repairTail)) {
     out.push("repair must be wrapped in its own try/catch");
   }
+  const handlerBlock =
+    effects.match(/const EFFECT_HANDLERS[^=]*=\s*\{([\s\S]*?)\n\};/)?.[1] ?? "";
+  const handlerKeys = [...handlerBlock.matchAll(/^\s{2}([a-zA-Z]+):\s*\{/gm)]
+    .map(m => m[1])
+    .sort();
+  if (JSON.stringify(handlerKeys) !== JSON.stringify([...EXPECTED].sort())) {
+    out.push(`handler table keys ${handlerKeys.join(",")} != EFFECT_ORDER`);
+  }
   return out;
 };
 
