@@ -1,50 +1,78 @@
 // Shared fixture for control tests: the production filter store is configured
-// by LayerControl's order doc, but a control-only fixture has no controller.
-// This binds the same store to a persisted LayerDoc.layers[id].filter[source] record under the
-// real layer_doc `order` domain, so a "reloaded" manager on the same map still
-// sees its intents and the tests observe the same single document shape as
-// production.
+// by LayerControl's layer record, but a control-only fixture has no controller.
+// This binds the same store to the persisted `intent` domain of the map-scoped
+// layer_doc record (`layers[id].filter[source] = { value, owned }`), so a
+// "reloaded" manager on the same map still sees its intents and the tests
+// observe the same single document shape as production.
 import {
   type FilterRecord,
   type FilterStore,
-  type OrderDoc,
+  type LayerFilterState,
   ensureFilterStore,
-  loadOrderDoc,
-  saveOrderDoc,
+  readLayerDoc,
+  saveLayerDoc,
 } from "#core/layer/index.js";
-import { clearOrderDoc } from "#core/layer/model/persist.js";
 
 type MapWithFoliplus = {
   getContainer?: () => { id: string };
   foliplus?: { filterStore?: FilterStore; [key: string]: unknown };
 };
 
-const readDoc = (map: MapWithFoliplus): Record<string, unknown> =>
-  (loadOrderDoc(map as never) ?? {
-    nodes: {},
-  }) as unknown as Record<string, unknown>;
+type PersistedLayer = { filter?: LayerFilterState; overrides?: string[] } & Record<
+  string,
+  unknown
+>;
+type PersistedIntent = {
+  renamedNames?: Record<string, string>;
+  layers?: Record<string, PersistedLayer>;
+};
+
+const recordOf = (map: MapWithFoliplus): PersistedIntent =>
+  (readLayerDoc(map as never)?.intent ?? {}) as PersistedIntent;
+
+/** The runtime filter record the store reads, projected from the layer record. */
+const filterRecordOf = (map: MapWithFoliplus): FilterRecord | undefined => {
+  const out: FilterRecord = {};
+  for (const [layerId, state] of Object.entries(recordOf(map).layers ?? {})) {
+    if (!state.filter) continue;
+    const byNamespace: Record<string, { touched: true; value: unknown }> = {};
+    for (const [namespace, slot] of Object.entries(state.filter)) {
+      byNamespace[namespace] = { touched: true as const, value: slot.value };
+    }
+    out[layerId] = byNamespace as FilterRecord[string];
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+};
 
 const configureTestFilterStore = (map: MapWithFoliplus): void => {
   map.foliplus ??= {};
   ensureFilterStore(map as never, {
-    read: () => readDoc(map).filters as FilterRecord | undefined,
+    read: () => filterRecordOf(map),
     write: next => {
-      const doc = readDoc(map);
-      if (next === undefined || Object.keys(next).length === 0) {
-        delete doc.filters;
-        if (Object.keys(doc).length === 0) {
-          clearOrderDoc(map as never);
-          return;
+      const record = recordOf(map);
+      const layers: Record<string, PersistedLayer> = {};
+      for (const [layerId, state] of Object.entries(record.layers ?? {})) {
+        if (state.filter === undefined) {
+          layers[layerId] = state;
+          continue;
         }
-      } else {
-        doc.filters = next;
+        const { filter: _dropped, ...rest } = state;
+        layers[layerId] = rest;
       }
-      saveOrderDoc(map as never, doc as unknown as OrderDoc);
+      for (const [layerId, byNamespace] of Object.entries(next ?? {})) {
+        const state = layers[layerId] ?? { overrides: [] };
+        const filter: LayerFilterState = { ...state.filter };
+        for (const [namespace, intent] of Object.entries(byNamespace)) {
+          filter[namespace] = { value: intent.value, owned: true };
+        }
+        layers[layerId] = { ...state, filter };
+      }
+      saveLayerDoc(map as never, { intent: { ...record, layers } });
     },
   });
 };
 
 const readTestFilterRecord = (map: MapWithFoliplus): FilterRecord | undefined =>
-  readDoc(map).filters as FilterRecord | undefined;
+  filterRecordOf(map);
 
 export { configureTestFilterStore, readTestFilterRecord };
