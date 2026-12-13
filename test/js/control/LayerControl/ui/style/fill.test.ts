@@ -20,7 +20,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  buildFillRow,
   replayFillState,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
@@ -48,7 +47,7 @@ describe("buildFillRow", () => {
   it("emits the fill block: mode row + detail slot with the swatch input", () => {
     setIntent(ui, "overlay1", "fillStyleMode", "solid");
 
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     expect(row.classList.contains(CONST.CLASSES.STYLE_FILL_BLOCK)).toBe(true);
 
@@ -70,7 +69,7 @@ describe("buildFillRow", () => {
   });
 
   it("the mode row renders the locale key's translated value", () => {
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     const label = row.querySelector(`.${PANEL_CLASS.FORM_LABEL}`);
 
@@ -78,7 +77,7 @@ describe("buildFillRow", () => {
   });
 
   it("defaults to the solid mode with the by-value option available", () => {
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     const select = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
@@ -142,7 +141,7 @@ describe("buildFillRow", () => {
 
     fixture.ui.runtimeStore.setFields("textonly", []);
 
-    const row = buildFillRow(fixture.ui, "textonly");
+    const row = FILL_DIMENSION.row!(fixture.ui, "textonly");
 
     // A fill-capable layer always owns a baseline state (ORIGINAL) plus SOLID,
 
@@ -168,7 +167,7 @@ describe("buildFillRow", () => {
   });
 
   it("puts the original color and opacity in one readonly row", () => {
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     const fillRows = row.querySelectorAll(`.${CONST.CLASSES.STYLE_FILL_ROW}`);
 
@@ -209,7 +208,7 @@ describe("buildFillRow", () => {
       scheme: "Reds",
     } as never);
 
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     const select = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
@@ -289,7 +288,7 @@ describe("buildFillRow", () => {
       scheme: "Reds",
     } as never);
 
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     const method = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_METHOD_SELECT}`,
@@ -326,7 +325,7 @@ describe("buildFillRow", () => {
 
     // "no leaf declares a value" fallback.
 
-    const row = buildFillRow(ui, "ghost");
+    const row = FILL_DIMENSION.row!(ui, "ghost");
 
     const boxes = Array.from(row.querySelectorAll(`.${PANEL_CLASS.READONLY}`));
 
@@ -356,7 +355,7 @@ describe("buildFillRow", () => {
 
     // value at all, the documented defaults apply.
 
-    const row = buildFillRow(fixture.ui, "overlay1");
+    const row = FILL_DIMENSION.row!(fixture.ui, "overlay1");
 
     expect(origOpacity(row)).toBe("20");
 
@@ -391,7 +390,7 @@ describe("buildFillRow", () => {
     expect(getIntent(ui, "overlay1", "fillOpacity")).toBe(0.555);
 
     // A rebuild re-reads the stored value and shows the rounded percent.
-    const rebuilt = buildFillRow(ui, "overlay1");
+    const rebuilt = FILL_DIMENSION.row!(ui, "overlay1");
 
     const readout = rebuilt.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_OPACITY_NUMBER}`,
@@ -407,7 +406,7 @@ describe("buildFillRow", () => {
 
     setIntent(ui, "overlay1", "fillStyleMode", "solid");
 
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     const input = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_OPACITY_NUMBER}`,
@@ -429,7 +428,7 @@ describe("buildFillRow", () => {
 
     setIntent(ui, "overlay1", "fillStyleMode", "solid");
 
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     const input = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_OPACITY_NUMBER}`,
@@ -447,7 +446,7 @@ describe("buildFillRow", () => {
 
     setIntent(fixture.ui, "overlay1", "fillStyleMode", "solid");
 
-    const row = buildFillRow(fixture.ui, "overlay1");
+    const row = FILL_DIMENSION.row!(fixture.ui, "overlay1");
 
     const input = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_OPACITY_NUMBER}`,
@@ -477,7 +476,7 @@ describe("buildFillRow", () => {
 
     setIntent(ui, "overlay1", "fillColor", "gray");
 
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     const input = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`,
@@ -617,7 +616,7 @@ describe("buildFillRow", () => {
 
     commitNow(fixture.ui, "overlay1", "color", "#ff0000");
 
-    const row = buildFillRow(fixture.ui, "overlay1");
+    const row = FILL_DIMENSION.row!(fixture.ui, "overlay1");
 
     const input = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_OPACITY_NUMBER}`,

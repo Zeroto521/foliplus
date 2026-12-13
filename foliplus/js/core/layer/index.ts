@@ -238,7 +238,11 @@ export {
   DIMENSION_REGISTRY,
   dimensionOfIntentKey,
 } from "./command/dimensionRegistry.js";
-export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
+export type {
+  DimensionSnapshotKey,
+  IntentSpec,
+  LiveRule,
+} from "./command/dimensionRegistry.js";
 export type { IconKind } from "./intent.js";
 // The store imports its model helpers through this barrel so their re-exports
 // stay live; the backward edge is the deliberate live-root seam.

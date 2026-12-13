@@ -15,6 +15,7 @@ import { resolveMarkerColor } from "../ui/style/markerColor.js";
 import { DIM_ORDER, getDimension } from "../ui/style/registry.js";
 import {
   DIM,
+  type DimensionSnapshotKey,
   type IconIntent,
   type LayerInfo,
   type LayerInfoRegistry,
@@ -51,7 +52,7 @@ type SnapshotReader = (
 
 // unreachable: guards short-circuit on layer shapes getStyle() rejects via null return.
 /* v8 ignore start */
-const SNAPSHOT_READERS: Readonly<Record<string, SnapshotReader>> = {
+const SNAPSHOT_READERS: Readonly<Record<DimensionSnapshotKey, SnapshotReader>> = {
   [DIM.OPACITY]: (ui, id) => {
     const v = getDimension<number>(DIM.OPACITY)?.value(ui, id);
     return typeof v === "number" ? { opacity: v } : undefined;
@@ -167,8 +168,9 @@ const getStyleSnapshot = (
 ): Partial<LayerStyleSnapshot> => {
   const out: Partial<LayerStyleSnapshot> = {};
   for (const key of DIM_ORDER) {
-    const reader = SNAPSHOT_READERS[key];
-    if (!reader) continue;
+    const reader: SnapshotReader | undefined =
+      SNAPSHOT_READERS[key as DimensionSnapshotKey];
+    if (reader === undefined) continue;
     const partial = reader(ui, id, layerInfo);
     if (!partial) continue;
     if (Object.hasOwn(partial, "icon") && partial.icon) {
