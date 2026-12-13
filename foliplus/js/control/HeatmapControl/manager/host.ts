@@ -49,14 +49,14 @@ interface HeatmapSharedState {
 /** Memo hubs whose invalidation points cross scan/filter/render. Every field is
  *  nullable and starts null; a collaborator takes only what it needs. */
 interface HeatmapCache {
-  cachedLabelStyle: CanvasLabelStyle | null;
-  cachedPoints: { key: string; pts: SelectedPoint[] } | null;
-  cachedFeatures: HexFeature[] | null;
-  cachedBins: { key: string; bins: Map<string, number[]> } | null;
-  cachedAgg: { key: string; data: AggregatedData } | null;
-  effectiveFieldCache: string | null;
-  cachedSnapshot: LayerSnapshot | null;
-  cachedSnapshotLayerId: string | null;
+  labelStyle: CanvasLabelStyle | null;
+  points: { key: string; pts: SelectedPoint[] } | null;
+  features: HexFeature[] | null;
+  bins: { key: string; bins: Map<string, number[]> } | null;
+  agg: { key: string; data: AggregatedData } | null;
+  effectiveField: string | null;
+  snapshot: LayerSnapshot | null;
+  snapshotLayerId: string | null;
 }
 
 export type { HeatmapCache, HeatmapSharedState };

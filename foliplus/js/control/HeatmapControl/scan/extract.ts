@@ -97,8 +97,8 @@ const collectFields = (m: HeatmapManager, layers: Array<{ id: string }>) => {
 const getSelectedPoints = (m: HeatmapManager) => {
   m.valueFallbackWarned = false;
   const key = `${m.selectedLayerId}|${m.agg}|${m.effectiveField()}`;
-  if (m.cache.cachedPoints?.key === key) {
-    return m.cache.cachedPoints.pts;
+  if (m.cache.points?.key === key) {
+    return m.cache.points.pts;
   }
 
   const pts: SelectedPoint[] = [];
@@ -115,15 +115,15 @@ const getSelectedPoints = (m: HeatmapManager) => {
       marker: p.marker as L.Marker,
     });
   });
-  m.cache.cachedPoints = { key, pts };
+  m.cache.points = { key, pts };
   // Build/cache the snapshot from the already-extracted points — same
   // order as `pts`, so filter indices align. We do NOT walk the layer
   // tree (that walk uses `instanceof L.Marker`, which fails under
   // vitest's plain-object mocks). Instead we extract fields directly
   // from each marker's folium contract.
-  if (m.cache.cachedSnapshotLayerId !== m.selectedLayerId) {
-    m.cache.cachedSnapshot = snapshotFromPoints(rawPts, m.log);
-    m.cache.cachedSnapshotLayerId = m.selectedLayerId;
+  if (m.cache.snapshotLayerId !== m.selectedLayerId) {
+    m.cache.snapshot = snapshotFromPoints(rawPts, m.log);
+    m.cache.snapshotLayerId = m.selectedLayerId;
   }
   return pts;
 };
@@ -151,8 +151,8 @@ const getPointValue = (m: HeatmapManager, marker: L.Marker | L.CircleMarker) => 
  *  centroid alone would omit); falls back to the source point layers. */
 const computeBounds = (m: HeatmapManager) => {
   const acc = L.latLngBounds([]);
-  if (m.cache.cachedFeatures?.length) {
-    for (const feat of m.cache.cachedFeatures) {
+  if (m.cache.features?.length) {
+    for (const feat of m.cache.features) {
       const ring = feat.geometry?.coordinates?.[0];
       if (ring?.length) {
         // GeoJSON order [lng, lat].
@@ -217,7 +217,7 @@ const resolveEffectiveField = (m: HeatmapManager, fields: readonly string[]) => 
  *  `getPointValue` runs once per feature: re-resolving a list scan for 20k
  *  points would cost more than the guess it replaces. */
 const effectiveField = (m: HeatmapManager) => {
-  return (m.cache.effectiveFieldCache ??= m.resolveEffectiveField(m.availableFields));
+  return (m.cache.effectiveField ??= m.resolveEffectiveField(m.availableFields));
 };
 
 /** Publish the fields the current scan offers and resolve the effective
@@ -225,14 +225,14 @@ const effectiveField = (m: HeatmapManager) => {
  *  handed over (one resolver, no second opinion). */
 const setAvailableFields = (m: HeatmapManager, fields: readonly string[]) => {
   m.availableFields = [...fields];
-  m.cache.effectiveFieldCache = m.resolveEffectiveField(m.availableFields);
-  return m.cache.effectiveFieldCache;
+  m.cache.effectiveField = m.resolveEffectiveField(m.availableFields);
+  return m.cache.effectiveField;
 };
 
 /** Drop the memoised field (next read re-resolves). Called wherever the
  *  inputs move: a new field list, a persistence write, Reset. */
 const invalidateEffectiveField = (m: HeatmapManager) => {
-  m.cache.effectiveFieldCache = null;
+  m.cache.effectiveField = null;
 };
 
 /** One warning per missing declared name: the scan runs more than once on

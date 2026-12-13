@@ -68,12 +68,12 @@ const initStyleDelegation = (m: HeatmapHost) => {
     }
     if (typeof label.color === "string") {
       m.labelColor = normalizeHexColor(label.color);
-      m.cache.cachedLabelStyle = null;
+      m.cache.labelStyle = null;
       painted = true;
     }
     if (isFiniteNumber(label.size)) {
       m.labelSize = clampLabelSize(label.size);
-      m.cache.cachedLabelStyle = null;
+      m.cache.labelStyle = null;
       painted = true;
     }
     if (label.format !== undefined) {
@@ -121,7 +121,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
     id: m.layerId,
     name: m.T("title"),
     iconSvg: SVGs.ICON_HEXAGON,
-    featureCountProvider: () => m.cache.cachedFeatures?.length ?? 0,
+    featureCountProvider: () => m.cache.features?.length ?? 0,
     getBounds: () => m.computeBounds(),
     // Shared with the registry — syncSourceMeta mutates it in place so the
     // attrs panel always reads the latest source layer / field.
@@ -182,13 +182,13 @@ const initEventSubscriptions = (m: HeatmapHost) => {
 
 const initCaches = (m: HeatmapHost) => {
   m.ui = null;
-  m.cache.cachedPoints = null;
-  m.cache.cachedFeatures = null;
-  m.cache.cachedBins = null;
-  m.cache.cachedAgg = null;
-  m.cache.cachedLabelStyle = null;
-  m.cache.cachedSnapshot = null;
-  m.cache.cachedSnapshotLayerId = null;
+  m.cache.points = null;
+  m.cache.features = null;
+  m.cache.bins = null;
+  m.cache.agg = null;
+  m.cache.labelStyle = null;
+  m.cache.snapshot = null;
+  m.cache.snapshotLayerId = null;
 };
 
 const initFilterHost = (m: HeatmapHost) => {
@@ -211,14 +211,14 @@ const initFilterHost = (m: HeatmapHost) => {
       // The snapshot is the validation baseline — build it here, cached
       // after the first call, so the steady path is free.
       m.getSelectedPoints();
-      return normalizeFilter(filter, m.cache.cachedSnapshot);
+      return normalizeFilter(filter, m.cache.snapshot);
     },
     // The filter is part of the agg key — drop the agg cache here, before the
     // store's one commit applies the new filter. cachedPoints and cachedBins
     // survive: filtering changes neither geometry nor point identity, so the
     // bins are reused and no h3 call runs.
     invalidate: () => {
-      m.cache.cachedAgg = null;
+      m.cache.agg = null;
     },
     apply: () => {
       const operation = new SettledOperation(m.events);
@@ -231,7 +231,7 @@ const initFilterHost = (m: HeatmapHost) => {
       operation.throwIfFailed();
     },
     dimensions: () => {
-      const snapshot = m.cache.cachedSnapshot;
+      const snapshot = m.cache.snapshot;
       const field = pickFilterField(snapshot, m.effectiveField());
       const range = snapshot!.ranges[field];
       return [{ kind: FILTER_KIND.RANGE, field, range, step: filterStep(range) }];
@@ -241,8 +241,8 @@ const initFilterHost = (m: HeatmapHost) => {
     // bins cache is the unfiltered cell set; the drawn features are what the
     // committed filter kept.
     counts: () => ({
-      kept: m.cache.cachedFeatures?.length ?? 0,
-      total: m.cache.cachedBins?.bins.size ?? 0,
+      kept: m.cache.features?.length ?? 0,
+      total: m.cache.bins?.bins.size ?? 0,
     }),
   };
 };

@@ -78,7 +78,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     // would claim a source while the map stayed empty until the user nudged
     // a control, so draw once here (initScan's own restore pass then sees the
     // cache and skips its duplicate draw).
-    if (!ctrl.mgr.cache.cachedFeatures) ctrl.mgr.renderHexagons();
+    if (!ctrl.mgr.cache.features) ctrl.mgr.renderHexagons();
   }
 
   // Selection (automatic, restored, or user) and field resolution are settled

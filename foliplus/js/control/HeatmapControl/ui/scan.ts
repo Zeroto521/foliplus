@@ -37,7 +37,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       // configuration without waiting for user input.
       if (ctrl.mgr.selectedLayerId) {
         updateFieldSelector(ctrl);
-        if (!ctrl.mgr.cache.cachedFeatures) ctrl.mgr.renderHexagons();
+        if (!ctrl.mgr.cache.features) ctrl.mgr.renderHexagons();
       }
       ctrl.ctrl?.setAttribute("data-ready", "true");
       done = true;

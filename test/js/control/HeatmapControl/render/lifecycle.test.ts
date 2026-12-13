@@ -25,7 +25,7 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points" }]);
     m.scanMapLayers();
-    m.cache.cachedFeatures = []; // a rendered canvas may refresh
+    m.cache.features = []; // a rendered canvas may refresh
     const rescan = vi.spyOn(m, "onLayerChange");
 
     publishView(m, 2, [{ kind: "membership", key: "late" }]);
@@ -49,7 +49,7 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points" }]);
     m.scanMapLayers();
-    m.cache.cachedFeatures = [];
+    m.cache.features = [];
     const rescan = vi.spyOn(m, "onLayerChange");
 
     publishView(m, 2, [{ kind: "row", key: m.layerId }]);
@@ -64,13 +64,13 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points" }]);
     m.scanMapLayers();
-    m.cache.cachedFeatures = null; // clearHeatmapCanvas's committed state
+    m.cache.features = null; // clearHeatmapCanvas's committed state
     const rescan = vi.spyOn(m, "onLayerChange");
 
     publishView(m, 2, [{ kind: "row", key: "pts" }]);
 
     expect(rescan).not.toHaveBeenCalled();
-    expect(m.cache.cachedFeatures).toBeNull();
+    expect(m.cache.features).toBeNull();
   });
 
   it("ignores view-only churn that names no source", () => {
@@ -218,7 +218,7 @@ describe("HeatmapManager — export event subscriptions", () => {
 
     expect(destroySpy).toHaveBeenCalledTimes(1);
     expect(m.map.off).toHaveBeenCalledWith("zoomend", m.onZoomEnd);
-    expect(m.cache.cachedFeatures).toBeNull();
+    expect(m.cache.features).toBeNull();
     expect(m.overlay.unregister).toHaveBeenCalled();
 
     bus.publish(EVENTS.BEFORE_EXPORT, { component: "ExportControl" });
@@ -238,22 +238,22 @@ describe("HeatmapManager — export event subscriptions", () => {
 describe("event-bus bindings", () => {
   it("LAYER_CHANGE on the bound bus clears the render caches", async () => {
     const m = makeManager();
-    m.cache.cachedAgg = {
+    m.cache.agg = {
       key: "k",
       data: null!,
-    } as HeatmapManager["cache"]["cachedAgg"];
-    m.cache.cachedPoints = {
+    } as HeatmapManager["cache"]["agg"];
+    m.cache.points = {
       key: "p",
       pts: [],
-    } as HeatmapManager["cache"]["cachedPoints"];
+    } as HeatmapManager["cache"]["points"];
 
     vi.useFakeTimers();
     ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
-    expect(m.cache.cachedAgg).toBeNull();
-    expect(m.cache.cachedPoints).toBeNull();
+    expect(m.cache.agg).toBeNull();
+    expect(m.cache.points).toBeNull();
   });
 
   it("a bare LAYER_CHANGE (no payload) still triggers onLayerChange", async () => {
@@ -265,22 +265,22 @@ describe("event-bus bindings", () => {
     // of the typed emit contract — the same way an untyped third-party
     // caller would fire it.
     const m = makeManager();
-    m.cache.cachedAgg = {
+    m.cache.agg = {
       key: "k",
       data: null!,
-    } as HeatmapManager["cache"]["cachedAgg"];
-    m.cache.cachedPoints = {
+    } as HeatmapManager["cache"]["agg"];
+    m.cache.points = {
       key: "p",
       pts: [],
-    } as HeatmapManager["cache"]["cachedPoints"];
+    } as HeatmapManager["cache"]["points"];
 
     vi.useFakeTimers();
     ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE as string);
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
-    expect(m.cache.cachedAgg).toBeNull();
-    expect(m.cache.cachedPoints).toBeNull();
+    expect(m.cache.agg).toBeNull();
+    expect(m.cache.points).toBeNull();
   });
 
   it.each(["tile", "solid", "canvas"])(
@@ -292,22 +292,22 @@ describe("event-bus bindings", () => {
       // lets the handler skip the scan outright; without the skip every
       // basemap toggle would walk the map for an identical answer.
       const m = makeManager();
-      m.cache.cachedAgg = {
+      m.cache.agg = {
         key: "k",
         data: null!,
-      } as HeatmapManager["cache"]["cachedAgg"];
-      m.cache.cachedPoints = {
+      } as HeatmapManager["cache"]["agg"];
+      m.cache.points = {
         key: "p",
         pts: [],
-      } as HeatmapManager["cache"]["cachedPoints"];
+      } as HeatmapManager["cache"]["points"];
 
       vi.useFakeTimers();
       ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "basemap", kind });
       await vi.runOnlyPendingTimersAsync();
       vi.useRealTimers();
 
-      expect(m.cache.cachedAgg).not.toBeNull();
-      expect(m.cache.cachedPoints).not.toBeNull();
+      expect(m.cache.agg).not.toBeNull();
+      expect(m.cache.points).not.toBeNull();
     },
   );
 
@@ -469,7 +469,7 @@ describe("HeatmapManager — EVENTS.LAYER_DELETED auto-clear", () => {
     expect(m.method).toBe(config.method);
     expect(m.scheme).toBe(config.color_scheme);
     expect(m.numClasses).toBe(config.num_classes);
-    expect(m.cache.cachedFeatures).toBeNull();
+    expect(m.cache.features).toBeNull();
     // Every dropdown reflects the reset — the reported bug was the panel
     // still showing the cleared layer and field.
     expect(ctrl.layerSelect.value).toBe("");

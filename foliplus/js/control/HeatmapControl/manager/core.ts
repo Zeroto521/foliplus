@@ -167,24 +167,24 @@ class HeatmapManager {
   /** Memo hub whose invalidation points cross scan/filter/render. This round
    *  owns the label style; the holder widens as the remaining caches migrate. */
   readonly cache = {
-    cachedLabelStyle: null,
-    cachedSnapshot: null,
-    cachedSnapshotLayerId: null,
-    cachedPoints: null,
-    cachedFeatures: null,
-    cachedBins: null,
-    cachedAgg: null,
-    effectiveFieldCache: null,
+    labelStyle: null,
+    snapshot: null,
+    snapshotLayerId: null,
+    points: null,
+    features: null,
+    bins: null,
+    agg: null,
+    effectiveField: null,
   } as Pick<
     HeatmapCache,
-    | "cachedLabelStyle"
-    | "cachedSnapshot"
-    | "cachedSnapshotLayerId"
-    | "cachedPoints"
-    | "cachedFeatures"
-    | "cachedBins"
-    | "cachedAgg"
-    | "effectiveFieldCache"
+    | "labelStyle"
+    | "snapshot"
+    | "snapshotLayerId"
+    | "points"
+    | "features"
+    | "bins"
+    | "agg"
+    | "effectiveField"
   >;
   declare mapCleanup: () => void;
   declare onZoomEnd: Debounced;
@@ -404,7 +404,7 @@ class HeatmapManager {
     this.agg = this.config.agg;
     this.field = "";
     this.availableFields = [];
-    this.cache.effectiveFieldCache = null;
+    this.cache.effectiveField = null;
     // Python declarations: starting selections only. `applySavedConfig`
     // consumes the hasScanned guard when a persisted record exists, so the
     // user's earlier choice (or the filter row's Clear) always wins over these.
