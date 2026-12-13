@@ -16,7 +16,7 @@ const yamlText = (patch: string | null): string =>
     "        threshold: 2%",
     "    patch:",
     "      default:",
-    ...(patch === null ? [] : [`        target: ${  patch}`]),
+    ...(patch === null ? [] : [`        target: ${patch}`]),
   ].join("\n");
 
 describe("codecov thresholds have one source", () => {
@@ -32,6 +32,6 @@ describe("codecov thresholds have one source", () => {
   });
 
   it("exports no fallback constant that could disagree with the yaml", () => {
-    expect(Object.keys(reader).filter((k) => k.startsWith("FALLBACK_"))).toEqual([]);
+    expect(Object.keys(reader).filter(k => k.startsWith("FALLBACK_"))).toEqual([]);
   });
 });
