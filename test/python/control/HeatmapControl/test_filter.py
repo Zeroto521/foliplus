@@ -241,7 +241,7 @@ def _open_panel(page):
 
 def _wait_for_frame(page):
     page.wait_for_function(
-        "() => window.__heatmapCtrl.mgr.cachedFeatures !== null", timeout=10000
+        "() => window.__heatmapCtrl.mgr.cache.features !== null", timeout=10000
     )
 
 
