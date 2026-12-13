@@ -48,7 +48,7 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
     ``_config_fields`` order, so a new parameter appended to a signature
     appends a CONFIG key — moving a parameter moves the key. Parameters
     inherited from ``BaseControl.__init__`` (``position``, ``locale``) are
-    skipped: they are the base's job, already covered by :data:`SHARED`.
+    skipped: they are the base's job, already covered by :data:`COMMON`.
 
     Defaults must be JSON-serializable — the fixture is generated from them.
     A parameter whose default is a runtime decision (nothing the caller can

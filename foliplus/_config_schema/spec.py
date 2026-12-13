@@ -176,7 +176,7 @@ def render_ts_type(spec: FieldSpec) -> str:
     return base
 
 
-SHARED: ControlSchema = {
+COMMON: ControlSchema = {
     "name": FieldSpec("string", note="Control class name (Python self._name)."),
     "position": FieldSpec(
         "ControlPosition", optional=True, note="Leaflet control position."
@@ -218,7 +218,7 @@ DICT_TAGS: dict[tuple[type, ...], str] = {
 
 # ``BaseControl.__init__`` parameters that are the base class's job. A
 # subclass that redeclares one in its own signature does not export it as a
-# CONFIG field — it is already covered by :data:`SHARED`.
+# CONFIG field — it is already covered by :data:`COMMON`.
 SHARED_PARAMS: frozenset[str] = frozenset({"position", "locale"})
 
 
