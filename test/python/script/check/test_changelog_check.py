@@ -1028,6 +1028,22 @@ def test_help_names_the_ci_only_existence_job(capsys):
     assert "GITHUB_TOKEN" in out
 
 
+def test_main_reports_a_structure_violation(tmp_path, capsys):
+    """A structurally broken file exits 1 and prints the structure message."""
+    bad = tmp_path / "CHANGELOG.md"
+    bad.write_text(
+        "# Changelog\n\n## [Unreleased]\n\n### Added\n- a ([#1](https://x/1))\n",
+        encoding="utf-8",
+    )
+    with patch.object(
+        sys, "argv", ["changelog_check.py", "--path", str(bad), "--skip-exists"]
+    ):
+        with pytest.raises(SystemExit) as exc:
+            mod.main()
+    assert exc.value.code == 1
+    assert "expected exactly 1 blank line after the heading" in capsys.readouterr().out
+
+
 # ---------------------------------------------------------------------------
 # Blank-line structure
 # ---------------------------------------------------------------------------
