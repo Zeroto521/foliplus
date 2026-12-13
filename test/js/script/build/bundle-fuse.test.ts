@@ -9,6 +9,7 @@ import {
   EXIT_UNKNOWN,
   FUSE_CAPS,
   fuse,
+  headroomFloorWarnings,
   headroomWarnings,
   main,
   readSizes,
@@ -246,6 +247,31 @@ describe("bundle-fuse headroom", () => {
   it("ignores an uncapped row (a missing cap is its own failure)", () => {
     expect(
       headroomWarnings([{ file: "x.min.js", measured: 1_000, cap: null }]),
+    ).toEqual([]);
+  });
+});
+
+describe("bundle-fuse headroom floor", () => {
+  it("warns when the cap leaves under 1 KB over the measured size", () => {
+    // Death test: a cap at measured + 1 KB - 1 must warn; the fuse would trip
+    // on the next 1 KB of growth without a reviewable cap change.
+    expect(
+      headroomFloorWarnings([{ file: "x.min.js", measured: 1_000, cap: 2_023 }]),
+    ).toHaveLength(1);
+    expect(
+      headroomFloorWarnings([{ file: "x.min.js", measured: 1_000, cap: 1_000 }]),
+    ).toHaveLength(1);
+  });
+
+  it("keeps a cap that leaves exactly the documented 1 KB", () => {
+    expect(
+      headroomFloorWarnings([{ file: "x.min.js", measured: 1_000, cap: 2_024 }]),
+    ).toEqual([]);
+  });
+
+  it("ignores an uncapped row (a missing cap is its own failure)", () => {
+    expect(
+      headroomFloorWarnings([{ file: "x.min.js", measured: 1_000, cap: null }]),
     ).toEqual([]);
   });
 });
