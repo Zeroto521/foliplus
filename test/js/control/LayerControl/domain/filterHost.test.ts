@@ -46,6 +46,7 @@ const makeDeps = (opts?: {
             getDataRevision: () => 7,
             getFilterFeatures: () => (opts?.noFeatures ? undefined : features),
           },
+          bumpPanelVersion: vi.fn(),
         } as unknown as HostDeps["getUI"] extends () => infer R ? R : never);
   const deps = {
     layerRegistry: {
