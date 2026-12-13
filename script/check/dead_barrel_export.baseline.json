@@ -394,14 +394,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
-      "symbol": "STYLE_APPLY_SOURCE",
-      "line": 709,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
       "symbol": "captureStyleBag",
       "line": 709,
       "kind": "define",
@@ -428,14 +420,6 @@
       "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
       "symbol": "hasStyleDimApply",
       "line": 709,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
-      "symbol": "StyleApplyFailure",
-      "line": 738,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
