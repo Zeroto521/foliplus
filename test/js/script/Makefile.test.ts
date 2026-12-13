@@ -103,4 +103,15 @@ describe("test targets build before asserting on dist/", () => {
   it("build-js-dev writes the dev bundle the artifact tests assert on", () => {
     expect(recipe("build-js-dev")).toContain("npm run build:dev");
   });
+  it("defines every target exactly once (one owner per name)", () => {
+    // A second recipe block for one name silently overrides the first, so the
+    // owner guard asserts the target list has no duplicate.
+    // Only a line that starts with a name and a colon is a rule header; recipe
+    // bodies (shell "fi", "done") are indented and never match.
+    const names = MAKEFILE.map(
+      line => (line.match(/^([A-Za-z0-9_.-]+):/) ?? [])[1],
+    ).filter((name): name is string => name !== undefined && !name.startsWith("."));
+    const dupes = names.filter((name, index) => names.indexOf(name) !== index);
+    expect(dupes).toEqual([]);
+  });
 });
