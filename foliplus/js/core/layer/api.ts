@@ -2,7 +2,11 @@
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
 import { layerQueryOf } from "./query/api.js";
-import { LAYER_API_CAPABILITIES, LAYER_API_VERSION } from "./query/public.js";
+import {
+  LAYER_API_CAPABILITIES,
+  LAYER_API_VERSION,
+  LAYER_REASON,
+} from "./query/public.js";
 import type { LayerAPI } from "./query/type.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
 import { PaneManager } from "./runtime/pane.js";
@@ -89,7 +93,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     setBorder: () => false,
     view: () => query.view(),
     getLayer: id => query.getLayer(id),
-    dispatch: () => false,
+    dispatch: () => ({ ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED }),
     reveal: () => false,
     touchLayer: () => false,
     createLayers: opts => factory.createLayers(opts),

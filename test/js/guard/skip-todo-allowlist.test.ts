@@ -15,7 +15,7 @@ const TEST_ROOT = resolve(ROOT, "test/js");
  *  (`hasGc ? describe : describe.skip`). The prefix class keeps the same text
  *  inside a quoted string from reading as a call. */
 const SKIP_RE =
-  /(?:^|[\s;{}])(?:it|test|describe)\.(?:skipIf|skip|todo)\s*\(|(?:^|[\s;{}])describe\.skip\b/g;
+  /(?:^|[\s;{}])(?:it|test|describe)\.(?:skipIf|skip|todo)\s*\(|(?:^|[\s;{}])describe\.skip\b|(?:^|[\s;{}])ctx\.skip\s*\(/g;
 
 /** The reviewed baseline, one count per file. Update it in the same change as
  *  the skip it explains; a lower count is stale on purpose. */
@@ -27,6 +27,10 @@ const BASELINE: Record<string, number> = {
   "test/js/platform/dragSession.gc.test.ts": 1,
   "test/js/platform/dragSession.retire.test.ts": 1,
   "test/js/script/build/build.test.ts": 5,
+  // ctx.skip( is a conditional skip at runtime; the host cannot time it.
+  "test/js/perf/list.test.ts": 1,
+  // ctx.skip( is a conditional skip at runtime; the host cannot time it.
+  "test/js/control/LayerControl/label/labelReplay-perf.test.ts": 1,
 };
 
 /** `file:line` for every skip/todo site in one source text. */

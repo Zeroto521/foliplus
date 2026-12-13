@@ -48,6 +48,7 @@
   "LayerControl.focus_hidden": "The {noun} is hidden — cannot focus",
   "LayerControl.focus_base": "Base map cannot be focused",
   "LayerControl.focus_no_bounds": "The {noun} has no geographic bounds — cannot focus",
+  "LayerControl.focus_no_members": "The {noun} has no members to focus on",
   "LayerControl.focus_cancelled": "Focus cancelled",
   "LayerControl.single_control": "Only one LayerControl is supported per map",
   "LayerControl.rename": "Rename",

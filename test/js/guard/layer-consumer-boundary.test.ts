@@ -51,6 +51,45 @@ const MODEL_RULES = [
   { label: "resolve import", re: /from\s+["'][^"']*resolve\/[^"']+["']/ },
 ] as const;
 
+/** Every first-party control directory that reads layer state must have a
+ *  CONSUMERS row, or the scan silently skips it. The panel owner is the only
+ *  documented non-consumer: it renders the control surface instead of reading
+ *  it. */
+const CONTROL_DIR = resolve(process.cwd(), "foliplus", "js", "control");
+const NON_CONSUMER: Record<string, string> = {
+  LayerControl: "the panel owner renders the control surface, it does not consume it",
+  FullscreenControl: "map chrome: it reads no layer state",
+  LocateControl: "map chrome: it reads no layer state",
+  ScaleControl: "map chrome: it reads no layer state",
+};
+const scanProblems = (
+  dirs: readonly string[],
+  consumers: readonly string[],
+  allowlist: Record<string, string>,
+): string[] => {
+  if (!dirs.length) return ["no control directory was scanned"];
+  const covered = new Set(consumers);
+  const problems = dirs
+    .filter(dir => !covered.has(dir) && !Object.hasOwn(allowlist, dir))
+    .map(dir => `${dir}: no CONSUMERS row and no NON_CONSUMER reason`);
+  for (const dir of Object.keys(allowlist)) {
+    if (!dirs.includes(dir)) {
+      problems.push(
+        `${dir}: stale NON_CONSUMER row (the directory is gone or is a consumer now)`,
+      );
+    }
+  }
+  return problems;
+};
+const controlDirs = (): string[] =>
+  [
+    ...new Set(
+      [...walkFiles(CONTROL_DIR, { extensions: [".ts"] })].map(
+        file => relative(CONTROL_DIR, file).split(/[\\/]/)[0],
+      ),
+    ),
+  ].sort();
+
 const modelViolations = (sources: Map<string, string>): string[] => {
   const out: string[] = [];
   for (const [rel, src] of sources) {
@@ -80,6 +119,27 @@ describe("layer consumer boundary guard", () => {
       ),
     );
     expect(hits).toEqual([]);
+  });
+
+  it("covers every first-party control directory", () => {
+    expect(CONSUMERS.length).toBeGreaterThan(0);
+    expect(
+      scanProblems(
+        controlDirs(),
+        CONSUMERS.map(c => c.name),
+        NON_CONSUMER,
+      ),
+    ).toEqual([]);
+  });
+
+  it("goes RED on an uncovered directory, a stale row and an empty scan", () => {
+    expect(
+      scanProblems(["SearchControl", "NewControl"], ["SearchControl"], {}),
+    ).toEqual(["NewControl: no CONSUMERS row and no NON_CONSUMER reason"]);
+    expect(scanProblems(["SearchControl"], ["SearchControl"], { Gone: "x" })).toEqual([
+      "Gone: stale NON_CONSUMER row (the directory is gone or is a consumer now)",
+    ]);
+    expect(scanProblems([], [], {})).toEqual(["no control directory was scanned"]);
   });
 
   it("rejects synthetic violations for every rule (injected RED)", () => {

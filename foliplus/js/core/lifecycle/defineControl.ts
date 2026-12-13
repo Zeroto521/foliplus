@@ -95,8 +95,10 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
   createControlEnv(config, icon);
   // Locale utilities take the structural LocaleConfig (name/locale_tables/
   // locale_code), which a generated Config<Name> satisfies without a cast.
-  const T = createScopedTranslator(config);
+  // One translator per control: T only prefixes the shared base, so the env
+  // and the instance `_` are the same function.
   const _ = createTranslator(config);
+  const T = createScopedTranslator(config, _);
   const log = createLogger(config.name);
   const env: ControlEnv<C> = { config, T, _, log };
   setup?.(env);

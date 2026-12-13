@@ -72,7 +72,7 @@ describe("apply reentrancy", () => {
     register(manager, "probe3");
 
     expect(depths.filter(depth => depth > 0)).toEqual([]);
-    expect(nested).toMatchObject({ ok: false, reason: "reentrant" });
+    expect(nested).toMatchObject({ ok: false, reason: "commandRejection.reentrant" });
     expect(manager.layerRegistry.get("probe")).toBeUndefined();
   });
 

@@ -13,8 +13,8 @@ import type {
   CreateLayersOpts,
 } from "../runtime/type.js";
 import type { LayerSnapshot, SnapshotPoint } from "../snapshot.js";
-import type { VisibilityQuery, VisibilityReason } from "../visibility.js";
-import type { LAYER_API_CAPABILITIES } from "./public.js";
+import type { VisibilityQuery } from "../visibility.js";
+import type { LAYER_API_CAPABILITIES, LAYER_REASON } from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
 /** One row of the public layer-view projection. `order` is the facade's
@@ -74,13 +74,29 @@ interface LayerVisibilityCommand {
  *  (const.ts) so the advertised shape and the runtime value cannot drift. */
 type LayerApiCapabilities = typeof LAYER_API_CAPABILITIES;
 
+/** One value from any family of a frozen reason table. */
+type FamilyValues<T> = T[keyof T];
+
+/** Every public reason code: the union of the three LAYER_REASON families.
+ *  Derived, never re-listed - a new code is one row in public.ts. */
+type LayerReason = FamilyValues<{
+  [K in keyof typeof LAYER_REASON]: FamilyValues<(typeof LAYER_REASON)[K]>;
+}>;
+
 /** The published visibility answer: the effective verdict plus the first
  *  failing factor's name. `visible` stays tied to VisibilityQuery; `reason`
- *  names the VisibilityReason union so callers can branch on it without
- *  re-deriving the six factors (those stay internal to the composition). */
+ *  names the LAYER_REASON.visibility subset so callers can branch on it
+ *  without re-deriving the six factors (those stay internal to the composition). */
 type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
-  readonly reason: VisibilityReason | null;
+  readonly reason:
+    (typeof LAYER_REASON.visibility)[keyof typeof LAYER_REASON.visibility] | null;
 };
+
+/** One public dispatch answer: the write was accepted, or the closed reason it
+ *  was not. A boolean cannot carry the reason, so callers branch here instead
+ *  of guessing from false. */
+type LayerDispatchResult =
+  { readonly ok: true } | { readonly ok: false; readonly reason: LayerReason };
 
 /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
  *
@@ -246,7 +262,7 @@ interface LayerAPI {
    *  unsupported commands and pre-attach calls. A REVEAL command that repeats
    *  the stored visibility returns the reveal outcome instead (false when no
    *  panel is attached or the row cannot be shown). */
-  dispatch?(command: LayerVisibilityCommand): boolean;
+  dispatch?(command: LayerVisibilityCommand): LayerDispatchResult;
   /** Reveal a layer's panel row as a UI-only intent: unfold its role and
    *  ancestor folders, scroll its row into view and briefly highlight it.
    *  This never changes the layer's visibility or layer document state; the
@@ -458,6 +474,8 @@ interface LayerStyleSnapshot {
 export type {
   LayerAPI,
   LayerApiCapabilities,
+  LayerDispatchResult,
+  LayerReason,
   LayerView,
   LayerViewLayer,
   LayerViewRow,

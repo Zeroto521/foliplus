@@ -151,7 +151,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     } as any;
     const r = manager.visibilityQueryOf!("overlay1");
     expect(r!.factors.declared).toBe(false);
-    expect(r!.reason).toBe("declared");
+    expect(r!.reason).toBe("visibility.declared");
   });
 
   it("container factor == map.hasLayer when no HIDDEN class", () => {
@@ -164,7 +164,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     map.hasLayer.mockReturnValue(false);
     const r = manager.visibilityQueryOf!("overlay1");
     expect(r!.factors.container).toBe(false);
-    expect(r!.reason).toBe("container");
+    expect(r!.reason).toBe("visibility.container");
   });
 
   it("reason priority declared > container > zoom > opacity > filter > ancestor", () => {
@@ -182,7 +182,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     } as any;
     const r = manager.visibilityQueryOf!("overlay1");
     expect(r!.visible).toBe(false);
-    expect(r!.reason).toBe("declared");
+    expect(r!.reason).toBe("visibility.declared");
   });
 
   it("unregistered id returns null", () => {
@@ -233,7 +233,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     // One projection, not a second composition: visible + the first reason.
     expect(verdict).toEqual({ visible: query.visible, reason: query.reason });
     expect(verdict!.visible).toBe(false);
-    expect(verdict!.reason).toBe("declared");
+    expect(verdict!.reason).toBe("visibility.declared");
     // The six factors stay internal; the public verdict must not leak them.
     expect(verdict).not.toHaveProperty("factors");
   });

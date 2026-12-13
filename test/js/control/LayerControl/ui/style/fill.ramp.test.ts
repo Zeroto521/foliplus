@@ -18,8 +18,6 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { clearIntent, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
-  bindFillRow,
-  buildFillRow,
   replayFillState,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
@@ -95,7 +93,7 @@ describe("fill ramp detail — field / method / classes / scheme", () => {
       scheme: "Blues",
     } as never);
 
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
 
     const field = details(block).querySelector(
       `.${CONST.CLASSES.STYLE_FILL_FIELD_SELECT}`,
@@ -422,7 +420,7 @@ describe("fill mode switch after the layer's fields changed", () => {
     ui.runtimeStore.setFields("feature1", []);
     setIntent(ui, "feature1", "fillStyleMode", "value");
 
-    const row = buildFillRow(ui, "feature1");
+    const row = FILL_DIMENSION.row!(ui, "feature1");
     document.body.append(row);
     // The detail slot renders the solid controls (the VALUE builder's
     // no-field fallback): a colour swatch, no value-field/method/class selects.
@@ -433,7 +431,7 @@ describe("fill mode switch after the layer's fields changed", () => {
 
     // Binding follows the same fallback: the solid binder attaches the swatch
     // and commits to the fill dimension instead of touching a missing ramp.
-    expect(() => bindFillRow(ui, "feature1", row)).not.toThrow();
+    expect(() => FILL_DIMENSION.bind!(ui, "feature1", row)).not.toThrow();
     const color = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`,
     ) as HTMLInputElement;

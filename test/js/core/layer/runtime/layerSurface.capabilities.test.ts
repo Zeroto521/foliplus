@@ -598,3 +598,62 @@ describe("kind declaration (cluster / tile|vector)", () => {
     expect(surface.capabilities.bounds).toBe(false);
   });
 });
+
+describe("LayerSurface bounds capability", () => {
+  const surface = (host: unknown, id: string, layer: L.Layer) => {
+    const s = new LayerSurface(host as never, {
+      id,
+      layer,
+      paneName: "graph",
+      paneSpecs: specs("graph"),
+    });
+    s.materialize();
+    return s;
+  };
+
+  it("reports bounds for a container whose members carry it (BI-1)", () => {
+    const { host } = makeMap();
+    const group = new Group();
+    group.children.push({ getBounds: () => ({}) } as unknown as L.Layer);
+    expect(surface(host, "bi1", group as unknown as L.Layer).capabilities.bounds).toBe(
+      true,
+    );
+  });
+
+  it("keeps bounds off for an empty container and a member without it (BI-2, BI-6)", () => {
+    const { host } = makeMap();
+    expect(
+      surface(host, "bi2", new Group() as unknown as L.Layer).capabilities.bounds,
+    ).toBe(false);
+    const markerOnly = new Group();
+    markerOnly.children.push(new Marker() as unknown as L.Layer);
+    // Marker carries getLatLng, not getBounds: the honest answer stays false.
+    expect(
+      surface(host, "bi6", markerOnly as unknown as L.Layer).capabilities.bounds,
+    ).toBe(false);
+  });
+
+  it("sees a nested container's leaves (BI-3)", () => {
+    const { host } = makeMap();
+    const outer = new Group();
+    const inner = new Group();
+    inner.children.push({ getBounds: () => ({}) } as unknown as L.Layer);
+    outer.children.push(inner as unknown as L.Layer);
+    expect(surface(host, "bi3", outer as unknown as L.Layer).capabilities.bounds).toBe(
+      true,
+    );
+  });
+
+  it("keeps the 10k-member probe inside its budget (BI-7)", () => {
+    const { host } = makeMap();
+    const group = new Group();
+    const leaf = () =>
+      ({ getBounds: () => ({}) as L.LatLngBounds }) as unknown as L.Layer;
+    for (let i = 0; i < 10_000; i += 1) group.children.push(leaf());
+    const started = Date.now();
+    const s = surface(host, "bi7", group as unknown as L.Layer);
+    expect(s.capabilities.bounds).toBe(true);
+    // Measured on this tree, then pinned; see the PR body.
+    expect(Date.now() - started).toBeLessThan(250);
+  }, 30_000);
+});
