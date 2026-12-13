@@ -75,11 +75,11 @@ const renderHexagons = (
   // change reuses the bins and only reruns aggregateBins.
   const binsKey = `${m.selectedLayerId}|${res}`;
   let bins: Map<string, number[]> | undefined;
-  if (m.cachedBins?.key === binsKey) {
-    bins = m.cachedBins.bins;
+  if (m.cache.cachedBins?.key === binsKey) {
+    bins = m.cache.cachedBins.bins;
   } else {
     bins = binPointsFn(allPts, res, m.log);
-    m.cachedBins = { key: binsKey, bins };
+    m.cache.cachedBins = { key: binsKey, bins };
   }
   // Agg cache: includes the filter key. A filter change invalidates
   // this, but the bins cache above still hits — zero h3 calls.
@@ -179,7 +179,7 @@ const clearHeatmapCanvas = (
   // keepBins is for the empty-aggregate path only: the drawn features are
   // gone but the cell set is still the unfiltered total the filter model
   // reports. A real teardown (departure, reset, empty selection) drops it.
-  if (!keepBins) m.cachedBins = null;
+  if (!keepBins) m.cache.cachedBins = null;
   // cachedSnapshot and layerFilters are keyed by source id and survive a
   // canvas clear: switching source (or clearing the canvas on an empty
   // render) must not silently drop another source's committed filter —

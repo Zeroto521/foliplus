@@ -184,7 +184,7 @@ const initCaches = (m: HeatmapHost) => {
   m.ui = null;
   m.cache.cachedPoints = null;
   m.cache.cachedFeatures = null;
-  m.cachedBins = null;
+  m.cache.cachedBins = null;
   m.cachedAgg = null;
   m.cache.cachedLabelStyle = null;
   m.cache.cachedSnapshot = null;
@@ -242,7 +242,7 @@ const initFilterHost = (m: HeatmapHost) => {
     // committed filter kept.
     counts: () => ({
       kept: m.cache.cachedFeatures?.length ?? 0,
-      total: m.cachedBins?.bins.size ?? 0,
+      total: m.cache.cachedBins?.bins.size ?? 0,
     }),
   };
 };

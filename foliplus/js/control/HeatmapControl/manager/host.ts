@@ -52,6 +52,7 @@ interface HeatmapCache {
   cachedLabelStyle: CanvasLabelStyle | null;
   cachedPoints: { key: string; pts: SelectedPoint[] } | null;
   cachedFeatures: HexFeature[] | null;
+  cachedBins: { key: string; bins: Map<string, number[]> } | null;
   cachedSnapshot: LayerSnapshot | null;
   cachedSnapshotLayerId: string | null;
 }

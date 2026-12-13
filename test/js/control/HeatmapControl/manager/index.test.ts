@@ -625,17 +625,17 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
 
     // The kept geometry survives the empty render: the next paint reuses the
     // same cell set (no h3 walk) and the total stays legible.
-    const bins = (mgr as any).cachedBins;
+    const bins = (mgr as any).cache.cachedBins;
     expect(bins.bins.size).toBe(3);
     mgr.renderHexagons();
-    expect((mgr as any).cachedBins).toBe(bins);
+    expect((mgr as any).cache.cachedBins).toBe(bins);
     expect(mgr.getFilterModel()!.total).toBe(3);
   });
 
   it("a real removeLayer shrinks the snapshot and rebuilds the geometry cache", () => {
     const markers = selectSource([10, 20, 30]);
     mgr.renderHexagons();
-    const binsBefore = (mgr as any).cachedBins;
+    const binsBefore = (mgr as any).cache.cachedBins;
 
     src.removeLayer(markers[1] as unknown as L.Layer);
     flushScans();
@@ -645,7 +645,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     expect(model.total).toBe(2);
     expect(model.kept).toBe(2);
     // Point identity moved, so the bin walk is redone for the new set.
-    expect((mgr as any).cachedBins).not.toBe(binsBefore);
+    expect((mgr as any).cache.cachedBins).not.toBe(binsBefore);
   });
 
   it("clearLayers on the selected source drops the selection, canvas and filter", () => {
