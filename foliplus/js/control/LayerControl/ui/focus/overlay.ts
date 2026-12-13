@@ -12,22 +12,31 @@ import * as CONST from "#control/LayerControl/const.js";
  * L.Layer subclasses without a getBounds() method; fall back to summing the
  * bounds of the layer's leaf nodes so focus still works for them.
  */
+/** The one box union: null when nothing valid was handed in, so a caller can
+ *  tell "no member had bounds" from an empty box at {0,0}. */
+const unionBoxes = (
+  boxes: Iterable<L.LatLngBounds | null | undefined>,
+): L.LatLngBounds | null => {
+  let acc: L.LatLngBounds | null = null;
+  for (const box of boxes) {
+    if (!box?.isValid()) continue;
+    acc = acc === null ? box : acc.extend(box);
+  }
+  return acc;
+};
+
 const computeLayerBounds = (layer: L.Layer): L.LatLngBounds | null => {
   const withBounds = layer as L.Layer & { getBounds?: () => L.LatLngBounds };
   if (typeof withBounds.getBounds === "function") {
     const b = withBounds.getBounds();
     if (b?.isValid()) return b;
   }
-  const acc = L.latLngBounds([]);
-  let hasLeaf = false;
+  const boxes: L.LatLngBounds[] = [];
   walkLeaf(layer, leaf => {
     const lb = (leaf as L.Layer & { getBounds?: () => L.LatLngBounds }).getBounds?.();
-    if (lb?.isValid()) {
-      acc.extend(lb);
-      hasLeaf = true;
-    }
+    if (lb?.isValid()) boxes.push(lb);
   });
-  return hasLeaf ? acc : null;
+  return unionBoxes(boxes);
 };
 
 /**
@@ -125,4 +134,4 @@ const drawFocusRect = (ui: LayerUI, bounds: L.LatLngBounds): void => {
   map.addLayer(ui.focusController.focusRect);
 };
 
-export { computeLayerBounds, drawFocusMask, drawFocusRect };
+export { computeLayerBounds, drawFocusMask, drawFocusRect, unionBoxes };
