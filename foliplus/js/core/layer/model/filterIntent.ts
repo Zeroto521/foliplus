@@ -107,6 +107,29 @@ const resolveFilterIntent = (
     : { value: intent.value, source: "intent" };
 };
 
+/** Inverse of filterNamespaceOf: strip the one dynamic-source prefix. */
+const filterSourceOf = (namespace: FilterNamespace): string =>
+  namespace.startsWith(`${HEATMAP_NAMESPACE_PREFIX}:`)
+    ? namespace.slice(HEATMAP_NAMESPACE_PREFIX.length + 1)
+    : namespace;
+
+/** The one thing a stored slot must have to be projected: its value. */
+type FilterSlotLike = { readonly value: FilterValue };
+
+/** One layer's stored slots grouped by source. The record is already keyed by
+ *  namespace; this only renames the key back to the source, so two sources stay
+ *  two entries (never merged) and the slot (value plus ownership, when present)
+ *  travels unchanged. */
+const projectFilterSlots = <T extends FilterSlotLike>(
+  state: Record<string, T> | undefined,
+): Record<string, T> => {
+  const out: Record<string, T> = {};
+  for (const [namespace, slot] of Object.entries(state ?? {})) {
+    out[filterSourceOf(namespace)] = slot;
+  }
+  return out;
+};
+
 /** Write one user slot immutably. `null` records an explicit clear; it is not
  *  the same as deleting the slot (that is `resetFilterIntent`). */
 const setFilterIntent = (
@@ -141,9 +164,9 @@ const resetFilterIntent = (
 
 export {
   FILTER_SOURCE,
-  HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
   isBuiltinFilterSource,
+  projectFilterSlots,
   readFilterIntent,
   resetFilterIntent,
   parseFilterState,

@@ -4,6 +4,7 @@ import {
   FILTER_SOURCE,
   filterNamespaceOf,
   isBuiltinFilterSource,
+  projectFilterSlots,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,
@@ -96,5 +97,21 @@ describe("filter intent reads", () => {
       value: undefined,
       source: "declared",
     });
+  });
+});
+
+describe("filter source projection", () => {
+  it("projects each stored namespace as its own source, never merged", () => {
+    const state = {
+      generic: { value: ATOM, owned: true as const },
+      "heatmap:points": { value: OTHER, owned: true as const },
+    };
+    expect(projectFilterSlots(state)).toEqual({
+      generic: { value: ATOM, owned: true },
+      points: { value: OTHER, owned: true },
+    });
+  });
+  it("projects an absent record as no sources", () => {
+    expect(projectFilterSlots(undefined)).toEqual({});
   });
 });

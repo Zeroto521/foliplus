@@ -198,8 +198,9 @@ export {
 } from "./command/filter.js";
 export {
   FILTER_SOURCE,
-  HEATMAP_NAMESPACE_PREFIX,
+
   filterNamespaceOf,
+  projectFilterSlots,
   isBuiltinFilterSource,
   parseFilterState,
   readFilterIntent,
