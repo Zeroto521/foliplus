@@ -20,7 +20,10 @@ const unionBoxes = (
   let acc: L.LatLngBounds | null = null;
   for (const box of boxes) {
     if (!box?.isValid()) continue;
-    acc = acc === null ? box : acc.extend(box);
+    // Fold into a real LatLngBounds even for the first box: a caller may hand
+    // in a bounds-like object, and the result must answer the full API.
+    if (acc === null) acc = L.latLngBounds(box.getSouthWest(), box.getNorthEast());
+    else acc.extend(box);
   }
   return acc;
 };

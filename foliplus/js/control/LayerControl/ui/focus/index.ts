@@ -12,7 +12,12 @@ import { ROW_NOUN, type RowNoun } from "../rowNoun.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays } from "../teardown.js";
 import { showFocusDisabledHint } from "./hint.js";
-import { computeLayerBounds, drawFocusMask, drawFocusRect } from "./overlay.js";
+import {
+  computeLayerBounds,
+  drawFocusMask,
+  drawFocusRect,
+  unionBoxes,
+} from "./overlay.js";
 import {
   bringFocusedLayerToFront,
   hideOtherLayers,
@@ -232,6 +237,61 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
   announceFocus();
 };
 
+/** Focus a folder row: the leaves under it decide the extent.
+ *
+ *  Minimal scope on purpose: it fits the map to the union of the members'
+ *  bounds, draws the covering rectangle and highlights the row. It does not
+ *  lift panes or hide the members - a folder has no single layer identity, so
+ *  that execution body belongs to focusLayer only. */
+const focusFolder = (ui: LayerUI, folderKey: string): void => {
+  if (guardBlocked(ui.c.map, ui.config.name, ui.T("blocked"))) return;
+
+  type Member = Parameters<typeof ui.c.findLayer>[0];
+  type Entry = { readonly key: string } & (
+    { readonly members: readonly Member[] } | { readonly layer: unknown }
+  );
+  const view = ui.c.orderView();
+  const entry = (Object.values(view.entries).flat() as readonly Entry[]).find(
+    candidate => candidate.key === folderKey,
+  );
+  // A branch carries members; a leaf row is not a folder even if the key matches.
+  if (entry === undefined || !("members" in entry)) return;
+  const members = entry.members;
+
+  // Empty set is the honest null: unionBoxes never fabricates a box at {0,0}.
+  const bounds = unionBoxes(
+    members.map(member => {
+      const layer = ui.c.findLayer(member);
+      return layer ? computeLayerBounds(layer) : null;
+    }),
+  );
+
+  if (members.length === 0) {
+    showFocusDisabledHint(ui, "no_members", ROW_NOUN.FOLDER);
+    return;
+  }
+  if (!bounds?.isValid()) {
+    showFocusDisabledHint(ui, "no_bounds", ROW_NOUN.FOLDER);
+    return;
+  }
+
+  closeOverlays(ui);
+  drawFocusRect(ui, bounds);
+  const itemEl = ui.uiContainer?.querySelector(
+    `[${CONST.DATA.ORDER_KEY}="${CSS.escape(folderKey)}"]`,
+  ) as HTMLElement | null;
+  highlightFocusedRow(ui, itemEl, folderKey);
+  ui.c.map.fitBounds(bounds, {
+    animate: true,
+    duration: CONST.FOCUS.FIT_DURATION,
+    padding: CONST.FOCUS.PADDING,
+    maxZoom: Math.min(
+      ui.c.map.getMaxZoom(),
+      ui.c.map.getZoom() + CONST.FOCUS.MAX_ZOOM_STEP,
+    ),
+  });
+};
+
 /** Return true if a focus animation is currently active. */
 const isFocusing = (ui: LayerUI): boolean => {
   return (
@@ -412,5 +472,6 @@ export {
 } from "./hint.js";
 export { bringFocusedLayerToFront } from "./pane.js";
 export { computeLayerBounds, drawFocusMask, drawFocusRect } from "./overlay.js";
+export { focusFolder };
 export { FocusController } from "./focusController.js";
 export { bindGeometryFocusMarquee } from "./focusMarquee.js";
