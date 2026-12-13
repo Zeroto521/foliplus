@@ -16,6 +16,7 @@
 // must use, so the two cannot disagree on what a dimension is.
 import { DIM } from "../const.js";
 import { INTENT, type IntentKey } from "../intent.js";
+import type { LayerCapabilities } from "../runtime/type.js";
 
 /** Typed-presence rule tag for one intent key. The predicate itself lives
  *  control-side; the tag is data so the shared runtime does not carry the
@@ -72,6 +73,10 @@ interface DimensionSpec {
   key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";
   intent: readonly IntentSpec[];
   read: DimensionRead;
+  /** The LayerCapabilities slot this dimension gates, or null for a
+   *  non-dimension entry (visible/name). This is the single dim -> capability
+   *  mapping: the style panel's PANEL_FACT derives its slot from it. */
+  capability: keyof LayerCapabilities | null;
   /** The dimension projects a style-snapshot slice: the control-side reader
    *  table is keyed by exactly these entries, so registering the flag and
    *  implementing the reader are one compile-time step. */
@@ -81,11 +86,13 @@ interface DimensionSpec {
 const DIMENSION_REGISTRY = [
   {
     key: "visible",
+    capability: null,
     intent: [{ key: INTENT.VISIBLE, provenance: true, live: "boolean" }],
     read: { module: "visibility", fn: "visibilityOf" },
   },
   {
     key: DIM.FILL,
+    capability: "fill",
     snapshot: true,
     read: { module: null, reason: "fill effective read is not owned yet" },
     intent: [
@@ -97,6 +104,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.BORDER,
+    capability: "stroke",
     snapshot: true,
     read: {
       module: null,
@@ -111,30 +119,35 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.OPACITY,
+    capability: "opacity",
     snapshot: true,
     read: { module: "opacity", fn: "opacityOf" },
     intent: [{ key: INTENT.OPACITY, provenance: true, live: "number" }],
   },
   {
     key: DIM.ZOOM_RANGE,
+    capability: "zoomRange",
     snapshot: true,
     read: { module: null, reason: "zoom range effective read is not owned yet" },
     intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: "array" }],
   },
   {
     key: DIM.SIZE,
+    capability: "size",
     snapshot: true,
     read: { module: null, reason: "size effective read is not owned yet" },
     intent: [{ key: INTENT.SIZE, provenance: true, live: "finiteNumber" }],
   },
   {
     key: DIM.ICON,
+    capability: "icon",
     snapshot: true,
     read: { module: "icon", fn: "glyphColorOf" },
     intent: [{ key: INTENT.ICON, provenance: true, live: "icon" }],
   },
   {
     key: DIM.ICON_COLOR,
+    capability: "iconColor",
     snapshot: true,
     read: { module: null, reason: "icon color effective read is not owned yet" },
     intent: [
@@ -144,6 +157,7 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.MARKER_COLOR,
+    capability: "markerColor",
     snapshot: true,
     read: { module: null, reason: "marker color effective read is not owned yet" },
     intent: [
@@ -153,11 +167,13 @@ const DIMENSION_REGISTRY = [
   },
   {
     key: DIM.LABEL,
+    capability: "label",
     intent: [{ key: INTENT.LABEL, provenance: false, live: "any" }],
     read: { module: "label", fn: "labelOf" },
   },
   {
     key: "name",
+    capability: null,
     read: { module: null, reason: "name is a doc-to-author value, not a panel read" },
     intent: [{ key: INTENT.NAME, provenance: false, live: "string" }],
   },
