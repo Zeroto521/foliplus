@@ -22,7 +22,7 @@ help:
 	@echo "'test-python'  - run all Python tests (unit + browser)"
 	@echo "'test-python-fast' - run Python tests without the browser (local quick pass)"
 	@echo "'test-js'      - run JS tests (skip Python)"
-	@echo "'config-schema-verify' - regenerate the CONFIG schema and assert the committed copy matches"
+	@echo "'config-schema-verify' - regenerate the CONFIG schema and verify the generated TS copy"
 	@echo "'declaration-keys-verify' - regenerate the declaration-key index and assert the committed block matches"
 	@echo "'bundle-size-check'   - report-only bundle sizes (brotli); stale or missing baseline warns, never fails"
 	@echo "'bundle-size:strict' - opt-in npm script: same table with --enforce (fails on stale/missing baseline or breach)"
@@ -106,7 +106,6 @@ build-python:
 	# `uv build` happily ships a wheel with zero bundled JS/CSS — it installs,
 	# imports, and renders maps with no controls. Fail here instead.
 	npm run build:verify
-	uv run python -m foliplus._config_schema --out foliplus/config-schema.json
 	uv build
 	uvx twine check --strict dist/*
 	ls -l dist

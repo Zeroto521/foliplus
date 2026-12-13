@@ -30,4 +30,3 @@ global-exclude *.pyo
 global-exclude *.map
 global-exclude __pycache__
 global-exclude coverage.xml
-include foliplus/config-schema.json
