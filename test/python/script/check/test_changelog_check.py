@@ -1026,3 +1026,43 @@ def test_help_names_the_ci_only_existence_job(capsys):
     assert ".github/workflows/test.yaml" in out
     assert "changelog" in out
     assert "GITHUB_TOKEN" in out
+
+# ---------------------------------------------------------------------------
+# Blank-line structure
+# ---------------------------------------------------------------------------
+
+
+class TestStructure:
+    """Exactly one blank line around headings, none between entries."""
+
+    def test_the_fixture_shape_is_clean(self):
+        assert mod.check_structure(fixture("- a ([#1](https://x/1))")) == []
+
+    def test_no_blank_line_after_a_heading_is_reported(self):
+        # RED: the heading runs straight into its first entry.
+        text = "# Changelog\n\n## [Unreleased]\n\n### Added\n- a ([#1](https://x/1))\n"
+        assert [p["message"] for p in mod.check_structure(text)] == [
+            "expected exactly 1 blank line after the heading, found 0"
+        ]
+
+    def test_two_blank_lines_after_a_heading_are_reported(self):
+        text = "# Changelog\n\n## [Unreleased]\n\n### Added\n\n\n- a ([#1](https://x/1))\n"
+        assert [p["message"] for p in mod.check_structure(text)] == [
+            "expected exactly 1 blank line after the heading, found 2"
+        ]
+
+    def test_a_blank_line_between_entries_is_reported(self):
+        text = fixture("- a ([#1](https://x/1))", "", "- b ([#2](https://x/2))")
+        assert [p["message"] for p in mod.check_structure(text)] == [
+            "blank line between entries"
+        ]
+
+    def test_zero_blank_lines_before_the_next_heading_is_reported(self):
+        text = (
+            "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- a ([#1](https://x/1))\n"
+            "### Fixed\n\n- b ([#2](https://x/2))\n"
+        )
+        assert [p["message"] for p in mod.check_structure(text)] == [
+            "expected exactly 1 blank line before the heading, found 0"
+        ]
+

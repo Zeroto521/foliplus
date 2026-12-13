@@ -122,6 +122,49 @@ def parse_entries(text: str) -> list[Entry]:
     return entries
 
 
+def check_structure(text: str) -> list[dict]:
+    """Blank-line structure around headings and bullet entries.
+
+    Line based on the CR-stripped text (a Windows checkout must not make a
+    blank line read as content): exactly one blank line between a heading and
+    its first entry, exactly one between the last entry and the next heading,
+    and none between adjacent entries.
+    """
+    lines = text.replace("\r", "").split("\n")
+    total = len(lines)
+    bad = []
+    for i, line in enumerate(lines):
+        if line.startswith("- "):
+            j = i + 1
+            while j < total and lines[j].strip() == "":
+                j += 1
+            blanks = j - i - 1
+            if j < total and lines[j].startswith("- ") and blanks > 0:
+                bad.append(
+                    {"line_no": i + 2, "message": "blank line between entries"}
+                )
+            elif j < total and lines[j].startswith("#") and blanks != 1:
+                bad.append(
+                    {
+                        "line_no": j + 1,
+                        "message": f"expected exactly 1 blank line before the heading, found {blanks}",
+                    }
+                )
+        elif line.startswith("### "):
+            j = i + 1
+            while j < total and lines[j].strip() == "":
+                j += 1
+            blanks = j - i - 1
+            if j < total and lines[j].startswith("- ") and blanks != 1:
+                bad.append(
+                    {
+                        "line_no": j + 1,
+                        "message": f"expected exactly 1 blank line after the heading, found {blanks}",
+                    }
+                )
+    return bad
+
+
 def collect_label_url_warnings(entries: list[Entry], lines: list[str]) -> list[dict]:
     """Emit a warning when a label's number disagrees with the URL tail."""
     warnings = []
@@ -465,6 +508,7 @@ def main():
     # Check mode (default)
     entries = parse_entries(text)
     order_violations = check_ordering(entries)
+    structure_violations = check_structure(text)
     warnings = collect_label_url_warnings(entries, text.split("\n"))
 
     repo_full_name = os.environ.get("GITHUB_REPOSITORY", "")
@@ -476,6 +520,8 @@ def main():
     print(f"[changelog-order] {args.path}: {len(entries)} bullet entries")
 
     for v in order_violations:
+        print(f"  {args.path}:{v['line_no']} {v['message']}")
+    for v in structure_violations:
         print(f"  {args.path}:{v['line_no']} {v['message']}")
 
     exist_violations = []
@@ -496,7 +542,9 @@ def main():
     for w in warnings:
         print(f"  {args.path}:{w['line_no']} warn: {w['message']}")
 
-    total = len(order_violations) + len(exist_violations)
+    total = (
+        len(order_violations) + len(exist_violations) + len(structure_violations)
+    )
     if total > 0:
         print(f"\nFAIL: {total} violation(s)")
         sys.exit(1)
