@@ -1317,6 +1317,23 @@ describe("LayerUI keyboard", () => {
       expect(focusLayer).toHaveBeenCalledWith("overlay1");
     });
 
+    it("Alt+Enter on a branch row focuses the folder", () => {
+      // A branch row (folder / group) has an order key but no layer id.
+      const panel = attachedPanel(ui);
+      const row = document.createElement("div");
+      row.className = CONST.CLASSES.LAYER_ITEM;
+      row.setAttribute(CONST.DATA.ORDER_KEY, "folder:g");
+      row.innerHTML = '<input type="checkbox" checked />';
+      panel.appendChild(row);
+      const items = ui.getNavigableItems();
+      ui.setActiveItem(items.indexOf(row));
+      const focusFolder = vi.spyOn(ui, "focusFolder").mockImplementation(() => {});
+      const focusLayer = vi.spyOn(ui, "focusLayer").mockImplementation(() => {});
+      ui.handleKeyDown(keyEvent("Enter", { altKey: true }));
+      expect(focusFolder).toHaveBeenCalledWith("folder:g");
+      expect(focusLayer).not.toHaveBeenCalled();
+    });
+
     it("Alt+Enter with a stale cursor index falls through to the key case", () => {
       ui.listPanel.activeIdx = 999;
       expect(() => ui.handleKeyDown(keyEvent("Enter", { altKey: true }))).not.toThrow();

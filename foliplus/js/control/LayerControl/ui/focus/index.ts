@@ -303,7 +303,7 @@ const focusFolder = (ui: LayerUI, folderKey: string): void => {
     },
     CONST.FOCUS.RECT_DURATION_MS,
   );
-  registerAutoCancel(ui, "folder:" + folderKey);
+  registerAutoCancel(ui, `folder:${folderKey}`);
 };
 
 /** Return true if a focus animation is currently active. */

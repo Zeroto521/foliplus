@@ -20,10 +20,10 @@ const unionBoxes = (
   let acc: L.LatLngBounds | null = null;
   for (const box of boxes) {
     if (!box?.isValid()) continue;
-    // Fold into a real LatLngBounds even for the first box: a caller may hand
-    // in a bounds-like object, and the result must answer the full API.
-    if (acc === null) acc = L.latLngBounds(box.getSouthWest(), box.getNorthEast());
-    else acc.extend(box);
+    // Normalise every box first: a leaf may expose a bounds-like object (a
+    // third-party layer), and the accumulator must answer the full API.
+    const real = L.latLngBounds(box.getSouthWest(), box.getNorthEast());
+    acc = acc === null ? real : acc.extend(real);
   }
   return acc;
 };
