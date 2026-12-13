@@ -16,7 +16,7 @@ from typing import (
 )
 
 from .resolve import resolve_tag
-from .spec import SHARED_PARAMS, ControlSchema, FieldSpec, field_spec_in
+from .spec import COMMON_PARAMS, ControlSchema, FieldSpec, field_spec_in
 from .tag import TS_OBJECTS, TS_PRIMITIVE_NAMES, TS_PRIMITIVES
 
 if TYPE_CHECKING:
@@ -61,7 +61,7 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
     hints = get_type_hints(init, include_extras=True)
     out: ControlSchema = {}
     for name, param in sig.parameters.items():
-        if name == "self" or name == "return" or name in SHARED_PARAMS:
+        if name == "self" or name == "return" or name in COMMON_PARAMS:
             continue
 
         hint = hints.get(name, param.annotation)
