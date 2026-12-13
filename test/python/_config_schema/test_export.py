@@ -24,7 +24,7 @@ from foliplus import (
     SearchControl,
 )
 from foliplus._config_schema import (
-    SHARED,
+    COMMON,
     UNSET,
     FieldSpec,
     config_fields,
@@ -62,7 +62,7 @@ class TestSchemaDump:
         text = schema_to_json()
         data = json.loads(text)
         assert data["version"] == 1
-        assert "shared" in data
+        assert "common" in data
         assert "controls" in data
 
     def test_dump_is_deterministic(self) -> None:
@@ -95,7 +95,7 @@ class TestSchemaDump:
         text = json.dumps(
             {
                 "version": 1,
-                "shared": {n: _spec_dict(s) for n, s in SHARED.items()},
+                "common": {n: _spec_dict(s) for n, s in COMMON.items()},
                 "controls": {n: _schema_dict(schema) for n, schema in control_schemas},
             },
             indent=2,

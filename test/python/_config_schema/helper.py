@@ -23,7 +23,7 @@ from foliplus import (
     SearchControl,
 )
 from foliplus._config_schema import (
-    SHARED,
+    COMMON,
     UNSET,
     FieldSpec,
     config_fields,
@@ -236,8 +236,8 @@ def _default_literal(value: object) -> str:
 def _walk_specs() -> list[tuple[str, FieldSpec]]:
     """Iterate every FieldSpec in the schema (for parametrize helpers)."""
     out: list[tuple[str, FieldSpec]] = []
-    for name, field in SHARED.items():
-        out.append((f"SHARED.{name}", field))
+    for name, field in COMMON.items():
+        out.append((f"COMMON.{name}", field))
 
     for name in CONTROL_CLASSES:
         for field_name, field in _derived(name).items():
