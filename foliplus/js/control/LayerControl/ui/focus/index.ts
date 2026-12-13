@@ -53,6 +53,53 @@ const toggleFocusedLayer = (ui: LayerUI): void => {
   checkbox.dispatchEvent(new Event("change", { bubbles: true }));
 };
 
+type PresentFocusOverlay = "mask+rect" | "rect" | "none";
+type PresentFocusMove = "fit" | "highlightOnly";
+
+/** The presentation tail every focus shares: overlay, row highlight, camera,
+ *  and the teardown that belongs to a drawn rect. Callers keep their own
+ *  state-machine work (pane lift, member hiding, projection sweeps) outside. */
+const presentFocus = (
+  ui: LayerUI,
+  opts: {
+    readonly bounds: L.LatLngBounds;
+    readonly id: string;
+    readonly rowEl: HTMLElement | null;
+    readonly overlay: PresentFocusOverlay;
+    readonly move: PresentFocusMove;
+  },
+): void => {
+  const { bounds } = opts;
+  if (opts.overlay === "mask+rect") drawFocusMask(ui, bounds);
+  if (opts.overlay !== "none") drawFocusRect(ui, bounds);
+  highlightFocusedRow(ui, opts.rowEl, opts.id);
+  const maxZoom = Math.min(
+    ui.c.map.getMaxZoom(),
+    ui.c.map.getZoom() + CONST.FOCUS.MAX_ZOOM_STEP,
+  );
+  if (opts.move === "fit") {
+    ui.c.map.fitBounds(bounds, {
+      animate: true,
+      duration: CONST.FOCUS.FIT_DURATION,
+      padding: CONST.FOCUS.PADDING,
+      maxZoom,
+    });
+    const ref = ui.focusController.focusRect;
+    ui.timers.timeout(
+      "focus-rect",
+      () => {
+        if (ui.focusController.focusRect === ref) dismissFocus(ui);
+      },
+      CONST.FOCUS.RECT_DURATION_MS,
+    );
+  } else {
+    ui.c.map.flyTo(bounds.getCenter(), maxZoom, {
+      duration: CONST.FOCUS.FIT_DURATION,
+    });
+  }
+  registerAutoCancel(ui, opts.id);
+};
+
 /**
  * Focus the map on a registered layer's bounding box.
  *
@@ -191,49 +238,24 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
   const area =
     Math.abs(northEast.lat - southWest.lat) * Math.abs(northEast.lng - southWest.lng);
   if (area < CONST.FOCUS.MIN_BOUNDS_AREA) {
-    const center = bounds.getCenter();
-    const maxZoom = Math.min(
-      ui.c.map.getMaxZoom(),
-      ui.c.map.getZoom() + CONST.FOCUS.MAX_ZOOM_STEP,
-    );
-    ui.c.map.flyTo(center, maxZoom, {
-      duration: CONST.FOCUS.FIT_DURATION,
+    presentFocus(ui, {
+      bounds,
+      id: layerId,
+      rowEl: itemEl,
+      overlay: "none",
+      move: "highlightOnly",
     });
-    highlightFocusedRow(ui, itemEl, layerId);
-    registerAutoCancel(ui, layerId);
     announceFocus();
     return;
   }
 
-  drawFocusMask(ui, bounds);
-  drawFocusRect(ui, bounds);
-  highlightFocusedRow(ui, itemEl, layerId);
-
-  ui.c.map.fitBounds(bounds, {
-    animate: true,
-    duration: CONST.FOCUS.FIT_DURATION,
-    padding: CONST.FOCUS.PADDING,
-    maxZoom: Math.min(
-      ui.c.map.getMaxZoom(),
-      ui.c.map.getZoom() + CONST.FOCUS.MAX_ZOOM_STEP,
-    ),
+  presentFocus(ui, {
+    bounds,
+    id: layerId,
+    rowEl: itemEl,
+    overlay: "mask+rect",
+    move: "fit",
   });
-
-  // Auto-remove focus visuals after the configured duration.
-  const ref = ui.focusController.focusRect;
-  ui.timers.timeout(
-    "focus-rect",
-    () => {
-      if (ui.focusController.focusRect === ref) {
-        dismissFocus(ui);
-      }
-    },
-    CONST.FOCUS.RECT_DURATION_MS,
-  );
-
-  // One-shot map move/zoom handler that auto-cancels focus when the user
-  // starts navigating elsewhere — prevents the rect from lingering.
-  registerAutoCancel(ui, layerId);
   announceFocus();
 };
 
@@ -276,34 +298,18 @@ const focusFolder = (ui: LayerUI, folderKey: string): void => {
   }
 
   closeOverlays(ui);
-  drawFocusRect(ui, bounds);
   const itemEl = ui.uiContainer?.querySelector(
     `[${CONST.DATA.ORDER_KEY}="${CSS.escape(folderKey)}"]`,
   ) as HTMLElement | null;
-  highlightFocusedRow(ui, itemEl, folderKey);
-  ui.c.map.fitBounds(bounds, {
-    animate: true,
-    duration: CONST.FOCUS.FIT_DURATION,
-    padding: CONST.FOCUS.PADDING,
-    maxZoom: Math.min(
-      ui.c.map.getMaxZoom(),
-      ui.c.map.getZoom() + CONST.FOCUS.MAX_ZOOM_STEP,
-    ),
-  });
-
-  // Same teardown as focusLayer, with a prefixed identity: a folder is not a
-  // layer, so the id only names the focus for comparison and must never be
-  // used to restore a layer's hidden state (a folder does no pane lift).
+  // No pane lift, so nothing to restore - the id only names the focus.
   ui.focusController.focusedPaneRestores = [];
-  const ref = ui.focusController.focusRect;
-  ui.timers.timeout(
-    "focus-rect",
-    () => {
-      if (ui.focusController.focusRect === ref) dismissFocus(ui);
-    },
-    CONST.FOCUS.RECT_DURATION_MS,
-  );
-  registerAutoCancel(ui, `folder:${folderKey}`);
+  presentFocus(ui, {
+    bounds,
+    id: `folder:${folderKey}`,
+    rowEl: itemEl,
+    overlay: "mask+rect",
+    move: "fit",
+  });
 };
 
 /** Return true if a focus animation is currently active. */

@@ -6,6 +6,7 @@ import { focusFolder } from "#control/LayerControl/ui/focus/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 const mocks = vi.hoisted(() => ({
+  drawFocusMask: vi.fn(),
   drawFocusRect: vi.fn(),
   closeOverlays: vi.fn(),
   guardBlocked: vi.fn(() => false),
@@ -15,7 +16,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("#control/LayerControl/ui/focus/overlay.js", async importOriginal => {
   const orig =
     await importOriginal<typeof import("#control/LayerControl/ui/focus/overlay.js")>();
-  return { ...orig, drawFocusRect: mocks.drawFocusRect };
+  return {
+    ...orig,
+    drawFocusMask: mocks.drawFocusMask,
+    drawFocusRect: mocks.drawFocusRect,
+  };
 });
 vi.mock("#control/LayerControl/ui/teardown.js", async importOriginal => {
   const orig =
