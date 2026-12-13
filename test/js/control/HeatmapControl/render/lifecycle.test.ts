@@ -25,7 +25,7 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points" }]);
     m.scanMapLayers();
-    m.cachedFeatures = []; // a rendered canvas may refresh
+    m.cache.cachedFeatures = []; // a rendered canvas may refresh
     const rescan = vi.spyOn(m, "onLayerChange");
 
     publishView(m, 2, [{ kind: "membership", key: "late" }]);
@@ -49,7 +49,7 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points" }]);
     m.scanMapLayers();
-    m.cachedFeatures = [];
+    m.cache.cachedFeatures = [];
     const rescan = vi.spyOn(m, "onLayerChange");
 
     publishView(m, 2, [{ kind: "row", key: m.layerId }]);
@@ -64,13 +64,13 @@ describe("LAYER_VIEW_CHANGED — the public View is the refresh trigger", () => 
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points" }]);
     m.scanMapLayers();
-    m.cachedFeatures = null; // clearHeatmapCanvas's committed state
+    m.cache.cachedFeatures = null; // clearHeatmapCanvas's committed state
     const rescan = vi.spyOn(m, "onLayerChange");
 
     publishView(m, 2, [{ kind: "row", key: "pts" }]);
 
     expect(rescan).not.toHaveBeenCalled();
-    expect(m.cachedFeatures).toBeNull();
+    expect(m.cache.cachedFeatures).toBeNull();
   });
 
   it("ignores view-only churn that names no source", () => {
@@ -218,7 +218,7 @@ describe("HeatmapManager — export event subscriptions", () => {
 
     expect(destroySpy).toHaveBeenCalledTimes(1);
     expect(m.map.off).toHaveBeenCalledWith("zoomend", m.onZoomEnd);
-    expect(m.cachedFeatures).toBeNull();
+    expect(m.cache.cachedFeatures).toBeNull();
     expect(m.overlay.unregister).toHaveBeenCalled();
 
     bus.publish(EVENTS.BEFORE_EXPORT, { component: "ExportControl" });
@@ -460,7 +460,7 @@ describe("HeatmapManager — EVENTS.LAYER_DELETED auto-clear", () => {
     expect(m.method).toBe(config.method);
     expect(m.scheme).toBe(config.color_scheme);
     expect(m.numClasses).toBe(config.num_classes);
-    expect(m.cachedFeatures).toBeNull();
+    expect(m.cache.cachedFeatures).toBeNull();
     // Every dropdown reflects the reset — the reported bug was the panel
     // still showing the cleared layer and field.
     expect(ctrl.layerSelect.value).toBe("");

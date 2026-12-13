@@ -121,7 +121,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
     id: m.layerId,
     name: m.T("title"),
     iconSvg: SVGs.ICON_HEXAGON,
-    featureCountProvider: () => m.cachedFeatures?.length ?? 0,
+    featureCountProvider: () => m.cache.cachedFeatures?.length ?? 0,
     getBounds: () => m.computeBounds(),
     // Shared with the registry — syncSourceMeta mutates it in place so the
     // attrs panel always reads the latest source layer / field.
@@ -183,7 +183,7 @@ const initEventSubscriptions = (m: HeatmapHost) => {
 const initCaches = (m: HeatmapHost) => {
   m.ui = null;
   m.cache.cachedPoints = null;
-  m.cachedFeatures = null;
+  m.cache.cachedFeatures = null;
   m.cachedBins = null;
   m.cachedAgg = null;
   m.cache.cachedLabelStyle = null;
@@ -241,7 +241,7 @@ const initFilterHost = (m: HeatmapHost) => {
     // bins cache is the unfiltered cell set; the drawn features are what the
     // committed filter kept.
     counts: () => ({
-      kept: m.cachedFeatures?.length ?? 0,
+      kept: m.cache.cachedFeatures?.length ?? 0,
       total: m.cachedBins?.bins.size ?? 0,
     }),
   };

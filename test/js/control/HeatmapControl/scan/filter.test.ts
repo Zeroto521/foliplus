@@ -1052,7 +1052,7 @@ describe("HeatmapControl filter owner", () => {
 
     expect(m.selectedLayerId).toBeNull();
     expect(fsSize(m)).toBe(0);
-    expect((m as any).cachedFeatures).toBeNull();
+    expect((m as any).cache.cachedFeatures).toBeNull();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
       { id: m.layerId },
@@ -1172,7 +1172,7 @@ describe("HeatmapControl filter owner", () => {
     // co-located points — the aggregate falls through to the canvas clear
     // instead of emitting an empty cell.
     m.setFilter({ kind: "atom", field: "value", op: "between", range: [15, 15] });
-    expect((m as any).cachedFeatures).toBeNull();
+    expect((m as any).cache.cachedFeatures).toBeNull();
   });
 });
 

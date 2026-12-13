@@ -1,7 +1,6 @@
 // control/HeatmapControl/manager/type — manager construction types, the no-op env, and the narrow collaborator host.
 import {
   type AggregatedData,
-  type HexFeature,
   type SavedConfig,
   type SelectedPoint,
   type StyleDefaults,
@@ -94,7 +93,6 @@ interface HeatmapHost {
   overlay: CanvasAPI;
   sourceMeta: Record<string, string | number>;
   ui: HeatmapControlUI | null;
-  cachedFeatures: HexFeature[] | null;
   cachedBins: { key: string; bins: Map<string, number[]> } | null;
   cachedAgg: { key: string; data: AggregatedData } | null;
   filterStore: FilterStore;

@@ -410,7 +410,7 @@ describe("featureCountProvider", () => {
     // cachedFeatures is the drawn (post-filter) set: the Attributes panel and
     // the row therefore report the kept features, while the unfiltered cell
     // total lives only in getFilterModel / the filter panel's Result.
-    m.cachedFeatures = [{}, {}, {}] as any;
+    m.cache.cachedFeatures = [{}, {}, {}] as any;
     const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0];
     expect(opts.featureCountProvider()).toBe(3);
   });
@@ -618,7 +618,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     const model = mgr.getFilterModel()!;
     expect(model.kept).toBe(0);
     expect(model.total).toBe(3);
-    expect((mgr as any).cachedFeatures).toBeNull();
+    expect((mgr as any).cache.cachedFeatures).toBeNull();
     // (The Attributes panel and the row share featureCountProvider, which
     // counts this drawn set — that path is pinned in the featureCountProvider
     // describe; the unfiltered cell total only feeds the filter Result.)
@@ -664,7 +664,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
 
     expect(mgr.selectedLayerId).toBeNull();
     expect(fsSize(mgr)).toBe(0);
-    expect((mgr as any).cachedFeatures).toBeNull();
+    expect((mgr as any).cache.cachedFeatures).toBeNull();
     // Exactly one notification, whichever debounced pass revalidates first.
     expect(filterSpy).toHaveBeenCalledTimes(1);
   });
@@ -741,7 +741,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // No caller-owned operation: the local one is settled (and would raise)
     // inside renderHexagons.
     expect(() => mgr.renderHexagons()).not.toThrow();
-    expect((mgr as any).cachedFeatures).toBeNull();
+    expect((mgr as any).cache.cachedFeatures).toBeNull();
   });
 });
 

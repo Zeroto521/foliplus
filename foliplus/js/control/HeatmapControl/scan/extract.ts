@@ -151,8 +151,8 @@ const getPointValue = (m: HeatmapManager, marker: L.Marker | L.CircleMarker) => 
  *  centroid alone would omit); falls back to the source point layers. */
 const computeBounds = (m: HeatmapManager) => {
   const acc = L.latLngBounds([]);
-  if (m.cachedFeatures?.length) {
-    for (const feat of m.cachedFeatures) {
+  if (m.cache.cachedFeatures?.length) {
+    for (const feat of m.cache.cachedFeatures) {
       const ring = feat.geometry?.coordinates?.[0];
       if (ring?.length) {
         // GeoJSON order [lng, lat].

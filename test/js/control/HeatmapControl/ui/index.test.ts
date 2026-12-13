@@ -535,7 +535,7 @@ describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
     m.scheme = "Greens";
     m.numClasses = 8;
     m.method = "quantile";
-    m.cachedFeatures = [] as never;
+    m.cache.cachedFeatures = [] as never;
 
     resetPanel(ctrl);
 
@@ -545,7 +545,7 @@ describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
     expect(m.method).toBe(config.method);
     expect(m.scheme).toBe(config.color_scheme);
     expect(m.numClasses).toBe(config.num_classes);
-    expect(m.cachedFeatures).toBeNull();
+    expect(m.cache.cachedFeatures).toBeNull();
 
     expect(ctrl.layerSelect.value).toBe("");
     expect(ctrl.aggSelect.value).toBe(CONST.AGG.COUNT);

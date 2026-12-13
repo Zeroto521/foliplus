@@ -23,7 +23,7 @@ const bindMapEvents = (m: HeatmapHost) => {
     hideEvents: ["zoomstart"],
     showEvents: ["zoomend"],
     onMove: () => {
-      if (m.overlay.canvas && m.cachedFeatures) m.redrawHeatmap();
+      if (m.overlay.canvas && m.cache.cachedFeatures) m.redrawHeatmap();
     },
     // Anti-flicker: the painted bitmap is borrowed away for the zoom and
     // handed back on zoomend. This rides the element's own `visibility`
@@ -187,7 +187,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       // would draw once more from the cached-null path and bring back the
       // features the user just cleared. Membership changes still arrive on
       // the LAYER_CHANGE path, so skipping here does not drop a departure.
-      if (!sourceChange || m.cachedFeatures === null) return;
+      if (!sourceChange || m.cache.cachedFeatures === null) return;
       m.onLayerChange();
     },
     "internal",

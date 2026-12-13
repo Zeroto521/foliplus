@@ -125,7 +125,7 @@ const renderHexagons = (
 
 /** Redraw the heatmap canvas from cached features. */
 const redrawHeatmap = (m: HeatmapManager) => {
-  if (!m.overlay.canvas || !m.cachedFeatures) return;
+  if (!m.overlay.canvas || !m.cache.cachedFeatures) return;
   // R11 dual-path handoff. Two cases:
   //
   //  1. CSS empty (default, or cleared by `onOpacity`): bake layerAlpha
@@ -161,7 +161,7 @@ const redrawHeatmap = (m: HeatmapManager) => {
     return !!pt && bounds.contains(L.latLng(pt[0], pt[1]));
   };
 
-  m.cachedFeatures.forEach(feat => {
+  m.cache.cachedFeatures.forEach(feat => {
     if (!isVisible(feat)) return;
     m.drawHexagon(ctx, feat);
     if (m.labelShow) m.drawHexLabel(ctx, feat, labelCfg);
@@ -174,7 +174,7 @@ const clearHeatmapCanvas = (
   operation?: SettledOperation,
   keepBins = false,
 ) => {
-  m.cachedFeatures = null;
+  m.cache.cachedFeatures = null;
   m.cachedAgg = null;
   // keepBins is for the empty-aggregate path only: the drawn features are
   // gone but the cell set is still the unfiltered total the filter model
@@ -249,7 +249,7 @@ const renderFeatures = (
     m.clearHeatmapCanvas(operation);
     return;
   }
-  m.cachedFeatures = features;
+  m.cache.cachedFeatures = features;
   m.overlay.register();
   m.redrawHeatmap();
   // Notify LayerControl to refresh the count column for this layer. Queued

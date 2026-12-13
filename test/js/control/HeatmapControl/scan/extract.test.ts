@@ -244,7 +244,7 @@ describe("computeBounds", () => {
   });
   it("uses the pointLayers bounds when cachedFeatures is null", () => {
     const m = makeManager();
-    m.cachedFeatures = null;
+    m.cache.cachedFeatures = null;
     m.pointLayers = [
       {
         id: "p1",
@@ -259,7 +259,7 @@ describe("computeBounds", () => {
 
   it("uses the ring coordinates when a feature has a ring", () => {
     const m = makeManager();
-    m.cachedFeatures = [
+    m.cache.cachedFeatures = [
       {
         properties: { centroid: [0, 0] },
         geometry: loadGeometry("common", "polygon_unit_square_1"),
@@ -271,7 +271,7 @@ describe("computeBounds", () => {
 
   it("falls back to centroid when a feature has no ring", () => {
     const m = makeManager();
-    m.cachedFeatures = [
+    m.cache.cachedFeatures = [
       {
         properties: { centroid: [0, 0] },
         geometry: { coordinates: [] },
@@ -283,7 +283,7 @@ describe("computeBounds", () => {
 
   it("skips a feature with no centroid and no ring", () => {
     const m = makeManager();
-    m.cachedFeatures = [
+    m.cache.cachedFeatures = [
       {
         properties: { centroid: null },
         geometry: { coordinates: [] },
@@ -294,7 +294,7 @@ describe("computeBounds", () => {
 
   it("skips a pointLayer without source coordinates", () => {
     const m = makeManager();
-    m.cachedFeatures = null;
+    m.cache.cachedFeatures = null;
     m.pointLayers = [
       {
         id: "p1",
@@ -308,7 +308,7 @@ describe("computeBounds", () => {
 
   it("skips non-finite source coordinates", () => {
     const m = makeManager();
-    m.cachedFeatures = null;
+    m.cache.cachedFeatures = null;
     m.pointLayers = [
       {
         id: "p1",
@@ -332,7 +332,7 @@ describe("computeBounds", () => {
       getCenter: () => ({ lat: 0, lng: 0 }),
       extend: vi.fn(),
     }));
-    m.cachedFeatures = null;
+    m.cache.cachedFeatures = null;
     m.pointLayers = [];
     expect(m.computeBounds()).toBeNull();
   });
