@@ -251,6 +251,5 @@ export {
   isNativeControl,
   isNativeEditor,
   keyOwner,
-  nativeClass,
   nativeConsumesKey,
 };

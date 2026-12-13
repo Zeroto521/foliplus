@@ -5,7 +5,6 @@ import {
   claimKeys,
   isNativeControl,
   keyOwner,
-  nativeClass,
   nativeConsumesKey,
 } from "#platform/inputOwnership.js";
 
@@ -220,18 +219,17 @@ const NOT_OWNED: Record<RowClass, string[]> = {
   picker: ["Backspace"],
 };
 
-describe("nativeClass", () => {
-  it.each(ROWS)("$label is the $cls family", row => {
-    expect(nativeClass(row.make())).toBe(row.cls);
-  });
-
-  it("classifies a hidden input as owning nothing", () => {
-    expect(nativeClass(input("hidden"))).toBe("none");
+describe("nativeConsumesKey — classification edge cases", () => {
+  it("a hidden input owns no key", () => {
+    // The inert type is not rendered, so it consumes nothing at all.
+    expect(nativeConsumesKey(input("hidden"), "ArrowDown")).toBe(false);
+    expect(nativeConsumesKey(input("hidden"), "Enter")).toBe(false);
   });
 
   it("an input type outside the owning-nothing set never owns nothing", () => {
     // Table completeness: a new native control type may not silently become a
-    // key foliplus claims. Only the known inert types may classify as none.
+    // key foliplus claims. Every type but the known inert one owns at least one
+    // navigation/activation key, so none of them classifies as none.
     for (const type of [
       "text",
       "search",
@@ -255,21 +253,23 @@ describe("nativeClass", () => {
       "hidden",
       "xyz",
     ]) {
-      const cls = nativeClass(input(type));
-      if (type === "hidden") expect(cls, type).toBe("none");
-      else expect(cls, type).not.toBe("none");
+      const ownsNavOrSpace =
+        nativeConsumesKey(input(type), "ArrowDown") ||
+        nativeConsumesKey(input(type), " ");
+      if (type === "hidden") expect(ownsNavOrSpace, type).toBe(false);
+      else expect(ownsNavOrSpace, type).toBe(true);
     }
   });
 
-  it("classifies a plain element as owning nothing", () => {
-    expect(nativeClass(document.createElement("div"))).toBe("none");
+  it("a plain element owns nothing", () => {
+    expect(nativeConsumesKey(document.createElement("div"), "ArrowDown")).toBe(false);
   });
 
   it("an input whose type property is absent is treated as text", () => {
-    // The `?? "text"` fallback: an input with no `type` still classifies as
-    // `edit`, so an unrecognized type cannot silently become a key foliplus
-    // claims. Overriding on the instance (not the prototype) keeps the
-    // override scoped to this one element.
+    // The `?? "text"` fallback: an input with no `type` still owns the edit
+    // family's navigation keys, so an unrecognized type cannot silently become
+    // a key foliplus claims. Overriding on the instance (not the prototype)
+    // keeps the override scoped to this one element.
     const el = document.createElement("input");
     const { tagName } = el;
     Object.defineProperty(el, "type", {
@@ -284,7 +284,7 @@ describe("nativeClass", () => {
         return tagName;
       },
     });
-    expect(nativeClass(el)).toBe("edit");
+    expect(nativeConsumesKey(el, "ArrowDown")).toBe(true);
   });
 });
 
@@ -762,9 +762,8 @@ describe("combobox trigger — the migrated select owns the select's keys", () =
     return event;
   };
 
-  it("is classified with the select family, not as a plain button", () => {
+  it("owns the select family's keys, not a plain button's", () => {
     const el = trigger();
-    expect(nativeClass(el)).toBe("select");
     for (const key of [...ARROWS, "Enter", " "]) {
       expect(nativeConsumesKey(el, key), key).toBe(true);
     }
@@ -783,8 +782,8 @@ describe("combobox trigger — the migrated select owns the select's keys", () =
     const plain = document.createElement("button");
     plain.type = "button";
     panel.appendChild(plain);
-    expect(nativeClass(plain)).toBe("activate");
     expect(nativeConsumesKey(plain, "ArrowLeft")).toBe(false);
+    expect(nativeConsumesKey(plain, "Enter")).toBe(true);
   });
 
   it("the popup's option rows are not triggers", () => {
@@ -794,7 +793,8 @@ describe("combobox trigger — the migrated select owns the select's keys", () =
     panel.appendChild(option);
     // role=option has no row in the ARIA table: it activates, it does not own
     // the arrows — the open list's own handler claims those and stops them.
-    expect(nativeClass(option)).toBe("activate");
+    expect(nativeConsumesKey(option, "Enter")).toBe(true);
+    expect(nativeConsumesKey(option, "ArrowLeft")).toBe(false);
   });
 });
 describe("claimKeys — a floating surface owns the keys it claimed", () => {
