@@ -23,7 +23,7 @@ from foliplus import (
     SearchControl,
 )
 from foliplus._config_schema import (
-    SHARED,
+    COMMON,
     UNSET,
     FieldSpec,
     config_fields,
