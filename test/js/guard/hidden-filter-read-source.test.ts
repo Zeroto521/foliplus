@@ -70,19 +70,26 @@ const directReads = (file: string, text: string, receivers: ReceiverMap): string
  *  anchor must still describe the exempted shape, and a file that reads the
  *  index must still have a real read. A renamed, deleted or emptied exemption
  *  fails here instead of silently widening the guard. */
+/** The read forwards the query facade must keep one-for-one: a single
+ *  surviving read is not enough, because dropping one forward silently widens
+ *  every consumer that reads that method directly. */
+const FACADE_FORWARDS = ["has", "size", "filterSetOf", "hasBit"] as const;
+
 const EXEMPTIONS: ReadonlyArray<{
   file: string;
-  requiresRead: boolean;
+  /** Read methods the exempt file must forward through its derived receiver;
+   *  the owner defines them itself, so its list is empty. */
+  forwards: readonly string[];
   anchor: RegExp;
 }> = [
   {
     file: READ_FACADE,
-    requiresRead: true,
+    forwards: FACADE_FORWARDS,
     anchor: /filterSetOf:\s*id\s*=>\s*\w+\.filterSetOf\(/,
   },
   {
     file: INDEX_OWNER,
-    requiresRead: false,
+    forwards: [],
     anchor: new RegExp(`const\\s+${INDEX_FACTORY}\\b[\\s\\S]*filterSetOf:`),
   },
 ];
@@ -90,12 +97,16 @@ const staleExemptions = (
   files: Record<string, string>,
   receivers: ReceiverMap,
 ): string[] =>
-  EXEMPTIONS.flatMap(({ file, requiresRead, anchor }) => {
+  EXEMPTIONS.flatMap(({ file, forwards, anchor }) => {
     const text = files[file];
     if (text === undefined) return [`${file}: missing exempt file`];
     if (!anchor.test(text)) return [`${file}: stale anchor`];
-    if (requiresRead && directReads(file, text, receivers).length === 0) {
-      return [`${file}: exemption has no real read`];
+    const reads = directReads(file, text, receivers);
+    const missing = forwards.filter(
+      method => !reads.some(read => read.includes(`.${method}(`)),
+    );
+    if (missing.length > 0) {
+      return [`${file}: exemption does not forward ${missing.join(", ")}`];
     }
     return [];
   });
@@ -208,6 +219,21 @@ describe("hidden filter read source", () => {
     expect(broken[READ_FACADE]).not.toBe(files[READ_FACADE]);
     expect(staleExemptions(broken, receiversByFile(broken))).toEqual([
       `${READ_FACADE}: stale anchor`,
+    ]);
+  });
+
+  it("a facade that drops one forward is stale", () => {
+    const files = sources();
+    const broken = {
+      ...files,
+      [READ_FACADE]: files[READ_FACADE].replace(
+        "hasBit: (id, leaf) => index.hasBit(id, leaf, HIDDEN_BIT.Filter),",
+        "hasBit: () => false,",
+      ),
+    };
+    expect(broken[READ_FACADE]).not.toBe(files[READ_FACADE]);
+    expect(staleExemptions(broken, receiversByFile(broken))).toEqual([
+      `${READ_FACADE}: exemption does not forward hasBit`,
     ]);
   });
 

@@ -680,3 +680,30 @@ describe("dimension read contract", () => {
     );
   });
 });
+
+describe("intentKeysOf is the declared-intent projection", () => {
+  it("projects exactly the declared provenance intents, key by key", () => {
+    const dimensions = DIMENSION_REGISTRY.filter(dimension =>
+      dimension.intent.some(intent => intent.provenance),
+    );
+    expect(dimensions.length).toBeGreaterThan(0);
+    for (const dimension of dimensions) {
+      const declared = dimension.intent
+        .filter(intent => intent.provenance)
+        .map(intent => intent.key);
+      const projected = [...intentKeysOf(dimension.key)];
+      expect(projected, dimension.key).toEqual(declared);
+    }
+  });
+
+  it("leaves a dimension without provenance intents with no override slots", () => {
+    const bare = DIMENSION_REGISTRY.filter(dimension =>
+      dimension.intent.every(intent => !intent.provenance),
+    );
+    for (const dimension of bare) expect(intentKeysOf(dimension.key)).toEqual([]);
+  });
+
+  it("returns [] for an unknown key instead of throwing", () => {
+    expect(intentKeysOf("not-a-dimension")).toEqual([]);
+  });
+});

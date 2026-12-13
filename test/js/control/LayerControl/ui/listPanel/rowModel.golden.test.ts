@@ -68,13 +68,17 @@ const expectGolden = (ui: Parameters<typeof modelInputOf>[0]): void => {
       // The type cell repeats the count ("count · what it is"). Both halves
       // must come from the same aggregate: render writes the sentence once,
       // and a count-only repaint must refresh the count half or they drift.
-      const countText =
-        el.querySelector<HTMLElement>(CONST.SEL.COUNT_COL)?.textContent ?? "";
+      const countEl = el.querySelector<HTMLElement>(CONST.SEL.COUNT_COL);
+      expect(
+        countEl,
+        "a role/folder row must own a count column; a missing column must fail instead of skipping the mirror check",
+      ).not.toBeNull();
+      const countText = countEl?.textContent ?? "";
       const typeTitle =
         el
           .querySelector<HTMLElement>(`.${CONST.CLASSES.TYPE_ICON_COL}`)
           ?.getAttribute("title") ?? "";
-      if (countText) expect(typeTitle.split(" · ")[0]).toBe(countText);
+      expect(typeTitle.split(" · ")[0]).toBe(countText);
     }
     if (row.key.startsWith("folder:")) {
       expect(el.classList.contains(CONST.CLASSES.FOLDED)).toBe(row.folded);
