@@ -37,7 +37,7 @@
  * local aggregate gate would duplicate work and drift from CI. This script
  * stays a standalone check; run it before push.
  */
-import { DEFAULT_CONFIG, parseCodecovConfig } from "./codecov-config.mjs";
+import { DEFAULT_CONFIG, readCodecovConfig } from "./codecov-config.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -411,16 +411,9 @@ const computePatch = (diffAdded, covByRel) => {
  *  usable through the documented fallback; CI's verdict is Codecov's, not
  *  this mirror's. */
 const readPatchTarget = (cwd = process.cwd()) => {
-  try {
-    const config = parseCodecovConfig(
-      fs.readFileSync(path.resolve(cwd, DEFAULT_CONFIG), "utf8"),
-    );
-    if (config.patch !== null) return config.patch / 100;
-    throw new Error("codecov.yaml is required: coverage.status.patch.default.target");
-  } catch {
-    // No codecov.yaml in this checkout - the throw below is the single-source rule.
-  }
-
+  const config = readCodecovConfig(
+    fs.readFileSync(path.resolve(cwd, DEFAULT_CONFIG), "utf-8"),
+  );
   return config.patch / 100;
 };
 
