@@ -8,6 +8,8 @@
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "codecov-config-single-source":
     "the codecov thresholds have one source; a fallback constant would be a second place that can disagree",
+  "visibility-aggregate-single-call":
+    "the role table has one filler (withAggregates) and one predicate call site",
   "layerapi-sunset":
     "the G5 DOM allowance, its horizons and the reason policy; split by aspect from the contract guard",
   "asbuilt-claims":
@@ -30,6 +32,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "filter atom ops come from FILTER_OP; its union type and runtime validator derive from the one table",
   "dimension-registry":
     "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
+  "locale-injection":
+    "one translator construction per control: createTranslator is called only by defineControl, once, and T only prefixes its base",
   "provider-kind-vocab":
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
