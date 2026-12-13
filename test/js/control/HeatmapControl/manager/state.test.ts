@@ -501,7 +501,9 @@ describe("HeatmapManager — versioned persisted config", () => {
       // The filter half lives under the shared store key, not the old key:
       // the old component key keeps only style fields now.
       expect(stored.filters).toBeUndefined();
-      const storeRecord = JSON.parse(window.localStorage.getItem(layerDocKeyOf(m1.map))!);
+      const storeRecord = JSON.parse(
+        window.localStorage.getItem(layerDocKeyOf(m1.map))!,
+      );
       expect(storeRecord.intent?.layers[m1.layerId].filter["heatmap:r1"]).toEqual({
         value: { kind: "atom", field: "value", op: "between", range: [1, 2] },
         owned: true,

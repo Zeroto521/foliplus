@@ -24,7 +24,10 @@ const asLayerDoc = (seed: {
   for (const [id, byNamespace] of Object.entries(seed.filters ?? {})) {
     const filter: Record<string, unknown> = {};
     for (const [namespace, intent] of Object.entries(byNamespace)) {
-      filter[namespace] = { value: intent.value ?? null, owned: intent.touched ?? true };
+      filter[namespace] = {
+        value: intent.value ?? null,
+        owned: intent.touched ?? true,
+      };
     }
     layers[id] = { overrides: [], filter };
   }
