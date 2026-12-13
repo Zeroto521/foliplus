@@ -54,7 +54,7 @@ const syncFilterField = (m: HeatmapManager) => {
   const sourceId = m.selectedLayerId;
   if (!sourceId) return;
   m.ensureFilterHost(sourceId);
-  const field = pickFilterField(m.cachedSnapshot, m.effectiveField());
+  const field = pickFilterField(m.cache.cachedSnapshot, m.effectiveField());
   // A filter whose field no longer matches the effective field is dropped
   // (the field list changed under it). The transform maps an unmatched
   // filter to undefined; revalidate commits the drop without applying —
@@ -75,7 +75,7 @@ const getFilterModel = (m: HeatmapManager) => {
   const sourceId = m.selectedLayerId;
   if (!sourceId) return null;
   m.getSelectedPoints(); // ensures cachedSnapshot is built for this source
-  const snapshot = m.cachedSnapshot;
+  const snapshot = m.cache.cachedSnapshot;
   if (!snapshot || snapshot.numericFields.length === 0) return null;
   // The store is the single read path: dimensions (the range rail bound to
   // the aggregation field), the committed filter (the per-source value,
@@ -195,7 +195,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
     return;
   }
   m.getSelectedPoints();
-  const snapshot = m.cachedSnapshot;
+  const snapshot = m.cache.cachedSnapshot;
   // An empty (or not-yet-built) snapshot is a *timing* state, not a data
   // defect: the seed runs from the panel build, which can precede the
   // source's first paint, and getSelectedPoints rebuilds the snapshot only
@@ -265,7 +265,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
  *  the render tail can publish the notification. */
 const revalidateFilter = (m: HeatmapManager) => {
   const sourceId = m.selectedLayerId;
-  const snapshot = m.cachedSnapshot;
+  const snapshot = m.cache.cachedSnapshot;
   if (!sourceId || !snapshot) return false;
   m.ensureFilterHost(sourceId);
   // The store aligns the current committed-or-declared value against the

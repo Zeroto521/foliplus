@@ -28,7 +28,7 @@
 //
 // The manager implements this structurally; factories import these types only,
 // never the manager class, so there is no import cycle.
-import { type LayerFilter } from "#core/layer/index.js";
+import { type LayerFilter, type LayerSnapshot } from "#core/layer/index.js";
 import { type CanvasLabelStyle } from "#ui/index.js";
 
 /** Values at least two collaborators read or write. The holder widens as each
@@ -49,6 +49,8 @@ interface HeatmapSharedState {
  *  nullable and starts null; a collaborator takes only what it needs. */
 interface HeatmapCache {
   cachedLabelStyle: CanvasLabelStyle | null;
+  cachedSnapshot: LayerSnapshot | null;
+  cachedSnapshotLayerId: string | null;
 }
 
 export type { HeatmapCache, HeatmapSharedState };

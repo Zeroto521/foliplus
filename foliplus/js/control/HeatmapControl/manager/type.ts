@@ -16,7 +16,6 @@ import {
   type LayerAPI,
   type LayerFilter,
   type LayerFilterModel,
-  type LayerSnapshot,
 } from "#core/layer/index.js";
 import { type ClassifyMethod } from "#core/value/index.js";
 import { type ConfigHeatmap, type NumberStyle } from "#foliplus/config-schema.js";
@@ -99,8 +98,6 @@ interface HeatmapHost {
   cachedFeatures: HexFeature[] | null;
   cachedBins: { key: string; bins: Map<string, number[]> } | null;
   cachedAgg: { key: string; data: AggregatedData } | null;
-  cachedSnapshot: LayerSnapshot | null;
-  cachedSnapshotLayerId: string | null;
   filterStore: FilterStore;
   filterHost: FilterSourceHost;
   /** The public host registration face; null on an older runtime. */

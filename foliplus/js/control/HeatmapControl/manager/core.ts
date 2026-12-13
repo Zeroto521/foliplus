@@ -32,7 +32,6 @@ import {
   type FilterStore,
   type LayerFilter,
   type LayerFilterModel,
-  type LayerSnapshot,
   parsePersistedFilter,
 } from "#core/layer/index.js";
 import { generateId } from "#core/lifecycle/index.js";
@@ -129,8 +128,6 @@ class HeatmapManager {
    *  changes. `snapshotFromPoints` normalises the extracted points; the
    *  filter evaluator (`matches`) reads `fields` directly.
    *  Invalidation: `onLayerChange` / `clearHeatmapCanvas`. */
-  declare cachedSnapshot: LayerSnapshot | null;
-  declare cachedSnapshotLayerId: string | null;
   /** The shared filter store — one per-map singleton, this manager is the
    *  Heatmap's single filter owner. Keyed by (this.layerId, source id), so a
    *  source switch keeps each source's filter attributed correctly (A → B →
@@ -174,7 +171,14 @@ class HeatmapManager {
   >;
   /** Memo hub whose invalidation points cross scan/filter/render. This round
    *  owns the label style; the holder widens as the remaining caches migrate. */
-  readonly cache = { cachedLabelStyle: null } as Pick<HeatmapCache, "cachedLabelStyle">;
+  readonly cache = {
+    cachedLabelStyle: null,
+    cachedSnapshot: null,
+    cachedSnapshotLayerId: null,
+  } as Pick<
+    HeatmapCache,
+    "cachedLabelStyle" | "cachedSnapshot" | "cachedSnapshotLayerId"
+  >;
   declare mapCleanup: () => void;
   declare onZoomEnd: Debounced;
   declare onLayerChange: Debounced;

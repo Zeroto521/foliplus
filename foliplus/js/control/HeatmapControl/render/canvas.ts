@@ -67,7 +67,7 @@ const renderHexagons = (
   const sourceId = m.selectedLayerId;
   const fKey = filterKey(m.filterStore.getFilter(m.layerId, sourceId!));
   const includeSet = selectIndices(
-    m.cachedSnapshot,
+    m.cache.cachedSnapshot,
     m.filterStore.getFilter(m.layerId, sourceId!),
     allPts.length,
   );

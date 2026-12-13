@@ -281,7 +281,7 @@ export const prepare = (manager: any) => {
   manager.selectedLayerId = "pts";
   manager.availableFields = ["score"];
   manager.field = "";
-  manager.cachedSnapshot = snapshot();
+  manager.cache.cachedSnapshot = snapshot();
   manager.getSelectedPoints = vi.fn(() => []) as any;
   return manager;
 };

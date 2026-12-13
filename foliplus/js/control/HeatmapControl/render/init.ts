@@ -187,8 +187,8 @@ const initCaches = (m: HeatmapHost) => {
   m.cachedBins = null;
   m.cachedAgg = null;
   m.cache.cachedLabelStyle = null;
-  m.cachedSnapshot = null;
-  m.cachedSnapshotLayerId = null;
+  m.cache.cachedSnapshot = null;
+  m.cache.cachedSnapshotLayerId = null;
 };
 
 const initFilterHost = (m: HeatmapHost) => {
@@ -211,7 +211,7 @@ const initFilterHost = (m: HeatmapHost) => {
       // The snapshot is the validation baseline — build it here, cached
       // after the first call, so the steady path is free.
       m.getSelectedPoints();
-      return normalizeFilter(filter, m.cachedSnapshot);
+      return normalizeFilter(filter, m.cache.cachedSnapshot);
     },
     // The filter is part of the agg key — drop the agg cache here, before the
     // store's one commit applies the new filter. cachedPoints and cachedBins
@@ -231,7 +231,7 @@ const initFilterHost = (m: HeatmapHost) => {
       operation.throwIfFailed();
     },
     dimensions: () => {
-      const snapshot = m.cachedSnapshot;
+      const snapshot = m.cache.cachedSnapshot;
       const field = pickFilterField(snapshot, m.effectiveField());
       const range = snapshot!.ranges[field];
       return [{ kind: FILTER_KIND.RANGE, field, range, step: filterStep(range) }];

@@ -121,9 +121,9 @@ const getSelectedPoints = (m: HeatmapManager) => {
   // tree (that walk uses `instanceof L.Marker`, which fails under
   // vitest's plain-object mocks). Instead we extract fields directly
   // from each marker's folium contract.
-  if (m.cachedSnapshotLayerId !== m.selectedLayerId) {
-    m.cachedSnapshot = snapshotFromPoints(rawPts, m.log);
-    m.cachedSnapshotLayerId = m.selectedLayerId;
+  if (m.cache.cachedSnapshotLayerId !== m.selectedLayerId) {
+    m.cache.cachedSnapshot = snapshotFromPoints(rawPts, m.log);
+    m.cache.cachedSnapshotLayerId = m.selectedLayerId;
   }
   return pts;
 };

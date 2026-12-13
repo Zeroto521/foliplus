@@ -57,8 +57,8 @@ const bindMapEvents = (m: HeatmapHost) => {
     m.cachedPoints = null;
     m.cachedAgg = null;
     m.cachedBins = null;
-    m.cachedSnapshot = null;
-    m.cachedSnapshotLayerId = null;
+    m.cache.cachedSnapshot = null;
+    m.cache.cachedSnapshotLayerId = null;
     m.scanMapLayers();
     // A deleted source has to take its derived view with it. The heatmap
     // draws another layer's points, so unregistering that layer must drop
@@ -155,8 +155,8 @@ const bindMapEvents = (m: HeatmapHost) => {
       m.cachedPoints = null;
       m.cachedAgg = null;
       m.cachedBins = null;
-      m.cachedSnapshot = null;
-      m.cachedSnapshotLayerId = null;
+      m.cache.cachedSnapshot = null;
+      m.cache.cachedSnapshotLayerId = null;
       m.onSourceContentChange();
     },
     "internal",

@@ -528,7 +528,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // debounced repaint — a panel read in between must not answer from the
     // retired snapshot.
     expect((mgr as any).cachedPoints).toBeNull();
-    expect((mgr as any).cachedSnapshot).toBeNull();
+    expect((mgr as any).cache.cachedSnapshot).toBeNull();
 
     flushScans();
 
@@ -702,15 +702,15 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
   it("keeps the snapshot when only the aggregation key changed", () => {
     selectSource([10, 30]);
     mgr.renderHexagons();
-    const snapshot = (mgr as any).cachedSnapshot;
+    const snapshot = (mgr as any).cache.cachedSnapshot;
 
     // A field/aggregation switch invalidates the extracted points (the cache
     // key changes) but not the owner snapshot: the same source keeps the same
     // points/fields/ranges, so the snapshot must not be rebuilt.
     mgr.agg = "sum" as typeof mgr.agg;
     expect(mgr.getSelectedPoints()).toHaveLength(2);
-    expect((mgr as any).cachedSnapshot).toBe(snapshot);
-    expect((mgr as any).cachedSnapshotLayerId).toBe("src");
+    expect((mgr as any).cache.cachedSnapshot).toBe(snapshot);
+    expect((mgr as any).cache.cachedSnapshotLayerId).toBe("src");
   });
 
   it("syncFilterField is a no-op without a selected source", () => {
