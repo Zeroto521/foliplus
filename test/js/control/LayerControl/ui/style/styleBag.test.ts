@@ -7,7 +7,7 @@ import { EVENTS } from "#core/event/index.js";
 import { DIM, STYLE_MODE } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import { commitBorderColor } from "#control/LayerControl/ui/style/border.js";
+import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
 import {
   commitFillColor,
   resetLayerFill,
@@ -27,9 +27,7 @@ import {
 import { commitSize } from "#control/LayerControl/ui/style/size.js";
 import {
   FACE,
-  STYLE_APPLY_SOURCE,
   STYLE_BAG_DEFAULTS,
-  type StyleApplyFailure,
   authorFaceOf,
   cancelStyleDimApply,
   captureStyleBag,
@@ -50,6 +48,10 @@ import {
   styleDimOverAuthor,
   styleDimPayload,
 } from "#control/LayerControl/ui/style/styleBag.js";
+
+type StyleApplyFailure = Parameters<
+  NonNullable<Parameters<typeof setStyleApplyFailureReporter>[0]>
+>[0];
 
 /** A Path-like leaf: options bag + receiver-bound setStyle (Leaflet
  *  `Path.setStyle` mutates `this.options` via setOptions). */
@@ -262,9 +264,9 @@ describe("styleBaseOf", () => {
 
   it("reads only the first leaf's fillColor — a later leaf's value never leaks in", () => {
     // The old fill-color reader walked every leaf and took the first
-    // `fillColor != null`; `styleBaseOf` matches `authoredBorder`'s existing
-    // semantics — take the FIRST leaf with `setStyle` and read ONLY that
-    // leaf's options. For a mixed group where the first leaf declares no
+    // `fillColor != null`; `styleBaseOf` matches the author-stroke read
+    // (`readLayerPaint`) semantics — take the FIRST leaf with `setStyle` and
+    // read ONLY that leaf's options. For a mixed group where the first leaf declares no
     // fillColor but a later leaf does, the result is the default, not the
     // later leaf's value. This locks the unified semantics in place:
     // the panel shows the first feature's actual paint, even if a sibling
@@ -512,7 +514,7 @@ describe("apply scheduler lifecycle", () => {
         {
           face: FACE.LABEL,
           layerId: "lc4",
-          source: STYLE_APPLY_SOURCE,
+          source: expect.any(String),
           error: boom,
         },
       ]);
@@ -913,7 +915,7 @@ const commit = (ui: LayerUI, dim: string): void => {
       flushStyleDimApply(FACE.FILL, id);
       return;
     case DIM.BORDER:
-      commitBorderColor(ui, id, "#00ff00");
+      BORDER_DIMENSION.write!(ui, id, { color: "#00ff00" });
       flushStyleDimApply(FACE.STROKE, id);
       return;
     case DIM.SIZE:

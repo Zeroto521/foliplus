@@ -57,6 +57,7 @@ const violations = (src: string): string[] => {
 
 describe("assignment schema", () => {
   it("keeps the two-value vocabulary, intent legacy read and intent repair", () => {
+    // invariant-red: test:keeps the two-value vocabulary, intent legacy read and intent repair
     expect(violations(readFileSync(DOC, "utf8"))).toEqual([]);
     expect(Object.values(PLACEMENT_SOURCE).sort()).toEqual([...VALUES].sort());
   });

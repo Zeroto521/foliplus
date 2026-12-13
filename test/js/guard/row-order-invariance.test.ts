@@ -132,6 +132,7 @@ const readFaceViolations = (src: string, file: string): string[] => {
   return hits;
 };
 it("has no sibling-order or registry-neighbour source in the panel modules", () => {
+  // invariant-red: test:has no sibling-order or registry-neighbour source in the panel modules
   const files = [...walkFiles(resolve(ROOT, PANEL_DIR), { extensions: [".ts"] })].map(
     file => basename(file),
   );

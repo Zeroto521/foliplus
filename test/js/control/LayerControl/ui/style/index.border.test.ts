@@ -8,10 +8,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
-import {
-  buildDelegatedBorderRow,
-  renderDelegatedStylePanel,
-} from "#control/LayerControl/ui/style/delegated.js";
+import { renderDelegatedStylePanel } from "#control/LayerControl/ui/style/delegated.js";
 
 let apply = vi.fn();
 
@@ -144,17 +141,6 @@ describe("LayerUI style panel", () => {
     expect(renderDelegatedStylePanel(ui, "dataOnly")).toBeNull();
   });
 
-  it("buildDelegatedBorderRow returns null when the layer has no border setters", () => {
-    manager.registerLayer({
-      id: "dataOnly",
-      name: "DataOnly",
-      canvas: document.createElement("canvas"),
-      styleProvider: () => ({}),
-      styleApply: apply,
-    });
-    expect(buildDelegatedBorderRow(ui, "dataOnly")).toBeNull();
-  });
-
   it("delegated border row falls back to the shared default when getStyle omits weight", () => {
     manager.registerLayer({
       id: "heat1",
@@ -168,7 +154,7 @@ describe("LayerUI style panel", () => {
     vi.spyOn(manager, "getStyle").mockReturnValue({
       border: { color: "#abcdef" },
     } as never);
-    const row = buildDelegatedBorderRow(ui, "heat1")!;
+    const row = renderDelegatedStylePanel(ui, "heat1")!;
     const weight = row.querySelector("input[type=number]") as HTMLInputElement;
     expect(weight.value).toBe(String(BORDER_WEIGHT.DEFAULT));
   });

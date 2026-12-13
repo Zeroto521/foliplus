@@ -20,7 +20,11 @@ import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { LAYER_API_CAPABILITIES, LAYER_API_VERSION } from "#core/layer/index.js";
+import {
+  LAYER_API_CAPABILITIES,
+  LAYER_API_VERSION,
+  LAYER_REASON,
+} from "#core/layer/index.js";
 
 const ROOT = resolve(".");
 const PUBLIC = "foliplus/js/core/layer/query/public.ts";
@@ -414,6 +418,23 @@ describe("LayerAPI capability contract", () => {
     // The version value has one source; the machine copy and the guide derive.
     expect(surface.version).toBe(Number(LAYER_API_VERSION));
     expect(documentedVersion(read(DOC))).toBe(Number(LAYER_API_VERSION));
+    // The reason vocabulary is published in the guide, family by family, and
+    // is not a LayerAPI member (the contract count must not move).
+    const guide = read(DOC);
+    const reasonStart = guide.indexOf("## Reason codes");
+    const reasonEnd = guide.indexOf("## Public surface");
+    expect(reasonStart).toBeGreaterThanOrEqual(0);
+    expect(reasonEnd).toBeGreaterThan(reasonStart);
+    const documentedReasons = [
+      ...guide.slice(reasonStart, reasonEnd).matchAll(/`([a-zA-Z]+\.[a-zA-Z]+)`/g),
+    ]
+      .map(match => match[1])
+      .sort();
+    const reasonValues = Object.values(LAYER_REASON)
+      .flatMap(family => Object.values(family))
+      .sort();
+    expect(documentedReasons).toEqual(reasonValues);
+    expect(read(SURFACE)).not.toContain("LAYER_REASON");
     // R6: the hosts capability and the slots that carry it must agree.
     const hostsCovered = (hosts: boolean, names: ReadonlySet<string>): boolean =>
       hosts === (names.has("registerHost") || names.has("setFilterDeclaration"));
@@ -474,7 +495,7 @@ describe("LayerAPI capability contract", () => {
     expect(read(QTYPE)).toContain(`type LayerApiCapabilities = typeof ${VAR};`);
     expect(read(QTYPE)).toContain("type VisibilityVerdict");
     expect(read(BARREL)).toContain(`${VAR},`);
-    expect(read(BARREL)).toContain("VisibilityReason");
+    expect(read(BARREL)).toContain("LAYER_REASON");
   });
 
   it("turns RED on an injected spread copy in an implementation slot", () => {

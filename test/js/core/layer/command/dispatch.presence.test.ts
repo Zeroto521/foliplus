@@ -200,7 +200,7 @@ describe("presence commands", () => {
     );
     expect(outcome).toEqual({
       ok: false,
-      reason: "unknown-type",
+      reason: "commandRejection.unknownType",
     });
     expect(calls).toEqual([]);
   });
@@ -218,7 +218,7 @@ describe("presence commands", () => {
     );
     expect(outcome).toEqual({
       ok: false,
-      reason: "invalid-doc",
+      reason: "commandRejection.invalidDoc",
     });
     expect(calls).toEqual([]);
   });
@@ -235,7 +235,7 @@ describe("presence commands", () => {
     );
     expect(outcome).toEqual({
       ok: false,
-      reason: "invalid-persist",
+      reason: "commandRejection.invalidPersist",
     });
     expect(calls).toEqual([]);
   });

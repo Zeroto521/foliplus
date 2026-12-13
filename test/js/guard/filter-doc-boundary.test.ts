@@ -206,3 +206,41 @@ describe("one value predicate for the probe and the full builder", () => {
     expect(original).toContain("if (isFilterableValue(raw)) {"); // source is green
   });
 });
+
+describe("the mounted filter store face is the read-only reader", () => {
+  const GLOBAL_DTS = "type/global.d.ts";
+  const FILTER_SOURCE = "core/layer/model/filterSource.ts";
+  const WRITE_MEMBERS = [
+    "setAdapter",
+    "releaseAdapter",
+    "setFilter",
+    "restore",
+    "setDeclaration",
+    "reset",
+    "drop",
+    "revalidate",
+    "registerHost",
+    "unregisterHost",
+  ];
+  const readerProblems = (face: string): string[] => {
+    const body = face.match(/interface FilterStoreReader \{([\s\S]*?)\n\}/)?.[1];
+    if (body === undefined) return ["FilterStoreReader not found"];
+    return WRITE_MEMBERS.filter(name => new RegExp(`\\b${name}\\(`).test(body)).map(
+      name => `FilterStoreReader must not declare ${name}`,
+    );
+  };
+
+  it("mounts only the reader and keeps every write member off it", () => {
+    const files = sources();
+    expect(files[GLOBAL_DTS], GLOBAL_DTS).toContain("filterStore: FilterStoreReader;");
+    expect(readerProblems(files[FILTER_SOURCE] ?? "")).toEqual([]);
+  });
+
+  it("RED: a write member on the reader face is reported", () => {
+    const face =
+      "interface FilterStoreReader {\n  sources(layerId: string): readonly string[];\n  registerHost(layerId: string, name: string, host: unknown): void;\n}";
+    expect(readerProblems(face)).toEqual([
+      "FilterStoreReader must not declare registerHost",
+    ]);
+  });
+});

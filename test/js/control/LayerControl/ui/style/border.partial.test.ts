@@ -22,10 +22,7 @@ import {
 import {
   BORDER_DIMENSION,
   applyBorderToLayer,
-  bindBorderRow,
   borderValueForUi,
-  buildBorderRow,
-  commitBorderWeight,
   writeBorderValue,
 } from "#control/LayerControl/ui/style/border.js";
 import {
@@ -59,9 +56,9 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
     leaves: ReturnType<typeof makeFeatureLeaf>[],
   ) => {
     registerFeatureLayer(manager, ui, id, leaves);
-    const block = buildBorderRow(ui, id) as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, id) as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, id, block);
+    BORDER_DIMENSION.bind!(ui, id, block);
     return block;
   };
   const modeSelectOf = (block: HTMLElement) =>
@@ -130,9 +127,9 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
     });
     // Seed a numeric field cache so the row builds a mode select.
     ui.runtimeStore.setFields("vec1", [{ name: "count", numeric: true }]);
-    const block = buildBorderRow(ui, "vec1") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "vec1") as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, "vec1", block);
+    BORDER_DIMENSION.bind!(ui, "vec1", block);
     // Empty the cache: numericFields falls through to the leaf walk, which
     // finds no numeric property, so the value switch must be refused.
     ui.runtimeStore.setFields("vec1", []);
@@ -171,7 +168,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
     // unload-label's invalidateFieldCache cleared the seeded cache; re-seed it so
     // buildBorderRow reaches geometryKindOf with fields present but no registry row.
     ui.runtimeStore.setFields("vec1", [{ name: "count", numeric: true }]);
-    const block = buildBorderRow(ui, "vec1") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "vec1") as HTMLElement;
     const select = modeSelectOf(block);
     const values = select ? Array.from(select.options).map(o => o.value) : [];
     expect(values).not.toContain("value");
@@ -222,7 +219,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
     select.appendChild(new Option("value", "value"));
     block.appendChild(select);
     document.body.appendChild(block);
-    bindBorderRow(ui, "vec1", block);
+    BORDER_DIMENSION.bind!(ui, "vec1", block);
     changeSelect(select, "solid");
     expect(getIntent(ui, "vec1", "borderStyleMode")).toBe("solid");
   });
@@ -271,9 +268,9 @@ describe("border options per geometry", () => {
   };
 
   const openBorderRow = (id: string): HTMLElement => {
-    const block = buildBorderRow(ui, id) as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, id) as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, id, block);
+    BORDER_DIMENSION.bind!(ui, id, block);
     return block;
   };
 
@@ -627,9 +624,9 @@ describe("border category value wiring", () => {
   };
 
   const openBorderRow = (id: string): HTMLElement => {
-    const block = buildBorderRow(ui, id) as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, id) as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, id, block);
+    BORDER_DIMENSION.bind!(ui, id, block);
     return block;
   };
 
@@ -873,9 +870,9 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
     const leaf = registerFieldlessLine("nf_line");
     setIntent(ui, "nf_line", "borderStyleMode", STYLE_MODE.VALUE);
 
-    const block = buildBorderRow(ui, "nf_line") as HTMLElement;
+    const block = BORDER_DIMENSION.row(ui, "nf_line") as HTMLElement;
     document.body.appendChild(block);
-    bindBorderRow(ui, "nf_line", block);
+    BORDER_DIMENSION.bind!(ui, "nf_line", block);
 
     // The detail builder's no-field arm: the solid rows, never the value rows.
     const color = block.querySelector(
@@ -919,7 +916,7 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
 
     // user: one border intent is enough to make the face user-owned. The
     // commit channel is what marks provenance (setIntent alone does not).
-    commitBorderWeight(ui, "vs_author", 4);
+    BORDER_DIMENSION.write!(ui, "vs_author", { weight: 4 });
     flushStyleDimApply(FACE.STROKE, "vs_author");
     expect((BORDER_DIMENSION as any).valueSource(ui, "vs_author")).toBe("intent");
   });

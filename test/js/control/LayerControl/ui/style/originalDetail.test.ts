@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FORM_CLASS } from "#ui/form/formClassName.js";
 import { PANEL_CLASS } from "#ui/panel/className.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { buildFillRow } from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 
 type LeafOpts = { fillColor?: string; fillOpacity?: number; fill?: boolean };
 
@@ -109,7 +109,7 @@ describe("monochrome original detail (P2)", () => {
       [{ fillColor: "#aabbcc", fillOpacity: 0.45, fill: true }],
       { perFeature: false, distinct: 1, stops: ["#aabbcc"] },
     );
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
     const select = modeSelect(block);
     expect(select.value).toBe("original");
     const d = detail(block);
@@ -143,7 +143,7 @@ describe("monochrome original detail (P2)", () => {
     (layer as unknown as { leaves: { options?: unknown }[] }).leaves.forEach(leaf => {
       delete leaf.options;
     });
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
     const d = detail(block);
     // Both default constants appear (no leaf value anywhere).
     expect(detailShows(d, "#cccccc")).toBe(true);
@@ -168,7 +168,7 @@ describe("monochrome original detail (P2)", () => {
         scale: { kind: "stepped", column: "value", levels: 3, method: null },
       },
     );
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
     const select = modeSelect(block);
     expect(select.value).toBe("original");
     const d = detail(block);
@@ -200,7 +200,7 @@ describe("monochrome original detail (P2)", () => {
         scale: { kind: "stepped", column: "value", levels: 3, method: "equal" },
       },
     );
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
     const d = detail(block);
     const methodBox = d.querySelector(`.${CONST.CLASSES.STYLE_FILL_ORIGINAL_METHOD}`);
     expect(methodBox).not.toBeNull();
@@ -220,7 +220,7 @@ describe("monochrome original detail (P2)", () => {
         scale: { kind: "continuous", column: "value" },
       },
     );
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
     const d = detail(block);
     const methodBox = d.querySelector(`.${CONST.CLASSES.STYLE_FILL_ORIGINAL_METHOD}`);
     expect(methodBox).not.toBeNull();
@@ -242,7 +242,7 @@ describe("monochrome original detail (P2)", () => {
         scale: { kind: "continuous", column: "value" },
       },
     );
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
     const d = detail(block);
     // R3: the row is read-only — no editable opacity input.
     expect(d.querySelector('input[type="number"]')).toBeNull();
@@ -281,7 +281,7 @@ describe("monochrome original detail (P2)", () => {
         scale: { kind: "continuous", column: "value" },
       },
     );
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
     const d = detail(block);
     const opacityBox = d.querySelector(`.${CONST.CLASSES.STYLE_FILL_ORIGINAL_OPACITY}`);
     expect(opacityBox).not.toBeNull();
@@ -302,7 +302,7 @@ describe("monochrome original detail (P2)", () => {
       stops: ["#aabbcc"],
       scale: { kind: "continuous", column: "value" },
     });
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
     const d = detail(block);
     const opacityBox = d.querySelector(`.${CONST.CLASSES.STYLE_FILL_ORIGINAL_OPACITY}`);
     expect(opacityBox).not.toBeNull();
@@ -323,7 +323,7 @@ describe("monochrome original detail (P2)", () => {
         scale: { kind: "continuous", column: "value" },
       },
     );
-    const block = buildFillRow(ui, "overlay1");
+    const block = FILL_DIMENSION.row!(ui, "overlay1");
     const d = detail(block);
     // The opacity row states a percentage, never a control: R3.
     expect(

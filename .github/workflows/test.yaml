@@ -83,6 +83,9 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-deps
       - run: npm run lint
+      - name: PR presence (a feat/fix PR declares its user-visible change)
+        if: github.event_name == 'pull_request'
+        run: python script/check/pr_presence.py
 
   typecheck:
     name: typecheck

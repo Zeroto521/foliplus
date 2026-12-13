@@ -11,8 +11,8 @@ import {
   DELEGATED_DIM_ORDER,
   EMPTY_DIMS,
   STYLE_DIM_TABLE,
-  dimEnabled,
   dimsInRole,
+  projectDims,
 } from "#control/LayerControl/ui/style/dimTable.js";
 import { DIM_ORDER, LABEL_DIM_ORDER } from "#control/LayerControl/ui/style/registry.js";
 
@@ -104,21 +104,21 @@ describe("STYLE_DIM_TABLE structural facts", () => {
   });
 });
 
-describe("dimEnabled against a partial capability record", () => {
+describe("projectDims against a partial capability record", () => {
   const specOf = (key: string) => STYLE_DIM_TABLE.find(d => d.key === key)!;
 
   it("an undeclared not-none dim reads enabled (said nothing is not said none)", () => {
     // The old hand-written gates compared against CAP_TIER.NONE, so a record
     // that omitted the slot read as enabled. A surface declaring only the slots
     // it owns must keep that answer.
-    expect(dimEnabled(specOf(DIM.OPACITY), {})).toBe(true);
-    expect(dimEnabled(specOf(DIM.LABEL), {})).toBe(true);
-    expect(dimEnabled(specOf(DIM.ZOOM_RANGE), {})).toBe(true);
+    expect(projectDims({})[DIM.OPACITY]).toBe(true);
+    expect(projectDims({})[DIM.LABEL]).toBe(true);
+    expect(projectDims({})[DIM.ZOOM_RANGE]).toBe(true);
   });
 
   it("an undeclared native dim reads disabled (no write carrier declared)", () => {
     for (const key of [DIM.FILL, DIM.BORDER, DIM.SIZE, DIM.ICON]) {
-      expect(dimEnabled(specOf(key), {})).toBe(false);
+      expect(projectDims({})[specOf(key).key as keyof typeof EMPTY_DIMS]).toBe(false);
     }
   });
 
@@ -129,6 +129,23 @@ describe("dimEnabled against a partial capability record", () => {
     for (const spec of STYLE_DIM_TABLE) {
       expect(EMPTY_DIMS[spec.key as keyof typeof EMPTY_DIMS]).toBe(false);
     }
+  });
+});
+
+describe("the capability slot comes from the core table", () => {
+  it("equals the core row's capability for every style dim", () => {
+    for (const spec of STYLE_DIM_TABLE) {
+      const row = DIMENSION_REGISTRY.find(candidate => candidate.key === spec.key);
+      expect(spec.capSlot, spec.key).toBe(row?.capability);
+    }
+  });
+
+  it("keeps the literal slots the panel reads today (change core -> RED here)", () => {
+    // Literal anchors, not a re-derivation: a core capability edit must show up
+    // as a failing pin, which is what proves the panel follows the core value.
+    expect(STYLE_DIM_TABLE.find(d => d.key === DIM.BORDER)?.capSlot).toBe("stroke");
+    expect(STYLE_DIM_TABLE.find(d => d.key === DIM.FILL)?.capSlot).toBe("fill");
+    expect(STYLE_DIM_TABLE.find(d => d.key === DIM.OPACITY)?.capSlot).toBe("opacity");
   });
 });
 

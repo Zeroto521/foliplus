@@ -6,6 +6,10 @@
 // layout rules that consume it.
 
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "codecov-config-single-source":
+    "the codecov thresholds have one source; a fallback constant would be a second place that can disagree",
+  "visibility-aggregate-single-call":
+    "the role table has one filler (withAggregates) and one predicate call site",
   "layerapi-sunset":
     "the G5 DOM allowance, its horizons and the reason policy; split by aspect from the contract guard",
   "asbuilt-claims":
@@ -28,6 +32,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "filter atom ops come from FILTER_OP; its union type and runtime validator derive from the one table",
   "dimension-registry":
     "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
+  "locale-injection":
+    "one translator construction per control: createTranslator is called only by defineControl, once, and T only prefixes its base",
   "provider-kind-vocab":
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
@@ -44,6 +50,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "registration, retirement and delete docs are built by core presence commands; the controller only sends runtime facts through one apply funnel",
   "option-row-a11y":
     "option role/tabindex/aria-selected paint has one owner; consumers never write the contract by hand",
+  "duplicate-word":
+    "prose never repeats a word; legitimate collisions are allowlisted one by one with a reason",
   "heatmap-starting-selection":
     "Heatmap Reset never reopens the one-shot starting selection; the empty-source hint is decided in one module",
   "aggregate-funnel-writes":
@@ -52,6 +60,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "revision-funnel":
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
+  "decision-records":
+    "the design note's open-question rows have one machine copy with a status and a pointer",
   "reveal-consumer":
     "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives; uiIntent words are UI_INTENT members with one REVEAL write in public reveal()",
   "label-read-funnel":

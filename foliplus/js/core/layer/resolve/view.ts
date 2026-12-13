@@ -10,6 +10,8 @@ import {
   type BranchKind,
   ORDER_KIND,
   ORDER_KIND_DESCRIPTOR,
+  isFolderKind,
+  isLeafKind,
   layerIdOf,
 } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
@@ -130,7 +132,7 @@ const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderV
     }
   }
   for (const r of v.rows) {
-    if (r.kind === ORDER_KIND.LAYER) {
+    if (isLeafKind(r.kind)) {
       const role = leafRole.get(r.key);
       if (role == null) continue;
       // A member layer lives inside its folder branch (the folder row below
@@ -237,7 +239,7 @@ const projectFolderViewFrom = (
   const bare = (key: string): string => folderBareOf(key);
   const folders: { key: string; name: string }[] = [];
   for (const branch of v.branches) {
-    if (branch.kind === ORDER_KIND.FOLDER) {
+    if (isFolderKind(branch.kind)) {
       folders.push({ key: bare(branch.key), name: branch.name });
     }
   }
@@ -273,7 +275,7 @@ const projectFolderViewFrom = (
   for (const role of ROLE_ORDER) {
     order[role] = [];
     for (const r of v.rows) {
-      if (r.kind === ORDER_KIND.LAYER) {
+      if (isLeafKind(r.kind)) {
         const id = layerIdOf(r.key)!;
         const parent = doc.nodes[r.key]?.parent;
         const isMember = parent !== null && parent !== undefined;

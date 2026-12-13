@@ -92,6 +92,7 @@ const layerDocLiteralSites = (
 
 describe("storage-key suffixes stay local to their module", () => {
   it("finds no bare suffix literal passed to scopedStorageKey", () => {
+    // invariant-red: test:finds no bare suffix literal passed to scopedStorageKey
     const violations: string[] = [];
     for (const file of walkProductionTs(JS_ROOT)) {
       const src = readFileSync(file, "utf-8");

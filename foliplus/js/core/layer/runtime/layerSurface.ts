@@ -48,6 +48,7 @@ import type {
   PaneSpec,
   PinnableNode,
 } from "./type.js";
+import { someLeaf } from "./walkLeaf.js";
 import { zFor } from "./z.js";
 import { createLogger } from "#platform/log.js";
 
@@ -69,6 +70,13 @@ const hasBoundsProvider = (layer: L.Layer | null | undefined): boolean =>
   layer != null &&
   typeof (layer as L.Layer & { getBounds?: () => L.LatLngBounds }).getBounds ===
     "function";
+
+/** Whether the layer or any leaf under it carries `getBounds()`. A container's
+ *  own extent is not required when its members have one: the focus path already
+ *  unions the leaves (ui/focus/overlay.ts computeLayerBounds), so the capability
+ *  must answer the same question or the menu disables a focus that would work. */
+const hasBoundsLeaf = (layer: L.Layer | null | undefined): boolean =>
+  hasBoundsProvider(layer) || someLeaf(layer, hasBoundsProvider);
 
 /** Resolve a face's kind: the declaration wins, otherwise probe the layer
  *  family — the same precedence as the registry's `kindFor`, so the two
@@ -1110,7 +1118,7 @@ const detectCapabilities = (
         zoomRange,
         label,
         relocatable: true,
-        bounds: hasBoundsProvider(layer),
+        bounds: hasBoundsLeaf(layer),
         visibility: CAP_TIER.NATIVE,
       },
       treeDerived: false,
@@ -1171,7 +1179,7 @@ const detectCapabilities = (
         zoomRange: CAP_TIER.PANE,
         label,
         relocatable: paneCarrier,
-        bounds: Boolean(opts.getBounds) || hasBoundsProvider(layer),
+        bounds: Boolean(opts.getBounds) || hasBoundsLeaf(layer),
         visibility,
       },
       treeDerived,
@@ -1194,7 +1202,7 @@ const detectCapabilities = (
         zoomRange: CAP_TIER.PANE,
         label,
         relocatable: paneCarrier,
-        bounds: hasBoundsProvider(layer),
+        bounds: hasBoundsLeaf(layer),
         visibility,
       },
       treeDerived: true,

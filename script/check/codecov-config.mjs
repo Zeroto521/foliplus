@@ -11,9 +11,7 @@
  * triples from being mistaken for coverage status.
  */
 const DEFAULT_CONFIG = "codecov.yaml";
-const FALLBACK_TARGET = 95;
-const FALLBACK_THRESHOLD = 2;
-const FALLBACK_PATCH_TARGET = 95;
+// codecov.yaml is the only source: a missing status key throws in readCodecovConfig.
 
 /** Parse "95%" / "95" into a number; anything else is an absent setting. */
 const parsePercent = value => {
@@ -55,12 +53,21 @@ const parseCodecovConfig = text => {
   return out;
 };
 
-export {
-  DEFAULT_CONFIG,
-  FALLBACK_PATCH_TARGET,
-  FALLBACK_TARGET,
-  FALLBACK_THRESHOLD,
-  parseCodecovConfig,
-  parsePercent,
-  unquote,
+/** The parsed status, or a throw: codecov.yaml must carry every key the
+ *  mirrors score against, so a fallback constant can never disagree with it. */
+const readCodecovConfig = text => {
+  const config = parseCodecovConfig(text);
+  const missing = [
+    ["coverage.status.project.default.target", config.target],
+    ["coverage.status.project.default.threshold", config.threshold],
+    ["coverage.status.patch.default.target", config.patch],
+  ]
+    .filter(([, value]) => value === null)
+    .map(([key]) => key);
+  if (missing.length) {
+    throw new Error(`codecov.yaml is missing: ${missing.join(", ")}`);
+  }
+  return config;
 };
+
+export { DEFAULT_CONFIG, parseCodecovConfig, readCodecovConfig, parsePercent, unquote };

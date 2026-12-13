@@ -124,7 +124,7 @@ const INVARIANTS: readonly InvariantEntry[] = [
     status: "guarded",
     guards: ["command-type-vocabulary"],
     reason:
-      "A1 landed in #2043: dispatch returns a COMMAND_REJECTION member and the three rejection tests assert no port ran. the retired A1 card was deleted, not pending; the guard owns the vocabulary, the no-side-effect half is pinned by command/dispatch.test.ts",
+      "A1 landed in #2043: dispatch returns a LAYER_REASON member and the three rejection tests assert no port ran. the retired A1 card was deleted, not pending; the guard owns the vocabulary, the no-side-effect half is pinned by command/dispatch.test.ts",
     probeWaived:
       "command-type-vocabulary turns RED on raw rejection vocabulary; the no-port half is a unit-test assertion a guard probe cannot observe",
     reviewUntil: "v1.1",

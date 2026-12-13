@@ -44,6 +44,7 @@ import {
   folderDocKey,
   folderEntries,
   folderOf,
+  isLeafKind,
   layerKeyOf,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
@@ -1137,8 +1138,7 @@ const colorLayerName = (ui: LayerUI): string => {
  *     the layer focus overlay, or the row keyboard cursor
  */
 
-const isBranchEntry = (e: ProjectedEntry): e is BranchEntry =>
-  e.kind !== ORDER_KIND.LAYER;
+const isBranchEntry = (e: ProjectedEntry): e is BranchEntry => !isLeafKind(e.kind);
 
 export {
   displayEntries,

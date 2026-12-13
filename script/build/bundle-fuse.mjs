@@ -117,6 +117,11 @@ const render = rows => {
 /** One 5 KB rounding step: a cap is `2 * measured` rounded UP to 5 KB. */
 const CAP_ROUNDING_BYTES = 5_000;
 
+/** The cap must leave at least this much room over the measured size: a cap
+ *  equal to the current size is already a silent ceiling, and the next byte
+ *  turns a green build red without a reviewable number. */
+const MIN_HEADROOM_BYTES = 1_024;
+
 /** Caps that no longer look like `2 * measured` rounded up to 5 KB, as
  *  human-readable lines. Raising a cap is a review event, so this only warns:
  *  a cap far above the documented derivation is the sign it was not re-derived
@@ -127,6 +132,17 @@ const headroomWarnings = rows =>
     .map(
       r =>
         `${r.file}: cap ${fmtBytes(r.cap)} is above 2 x measured (${fmtBytes(r.measured)}) + 5 KB - re-review the cap`,
+    );
+
+/** Caps that leave less than {@link MIN_HEADROOM_BYTES} over the measured size,
+ *  as human-readable lines. A warning, not a failure: the fuse still holds
+ *  today, but the cap no longer describes a reviewed ceiling. */
+const headroomFloorWarnings = rows =>
+  rows
+    .filter(r => r.cap != null && r.cap - r.measured < MIN_HEADROOM_BYTES)
+    .map(
+      r =>
+        `${r.file}: cap ${fmtBytes(r.cap)} leaves under 1 KB over measured (${fmtBytes(r.measured)}) - raise the cap or shrink the bundle`,
     );
 
 const fuse = (args, root = ROOT, deps = {}) => {
@@ -163,6 +179,9 @@ const fuse = (args, root = ROOT, deps = {}) => {
   for (const line of headroomWarnings(rows)) {
     console.log(`${WARN}  ${line}`);
   }
+  for (const line of headroomFloorWarnings(rows)) {
+    console.log(`${WARN}  ${line}`);
+  }
 
   if (trips.length > 0) {
     console.error(
@@ -194,6 +213,7 @@ export {
   EXIT_UNKNOWN,
   FUSE_CAPS,
   fuse,
+  headroomFloorWarnings,
   headroomWarnings,
   main,
   readSizes,

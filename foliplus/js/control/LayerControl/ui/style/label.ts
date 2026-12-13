@@ -1,4 +1,4 @@
-// Per-layer label label controls — the ⚙︎ drawer's "Label" section.
+// Per-layer label controls — the ⚙︎ drawer's "Label" section.
 // Moved verbatim from ui/style.ts. Owns the field cache,
 // the toggle/select wiring through the public setLabel write, and the load-time
 // applyStyleLabelState snapshot seed. Called back by the panel

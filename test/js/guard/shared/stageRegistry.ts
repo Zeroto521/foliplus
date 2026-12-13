@@ -60,17 +60,15 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     evidenceCommand:
       "node node_modules/vitest/vitest.mjs run test/js/guard/resolve-once.test.ts",
     gapReason:
-      "single resolve landed; freeze depth is an accepted residual (design note 3.3)",
+      "single resolve and the frozen public view shell/lookup answer landed (#2198); deeper freeze is the accepted residual (design note 3.3)",
   },
   {
     id: "C",
     criteria: "apply runs the five-step pipeline and presence is command-ized",
-    status: "partial",
+    status: "done",
     ownerGuards: ["order-write-funnel", "assignment-schema", "command-type-vocabulary"],
     evidenceCommand:
       "git grep -n applyCommand origin/main -- foliplus/js/control/LayerControl/controller.ts",
-    gapReason:
-      "intent, style, fold and rename still write locally (gap documents 1 and 3)",
   },
   {
     id: "D",
@@ -80,7 +78,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     evidenceCommand:
       "node node_modules/vitest/vitest.mjs run test/js/guard/dimension-registry.test.ts",
     gapReason:
-      "read seams are not all migrated; no production DimensionDescriptor single table",
+      "the DimensionDescriptor table exists and read is required (#2208); 7 read rows still have module: null (no owning module yet)",
   },
   {
     id: "E",
