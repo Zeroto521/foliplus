@@ -22,11 +22,11 @@ describe("HeatmapManager — caching & lifecycle", () => {
   it("clearHeatmapCanvas resets all caches", () => {
     const m = makeManager();
     m.cache.cachedFeatures = { f: 1 } as any;
-    m.cachedAgg = { key: "k", data: "d" } as any;
+    m.cache.cachedAgg = { key: "k", data: "d" } as any;
     m.cache.cachedPoints = { key: "p", pts: [] } as any;
     m.clearHeatmapCanvas();
     expect(m.cache.cachedFeatures).toBeNull();
-    expect(m.cachedAgg).toBeNull();
+    expect(m.cache.cachedAgg).toBeNull();
     expect(m.overlay.unregister).toHaveBeenCalled();
   });
 
@@ -456,7 +456,7 @@ describe("renderHexagons", () => {
     m.selectedLayerId = "layer1";
     m.map = { _container: {}, getZoom: () => 5 };
     m.pointLayers = [{ id: "layer1", name: "P", extent: [], count: 1 }];
-    m.cachedAgg = {
+    m.cache.cachedAgg = {
       key: "layer1|2|count||jenks|Reds|6|",
       data: {
         hexCells: {},

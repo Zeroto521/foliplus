@@ -63,7 +63,7 @@ const syncFilterField = (m: HeatmapManager) => {
     f && dropStaleFilter(f, field) === f ? f : undefined,
   );
   if (!changed) return;
-  m.cachedAgg = null;
+  m.cache.cachedAgg = null;
   m.saveConfig();
 };
 
@@ -276,7 +276,7 @@ const revalidateFilter = (m: HeatmapManager) => {
     normalizeFilter(f, snapshot),
   );
   if (!changed) return false;
-  m.cachedAgg = null;
+  m.cache.cachedAgg = null;
   m.saveConfig();
   return true;
 };

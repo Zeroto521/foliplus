@@ -291,7 +291,7 @@ describe("bindControls — change handlers", () => {
     // the values themselves — "a render ran" is what let the regression in.
     expect(m.cache.cachedPoints?.key).toContain("price");
     expect(m.cache.cachedPoints?.pts[0]?.value).toBe(10);
-    expect(m.cachedAgg?.key).toContain("|price|");
+    expect(m.cache.cachedAgg?.key).toContain("|price|");
   });
 
   it("method change updates the manager and persists", () => {

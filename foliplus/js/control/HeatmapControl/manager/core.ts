@@ -120,7 +120,6 @@ class HeatmapManager {
    *  h3 call, so a filter change reuses the bins and only reruns the pure
    *  `aggregateBins` arithmetic. Invalidation: `onLayerChange` /
    *  `clearHeatmapCanvas`. */
-  declare cachedAgg: { key: string; data: AggregatedData } | null;
   /** Snapshot cache — built once per source layer, reused across filter
    *  changes. `snapshotFromPoints` normalises the extracted points; the
    *  filter evaluator (`matches`) reads `fields` directly.
@@ -175,6 +174,7 @@ class HeatmapManager {
     cachedPoints: null,
     cachedFeatures: null,
     cachedBins: null,
+    cachedAgg: null,
   } as Pick<
     HeatmapCache,
     | "cachedLabelStyle"
@@ -183,6 +183,7 @@ class HeatmapManager {
     | "cachedPoints"
     | "cachedFeatures"
     | "cachedBins"
+    | "cachedAgg"
   >;
   declare mapCleanup: () => void;
   declare onZoomEnd: Debounced;

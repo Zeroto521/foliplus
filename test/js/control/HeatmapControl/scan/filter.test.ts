@@ -1123,7 +1123,7 @@ describe("HeatmapControl filter owner", () => {
     setupWithPoints(m, points);
 
     m.renderHexagons();
-    const unfilteredAgg = (m as any).cachedAgg?.data;
+    const unfilteredAgg = (m as any).cache.cachedAgg?.data;
     const unfilteredCount = Object.values(unfilteredAgg.hexCells).reduce(
       (sum: number, c: any) => sum + c.count,
       0,
@@ -1131,7 +1131,7 @@ describe("HeatmapControl filter owner", () => {
     expect(unfilteredCount).toBe(4);
 
     m.setFilter({ kind: "atom", field: "value", op: "between", range: [10, 30] });
-    const filteredAgg = (m as any).cachedAgg?.data;
+    const filteredAgg = (m as any).cache.cachedAgg?.data;
     const filteredCount = Object.values(filteredAgg.hexCells).reduce(
       (sum: number, c: any) => sum + c.count,
       0,

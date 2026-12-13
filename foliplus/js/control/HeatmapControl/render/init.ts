@@ -185,7 +185,7 @@ const initCaches = (m: HeatmapHost) => {
   m.cache.cachedPoints = null;
   m.cache.cachedFeatures = null;
   m.cache.cachedBins = null;
-  m.cachedAgg = null;
+  m.cache.cachedAgg = null;
   m.cache.cachedLabelStyle = null;
   m.cache.cachedSnapshot = null;
   m.cache.cachedSnapshotLayerId = null;
@@ -218,7 +218,7 @@ const initFilterHost = (m: HeatmapHost) => {
     // survive: filtering changes neither geometry nor point identity, so the
     // bins are reused and no h3 call runs.
     invalidate: () => {
-      m.cachedAgg = null;
+      m.cache.cachedAgg = null;
     },
     apply: () => {
       const operation = new SettledOperation(m.events);

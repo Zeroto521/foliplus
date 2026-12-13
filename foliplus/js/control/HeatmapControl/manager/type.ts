@@ -1,10 +1,5 @@
 // control/HeatmapControl/manager/type — manager construction types, the no-op env, and the narrow collaborator host.
-import {
-  type AggregatedData,
-  type SavedConfig,
-  type SelectedPoint,
-  type StyleDefaults,
-} from "../type.js";
+import { type SavedConfig, type SelectedPoint, type StyleDefaults } from "../type.js";
 import type { HeatmapControlUI } from "../ui/index.js";
 import { type HeatmapCache } from "./host.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
@@ -93,7 +88,6 @@ interface HeatmapHost {
   overlay: CanvasAPI;
   sourceMeta: Record<string, string | number>;
   ui: HeatmapControlUI | null;
-  cachedAgg: { key: string; data: AggregatedData } | null;
   filterStore: FilterStore;
   filterHost: FilterSourceHost;
   /** The public host registration face; null on an older runtime. */

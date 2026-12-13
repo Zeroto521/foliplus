@@ -28,7 +28,7 @@
 //
 // The manager implements this structurally; factories import these types only,
 // never the manager class, so there is no import cycle.
-import { type HexFeature, type SelectedPoint } from "../type.js";
+import { type AggregatedData, type HexFeature, type SelectedPoint } from "../type.js";
 import { type LayerFilter, type LayerSnapshot } from "#core/layer/index.js";
 import { type CanvasLabelStyle } from "#ui/index.js";
 
@@ -53,6 +53,7 @@ interface HeatmapCache {
   cachedPoints: { key: string; pts: SelectedPoint[] } | null;
   cachedFeatures: HexFeature[] | null;
   cachedBins: { key: string; bins: Map<string, number[]> } | null;
+  cachedAgg: { key: string; data: AggregatedData } | null;
   cachedSnapshot: LayerSnapshot | null;
   cachedSnapshotLayerId: string | null;
 }

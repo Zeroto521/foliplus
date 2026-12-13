@@ -55,7 +55,7 @@ const bindMapEvents = (m: HeatmapHost) => {
 
   m.onLayerChange = debounce(() => {
     m.cache.cachedPoints = null;
-    m.cachedAgg = null;
+    m.cache.cachedAgg = null;
     m.cache.cachedBins = null;
     m.cache.cachedSnapshot = null;
     m.cache.cachedSnapshotLayerId = null;
@@ -153,7 +153,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       // this signal and the debounced repaint must not answer from the old
       // snapshot. `getSelectedPoints` rebuilds from the live layer walk.
       m.cache.cachedPoints = null;
-      m.cachedAgg = null;
+      m.cache.cachedAgg = null;
       m.cache.cachedBins = null;
       m.cache.cachedSnapshot = null;
       m.cache.cachedSnapshotLayerId = null;

@@ -85,8 +85,8 @@ const renderHexagons = (
   // this, but the bins cache above still hits — zero h3 calls.
   const aggKey = `${binsKey}|${m.agg}|${m.effectiveField()}|${m.method}|${m.scheme}|${m.numClasses}|${fKey}`;
   let aggregated: AggregatedData | undefined;
-  if (m.cachedAgg?.key === aggKey) {
-    aggregated = m.cachedAgg.data;
+  if (m.cache.cachedAgg?.key === aggKey) {
+    aggregated = m.cache.cachedAgg.data;
   } else {
     aggregated =
       m.aggregateData(allPts, res, includeSet, bins, () =>
@@ -98,7 +98,7 @@ const renderHexagons = (
         // onSourceContentChange/onLayerChange.
         m.clearHeatmapCanvas(op, true),
       ) ?? undefined;
-    if (aggregated) m.cachedAgg = { key: aggKey, data: aggregated };
+    if (aggregated) m.cache.cachedAgg = { key: aggKey, data: aggregated };
   }
   if (!aggregated) {
     if (filterRevalidated || contentChanged) {
@@ -175,7 +175,7 @@ const clearHeatmapCanvas = (
   keepBins = false,
 ) => {
   m.cache.cachedFeatures = null;
-  m.cachedAgg = null;
+  m.cache.cachedAgg = null;
   // keepBins is for the empty-aggregate path only: the drawn features are
   // gone but the cell set is still the unfiltered total the filter model
   // reports. A real teardown (departure, reset, empty selection) drops it.

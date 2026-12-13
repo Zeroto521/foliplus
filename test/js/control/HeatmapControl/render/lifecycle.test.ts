@@ -238,7 +238,10 @@ describe("HeatmapManager — export event subscriptions", () => {
 describe("event-bus bindings", () => {
   it("LAYER_CHANGE on the bound bus clears the render caches", async () => {
     const m = makeManager();
-    m.cachedAgg = { key: "k", data: null! } as HeatmapManager["cachedAgg"];
+    m.cache.cachedAgg = {
+      key: "k",
+      data: null!,
+    } as HeatmapManager["cache"]["cachedAgg"];
     m.cache.cachedPoints = {
       key: "p",
       pts: [],
@@ -249,7 +252,7 @@ describe("event-bus bindings", () => {
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
-    expect(m.cachedAgg).toBeNull();
+    expect(m.cache.cachedAgg).toBeNull();
     expect(m.cache.cachedPoints).toBeNull();
   });
 
@@ -262,7 +265,10 @@ describe("event-bus bindings", () => {
     // of the typed emit contract — the same way an untyped third-party
     // caller would fire it.
     const m = makeManager();
-    m.cachedAgg = { key: "k", data: null! } as HeatmapManager["cachedAgg"];
+    m.cache.cachedAgg = {
+      key: "k",
+      data: null!,
+    } as HeatmapManager["cache"]["cachedAgg"];
     m.cache.cachedPoints = {
       key: "p",
       pts: [],
@@ -273,7 +279,7 @@ describe("event-bus bindings", () => {
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
-    expect(m.cachedAgg).toBeNull();
+    expect(m.cache.cachedAgg).toBeNull();
     expect(m.cache.cachedPoints).toBeNull();
   });
 
@@ -286,7 +292,10 @@ describe("event-bus bindings", () => {
       // lets the handler skip the scan outright; without the skip every
       // basemap toggle would walk the map for an identical answer.
       const m = makeManager();
-      m.cachedAgg = { key: "k", data: null! } as HeatmapManager["cachedAgg"];
+      m.cache.cachedAgg = {
+        key: "k",
+        data: null!,
+      } as HeatmapManager["cache"]["cachedAgg"];
       m.cache.cachedPoints = {
         key: "p",
         pts: [],
@@ -297,7 +306,7 @@ describe("event-bus bindings", () => {
       await vi.runOnlyPendingTimersAsync();
       vi.useRealTimers();
 
-      expect(m.cachedAgg).not.toBeNull();
+      expect(m.cache.cachedAgg).not.toBeNull();
       expect(m.cache.cachedPoints).not.toBeNull();
     },
   );
