@@ -110,6 +110,12 @@ const freezeResolved = (view: OrderView): OrderView => {
     for (const entry of view.entries[role]) Object.freeze(entry);
   }
   Object.freeze(view.z);
+  // The two derived projections are owned by this resolve too: nothing
+  // rewrites them afterwards, so a reader cannot mutate the folder mirror or
+  // the presence predicate. The View shell and `aggregates` stay writable on
+  // purpose (the #2121 refresh replaces the Map).
+  Object.freeze(view.folderView);
+  Object.freeze(view.present);
   return view;
 };
 
