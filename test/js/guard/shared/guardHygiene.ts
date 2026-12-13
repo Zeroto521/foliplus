@@ -29,7 +29,8 @@ const registerGuardProbe = (probe: GuardProbe): void => {
 
 /** A frozen copy: a caller can neither append to the registry nor rewrite one
  *  of its probes, so reads are safe against accidental mutation. */
-const registeredGuardProbes = (): readonly GuardProbe[] => Object.freeze([...probes]);
+const registeredGuardProbes = (): readonly GuardProbe[] =>
+  Object.freeze(probes.map(probe => Object.freeze({ ...probe })));
 
 /** Every probe must report on its injected input, otherwise it proves nothing. */
 const assertProbesReport = (candidates: readonly GuardProbe[]): void => {

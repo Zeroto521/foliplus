@@ -28,6 +28,12 @@ describe("guard hygiene probes", () => {
     assertProbesReport(registeredGuardProbes());
   });
 
+  it("hands out frozen probe objects, not only a frozen array", () => {
+    const probes = registeredGuardProbes();
+    expect(probes.length).toBeGreaterThan(0);
+    for (const probe of probes) expect(Object.isFrozen(probe)).toBe(true);
+  });
+
   it("rejects a probe that cannot fail (negative fixture)", () => {
     expect(() =>
       assertProbesReport([{ name: "probe:toothless", violations: () => [] }]),
