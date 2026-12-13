@@ -3,7 +3,6 @@ import { ensureInteraction } from "#core/interaction/index.js";
 import {
   OWNER_KEYS,
   claimKeys,
-  isKeyClaimed,
   isNativeControl,
   keyOwner,
   nativeClass,
@@ -831,7 +830,6 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
       " ",
     ]) {
       expect(nativeConsumesKey(cell, key), key).toBe(true);
-      expect(isKeyClaimed(cell, key), key).toBe(true);
     }
     // Escape stays foliplus-owned no matter the claim.
     expect(nativeConsumesKey(cell, "Escape")).toBe(false);
@@ -845,7 +843,6 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
     // After release the cell is a plain button again: arrows fall through.
     expect(nativeConsumesKey(cell, "ArrowRight")).toBe(false);
     expect(nativeConsumesKey(cell, "Enter")).toBe(true);
-    expect(isKeyClaimed(cell, "ArrowRight")).toBe(false);
   });
 
   it("a press outside the claimed surface is unaffected", () => {
@@ -853,7 +850,6 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
     document.body.appendChild(outside);
     const release = claimKeys(root);
     expect(nativeConsumesKey(outside, "ArrowRight")).toBe(false);
-    expect(isKeyClaimed(outside, "ArrowRight")).toBe(false);
     release();
   });
 
@@ -886,17 +882,17 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
   it("a second claim on the same root merges its key set", () => {
     const first = claimKeys(root, new Set(["ArrowRight"]));
     const second = claimKeys(root, new Set(["PageDown"]));
-    expect(isKeyClaimed(cell, "ArrowRight")).toBe(true);
-    expect(isKeyClaimed(cell, "PageDown")).toBe(true);
+    expect(nativeConsumesKey(cell, "ArrowRight")).toBe(true);
+    expect(nativeConsumesKey(cell, "PageDown")).toBe(true);
     // Releasing the first leaves the second's keys claimed.
     first();
-    expect(isKeyClaimed(cell, "ArrowRight")).toBe(false);
-    expect(isKeyClaimed(cell, "PageDown")).toBe(true);
+    expect(nativeConsumesKey(cell, "ArrowRight")).toBe(false);
+    expect(nativeConsumesKey(cell, "PageDown")).toBe(true);
     second();
-    expect(isKeyClaimed(cell, "PageDown")).toBe(false);
+    expect(nativeConsumesKey(cell, "PageDown")).toBe(false);
   });
 
-  it("isKeyClaimed walks a non-HTMLElement ancestor without throwing", () => {
+  it("the gate walks a non-HTMLElement ancestor without throwing", () => {
     // A claim root may be reached through an SVG ancestor (the walk uses
     // parentElement, which an SVG <g> is not an HTMLElement for).
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -905,10 +901,10 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
     svg.appendChild(inner);
     root.appendChild(svg);
     const release = claimKeys(root);
-    expect(isKeyClaimed(inner, "ArrowRight")).toBe(true);
+    expect(nativeConsumesKey(inner, "ArrowRight")).toBe(true);
     // Release from the non-HTMLElement path too.
     release();
-    expect(isKeyClaimed(inner, "ArrowRight")).toBe(false);
+    expect(nativeConsumesKey(inner, "ArrowRight")).toBe(false);
   });
 
   it("release-then-reclaim starts a fresh claim", () => {
@@ -916,14 +912,14 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
     first();
     // After release the WeakMap entry is gone; a new claim must rebuild it.
     const second = claimKeys(root, new Set(["PageDown"]));
-    expect(isKeyClaimed(cell, "PageDown")).toBe(true);
-    expect(isKeyClaimed(cell, "ArrowRight")).toBe(false);
+    expect(nativeConsumesKey(cell, "PageDown")).toBe(true);
+    expect(nativeConsumesKey(cell, "ArrowRight")).toBe(false);
     second();
-    expect(isKeyClaimed(cell, "PageDown")).toBe(false);
+    expect(nativeConsumesKey(cell, "PageDown")).toBe(false);
   });
 
-  it("isKeyClaimed returns false for a null owner", () => {
-    expect(isKeyClaimed(null, "ArrowRight")).toBe(false);
+  it("the gate returns false for a null owner", () => {
+    expect(nativeConsumesKey(null, "ArrowRight")).toBe(false);
   });
 
   it("a second release after the first emptied the claim is a no-op (early return)", () => {
@@ -931,10 +927,10 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
     const second = claimKeys(root);
     // Release the first: it removes every shared key and deletes the entry.
     first();
-    expect(isKeyClaimed(cell, "ArrowRight")).toBe(false);
+    expect(nativeConsumesKey(cell, "ArrowRight")).toBe(false);
     // The second release runs against a deleted entry: current is undefined
     // and the release returns without touching anything. No throw, no leak.
     second();
-    expect(isKeyClaimed(cell, "ArrowRight")).toBe(false);
+    expect(nativeConsumesKey(cell, "ArrowRight")).toBe(false);
   });
 });

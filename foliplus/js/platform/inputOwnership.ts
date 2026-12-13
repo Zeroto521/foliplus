@@ -248,7 +248,6 @@ const isNativeControl = (el: Element | null): boolean => {
 export {
   OWNER_KEYS,
   claimKeys,
-  isKeyClaimed,
   isNativeControl,
   isNativeEditor,
   keyOwner,
