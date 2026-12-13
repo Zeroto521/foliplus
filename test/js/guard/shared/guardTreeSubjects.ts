@@ -6,6 +6,8 @@
 // layout rules that consume it.
 
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "codecov-config-single-source":
+    "the codecov thresholds have one source; a fallback constant would be a second place that can disagree",
   "visibility-aggregate-single-call":
     "the role table has one filler (withAggregates) and one predicate call site",
   "layerapi-sunset":
