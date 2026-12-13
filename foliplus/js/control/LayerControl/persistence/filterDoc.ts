@@ -82,6 +82,10 @@ const createPersistenceFilterDoc = (deps: PersistenceFilterDocDeps) => {
     overlay = filters;
     const next = withFilterRecord(persistence.load(), filters);
     persistence.schedule({ layers: () => next.layers });
+    // A filter write is a user gesture, not a per-frame stream: flush it now so
+    // a reload (or a storage-reading probe) can never observe the previous
+    // record. The shared debounce still coalesces multi-step gestures.
+    persistence.flushAll();
   };
 
   /** The store's read face: its own last write, else the persisted record. */

@@ -58,7 +58,7 @@
   if (persistedRaw) {
     try {
       const parsed = JSON.parse(persistedRaw);
-      persisted = JSON.stringify(parsed?.order?.filters ?? null);
+      persisted = JSON.stringify(parsed?.intent?.layers ?? null);
     } catch {
       persisted = persistedRaw;
     }
