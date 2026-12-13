@@ -1027,6 +1027,7 @@ def test_help_names_the_ci_only_existence_job(capsys):
     assert "changelog" in out
     assert "GITHUB_TOKEN" in out
 
+
 # ---------------------------------------------------------------------------
 # Blank-line structure
 # ---------------------------------------------------------------------------
@@ -1046,7 +1047,9 @@ class TestStructure:
         ]
 
     def test_two_blank_lines_after_a_heading_are_reported(self):
-        text = "# Changelog\n\n## [Unreleased]\n\n### Added\n\n\n- a ([#1](https://x/1))\n"
+        text = (
+            "# Changelog\n\n## [Unreleased]\n\n### Added\n\n\n- a ([#1](https://x/1))\n"
+        )
         assert [p["message"] for p in mod.check_structure(text)] == [
             "expected exactly 1 blank line after the heading, found 2"
         ]
@@ -1065,4 +1068,3 @@ class TestStructure:
         assert [p["message"] for p in mod.check_structure(text)] == [
             "expected exactly 1 blank line before the heading, found 0"
         ]
-

@@ -140,9 +140,7 @@ def check_structure(text: str) -> list[dict]:
                 j += 1
             blanks = j - i - 1
             if j < total and lines[j].startswith("- ") and blanks > 0:
-                bad.append(
-                    {"line_no": i + 2, "message": "blank line between entries"}
-                )
+                bad.append({"line_no": i + 2, "message": "blank line between entries"})
             elif j < total and lines[j].startswith("#") and blanks != 1:
                 bad.append(
                     {
@@ -542,9 +540,7 @@ def main():
     for w in warnings:
         print(f"  {args.path}:{w['line_no']} warn: {w['message']}")
 
-    total = (
-        len(order_violations) + len(exist_violations) + len(structure_violations)
-    )
+    total = len(order_violations) + len(exist_violations) + len(structure_violations)
     if total > 0:
         print(f"\nFAIL: {total} violation(s)")
         sys.exit(1)
