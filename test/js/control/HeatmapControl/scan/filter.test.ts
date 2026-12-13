@@ -748,7 +748,7 @@ describe("HeatmapControl filter owner", () => {
           },
         ] as any),
     );
-    (m as any).cachedPoints = null;
+    (m as any).cache.cachedPoints = null;
     (m as any).cache.cachedSnapshot = null;
     (m as any).cache.cachedSnapshotLayerId = null;
     m.renderHexagons();
@@ -953,7 +953,7 @@ describe("HeatmapControl filter owner", () => {
       })),
     );
     // Invalidate the extraction caches the way onLayerChange does.
-    (m as any).cachedPoints = null;
+    (m as any).cache.cachedPoints = null;
     (m as any).cache.cachedSnapshot = null;
     (m as any).cache.cachedSnapshotLayerId = null;
     const spy = watchFilterEvents(m, events);
@@ -994,7 +994,7 @@ describe("HeatmapControl filter owner", () => {
         },
       })),
     );
-    (m as any).cachedPoints = null;
+    (m as any).cache.cachedPoints = null;
     (m as any).cache.cachedSnapshot = null;
     (m as any).cache.cachedSnapshotLayerId = null;
     const spy = watchFilterEvents(m, events);

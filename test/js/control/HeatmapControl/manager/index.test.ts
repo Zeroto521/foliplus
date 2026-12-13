@@ -527,7 +527,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // The count signal drops the extraction caches synchronously, before the
     // debounced repaint — a panel read in between must not answer from the
     // retired snapshot.
-    expect((mgr as any).cachedPoints).toBeNull();
+    expect((mgr as any).cache.cachedPoints).toBeNull();
     expect((mgr as any).cache.cachedSnapshot).toBeNull();
 
     flushScans();
@@ -672,7 +672,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
   it("ignores the count signal of its own output row (no self-trigger)", () => {
     selectSource([10, 30]);
     mgr.renderHexagons();
-    const cachedPoints = (mgr as any).cachedPoints;
+    const cachedPoints = (mgr as any).cache.cachedPoints;
     const renderSpy = vi.spyOn(mgr, "renderHexagons");
 
     // The manager publishes this event for its own row after every render;
@@ -681,7 +681,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     flushScans();
 
     expect(renderSpy).not.toHaveBeenCalled();
-    expect((mgr as any).cachedPoints).toBe(cachedPoints);
+    expect((mgr as any).cache.cachedPoints).toBe(cachedPoints);
   });
 
   it("drops a scheduled content repaint when the selection is gone", () => {
@@ -696,7 +696,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     expect(() => flushScans()).not.toThrow();
     // The count signal already dropped the caches; the cleared selection then
     // keeps the debounced callback from touching the canvas.
-    expect((mgr as any).cachedPoints).toBeNull();
+    expect((mgr as any).cache.cachedPoints).toBeNull();
   });
 
   it("keeps the snapshot when only the aggregation key changed", () => {

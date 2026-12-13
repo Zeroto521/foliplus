@@ -23,7 +23,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const m = makeManager();
     m.cachedFeatures = { f: 1 } as any;
     m.cachedAgg = { key: "k", data: "d" } as any;
-    m.cachedPoints = { key: "p", pts: [] } as any;
+    m.cache.cachedPoints = { key: "p", pts: [] } as any;
     m.clearHeatmapCanvas();
     expect(m.cachedFeatures).toBeNull();
     expect(m.cachedAgg).toBeNull();

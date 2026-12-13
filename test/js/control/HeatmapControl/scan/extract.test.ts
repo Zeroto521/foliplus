@@ -195,7 +195,7 @@ describe("getSelectedPoints", () => {
   it("returns cached points when key matches", () => {
     const m = makeManager();
     m.selectedLayerId = "layer1";
-    m.cachedPoints = { key: "layer1|count|", pts: [{ lat: 1 }] } as any;
+    m.cache.cachedPoints = { key: "layer1|count|", pts: [{ lat: 1 }] } as any;
     const pts = m.getSelectedPoints();
     expect(pts).toHaveLength(1);
   });
@@ -224,8 +224,8 @@ describe("getSelectedPoints", () => {
     ]);
     const pts = m.getSelectedPoints();
     expect(pts).toHaveLength(2);
-    expect(m.cachedPoints).toBeDefined();
-    expect(m.cachedPoints!.key).toContain("layer1");
+    expect(m.cache.cachedPoints).toBeDefined();
+    expect(m.cache.cachedPoints!.key).toContain("layer1");
   });
 });
 

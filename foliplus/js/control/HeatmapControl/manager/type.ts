@@ -94,7 +94,6 @@ interface HeatmapHost {
   overlay: CanvasAPI;
   sourceMeta: Record<string, string | number>;
   ui: HeatmapControlUI | null;
-  cachedPoints: { key: string; pts: SelectedPoint[] } | null;
   cachedFeatures: HexFeature[] | null;
   cachedBins: { key: string; bins: Map<string, number[]> } | null;
   cachedAgg: { key: string; data: AggregatedData } | null;

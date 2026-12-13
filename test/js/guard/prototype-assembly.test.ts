@@ -73,7 +73,6 @@ const DECLARE_ALLOWED: DeclareAllowance[] = [
       "styleApply",
       "overlay",
       "ui",
-      "cachedPoints",
       "cachedFeatures",
       "cachedBins",
       "cachedAgg",

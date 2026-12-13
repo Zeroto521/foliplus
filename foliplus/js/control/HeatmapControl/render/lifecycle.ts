@@ -54,7 +54,7 @@ const bindMapEvents = (m: HeatmapHost) => {
   m.map.on("zoomend", m.onZoomEnd);
 
   m.onLayerChange = debounce(() => {
-    m.cachedPoints = null;
+    m.cache.cachedPoints = null;
     m.cachedAgg = null;
     m.cachedBins = null;
     m.cache.cachedSnapshot = null;
@@ -152,7 +152,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       // Drop the caches synchronously: the panel's provider read between
       // this signal and the debounced repaint must not answer from the old
       // snapshot. `getSelectedPoints` rebuilds from the live layer walk.
-      m.cachedPoints = null;
+      m.cache.cachedPoints = null;
       m.cachedAgg = null;
       m.cachedBins = null;
       m.cache.cachedSnapshot = null;

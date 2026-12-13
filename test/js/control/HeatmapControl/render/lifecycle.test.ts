@@ -239,7 +239,10 @@ describe("event-bus bindings", () => {
   it("LAYER_CHANGE on the bound bus clears the render caches", async () => {
     const m = makeManager();
     m.cachedAgg = { key: "k", data: null! } as HeatmapManager["cachedAgg"];
-    m.cachedPoints = { key: "p", pts: [] } as HeatmapManager["cachedPoints"];
+    m.cache.cachedPoints = {
+      key: "p",
+      pts: [],
+    } as HeatmapManager["cache"]["cachedPoints"];
 
     vi.useFakeTimers();
     ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
@@ -247,7 +250,7 @@ describe("event-bus bindings", () => {
     vi.useRealTimers();
 
     expect(m.cachedAgg).toBeNull();
-    expect(m.cachedPoints).toBeNull();
+    expect(m.cache.cachedPoints).toBeNull();
   });
 
   it("a bare LAYER_CHANGE (no payload) still triggers onLayerChange", async () => {
@@ -260,7 +263,10 @@ describe("event-bus bindings", () => {
     // caller would fire it.
     const m = makeManager();
     m.cachedAgg = { key: "k", data: null! } as HeatmapManager["cachedAgg"];
-    m.cachedPoints = { key: "p", pts: [] } as HeatmapManager["cachedPoints"];
+    m.cache.cachedPoints = {
+      key: "p",
+      pts: [],
+    } as HeatmapManager["cache"]["cachedPoints"];
 
     vi.useFakeTimers();
     ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE as string);
@@ -268,7 +274,7 @@ describe("event-bus bindings", () => {
     vi.useRealTimers();
 
     expect(m.cachedAgg).toBeNull();
-    expect(m.cachedPoints).toBeNull();
+    expect(m.cache.cachedPoints).toBeNull();
   });
 
   it.each(["tile", "solid", "canvas"])(
@@ -281,7 +287,10 @@ describe("event-bus bindings", () => {
       // basemap toggle would walk the map for an identical answer.
       const m = makeManager();
       m.cachedAgg = { key: "k", data: null! } as HeatmapManager["cachedAgg"];
-      m.cachedPoints = { key: "p", pts: [] } as HeatmapManager["cachedPoints"];
+      m.cache.cachedPoints = {
+        key: "p",
+        pts: [],
+      } as HeatmapManager["cache"]["cachedPoints"];
 
       vi.useFakeTimers();
       ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "basemap", kind });
@@ -289,7 +298,7 @@ describe("event-bus bindings", () => {
       vi.useRealTimers();
 
       expect(m.cachedAgg).not.toBeNull();
-      expect(m.cachedPoints).not.toBeNull();
+      expect(m.cache.cachedPoints).not.toBeNull();
     },
   );
 

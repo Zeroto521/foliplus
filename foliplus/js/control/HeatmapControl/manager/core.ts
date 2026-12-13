@@ -115,7 +115,6 @@ class HeatmapManager {
    * than cast to `HeatmapControlUI` at every use site.
    */
   declare ui: HeatmapControlUI | null;
-  declare cachedPoints: { key: string; pts: SelectedPoint[] } | null;
   declare cachedFeatures: HexFeature[] | null;
   /** Cache of the bin map (h3 cell → point-index list) keyed by the source
    *  layer + resolution. Independent of the filter: `binPoints` is the only
@@ -175,9 +174,10 @@ class HeatmapManager {
     cachedLabelStyle: null,
     cachedSnapshot: null,
     cachedSnapshotLayerId: null,
+    cachedPoints: null,
   } as Pick<
     HeatmapCache,
-    "cachedLabelStyle" | "cachedSnapshot" | "cachedSnapshotLayerId"
+    "cachedLabelStyle" | "cachedSnapshot" | "cachedSnapshotLayerId" | "cachedPoints"
   >;
   declare mapCleanup: () => void;
   declare onZoomEnd: Debounced;

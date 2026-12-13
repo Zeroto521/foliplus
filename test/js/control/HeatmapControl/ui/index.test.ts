@@ -281,7 +281,7 @@ describe("bindControls — change handlers", () => {
     ]);
     ctrl.aggSelect.value = CONST.AGG.SUM;
     fire(ctrl.aggSelect, "change");
-    expect(m.cachedPoints?.pts[0]?.value).toBe(5);
+    expect(m.cache.cachedPoints?.pts[0]?.value).toBe(5);
 
     ctrl.fieldSelect.value = "price";
     fire(ctrl.fieldSelect, "change");
@@ -289,8 +289,8 @@ describe("bindControls — change handlers", () => {
     // Both render caches are keyed on the effective field, so a memo left
     // over the write would hit the old key and keep the old values. Assert
     // the values themselves — "a render ran" is what let the regression in.
-    expect(m.cachedPoints?.key).toContain("price");
-    expect(m.cachedPoints?.pts[0]?.value).toBe(10);
+    expect(m.cache.cachedPoints?.key).toContain("price");
+    expect(m.cache.cachedPoints?.pts[0]?.value).toBe(10);
     expect(m.cachedAgg?.key).toContain("|price|");
   });
 

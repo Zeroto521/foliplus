@@ -97,8 +97,8 @@ const collectFields = (m: HeatmapManager, layers: Array<{ id: string }>) => {
 const getSelectedPoints = (m: HeatmapManager) => {
   m.valueFallbackWarned = false;
   const key = `${m.selectedLayerId}|${m.agg}|${m.effectiveField()}`;
-  if (m.cachedPoints?.key === key) {
-    return m.cachedPoints.pts;
+  if (m.cache.cachedPoints?.key === key) {
+    return m.cache.cachedPoints.pts;
   }
 
   const pts: SelectedPoint[] = [];
@@ -115,7 +115,7 @@ const getSelectedPoints = (m: HeatmapManager) => {
       marker: p.marker as L.Marker,
     });
   });
-  m.cachedPoints = { key, pts };
+  m.cache.cachedPoints = { key, pts };
   // Build/cache the snapshot from the already-extracted points — same
   // order as `pts`, so filter indices align. We do NOT walk the layer
   // tree (that walk uses `instanceof L.Marker`, which fails under

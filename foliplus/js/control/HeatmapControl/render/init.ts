@@ -182,7 +182,7 @@ const initEventSubscriptions = (m: HeatmapHost) => {
 
 const initCaches = (m: HeatmapHost) => {
   m.ui = null;
-  m.cachedPoints = null;
+  m.cache.cachedPoints = null;
   m.cachedFeatures = null;
   m.cachedBins = null;
   m.cachedAgg = null;
