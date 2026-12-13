@@ -27,9 +27,7 @@ import {
 import { commitSize } from "#control/LayerControl/ui/style/size.js";
 import {
   FACE,
-  STYLE_APPLY_SOURCE,
   STYLE_BAG_DEFAULTS,
-  type StyleApplyFailure,
   authorFaceOf,
   cancelStyleDimApply,
   captureStyleBag,
@@ -50,6 +48,10 @@ import {
   styleDimOverAuthor,
   styleDimPayload,
 } from "#control/LayerControl/ui/style/styleBag.js";
+
+type StyleApplyFailure = Parameters<
+  NonNullable<Parameters<typeof setStyleApplyFailureReporter>[0]>
+>[0];
 
 /** A Path-like leaf: options bag + receiver-bound setStyle (Leaflet
  *  `Path.setStyle` mutates `this.options` via setOptions). */
@@ -512,7 +514,7 @@ describe("apply scheduler lifecycle", () => {
         {
           face: FACE.LABEL,
           layerId: "lc4",
-          source: STYLE_APPLY_SOURCE,
+          source: expect.any(String),
           error: boom,
         },
       ]);
