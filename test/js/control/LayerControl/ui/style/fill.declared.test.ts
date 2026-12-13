@@ -16,8 +16,6 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
-  bindFillRow,
-  buildFillRow,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
 
@@ -114,7 +112,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     ui.runtimeStore.setFields("feature1", [{ name: "count", numeric: true }]);
 
-    return { ui, layer, row: () => buildFillRow(ui, "feature1") };
+    return { ui, layer, row: () => FILL_DIMENSION.row!(ui, "feature1") };
   };
   it("paints the declared ramp at attach, before any panel touch", () => {
     // The declaration is a read-time default, so nothing in the intent store
@@ -246,7 +244,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       scheme: "Blues",
     });
 
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
     const mode = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
@@ -308,9 +306,9 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       value: { classes: 12 },
     });
 
-    const row = buildFillRow(ui, "overlay1");
+    const row = FILL_DIMENSION.row!(ui, "overlay1");
 
-    bindFillRow(ui, "overlay1", row);
+    FILL_DIMENSION.bind!(ui, "overlay1", row);
 
     const classes = row.querySelector(
       `.${CONST.CLASSES.STYLE_FILL_CLASSES_SELECT}`,
@@ -588,7 +586,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     expect(paintedColors(rampLayer)).toEqual(["#aaaaaa", "#bbbbbb", "#cccccc"]);
 
-    const method = buildFillRow(ui, "overlay1").querySelector(
+    const method = FILL_DIMENSION.row!(ui, "overlay1").querySelector(
       `.${CONST.CLASSES.STYLE_FILL_METHOD_SELECT}`,
     ) as HTMLSelectElement;
 
@@ -620,7 +618,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     expect(FILL_DIMENSION.value!(ui, "overlay1")?.mode).toBe("original");
 
-    const mode = buildFillRow(ui, "overlay1").querySelector(
+    const mode = FILL_DIMENSION.row!(ui, "overlay1").querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
     ) as HTMLSelectElement;
 
@@ -641,7 +639,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     expect(FILL_DIMENSION.value!(ui, "overlay1")?.value).toBeUndefined();
 
-    const mode = buildFillRow(ui, "overlay1").querySelector(
+    const mode = FILL_DIMENSION.row!(ui, "overlay1").querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
     ) as HTMLSelectElement;
 
@@ -685,7 +683,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     ui.runtimeStore.setFields("feature1", [{ name: "count", numeric: true }]);
 
-    const mode = buildFillRow(ui, "feature1").querySelector(
+    const mode = FILL_DIMENSION.row!(ui, "feature1").querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
     ) as HTMLSelectElement;
 
@@ -806,7 +804,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     ui.runtimeStore.setFields("feature1", [{ name: "count", numeric: true }]);
 
-    const mode = buildFillRow(ui, "feature1").querySelector(
+    const mode = FILL_DIMENSION.row!(ui, "feature1").querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
     ) as HTMLSelectElement;
 

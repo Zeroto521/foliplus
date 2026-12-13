@@ -7,7 +7,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
-import { layerCanFill } from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 
 describe("LayerUI style panel — fill color", () => {
   let manager: LayerController;
@@ -117,7 +117,7 @@ describe("LayerUI style panel — fill color", () => {
 
   // ─────────────────── capability gate ───────────────────
 
-  it("layerCanFill returns true for a solid-color basemap", () => {
+  it("FILL_DIMENSION.gate returns true for a solid-color basemap", () => {
     // The color basemap carries BOTH `color` (its fill) and `canvas` (the
 
     // face element the export renderer draws). Gating on `canvas` — as this
@@ -138,10 +138,10 @@ describe("LayerUI style panel — fill color", () => {
       canvas: document.createElement("canvas"),
     });
 
-    expect(layerCanFill(ui, "colormap")).toBe(true);
+    expect(FILL_DIMENSION.gate(ui, "colormap")).toBe(true);
   });
 
-  it("layerCanFill returns false for a canvas layer", () => {
+  it("FILL_DIMENSION.gate returns false for a canvas layer", () => {
     manager.registerLayer({
       id: "canvas1",
 
@@ -150,10 +150,10 @@ describe("LayerUI style panel — fill color", () => {
       canvas: document.createElement("canvas"),
     });
 
-    expect(layerCanFill(ui, "canvas1")).toBe(false);
+    expect(FILL_DIMENSION.gate(ui, "canvas1")).toBe(false);
   });
 
-  it("layerCanFill returns false for a delegated (styleApply) layer", () => {
+  it("FILL_DIMENSION.gate returns false for a delegated (styleApply) layer", () => {
     manager.registerLayer({
       id: "deleg1",
 
@@ -164,10 +164,10 @@ describe("LayerUI style panel — fill color", () => {
       styleApply: vi.fn(),
     });
 
-    expect(layerCanFill(ui, "deleg1")).toBe(false);
+    expect(FILL_DIMENSION.gate(ui, "deleg1")).toBe(false);
   });
 
-  it("layerCanFill returns false when the surface has no opacity carrier", () => {
+  it("FILL_DIMENSION.gate returns false when the surface has no opacity carrier", () => {
     // MarkerCluster duck: `_topClusterLevel` triggers `opacity: "none"`.
 
     manager.registerLayer({
@@ -178,10 +178,10 @@ describe("LayerUI style panel — fill color", () => {
       layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
     });
 
-    expect(layerCanFill(ui, "cluster1")).toBe(false);
+    expect(FILL_DIMENSION.gate(ui, "cluster1")).toBe(false);
   });
 
-  it("layerCanFill returns false when the surface has no zoom-range carrier", () => {
+  it("FILL_DIMENSION.gate returns false when the surface has no zoom-range carrier", () => {
     // ImageOverlay duck: `opacity: "native"`, `zoomRange: "none"`. Even though
 
     // the surface can carry opacity, it is not a vector shape, so no fill.
@@ -200,11 +200,11 @@ describe("LayerUI style panel — fill color", () => {
 
     surface.capabilities.zoomRange = "none";
 
-    expect(layerCanFill(ui, "img1")).toBe(false);
+    expect(FILL_DIMENSION.gate(ui, "img1")).toBe(false);
   });
 
-  it("layerCanFill returns false when the layer is not in the registry", () => {
-    expect(layerCanFill(ui, "not-a-real-layer")).toBe(false);
+  it("FILL_DIMENSION.gate returns false when the layer is not in the registry", () => {
+    expect(FILL_DIMENSION.gate(ui, "not-a-real-layer")).toBe(false);
   });
 
   it("layerCanFill is false for a line layer — no fill concept", () => {
@@ -228,7 +228,7 @@ describe("LayerUI style panel — fill color", () => {
 
     ui.runtimeStore.setFields("line1", [{ name: "count", numeric: true }]);
 
-    expect(layerCanFill(ui, "line1")).toBe(false);
+    expect(FILL_DIMENSION.gate(ui, "line1")).toBe(false);
 
     const item = findItem(ui, "line1");
 
@@ -282,7 +282,7 @@ describe("LayerUI style panel — fill color", () => {
 
     ui.runtimeStore.setFields("mixed1", [{ name: "count", numeric: true }]);
 
-    expect(layerCanFill(ui, "mixed1")).toBe(true);
+    expect(FILL_DIMENSION.gate(ui, "mixed1")).toBe(true);
 
     const item = findItem(ui, "mixed1");
 
@@ -320,7 +320,7 @@ describe("LayerUI style panel — fill color", () => {
 
     vi.spyOn(ui.c, "surfaceFor").mockReturnValue(fake as never);
 
-    expect(layerCanFill(ui, "point1")).toBe(false);
+    expect(FILL_DIMENSION.gate(ui, "point1")).toBe(false);
   });
 
   it("layerCanFill is false when the mixed layer resolves no Leaflet object", () => {
@@ -350,7 +350,7 @@ describe("LayerUI style panel — fill color", () => {
 
     vi.spyOn(ui.c, "surfaceFor").mockReturnValue(fake as never);
 
-    expect(layerCanFill(ui, "mixed2")).toBe(false);
+    expect(FILL_DIMENSION.gate(ui, "mixed2")).toBe(false);
   });
 
   it("layerCanFill is true for a circle layer (Circle extends Polyline)", () => {
@@ -390,7 +390,7 @@ describe("LayerUI style panel — fill color", () => {
 
     ui.runtimeStore.setFields("circle1", [{ name: "count", numeric: true }]);
 
-    expect(layerCanFill(ui, "circle1")).toBe(true);
+    expect(FILL_DIMENSION.gate(ui, "circle1")).toBe(true);
 
     const item = findItem(ui, "circle1");
 
@@ -428,7 +428,7 @@ describe("LayerUI style panel — fill color", () => {
       } as never,
     });
 
-    expect(layerCanFill(ui, "empty1")).toBe(false);
+    expect(FILL_DIMENSION.gate(ui, "empty1")).toBe(false);
   });
 
   it("the swatch resolves a named authored color through the browser probe", () => {

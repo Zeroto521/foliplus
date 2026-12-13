@@ -77,6 +77,10 @@ interface DimensionSpec {
    *  non-dimension entry (visible/name). This is the single dim -> capability
    *  mapping: the style panel's PANEL_FACT derives its slot from it. */
   capability: keyof LayerCapabilities | null;
+  /** The dimension projects a style-snapshot slice: the control-side reader
+   *  table is keyed by exactly these entries, so registering the flag and
+   *  implementing the reader are one compile-time step. */
+  snapshot?: true;
 }
 
 const DIMENSION_REGISTRY = [
@@ -89,6 +93,7 @@ const DIMENSION_REGISTRY = [
   {
     key: DIM.FILL,
     capability: "fill",
+    snapshot: true,
     read: { module: null, reason: "fill effective read is not owned yet" },
     intent: [
       { key: INTENT.FILL_COLOR, provenance: true, live: "string" },
@@ -100,6 +105,7 @@ const DIMENSION_REGISTRY = [
   {
     key: DIM.BORDER,
     capability: "stroke",
+    snapshot: true,
     read: {
       module: null,
       reason: "border effective read is not owned; borderPatch is the write merge",
@@ -114,30 +120,35 @@ const DIMENSION_REGISTRY = [
   {
     key: DIM.OPACITY,
     capability: "opacity",
+    snapshot: true,
     read: { module: "opacity", fn: "opacityOf" },
     intent: [{ key: INTENT.OPACITY, provenance: true, live: "number" }],
   },
   {
     key: DIM.ZOOM_RANGE,
     capability: "zoomRange",
+    snapshot: true,
     read: { module: null, reason: "zoom range effective read is not owned yet" },
     intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: "array" }],
   },
   {
     key: DIM.SIZE,
     capability: "size",
+    snapshot: true,
     read: { module: null, reason: "size effective read is not owned yet" },
     intent: [{ key: INTENT.SIZE, provenance: true, live: "finiteNumber" }],
   },
   {
     key: DIM.ICON,
     capability: "icon",
+    snapshot: true,
     read: { module: "icon", fn: "glyphColorOf" },
     intent: [{ key: INTENT.ICON, provenance: true, live: "icon" }],
   },
   {
     key: DIM.ICON_COLOR,
     capability: "iconColor",
+    snapshot: true,
     read: { module: null, reason: "icon color effective read is not owned yet" },
     intent: [
       { key: INTENT.ICON_COLOR, provenance: true, live: "hex7" },
@@ -147,6 +158,7 @@ const DIMENSION_REGISTRY = [
   {
     key: DIM.MARKER_COLOR,
     capability: "markerColor",
+    snapshot: true,
     read: { module: null, reason: "marker color effective read is not owned yet" },
     intent: [
       { key: INTENT.MARKER_COLOR, provenance: true, live: "hex7" },
@@ -181,4 +193,9 @@ const dimensionOfIntentKey = (key: IntentKey): DimensionSpec["key"] | undefined 
   INTENT_DIMENSION.get(key);
 
 export { DIMENSION_REGISTRY, dimensionOfIntentKey };
-export type { IntentSpec, LiveRule };
+/** The dimensions that must project a snapshot slice, derived from the table. */
+type DimensionSnapshotKey = Extract<
+  (typeof DIMENSION_REGISTRY)[number],
+  { snapshot: true }
+>["key"];
+export type { DimensionSnapshotKey, IntentSpec, LiveRule };
