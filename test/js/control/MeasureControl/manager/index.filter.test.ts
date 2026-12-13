@@ -14,9 +14,22 @@ import * as CONST from "#control/MeasureControl/const.js";
 
 afterEach(resetMeasureControlState);
 
-/** Seed an order-domain payload inside the map-scoped layer_doc record. */
-const asLayerDoc = (order: object): string =>
-  JSON.stringify({ version: 2, order: { nodes: {}, ...order } });
+/** Seed an intent-domain payload inside the map-scoped layer_doc record. The
+ *  callers speak the runtime record ({ filters: { id: { ns: { touched, value } } } });
+ *  this projects it to the persisted slots (layers[id].filter[ns] = { value, owned }). */
+const asLayerDoc = (seed: {
+  filters?: Record<string, Record<string, { touched?: boolean; value?: unknown }>>;
+}): string => {
+  const layers: Record<string, unknown> = {};
+  for (const [id, byNamespace] of Object.entries(seed.filters ?? {})) {
+    const filter: Record<string, unknown> = {};
+    for (const [namespace, intent] of Object.entries(byNamespace)) {
+      filter[namespace] = { value: intent.value ?? null, owned: intent.touched ?? true };
+    }
+    layers[id] = { overrides: [], filter };
+  }
+  return JSON.stringify({ version: 2, intent: { renamedNames: {}, layers } });
+};
 
 describe("MeasureManager — type filter", () => {
   it("exposes one enum dimension over the measurement types present, counting items", () => {

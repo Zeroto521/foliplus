@@ -9,6 +9,7 @@ import {
   type FilterStore,
   type LayerFilterState,
   ensureFilterStore,
+  flushLayerDoc,
   readLayerDoc,
   saveLayerDoc,
 } from "#core/layer/index.js";
@@ -72,7 +73,12 @@ const configureTestFilterStore = (map: MapWithFoliplus): void => {
   });
 };
 
-const readTestFilterRecord = (map: MapWithFoliplus): FilterRecord | undefined =>
-  filterRecordOf(map);
+const readTestFilterRecord = (map: MapWithFoliplus): FilterRecord | undefined => {
+  // The production funnel debounces its layer-doc write and overlays the last
+  // value in memory; storage sees it only after a flush. A test that asserts on
+  // storage must flush first, or it reads the previous record.
+  flushLayerDoc(map as never);
+  return filterRecordOf(map);
+};
 
 export { configureTestFilterStore, readTestFilterRecord };
