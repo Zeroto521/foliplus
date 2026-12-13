@@ -16,7 +16,7 @@ const yamlText = (patch: string | null): string =>
     "        threshold: 2%",
     "    patch:",
     "      default:",
-    ...(patch === null ? [] : ["        target: " + patch]),
+    ...(patch === null ? [] : [`        target: ${  patch}`]),
   ].join("\n");
 
 describe("codecov thresholds have one source", () => {

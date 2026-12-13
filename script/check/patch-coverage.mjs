@@ -415,6 +415,7 @@ const readPatchTarget = (cwd = process.cwd()) => {
     const config = parseCodecovConfig(
       fs.readFileSync(path.resolve(cwd, DEFAULT_CONFIG), "utf8"),
     );
+    if (config.patch !== null) return config.patch / 100;
     throw new Error("codecov.yaml is required: coverage.status.patch.default.target");
   } catch {
     // No codecov.yaml in this checkout - the throw below is the single-source rule.
