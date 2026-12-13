@@ -481,7 +481,11 @@ describe("golden projection", () => {
 
 describe("resolveOrderView freezing", () => {
   const built = () => {
-    const d = defaultDoc([decl("a", "overlay"), decl("b", "base"), decl("c", "overlay", "f")]);
+    const d = defaultDoc([
+      decl("a", "overlay"),
+      decl("b", "base"),
+      decl("c", "overlay", "f"),
+    ]);
     const infos = ["a", "b", "c"].map(id => ({
       id,
       role: id === "b" ? "base" : "overlay",
