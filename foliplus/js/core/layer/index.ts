@@ -198,7 +198,6 @@ export {
 } from "./command/filter.js";
 export {
   FILTER_SOURCE,
-
   filterNamespaceOf,
   projectFilterSlots,
   isBuiltinFilterSource,
