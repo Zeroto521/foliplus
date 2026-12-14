@@ -98,7 +98,14 @@ const staleRows = (
     .map(suffix => `${suffix}: stale ownership row`);
 
 /** Rows whose owner file is not the file that declares the suffix. */
-const componentRoot = (rel: string): string => rel.split("/").slice(0, 2).join("/");
+const componentRoot = (rel: string): string => {
+  const parts = rel.split("/");
+  // A file directly under a root dir (core/x.ts) has no second segment: the
+  // component is the root, never the file name.
+  return parts.length > 2
+    ? parts.slice(0, 2).join("/")
+    : parts.slice(0, -1).join("/") || ".";
+};
 
 /** Rows whose owner lives outside the subtree that declares the suffix: a
  *  row may name a consumer, but it must stay in the same component. */
@@ -132,6 +139,12 @@ describe("persisted state ownership", () => {
   );
   const declared = suffixDeclarations(sources);
   const files = new Set([...declared.values()].map(rel => rel));
+
+  it("reads a root-level file's component as its root dir", () => {
+    expect(componentRoot("core/foo.ts")).toBe("core");
+    expect(componentRoot("core/layer/foo.ts")).toBe("core/layer");
+    expect(componentRoot("platform/input.ts")).toBe("platform");
+  });
 
   it("scans the real tree and finds the five suffixes", () => {
     expect(declared.size).toBeGreaterThanOrEqual(5);
