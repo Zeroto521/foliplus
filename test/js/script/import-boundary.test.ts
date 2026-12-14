@@ -1324,7 +1324,10 @@ describe("core/layer runtime -> resolve boundary", () => {
     const sources = runtimeSources();
     expect(Object.keys(sources).length).toBeGreaterThan(0);
     const edges = runtimeResolveEdges(sources);
-    expect(edges.some(e => e.typeOnly)).toBe(true);
+    // The runtime's last type-only resolve import (the row store's filter
+    // snapshot type) left with the store. A type-only edge reappearing is a
+    // reviewed change, so pin its absence alongside the real value edges.
+    expect(edges.some(e => e.typeOnly)).toBe(false);
     expect(edges.some(e => !e.typeOnly)).toBe(true);
   });
 

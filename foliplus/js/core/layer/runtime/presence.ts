@@ -2,9 +2,6 @@
 // One runtime module for the registry projection and its derived/transient state.
 import { layerIdOf } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
-import type { LayerFilterFeatures } from "../resolve/filterFeature.js";
-import type { Projection } from "./type.js";
-import type { LabelField } from "#core/label/index.js";
 
 /** What a registration actually did to the registry — the content-vs-placement
  *  split consumers (controller events, UI rows, the future folder tree) key
@@ -41,48 +38,5 @@ const derivePresenceIndex = (registry: readonly LayerInfo[]): PresenceIndex => {
   };
 };
 
-/** The executor's projection snapshot: the pure projection plus the carrier
- *  identity the last write landed on. Recording carrier is what closes
- *  value-only diff misses writes when a carrier element is replaced (a
- *  re-registered canvas, a lazily-created label pane), because the
- *  stored numeric opacity matches but the DOM in front of it is new.
- *  The token is opaque: a canvas element, a pane-names array, or an
- *  `options` object reference. */
-interface AppliedProjection extends Projection {
-  carrier: unknown;
-}
-
-/** One layer's runtime row. Absent axis = never derived (or invalidated):
- *  the collector re-derives on demand instead of rescanning. */
-interface LayerRuntime {
-  /** The projection the executor last wrote to the map, keyed by id (not by
-   *  `layerInfo` identity) so a re-register of the same id keeps its
-   *  projection across the swap. */
-  applied?: AppliedProjection;
-  /** Per-layer label-field cache (collectFields walks every feature). */
-  fields?: LabelField[];
-  /** Per-layer generic feature snapshot — every geometry leaf + its
-   *  attribute bag, built once on first read for the generic data-layer
-   *  filter (filterFeature.ts), invalidated at the same points as
-   *  `fields`. */
-  filterFeatures?: LayerFilterFeatures;
-  /** The author's declared default per layer id, seeded from CONFIG
-   *  `data[].show` at attach time for initial layers, or to `true` for
-   *  late-registered layers (folium's convention). Python carries the fact
-   *  through `item.show`; JS no longer infers it from map membership. */
-  authorVisible?: boolean;
-  /** Generic filter field-cache revision. Bumped whenever the layer's
-   *  feature set may have changed (the same points `fields`/`snapshot`
-   *  invalidate), so the Tier1 presence probe and the Tier2
-   *  filterFeatures row both know their cached answer is stale. */
-  dataRevision?: number;
-}
-
-/** Row store for {@link LayerRuntime} — the derived/transient twin of
- *  `LayerIntentStore` (same row shape: Map by id, O(1), absent = untouched).
- *  One instance per map, created with the coordinator and dropped with it.
- *  It shares the presence module with the registry-derived index because both
- *  are runtime observations, not user intent. */
-
 export { derivePresenceIndex };
-export type { AppliedProjection, LayerMutation };
+export type { LayerMutation };

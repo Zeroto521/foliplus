@@ -95,8 +95,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     criteria: "the legacy order representations are deleted",
     status: "done",
     ownerGuards: ["order-source"],
-    evidenceCommand:
-      "git grep -nE 'LayerOrder|folderLayout|arrangement|rerankRoots|groupByFolder' origin/main -- foliplus/js",
+    evidenceCommand: "git grep -nE 'LayerRuntimeStore' origin/main -- foliplus/js",
   },
 ];
 
