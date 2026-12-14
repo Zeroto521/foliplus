@@ -19,7 +19,7 @@ describe("controller filter frame batch", () => {
       },
     };
     const { manager, ui } = initFixture({ filterScheduler: scheduler });
-    ui.runtimeStore.setFilterFeatures("flt1", makeFeatures());
+    ui.c.filterCache.setFeatures("flt1", makeFeatures());
     const storeSpy = vi.spyOn((manager as any).filterStore, "setFilter");
     const first = between("value", [2, 5]);
     const last = between("value", [1, 5]);
@@ -49,7 +49,7 @@ describe("controller filter frame batch", () => {
       },
     };
     const { manager, ui } = initFixture({ filterScheduler: scheduler });
-    ui.runtimeStore.setFilterFeatures("flt2", makeFeatures());
+    ui.c.filterCache.setFeatures("flt2", makeFeatures());
     const storeSpy = vi.spyOn((manager as any).filterStore, "setFilter");
     const filter = between("value", [1, 5]);
 

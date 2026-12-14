@@ -2,7 +2,7 @@
 import { makeStore } from "./controller.fixture.js";
 import { initFixture, makeDerivedUI, polygonLayer } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import { FILTER_SOURCE, LayerRuntimeStore } from "#core/layer/index.js";
+import { FILTER_SOURCE } from "#core/layer/index.js";
 
 describe("generic filter declaration seeding", () => {
   // The author's declared filter (CONF data[].filter) is a construction-time
@@ -99,11 +99,11 @@ describe("generic filter declaration seeding", () => {
 });
 
 describe("genericFilterModel — enum dimensions", () => {
-  const makeRuntimeStore = (
+  const seedFeatures = (
+    manager: ReturnType<typeof makeManager>,
     features: Partial<import("#core/layer/index.js").LayerFilterFeatures>,
-  ) => {
-    const s = new LayerRuntimeStore();
-    s.setFilterFeatures("overlay1", {
+  ): void => {
+    manager.filterCache.setFeatures("overlay1", {
       features: [],
       numericFields: [],
       ranges: {},
@@ -112,7 +112,6 @@ describe("genericFilterModel — enum dimensions", () => {
       total: 0,
       ...features,
     } as any);
-    return s;
   };
 
   const makeManager = () => {
@@ -127,13 +126,13 @@ describe("genericFilterModel — enum dimensions", () => {
 
   it("produces an enum dimension for a string field and marks the field non-numeric", () => {
     const manager = makeManager();
+    seedFeatures(manager, {
+      enumFields: ["kind"],
+      enumValues: { kind: ["a", "b", "c"] },
+      total: 3,
+    });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      runtimeStore: makeRuntimeStore({
-        enumFields: ["kind"],
-        enumValues: { kind: ["a", "b", "c"] },
-        total: 3,
-      }),
       colorSurface: {} as any,
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
@@ -165,15 +164,15 @@ describe("genericFilterModel — enum dimensions", () => {
 
   it("offers numeric fields before enum fields in the picker", () => {
     const manager = makeManager();
+    seedFeatures(manager, {
+      numericFields: ["mag"],
+      ranges: { mag: [0, 10] },
+      enumFields: ["kind"],
+      enumValues: { kind: ["a", "b"] },
+      total: 5,
+    });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      runtimeStore: makeRuntimeStore({
-        numericFields: ["mag"],
-        ranges: { mag: [0, 10] },
-        enumFields: ["kind"],
-        enumValues: { kind: ["a", "b"] },
-        total: 5,
-      }),
       colorSurface: {} as any,
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
@@ -200,7 +199,6 @@ describe("genericFilterModel — enum dimensions", () => {
     const manager = makeManager();
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      runtimeStore: makeRuntimeStore({}),
       colorSurface: {} as any,
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
@@ -219,13 +217,13 @@ describe("genericFilterModel — enum dimensions", () => {
     // (no measurable attribute at all) must open the panel as well, so the
     // gate cannot reduce to "has a numeric field".
     const manager = makeManager();
+    seedFeatures(manager, {
+      enumFields: ["kind"],
+      enumValues: { kind: ["a", "b"] },
+      total: 2,
+    });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      runtimeStore: makeRuntimeStore({
-        enumFields: ["kind"],
-        enumValues: { kind: ["a", "b"] },
-        total: 2,
-      }),
       colorSurface: {} as any,
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
@@ -246,13 +244,13 @@ describe("genericFilterModel — enum dimensions", () => {
   it("truncates a large enum domain to the panel limit and marks it", () => {
     const manager = makeManager();
     const many = Array.from({ length: 60 }, (_, i) => `v${i}`);
+    seedFeatures(manager, {
+      enumFields: ["kind"],
+      enumValues: { kind: many },
+      total: 60,
+    });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      runtimeStore: makeRuntimeStore({
-        enumFields: ["kind"],
-        enumValues: { kind: many },
-        total: 60,
-      }),
       colorSurface: {} as any,
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
@@ -276,13 +274,13 @@ describe("genericFilterModel — enum dimensions", () => {
 
   it("tolerates an enum field whose value table is missing (corrupt store) without throwing", () => {
     const manager = makeManager();
+    seedFeatures(manager, {
+      enumFields: ["kind"],
+      enumValues: {},
+      total: 3,
+    });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      runtimeStore: makeRuntimeStore({
-        enumFields: ["kind"],
-        enumValues: {},
-        total: 3,
-      }),
       colorSurface: {} as any,
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
@@ -306,10 +304,9 @@ describe("genericFilterModel — enum dimensions", () => {
     const manager = makeManager();
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      // A bare store with no seeded filterFeatures row: getFilterFeatures
+      // A bare cache with no seeded filterFeatures row: getFeatures
       // returns undefined, and the defensive read falls back to the empty
       // state (null) instead of throwing on a non-null assertion.
-      runtimeStore: new LayerRuntimeStore(),
       colorSurface: {} as any,
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
