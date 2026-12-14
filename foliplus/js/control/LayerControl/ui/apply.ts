@@ -2,7 +2,7 @@
 //
 // `applyProjection(ui, id)` reads the layer's projection from
 // `projection.ts`, diffs it against the last projection it wrote to the map
-// `runtimeStore.getApplied(id)`), and calls `dispatchStateOp` only for the dimensions
+// (`appliedOf(ui, id)`), and calls `dispatchStateOp` only for the dimensions
 // that actually moved. The old model — a sweep that re-read the whole
 // registry per layer, walked `intents.visible` / `intents.opacity` / `intents.zoomRange`
 // by id, and picked per-dimension helpers — is what made the three
@@ -27,6 +27,7 @@
 // "Projection" is what the diff compares — intent + policy together, so
 // a change on either side produces an op.
 import * as CONST from "../const.js";
+import type { Projection } from "../type.js";
 import { INTENT, getIntent } from "./intent.js";
 import { intentVisibleOf, projectLayer } from "./projection.js";
 import type { LayerUI } from "./surface.js";
@@ -417,6 +418,27 @@ type ProjectionDeltaItem = {
  *  round off, it does not trim it. */
 type ProjectionBatch = ReadonlyArray<ProjectionDeltaItem>;
 
+/** One layer's last written projection plus the carrier identity it landed
+ *  on. Per UI instance (a WeakMap key), dropped with the UI and by
+ *  {@link dropApplied} on the delete path. */
+type AppliedRow = Projection & { carrier: unknown };
+
+const appliedRows = new WeakMap<LayerUI, Map<string, AppliedRow>>();
+
+const appliedOf = (ui: LayerUI): Map<string, AppliedRow> => {
+  let rows = appliedRows.get(ui);
+  if (!rows) {
+    rows = new Map();
+    appliedRows.set(ui, rows);
+  }
+  return rows;
+};
+
+/** Drop one layer's last-write record (delete path). */
+const dropApplied = (ui: LayerUI, id: string): void => {
+  appliedRows.get(ui)?.delete(id);
+};
+
 /** Diff one entry's current projection against the last one we wrote, and call
  *  `dispatchStateOp` only for the dimensions that moved.
  *
@@ -432,7 +454,7 @@ type ProjectionBatch = ReadonlyArray<ProjectionDeltaItem>;
  *  zoomRange change flows through as a map-membership diff on
  *  `effectiveShown`, not as its own state op.
  *
- *  `ui.runtimeStore.setApplied` records what was written so the next call is a
+ *  `appliedOf(ui)` records what was written so the next call is a
  *  diff, not a full write. The map is keyed by id (not by `layerInfo`
  *  identity) so a re-registration of the same id keeps its projection
  *  across the swap.
@@ -468,11 +490,11 @@ const projectEntry = (
   // fixture that returns `null`) has nothing to write to, so skip it.
   if (!ui.c.surfaceFor(layerInfo)) return NO_DELTA;
   const next = projectLayer(ui, layerInfo);
-  let prev = ui.runtimeStore.getApplied(id);
+  let prev = appliedOf(ui).get(id);
 
   // Whether this call is the first projection for this id. Recorded from the
   // pre-init state of `prev`, because `applyProjection` seeds a baseline
-  // projection into `runtimeStore` on its first run — subsequent calls then
+  // projection into `appliedOf(ui)` on its first run — subsequent calls then
   // diff against that baseline (see below).
   const isFirstPass = !prev;
 
@@ -526,7 +548,7 @@ const projectEntry = (
   const hasUserIntent =
     ui.intentStore.isIntentSet(id, INTENT.VISIBLE) ||
     typeof getIntent(ui, id, INTENT.VISIBLE) === "boolean";
-  const authorised = hasUserIntent || ui.runtimeStore.hasAuthorVisible(id);
+  const authorised = hasUserIntent || ui.hasAuthorVisible(id);
   // Current visibility, read from the carrier the write would land on.
   // "native" — the map's own membership flag; "pane" — the canvas's
   // HIDDEN class; "none" — no carrier at all, so no meaningful "shown".
@@ -589,12 +611,12 @@ const projectEntry = (
   // 4. Submit the new baseline *before* returning. Reentrant callers — an
   //    operation layer that re-projects inside its own notify, or the next
   //    call after this one — diff against the value they read from
-  //    `runtimeStore.getApplied`, and that value is already fresh by the
+  //    `appliedOf`, and that value is already fresh by the
   //    time they look, so a same-value write-back cannot re-trigger the
   //    same notification, and a reverse correction lands its own baseline
   //    without being clobbered by an outer commit after it returns. There
   //    is no second `setApplied` at the bottom of this function.
-  ui.runtimeStore.setApplied(id, {
+  appliedOf(ui).set(id, {
     ...next,
     effectiveShown: next.effectiveShown,
     carrier: carrierKey,
@@ -847,5 +869,6 @@ export {
   notifyDelta,
   collectDeltas,
   authorZoomBoundsForLayer,
+  dropApplied,
   NO_DELTA,
 };

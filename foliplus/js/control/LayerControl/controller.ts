@@ -3,6 +3,7 @@ import { ControlStatePersistence } from "./controlState.js";
 import { readDeclaredFilter } from "./declared/index.js";
 import { createAttributionPart } from "./domain/attribution.js";
 import { createCounts } from "./domain/count.js";
+import { FilterCache } from "./domain/filterCache.js";
 import {
   LayerIntentStore,
   LayerOrchestration,
@@ -355,11 +356,10 @@ class LayerController implements LayerAPI {
    *  render must not re-scan the layer, so the probe answer is cached per
    *  (layerId, dataRevision) — a stale row (unbumped) is a cache hit. */
   private readonly filterProbe = new Map<string, { revision: number; has: boolean }>();
-  /** Tier2 filterFeatures build revision: layerId -> dataRevision at build.
-   *  The cached row is valid only while this equals the store's current
-   *  dataRevision; a mismatch means the feature set changed and the row
-   *  must be rebuilt. */
-  private readonly filterFeaturesRev = new Map<string, number>();
+  /** Tier2 derived caches: the per-layer filter feature snapshot and the
+   *  content revision it was built at. Shared by the filter host, the label
+   *  cache and the panel model so one walk serves every reader. */
+  readonly filterCache = new FilterCache();
   /** Filter writes are coalesced to one store commit per frame. */
   private readonly filterFrame: FrameBatch<string, LayerFilter | undefined>;
   /** Generic filter host: all stateful filter work is delegated here. */
@@ -641,7 +641,7 @@ class LayerController implements LayerAPI {
       getUI: () => this.ui ?? undefined,
       getLayer: id => this.layerRegistry.get(id)?.layer ?? undefined,
       getFeatures: id => this.ensureFilterFeatures(id),
-      getRevision: id => this.ui!.runtimeStore.getDataRevision(id),
+      cache: this.filterCache,
       hiddenIndex: this.hiddenIndex,
       leafClassCache: this.leafClassCache,
       probeCache: this.filterProbe,
@@ -694,7 +694,7 @@ class LayerController implements LayerAPI {
     // committed filter is never overwritten — the declared default is only the
     // starting state, user intent wins. `setLayerFilter` is the single
     // write-through (committed slot + hidden class + event); at this point the
-    // runtime store has no feature snapshot, so the class pass is a no-op until
+    // filter cache has no feature snapshot, so the class pass is a no-op until
     // the feature-build slice lands.
     for (const layerInfo of this.layerRegistry.items) {
       const declared = readDeclaredFilter(layerInfo);
@@ -830,7 +830,7 @@ class LayerController implements LayerAPI {
       hiddenIndex: this.hiddenIndex,
       leafClassCache: this.leafClassCache,
       filterProbe: this.filterProbe,
-      filterFeaturesRev: this.filterFeaturesRev,
+      filterCache: this.filterCache,
       filterStore: this.filterStore,
       counts: this.counts,
       persistence: this.persistence,
@@ -1429,9 +1429,9 @@ class LayerController implements LayerAPI {
    *  caller-explicit capability (Heatmap/Measure register their own
    *  filterProvider/filterSetter) always wins — registerLayer semantics is
    *  caller-explicit wins. Canvas layers (own rendering/count model) and base
-   *  layers are excluded. The closures reference `this` (and the runtime store
-   *  through `this.ui`), never a captured ui instance, so an injection before
-   *  attach still resolves. Both the bulk seed (constructor data) and the
+   *  layers are excluded. The closures reference `this` (and the shared filter
+   *  cache through `this.filterCache`), never a captured ui instance, so an
+   *  injection before attach still resolves. Both the bulk seed (constructor data) and the
    *  runtime registerLayer path must reach this one gate, or the ⋮ menu
    *  (isFilterCapable) and the filter panel disagree about a row that
    *  constructor-registered layers can filter.
@@ -1862,8 +1862,8 @@ class LayerController implements LayerAPI {
    *  dimension per numeric field, the committed filter, and the kept/total
    *  readout over the geometry-leaf count. Returns null when the layer has no
    *  filterable numeric field (the ⋮ Filter entry opens to an empty state).
-   *  Reads the runtime store through `this.ui` — the provider is injected
-   *  lazily so a registration before attach still resolves. */
+   *  Reads the shared filter cache through `this.filterCache` — the provider is
+   *  injected lazily so a registration before attach still resolves. */
   genericFilterModel(id: string): LayerFilterModel | null {
     // Single producer: the host owns dimensions/counts (Tier2, cached);
     // filterStore.filterModel routes the read through the host. The host
@@ -1880,7 +1880,7 @@ class LayerController implements LayerAPI {
     // 0 implies the host's dimensions() pass built it), but a missing host
     // or an unbuilt row falls back to the empty state rather than throwing
     // on a non-null assertion.
-    const features = this.ui?.runtimeStore.getFilterFeatures(id);
+    const features = this.filterCache.getFeatures(id);
     // dimensions.length > 0 (checked above) implies the host's dimensions()
     // pass already built the row; this arm covers a host whose cached row was
     // cleared between the two reads (a teardown racing the panel open).
@@ -1926,10 +1926,10 @@ class LayerController implements LayerAPI {
    *  the full tree and a model build reuses the same snapshot. */
   private ensureFilterFeatures(id: string): LayerFilterFeatures | null {
     const layer = this.resolveLayer(this.layerRegistry.get(id));
-    const revision = this.ui!.runtimeStore.getDataRevision(id);
-    const cached = this.ui!.runtimeStore.getFilterFeatures(id);
+    const cached = this.filterCache.getFeatures(id);
     // A cached row at this revision is authoritative (Tier2 already built it).
-    if (cached && this.filterFeaturesRev.get(id) === revision) return cached;
+    const fresh = this.filterCache.getFresh(id);
+    if (fresh) return fresh;
     // No walkable layer: keep a pre-seeded row (external owner / test fixture
     // seeded the snapshot directly) rather than dropping it. Without this, a
     // layer whose geometry is not reachable at probe time loses its model.
@@ -1942,8 +1942,7 @@ class LayerController implements LayerAPI {
     // genuinely field-less layer still stores its empty snapshot (no cached
     // row), so an active filter hides nothing on it.
     if (features.features.length === 0 && cached) return cached;
-    this.ui!.runtimeStore.setFilterFeatures(id, features);
-    this.filterFeaturesRev.set(id, revision);
+    this.filterCache.setFeatures(id, features);
     return features;
   }
 

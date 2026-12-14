@@ -147,7 +147,7 @@ interface LayerInfo {
    *  (Python's `item.show` on the folium Layer). Absent means the author did
    *  not declare one; the UI reads it through `?? true` (folium's own
    *  default) at the seed sites. This is the single source those seeds write
-   *  into `runtimeStore.authorVisible`, replacing the old
+   *  into the UI's author-default overrides, replacing the old
    *  `snapshotAuthorVisible` inference from `map.hasLayer`. */
   show?: boolean;
   paneName: string | null;

@@ -84,7 +84,6 @@ import type { LayerUI as LayerUISurface } from "./surface.js";
 import { type EventBus, ensureEvents } from "#core/event/index.js";
 import {
   type CreateColorAPI,
-  LayerRuntimeStore,
   type OrderView,
   withAggregates,
 } from "#core/layer/index.js";
@@ -146,11 +145,12 @@ class LayerUI implements LayerUISurface {
   get intentStore(): LayerIntentStore {
     return this.c.domain.intentStore;
   }
-  /** Per-layer derived/transient state — the runtime half of the base:
-   *  projection last-write, field cache, author-visible snapshot. Mirrors the
-   *  intent store row shape (Map by id, O(1)); dropped symmetrically with the
-   *  intent row on unregister (see `LayerRuntimeStore`). */
-  runtimeStore: LayerRuntimeStore;
+  /** Author-declared visibility overrides: ids whose default is not the
+   *  registry declaration (the color basemap's hidden policy) or was
+   *  observed after registration. The registry's `LayerInfo.show` stays the
+   *  declared source; this map only records what the panel has seen or
+   *  overridden. Absent = read the registry. */
+  private readonly authorDefaults = new Map<string, boolean>();
   currentColor: string;
   /** Lazy-created color basemap surface — the pane-owned canvas that carries
    *  the fill. Built on first show (via `factory.createColor`), which also
@@ -220,7 +220,6 @@ class LayerUI implements LayerUISurface {
     this.listPanel = new ListPanel();
     this.overlayPanel = new OverlayPanel();
     this.focusController = new FocusController();
-    this.runtimeStore = new LayerRuntimeStore();
     // Seed the author's declared default off the registry, which carries
     // `show` from the Python config (data[].show), before any policy moves
     // layers. Late registrations (Heatmap / Measure) have no data[] entry and
@@ -319,13 +318,24 @@ class LayerUI implements LayerUISurface {
     const view: OrderView | undefined = this.c.orderView();
     if (view) withAggregates(view, id => intentVisibleOf(this, id));
   }
-  /** Author-default visibility write funnel: the store write and the version
+  /** The author's declared visibility for one id: a recorded override when
+   *  the panel has one, otherwise the registry declaration. Undefined means
+   *  the author declared nothing (callers apply folium's `?? true`). */
+  getAuthorVisible(id: string): boolean | undefined {
+    return this.authorDefaults.get(id) ?? this.c.layerRegistry.get(id)?.show;
+  }
+  /** Whether a default is known for this id at all: a recorded override, or
+   *  a registry entry (whose `show` may still be absent). */
+  hasAuthorVisible(id: string): boolean {
+    return this.authorDefaults.has(id) || this.c.layerRegistry.get(id) !== undefined;
+  }
+  /** Author-default visibility write funnel: the override write and the version
    *  bump are one operation, so a seed/reset cannot leave a stale count. An
    *  unchanged value does not bump — seeding N layers at attach must not
    *  invalidate N aggregate reads. */
   setAuthorVisible(id: string, visible: boolean) {
-    if (this.runtimeStore.getAuthorVisible(id) === visible) return;
-    this.runtimeStore.setAuthorVisible(id, visible);
+    if ((this.getAuthorVisible(id) ?? true) === visible) return;
+    this.authorDefaults.set(id, visible);
     this.bumpPanelVersion();
   }
   /** Replay stored state for one layer (or every layer) and return the round.

@@ -5,6 +5,7 @@
 // read the live field (host.*), so a notify that re-enters the controller
 // observes the same values as before the move.
 import { type createCounts } from "../count.js";
+import type { FilterCache } from "../filterCache.js";
 import type { LayerOrchestration } from "../orchestration.js";
 import {
   EVENTS,
@@ -61,7 +62,7 @@ interface PresenceRetireDeps {
   hiddenIndex: ReturnType<typeof createLeafHiddenIndex>;
   leafClassCache: ReturnType<typeof createLeafElementCache>;
   filterProbe: Map<string, { revision: number; has: boolean }>;
-  filterFeaturesRev: Map<string, number>;
+  filterCache: FilterCache;
   filterStore: FilterStore;
   counts: ReturnType<typeof createCounts>;
   persistence: LayerPersistence;
@@ -95,7 +96,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     hiddenIndex,
     leafClassCache,
     filterProbe,
-    filterFeaturesRev,
+    filterCache,
     filterStore,
     counts,
     persistence,
@@ -156,8 +157,8 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // The layer left the registry: its filter caches are stale and must
     // not answer for a re-registered layer with different data.
     filterProbe.delete(id);
-    filterFeaturesRev.delete(id);
-    invalidateFilterLeafSet(host.ui?.runtimeStore?.getFilterFeatures(id)?.features);
+    invalidateFilterLeafSet(filterCache.getFeatures(id)?.features);
+    filterCache.drop(id);
     hiddenIndex.delete(id);
     leafClassCache.invalidate();
     // The count cache must not answer for a re-registered layer either, and
@@ -516,7 +517,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // re-add of the same id would hit the stale cached answer (P2 leak:
     // 50k layers churned through add/drop would grow these maps).
     filterProbe.delete(id);
-    filterFeaturesRev.delete(id);
+    filterCache.drop(id);
     hiddenIndex.delete(id);
     leafClassCache.invalidate();
     // A deleted layer's count cache is gone with it; a re-add of the same id
