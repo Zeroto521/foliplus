@@ -14,7 +14,6 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
-import { invalidateFieldCache } from "#control/LayerControl/ui/style/label.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
@@ -262,7 +261,7 @@ describe("category field fill — string-only layer", () => {
       data: [{ id: "overlay1", name: "Strings", role: "overlay", layer }],
     }));
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "cat", numeric: false },
     ]);
   });
@@ -337,7 +336,7 @@ describe("category field fill — string-only layer", () => {
       for (const k of Object.keys(props)) delete props[k];
     }
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
 
     const block = FILL_DIMENSION.row!(ui, "overlay1");
 
@@ -386,14 +385,11 @@ describe("category field fill — string-only layer", () => {
       props.name = props.cat;
     }
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "cat", numeric: false },
 
       { name: "name", numeric: false },
     ]);
-    // The panel already read the field list above; drop the memo so the
-    // rebind below sees the second field.
-    invalidateFieldCache(ui, "overlay1", { bumpRevision: false });
 
     // Rebind so the picker sees the second field.
 
@@ -435,7 +431,7 @@ describe("category field fill — string-only layer", () => {
       props.name = props.cat;
     }
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
 
       { name: "cat", numeric: false },
@@ -487,7 +483,7 @@ describe("category field fill — string-only layer", () => {
       props.count = 1;
     }
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
 
       { name: "cat", numeric: false },
@@ -530,7 +526,7 @@ describe("category field fill — string-only layer", () => {
   });
 
   it("resolves a field switch on an unregistered layer to a numeric seed (P2-1)", () => {
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
 
       { name: "name", numeric: false },
