@@ -334,7 +334,7 @@ class LayerUI implements LayerUISurface {
    *  unchanged value does not bump — seeding N layers at attach must not
    *  invalidate N aggregate reads. */
   setAuthorVisible(id: string, visible: boolean) {
-    if ((this.getAuthorVisible(id) ?? true) === visible) return;
+    if (this.getAuthorVisible(id) === visible) return;
     this.authorDefaults.set(id, visible);
     this.bumpPanelVersion();
   }
