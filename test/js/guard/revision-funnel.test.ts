@@ -79,12 +79,6 @@ const LEGACY: LegacySite[] = [
     why: "unregister drops the layer's scope row; it is a forget, not an invalidation",
   },
   {
-    file: "core/layer/runtime/presence.ts",
-    key: "bumpDataRevision",
-    count: 1,
-    why: "the store's revision-only entry; its snapshot invalidation is the single content-change channel",
-  },
-  {
     file: "control/LayerControl/ui/index.ts",
     key: "panelVersion += 1",
     count: 1,
@@ -341,7 +335,6 @@ const INVALIDATION_CALLERS = [
   "control/LayerControl/domain/filterHost.ts",
   "control/LayerControl/domain/presence/register.ts",
   "control/LayerControl/ui/style/label.ts",
-  "core/layer/runtime/presence.ts",
 ] as const;
 
 /** Bidirectional set check: both sides must be non-empty, and both the missing
@@ -396,7 +389,7 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
 
   const host = codeOf(sources, "control/LayerControl/domain/filterHost.ts");
   if (
-    !/const contentChanged = \(id: string\): void => \{\s*const runtime = deps\.getUI\(\)\?\.runtimeStore;\s*invalidateFilterLeafSet\(runtime\?\.invalidateFilterSnapshot\(id\)\);\s*replay\(id\);\s*\};/.test(
+    !/const contentChanged = \(id: string\): void => \{\s*invalidateFilterLeafSet\(deps\.cache\.invalidate\(id\)\);\s*replay\(id\);\s*\};/.test(
       host,
     )
   ) {
@@ -406,33 +399,34 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
   }
 
   // Raw text: strip() removes the string literal in `["features"]`.
-  const presence = (sources["core/layer/runtime/presence.ts"] ?? "").replace(
-    /\r\n/g,
-    "\n",
-  );
+  const filterCache = (
+    sources["control/LayerControl/domain/filterCache.ts"] ?? ""
+  ).replace(/\r\n/g, "\n");
   if (
-    !/invalidateFilterSnapshot\(id: string\): LayerFilterFeatures\["features"\] \| undefined \{/.test(
-      presence,
+    !/invalidate\(id: string\): LayerFilterFeatures\["features"\] \| undefined \{/.test(
+      filterCache,
     )
   ) {
-    problems.push("presence.invalidateFilterSnapshot definition missing");
+    problems.push("filterCache.invalidate definition missing");
   }
+  // The one revision writer is the cache's own invalidation: every reader
+  // keys on this number, so a second writer would fork the staleness signal.
   const revisionWriters = Object.keys(sources)
-    .filter(rel => /\bdataRevision\s*=/.test(codeOf(sources, rel)))
+    .filter(rel => /\brow\.revision\s*\+=\s*1/.test(codeOf(sources, rel)))
     .sort();
   problems.push(
-    ...setDiff("dataRevision writer", revisionWriters, [
-      "core/layer/runtime/presence.ts",
+    ...setDiff("content revision writer", revisionWriters, [
+      "control/LayerControl/domain/filterCache.ts",
     ]),
   );
 
   const callers = Object.keys(sources)
     .filter(rel =>
-      /invalidateFilterSnapshot\s*(?:\?\.)?\s*\(/.test(codeOf(sources, rel)),
+      /(?:cache|filterCache)\s*\.\s*invalidate\s*\(/.test(codeOf(sources, rel)),
     )
     .sort();
   problems.push(
-    ...setDiff("invalidateFilterSnapshot caller", callers, INVALIDATION_CALLERS),
+    ...setDiff("filter cache invalidation caller", callers, INVALIDATION_CALLERS),
   );
   return problems;
 };
@@ -472,11 +466,11 @@ describe("content-change boundary", () => {
     const sources = {
       ...real,
       "control/ScaleControl/const.ts":
-        "const probe = () => runtimeStore.invalidateFilterSnapshot(id);\n",
+        "const probe = () => filterCache.invalidate(id);\n",
     };
     expect(findBumps(sources, false)).toEqual([]);
     expect(contentBoundaryProblems(sources)).toContain(
-      "invalidateFilterSnapshot caller: unexpected control/ScaleControl/const.ts",
+      "filter cache invalidation caller: unexpected control/ScaleControl/const.ts",
     );
   });
 

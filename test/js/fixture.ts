@@ -46,7 +46,6 @@ import { makeConfig as makeControlConfig } from "./config-fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { vi } from "vitest";
-import { LayerRuntimeStore } from "#core/layer/index.js";
 import { type ControlEnv } from "#core/lifecycle/index.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
@@ -363,7 +362,10 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
     _: (key: string) => key,
     log: createLogger("LayerControl"),
     intentStore: new LayerIntentStore(),
-    runtimeStore: new LayerRuntimeStore(),
+    // Author-default overrides, mirroring the real LayerUI map: the registry
+    // declaration (LayerInfo.show) stays the source, this only records what
+    // the panel observed or overrode.
+    authorDefaults: new Map<string, boolean>(),
     panelVersion: 0,
     currentColor: "#cccccc",
     // Declared handler fields
@@ -423,8 +425,13 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
   base.bumpPanelVersion ??= vi.fn(() => {
     base.panelVersion += 1;
   });
+  base.getAuthorVisible ??= (id: string) =>
+    base.authorDefaults.get(id) ?? base.c?.layerRegistry?.get?.(id)?.show;
+  base.hasAuthorVisible ??= (id: string) =>
+    base.authorDefaults.has(id) || base.c?.layerRegistry?.get?.(id) !== undefined;
   base.setAuthorVisible ??= (id: string, visible: boolean) => {
-    base.runtimeStore.setAuthorVisible(id, visible);
+    if ((base.getAuthorVisible(id) ?? true) === visible) return;
+    base.authorDefaults.set(id, visible);
     base.bumpPanelVersion();
   };
   // `m` is a getter alias for `manager` on the real class.
