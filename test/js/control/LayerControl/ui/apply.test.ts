@@ -7,7 +7,6 @@ import {
 import { TEST_ENV, installLeafletGlobals } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  LayerRuntimeStore,
   PANE_ROLE,
   carrierTargetOf,
   contentPanesOf,
@@ -791,7 +790,8 @@ describe("executor: the branches behind the gates", () => {
     // choice", so a thin stub degrades to the author default.
     const bare = {
       intentStore: new LayerIntentStore(),
-      runtimeStore: new LayerRuntimeStore(),
+      getAuthorVisible: () => undefined,
+      hasAuthorVisible: () => false,
       focusController: { focusingLayerId: null },
       c: {
         layerRegistry: {
@@ -829,7 +829,7 @@ describe("executor: the branches behind the gates", () => {
     // and the map has never been told.
     const layer = paneCapableLayer();
     const { ui, map } = boot([{ id: "a2", name: "A2", role: "overlay", layer }]);
-    ui.runtimeStore.setAuthorVisible("a2", true);
+    ui.setAuthorVisible("a2", true);
     (map.addLayer as ReturnType<typeof vi.fn>).mockClear();
 
     applyProjection(ui, "a2");
@@ -885,7 +885,7 @@ describe("executor: the branches behind the gates", () => {
     // No `intents.visible` / override, and the author's default was observed as
     // `true` while the layer sits on the map — so intent and policy both
     // say "shown" and the layer is already shown.
-    ui.runtimeStore.setAuthorVisible("up", true);
+    ui.setAuthorVisible("up", true);
     applyProjection(ui, "up");
 
     expect(map.addLayer).not.toHaveBeenCalled();
