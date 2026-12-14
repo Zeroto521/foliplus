@@ -40,8 +40,9 @@ interface FilterSlot {
 type LayerFilterState = Record<FilterNamespace, FilterSlot>;
 
 /** Shape gate for one layer's stored filter slots. A slot needs `owned: true`
- *  and a `value` key (null allowed); the AST itself is validated by the
- *  filter store's parser when the slot is consumed. A bad slot is dropped
+ *  and a `value` key (null allowed); the AST itself is resolve's schema and is
+ *  validated by `parsePersistedFilter` where the record crosses into the
+ *  control, not here (model never depends on a parser). A bad slot is dropped
  *  alone, and an empty result is undefined. */
 const parseFilterState = (raw: unknown): LayerFilterState | undefined => {
   if (!isRecord(raw)) return undefined;

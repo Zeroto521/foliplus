@@ -77,6 +77,28 @@ describe("createPersistenceFilterDoc", () => {
       expect(makeDoc().readFilterDoc()).toBeUndefined();
     });
 
+    it("never hands an unparsable stored AST to the runtime", () => {
+      // A record from another build (or a hand edit) can carry any object as a
+      // slot value. Projecting it would make the filter host compile an
+      // unknown kind and throw; the read boundary drops it instead.
+      seed({
+        renamedNames: {},
+        layers: {
+          a: {
+            overrides: [],
+            filter: {
+              generic: { value: { kind: "bogus" }, owned: true },
+              measure: { value: null, owned: true },
+            },
+          },
+        },
+      });
+
+      expect(makeDoc().readFilterDoc()).toEqual({
+        a: { measure: intent(null) },
+      });
+    });
+
     it("reads back its own write even when storage has not caught up", () => {
       const doc = makeDoc();
       const written: FilterRecord = { a: { generic: intent(ATOM) } };
