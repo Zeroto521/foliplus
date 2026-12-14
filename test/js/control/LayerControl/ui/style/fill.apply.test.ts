@@ -660,7 +660,7 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     // apply (a fill-capable layer always has a baseline state), VALUE is absent.
 
-    ui.runtimeStore.setFields("overlay1", []);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
 
     for (const leaf of layer.leaves) {
       // No numeric and no categorical property: the honest no-value layer.
@@ -728,7 +728,7 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     // features still carry numbers; the ramp field list must not go empty.
 
-    ui.runtimeStore.setFields("overlay1", []);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
 
     const block = FILL_DIMENSION.row!(ui, "overlay1");
 
@@ -754,7 +754,7 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     // SOLID are the honest modes and the detail degrades to solid controls.
 
-    ui.runtimeStore.setFields("overlay1", []);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
 
     for (const leaf of layer.leaves) {
       leaf.feature.properties = {};

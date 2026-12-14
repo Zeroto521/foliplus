@@ -282,7 +282,9 @@ describe("follow-fill border mode", () => {
       name: id,
       layer: makeDeclaredGroup(declaration, ...leaves),
     });
-    ui.runtimeStore.setFields(id, [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
   };
 
   it("declared follow_fill drives the display with no stored mode", () => {

@@ -110,7 +110,9 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       ],
     });
 
-    ui.runtimeStore.setFields("feature1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     return { ui, layer, row: () => FILL_DIMENSION.row!(ui, "feature1") };
   };
@@ -514,7 +516,9 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     // steps aside whole, so the authored solid face stays.
 
-    ui.runtimeStore.setFields("overlay1", [{ name: "value", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "value", numeric: true },
+    ]);
 
     expect(FILL_DIMENSION.value!(ui, "overlay1")?.mode).toBe("original");
   });
@@ -681,7 +685,9 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       ],
     });
 
-    ui.runtimeStore.setFields("feature1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     const mode = FILL_DIMENSION.row!(ui, "feature1").querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
@@ -802,7 +808,9 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       ],
     });
 
-    ui.runtimeStore.setFields("feature1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     const mode = FILL_DIMENSION.row!(ui, "feature1").querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,

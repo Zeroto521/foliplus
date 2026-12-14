@@ -763,7 +763,7 @@ describe("fill row — original colors", () => {
       }
     }
 
-    ui.runtimeStore.setFields("overlay1", []);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
 
     const select = modeSelect(blockOf(ui));
 
@@ -945,7 +945,9 @@ describe("fill row — original colors", () => {
         },
       ],
     });
-    ui.runtimeStore.setFields("overlay1", [{ name: "score", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "score", numeric: true },
+    ]);
     const row = blockOf(ui);
     const strip = stripOf(row);
     // originalGradient([DEFAULT], undefined) -> the single color verbatim
@@ -1028,7 +1030,9 @@ describe("fill row — original colors", () => {
         ],
       });
 
-      ui.runtimeStore.setFields("overlay1", [{ name: "score", numeric: true }]);
+      vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+        { name: "score", numeric: true },
+      ]);
 
       const row = blockOf(ui);
 
@@ -1083,7 +1087,9 @@ describe("fill row — original colors", () => {
       ],
     });
 
-    ui.runtimeStore.setFields("overlay1", [{ name: "score", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "score", numeric: true },
+    ]);
 
     const row = blockOf(ui);
 

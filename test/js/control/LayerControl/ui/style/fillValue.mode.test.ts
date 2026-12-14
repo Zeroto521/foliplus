@@ -233,8 +233,8 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       eachLayer: (fn: (leaf: unknown) => void) => children.forEach(fn),
     };
     const ui = {
-      runtimeStore: { getFields: () => [{ name: "score", numeric: true }] },
       c: {
+        label: { collectFields: () => [{ name: "score", numeric: true }] },
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },
@@ -272,8 +272,8 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       eachLayer: () => undefined,
     };
     const ui = {
-      runtimeStore: { getFields: () => [{ name: "score", numeric: true }] },
       c: {
+        label: { collectFields: () => [{ name: "score", numeric: true }] },
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },
