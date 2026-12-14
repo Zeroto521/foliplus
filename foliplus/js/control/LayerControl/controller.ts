@@ -801,6 +801,7 @@ class LayerController implements LayerAPI {
       mapOf: () => this.map,
       uiContainerOf: () => this.uiContainer,
       pendingRegistrationsOf: () => this.pendingRegistrations,
+      filterCache: this.filterCache,
       injectGenericFilterCapability: (target, id) =>
         this.injectGenericFilterCapability(target, id),
       debouncedEnforce: this.debouncedEnforce,
