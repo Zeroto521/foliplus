@@ -150,7 +150,9 @@ export const initWithFillLayer = () => {
     ],
   });
 
-  ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+  vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+    { name: "count", numeric: true },
+  ]);
 
   return { manager, ui, map, fillLayer };
 };
@@ -263,7 +265,9 @@ export const initWithPerFeatureLayer = ({
     ],
   });
 
-  ui.runtimeStore.setFields("feature1", [{ name: "count", numeric: true }]);
+  vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+    { name: "count", numeric: true },
+  ]);
 
   return { manager, ui, layer };
 };
@@ -348,7 +352,9 @@ export const initWithAuthorScale = ({
     ],
   });
 
-  ui.runtimeStore.setFields("overlay1", [{ name: "score", numeric: true }]);
+  vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+    { name: "score", numeric: true },
+  ]);
 
   return { manager, ui, layer };
 };
@@ -438,7 +444,9 @@ export const initWithRampedLayer = (values: number[] = [1, 5, 9]) => {
     ],
   });
 
-  ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+  vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+    { name: "count", numeric: true },
+  ]);
 
   return { manager, ui, rampLayer };
 };
@@ -561,7 +569,9 @@ export const initWithValues = (values: number[] = [1, 5, 9]) => {
     ],
   });
 
-  ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+  vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+    { name: "count", numeric: true },
+  ]);
 
   return { manager, ui, layer };
 };

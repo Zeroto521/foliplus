@@ -28,7 +28,9 @@ describe("LayerUI style panel", () => {
     // Seed the field cache so the panel builds: collectFields walks the
     // layer's leaves, and the fixture's data layer has none. `count` is a
     // number, which is what makes the number-format row reachable.
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     // The Label section's gate is the surface's label capability — a
     // probe over real feature data, which this fixture layer has none of.
     // The field cache supplies the picker's options; this bit supplies the

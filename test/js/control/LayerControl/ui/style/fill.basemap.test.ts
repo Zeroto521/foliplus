@@ -16,6 +16,7 @@ import {
   commitFillColor,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
+import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("LayerUI style panel — fill color", () => {
@@ -79,7 +80,7 @@ describe("LayerUI style panel — fill color", () => {
       stroke: "none",
     };
 
-    ui.runtimeStore.setFields(CONST.SOLID_BASEMAP_ID, []);
+    invalidateFieldCache(ui, CONST.SOLID_BASEMAP_ID);
   };
   it("FILL_DIMENSION.gate returns true for a color basemap", () => {
     registerColorBasemap();

@@ -199,7 +199,9 @@ export const registerFeatureLayer = (
 ): void => {
   installLeafletGlobals();
   manager.registerLayer({ id, name: id, layer: makeFeatureGroup(...leaves) });
-  ui.runtimeStore.setFields(id, [{ name: "count", numeric: true }]);
+  vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+    { name: "count", numeric: true },
+  ]);
 };
 
 /** A real Leaflet feature leaf of the given geometry kind so geometryType()
