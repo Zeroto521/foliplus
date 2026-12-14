@@ -13,18 +13,18 @@ import { describe, expect, it } from "vitest";
 
 // Per-map storage-key scope guard: every persisted record key must derive from
 // map.getContainer().id, so multi-map pages keep state separate. The single source
-// is scopedStorageKey (platform/storage.ts); orderKeyOf and
+// is scopedStorageKey (platform/storage.ts); layerDocKeyOf and
 // the per-component STORAGE_KEY constants all route through it. A new key written
 // as a bare `foliplus_*` literal (no map scope) is a regression this guard rejects.
 
 const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 
-const SCOPED_CALL = /\b(?:scopedStorageKey|orderKeyOf)\s*\(/;
+const SCOPED_CALL = /\b(?:scopedStorageKey|layerDocKeyOf)\s*\(/;
 // A hand-rolled `foliplus_*_${map.getContainer().id}` template is NOT scoped: it
 // re-derives the key shape by hand instead of asking the single source, so a
 // suffix/separator typo silently creates a second record. Only the
-// scopedStorageKey call (and its named wrapper orderKeyOf) counts.
+// scopedStorageKey call (and its named wrapper layerDocKeyOf) counts.
 const IS_SCOPED_RHS = (rhs: string): boolean => SCOPED_CALL.test(rhs);
 
 type Import = { ns: string | null; names: string[]; path: string };

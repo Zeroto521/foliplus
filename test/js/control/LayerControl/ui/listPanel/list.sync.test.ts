@@ -10,8 +10,7 @@ import {
 } from "./list.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { type LayerInfo, ORDER_KIND, ROLE } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
+import { type LayerInfo, ORDER_KIND, ROLE, layerDocKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
@@ -29,7 +28,7 @@ import {
 // The order doc's root-layer sequence (parent null) in rank order, read
 // from the order's own key; the record no longer carries an order field.
 const orderDocRoots = (map: any): string[] => {
-  const raw = window.localStorage.getItem(orderKeyOf(map));
+  const raw = window.localStorage.getItem(layerDocKeyOf(map));
   if (!raw) return [];
   const record = JSON.parse(raw) as { order?: { nodes?: Record<string, any> } };
   return Object.entries(record.order?.nodes ?? {})

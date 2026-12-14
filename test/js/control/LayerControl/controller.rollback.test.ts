@@ -6,7 +6,7 @@ import {
 import { attachedPanel, initFixture } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
+import { layerDocKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 
@@ -73,7 +73,7 @@ describe("LayerController", () => {
     // refused id: re-registering the same id un-hides it, re-enters the
     // registry, and prices the pane the component pre-mounted.
     window.localStorage.setItem(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       JSON.stringify({
         version: 2,
         order: {

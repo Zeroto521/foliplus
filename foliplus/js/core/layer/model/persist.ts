@@ -13,17 +13,9 @@
 // storage failures to its caller).
 import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
 import type { ParseFilter } from "./filterIntent.js";
-import {
-  clearLayerDocDomain,
-  layerDocKeyOf,
-  readLayerDoc,
-  saveLayerDoc,
-} from "./layerDoc.js";
+import { clearLayerDocDomain, readLayerDoc, saveLayerDoc } from "./layerDoc.js";
 
 type MapLike = { getContainer: () => { id: string } };
-
-/** The localStorage key for one map's aggregated layer document. */
-const orderKeyOf = (map: MapLike): string => layerDocKeyOf(map);
 
 /** Load the saved order document. Returns null when absent/unreadable/invalid
  *  (the caller then uses defaultDoc()). Over-depth subtrees are dropped, not fatal. */
@@ -43,4 +35,4 @@ const saveOrderDoc = (map: MapLike, doc: OrderDoc): boolean =>
 /** Remove the order document (reset layout). Returns whether it existed. */
 const clearOrderDoc = (map: MapLike): boolean => clearLayerDocDomain(map, "order");
 
-export { orderKeyOf, loadOrderDoc, saveOrderDoc, clearOrderDoc };
+export { loadOrderDoc, saveOrderDoc, clearOrderDoc };
