@@ -4,6 +4,7 @@ import {
   FILTER_SOURCE,
   filterNamespaceOf,
   isBuiltinFilterSource,
+  parseFilterState,
   projectFilterSlots,
   readFilterIntent,
   resetFilterIntent,
@@ -113,5 +114,47 @@ describe("filter source projection", () => {
   });
   it("projects an absent record as no sources", () => {
     expect(projectFilterSlots(undefined)).toEqual({});
+  });
+});
+
+describe("filter state parse", () => {
+  it("keeps owned slots with a value key, including an explicit clear", () => {
+    expect(
+      parseFilterState({
+        generic: { value: ATOM, owned: true },
+        "heatmap:points": { value: null, owned: true },
+      }),
+    ).toEqual({
+      generic: { value: ATOM, owned: true },
+      "heatmap:points": { value: null, owned: true },
+    });
+  });
+
+  it("rejects a raw value that is not a plain record", () => {
+    for (const raw of [undefined, null, 7, "x", [ATOM]]) {
+      expect(parseFilterState(raw), JSON.stringify(raw)).toBeUndefined();
+    }
+  });
+
+  it("drops each invalid slot alone and answers undefined when none survive", () => {
+    expect(
+      parseFilterState({
+        "": { value: ATOM, owned: true }, // empty namespace
+        notRecord: 5, // the slot is not a record
+        notOwned: { value: ATOM, owned: false }, // ownership gate
+        missingValue: { owned: true }, // no value key at all
+        primitiveValue: { value: "x", owned: true }, // value must be null or a record
+        arrayValue: { value: [1], owned: true }, // arrays are not records
+      }),
+    ).toBeUndefined();
+  });
+
+  it("keeps a valid slot beside invalid ones", () => {
+    expect(
+      parseFilterState({
+        good: { value: null, owned: true },
+        bad: { value: 7, owned: true },
+      }),
+    ).toEqual({ good: { value: null, owned: true } });
   });
 });

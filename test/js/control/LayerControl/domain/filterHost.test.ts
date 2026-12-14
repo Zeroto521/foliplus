@@ -185,7 +185,10 @@ describe("createFilterHost - hasFields probe", () => {
 
   it("skips a label leaf", () => {
     const { deps } = makeDeps({ noFeatures: true });
-    setLayer(deps, { feature: { properties: { x: 1 } }, isLabel: true } as unknown as L.Layer);
+    setLayer(deps, {
+      feature: { properties: { x: 1 } },
+      isLabel: true,
+    } as unknown as L.Layer);
     expect(createFilterHost(deps).hasFields("a")).toBe(false);
   });
 
