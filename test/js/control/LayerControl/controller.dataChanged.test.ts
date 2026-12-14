@@ -62,13 +62,13 @@ describe("dataChanged filter cascade", () => {
     const contentEvents = vi.fn();
     manager.events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, contentEvents);
     const project = vi.spyOn((manager as any).hiddenIndex, "project");
-    const revisionBefore = ui.runtimeStore.getDataRevision("dyn");
+    const revisionBefore = ui.c.filterCache.getRevision("dyn");
 
     manager.dataChanged("dyn");
 
     // filter layer 3: the engine is re-derived from the View.
-    expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revisionBefore);
-    expect(ui.runtimeStore.getFilterFeatures("dyn")?.total).toBe(3);
+    expect(ui.c.filterCache.getRevision("dyn")).toBeGreaterThan(revisionBefore);
+    expect(ui.c.filterCache.getFeatures("dyn")?.total).toBe(3);
     const hidden = manager.hiddenFilterQuery.filterSetOf("dyn")!;
     expect(hidden.size).toBe(2);
     expect(hidden.has(leaves[0])).toBe(true);
