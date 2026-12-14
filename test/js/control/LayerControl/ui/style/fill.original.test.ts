@@ -14,6 +14,7 @@ import { PANEL_CLASS } from "#ui/panel/className.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
+import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import {
   MAX_STOPS,
   originalGradient,
@@ -763,7 +764,8 @@ describe("fill row — original colors", () => {
       }
     }
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
+    invalidateFieldCache(ui, "overlay1");
+    vi.spyOn(ui.c.label, "collectFields").mockReset().mockReturnValue([]);
 
     const select = modeSelect(blockOf(ui));
 
@@ -945,9 +947,9 @@ describe("fill row — original colors", () => {
         },
       ],
     });
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "score", numeric: true },
-    ]);
+    vi.spyOn(ui.c.label, "collectFields")
+      .mockReset()
+      .mockReturnValueOnce([{ name: "score", numeric: true }]);
     const row = blockOf(ui);
     const strip = stripOf(row);
     // originalGradient([DEFAULT], undefined) -> the single color verbatim
@@ -1030,9 +1032,9 @@ describe("fill row — original colors", () => {
         ],
       });
 
-      vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-        { name: "score", numeric: true },
-      ]);
+      vi.spyOn(ui.c.label, "collectFields")
+        .mockReset()
+        .mockReturnValueOnce([{ name: "score", numeric: true }]);
 
       const row = blockOf(ui);
 
@@ -1087,9 +1089,9 @@ describe("fill row — original colors", () => {
       ],
     });
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "score", numeric: true },
-    ]);
+    vi.spyOn(ui.c.label, "collectFields")
+      .mockReset()
+      .mockReturnValueOnce([{ name: "score", numeric: true }]);
 
     const row = blockOf(ui);
 

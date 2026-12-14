@@ -23,6 +23,7 @@ import {
   applyFillToLayer,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
+import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("applyFillToLayer — fillMode dispatch", () => {
@@ -660,7 +661,8 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     // apply (a fill-capable layer always has a baseline state), VALUE is absent.
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
+    invalidateFieldCache(ui, "overlay1");
+    vi.spyOn(ui.c.label, "collectFields").mockReset().mockReturnValue([]);
 
     for (const leaf of layer.leaves) {
       // No numeric and no categorical property: the honest no-value layer.
@@ -728,7 +730,8 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     // features still carry numbers; the ramp field list must not go empty.
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
+    invalidateFieldCache(ui, "overlay1");
+    vi.spyOn(ui.c.label, "collectFields").mockReset().mockReturnValue([]);
 
     const block = FILL_DIMENSION.row!(ui, "overlay1");
 
@@ -754,7 +757,8 @@ describe("fill mode row — solid ↔ color by value", () => {
 
     // SOLID are the honest modes and the detail degrades to solid controls.
 
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
+    invalidateFieldCache(ui, "overlay1");
+    vi.spyOn(ui.c.label, "collectFields").mockReset().mockReturnValue([]);
 
     for (const leaf of layer.leaves) {
       leaf.feature.properties = {};

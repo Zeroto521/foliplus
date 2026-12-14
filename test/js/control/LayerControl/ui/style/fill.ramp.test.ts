@@ -21,7 +21,10 @@ import {
   replayFillState,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
-import { closeStylePanel, invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
+import {
+  closeStylePanel,
+  invalidateFieldCache,
+} from "#control/LayerControl/ui/style/index.js";
 
 describe("fill ramp detail — field / method / classes / scheme", () => {
   let ui: LayerUI;
@@ -56,11 +59,13 @@ describe("fill ramp detail — field / method / classes / scheme", () => {
     // Two numeric fields so a real choice exists (the field list is native).
 
     invalidateFieldCache(ui, "overlay1");
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+    vi.spyOn(ui.c.label, "collectFields")
+      .mockReset()
+      .mockReturnValueOnce([
+        { name: "count", numeric: true },
 
-      { name: "score", numeric: true },
-    ]);
+        { name: "score", numeric: true },
+      ]);
 
     const block = openPanel(ui);
 
@@ -83,9 +88,9 @@ describe("fill ramp detail — field / method / classes / scheme", () => {
     // cannot stay selected, or the select would render blank.
 
     invalidateFieldCache(ui, "overlay1");
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "score", numeric: true },
-    ]);
+    vi.spyOn(ui.c.label, "collectFields")
+      .mockReset()
+      .mockReturnValueOnce([{ name: "score", numeric: true }]);
 
     setIntent(ui, "overlay1", "fillValue", {
       field: "count",
@@ -386,7 +391,7 @@ describe("fill mode switch after the layer's fields changed", () => {
     expect(select).not.toBeNull();
 
     invalidateFieldCache(fixture.ui, "overlay1");
-    vi.spyOn(fixture.ui.c.label, "collectFields").mockReturnValue([]);
+    vi.spyOn(fixture.ui.c.label, "collectFields").mockReset().mockReturnValue([]);
 
     select.value = "value";
 
@@ -423,7 +428,7 @@ describe("fill mode switch after the layer's fields changed", () => {
     // degrades to the SOLID controls instead of a value ramp.
     const { ui } = initWithPerFeatureLayer({ withProperties: false });
     invalidateFieldCache(ui, "feature1");
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([]);
+    vi.spyOn(ui.c.label, "collectFields").mockReset().mockReturnValue([]);
     setIntent(ui, "feature1", "fillStyleMode", "value");
 
     const row = FILL_DIMENSION.row!(ui, "feature1");
