@@ -651,14 +651,14 @@ describe("LayerController", () => {
         data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
       });
       const cascade = vi.spyOn((m as any).filterHost, "contentChanged");
-      const revision = ui.runtimeStore.getDataRevision("dyn");
+      const revision = ui.c.filterCache.getRevision("dyn");
 
       m.dataChanged("dyn");
 
       // One funnel: the revision the filter snapshot is keyed by moved and the
       // cascade was asked to replay the committed filter before the terminal
       // event.
-      expect(ui.runtimeStore.getDataRevision("dyn")).toBeGreaterThan(revision);
+      expect(ui.c.filterCache.getRevision("dyn")).toBeGreaterThan(revision);
       expect(cascade).toHaveBeenCalledWith("dyn");
     });
     it("countChanged re-derives the row count DOM without a full-panel invalidation", () => {
@@ -696,14 +696,14 @@ describe("LayerController", () => {
       const { manager: m, ui } = initFixture({
         data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
       });
-      const dataRevision = ui.runtimeStore.getDataRevision("dyn");
+      const dataRevision = ui.c.filterCache.getRevision("dyn");
       const countRevision = layerMod.revisionStore.get("layer:dyn", m.layerRegistry);
 
       m.countChanged("dyn");
 
       // R1: the count-only entry never touches the content revision the filter
       // snapshot is keyed by, and it does move the count revision.
-      expect(ui.runtimeStore.getDataRevision("dyn")).toBe(dataRevision);
+      expect(ui.c.filterCache.getRevision("dyn")).toBe(dataRevision);
       expect(layerMod.revisionStore.get("layer:dyn", m.layerRegistry)).toBeGreaterThan(
         countRevision,
       );

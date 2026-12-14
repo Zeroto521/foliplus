@@ -425,10 +425,8 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
   base.bumpPanelVersion ??= vi.fn(() => {
     base.panelVersion += 1;
   });
-  base.getAuthorVisible ??= (id: string) =>
-    base.authorDefaults.get(id) ?? base.c?.layerRegistry?.get?.(id)?.show;
-  base.hasAuthorVisible ??= (id: string) =>
-    base.authorDefaults.has(id) || base.c?.layerRegistry?.get?.(id) !== undefined;
+  base.getAuthorVisible ??= (id: string) => base.authorDefaults.get(id);
+  base.hasAuthorVisible ??= (id: string) => base.authorDefaults.has(id);
   base.setAuthorVisible ??= (id: string, visible: boolean) => {
     if (base.getAuthorVisible(id) === visible) return;
     base.authorDefaults.set(id, visible);

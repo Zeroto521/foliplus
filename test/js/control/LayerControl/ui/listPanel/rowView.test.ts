@@ -2,7 +2,7 @@ import { findItem, initFixture } from "../fixture.js";
 import { readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type LayerInfo, LayerRuntimeStore, ROLE } from "#core/layer/index.js";
+import { type LayerInfo, ROLE } from "#core/layer/index.js";
 import * as Icons from "#platform/icon.js";
 import { setCheckboxState, triStateOf } from "#ui/checkbox.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -157,13 +157,10 @@ describe("intentVisibleOf (the intent seam)", () => {
     for (const [id, keys] of Object.entries(overrides)) {
       intentStore.seedProvenance(id, keys as never);
     }
-    const runtimeStore = new LayerRuntimeStore();
-    for (const [id, visible] of Object.entries(author)) {
-      runtimeStore.setAuthorVisible(id, visible);
-    }
     return {
       intentStore,
-      runtimeStore,
+      getAuthorVisible: (id: string) => author[id],
+      hasAuthorVisible: (id: string) => id in author,
     } as unknown as LayerUI;
   };
 
@@ -237,7 +234,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     expect(item.classList.contains(CONST.CLASSES.ACTIVE)).toBe(true);
 
     // The snapshot recorded the author's default, not the policy's decision.
-    expect(ui.runtimeStore.getAuthorVisible("overlay1")).toBe(true);
+    expect(ui.getAuthorVisible("overlay1")).toBe(true);
   });
 
   it("focus overrides the range: the row is shown again", () => {
@@ -289,7 +286,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     // variant in `buildRowCell`.
     const { ui } = initFixture({});
     const layerInfo = overlay(ui);
-    ui.runtimeStore.setAuthorVisible("overlay1", false);
+    ui.setAuthorVisible("overlay1", false);
     ui.intentStore.seedProvenance("overlay1", ["visible"]);
     clearIntent(ui, "overlay1", "visible");
 
@@ -491,7 +488,7 @@ describe("applyRowView (the single DOM write point)", () => {
       c: { findLayer: () => null, layerRegistry, getFeatureCount: () => 0 },
       renamedNames: {},
       intentStore: new LayerIntentStore(),
-      runtimeStore: new LayerRuntimeStore(),
+      getAuthorVisible: () => undefined,
       focusController: { focusingLayerId: null },
       listPanel: { checkedCount: {}, foldedRoles: {} },
       T: (k: string) => k,
@@ -522,7 +519,7 @@ describe("intentVisibleOf: what counts as the user's choice", () => {
     const layerInfo = ui.c.layers.find(li => li.id === "overlay1")!;
     ui.intentStore.seedProvenance("overlay1", []);
     clearIntent(ui, "overlay1", "visible");
-    ui.runtimeStore.setAuthorVisible("overlay1", false);
+    ui.setAuthorVisible("overlay1", false);
     expect(intentVisibleOf(ui, layerInfo.id)).toBe(false);
   });
 });
@@ -538,12 +535,15 @@ describe("the four readers agree on a half-broken record", () => {
     const { ui } = initFixture({});
     const li = ui.c.layers.find(l => l.id === "overlay1")!;
     const base = ui.c.layers.find(l => l.id === "base1")!;
-    ui.runtimeStore.setAuthorVisible("overlay1", false);
-    ui.runtimeStore.setAuthorVisible("base1", false);
+    ui.setAuthorVisible("overlay1", false);
+    ui.setAuthorVisible("base1", false);
     ui.intentStore.seedProvenance("overlay1", ["visible"]);
     ui.intentStore.seedProvenance("base1", ["visible"]);
     clearIntent(ui, "overlay1", "visible");
     clearIntent(ui, "base1", "visible");
+    // The intent seeds above write the store directly (no funnel), so the role
+    // tables have to be refreshed before the sync counters read them.
+    ui.bumpPanelVersion();
 
     expect(intentVisibleOf(ui, "overlay1")).toBe(true);
     expect(projectLayer(ui, li).intent.visible).toBe(true);

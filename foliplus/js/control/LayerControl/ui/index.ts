@@ -318,16 +318,19 @@ class LayerUI implements LayerUISurface {
     const view: OrderView | undefined = this.c.orderView();
     if (view) withAggregates(view, id => intentVisibleOf(this, id));
   }
-  /** The author's declared visibility for one id: a recorded override when
-   *  the panel has one, otherwise the registry declaration. Undefined means
-   *  the author declared nothing (callers apply folium's `?? true`). */
+  /** The author's declared visibility for one id, or undefined when this id
+   *  was never seeded — callers supply the fallback themselves (`?? true`).
+   *  Absent and a stored `false` are distinct states here, which is why
+   *  {@link hasAuthorVisible} exists separately. The declaration itself is
+   *  read from the registry at the seed points, never re-derived here. */
   getAuthorVisible(id: string): boolean | undefined {
-    return this.authorDefaults.get(id) ?? this.c.layerRegistry.get(id)?.show;
+    return this.authorDefaults.get(id);
   }
-  /** Whether a default is known for this id at all: a recorded override, or
-   *  a registry entry (whose `show` may still be absent). */
+  /** Whether a default was ever seeded for this id. True also for a stored
+   *  `false` — {@link getAuthorVisible} cannot tell that from an id that was
+   *  never seeded, both collapse to undefined. */
   hasAuthorVisible(id: string): boolean {
-    return this.authorDefaults.has(id) || this.c.layerRegistry.get(id) !== undefined;
+    return this.authorDefaults.has(id);
   }
   /** Author-default visibility write funnel: the override write and the version
    *  bump are one operation, so a seed/reset cannot leave a stale count. An
