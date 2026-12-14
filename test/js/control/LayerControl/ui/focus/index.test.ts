@@ -7,6 +7,7 @@ import {
   polygonLayerWithoutBounds,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PANE_ROLE } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { EVENTS } from "#foliplus/core/event/index.js";
 import { ensureInteraction } from "#foliplus/core/interaction/index.js";
@@ -688,10 +689,21 @@ describe("LayerUI focus", () => {
       // apply step itself — the override must reach the executor's written
       // state, which is what lands on the carrier (pane style / layer
       // options) the user actually sees. Without `applyProjectionAll(ui)`
-      // inside focusLayer, `runtimeStore.getApplied().opacity` stays at the
-      // last sweep's value and the carrier never updates.
+      // inside focusLayer, the carrier keeps the last sweep's opacity and
+      // never updates.
       setIntent(ui, "overlay1", "opacity", 0.4);
       ui.intentStore.seedProvenance("overlay1", ["opacity"]);
+
+      // The written carrier for a Path layer is the pane's CSS opacity, so
+      // reading it proves the executor ran rather than trusting the private
+      // applied record or the pure projection.
+      const expectWrittenOpacity = (value: string): void => {
+        const panes = ui.c
+          .surfaceFor(infoOf("overlay1"))
+          .panes.filter(pane => pane.role !== PANE_ROLE.LABEL);
+        expect(panes.length).toBeGreaterThan(0);
+        for (const pane of panes) expect(pane.element.style.opacity).toBe(value);
+      };
 
       // Baseline: no sweep has run since setIntent, so the applied state
       // still holds the author's default (1) from the init pass.
@@ -699,16 +711,15 @@ describe("LayerUI focus", () => {
 
       ui.focusLayer("overlay1");
 
-      // The focus-driven 1 must be the value the executor last wrote —
-      // visible on both the runtime record and the LayerInfo field the
-      // carrier write stamps.
-      expect(ui.runtimeStore.getApplied("overlay1")?.opacity).toBe(1);
+      // The focus-driven 1 must be the value the executor last wrote, visible
+      // on both the carrier and the LayerInfo field it stamps.
+      expectWrittenOpacity("1");
       expect(infoOf("overlay1").opacity).toBe(1);
 
       ui.cancelFocus();
 
       // dismissFocus's sweep lands the author's stored intent back.
-      expect(ui.runtimeStore.getApplied("overlay1")?.opacity).toBe(0.4);
+      expectWrittenOpacity("0.4");
       expect(infoOf("overlay1").opacity).toBe(0.4);
     });
   });
