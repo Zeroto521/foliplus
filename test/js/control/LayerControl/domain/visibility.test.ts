@@ -11,7 +11,7 @@ const makePart = (overrides: Record<string, any> = {}) => {
     intentVisible: vi.fn(() => true),
     applyVisibility: vi.fn(() => true),
     intentStore: { get: () => undefined },
-    runtimeStore: { getDataRevision: () => 0 },
+    c: { filterCache: { getRevision: () => 0 } },
     focusController: { focusingLayerId: null },
   } as any;
   const registry = { has: () => true, get: () => layerInfo } as any;
