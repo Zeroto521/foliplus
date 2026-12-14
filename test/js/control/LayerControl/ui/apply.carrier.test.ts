@@ -9,6 +9,7 @@ import {
   applyProjection,
   authorZoomBoundsForLayer,
   dispatchStateOp,
+  dropApplied,
 } from "#control/LayerControl/ui/apply.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { clearIntent, setIntent } from "#control/LayerControl/ui/intent.js";
@@ -73,7 +74,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager } = boot([
         { id: "cv-e", name: "CV-E", role: "overlay", canvas },
       ]);
-      ui.runtimeStore.setAuthorVisible("cv-e", true);
+      ui.setAuthorVisible("cv-e", true);
       const seen: Array<{ id: string; kind: string } | undefined> = [];
       const observedHidden: Array<boolean | undefined> = [];
       manager.events.on(EVENTS.LAYER_CHANGE, payload => {
@@ -95,7 +96,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager } = boot([
         { id: "cv-f", name: "CV-F", role: "overlay", canvas },
       ]);
-      ui.runtimeStore.setAuthorVisible("cv-f", true);
+      ui.setAuthorVisible("cv-f", true);
       ui.applyVisibility("cv-f", false);
 
       const seen: Array<{ id: string; kind: string } | undefined> = [];
@@ -117,7 +118,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager } = boot([
         { id: "cv-g", name: "CV-G", role: "overlay", canvas },
       ]);
-      ui.runtimeStore.setAuthorVisible("cv-g", true);
+      ui.setAuthorVisible("cv-g", true);
       setIntent(ui, "cv-g", "visible", false);
       applyProjection(ui, "cv-g");
 
@@ -140,7 +141,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager, map } = boot([
         { id: "zv", name: "ZV", role: "overlay", layer },
       ]);
-      ui.runtimeStore.setAuthorVisible("zv", true);
+      ui.setAuthorVisible("zv", true);
       map.hasLayer = vi.fn((l: L.Layer) => onMap.current && l === layer);
       map.addLayer = vi.fn(() => {
         onMap.current = true;
@@ -171,7 +172,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager, map } = boot([
         { id: "zv2", name: "ZV2", role: "overlay", layer },
       ]);
-      ui.runtimeStore.setAuthorVisible("zv2", true);
+      ui.setAuthorVisible("zv2", true);
       map.hasLayer = vi.fn((l: L.Layer) => onMap.current && l === layer);
       map.addLayer = vi.fn(() => {
         onMap.current = true;
@@ -208,7 +209,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager } = boot([
         { id: "nv2", name: "NV2", role: "overlay", layer },
       ]);
-      ui.runtimeStore.setAuthorVisible("nv2", true);
+      ui.setAuthorVisible("nv2", true);
       applyProjection(ui, "nv2");
 
       ui.c.layerRegistry.get("nv2")!.layer = null;
@@ -249,7 +250,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager } = boot([
         { id: "ie-both", name: "IE-Both", role: "overlay", canvas },
       ]);
-      ui.runtimeStore.setAuthorVisible("ie-both", true);
+      ui.setAuthorVisible("ie-both", true);
       applyProjection(ui, "ie-both");
       expect(canvas.classList.contains(HIDDEN)).toBe(false);
 
@@ -291,7 +292,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager } = boot([
         { id: "ie-oor", name: "IE-OOR", role: "overlay", canvas },
       ]);
-      ui.runtimeStore.setAuthorVisible("ie-oor", true);
+      ui.setAuthorVisible("ie-oor", true);
       // Push the range entirely above the current zoom (mock returns 5):
       // the layer starts hidden from the start, and stays hidden no
       // matter what the user's checkbox says.
@@ -330,7 +331,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager, map } = boot([
         { id: "ie-oom", name: "IE-OOM", role: "overlay", layer },
       ]);
-      ui.runtimeStore.setAuthorVisible("ie-oom", true);
+      ui.setAuthorVisible("ie-oom", true);
       map.hasLayer = vi.fn((l: L.Layer) => onMap.current && l === layer);
       map.addLayer = vi.fn(() => {
         onMap.current = true;
@@ -364,7 +365,7 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager } = boot([
         { id: "ie-nochange", name: "IE-NoChange", role: "overlay", canvas },
       ]);
-      ui.runtimeStore.setAuthorVisible("ie-nochange", true);
+      ui.setAuthorVisible("ie-nochange", true);
       applyProjection(ui, "ie-nochange");
 
       const intentSpy = vi.fn();
@@ -387,8 +388,8 @@ describe("executor: carrier dispatch", () => {
       const { ui, manager } = boot([
         { id: "ie-first", name: "IE-First", role: "overlay", canvas },
       ]);
-      ui.runtimeStore.setAuthorVisible("ie-first", true);
-      ui.runtimeStore.deleteApplied("ie-first");
+      ui.setAuthorVisible("ie-first", true);
+      dropApplied(ui, "ie-first");
 
       const intentSpy = vi.fn();
       const changeSpy = vi.fn();
@@ -403,7 +404,7 @@ describe("executor: carrier dispatch", () => {
 
     describe("reentrancy", () => {
       // A subscriber that re-enters through the operation layer during
-      // `LAYER_INTENT_CHANGE` sees whatever `runtimeStore.getApplied`
+      // `LAYER_INTENT_CHANGE` sees whatever `getApplied`
       // returns at that moment. The projection commits its baseline before
       // returning to the operation layer, so that baseline is fresh by the
       // time the subscriber runs. If it were stale, a same-value write-back
@@ -423,8 +424,8 @@ describe("executor: carrier dispatch", () => {
         const { ui, manager } = boot([
           { id: "re-entry-1", name: "Re-Entry-1", role: "overlay", canvas },
         ]);
-        ui.runtimeStore.setAuthorVisible("re-entry-1", true);
-        ui.runtimeStore.deleteApplied("re-entry-1");
+        ui.setAuthorVisible("re-entry-1", true);
+        dropApplied(ui, "re-entry-1");
         applyProjection(ui, "re-entry-1");
 
         const intentSpy = vi.fn();
@@ -455,7 +456,7 @@ describe("executor: carrier dispatch", () => {
         // `visible: false` through the same operation, synchronously.
         // The inner projection must land its own baseline without the
         // outer re-overwriting it on return, so the emitted intent and
-        // the runtimeStore agree. Without this the outer would write
+        // the applied baseline agree. Without this the outer would write
         // its own projection back over the inner snapshot and the
         // subscriber's correction would only surface on the next
         // zoomend sweep — one nobody is waiting for.
@@ -463,13 +464,15 @@ describe("executor: carrier dispatch", () => {
         const { ui, manager } = boot([
           { id: "re-entry-2", name: "Re-Entry-2", role: "overlay", canvas },
         ]);
-        ui.runtimeStore.setAuthorVisible("re-entry-2", false);
-        ui.runtimeStore.deleteApplied("re-entry-2");
+        ui.setAuthorVisible("re-entry-2", false);
+        dropApplied(ui, "re-entry-2");
         // First pass seeds a false-intent baseline; intent stays
         // false through that first projection (the canvas starts
         // hidden and stays hidden — policy doesn't force it on).
         applyProjection(ui, "re-entry-2");
-        expect(ui.runtimeStore.getApplied("re-entry-2")?.intent.visible).toBe(false);
+        // The first pass committed a false-intent baseline: the canvas starts
+        // hidden and the policy does not force it on.
+        expect(canvas.classList.contains(HIDDEN)).toBe(true);
 
         const intentSeen: Array<{ intent: { visible: boolean } }> = [];
         const changeSeen: Array<{ id: string; kind: string }> = [];
@@ -500,8 +503,15 @@ describe("executor: carrier dispatch", () => {
         // carrier — the reverse is a real visibility movement the
         // subscriber intended, so it emits its own CHANGE.
         expect(changeSeen.length).toBe(2);
-        expect(ui.runtimeStore.getApplied("re-entry-2")?.intent.visible).toBe(false);
         expect(canvas.classList.contains(HIDDEN)).toBe(true);
+        // The committed baseline is the inner correction, not the outer flip:
+        // repeating the same intent emits nothing. A stale baseline would diff
+        // true -> false and emit again.
+        const intentsBefore = intentSeen.length;
+        const changesBefore = changeSeen.length;
+        ui.applyVisibility("re-entry-2", false);
+        expect(intentSeen.length).toBe(intentsBefore);
+        expect(changeSeen.length).toBe(changesBefore);
       });
 
       it("two subscribers that both re-write terminate with a consistent final state", () => {
@@ -509,14 +519,14 @@ describe("executor: carrier dispatch", () => {
         // own operation back. Both read the fresh baseline the outer
         // just committed; neither re-emits, so no infinite loop, and
         // the last writer's baseline is what wins. The outer operation
-        // never re-commits over the inner — the final `getApplied`
+        // never re-commits over the inner — the final applied baseline
         // matches the intent the last subscriber put in the store.
         const canvas = document.createElement("canvas");
         const { ui, manager } = boot([
           { id: "re-entry-3", name: "Re-Entry-3", role: "overlay", canvas },
         ]);
-        ui.runtimeStore.setAuthorVisible("re-entry-3", true);
-        ui.runtimeStore.deleteApplied("re-entry-3");
+        ui.setAuthorVisible("re-entry-3", true);
+        dropApplied(ui, "re-entry-3");
         applyProjection(ui, "re-entry-3");
 
         let intentTotal = 0;
@@ -536,8 +546,15 @@ describe("executor: carrier dispatch", () => {
 
         expect(intentTotal).toBeLessThanOrEqual(4);
         expect(changeTotal).toBeLessThanOrEqual(4);
-        expect(ui.runtimeStore.getApplied("re-entry-3")?.intent.visible).toBe(true);
         expect(canvas.classList.contains(HIDDEN)).toBe(false);
+        // The final baseline matches the last subscriber's intent: another
+        // same-value write adds no event. A stale baseline would emit once and
+        // let the subscribers run again.
+        const intentsBefore = intentTotal;
+        const changesBefore = changeTotal;
+        ui.applyVisibility("re-entry-3", true);
+        expect(intentTotal).toBe(intentsBefore);
+        expect(changeTotal).toBe(changesBefore);
       });
     });
   });
@@ -548,7 +565,7 @@ describe("executor: carrier dispatch", () => {
     // intent, and an intent hide lands even though the class started clear.
     const canvas = document.createElement("canvas");
     const { ui } = boot([{ id: "cv2", name: "CV2", role: "overlay", canvas }]);
-    ui.runtimeStore.setAuthorVisible("cv2", true);
+    ui.setAuthorVisible("cv2", true);
 
     canvas.classList.add("hidden"); // out-of-band hide while intent says shown
     applyProjection(ui, "cv2");
@@ -631,7 +648,7 @@ describe("executor: carrier dispatch", () => {
     ui.c.surfaceFor = (() => ({
       capabilities: { visibility: "native", opacity: "none", zoomRange: "none" },
     })) as unknown as typeof ui.c.surfaceFor;
-    ui.runtimeStore.setAuthorVisible("nv", true);
+    ui.setAuthorVisible("nv", true);
     (map.addLayer as ReturnType<typeof vi.fn>).mockClear();
     (map.hasLayer as ReturnType<typeof vi.fn>).mockReturnValue(false);
 

@@ -255,7 +255,6 @@ const UI_DATA_PROPS = new Set([
   "_",
   "log",
   "intentStore",
-  "runtimeStore",
   "currentColor",
   "colorSurface",
   "listPanel",
@@ -295,7 +294,7 @@ const UI_DATA_PROPS = new Set([
  *  nothing and cannot throw.
  *
  *  Explicit overrides win: pass the collaborators the act actually reads
- *  (`intentStore`, `runtimeStore`, a seeded `applyIntentState`) and they are
+ *  (`intentStore`, a seeded `applyIntentState`) and they are
  *  served as-is; only the gaps are auto-stubbed. Data fields stay absent — see
  *  `UI_DATA_PROPS` — so a truthiness guard in the controller answers "there is
  *  no panel here" instead of "the panel is a function". */
