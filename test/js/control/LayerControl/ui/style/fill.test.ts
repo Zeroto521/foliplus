@@ -139,7 +139,7 @@ describe("buildFillRow", () => {
       })(),
     });
 
-    fixture.ui.runtimeStore.setFields("textonly", []);
+    vi.spyOn(fixture.ui.c.label, "collectFields").mockReturnValueOnce([]);
 
     const row = FILL_DIMENSION.row!(fixture.ui, "textonly");
 
@@ -948,7 +948,7 @@ describe("replayFillState", () => {
       ],
     });
 
-    fixture.manager.ui!.runtimeStore.setFields("overlay1", [
+    vi.spyOn(fixture.manager.ui!.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
     ]);
 

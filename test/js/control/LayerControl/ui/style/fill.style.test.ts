@@ -261,7 +261,9 @@ describe("category field fill — string-only layer", () => {
       data: [{ id: "overlay1", name: "Strings", role: "overlay", layer }],
     }));
 
-    ui.runtimeStore.setFields("overlay1", [{ name: "cat", numeric: false }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "cat", numeric: false },
+    ]);
   });
 
   afterEach(() => {
@@ -334,7 +336,7 @@ describe("category field fill — string-only layer", () => {
       for (const k of Object.keys(props)) delete props[k];
     }
 
-    ui.runtimeStore.setFields("overlay1", []);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
 
     const block = FILL_DIMENSION.row!(ui, "overlay1");
 
@@ -383,7 +385,7 @@ describe("category field fill — string-only layer", () => {
       props.name = props.cat;
     }
 
-    ui.runtimeStore.setFields("overlay1", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "cat", numeric: false },
 
       { name: "name", numeric: false },
@@ -429,7 +431,7 @@ describe("category field fill — string-only layer", () => {
       props.name = props.cat;
     }
 
-    ui.runtimeStore.setFields("overlay1", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
 
       { name: "cat", numeric: false },
@@ -481,7 +483,7 @@ describe("category field fill — string-only layer", () => {
       props.count = 1;
     }
 
-    ui.runtimeStore.setFields("overlay1", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
 
       { name: "cat", numeric: false },
@@ -524,7 +526,7 @@ describe("category field fill — string-only layer", () => {
   });
 
   it("resolves a field switch on an unregistered layer to a numeric seed (P2-1)", () => {
-    ui.runtimeStore.setFields("ghost", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
 
       { name: "name", numeric: false },
