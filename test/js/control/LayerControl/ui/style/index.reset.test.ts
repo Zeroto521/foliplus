@@ -11,6 +11,7 @@ import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import {
+  invalidateFieldCache,
   layerHasLabelFields,
   refreshStylePanel,
 } from "#control/LayerControl/ui/style/index.js";
@@ -33,10 +34,18 @@ describe("LayerUI style panel", () => {
     ui.listPanel.foldedRoles = {};
     seedIntentMap(ui, "visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    // Seed the field cache so the panel builds: collectFields walks the
-    // layer's leaves, and the fixture's data layer has none. `count` is a
-    // number, which is what makes the number-format row reachable.
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    // Seed the field cache for overlay1 so the panel builds: collectFields
+    // walks the layer's leaves, and the fixture's data layer has none. `count`
+    // is a number, which is what makes the number-format row reachable. Other
+    // ids fall through to the real collector.
+    const realCollect = ui.c.label.collectFields.bind(ui.c.label);
+    // Overwrite any list the fixture already cached during construction.
+    invalidateFieldCache(ui, "overlay1");
+    vi.spyOn(ui.c.label, "collectFields").mockImplementation(layerId =>
+      layerId === "overlay1"
+        ? [{ name: "count", numeric: true }]
+        : realCollect(layerId),
+    );
     // The Label section's gate is the surface's label capability — a
     // probe over real feature data, which this fixture layer has none of.
     // The field cache supplies the picker's options; this bit supplies the
@@ -394,7 +403,9 @@ describe("LayerUI style panel", () => {
     // reason to paint. Building a canvas over an empty field list would leave a
     // blank layer with the toggle reading on.
     setup(declaredRow({ field: "count", show: true }));
-    ui.runtimeStore.deleteFields("overlay1");
+    // Drop the cached list, then serve an empty one: the layer has no fields.
+    invalidateFieldCache(ui, "overlay1");
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
     expect(layerHasLabelFields(ui, "overlay1")).toBe(false);
 
     const render = vi.spyOn(manager.label, "renderLabels").mockImplementation(() => []);

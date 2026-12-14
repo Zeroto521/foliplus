@@ -8,6 +8,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
+import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 
 describe("LayerUI style panel", () => {
   let manager: LayerController;
@@ -22,10 +23,16 @@ describe("LayerUI style panel", () => {
     ui.listPanel.foldedRoles = {};
     seedIntentMap(ui, "visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    // Seed the field cache so the panel builds: collectFields walks the
-    // layer's leaves, and the fixture's data layer has none. `count` is a
-    // number, which is what makes the number-format row reachable.
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    // Seed the field cache for overlay1 so the panel builds: collectFields
+    // walks the layer's leaves, and the fixture's data layer has none. `count`
+    // is a number, which is what makes the number-format row reachable. Other
+    // ids fall through to the real collector.
+    const realCollect = ui.c.label.collectFields.bind(ui.c.label);
+    vi.spyOn(ui.c.label, "collectFields").mockImplementation(layerId =>
+      layerId === "overlay1"
+        ? [{ name: "count", numeric: true }]
+        : realCollect(layerId),
+    );
     // The Label section's gate is the surface's label capability — a
     // probe over real feature data, which this fixture layer has none of.
     // The field cache supplies the picker's options; this bit supplies the
@@ -83,7 +90,9 @@ describe("LayerUI style panel", () => {
     // select always names one, while the config stays untouched until the user
     // actually picks a column. The rule itself is asserted in
     // core/labelField.test.ts and below for the format row.
-    ui.runtimeStore.setFields("overlay1", [
+    invalidateFieldCache(ui, "overlay1");
+
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "name", numeric: false },
       { name: "count", numeric: true },
     ]);
@@ -101,7 +110,9 @@ describe("LayerUI style panel", () => {
   });
 
   it("shows the number-format row for the field the picker defaults to", () => {
-    ui.runtimeStore.setFields("overlay1", [
+    invalidateFieldCache(ui, "overlay1");
+
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "name", numeric: false },
       { name: "count", numeric: true },
     ]);
@@ -115,7 +126,9 @@ describe("LayerUI style panel", () => {
   });
 
   it("offers only the layer's real fields, with no placeholder entry", () => {
-    ui.runtimeStore.setFields("overlay1", [
+    invalidateFieldCache(ui, "overlay1");
+
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "name", numeric: false },
       { name: "count", numeric: true },
     ]);
@@ -138,7 +151,9 @@ describe("LayerUI style panel", () => {
       field: "retired",
       format: NUMBER_FORMAT.AUTO,
     } as any);
-    ui.runtimeStore.setFields("overlay1", [
+    invalidateFieldCache(ui, "overlay1");
+
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "name", numeric: false },
       { name: "count", numeric: true },
     ]);
@@ -168,7 +183,9 @@ describe("LayerUI style panel", () => {
     // Regression: the initial sync searched the row for a descendant row and
     // matched nothing, so the format dropdown shipped visible for string
     // fields — where comma / percent / int render exactly like auto.
-    ui.runtimeStore.setFields("overlay1", [
+    invalidateFieldCache(ui, "overlay1");
+
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);
@@ -185,7 +202,9 @@ describe("LayerUI style panel", () => {
   });
 
   it("shows the number-format row for a numeric field and flips it on switch", () => {
-    ui.runtimeStore.setFields("overlay1", [
+    invalidateFieldCache(ui, "overlay1");
+
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);
