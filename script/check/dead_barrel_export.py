@@ -128,8 +128,13 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # leaving 110. G3 retired the twelve core/layer barrel re-exports, leaving 98 -
 # the cap only ever moves down. G2 border retired three test-only exports,
 # leaving 95.
+# The core10 dead-export batch retired ten entries across seven symbols
+# (nominatimUrl, readZoomRange and categoryDomain have two entries each;
+# isKeyClaimed, nativeClass, orderKeyOf and readLeafPaints one), leaving 69.
+# clearOrderDoc stays (NO-GO: retiring it would move the dead entry from
+# persist.ts to layerDoc.ts, a net +1).
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 79
+BASELINE_MAX_EXPORTS = 69
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
