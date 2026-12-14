@@ -25,6 +25,7 @@ import {
   borderValueForUi,
   writeBorderValue,
 } from "#control/LayerControl/ui/style/border.js";
+import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import {
   FACE,
   flushStyleDimApply,
@@ -126,13 +127,15 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
       layer: makeFeatureGroup(...leaves),
     });
     // Seed a numeric field cache so the row builds a mode select.
-    ui.runtimeStore.setFields("vec1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     const block = BORDER_DIMENSION.row(ui, "vec1") as HTMLElement;
     document.body.appendChild(block);
     BORDER_DIMENSION.bind!(ui, "vec1", block);
     // Empty the cache: numericFields falls through to the leaf walk, which
     // finds no numeric property, so the value switch must be refused.
-    ui.runtimeStore.setFields("vec1", []);
+    invalidateFieldCache(ui, "vec1");
     changeSelect(modeSelectOf(block), "value");
     expect(getIntent(ui, "vec1", "borderStyleMode")).toBeUndefined();
     expect(getIntent(ui, "vec1", "borderValue")).toBeUndefined();
@@ -167,7 +170,9 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
     manager.unregisterLayer("vec1"); // registry entry gone
     // unload-label's invalidateFieldCache cleared the seeded cache; re-seed it so
     // buildBorderRow reaches geometryKindOf with fields present but no registry row.
-    ui.runtimeStore.setFields("vec1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     const block = BORDER_DIMENSION.row(ui, "vec1") as HTMLElement;
     const select = modeSelectOf(block);
     const values = select ? Array.from(select.options).map(o => o.value) : [];
@@ -505,7 +510,9 @@ describe("border solid derivation invariants", () => {
         stops: leaves.map((l: any) => l.options.color),
       },
     });
-    ui.runtimeStore.setFields(id, [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
   };
 
   const strokes = (leaves: any[]): unknown[] =>
@@ -620,7 +627,9 @@ describe("border category value wiring", () => {
   const registerStringLayer = (id: string, leaves: any[]): void => {
     installLeafletGlobals();
     manager.registerLayer({ id, name: id, layer: makeFeatureGroup(...leaves) });
-    ui.runtimeStore.setFields(id, [{ name: "name", numeric: false }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "name", numeric: false },
+    ]);
   };
 
   const openBorderRow = (id: string): HTMLElement => {
@@ -690,7 +699,7 @@ describe("border category value wiring", () => {
     changeSelect(modeSelectOf(block), STYLE_MODE.VALUE);
     let stored = getIntent(ui, "g_mix", "borderValue") as ValueConfig;
     expect(stored.kind).toBe("numeric");
-    ui.runtimeStore.setFields("g_mix", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);
@@ -707,7 +716,7 @@ describe("border category value wiring", () => {
   it("switching field category -> numeric re-infers the kind (P2-1)", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_mix2", leaves);
-    ui.runtimeStore.setFields("g_mix2", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);
@@ -748,7 +757,7 @@ describe("border category value wiring", () => {
   it("switching a line layer field to a category column falls the sequential scheme back to Set3 (P2-1)", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_catsw", leaves);
-    ui.runtimeStore.setFields("g_catsw", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);
@@ -776,7 +785,7 @@ describe("border category value wiring", () => {
   it("falls back to the qualitative default for an inherited scheme name", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_ownkey", leaves);
-    ui.runtimeStore.setFields("g_ownkey", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);
@@ -793,7 +802,7 @@ describe("border category value wiring", () => {
   it("resolves a field switch on an unregistered layer to a numeric border seed (P2-1)", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_bghost", leaves);
-    ui.runtimeStore.setFields("g_bghost", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);
@@ -811,7 +820,7 @@ describe("border category value wiring", () => {
   it("keeps a category scheme that the vocabulary offers through a field switch (P2-1)", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_catsp", leaves);
-    ui.runtimeStore.setFields("g_catsp", [
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);

@@ -29,7 +29,9 @@ describe("LayerUI style panel — zoom range", () => {
     ui.listPanel.foldedRoles = {};
     seedIntentMap(ui, "visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
   });
 
   afterEach(() => {
@@ -613,7 +615,9 @@ describe("LayerUI style panel — zoom range", () => {
       name: "AnnotOnly",
       layer: { options: {}, eachLayer: vi.fn() },
     });
-    ui.runtimeStore.setFields("annotOnly", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     const li = manager.layerRegistry.get("annotOnly")!;
     manager.surfaceFor(li).capabilities.opacity = "none";
 

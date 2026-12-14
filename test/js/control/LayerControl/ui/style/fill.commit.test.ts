@@ -834,7 +834,9 @@ describe("LayerUI style panel — fill color", () => {
       layer: group as never,
     });
 
-    ui.runtimeStore.setFields("group1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     setIntent(ui, "group1", "fillColor", "#123456");
 
