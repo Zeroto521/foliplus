@@ -79,12 +79,6 @@ const LEGACY: LegacySite[] = [
     why: "unregister drops the layer's scope row; it is a forget, not an invalidation",
   },
   {
-    file: "core/layer/runtime/presence.ts",
-    key: "bumpDataRevision",
-    count: 1,
-    why: "the store's revision-only entry; its snapshot invalidation is the single content-change channel",
-  },
-  {
     file: "control/LayerControl/ui/index.ts",
     key: "panelVersion += 1",
     count: 1,

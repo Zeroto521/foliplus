@@ -177,12 +177,6 @@ class LayerRuntimeStore {
     return row.filterFeatures?.features;
   }
 
-  /** Revision-only entry for callers that keep the cached snapshot; the
-   *  invalidation above is the single write channel. */
-  bumpDataRevision(id: string): void {
-    this.invalidateFilterSnapshot(id);
-  }
-
   // ── authorVisible (author-declared default snapshot) ───────────────
 
   /** The author-declared default, or undefined when this id was never
