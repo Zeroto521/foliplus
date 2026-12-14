@@ -10,6 +10,7 @@ import {
   type BranchKind,
   ORDER_KIND,
   ORDER_KIND_DESCRIPTOR,
+  isBranchKind,
   isFolderKind,
   isLeafKind,
   layerIdOf,
@@ -86,6 +87,13 @@ interface OrderView {
   aggregates: Map<string, RoleAggregates>;
 }
 
+/** Narrow a projected entry to its branch arm through the one kind face (the
+ *  same predicate shape the list panel uses). */
+const isBranchEntry = (
+  entry: ProjectedEntry,
+): entry is Extract<ProjectedEntry, { members: LayerInfo[] }> =>
+  isBranchKind(entry.kind);
+
 /** Freeze the immutable half of one resolve: every projection array, each
  *  branch's child list and each branch entry's member list, plus every nested
  *  container of the folder mirror. The View shell and `aggregates` stay
@@ -112,9 +120,8 @@ const freezeResolved = (view: OrderView): OrderView => {
       Object.freeze(entry);
       // A branch entry's member list is this projection's too: a frozen entry
       // still hands out a mutable array. Its LayerInfo elements stay unfrozen -
-      // they belong to the registry. `kind` is the discriminant (BranchKind
-      // excludes LAYER), so no prototype-chain membership read is needed.
-      if (entry.kind !== ORDER_KIND.LAYER) Object.freeze(entry.members);
+      // they belong to the registry.
+      if (isBranchEntry(entry)) Object.freeze(entry.members);
     }
   }
   Object.freeze(view.z);
