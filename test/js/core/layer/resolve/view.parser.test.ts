@@ -69,7 +69,7 @@ describe("ViewParser", () => {
     expect(Object.keys(view.folderView.members).length).toBeGreaterThan(0);
     const branchMemberLists = Object.values(view.entries)
       .flat()
-      .flatMap(entry => ("members" in entry ? [entry.members] : []));
+      .flatMap(entry => (entry.kind === ORDER_KIND.LAYER ? [] : [entry.members]));
     expect(branchMemberLists.length).toBeGreaterThan(0);
 
     // One assertion per frozen container: removing any single inner freeze

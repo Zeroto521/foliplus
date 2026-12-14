@@ -112,8 +112,9 @@ const freezeResolved = (view: OrderView): OrderView => {
       Object.freeze(entry);
       // A branch entry's member list is this projection's too: a frozen entry
       // still hands out a mutable array. Its LayerInfo elements stay unfrozen -
-      // they belong to the registry.
-      if ("members" in entry) Object.freeze(entry.members);
+      // they belong to the registry. `kind` is the discriminant (BranchKind
+      // excludes LAYER), so no prototype-chain membership read is needed.
+      if (entry.kind !== ORDER_KIND.LAYER) Object.freeze(entry.members);
     }
   }
   Object.freeze(view.z);
