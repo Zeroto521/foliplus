@@ -549,6 +549,10 @@ describe("LayerAPI.getStyle", () => {
       "PANEL_FACT table missing in dimTable.ts",
     ).toBeGreaterThanOrEqual(0);
     const panelEnd = dimTableSrc.indexOf("\n} as const satisfies", panelStart);
+    expect(
+      panelEnd,
+      "PANEL_FACT closing marker missing after panelStart",
+    ).toBeGreaterThan(panelStart);
     const panelBody = dimTableSrc.slice(panelStart, panelEnd);
     const dimKeys = new Set(
       [...panelBody.matchAll(/\[DIM\.(\w+)\]:\s*(null|\{)/g)]

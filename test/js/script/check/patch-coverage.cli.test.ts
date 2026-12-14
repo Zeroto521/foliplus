@@ -55,18 +55,20 @@ describe("readPatchTarget", () => {
     expect(readPatchTarget(process.cwd())).toBe(0.95);
   });
 
-  it("falls back when codecov.yaml is absent or has no patch target", () => {
+  it("throws when codecov.yaml is absent or has no patch target", () => {
     const dir = mkdtempSync(join(tmpdir(), "patch-target-"));
     try {
-      expect(readPatchTarget(dir)).toBe(0.95);
+      expect(() => readPatchTarget(dir)).toThrow();
       writeFileSync(
         join(dir, "codecov.yaml"),
         "coverage:\n  status:\n    project:\n      default:\n        target: 95%\n",
       );
-      expect(readPatchTarget(dir)).toBe(0.95);
+      expect(() => readPatchTarget(dir)).toThrow(
+        /coverage\.status\.patch\.default\.target/,
+      );
       writeFileSync(
         join(dir, "codecov.yaml"),
-        "coverage:\n  status:\n    patch:\n      default:\n        target: 90%\n",
+        "coverage:\n  status:\n    project:\n      default:\n        target: 95%\n        threshold: 2%\n    patch:\n      default:\n        target: 90%\n",
       );
       expect(readPatchTarget(dir)).toBe(0.9);
     } finally {
@@ -74,7 +76,7 @@ describe("readPatchTarget", () => {
     }
   });
 
-  it("the mirror no longer carries a copied 0.95 constant", () => {
+  it("keeps no hardcoded fallback in the source", () => {
     const src = readFileSync(
       resolve(process.cwd(), "script/check/patch-coverage.mjs"),
       "utf8",
@@ -103,6 +105,10 @@ describe("main (CLI, real throwaway git repo)", () => {
   let baseRef;
   try {
     git(["init", "-q"]);
+    writeFileSync(
+      join(repo, "codecov.yaml"),
+      "coverage:\n  status:\n    project:\n      default:\n        target: 95%\n        threshold: 2%\n    patch:\n      default:\n        target: 95%\n",
+    );
     git(["config", "user.email", "t@t"]);
     git(["config", "user.name", "t"]);
     writeFileSync(join(repo, "x.ts"), "const a = 1;\n");
@@ -233,6 +239,10 @@ describe("main CLI error paths", () => {
   let baseRef = "";
   try {
     git(["init", "-q"]);
+    writeFileSync(
+      join(repo, "codecov.yaml"),
+      "coverage:\n  status:\n    project:\n      default:\n        target: 95%\n        threshold: 2%\n    patch:\n      default:\n        target: 95%\n",
+    );
     git(["config", "user.email", "t@t"]);
     git(["config", "user.name", "t"]);
     writeFileSync(join(repo, "x.ts"), "const a = 1;\n");
@@ -457,6 +467,10 @@ describe("scope CLI tests (Python scored, JS counted, mixed)", () => {
   let baseRef = "";
   try {
     git(["init", "-q"]);
+    writeFileSync(
+      join(repo, "codecov.yaml"),
+      "coverage:\n  status:\n    project:\n      default:\n        target: 95%\n        threshold: 2%\n    patch:\n      default:\n        target: 95%\n",
+    );
     git(["config", "user.email", "t@t"]);
     git(["config", "user.name", "t"]);
     writeFileSync(join(repo, "src.ts"), "const a = 1;\n");
