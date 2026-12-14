@@ -681,7 +681,7 @@ describe("dimension read contract", () => {
   });
 });
 
-describe("intentKeysOf is the declared-intent projection", () => {
+describe("intentKeysOf is the R3 projection of the declared intents", () => {
   it("projects exactly the declared provenance intents, key by key", () => {
     const dimensions = DIMENSION_REGISTRY.filter(dimension =>
       dimension.intent.some(intent => intent.provenance),
