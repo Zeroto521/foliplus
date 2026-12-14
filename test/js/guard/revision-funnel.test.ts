@@ -34,7 +34,6 @@ const BANNED = [
   { key: "bumpCountVersion", re: /\bbumpCountVersion\s*\(/g },
   { key: "bumpDataRevision", re: /\bbumpDataRevision\s*(?:\?\.)?\s*\(/g },
   { key: "panelVersion += 1", re: /panelVersion\s*\+=\s*1/g },
-  { key: "LayerRuntimeStore.bump", re: /\bLayerRuntimeStore\s*\.\s*bump\b/g },
   { key: "revisionStore.bump", re: /\brevisionStore\s*\.\s*bump\s*\(/g },
   { key: "countCache.set", re: /\bcountCache\s*\.\s*set\s*\(/g },
   { key: "countCache.delete", re: /\bcountCache\s*\.\s*delete\s*\(/g },

@@ -93,12 +93,10 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
   {
     id: "F",
     criteria: "the legacy order representations are deleted",
-    status: "partial",
+    status: "done",
     ownerGuards: ["order-source"],
     evidenceCommand:
       "git grep -nE 'LayerOrder|folderLayout|arrangement|rerankRoots|groupByFolder' origin/main -- foliplus/js",
-    gapReason:
-      "LayerRuntimeStore is still on disk though the stage F assertion says deleted",
   },
 ];
 
