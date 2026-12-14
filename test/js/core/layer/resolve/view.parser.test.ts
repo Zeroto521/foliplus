@@ -54,10 +54,39 @@ describe("ViewParser", () => {
     }
   });
 
-  it("P2: freezes the folder mirror and the presence predicate", () => {
+  it("P2: deep-freezes the folder mirror and the presence predicate", () => {
     const view = resolveOrderView(fixture(), registry(["a", "b", "c"]));
     expect(Object.isFrozen(view.folderView)).toBe(true);
     expect(Object.isFrozen(view.present)).toBe(true);
+
+    // Non-vacuity: the fixture must exercise every nested container below, or
+    // a loop over an empty array would pass without pinning anything.
+    expect(view.folderView.folders.length).toBeGreaterThan(0);
+    const roleOrders = Object.values(view.folderView.order).filter(
+      (keys): keys is readonly string[] => keys !== undefined,
+    );
+    expect(roleOrders.length).toBeGreaterThan(0);
+    expect(Object.keys(view.folderView.members).length).toBeGreaterThan(0);
+    const branchMemberLists = Object.values(view.entries)
+      .flat()
+      .flatMap(entry => ("members" in entry ? [entry.members] : []));
+    expect(branchMemberLists.length).toBeGreaterThan(0);
+
+    // One assertion per frozen container: removing any single inner freeze
+    // reddens exactly the matching line.
+    expect(Object.isFrozen(view.folderView.folders)).toBe(true);
+    for (const folder of view.folderView.folders) {
+      expect(Object.isFrozen(folder)).toBe(true);
+    }
+    expect(Object.isFrozen(view.folderView.order)).toBe(true);
+    for (const keys of roleOrders) expect(Object.isFrozen(keys)).toBe(true);
+    expect(Object.isFrozen(view.folderView.members)).toBe(true);
+    for (const member of Object.values(view.folderView.members)) {
+      expect(Object.isFrozen(member)).toBe(true);
+    }
+    for (const members of branchMemberLists) {
+      expect(Object.isFrozen(members)).toBe(true);
+    }
   });
 
   it("P3: re-derives presence from each registry snapshot instead of caching one", () => {

@@ -86,11 +86,12 @@ interface OrderView {
   aggregates: Map<string, RoleAggregates>;
 }
 
-/** Freeze the immutable half of one resolve: every projection array and each
- *  branch's child list. The View shell and `aggregates` stay writable because
- *  `withAggregates` replaces the table on every panelVersion bump (the #2121
- *  contract: the Map instance is not a stable identity). One call site, so the
- *  frozen set cannot drift per reader. */
+/** Freeze the immutable half of one resolve: every projection array, each
+ *  branch's child list and each branch entry's member list, plus every nested
+ *  container of the folder mirror. The View shell and `aggregates` stay
+ *  writable because `withAggregates` replaces the table on every panelVersion
+ *  bump (the #2121 contract: the Map instance is not a stable identity). One
+ *  call site, so the frozen set cannot drift per reader. */
 const freezeResolved = (view: OrderView): OrderView => {
   // Element objects too, not only the arrays: a frozen array still hands out
   // mutable row/branch objects. LayerInfo members stay unfrozen - they belong to
@@ -107,13 +108,32 @@ const freezeResolved = (view: OrderView): OrderView => {
   for (const role of ROLE_ORDER) {
     Object.freeze(view.rows[role]);
     Object.freeze(view.entries[role]);
-    for (const entry of view.entries[role]) Object.freeze(entry);
+    for (const entry of view.entries[role]) {
+      Object.freeze(entry);
+      // A branch entry's member list is this projection's too: a frozen entry
+      // still hands out a mutable array. Its LayerInfo elements stay unfrozen -
+      // they belong to the registry.
+      if ("members" in entry) Object.freeze(entry.members);
+    }
   }
   Object.freeze(view.z);
   // The two derived projections are owned by this resolve too: nothing
   // rewrites them afterwards, so a reader cannot mutate the folder mirror or
-  // the presence predicate. The View shell and `aggregates` stay writable on
-  // purpose (the #2121 refresh replaces the Map).
+  // the presence predicate. The outer object alone is not the contract - every
+  // nested container and element is frozen here, so no level stays writable.
+  // The View shell and `aggregates` stay writable on purpose (the #2121
+  // refresh replaces the Map).
+  Object.freeze(view.folderView.folders);
+  for (const folder of view.folderView.folders) Object.freeze(folder);
+  Object.freeze(view.folderView.order);
+  for (const role of ROLE_ORDER) {
+    const ordered = view.folderView.order[role];
+    if (ordered) Object.freeze(ordered);
+  }
+  Object.freeze(view.folderView.members);
+  for (const member of Object.values(view.folderView.members)) {
+    Object.freeze(member);
+  }
   Object.freeze(view.folderView);
   Object.freeze(view.present);
   return view;
