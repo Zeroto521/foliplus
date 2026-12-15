@@ -77,6 +77,7 @@
 - `core/layer` / `LayerControl`: the test-only border row helpers `bindBorderRow`, `buildBorderRow` and `layerCanBorder` are no longer exported from `ui/style/border` (**Breaking** for test-only consumers); five exports remain ([#2219](https://github.com/Zeroto521/foliplus/pull/2219))
 - `core/layer` / `LayerControl`: focusing a container layer answers its bounds from the leaf union, and an empty group says it has no members instead of a generic no-bounds message ([#2225](https://github.com/Zeroto521/foliplus/pull/2225))
 - `core/layer` / `LayerControl`: filter conditions move from the order document to the layer record (`LayerDoc.layers[id].filter[source]`) (**Breaking**: the pre-v0.5 order-document filter record is not migrated and is discarded once on load, so saved panel filters reset; the filter store now reads and writes the layer record only) ([#2227](https://github.com/Zeroto521/foliplus/pull/2227))
+- `HeatmapControl`: the manager's shared declared state and caches now live on owned holder objects (internal refactor; no user-visible change) ([#2247](https://github.com/Zeroto521/foliplus/pull/2247))
 - `core/layer`: the order view is parsed through one `ViewParser` per immutable input and the two derived projections (the folder mirror and the presence predicate) are deep-frozen, so no reader can mutate what the resolve owns (internal; no user-visible change) ([#2251](https://github.com/Zeroto521/foliplus/pull/2251))
 
 ### Removed
