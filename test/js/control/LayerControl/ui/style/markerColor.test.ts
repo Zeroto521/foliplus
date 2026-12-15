@@ -20,7 +20,6 @@ import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
   MARKER_COLOR_DIMENSION,
   applyMarkerColorToLayer,
-  buildMarkerColorRow,
   commitMarkerColor,
   commitMarkerColorOpacity,
   layerCanMarkerColor,
@@ -160,7 +159,7 @@ describe("layerCanMarkerColor", () => {
   it("author default maps the author preset name to its hex", () => {
     const noPaint = makeMarker({ type: "school" }, makeAuthorIcon({ markerColor: "" }));
     const { ui: uNoPaint } = fixtureWithMarkers([noPaint]);
-    const row = buildMarkerColorRow(uNoPaint, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(uNoPaint, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#38aadd");
   });
@@ -184,7 +183,7 @@ describe("buildMarkerColorRow", () => {
   });
 
   it("renders the row for an awesome-markers carrier", () => {
-    const row = buildMarkerColorRow(ui, "overlay1");
+    const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1");
     expect(row).not.toBeNull();
     expect(row!.classList.contains(CONST.CLASSES.STYLE_MARKER_COLOR_ROW)).toBe(true);
     expect(row!.querySelector("input[type=color]")).not.toBeNull();
@@ -192,7 +191,7 @@ describe("buildMarkerColorRow", () => {
   });
 
   it("wraps the swatch in the shared inline flex shell", () => {
-    const row = buildMarkerColorRow(ui, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]")!;
     expect(input.parentElement!.classList.contains("foliplus-form-inline")).toBe(true);
     expect(
@@ -202,18 +201,18 @@ describe("buildMarkerColorRow", () => {
 
   it("row is null when the layer is registered but not findable (findLayer null)", () => {
     const spy = vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
-    expect(buildMarkerColorRow(ui, "overlay1")).toBeNull();
+    expect(MARKER_COLOR_DIMENSION.row(ui, "overlay1")).toBeNull();
     spy.mockRestore();
   });
 
   it("returns null for an <img>-based icon (capability gate negative)", () => {
     const img = makeMarker({ type: "school" }, makeImgAuthor());
     const { ui: u6 } = fixtureWithMarkers([img]);
-    expect(buildMarkerColorRow(u6, "overlay1")).toBeNull();
+    expect(MARKER_COLOR_DIMENSION.row(u6, "overlay1")).toBeNull();
   });
 
   it("shows the author preset hex as the default value", () => {
-    const row = buildMarkerColorRow(ui, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#38aadd");
   });
@@ -228,7 +227,7 @@ describe("buildMarkerColorRow", () => {
       makeAuthorIcon({ markerColor: "red" }),
     );
     const { ui: u } = fixtureWithMarkers([blue, red]);
-    const row = buildMarkerColorRow(u, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(u, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#38aadd");
   });
@@ -244,7 +243,7 @@ describe("buildMarkerColorRow", () => {
     nested.options = {};
     nested.eachLayer = vi.fn((fn: (child: unknown) => void) => fn(inner));
     const { ui: uNested } = fixtureWithMarkers([nested]);
-    const row = buildMarkerColorRow(uNested, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(uNested, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#72b026");
   });
@@ -256,7 +255,7 @@ describe("buildMarkerColorRow", () => {
       makeAuthorIcon({ markerColor: "red" }),
     );
     const { ui: uDeclared } = fixtureWithMarkers([declared]);
-    const row = buildMarkerColorRow(uDeclared, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(uDeclared, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#d63e2a");
   });
@@ -264,20 +263,20 @@ describe("buildMarkerColorRow", () => {
   it("falls through to the blue default when the author markerColor is empty", () => {
     const empty = makeMarker({ type: "school" }, makeAuthorIcon({ markerColor: "" }));
     const { ui: u } = fixtureWithMarkers([empty]);
-    const row = buildMarkerColorRow(u, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(u, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#38aadd");
   });
 
   it("shows the user's stored hex when one is set", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR, "#d63e2a"]]);
-    const row = buildMarkerColorRow(ui, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#d63e2a");
   });
 
   it("commits a hex from the swatch input event", () => {
-    const row = buildMarkerColorRow(ui, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     input.value = "#72b026";
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -285,7 +284,7 @@ describe("buildMarkerColorRow", () => {
   });
 
   it("commits a 0-100 opacity from the number field", () => {
-    const row = buildMarkerColorRow(ui, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1")!;
     const input = row.querySelector("input[type=number]") as HTMLInputElement;
     input.value = "50";
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -669,7 +668,7 @@ describe("markerColor branch coverage", () => {
       makeAuthorIcon({ markerColor: "#a23336" }),
     );
     const { ui: uHex } = fixtureWithMarkers([hexAuthor]);
-    const row = buildMarkerColorRow(uHex, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(uHex, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#a23336");
   });
@@ -680,7 +679,7 @@ describe("markerColor branch coverage", () => {
       makeAuthorIcon({ markerColor: "chartreuse" }),
     );
     const { ui: uOdd } = fixtureWithMarkers([odd]);
-    const row = buildMarkerColorRow(uOdd, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(uOdd, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#38aadd");
   });
@@ -720,7 +719,7 @@ describe("markerColor branch coverage", () => {
 
   it("buildMarkerColorRow defaults the opacity to 100 when only a color is stored", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR, "#d63e2a"]]);
-    const row = buildMarkerColorRow(ui, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1")!;
     const number = row.querySelector("input[type=number]") as HTMLInputElement;
     expect(number.value).toBe("100");
   });
@@ -730,13 +729,13 @@ describe("markerColor branch coverage", () => {
       [INTENT.MARKER_COLOR, "#d63e2a"],
       [INTENT.MARKER_COLOR_OPACITY, 50],
     ]);
-    const row = buildMarkerColorRow(ui, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1")!;
     const number = row.querySelector("input[type=number]") as HTMLInputElement;
     expect(number.value).toBe("50");
   });
 
   it("commitMarkerColor ignores an invalid hex from the swatch", () => {
-    const row = buildMarkerColorRow(ui, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     input.type = "text";
     input.value = "#12345";
@@ -775,7 +774,7 @@ describe("markerColor declaration channel", () => {
     const { ui: uDecl } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],
     });
-    const row = buildMarkerColorRow(uDecl, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(uDecl, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#d252b9");
   });
@@ -788,7 +787,7 @@ describe("markerColor declaration channel", () => {
     const { ui: uDecl } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],
     });
-    const row = buildMarkerColorRow(uDecl, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(uDecl, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#00a6a6");
   });
@@ -815,7 +814,7 @@ describe("markerColor declaration channel", () => {
     const { ui: uDecl } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],
     });
-    const row = buildMarkerColorRow(uDecl, "overlay1")!;
+    const row = MARKER_COLOR_DIMENSION.row(uDecl, "overlay1")!;
     const input = row.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#72b026");
   });
