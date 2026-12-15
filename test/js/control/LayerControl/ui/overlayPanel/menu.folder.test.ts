@@ -4,9 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { normalizeFolderName } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { folderFoldKey } from "#control/LayerControl/fold/index.js";
+import { folderFoldKey, readFolderFold } from "#control/LayerControl/fold/index.js";
 import { handleMoreClick } from "#control/LayerControl/interaction.js";
-import { isFolderFolded } from "#control/LayerControl/ui/listPanel/drag.js";
 import { runMenuAction } from "#control/LayerControl/ui/overlayPanel/menu.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
@@ -114,8 +113,8 @@ describe("ui/list folder rows (menu)", () => {
     const mi = document.createElement("button");
     mi.setAttribute("data-action", CONST.ACTION.COLLAPSE_ALL);
     runMenuAction(ui, mi);
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
-    expect(isFolderFolded(ui, "overlay", "water")).toBe(true);
+    expect(readFolderFold(ui.listPanel, "overlay", "roads")).toBe(true);
+    expect(readFolderFold(ui.listPanel, "overlay", "water")).toBe(true);
     // The first action closes the menu, so re-arm the state for the second.
     const roleRow2 = ui.uiContainer!.querySelector(
       `.${CONST.CLASSES.ROLE_ROW}`,
@@ -130,8 +129,8 @@ describe("ui/list folder rows (menu)", () => {
     const mi2 = document.createElement("button");
     mi2.setAttribute("data-action", CONST.ACTION.EXPAND_ALL);
     runMenuAction(ui, mi2);
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(false);
-    expect(isFolderFolded(ui, "overlay", "water")).toBe(false);
+    expect(readFolderFold(ui.listPanel, "overlay", "roads")).toBe(false);
+    expect(readFolderFold(ui.listPanel, "overlay", "water")).toBe(false);
   });
 
   it("role menu disables expand/collapse entries for the reason they would do nothing", () => {

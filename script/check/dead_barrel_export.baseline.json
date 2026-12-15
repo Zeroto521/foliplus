@@ -65,14 +65,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/listPanel/drag.ts",
-      "symbol": "isFolderFolded",
-      "line": 671,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
       "symbol": "MENU_ACTIONS",
       "line": 1036,
@@ -122,23 +114,7 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/state.ts",
-      "symbol": "buildLayerStates",
-      "line": 317,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/state.ts",
       "symbol": "markOverride",
-      "line": 317,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/state.ts",
-      "symbol": "unmarkOverride",
       "line": 317,
       "kind": "define",
       "card": 25,
@@ -260,14 +236,6 @@
       "path": "foliplus/js/control/LayerControl/ui/style/originalColor.ts",
       "symbol": "MAX_STOPS",
       "line": 220,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/paintDimension.ts",
-      "symbol": "renderPaintDetail",
-      "line": 336,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"

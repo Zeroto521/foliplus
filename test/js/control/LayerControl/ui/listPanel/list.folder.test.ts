@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerInfo } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { readFolderFold } from "#control/LayerControl/fold/index.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { isFolderFolded } from "#control/LayerControl/ui/listPanel/drag.js";
 import {
   applyVisibility,
   colorLayerName,
@@ -414,7 +414,7 @@ describe("ui/list folder rows (render / row structure)", () => {
     // The click on the checkbox is the onChange path, not a fold: the fold
     // handler's checkbox exclusion returns before toggling the folder.
     folderCb.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(false);
+    expect(readFolderFold(ui.listPanel, "overlay", "roads")).toBe(false);
   });
 
   it("folder-row click without a role no-ops", () => {
