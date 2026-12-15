@@ -6,13 +6,7 @@
 // than silently reinterpreted. There is no L.stamp, no content hash and no
 // migration — main has never persisted a child key. A purely numeric author id
 // is treated as stamp-shaped and rejected, never as an author declaration.
-import {
-  NODE_KEY_PREFIX,
-  ORDER_KIND,
-  groupBodyOf,
-  kindOfKey,
-  layerIdOf,
-} from "./kind.js";
+import { ORDER_KIND, groupBodyOf, kindOfKey, layerIdOf } from "./kind.js";
 
 const SEPARATOR = "::";
 const SLOT_PREFIX = "slot:";
@@ -36,29 +30,6 @@ const isParentKey = (key: string): boolean => {
   return false;
 };
 
-/** Encode a child key. Returns null for any shape that cannot be parsed back
- *  unambiguously; callers must handle null instead of falling back to a stamp. */
-const childLayerKey = (
-  parentKey: string,
-  authorId?: string,
-  slot?: number,
-): string | null => {
-  if (typeof parentKey !== "string" || !isParentKey(parentKey)) return null;
-  if (authorId !== undefined) {
-    if (typeof authorId !== "string" || authorId.length === 0) return null;
-    if (
-      authorId.includes(SEPARATOR) ||
-      authorId.startsWith(SLOT_PREFIX) ||
-      STAMP_SHAPED.test(authorId)
-    ) {
-      return null;
-    }
-    return NODE_KEY_PREFIX.LAYER + parentKey + SEPARATOR + authorId;
-  }
-  if (!Number.isSafeInteger(slot) || (slot as number) < 0) return null;
-  return NODE_KEY_PREFIX.LAYER + parentKey + SEPARATOR + SLOT_PREFIX + slot;
-};
-
 /** Strictly decode a child key. Root layer keys and malformed keys return null;
  *  no legacy or stamp-shaped key is accepted silently. */
 const parseChildLayerKey = (key: string): ChildLayerKey | null => {
@@ -79,6 +50,3 @@ const parseChildLayerKey = (key: string): ChildLayerKey | null => {
   if (STAMP_SHAPED.test(stable)) return null;
   return { parentKey, authorId: stable };
 };
-
-export type { ChildLayerKey };
-export { childLayerKey, parseChildLayerKey };

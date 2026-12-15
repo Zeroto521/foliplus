@@ -186,8 +186,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
-      "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
-      "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
       "symbol": "hasStyleDimApply",
       "line": 709,
       "kind": "define",
@@ -208,30 +206,6 @@
       "line": 237,
       "kind": "define",
       "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/childKey.ts",
-      "symbol": "ChildLayerKey",
-      "line": 77,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/childKey.ts",
-      "symbol": "childLayerKey",
-      "line": 78,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/childKey.ts",
-      "symbol": "parseChildLayerKey",
-      "line": 78,
-      "kind": "define",
-      "card": 36,
       "reason": "move to live root"
     },
     {
