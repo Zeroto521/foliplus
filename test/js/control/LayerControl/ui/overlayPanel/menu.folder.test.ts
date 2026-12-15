@@ -948,4 +948,30 @@ describe("ui/list folder rows (menu)", () => {
 
     expect(ui.overlayPanel.activeMenu).toBeNull();
   });
+
+  it("ignores a menu click that lands outside any entry", () => {
+    // The delegated listener only acts on a click whose target is inside an
+    // entry button; a press on the menu chrome itself is not an action.
+    const { ui } = initFixture({
+      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    const item = findItem(ui, "rd1");
+    ui.openMoreMenu(item);
+    const menu = ui.overlayPanel.activeMenu!.menu!;
+    const focusLayer = vi.spyOn(ui, "focusLayer").mockImplementation(() => {});
+
+    menu.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+
+    expect(focusLayer).not.toHaveBeenCalled();
+    expect(ui.overlayPanel.activeMenu).not.toBeNull();
+  });
 });

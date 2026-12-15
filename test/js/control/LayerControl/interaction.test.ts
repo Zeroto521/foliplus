@@ -5,7 +5,7 @@ import {
   handleMoreClick,
   registerInteractions,
 } from "#control/LayerControl/interaction.js";
-import { handleMenuClick } from "#control/LayerControl/ui/overlayPanel/menu.js";
+import { runMenuAction } from "#control/LayerControl/ui/overlayPanel/menu.js";
 import {
   openSurface,
   readSurface,
@@ -260,9 +260,7 @@ describe("LayerControl handleMoreMenuClick", () => {
   it("dispatches focus-layer action → calls focusLayer + closeMoreMenu", () => {
     const { ui, li } = buildMenu();
 
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "target", { value: li });
-    handleMenuClick(ui, event);
+    runMenuAction(ui, li);
 
     expect(ui.focusLayer).toHaveBeenCalledWith("layer1");
     expect(ui.closeMoreMenu).toHaveBeenCalledWith(true);
@@ -272,9 +270,7 @@ describe("LayerControl handleMoreMenuClick", () => {
     const { ui, li } = buildMenu();
     li.dataset.action = "rename-layer";
 
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "target", { value: li });
-    handleMenuClick(ui, event);
+    runMenuAction(ui, li);
 
     expect(ui.renameLayer).toHaveBeenCalledWith("layer1");
     // The inline rename input must keep focus: returning it to the row would
@@ -286,9 +282,7 @@ describe("LayerControl handleMoreMenuClick", () => {
     const { ui, li } = buildMenu();
     li.dataset.action = "style-layer";
 
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "target", { value: li });
-    handleMenuClick(ui, event);
+    runMenuAction(ui, li);
 
     expect(ui.openStylePanel).toHaveBeenCalledWith("layer1");
     expect(ui.closeMoreMenu).toHaveBeenCalledWith(true);
@@ -298,9 +292,7 @@ describe("LayerControl handleMoreMenuClick", () => {
     const { ui, li } = buildMenu();
     li.dataset.action = "layer-attributes";
 
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "target", { value: li });
-    handleMenuClick(ui, event);
+    runMenuAction(ui, li);
 
     expect(ui.openAttrsPanel).toHaveBeenCalledWith(ui.overlayPanel.activeMenu.item);
     expect(ui.closeMoreMenu).toHaveBeenCalledWith(true);
@@ -309,21 +301,7 @@ describe("LayerControl handleMoreMenuClick", () => {
   it("skips focusLayer when the menu item is disabled (hidden layer)", () => {
     const { ui, li } = buildMenu(true);
 
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "target", { value: li });
-    handleMenuClick(ui, event);
-
-    expect(ui.focusLayer).not.toHaveBeenCalled();
-    expect(ui.closeMoreMenu).not.toHaveBeenCalled();
-  });
-
-  it("does nothing when the target is not a menu li", () => {
-    const { ui, li } = buildMenu();
-    const ul = li.parentElement!;
-
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "target", { value: ul });
-    handleMenuClick(ui, event);
+    runMenuAction(ui, li);
 
     expect(ui.focusLayer).not.toHaveBeenCalled();
     expect(ui.closeMoreMenu).not.toHaveBeenCalled();
@@ -344,9 +322,7 @@ describe("LayerControl handleMoreMenuClick", () => {
     });
     document.body.appendChild(menu);
 
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "target", { value: li });
-    handleMenuClick(ui, event);
+    runMenuAction(ui, li);
 
     expect(ui.focusLayer).not.toHaveBeenCalled();
     expect(ui.closeMoreMenu).toHaveBeenCalledWith(true);
@@ -366,9 +342,7 @@ describe("LayerControl handleMoreMenuClick", () => {
     });
     document.body.appendChild(menu);
 
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "target", { value: li });
-    handleMenuClick(ui, event);
+    runMenuAction(ui, li);
 
     expect(ui.focusLayer).not.toHaveBeenCalled();
     expect(ui.closeMoreMenu).toHaveBeenCalledWith(true);
@@ -383,9 +357,7 @@ describe("LayerControl handleMoreMenuClick", () => {
     menu.appendChild(li);
     document.body.appendChild(menu);
 
-    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-    Object.defineProperty(event, "target", { value: li });
-    handleMenuClick(ui, event);
+    runMenuAction(ui, li);
 
     expect(ui.focusLayer).toHaveBeenCalledWith("");
     expect(ui.closeMoreMenu).toHaveBeenCalledWith(true);
@@ -407,9 +379,7 @@ describe("LayerControl handleMoreMenuClick", () => {
     ] as const;
     for (const [action, spy, expected] of cases) {
       li.dataset.action = action;
-      const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-      Object.defineProperty(event, "target", { value: li });
-      handleMenuClick(ui, event);
+      runMenuAction(ui, li);
       expect(spy).toHaveBeenCalledWith(expected);
     }
   });
