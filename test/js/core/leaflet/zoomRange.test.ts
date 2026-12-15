@@ -123,6 +123,20 @@ describe("bindControlZoomRange", () => {
     expect(log.warn).toHaveBeenCalledTimes(1);
   });
 
+  it("warns once per mount, not once per payload", () => {
+    // The memo is per bind call, not module-level: a second mount of the same
+    // malformed payload warns again. A reintroduced shared memo would silence
+    // the second mount's warning, which is what this pins.
+    const first = bind({ min: 12, max: 8 }, { zoom: 10 });
+    const second = bind({ min: 12, max: 8 }, { zoom: 10 });
+
+    expect(first.log.warn).toHaveBeenCalledTimes(1);
+    expect(second.log.warn).toHaveBeenCalledTimes(1);
+
+    first.map.setZoom(18);
+    expect(first.log.warn).toHaveBeenCalledTimes(1);
+  });
+
   it("warns once about a non-object payload", () => {
     const { container, log } = bind([8, 12], { zoom: 10 });
 
