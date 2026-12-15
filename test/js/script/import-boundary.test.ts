@@ -947,14 +947,14 @@ describe("test/js barrel rule", () => {
     // Teeth for the exemption table: the real source judged with a mutated
     // map must report the barrel suggestion, so a deleted row or a spec typo
     // cannot hide a regression.
-    const rel = "test/js/core/layer/resolve/view.test.ts";
+    const rel = "test/js/core/layer/command/effect.test.ts";
     const src = sourceOf(resolve(REPO_ROOT, rel));
     const exact = testJsAllowedFor(rel);
     expect(testBarrelViolations(rel, src, exact)).toEqual([]);
     const deleted = new Map(exact);
-    deleted.delete("#core/layer/model/layerDoc.js");
+    deleted.delete("#core/layer/command/effect.js");
     expect(testBarrelViolations(rel, src, deleted).map(v => v[2])).toContain(
-      "#core/layer/model/layerDoc.js",
+      "#core/layer/command/effect.js",
     );
     const drifted = new Map([["#core/layer/model/other.js", "injected"]]);
     expect(testBarrelViolations(rel, src, drifted)).toHaveLength(1);
