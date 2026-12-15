@@ -52,7 +52,11 @@ const modeFor = (
   ui: ReturnType<typeof makeUI>,
   layerId: string,
   value: ValueConfig | undefined,
-): StyleMode => resolveModeByValue(mockGetIntent(ui, layerId, "fillStyleMode"), value);
+): StyleMode =>
+  resolveModeByValue(
+    mockGetIntent(ui, layerId, "fillStyleMode") as StyleMode | undefined,
+    value,
+  );
 
 describe("resolveFillMode", () => {
   it("returns SOLID when no value config and no stored mode", () => {
