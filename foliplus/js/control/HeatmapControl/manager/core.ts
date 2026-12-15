@@ -144,13 +144,7 @@ class HeatmapManager {
     typeof createFrameBatch<string, LayerFilter | undefined>
   >;
   /** Shared UI-local state. This round owns the declared filter pair and the
-   *  declared starting layer; the holder widens as the remaining groups migrate.
-   *
-   *  `declaredFilter` is the Python-declared starting filter (CONFIG.filter),
-   *  parsed once through the same tolerant AST reader a persisted record uses.
-   *  Undefined means "not declared" — or a declaration the reader could not
-   *  understand, in which case `declaredFilterInvalid` is true and the seed
-   *  reports it once. */
+   *  declared starting layer; the holder widens as the remaining groups migrate. */
   readonly state: HeatmapSharedState = {
     declaredFilter: undefined,
     declaredFilterInvalid: false,
@@ -403,8 +397,11 @@ class HeatmapManager {
       typeof this.config.field === "string" && this.config.field
         ? this.config.field
         : null;
-    // Declared filter: a starting condition, never user intent. Parsed here so
-    // the seed can report an unreadable payload once instead of per rebuild.
+    // Declared filter: a starting condition, never user intent. CONFIG.filter
+    // is parsed once through the same tolerant AST reader a persisted record
+    // uses; declaredFilterInvalid records an unreadable payload so the seed can
+    // report it once instead of per rebuild. Undefined means "not declared"
+    // (or unreadable, when that flag is true).
     const rawDeclaredFilter: unknown = this.config.filter;
     this.state.declaredFilter = parsePersistedFilter(rawDeclaredFilter);
     this.state.declaredFilterInvalid =
