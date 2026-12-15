@@ -129,6 +129,14 @@ describe("ExportControl entry -- destroying mid-export", () => {
     mockMap = new MockMap();
     (window as unknown as { map: unknown }).map = mockMap;
     vi.resetModules();
+    // The entry is imported fresh below, so the owner table must come from the
+    // same fresh module instance; the owner is what says a real LayerControl is
+    // here, not the mounted object's shape.
+    const core = await import("#core/layer/index.js");
+    core.registerLayerControl(
+      mockMap as unknown as L.Map,
+      mockMap.foliplus.LayerAPI as any,
+    );
     await import("#control/ExportControl/index.js");
     expect(captured, "the IIFE should have mounted the control").not.toBeNull();
     ctrl = captured as CapturedControl;

@@ -17,9 +17,10 @@ export snapshot read and the filter-host registration slots (the `filter.hosts` 
 itself dates from v2, so gate host registration on the version or the slot). Version
 4 is the removal of the `isLayerControl` diagnostic slot - the only breaking change
 in it: there is no replacement to adopt, because the slot only reported whether the
-mounted API was the full LayerControl. Ask the `capabilities` descriptor (or the
-`layers` getter) instead; downstream code needs nothing further. foliplus's own
-internal probe keeps the name, but it is not part of the public surface.
+mounted API was the full LayerControl. Ask the `capabilities` descriptor instead;
+downstream code needs nothing further (the `layers` snapshot is layer data, not a
+mounted-control probe). foliplus's owner table is internal and is not part of the
+public surface.
 
 ## When the API version bumps
 

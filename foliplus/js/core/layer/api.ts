@@ -14,6 +14,38 @@ import { mountMapApi } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createLogger } from "#platform/log.js";
 
+/** The authoritative LayerControl per map. This table - not the mounted
+ *  LayerAPI's shape - is the one answer to "is a real LayerControl here".
+ *  Weak so a dropped map leaves nothing behind. */
+const layerControls = new WeakMap<L.Map, LayerAPI>();
+
+/** The lightweight stubs this factory minted. A stub is a value, not an owner:
+ *  the table above stays empty for it, and keeping its identity here lets
+ *  `ensureLayerAPI(map, true)` stay idempotent without inspecting the object. */
+const stubApis = new WeakSet<LayerAPI>();
+
+/** Register `owner` as the map's LayerControl. One map has one LayerControl
+ *  (the entry gate refuses a second), so an existing different owner keeps the
+ *  slot and this answers false. Re-registering the same owner is a no-op true. */
+const registerLayerControl = (map: L.Map, owner: LayerAPI): boolean => {
+  const existing = layerControls.get(map);
+  if (existing !== undefined && existing !== owner) return false;
+  layerControls.set(map, owner);
+  return true;
+};
+
+/** Drop `owner` only while it is still the registered one: a control that was
+ *  already replaced must never clear the live owner's slot. */
+const unregisterLayerControl = (map: L.Map, owner: LayerAPI): void => {
+  if (layerControls.get(map) === owner) layerControls.delete(map);
+};
+
+/** The map's LayerControl, or undefined when only the stub is mounted. */
+const layerControlOf = (map: L.Map): LayerAPI | undefined => layerControls.get(map);
+
+/** Whether a real LayerControl owns this map. */
+const hasLayerControl = (map: L.Map): boolean => layerControls.has(map);
+
 /**
  * Ensure that `map.foliplus.LayerAPI` is available, creating a lightweight
  * default if no LayerControl has been added. This lets consumers always
@@ -39,14 +71,10 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
   ensureHint(map);
   const current = map.foliplus!.LayerAPI;
   if (!force && current) return current;
-  // force (LayerController.destroy) downgrades a live full LayerAPI to the stub;
-  // an existing stub is already the target state, so keep it — idempotent.
-  if (
-    force &&
-    current &&
-    !isLayerControl(current) &&
-    current.capabilities === LAYER_API_CAPABILITIES
-  ) {
+  // force (LayerControl teardown) downgrades the map's live API to the stub.
+  // The owner table, not the API's shape, says whether a real control is
+  // mounted; an already-minted stub is the target state, so keep it.
+  if (force && current && !hasLayerControl(map) && stubApis.has(current)) {
     return current;
   }
 
@@ -108,32 +136,8 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
     dataChanged: () => {},
   } satisfies LayerAPI);
+  stubApis.add(map.foliplus!.LayerAPI);
   return map.foliplus!.LayerAPI;
-};
-
-/**
- * True when the LayerAPI is LayerController (the real LayerControl), false
- * when it is ensureLayerAPI's lightweight stub.
- *
- * @internal not a LayerAPI member; first-party probe for a mounted
- * LayerController vs the stub.
- *
- * We use a capability assertion rather than trusting the isLayerControl
- * self-report flag: LayerController exposes `layers` as a getter that
- * delegates to its layerRegistry, while the lightweight stub sets `layers`
- * as a plain frozen empty array (a data property with no getter).
- * Object.getOwnPropertyDescriptor distinguishes the two reliably even if
- * isLayerControl were manually tampered with.
- */
-const isLayerControl = (api: LayerAPI | undefined): boolean => {
-  if (!api) return false;
-  // LayerController defines `layers` as a class getter (prototype property),
-  // while the lightweight stub sets it as a plain data property (own).
-  // Check both the instance and the prototype chain for the getter.
-  const own =
-    Object.getOwnPropertyDescriptor(api, "layers") ??
-    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(api), "layers");
-  return Boolean(own?.get);
 };
 
 /**
@@ -143,9 +147,10 @@ const isLayerControl = (api: LayerAPI | undefined): boolean => {
  *
  * We can't just test `map.foliplus?.LayerAPI` — other foliplus subsystems
  * (hint/mode/interaction) install a lightweight LayerAPI stub that is
- * always truthy even when LayerControl was never added.  isLayerControl
- * asserts the registry-delegating `layers` getter that only LayerController
- * has, so the guard only accepts a real LayerControl.
+ * always truthy even when LayerControl was never added.
+ *
+ * The owner table is the verdict: the stub never registers, so a map entry
+ * means the real control.
  *
  * @param componentName - CONFIG.name, used as the hint key and log prefix.
  *                         Bound inside the function — the name is a parameter,
@@ -160,17 +165,22 @@ const requireLayerAPI = (
   map: L.Map,
 ): LayerAPI => {
   const log = createLogger(componentName);
-  const api = map.foliplus?.LayerAPI;
-  if (!isLayerControl(api)) {
+  const owner = layerControlOf(map);
+  if (!owner) {
     const msg = T("no_layercontrol");
     // PERSIST: the message must outlive the thrown error; a partial namespace
     // without the hint API still throws the real error below.
     map.foliplus?.hint?.set(componentName, "", msg, { duration: 0 });
     throw new Error(log.msg(msg));
   }
-  // isLayerControl returned true, so `api` is non-null (a real
-  // LayerController).  Use the narrowed local to satisfy TS control-flow.
-  return api!;
+  return owner;
 };
 
-export { ensureLayerAPI, isLayerControl, requireLayerAPI };
+export {
+  ensureLayerAPI,
+  hasLayerControl,
+  layerControlOf,
+  registerLayerControl,
+  requireLayerAPI,
+  unregisterLayerControl,
+};

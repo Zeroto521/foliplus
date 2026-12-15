@@ -140,7 +140,7 @@ describe("first-party read face", () => {
       expect(LAYER_CONTROL_CALLS).toHaveLength(4);
       // One definition, and the pin covers every caller file.
       expect(
-        read("foliplus/js/core/layer/api.ts").match(/const isLayerControl = /g) ?? [],
+        read("foliplus/js/core/layer/api.ts").match(/const hasLayerControl = /g) ?? [],
       ).toHaveLength(1);
       expect(layerControlCallProblems(readCallers())).toEqual([]);
     });
@@ -155,7 +155,7 @@ describe("first-party read face", () => {
 
     it("turns RED when a caller was missed", () => {
       const sources = readCallers();
-      sources.set("control/LayerControl/ui/extra.ts", "isLayerControl(api);");
+      sources.set("control/LayerControl/ui/extra.ts", "hasLayerControl(map);");
       expect(
         has(layerControlCallProblems(sources), "R16 control/LayerControl/ui/extra.ts"),
       ).toBe(true);
