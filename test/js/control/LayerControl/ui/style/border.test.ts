@@ -16,7 +16,7 @@ import {
   BORDER_DIMENSION,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
-import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 import {
   FACE,
   STYLE_BAG_DEFAULTS,
@@ -829,7 +829,7 @@ describe("highlight restore", () => {
     const leaf = makeHighlightLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    commitFillColor(ui, "vec1", "#123456");
+    FILL_DIMENSION.write!(ui, "vec1", { color: "#123456" });
     // fill commit is rAF-coalesced; flush so the fill pin is registered
     // before the highlight restore runs (same contract as a drag's end).
     flushStyleDimApply(FACE.FILL, "vec1");

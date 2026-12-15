@@ -830,7 +830,6 @@ export {
   hasValueField,
   resolvedValue,
   valueFields,
-  commitFillColor,
   commitFillOpacity,
   disposeFillRow,
   FILL_DIMENSION,

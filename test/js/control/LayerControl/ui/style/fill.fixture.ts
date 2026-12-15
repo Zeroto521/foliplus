@@ -8,7 +8,7 @@ import { dropdownOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import {
-  commitFillColor,
+  FILL_DIMENSION,
   commitFillOpacity,
 } from "#control/LayerControl/ui/style/fill.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -489,7 +489,7 @@ export const commitNow = (
 
   value: string | number,
 ): void => {
-  if (kind === "color") commitFillColor(ui, layerId, value as string);
+  if (kind === "color") FILL_DIMENSION.write!(ui, layerId, { color: value as string });
   else commitFillOpacity(ui, layerId, value as number);
 
   flushStyleDimApply(FACE.FILL, layerId);

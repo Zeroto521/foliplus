@@ -29,7 +29,7 @@ import {
   toggleFold,
 } from "#control/LayerControl/ui/listPanel/index.js";
 import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
-import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 import { applyValueFill } from "#control/LayerControl/ui/style/fillValue.js";
 import { registerDimension } from "#control/LayerControl/ui/style/registry.js";
 import { SIZE_DIMENSION } from "#control/LayerControl/ui/style/size.js";
@@ -738,7 +738,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       show: true,
       field: "name",
     });
-    commitFillColor(ui, "grp1", "#ff0000");
+    FILL_DIMENSION.write!(ui, "grp1", { color: "#ff0000" });
     BORDER_DIMENSION.write!(ui, "grp1", { color: "#0000dd" });
     SIZE_DIMENSION.write!(ui, "grp1", 30);
     // Land the commit walks first, so the assertions below count only the
@@ -786,7 +786,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     // Give the policies something to replay: an intent for the fill face,
     // labels on for the label face — without them the when-gates allocate
     // no boxes at all, and there would be nothing to reclaim.
-    commitFillColor(ui, "grp1", "#ff0000");
+    FILL_DIMENSION.write!(ui, "grp1", { color: "#ff0000" });
     ui.c.label.setConfig("grp1", {
       ...ui.c.label.defaultConfig(),
       show: true,
@@ -840,11 +840,11 @@ describe("onLayerItemCountChange — the registry replays", () => {
     // repeat across maps ("grp1"), so an owner-less teardown would cancel the
     // other map's trailing write — the exact cross-map leak this pins.
     const first = withGroup([arealLeaf()]);
-    commitFillColor(first.ui, "grp1", "#ff0000");
+    FILL_DIMENSION.write!(first.ui, "grp1", { color: "#ff0000" });
     ensureEvents(first.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
 
     const second = withGroup([arealLeaf()]);
-    commitFillColor(second.ui, "grp1", "#00ff00");
+    FILL_DIMENSION.write!(second.ui, "grp1", { color: "#00ff00" });
     ensureEvents(second.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, {
       id: "grp1",
     });
@@ -886,7 +886,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     ({ manager, ui, map } = withGroup([areal]));
     // A stored fill intent makes the fill policy's when-gate pass, so the same
     // registry loop holds a sync and a frame policy to tell apart.
-    commitFillColor(ui, "grp1", "#ff0000");
+    FILL_DIMENSION.write!(ui, "grp1", { color: "#ff0000" });
     flushStyleDimApplies("grp1");
     areal.setStyle.mockClear();
 

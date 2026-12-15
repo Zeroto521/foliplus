@@ -8,10 +8,7 @@ import { DIM, ICON_KIND, STYLE_MODE } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
-import {
-  commitFillColor,
-  resetLayerFill,
-} from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
 import { ICON_DIMENSION } from "#control/LayerControl/ui/style/icon.js";
 import {
   DIM_ORDER,
@@ -890,7 +887,7 @@ const commit = (ui: LayerUI, dim: string): void => {
   const id = "overlay1";
   switch (dim) {
     case DIM.FILL:
-      commitFillColor(ui, id, "#ff0000");
+      FILL_DIMENSION.write!(ui, id, { color: "#ff0000" });
       flushStyleDimApply(FACE.FILL, id);
       return;
     case DIM.BORDER:
@@ -1015,7 +1012,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
     // action therefore lands two announcements — one per face — and both
     // name the same layer. This pins the contract against a future
     // merge-into-one optimization that would collapse them.
-    commitFillColor(ui, "overlay1", "#ff0000");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#ff0000" });
     flushStyleDimApply(FACE.FILL, "overlay1");
     flushStyleDimApply(FACE.STROKE, "overlay1");
 
@@ -1042,7 +1039,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
       refresh();
     });
 
-    commitFillColor(ui, layerId, "#ff0000");
+    FILL_DIMENSION.write!(ui, layerId, { color: "#ff0000" });
     flushStyleDimApply(FACE.FILL, layerId);
 
     // Exactly one announcement, and the subscription's refresh ran once.
@@ -1088,7 +1085,7 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
     manager = fixture.manager;
     const ui = fixture.ui;
     // Establish a user intent first so the reset has something to clear.
-    commitFillColor(ui, "overlay1", "#ff0000");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#ff0000" });
     flushStyleDimApply(FACE.FILL, "overlay1");
     const seen: Array<{ id: string }> = [];
     ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => {

@@ -14,7 +14,7 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import indexSource from "#control/LayerControl/ui/index?raw";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
-import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 import {
   ICON_DIMENSION,
   applyIconToLayer,
@@ -1134,7 +1134,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     const iconAfterGlyph = leaf.options.icon;
     expect(iconAfterGlyph).not.toBe(author);
     // Now write a fill colour and flush its face.
-    commitFillColor(u13, "hy1", "#123456");
+    FILL_DIMENSION.write!(u13, "hy1", { color: "#123456" });
     flushStyleDimApply(FACE.FILL, "hy1");
     // The icon is untouched, the fill landed, and the fill colour is visible.
     expect(leaf.options.icon).toBe(iconAfterGlyph);
@@ -1154,7 +1154,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
       data: [{ id: "hy2", name: "HY2", role: "overlay", layer: group }, BASE_LAYER],
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    commitFillColor(u14, "hy2", "#123456");
+    FILL_DIMENSION.write!(u14, "hy2", { color: "#123456" });
     flushStyleDimApply(FACE.FILL, "hy2");
     expect(leaf.options.fillColor).toBe("#123456");
     ICON_DIMENSION.write!(u14, "hy2", { kind: ICON_KIND.GLYPH, value: "star" });
@@ -1177,7 +1177,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
       data: [{ id: "hy3", name: "HY3", role: "overlay", layer: group }, BASE_LAYER],
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    commitFillColor(u15, "hy3", "#123456");
+    FILL_DIMENSION.write!(u15, "hy3", { color: "#123456" });
     flushStyleDimApply(FACE.FILL, "hy3");
     ICON_DIMENSION.write!(u15, "hy3", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("hy3");

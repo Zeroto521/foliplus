@@ -5,6 +5,7 @@ import {
   commitNow,
   initWithFillLayer,
   type makeFillableLayer,
+  openPanel,
 } from "./fill.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
@@ -13,7 +14,6 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
-  commitFillColor,
   commitFillOpacity,
 } from "#control/LayerControl/ui/style/fill.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
@@ -73,18 +73,20 @@ describe("LayerUI style panel — fill color", () => {
     expect(fields.layers().overlay1.overrides).toContain("fillColor");
   });
 
-  it("commitFillColor normalizes #rgb to #rrggbb before persisting", () => {
-    commitNow(ui, "overlay1", "color", "#f00");
-
-    expect(getIntent(ui, "overlay1", "fillColor")).toBe("#ff0000");
-  });
-
-  it("commitFillColor no-ops when the value did not change", () => {
+  it("the swatch input no-ops when the value did not change", () => {
     setIntent(ui, "overlay1", "fillColor", "#ff0000");
+
+    const block = openPanel(ui);
+
+    const input = block.querySelector(
+      `.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`,
+    ) as HTMLInputElement;
 
     const setLayer = vi.spyOn(manager.persistence, "schedule");
 
-    commitNow(ui, "overlay1", "color", "#ff0000");
+    input.value = "#ff0000";
+
+    input.dispatchEvent(new Event("input", { bubbles: true }));
 
     expect(setLayer).not.toHaveBeenCalled();
   });
@@ -124,11 +126,11 @@ describe("LayerUI style panel — fill color", () => {
 
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    commitFillColor(ui, "overlay1", "#111111");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#111111" });
 
-    commitFillColor(ui, "overlay1", "#222222");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#222222" });
 
-    commitFillColor(ui, "overlay1", "#333333");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#333333" });
 
     // trailing rAF: no walk has run yet
 
@@ -166,7 +168,7 @@ describe("LayerUI style panel — fill color", () => {
 
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    commitFillColor(ui, "overlay1", "#333333");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#333333" });
 
     flushStyleDimApply(FACE.FILL, "overlay1");
 
@@ -204,9 +206,9 @@ describe("LayerUI style panel — fill color", () => {
 
     fillLayer.leaves[1].setStyle.mockClear();
 
-    commitFillColor(ui, "overlay1", "#111111");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#111111" });
 
-    commitFillColor(ui, "overlay1", "#654321");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#654321" });
 
     commitFillOpacity(ui, "overlay1", 40);
 
@@ -472,7 +474,7 @@ describe("LayerUI style panel — fill color", () => {
 
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
-    commitFillColor(ui, "overlay1", "#333333");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#333333" });
 
     manager.unregisterLayer("overlay1");
 
@@ -570,7 +572,9 @@ describe("LayerUI style panel — fill color", () => {
 
     fixture.fillLayer.leaves[1] = { options: {} } as never;
 
-    expect(() => commitFillColor(fixture.ui, "overlay1", "#ff0000")).not.toThrow();
+    expect(() =>
+      FILL_DIMENSION.write!(fixture.ui, "overlay1", { color: "#ff0000" }),
+    ).not.toThrow();
 
     expect(getIntent(fixture.ui, "overlay1", "fillColor")).toBe("#ff0000");
   });
