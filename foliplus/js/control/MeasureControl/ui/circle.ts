@@ -5,7 +5,7 @@ import type { MeasureManager } from "../manager/index.js";
 import { attachDelLifecycle } from "../mode/base.js";
 import type { DragBind } from "../type.js";
 import * as Util from "../util.js";
-import { bindOpenOverlay } from "./helper.js";
+import { bindOpenOverlay } from "./util.js";
 import { attachDelClick } from "#core/leaflet/index.js";
 
 /** Options for attachCircleUI. */
