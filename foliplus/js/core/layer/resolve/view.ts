@@ -134,9 +134,10 @@ const freezeResolved = (view: OrderView): OrderView => {
   Object.freeze(view.folderView.folders);
   for (const folder of view.folderView.folders) Object.freeze(folder);
   Object.freeze(view.folderView.order);
-  for (const role of ROLE_ORDER) {
-    const ordered = view.folderView.order[role];
-    if (ordered) Object.freeze(ordered);
+  // Freeze whatever role arrays exist; Object.freeze of a missing entry would
+  // be a no-op anyway, so there is no branch to leave half-covered.
+  for (const ordered of Object.values(view.folderView.order)) {
+    Object.freeze(ordered);
   }
   Object.freeze(view.folderView.members);
   for (const member of Object.values(view.folderView.members)) {
@@ -192,12 +193,16 @@ class ViewParser {
         rows[role].push(r);
         // ORDER_KIND.LAYER rows carry layer keys: present() rejects a null id
         // (runtime/presence.ts), so the non-null assertion is the invariant, stated.
-        const info = byId.get(layerIdOf(r.key)!);
-        if (info) entries[role].push({ kind: ORDER_KIND.LAYER, layer: info });
+        // present() admitted this row, and ids/byId come from the same
+        // registry snapshot, so the lookup cannot miss (same invariant as the
+        // non-null layer id above).
+        const info = byId.get(layerIdOf(r.key)!)!;
+        entries[role].push({ kind: ORDER_KIND.LAYER, layer: info });
         continue;
       }
-      const branch = v.branches.find(b => b.key === r.key);
-      if (!branch) continue;
+      // resolveView pushes a branch row and its branch face in the same walk
+      // step, so a branch row always has its BranchRow.
+      const branch = v.branches.find(b => b.key === r.key)!;
       const members = branch.children
         .map(c => byId.get(layerIdOf(c)!))
         .filter((i): i is LayerInfo => i !== undefined);
@@ -298,8 +303,8 @@ const projectFolderViewFrom = (
   const members: Record<string, { role: LayerRole; folder: string }> = {};
   for (const id of byId.keys()) {
     const key = layerKeyOf(id);
-    const info = byId.get(id);
-    if (!info) continue;
+    // Iterating the map's own keys: every value is defined.
+    const info = byId.get(id)!;
     const node = doc.nodes[key];
     members[id] = { role: info.role, folder: bare(node?.parent ?? "") };
   }
@@ -318,8 +323,9 @@ const projectFolderViewFrom = (
     // An empty folder still owns its creation role (it renders in that role's
     // segment and is the only handle on the clean-up row).
     if (roles.size === 0 && ORDER_KIND_DESCRIPTOR[branch.kind].roleScoped) {
-      const r = doc.nodes[branch.key]?.role;
-      if (r !== undefined) roles.add(r);
+      // roleScoped is folder-only (descriptor table) and isOrderNode requires a
+      // role on every folder node, so the creation role exists.
+      roles.add(doc.nodes[branch.key]!.role!);
     }
     if (roles.size > 0) blockRoles.set(branch.key, [...roles]);
   }

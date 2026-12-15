@@ -5,9 +5,9 @@
 // a ViewParser instance and added two Object.freeze calls (folderView/present).
 // The decision rule was pre-set: a 2000-node resolve must not regress by more
 // than 10% against the pre-refactor body. The three-way comparison (old body /
-// ViewParser / freeze on-off) is a provenance record in
-// test/js/perf/viewParser.bench.md; this file only pins the current path so a
-// future regression has a same-machine baseline sample.
+// ViewParser / freeze on-off) is a provenance record in the PR body; this file
+// only pins the current path so a future regression has a same-machine
+// baseline sample.
 //
 // The fixture is synthetic on purpose: 2,000 nodes is the scale the review
 // asked for, and a hand-built doc keeps the benchmark independent of Leaflet
@@ -167,7 +167,7 @@ describe("perf/view resolve @2000 nodes", () => {
       }
 
       // Pathological ceiling only: the raw numbers and the three-way comparison
-      // live in the PR body / viewParser.bench.md, not in a machine-speed bar.
+      // live in the PR body, not in a machine-speed bar.
       // This box is shared with other agents and the same call measured 120ms
       // idle vs 550ms under load, so the bar catches a hang, not a slowdown.
       expect(median).toBeLessThan(5_000);
