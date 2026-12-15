@@ -161,14 +161,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/platform/inputOwnership.ts",
-      "symbol": "OWNER_KEYS",
-      "line": 237,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/model/persist.ts",
       "symbol": "clearOrderDoc",
       "line": 41,
