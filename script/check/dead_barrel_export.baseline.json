@@ -252,22 +252,6 @@
     },
     {
       "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
-      "symbol": "hasFillLeaf",
-      "line": 248,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
-      "symbol": "hasRadiusLeaf",
-      "line": 248,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
       "symbol": "hasSetStyleLeaf",
       "line": 248,
       "kind": "define",

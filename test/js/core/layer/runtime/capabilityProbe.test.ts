@@ -6,7 +6,9 @@ import {
   isPathLeaf,
   probeLayerCarrier,
 } from "#core/layer/index.js";
-import { hasRadiusLeaf } from "#core/layer/runtime/capabilityProbe.js";
+/** The public carrier probe's size tier: `native` means a pixel-radius leaf. */
+const hasRadiusLeaf = (node: unknown): boolean =>
+  probeLayerCarrier(node).size === "native";
 
 // Minimal Leaflet shapes: the size probe reads only `getRadius`, `_radius`
 // and `_mRadius`, so each shape carries just those. The Circle pair is the
