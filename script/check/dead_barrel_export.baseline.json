@@ -361,38 +361,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "bindSizeRow",
-      "line": 251,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "buildSizeRow",
-      "line": 251,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "commitSize",
-      "line": 251,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "layerCanSize",
-      "line": 251,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
       "symbol": "captureStyleBag",
       "line": 709,
