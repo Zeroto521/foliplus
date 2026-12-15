@@ -129,15 +129,6 @@ const markOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
   writeIntent(ui.intentStore, { op: "mark", id, override });
 };
 
-/** Drop one dimension's provenance -- the single rule a Reset button reduces to,
- *  sending the value back to the author's declared default. */
-/**
- * @internal Production resets use LayerIntentStore.clear (cohesive unmark).
- */
-const unmarkOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
-  writeIntent(ui.intentStore, { op: "unmark", id, override });
-};
-
 /**
  * Propagate the user's stored state — hidden visibility and renames —
  * into the registry and the rendered rows.
@@ -163,7 +154,7 @@ const unmarkOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
  *
  * Dropping a stored value is an explicit-user-action concern, and it is
  * {@link dropPersistedLayerState}: "delete this layer", or the per-dimension
- * reset that reduces to {@link unmarkOverride}. Nothing else calls it.
+ * reset that reduces to `LayerIntentStore.clear`. Nothing else calls it.
  *
  * @param {string} [id] Restrict to one layer id — a late-arriving row is
  *   already rendered with the right label, so it only needs its registry
@@ -358,7 +349,6 @@ export {
   saveFoldState,
   saveState,
   markOverride,
-  unmarkOverride,
   applyIntentState,
   dropPersistedLayerState,
   saveNamesState,

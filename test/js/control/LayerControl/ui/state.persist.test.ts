@@ -29,7 +29,6 @@ import {
   saveNamesState,
   saveState,
   setVisibleIntent,
-  unmarkOverride,
 } from "#control/LayerControl/ui/state.js";
 
 // ─────────────────── intentStore + per-layer persistence ───────────────────
@@ -148,7 +147,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       },
     } as unknown as LayerUI;
 
-    unmarkOverride(bare, "overlay1", "zoomRange");
+    bare.intentStore.unmark("overlay1", "zoomRange");
     saveState(bare);
 
     expect(bare.intentStore.dumpProvenance().overlay1).toBeUndefined();
@@ -167,7 +166,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       intentStore: makeStore({}, { overlay1: ["visible", "zoomRange"] }),
     } as unknown as LayerUI;
 
-    unmarkOverride(bare, "overlay1", "zoomRange");
+    bare.intentStore.unmark("overlay1", "zoomRange");
 
     expect(bare.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
   });
