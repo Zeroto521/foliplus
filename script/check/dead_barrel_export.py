@@ -160,7 +160,10 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The baseline file must stay at or below this cap.
 # After merging main the ledger was 49; this branch's medium batch removes four
 # of those entries, so the cap settles at 45 = 49 - 4.
-BASELINE_MAX_EXPORTS = 45
+# The deb-zero batch retires the intent drop and presence helpers first,
+# leaving 43; the cap follows the ledger down and the remaining entries stay
+# until their own reviewed retirements land on this branch.
+BASELINE_MAX_EXPORTS = 43
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
