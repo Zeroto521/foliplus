@@ -68,8 +68,8 @@ const LEGACY: LegacySite[] = [
   {
     file: "control/LayerControl/domain/count.ts",
     key: "countCache.delete",
-    count: 1,
-    why: "the single feature-count cache forget site",
+    count: 2,
+    why: "the cache drops on unregister and on a geometry-type reset",
   },
   {
     file: "control/LayerControl/domain/count.ts",

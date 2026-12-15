@@ -32,10 +32,8 @@ const CONTROLLER = resolve(
  *  owner guard adds the ownership predicate to the teardown (+2 net lines),
  *  raising it to the measured 2087.
  *  Pointerizing the boundary comment to the LayerAPI contract lowers it to the
- *  measured 2045. Moving the filter caches out of the UI shell lowered it to the
- *  measured 2079; injecting the cache into registration adds one port line for
- *  the measured 2080. */
-const BUDGET = 2080;
+ *  measured 2045. */
+const BUDGET = 2079;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

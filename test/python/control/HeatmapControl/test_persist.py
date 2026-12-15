@@ -3,7 +3,7 @@
 The two halves share one subject — what the manager remembers. Persistence
 covers the saved config (reload restore, Clear semantics, a deleted layer that
 must stay deleted); the cache half covers the in-memory state those restores
-drive (renderAll via EventBus, cachedAgg invalidation, cache-clear semantics)
+drive (renderAll via EventBus, cache.agg invalidation, cache-clear semantics)
 plus the degradation path without a LayerControl.
 """
 
@@ -67,7 +67,7 @@ class TestHeatmapControlPersistBrowser:
                 f"restored numClasses mismatch: {state['numClasses']!r}"
             )
             assert state["hasFeatures"] is True, (
-                "heatmap should re-render after restore (cachedFeatures set)"
+                "heatmap should re-render after restore (cache.features set)"
             )
             assert not errors, f"JS errors: {errors}"
 
@@ -257,7 +257,7 @@ class TestHeatmapControlPersistBrowser:
                 _js("HeatmapControl/read_manager_cached_features_null")
             )
             canvas_gone = page.evaluate(_js("HeatmapControl/read_canvas_hidden_class"))
-            assert cached_gone, "cachedFeatures should be null after clear"
+            assert cached_gone, "cache.features should be null after clear"
             assert canvas_gone, "Canvas should be hidden after clear"
             assert not errors, f"JS errors: {errors}"
 
@@ -289,7 +289,7 @@ class TestHeatmapControlPersistBrowser:
 
 
 class TestHeatmapControlCacheBrowser:
-    """Cache lifecycle: renderAll via EventBus, cachedAgg invalidation on
+    """Cache lifecycle: renderAll via EventBus, cache.agg invalidation on
     layer change, and cache-clear semantics."""
 
     def test_render_all_flag_integration(self, browser, tmp_path):
@@ -317,7 +317,7 @@ class TestHeatmapControlCacheBrowser:
             assert not errors, f"JS errors: {errors}"
 
     def test_cached_agg_invalidation_on_layer_change(self, browser, tmp_path):
-        """cachedAgg is nulled when the layer changes (via onLayerChange)."""
+        """cache.agg is nulled when the layer changes (via onLayerChange)."""
         with use_page(_make_page, browser, tmp_path, expose_ctrl=True) as (
             page,
             errors,
@@ -329,7 +329,7 @@ class TestHeatmapControlCacheBrowser:
                 timeout=5000,
             )
 
-            # Set cachedAgg to simulate stale data
+            # Set cache.agg to simulate stale data
             page.evaluate(_js("HeatmapControl/seed_manager_cached_agg_old"))
             # Emit the semantic LayerControl registry-change event on the EventBus
             # (replaces the old raw map.fire('layeradd') — the manager now
@@ -339,7 +339,7 @@ class TestHeatmapControlCacheBrowser:
             page.evaluate(_js("HeatmapControl/emit_layer_change"))
             page.wait_for_timeout(1000)
             cached = page.evaluate(_js("HeatmapControl/read_manager_cached_agg"))
-            assert cached is None, "cachedAgg should be nulled after layer change"
+            assert cached is None, "cache.agg should be nulled after layer change"
             assert not errors, f"JS errors: {errors}"
 
     def test_clear_heatmap_canvas_resets_caches(self, browser, tmp_path):
@@ -353,8 +353,8 @@ class TestHeatmapControlCacheBrowser:
             page.evaluate(_js("HeatmapControl/call_clear_heatmap_canvas"))
             features = page.evaluate(_js("HeatmapControl/read_manager_cached_features"))
             agg = page.evaluate(_js("HeatmapControl/read_manager_cached_agg"))
-            assert features is None, "cachedFeatures should be nulled"
-            assert agg is None, "cachedAgg should be nulled"
+            assert features is None, "cache.features should be nulled"
+            assert agg is None, "cache.agg should be nulled"
             assert not errors, f"JS errors: {errors}"
 
     def test_works_without_layercontrol(self, browser, tmp_path):

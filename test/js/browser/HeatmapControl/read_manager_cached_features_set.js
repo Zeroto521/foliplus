@@ -1,2 +1,2 @@
-window.__heatmapCtrl.mgr.cachedFeatures !== null &&
-  window.__heatmapCtrl.mgr.cachedFeatures !== undefined;
+window.__heatmapCtrl.mgr.cache.features !== null &&
+  window.__heatmapCtrl.mgr.cache.features !== undefined;

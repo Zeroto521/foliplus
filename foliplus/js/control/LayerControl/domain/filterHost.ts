@@ -229,10 +229,14 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
    *  the declared channel), never as a second copy on LayerInfo. */
   const commit = function commit(id: string, filter: LayerFilter | undefined): void {
     ensureHost(id);
+    // A filter is a count input: the row's kept count and the aggregate table
+    // read it, so the one version writer must run exactly once per landed
+    // write. An unchanged value does not bump (the store reports the no-op).
     if (filter === undefined) {
       deps.filterStore.reset(id, FILTER_SOURCE.GENERIC);
-    } else {
-      deps.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter);
+      deps.getUI()?.bumpPanelVersion();
+    } else if (deps.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter)) {
+      deps.getUI()?.bumpPanelVersion();
     }
   };
 

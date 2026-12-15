@@ -1,1 +1,1 @@
-window.__heatmapCtrl.mgr.cachedFeatures;
+window.__heatmapCtrl.mgr.cache.features;

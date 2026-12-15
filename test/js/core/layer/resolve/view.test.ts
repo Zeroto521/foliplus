@@ -13,7 +13,6 @@ import {
   folderKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
-  parsePersistedFilter,
   resolveOrderView,
   resolveView,
   saveOrderDoc,
@@ -81,7 +80,7 @@ describe("mergeOrderDocs", () => {
         },
       },
     };
-    const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);
+    const m = mergeOrderDocs(saved, defaults);
     expect(m.nodes["layer:a"]).toMatchObject({ rank: "z9", tombstone: true });
   });
 
@@ -90,7 +89,7 @@ describe("mergeOrderDocs", () => {
     const saved: OrderDoc = {
       nodes: { "layer:gone": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
     };
-    const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);
+    const m = mergeOrderDocs(saved, defaults);
     expect(m.nodes["layer:gone"]).toBeDefined();
   });
 
@@ -99,44 +98,18 @@ describe("mergeOrderDocs", () => {
     const saved: OrderDoc = {
       nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
     };
-    const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);
+    const m = mergeOrderDocs(saved, defaults);
     expect(m.nodes["layer:b"]).toBeDefined();
   });
 
-  it("saved filter intents survive the merge", () => {
+  it("drops filter intents: they live on the layer record, not the order doc", () => {
     const defaults = defaultDoc([decl("a", "overlay")]);
-    const filters = {
-      a: {
-        [FILTER_SOURCE.GENERIC]: {
-          touched: true,
-          value: { kind: "enum", field: "NAME_3", values: ["A"] },
-        },
-      },
-    } as OrderDoc["filters"];
-    const saved: OrderDoc = {
+    const saved = {
       nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
-      filters,
-    };
-    const m = mergeOrderDocs(saved, defaults, parsePersistedFilter);
-    expect(m.filters).toEqual(filters);
-  });
-
-  it("declaration filters seed when the saved doc has none", () => {
-    const filters = {
-      a: {
-        [FILTER_SOURCE.GENERIC]: {
-          touched: true,
-          value: { kind: "enum", field: "NAME_3", values: ["A"] },
-        },
-      },
-    } as OrderDoc["filters"];
-    const defaults = { ...defaultDoc([decl("a", "overlay")]), filters };
-    const saved: OrderDoc = {
-      nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
-    };
-    expect(mergeOrderDocs(saved, defaults, parsePersistedFilter).filters).toEqual(
-      filters,
-    );
+      filters: { a: { [FILTER_SOURCE.GENERIC]: { touched: true, value: null } } },
+    } as unknown as OrderDoc;
+    const merged = mergeOrderDocs(saved, defaults);
+    expect("filters" in merged).toBe(false);
   });
 });
 
@@ -253,19 +226,19 @@ describe("persist", () => {
   it("round-trips a document through localStorage", () => {
     const map = mapLike();
     clearOrderDoc(map);
-    expect(loadOrderDoc(map, parsePersistedFilter)).toBeNull();
+    expect(loadOrderDoc(map)).toBeNull();
     const d = defaultDoc([decl("a", "overlay")]);
     expect(saveOrderDoc(map, d)).toBe(true);
-    expect(loadOrderDoc(map, parsePersistedFilter)).toEqual(d);
+    expect(loadOrderDoc(map)).toEqual(d);
     expect(orderKeyOf(map)).toContain("layer_doc");
     clearOrderDoc(map);
-    expect(loadOrderDoc(map, parsePersistedFilter)).toBeNull();
+    expect(loadOrderDoc(map)).toBeNull();
   });
 
   it("returns null for an invalid shape (no migration)", () => {
     const map = mapLike();
     saveOrderDoc(map, { version: 2, nodes: { x: 1 } } as unknown as OrderDoc);
-    expect(loadOrderDoc(map, parsePersistedFilter)).toBeNull();
+    expect(loadOrderDoc(map)).toBeNull();
     window.localStorage.removeItem(orderKeyOf(map));
   });
 
@@ -305,7 +278,7 @@ describe("persist", () => {
       },
     };
     saveOrderDoc(map, over);
-    const loaded = loadOrderDoc(map, parsePersistedFilter);
+    const loaded = loadOrderDoc(map);
     expect(loaded).not.toBeNull();
     // x is preserved and re-hung on the nearest legal container (b); the
     // over-deep container d is dropped, c stays as an empty depth-3 folder.

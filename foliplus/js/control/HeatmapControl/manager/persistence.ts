@@ -153,7 +153,7 @@ interface ManagerLike {
   /** Drop the memoised effective field; the loaded record just moved the
    *  user's pick under it. Optional so plain state objects stay valid. */
   invalidateEffectiveField?: () => void;
-  hasScanned: boolean;
+  state: { hasScanned: boolean };
 }
 
 /** Build the persisted record from the live manager state. The single
@@ -223,7 +223,7 @@ const applySavedConfig = (mgr: ManagerLike, raw: SavedConfig): void => {
   // the one-shot auto-select guard so reload does not undo that choice —
   // without this, hasScanned stays false and the single-layer auto-select
   // in buildLayerListItems re-fires after a manual clear survives reload.
-  mgr.hasScanned = true;
+  mgr.state.hasScanned = true;
   if (saved.agg) mgr.agg = saved.agg;
   if (saved.method) mgr.method = saved.method;
   if (saved.scheme) mgr.scheme = saved.scheme;

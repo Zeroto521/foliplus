@@ -7,7 +7,7 @@
   const rec = stored && stored.data ? stored.data : stored;
   return {
     selected: m.selectedLayerId,
-    hasFeatures: m.cachedFeatures !== null,
+    hasFeatures: m.cache.features !== null,
     rows: window.map.foliplus.LayerAPI.layers.length,
     recordPresent: rec !== null,
     storedLayerId: rec ? rec.layerId : "__no_record__",

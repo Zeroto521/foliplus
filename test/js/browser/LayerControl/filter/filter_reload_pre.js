@@ -2,7 +2,7 @@
 // Finds the real "District Landmarks" marker layer, sets an enum filter on
 // NAME_3 (keep only "A") through the real write path (setLayerFilter), and
 // reads every marker's computed display BEFORE and AFTER the filter.
-// The filter is persisted on the map's OrderDoc.filters record, so a REAL
+// The filter is persisted on the map's LayerDoc.layers[id].filter[source] record, so a REAL
 // page.reload() must restore it and re-apply the hidden class.
 () => {
   const ctrl = window.__layerCtrl;
@@ -58,7 +58,7 @@
   if (persistedRaw) {
     try {
       const parsed = JSON.parse(persistedRaw);
-      persisted = JSON.stringify(parsed?.order?.filters ?? null);
+      persisted = JSON.stringify(parsed?.intent?.layers ?? null);
     } catch {
       persisted = persistedRaw;
     }

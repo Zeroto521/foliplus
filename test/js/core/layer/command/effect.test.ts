@@ -214,10 +214,10 @@ describe("runEffects", () => {
     expect(publishedHints(empty, manyDoc())).toEqual([{ kind: "aggregate", key: "*" }]);
   });
 
-  it("emits a filters hint when the filter record identity changes", () => {
+  it("emits no filters hint: the filter record is not an order-document key", () => {
     expect(
       publishedHints(docWithFilters({}), docWithFilters({ "layer:a": {} })),
-    ).toEqual([{ kind: "row", key: "filters" }]);
+    ).toEqual([{ kind: "view", key: "*" }]);
   });
 
   it("emits no per-key hints when the document is structurally unchanged", () => {

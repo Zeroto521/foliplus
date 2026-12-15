@@ -48,7 +48,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   // triggered later (zoomend, layeradd/layerremove, map reload) must not
   // re-fire this — otherwise a user's manual clear keeps being overridden.
   if (
-    !ctrl.mgr.hasScanned &&
+    !ctrl.mgr.state.hasScanned &&
     ctrl.mgr.pointLayers.length === 1 &&
     !ctrl.mgr.selectedLayerId
   ) {
@@ -78,7 +78,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     // would claim a source while the map stayed empty until the user nudged
     // a control, so draw once here (initScan's own restore pass then sees the
     // cache and skips its duplicate draw).
-    if (!ctrl.mgr.cachedFeatures) ctrl.mgr.renderHexagons();
+    if (!ctrl.mgr.cache.features) ctrl.mgr.renderHexagons();
   }
 
   // Selection (automatic, restored, or user) and field resolution are settled

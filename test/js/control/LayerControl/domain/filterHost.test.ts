@@ -161,3 +161,77 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     expect(group.eachLayer).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("createFilterHost - hasFields probe", () => {
+  const setLayer = (deps: HostDeps, layer: L.Layer | null): void => {
+    (deps as { getLayer: unknown }).getLayer = () => layer;
+  };
+
+  it("sees feature properties on an ordinary leaf", () => {
+    const { deps } = makeDeps({ noFeatures: true });
+    expect(createFilterHost(deps).hasFields("a")).toBe(true);
+  });
+
+  it("skips a label leaf", () => {
+    const { deps } = makeDeps({ noFeatures: true });
+    setLayer(deps, {
+      feature: { properties: { x: 1 } },
+      isLabel: true,
+    } as unknown as L.Layer);
+    expect(createFilterHost(deps).hasFields("a")).toBe(false);
+  });
+
+  it("walks into a group's children", () => {
+    const { deps } = makeDeps({ noFeatures: true });
+    const child = leaf({ x: 1 });
+    setLayer(deps, {
+      eachLayer: (cb: (k: L.Layer) => void) => cb(child),
+    } as unknown as L.Layer);
+    expect(createFilterHost(deps).hasFields("a")).toBe(true);
+  });
+
+  it("stops at the probeK budget", () => {
+    const { deps } = makeDeps({ noFeatures: true }); // probeK: 2
+    const kids = [leaf({}), leaf({}), leaf({ x: 1 })];
+    setLayer(deps, {
+      eachLayer: (cb: (k: L.Layer) => void) => kids.forEach(cb),
+    } as unknown as L.Layer);
+    expect(createFilterHost(deps).hasFields("a")).toBe(false);
+  });
+
+  it("trusts a cached row at its revision", () => {
+    const { deps } = makeDeps({ noFeatures: true });
+    deps.probeCache.set("a", { revision: 7, has: true });
+    expect(createFilterHost(deps).hasFields("a")).toBe(true);
+  });
+
+  it("reads a group without eachLayer through internalLayers", () => {
+    const { deps } = makeDeps({ noFeatures: true });
+    setLayer(deps, { _layers: { a: leaf({ x: 1 }) } } as unknown as L.Layer);
+    expect(createFilterHost(deps).hasFields("a")).toBe(true);
+  });
+
+  it("treats a throwing eachLayer as no children", () => {
+    const { deps } = makeDeps({ noFeatures: true });
+    setLayer(deps, {
+      eachLayer: () => {
+        throw new Error("hostile");
+      },
+    } as unknown as L.Layer);
+    expect(createFilterHost(deps).hasFields("a")).toBe(false);
+  });
+
+  it("answers false for a group whose children carry no fields", () => {
+    const { deps } = makeDeps({ noFeatures: true });
+    setLayer(deps, {
+      eachLayer: (cb: (k: L.Layer) => void) => cb(leaf({})),
+    } as unknown as L.Layer);
+    expect(createFilterHost(deps).hasFields("a")).toBe(false);
+  });
+
+  it("caches a positive answer from the snapshot", () => {
+    const { deps } = makeDeps();
+    expect(createFilterHost(deps).hasFields("a")).toBe(true);
+    expect(deps.probeCache.get("a")).toEqual({ revision: 7, has: true });
+  });
+});
