@@ -13,7 +13,6 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
-  applyFillToLayer,
   commitFillColor,
   commitFillOpacity,
 } from "#control/LayerControl/ui/style/fill.js";
@@ -93,7 +92,7 @@ describe("LayerUI style panel — fill color", () => {
   it("applyFillToLayer calls setStyle on every leaf with one it exposes", () => {
     setIntent(ui, "overlay1", "fillColor", "#123456");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(fillLayer.leaves[0].setStyle).toHaveBeenCalledWith({
       fillColor: "#123456",
@@ -197,7 +196,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(ui, "overlay1", "fillOpacity", 0.4);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     const syncCall = leaf.setStyle.mock.calls.at(-1);
 
@@ -499,7 +498,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(ui, "overlay1", "fillColor", "#123456");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(fillLayer.leaves[0].setStyle).toHaveBeenCalledWith({
       fillColor: "#123456",
@@ -517,7 +516,7 @@ describe("LayerUI style panel — fill color", () => {
   it("forces fill on when the user sets a fill opacity", () => {
     setIntent(ui, "overlay1", "fillOpacity", 0.8);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     // The author's color rides the same payload: the opacity does not hide
 
@@ -551,13 +550,13 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(ui, "empty1", "fillColor", "#123456");
 
-    expect(() => applyFillToLayer(ui, "empty1")).not.toThrow();
+    expect(() => ui.applyIntentState("empty1")).not.toThrow();
   });
 
   it("applyFillToLayer is a no-op when the layer is not in the registry", () => {
     setIntent(ui, "ghost", "fillColor", "#123456");
 
-    expect(() => applyFillToLayer(ui, "ghost")).not.toThrow();
+    expect(() => ui.applyIntentState("ghost")).not.toThrow();
   });
 
   it("commitFillColor walks past a node with no setStyle or eachLayer", () => {
@@ -607,7 +606,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(fixture.ui, "overlay1", "fillOpacity", 0.4);
 
-    applyFillToLayer(fixture.ui, "overlay1");
+    fixture.ui.applyIntentState("overlay1");
 
     expect(leaf.setStyle).toHaveBeenLastCalledWith({
       fillColor: "#123456",
@@ -651,7 +650,7 @@ describe("LayerUI style panel — fill color", () => {
 
     fixture.fillLayer.leaves[0] = leaf;
 
-    applyFillToLayer(fixture.ui, "overlay1"); // nothing stored — early return
+    fixture.ui.applyIntentState("overlay1"); // nothing stored — early return
 
     // applyFillToLayer never reached the walk, so no listener is attached:
 
@@ -683,7 +682,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(fixture.ui, "overlay1", "fillColor", "#123456");
 
-    applyFillToLayer(fixture.ui, "overlay1");
+    fixture.ui.applyIntentState("overlay1");
 
     handler!();
 
@@ -721,7 +720,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(fixture.ui, "overlay1", "fillOpacity", 0.4);
 
-    applyFillToLayer(fixture.ui, "overlay1");
+    fixture.ui.applyIntentState("overlay1");
 
     handler!();
 
@@ -751,7 +750,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(fixture.ui, "overlay1", "fillColor", "#123456");
 
-    applyFillToLayer(fixture.ui, "overlay1");
+    fixture.ui.applyIntentState("overlay1");
 
     // Reset clears the maps; the listener from the earlier commit is still
 
@@ -833,7 +832,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(ui, "group1", "fillColor", "#123456");
 
-    applyFillToLayer(ui, "group1");
+    ui.applyIntentState("group1");
 
     expect(leaves[0].setStyle).toHaveBeenCalledWith({
       fillColor: "#123456",
@@ -889,7 +888,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(fixture.ui, "overlay1", "fillColor", "#123456");
 
-    applyFillToLayer(fixture.ui, "overlay1");
+    fixture.ui.applyIntentState("overlay1");
 
     handler!();
 

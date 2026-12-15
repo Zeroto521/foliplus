@@ -5,10 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
-import {
-  FILL_DIMENSION,
-  applyFillToLayer,
-} from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 
 describe("declared fill — foliplus={'fill': ...}", () => {
   const declare = (
@@ -258,7 +255,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
         scheme: "Blues",
       });
 
-      applyFillToLayer(ui, "overlay1");
+      ui.applyIntentState("overlay1");
 
       rampLayer.leaves.forEach(leaf => leaf.setStyle.mockClear());
 

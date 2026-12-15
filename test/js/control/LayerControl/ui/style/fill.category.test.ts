@@ -4,10 +4,7 @@ import { installChroma, makeRampedLayer } from "./fill.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
-import {
-  FILL_DIMENSION,
-  applyFillToLayer,
-} from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 
 describe("declared fill — foliplus={'fill': ...}", () => {
@@ -442,7 +439,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
         scheme: "Set3",
       });
 
-      applyFillToLayer(ui, "overlay1");
+      ui.applyIntentState("overlay1");
 
       expect(painted(layer)).toEqual(["#111111", "#222222", "#333333"]);
 

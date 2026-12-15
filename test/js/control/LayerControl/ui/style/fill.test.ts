@@ -19,7 +19,6 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
-  applyFillToLayer,
   replayFillState,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
@@ -556,7 +555,7 @@ describe("buildFillRow", () => {
 
     setIntent(fixture.ui, "overlay1", "fillColor", "#ff0000");
 
-    applyFillToLayer(fixture.ui, "overlay1");
+    fixture.ui.applyIntentState("overlay1");
 
     expect(svgFill).toHaveBeenCalledWith("fill", "#ff0000");
 
