@@ -34,11 +34,6 @@ const FOLDER_NAME_MAX = 64;
 const normalizeFolderName = (name: string): string =>
   trimSharedWhitespace(foldSharedWhitespace(name.normalize("NFC"))).toLowerCase();
 
-/** The display spelling for a folder: shared-whitespace trim only, no NFC /
- *  casefold. The first-seen raw spelling wins and is never normalised for
- *  display. */
-const folderDisplayName = (name: string): string => trimSharedWhitespace(name);
-
 /** The length a folder name is judged by, in Unicode code points.
  *
  *  Measured on the normalised name - the same NFC / whitespace-fold / trim
@@ -58,10 +53,4 @@ const folderNameLength = (name: string): number =>
 const folderNameTooLong = (name: string): boolean =>
   folderNameLength(name) > FOLDER_NAME_MAX;
 
-export {
-  FOLDER_NAME_MAX,
-  normalizeFolderName,
-  folderDisplayName,
-  folderNameLength,
-  folderNameTooLong,
-};
+export { FOLDER_NAME_MAX, normalizeFolderName, folderNameLength, folderNameTooLong };

@@ -84,4 +84,4 @@ const resolveProvider = (
   return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];
 };
 
-export { BUILTIN_PROVIDERS, resolveProvider };
+export { resolveProvider };

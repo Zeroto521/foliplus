@@ -329,22 +329,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/geocode/index.ts",
-      "symbol": "BUILTIN_PROVIDERS",
-      "line": 6,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/geocode/registry.ts",
-      "symbol": "BUILTIN_PROVIDERS",
-      "line": 151,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/platform/inputOwnership.ts",
       "symbol": "OWNER_KEYS",
       "line": 237,
@@ -372,14 +356,6 @@
       "path": "foliplus/js/core/layer/model/childKey.ts",
       "symbol": "parseChildLayerKey",
       "line": 78,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/model/folderName.ts",
-      "symbol": "folderDisplayName",
-      "line": 54,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
@@ -420,14 +396,6 @@
       "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
       "symbol": "hasSetStyleLeaf",
       "line": 248,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/carrier.ts",
-      "symbol": "CarrierDecl",
-      "line": 192,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"

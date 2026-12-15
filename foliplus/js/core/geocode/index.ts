@@ -7,7 +7,7 @@ export * from "./util.js";
 export { withMapCRS } from "./mapProvider.js";
 export { PROVIDER_KIND, isProviderKind } from "./kind.js";
 export type { ProviderKind } from "./kind.js";
-export { BUILTIN_PROVIDERS, resolveProvider } from "./registry.js";
+export { resolveProvider } from "./registry.js";
 export { createNominatim, formatAddress } from "./nominatim.js";
 export { createPhoton } from "./photon.js";
 export { createPelias } from "./pelias.js";
