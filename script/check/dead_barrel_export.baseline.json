@@ -106,14 +106,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/index.ts",
-      "symbol": "refreshStylePanel",
-      "line": 594,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/index.ts",
       "symbol": "layerHasLabelFields",
       "line": 600,
       "kind": "re-export",

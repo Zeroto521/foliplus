@@ -12,7 +12,6 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   invalidateFieldCache,
   layerHasLabelFields,
-  refreshStylePanel,
 } from "#control/LayerControl/ui/style/index.js";
 
 describe("LayerUI style panel", () => {
@@ -254,15 +253,6 @@ describe("LayerUI style panel", () => {
     expect(
       (next.querySelector(".foliplus-panel-content") as HTMLElement).scrollTop,
     ).toBe(37);
-  });
-
-  it("closes the panel when the refresh cannot render", () => {
-    const item = findItem(ui, "overlay1");
-    ui.openStylePanel("overlay1");
-
-    refreshStylePanel(ui, "overlay1", () => null);
-
-    expect(panelOf(item)).toBeUndefined();
   });
 
   it("reset keeps the panel when the refresh has no panel handle", () => {

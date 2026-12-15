@@ -506,7 +506,6 @@ const openStylePanel = (ui: LayerUI, layerId: string): void => {
 const refreshStylePanel = (
   ui: LayerUI,
   layerId: string,
-  render: (ui: LayerUI, layerId: string) => HTMLElement | null = renderStylePanel,
 ): void => {
   const item = ui.uiContainer?.querySelector(
     `${CONST.SEL.LAYER_ITEM}[${CONST.DATA.LAYER_ID}="${CSS.escape(layerId)}"]`,
@@ -527,7 +526,7 @@ const refreshStylePanel = (
   disposeBorderRow(ui);
   finishSlidersIn(panel);
 
-  const next = render(ui, layerId);
+  const next = renderStylePanel(ui, layerId);
   if (!next) {
     closeStylePanel(ui, false);
     return;
@@ -600,7 +599,7 @@ const closeStylePanel = (ui: LayerUI, setFocus: boolean): void => {
 // being replaced by another surface is not a user dismissal.
 registerSurfaceCloser("style", ui => closeStylePanel(ui, false));
 
-export { closeStylePanel, openStylePanel, refreshStylePanel };
+export { closeStylePanel, openStylePanel };
 
 // Re-exports for external callers (menu.ts, attr.ts, ui/index.ts, tests):
 // the style barrel still surfaces the same six symbols the pre-split
