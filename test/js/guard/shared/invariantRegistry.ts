@@ -413,21 +413,22 @@ const priorityChainViolations = (source: string, relPath: string): string[] => {
   return violations;
 };
 
-/** The guard mode of one §8 row: its owner guard stems when guarded, else a
+/** The guard mode of one section 8 row: its owner guard stems when guarded, else a
  *  named mode that only an explicit stage residual can satisfy. */
 const modeOf = (row: InvariantEntry): readonly string[] =>
   row.status === "guarded" ? row.guards : [`test-only:#${row.id}`];
 
-/** A design-note anchor: §8, §8.5, §11.3.1. */
-const STAGE_DESIGN_REF = /^§\d+(\.\d+)*$/;
+/** A design-note anchor: design:8, design:8.5, design:11.3.1 (the same
+ *  vocabulary StageEntry.designRef uses). */
+const STAGE_DESIGN_REF = /^design:\d+(\.\d+)*$/;
 
 /**
- * Check the §11 stage table's §8 references against the invariant table.
+ * Check the section 11 stage table's section 8 references against the invariant table.
  *
  * For every stage ref: the id exists (I1), is not repeated in the stage (I2),
- * and either shares an owner guard with the §8 row or carries a residual (I3).
+ * and either shares an owner guard with the section 8 row or carries a residual (I3).
  * A residual must name a design anchor and a real reason (I4) and must not be
- * stale (I5). In reverse, every §8 row is referenced by a stage or explicitly
+ * stale (I5). In reverse, every section 8 row is referenced by a stage or explicitly
  * listed as unstaged (I6). A done stage may not be empty (I7), and a ref id is
  * an integer (I8).
  */
@@ -471,7 +472,7 @@ const validateStageInvariantRefs = (
       }
       if (!STAGE_DESIGN_REF.test(ref.residual.designRef)) {
         problems.push(
-          `${stage.id}: invariant #${ref.id} residual designRef must be §<n>[.<n>]`,
+          `${stage.id}: invariant #${ref.id} residual designRef must be design:<n>[.<n>]`,
         );
       }
       if (ref.residual.reason.trim().length < 20) {
@@ -499,7 +500,7 @@ const validateStageInvariantRefs = (
       continue;
     }
     if (!STAGE_DESIGN_REF.test(waiver.designRef)) {
-      problems.push(`#${row.id}: unstaged designRef must be §<n>[.<n>]`);
+      problems.push(`#${row.id}: unstaged designRef must be design:<n>[.<n>]`);
     }
     if (waiver.reason.trim().length < 20) {
       problems.push(`#${row.id}: unstaged reason shorter than 20 characters`);

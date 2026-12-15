@@ -7,7 +7,7 @@
 type StageId = "A" | "B" | "C" | "D" | "E" | "F";
 type StageStatus = "done" | "partial" | "planned" | "accepted-residual";
 
-/** One §8 reference from a stage row: the invariant id, and - only when the
+/** One section 8 reference from a stage row: the invariant id, and - only when the
  *  stage covers it without sharing a guard - the design anchor and why. */
 type StageInvariantRef = {
   readonly id: number;
@@ -28,7 +28,7 @@ type StageEntry = {
   readonly gapReason?: string;
   /** The design-note anchor an accepted residual points at (design:<n>[.<n>]). */
   readonly designRef?: string;
-  /** §8 invariants this stage delivers. The meta-guard checks each ref against
+  /** Section 8 invariants this stage delivers. The meta-guard checks each ref against
    *  the invariant table and this row's owner guards. */
   readonly invariantRefs: readonly StageInvariantRef[];
 };
@@ -92,9 +92,9 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
       {
         id: 5,
         residual: {
-          designRef: "§8.5",
+          designRef: "design:8.5",
           reason:
-            "阶段 D 的维度注册表由 dimension-registry 守卫；§8#5 的 priority-chain 检查属 invariant-registry 元守卫，两者不共享 owner",
+            "阶段 D 的维度注册表由 dimension-registry 守卫；section 8 #5 的 priority-chain 检查属 invariant-registry 元守卫，两者不共享 owner",
         },
       },
     ],
@@ -124,9 +124,9 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
       {
         id: 11,
         residual: {
-          designRef: "§8.11",
+          designRef: "design:8.11",
           reason:
-            "阶段 F 的 order 源由 order-source 守卫；§8#11 的 DOM 行序由 row-order-invariance 与 panel-row-sequence 守卫，无交集",
+            "阶段 F 的 order 源由 order-source 守卫；section 8 #11 的 DOM 行序由 row-order-invariance 与 panel-row-sequence 守卫，无交集",
         },
       },
     ],
@@ -134,30 +134,30 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
   },
 ];
 
-/** §8 invariants no stage delivers, with the design anchor and why. Every
+/** Section 8 invariants no stage delivers, with the design anchor and why. Every
  *  invariant id must be referenced by a stage row or listed here. */
 const UNSTAGED_INVARIANTS: Readonly<
   Record<number, { readonly designRef: string; readonly reason: string }>
 > = {
   7: {
-    designRef: "§8.7",
+    designRef: "design:8.7",
     reason:
       "no-op 无持久化/事件只能由 apply-pipeline 单测观察，无 repo-wide 守卫，也不属任何阶段",
   },
   9: {
-    designRef: "§8.9",
+    designRef: "design:8.9",
     reason: "row identity 由 row-identity 守卫覆盖，不是阶段交付的一部分",
   },
   10: {
-    designRef: "§8.10",
+    designRef: "design:8.10",
     reason: "嵌套深度 clamp 由 nested-depth-clamp 守卫覆盖，不属任何阶段",
   },
   12: {
-    designRef: "§8.12",
+    designRef: "design:8.12",
     reason: "placement provenance 词表由既有守卫覆盖，不属任何阶段",
   },
   13: {
-    designRef: "§8.13",
+    designRef: "design:8.13",
     reason:
       "assignment 持久化由 assignment-schema 与 order-write-funnel 守卫覆盖，不属任何阶段",
   },

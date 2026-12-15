@@ -828,9 +828,9 @@ describe("stage invariant refs (I1-I8)", () => {
     const residual = (designRef: string, reason: string) =>
       withStage("D", { invariantRefs: [{ id: 5, residual: { designRef, reason } }] });
     expect(check(residual("8.5", "0123456789012345678901234"))).toContain(
-      "D: invariant #5 residual designRef must be §<n>[.<n>]",
+      "D: invariant #5 residual designRef must be design:<n>[.<n>]",
     );
-    expect(check(residual("§8.5", "too short"))).toContain(
+    expect(check(residual("design:8.5", "too short"))).toContain(
       "D: invariant #5 residual reason shorter than 20 characters",
     );
   });
@@ -842,7 +842,10 @@ describe("stage invariant refs (I1-I8)", () => {
           invariantRefs: [
             {
               id: 1,
-              residual: { designRef: "§8.1", reason: "0123456789012345678901234" },
+              residual: {
+                designRef: "design:8.1",
+                reason: "0123456789012345678901234",
+              },
             },
           ],
         }),
