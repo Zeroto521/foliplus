@@ -717,7 +717,6 @@ export {
   captureStyleBag,
   commitStyleDim,
   commitStyleDimMerged,
-  dropAllStyleDimApplies,
   dropStyleDimApplies,
   faceSlice,
   flushStyleDimApply,
@@ -738,3 +737,4 @@ export {
   walkStyleLeaves,
 };
 export type { StyleBag, StyleCarrier, SchedulerFace, StyleSetter, StyleFace };
+

@@ -30,7 +30,6 @@ import {
   cancelStyleDimApply,
   captureStyleBag,
   commitStyleDim,
-  dropAllStyleDimApplies,
   dropStyleDimApplies,
   faceSlice,
   flushStyleDimApplies,
@@ -545,20 +544,6 @@ describe("apply scheduler lifecycle", () => {
       setStyleApplyFailureReporter(null);
     }
   });
-
-  it("dropAll reclaims every pending box without running it", () => {
-    const a = vi.fn();
-    const b = vi.fn();
-    scheduleStyleDimApply(FACE.FILL, "lc6", a);
-    scheduleStyleDimApply(FACE.LABEL, "lc7", b);
-    dropAllStyleDimApplies();
-    expect(hasStyleDimApply(FACE.FILL, "lc6")).toBe(false);
-    expect(hasStyleDimApply(FACE.LABEL, "lc7")).toBe(false);
-    flushStyleDimApplies("lc6");
-    flushStyleDimApplies("lc7");
-    expect(a).not.toHaveBeenCalled();
-    expect(b).not.toHaveBeenCalled();
-  });
 });
 
 describe("apply ownership", () => {
@@ -593,7 +578,7 @@ describe("apply ownership", () => {
     scheduleStyleDimApply(FACE.LABEL, "lcA", runA, { owner: ownerA });
     scheduleStyleDimApply(FACE.LABEL, "lcB", runB, { owner: ownerB });
 
-    dropAllStyleDimApplies(ownerA);
+    releaseStyleApplyOwner(ownerA);
 
     expect(hasStyleDimApply(FACE.LABEL, "lcA", ownerA)).toBe(false);
     expect(hasStyleDimApply(FACE.LABEL, "lcB", ownerB)).toBe(true);
@@ -1251,3 +1236,4 @@ describe("style replay bridge", () => {
     expect(() => replayFace(ui, "poly1", FACE.STROKE)).not.toThrow();
   });
 });
+
