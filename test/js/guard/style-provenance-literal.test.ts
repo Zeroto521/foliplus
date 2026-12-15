@@ -3,7 +3,7 @@
 // Three value emit sites speak this vocabulary: dimensionRegistry.ts is where
 // a dimension source is DECIDED (none / intent / author), styleQuery.ts prov()
 // maps that source onto the host-facing snapshot (adding declared), and
-// paintObservation.ts supplies the fallback when a channel is absent. Both
+// observation.ts supplies the fallback when a channel is absent. Both
 // types derive from the constant: StyleProvenance in const.ts (re-exported by
 // query/type.ts), and DimensionValueSource in control/LayerControl/type.ts
 // (the same tiers minus declared).
@@ -25,7 +25,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(".");
 const CONST = "foliplus/js/core/layer/const.ts";
 const STYLE_QUERY = "foliplus/js/control/LayerControl/domain/styleQuery.ts";
-const PAINT = "foliplus/js/core/layer/paintObservation.ts";
+const PAINT = "foliplus/js/core/layer/paint/observation.ts";
 const REGISTRY = "foliplus/js/control/LayerControl/ui/style/dimensionRegistry.ts";
 const CONTROL_TYPE = "foliplus/js/control/LayerControl/type.ts";
 

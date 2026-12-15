@@ -3,7 +3,7 @@
 // The precedence (focus, intent, declaration, author default, 1) stays in the
 // paint owner. This adapter forwards the four inputs without adding a fallback
 // of its own.
-import { resolvePaintOpacity } from "#core/layer/paintObservation.js";
+import { resolvePaintOpacity } from "#core/layer/paint/observation.js";
 
 type OpacityInput = {
   focused: boolean;

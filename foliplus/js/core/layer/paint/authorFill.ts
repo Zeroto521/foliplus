@@ -1,4 +1,4 @@
-// core/layer/authorFill — read the fill an author's source declared, per leaf.
+// core/layer/paint/authorFill — read the fill an author's source declared, per leaf.
 //
 // The panel's `fill_author` state comes from CONF: Python computes it once at
 // render time from the GeoJson features' `__folium_color` property (geopandas
@@ -7,8 +7,8 @@
 // walk happens on the user's click rather than being shipped in the payload.
 //
 // It never writes and never touches the DOM.
-import { isArealStyleLeaf } from "./runtime/capabilityProbe.js";
-import { walkLeaf } from "./runtime/walkLeaf.js";
+import { isArealStyleLeaf } from "../runtime/capabilityProbe.js";
+import { walkLeaf } from "../runtime/walkLeaf.js";
 import { normalizeHexColor } from "#platform/color.js";
 
 /** folium's per-feature color property. */

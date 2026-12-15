@@ -16,7 +16,7 @@ import ts from "typescript";
 const COUNT = "foliplus/js/control/LayerControl/domain/count.ts";
 const SURFACE = "foliplus/js/core/layer/runtime/layerSurface.ts";
 const PANE = "foliplus/js/core/layer/runtime/pane.ts";
-const ALPHA = "foliplus/js/core/layer/canvasAlpha.ts";
+const ALPHA = "foliplus/js/core/layer/paint/canvasAlpha.ts";
 const CAPABILITY = "foliplus/js/core/layer/runtime/capabilityProbe.ts";
 const REVISION = "foliplus/js/core/layer/runtime/revisionStore.ts";
 const EVENT = "foliplus/js/core/event/const.ts";

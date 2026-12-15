@@ -1,7 +1,7 @@
 // control/LayerControl/ui/paintAdapter — the LayerControl read point for one
 // layer's paint.
 //
-// The core composition (`core/layer/paintObservation`) is pure and reads no panel
+// The core composition (`core/layer/paint/observation`) is pure and reads no panel
 // state; this module gathers that state from the one complete source the control
 // already has - `visibilityQueryOf`'s six visibility factors - and hands it to the
 // composition together with the layer face and the style snapshot. Consumers (the

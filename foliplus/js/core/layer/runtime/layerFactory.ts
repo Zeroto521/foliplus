@@ -1,7 +1,6 @@
 // core/layer/runtime/layerFactory — standalone createLayers/createCanvas factories.
 // Pure logic, no CONFIG / translator dependency. Takes map + PaneManager +
 // register/unregister callbacks via dependency injection.
-import { withCanvasLayerAlpha } from "../canvasAlpha.js";
 import {
   CANVAS_PANE_PREFIX,
   COLOR_PANE_PREFIX,
@@ -13,6 +12,7 @@ import {
 } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
+import { withCanvasLayerAlpha } from "../paint/canvasAlpha.js";
 import type { LayerRole } from "../role.js";
 import type { LayerInfoRegistry } from "./layerInfoRegistry.js";
 import { type PaneManager } from "./pane.js";
