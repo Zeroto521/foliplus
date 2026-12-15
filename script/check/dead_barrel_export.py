@@ -135,11 +135,15 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # once both sides landed.
 # clearOrderDoc stays (NO-GO: retiring it would move the dead entry from
 # persist.ts to layerDoc.ts, a net +1).
+# The LayerControl size batch retired four entries (layerCanSize, buildSizeRow,
+# bindSizeRow, commitSize) whose only consumers were tests; the tests now read
+# the same behavior through SIZE_DIMENSION's public gate/row/bind/write fields,
+# leaving 64.
 # The border commit pair retired two test-only exports (commitBorderColor and
 # commitBorderWeight): their tests now drive the border dimension's write face,
-# keeping the normalize + equal-value no-op in the fixture, leaving 66.
+# keeping the normalize + equal-value no-op in the fixture, leaving 62.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 66
+BASELINE_MAX_EXPORTS = 62
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

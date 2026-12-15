@@ -24,7 +24,7 @@ import {
   registerFaceReplay,
   replayFace,
 } from "#control/LayerControl/ui/style/replay.js";
-import { commitSize } from "#control/LayerControl/ui/style/size.js";
+import { SIZE_DIMENSION } from "#control/LayerControl/ui/style/size.js";
 import {
   FACE,
   STYLE_BAG_DEFAULTS,
@@ -919,7 +919,7 @@ const commit = (ui: LayerUI, dim: string): void => {
       flushStyleDimApply(FACE.STROKE, id);
       return;
     case DIM.SIZE:
-      commitSize(ui, id, 30);
+      SIZE_DIMENSION.write!(ui, id, 30);
       flushStyleDimApply(FACE.SIZE, id);
       return;
     case DIM.ICON:

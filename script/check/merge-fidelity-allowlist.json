@@ -26,13 +26,13 @@
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "Both sides lowered the cap; the combined ledger is 68, so the constant is 68 and both history paragraphs (core10 and stage F) are kept together. No guard rule changed.",
-    "mainBlob": "b93d2786f7c8939f28f300d1e14792bf0892ed2e"
+    "reason": "Both sides lowered the cap; after merging main the combined ledger is 64 (main 68 minus the four LayerControl size entries this branch retires), so the constant is 64 and every history paragraph (core10, stage F, size) is kept together. No guard rule changed.",
+    "mainBlob": "ce8bac59c7135e81dfe390771ae1145275d6ff25"
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "This cross-merge rewrites its own reviewed entries after main's list; the file necessarily differs from main. Every inherited entry is preserved.",
-    "mainBlob": "7537deb709593642eeaab80b68f6e2b9646b2a43"
+    "reason": "The merge updates two pins this branch owns (the dead-export cap file and this allowlist itself); both entries name the main-side blob they were reviewed against, so a later main hunk in either file resurfaces instead of being suppressed. No rule was disabled.",
+    "mainBlob": "c18172a0945b392c4ed8226516d169f55711aa0f"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
