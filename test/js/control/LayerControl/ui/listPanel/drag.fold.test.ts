@@ -9,12 +9,12 @@ import {
 } from "./drag.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
+import { readFolderFold } from "#control/LayerControl/fold/index.js";
 import {
   getNavigableItems,
   setActiveItem,
 } from "#control/LayerControl/ui/listPanel/cursor.js";
 import {
-  isFolderFolded,
   toggleFold,
   toggleFolderFold,
 } from "#control/LayerControl/ui/listPanel/drag.js";
@@ -67,9 +67,9 @@ describe("ui/list folder rows (fold)", () => {
         },
       ],
     });
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(false);
+    expect(readFolderFold(ui.listPanel, "overlay", "roads")).toBe(false);
     toggleFolderFold(ui, "overlay", "roads");
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
+    expect(readFolderFold(ui.listPanel, "overlay", "roads")).toBe(true);
     const memberRow = ui.uiContainer!.querySelector(`[data-layer-id="rd1"]`);
     expect(memberRow!.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(true);
     // The in-memory fold set is the single source (persistence schedules it).
@@ -153,7 +153,7 @@ describe("ui/list folder rows (fold)", () => {
       cancelable: true,
     });
     handleKeyDown(ui, event);
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
+    expect(readFolderFold(ui.listPanel, "overlay", "roads")).toBe(true);
     expect(ui.listPanel.foldedRoles.overlay).toBeUndefined();
   });
 
@@ -174,7 +174,7 @@ describe("ui/list folder rows (fold)", () => {
       `.${CONST.CLASSES.FOLDER_ROW}`,
     ) as HTMLElement;
     folderRow.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
+    expect(readFolderFold(ui.listPanel, "overlay", "roads")).toBe(true);
   });
 
   it("toggleFolderFold folds then unfolds a folder", () => {
@@ -191,9 +191,9 @@ describe("ui/list folder rows (fold)", () => {
       ],
     });
     toggleFolderFold(ui, "overlay", "roads");
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(true);
+    expect(readFolderFold(ui.listPanel, "overlay", "roads")).toBe(true);
     toggleFolderFold(ui, "overlay", "roads");
-    expect(isFolderFolded(ui, "overlay", "roads")).toBe(false);
+    expect(readFolderFold(ui.listPanel, "overlay", "roads")).toBe(false);
   });
 
   it("repaints the mounted rows in place instead of rebuilding them", () => {

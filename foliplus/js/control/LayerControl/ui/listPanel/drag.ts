@@ -672,7 +672,6 @@ const handleDragEnd = (ui: LayerUI) => {
 export {
   toggleFold,
   toggleFolderFold,
-  isFolderFolded,
   handleDragStart,
   showReorderBlockedHint,
   handleDragOver,
