@@ -696,19 +696,6 @@ const releaseStyleApplyOwner = (owner: StyleApplyOwner): void => {
   applyFailureReporters.delete(owner);
 };
 
-/** Whether a scheduler entry is still held (tests pin the unregister drop).
- *  Owner-less reads answer across every scope — the test facade. */
-const hasStyleDimApply = (
-  face: SchedulerFace,
-  layerId: string,
-  owner?: StyleApplyOwner,
-): boolean => {
-  const key = applyKey(face, layerId);
-  return owner
-    ? (applySchedulers.get(owner)?.has(key) ?? false)
-    : [...applySchedulers.values()].some(boxes => boxes.has(key));
-};
-
 export {
   FACE,
   STYLE_BAG_DEFAULTS,
@@ -719,7 +706,6 @@ export {
   dropStyleDimApplies,
   flushStyleDimApply,
   flushStyleDimApplies,
-  hasStyleDimApply,
   isStyleSetter,
   needsDerivation,
   releaseStyleApplyOwner,

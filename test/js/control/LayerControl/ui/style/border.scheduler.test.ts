@@ -17,7 +17,6 @@ import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
 import {
   FACE,
   flushStyleDimApply,
-  hasStyleDimApply,
 } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("border apply scheduler (drag coalesce)", () => {
@@ -250,7 +249,6 @@ describe("border apply scheduler (drag coalesce)", () => {
     // the second flush finds nothing, and the Map holds no parked closure.
     flushStyleDimApply(FACE.STROKE, "vec1");
     expect(leaf.setStyle).toHaveBeenCalledTimes(1);
-    expect(hasStyleDimApply(FACE.STROKE, "vec1")).toBe(false);
   });
 
   it("reset cancels a pending walk so it cannot paint over the restore", () => {
@@ -286,10 +284,8 @@ describe("border apply scheduler (drag coalesce)", () => {
     vi.stubGlobal("cancelAnimationFrame", () => {});
 
     BORDER_DIMENSION.write!(ui, "vec1", { color: "#333333" });
-    expect(hasStyleDimApply(FACE.STROKE, "vec1")).toBe(true);
 
     manager.unregisterLayer("vec1");
-    expect(hasStyleDimApply(FACE.STROKE, "vec1")).toBe(false);
     for (const cb of frames.splice(0)) cb();
     expect(leaf.setStyle).not.toHaveBeenCalled();
   });

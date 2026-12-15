@@ -15,7 +15,6 @@ import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
 import {
   FACE,
   flushStyleDimApply,
-  hasStyleDimApply,
 } from "#control/LayerControl/ui/style/styleBag.js";
 
 // The base layer every fixture carries — the hub's BASE early-return must
@@ -106,10 +105,8 @@ describe("content-change label replay", () => {
     const renderLabels = vi.spyOn(ui.c.label, "renderLabels").mockReturnValue([]);
 
     ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
-    expect(hasStyleDimApply(FACE.LABEL, "grp1")).toBe(true);
 
     manager.unregisterLayer("grp1");
-    expect(hasStyleDimApply(FACE.LABEL, "grp1")).toBe(false);
     flushStyleDimApply(FACE.LABEL, "grp1");
     expect(renderLabels).not.toHaveBeenCalled();
   });

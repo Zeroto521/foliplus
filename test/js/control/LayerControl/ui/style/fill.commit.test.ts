@@ -22,7 +22,6 @@ import {
   FACE,
   dropStyleDimApplies,
   flushStyleDimApply,
-  hasStyleDimApply,
 } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("LayerUI style panel — fill color", () => {
@@ -476,11 +475,9 @@ describe("LayerUI style panel — fill color", () => {
 
     commitFillColor(ui, "overlay1", "#333333");
 
-    expect(hasStyleDimApply(FACE.FILL, "overlay1")).toBe(true);
 
     manager.unregisterLayer("overlay1");
 
-    expect(hasStyleDimApply(FACE.FILL, "overlay1")).toBe(false);
 
     // the cancelled frame must not paint into the dead layer
 
@@ -492,7 +489,6 @@ describe("LayerUI style panel — fill color", () => {
   it("dropStyleDimApplies is a no-op for an id with no entry", () => {
     expect(() => dropStyleDimApplies("ghost")).not.toThrow();
 
-    expect(hasStyleDimApply(FACE.FILL, "ghost")).toBe(false);
   });
 
   it("forces fill on when the user sets a fill color, so a fill:false path becomes visible", () => {

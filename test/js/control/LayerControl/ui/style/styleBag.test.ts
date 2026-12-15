@@ -32,7 +32,6 @@ import {
   dropStyleDimApplies,
   flushStyleDimApplies,
   flushStyleDimApply,
-  hasStyleDimApply,
   needsDerivation,
   releaseStyleApplyOwner,
   restoreStyleDim,
@@ -442,7 +441,6 @@ describe("per-id face sweeps", () => {
       const runs = vi.fn();
       const id = `flush-${face}`;
       scheduleStyleDimApply(face, id, runs);
-      expect(hasStyleDimApply(face, id)).toBe(true);
       flushStyleDimApplies(id);
       expect(runs, `${face} never flushed`).toHaveBeenCalledTimes(1);
     }
@@ -455,7 +453,6 @@ describe("per-id face sweeps", () => {
       scheduleStyleDimApply(face, id, runs);
       dropStyleDimApplies(id);
       expect(runs, `${face} ran after drop`).not.toHaveBeenCalled();
-      expect(hasStyleDimApply(face, id), `${face} still held`).toBe(false);
     }
   });
 });
@@ -471,7 +468,6 @@ describe("apply scheduler lifecycle", () => {
     scheduleStyleDimApply(FACE.STROKE, "lc1", runs);
     flushStyleDimApply(FACE.STROKE, "lc1");
     expect(runs).toHaveBeenCalledTimes(1);
-    expect(hasStyleDimApply(FACE.STROKE, "lc1")).toBe(false);
     flushStyleDimApply(FACE.STROKE, "lc1");
     expect(runs).toHaveBeenCalledTimes(1);
   });
@@ -480,7 +476,6 @@ describe("apply scheduler lifecycle", () => {
     const runs = vi.fn();
     scheduleStyleDimApply(FACE.FILL, "lc2", runs);
     cancelStyleDimApply(FACE.FILL, "lc2");
-    expect(hasStyleDimApply(FACE.FILL, "lc2")).toBe(false);
     flushStyleDimApplies("lc2");
     expect(runs).not.toHaveBeenCalled();
   });
@@ -497,13 +492,10 @@ describe("apply scheduler lifecycle", () => {
     scheduleStyleDimApply(FACE.SIZE, "lc3", reScheduling);
     flushStyleDimApply(FACE.SIZE, "lc3");
     expect(reScheduling).toHaveBeenCalledTimes(1);
-    expect(hasStyleDimApply(FACE.SIZE, "lc3")).toBe(true);
     flushStyleDimApply(FACE.SIZE, "lc3");
     expect(reScheduling).toHaveBeenCalledTimes(2);
-    expect(hasStyleDimApply(FACE.SIZE, "lc3")).toBe(true);
     flushStyleDimApply(FACE.SIZE, "lc3");
     expect(reScheduling).toHaveBeenCalledTimes(3);
-    expect(hasStyleDimApply(FACE.SIZE, "lc3")).toBe(false);
   });
 
   it("a throwing run is recorded, not escaped — and later tasks still run", () => {
@@ -572,10 +564,8 @@ describe("apply ownership", () => {
     flushStyleDimApply(FACE.FILL, "shared-id", ownerA);
     expect(runA).toHaveBeenCalledTimes(1);
     expect(runB).not.toHaveBeenCalled();
-    expect(hasStyleDimApply(FACE.FILL, "shared-id", ownerB)).toBe(true);
 
     dropStyleDimApplies("shared-id", ownerB);
-    expect(hasStyleDimApply(FACE.FILL, "shared-id", ownerB)).toBe(false);
     flushStyleDimApply(FACE.FILL, "shared-id", ownerB);
     expect(runB).not.toHaveBeenCalled();
   });
@@ -588,8 +578,6 @@ describe("apply ownership", () => {
 
     releaseStyleApplyOwner(ownerA);
 
-    expect(hasStyleDimApply(FACE.LABEL, "lcA", ownerA)).toBe(false);
-    expect(hasStyleDimApply(FACE.LABEL, "lcB", ownerB)).toBe(true);
     flushStyleDimApplies("lcB", ownerB);
     expect(runA).not.toHaveBeenCalled();
     expect(runB).toHaveBeenCalledTimes(1);

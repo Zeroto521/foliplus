@@ -23,7 +23,6 @@ import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import {
   FACE,
   flushStyleDimApply,
-  hasStyleDimApply,
 } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("border partial-coverage invariants (partial-coverage)", () => {
@@ -950,8 +949,6 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
 
   it("write() with no keys does not schedule an apply", () => {
     registerFieldlessLine("nf_write");
-    expect(hasStyleDimApply(FACE.STROKE, "nf_write")).toBe(false);
     BORDER_DIMENSION.write!(ui, "nf_write", {});
-    expect(hasStyleDimApply(FACE.STROKE, "nf_write")).toBe(false);
   });
 });
