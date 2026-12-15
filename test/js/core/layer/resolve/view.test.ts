@@ -452,3 +452,50 @@ describe("golden projection", () => {
     `);
   });
 });
+
+describe("resolveOrderView freezing", () => {
+  const built = () => {
+    const d = defaultDoc([
+      decl("a", "overlay"),
+      decl("b", "base"),
+      decl("c", "overlay", "f"),
+    ]);
+    const infos = ["a", "b", "c"].map(id => ({
+      id,
+      role: id === "b" ? "base" : "overlay",
+      members: { overlay1: [] },
+    })) as unknown as LayerInfo[];
+    return resolveOrderView(d, infos);
+  };
+
+  it("freezes the projection arrays, their elements, the folder mirror and presence", () => {
+    const v = built();
+    const role = Object.keys(v.entries)[0] as keyof typeof v.entries;
+    for (const target of [
+      v.resolved.rows[0],
+      v.resolved.branches[0],
+      v.entries[role][0],
+      v.z,
+      v.folderView,
+      v.present,
+    ]) {
+      expect(Object.isFrozen(target)).toBe(true);
+    }
+    // The shell and the aggregates Map stay writable: #2121 replaces the Map.
+    expect(Object.isFrozen(v)).toBe(false);
+    expect(Object.isFrozen(v.aggregates)).toBe(false);
+  });
+
+  it("throws on a strict-mode write to a frozen projection", () => {
+    const v = built();
+    expect(() => {
+      (v.resolved.rows[0] as { kind: string }).kind = "x";
+    }).toThrow(TypeError);
+    expect(() => {
+      (v.folderView as unknown as Record<string, unknown>).__x = 1;
+    }).toThrow(TypeError);
+    expect(() => {
+      (v.present as unknown as Record<string, unknown>).__x = 1;
+    }).toThrow(TypeError);
+  });
+});
