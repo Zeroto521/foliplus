@@ -7,11 +7,7 @@ import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  getIntent,
-  seedIntentMap,
-  setIntent,
-} from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { resetLayerOpacity } from "#control/LayerControl/ui/style/opacity.js";
 
 describe("LayerUI style panel", () => {
@@ -25,7 +21,7 @@ describe("LayerUI style panel", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     // Seed the field cache so the panel builds: collectFields walks the
     // layer's leaves, and the fixture's data layer has none. `count` is a

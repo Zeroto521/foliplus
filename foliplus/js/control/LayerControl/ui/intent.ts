@@ -62,15 +62,6 @@ const hasIntentValue = (ui: LayerUI, id: string, key: IntentKey): boolean => {
   return LIVE[key](getIntent(ui, id, key));
 };
 
-/** Seed one dimension from a whole record (tests / bulk restore). */
-const seedIntentMap = <K extends IntentKey>(
-  ui: LayerUI,
-  key: K,
-  record: Record<string, NonNullable<LayerIntent[K]>>,
-): void => {
-  writeIntent(ui.intentStore, { op: "seed", key, record });
-};
-
 /** Seed the author's declared visibility for one layer.
  *  `?? true` is folium's own default for a layer whose author declared
  *  nothing — this helper is the only place that fallback is spelled out. */
@@ -87,7 +78,6 @@ export {
   getIntent,
   hasIntentValue,
   seedAuthorVisible,
-  seedIntentMap,
   setIntent,
 };
 export type { IconIntent, IntentKey, IconKind };

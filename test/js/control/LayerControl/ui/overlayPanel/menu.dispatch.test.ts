@@ -6,7 +6,6 @@ import { nativeConsumesKey } from "#platform/inputOwnership.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import { rebuildList } from "#control/LayerControl/ui/listPanel/index.js";
 import {
   MENU_ACTIONS,
@@ -36,7 +35,7 @@ describe("LayerUI menu", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     // Folded-group state is persisted to localStorage, so a fold from one test
     // would be re-read by the next test's LayerUI constructor and present as
     // already-folded.

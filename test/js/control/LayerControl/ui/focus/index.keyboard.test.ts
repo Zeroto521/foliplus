@@ -19,7 +19,6 @@ import {
   toggleFocusedLayer,
 } from "#control/LayerControl/ui/focus/index.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import { getActiveLayerItem } from "#control/LayerControl/ui/listPanel/index.js";
 
 // ── Interaction-manager teardown ─────────────────────────────────────
@@ -115,7 +114,7 @@ describe("LayerUI focus", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     // Folded-role state is persisted to localStorage, so a fold from one test
     // would be re-read by the next test's LayerUI constructor and present as
     // already-folded.

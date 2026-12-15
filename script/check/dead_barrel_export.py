@@ -142,6 +142,8 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # the tests drive each through its dimension entry instead of the module alias.
 # clearOrderDoc stays (NO-GO: retiring it would move the dead entry from
 # persist.ts to layerDoc.ts, a net +1).
+# The seedIntentMap helper retired one entry: its test callers now seed the
+# store directly through LayerIntentStore.seedValues, leaving 67.
 # The four remaining non-LayerControl exports were retired (the geocode
 # built-in provider table, the folder display wrapper and the carrier
 # declaration type), so the reviewed ledger is 64.
@@ -153,7 +155,7 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # commitBorderWeight): their tests now drive the border dimension's write face,
 # keeping the normalize + equal-value no-op in the fixture, leaving 62.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 50
+BASELINE_MAX_EXPORTS = 49
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

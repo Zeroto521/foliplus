@@ -13,11 +13,7 @@ import { DIM, type ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES } from "#core/value/index.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  getIntent,
-  seedIntentMap,
-  setIntent,
-} from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,
   applyBorderToLayer,
@@ -37,7 +33,7 @@ describe("value-stroke wiring (C1–C7)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 
@@ -220,7 +216,7 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 
@@ -558,7 +554,7 @@ describe("value-detail and shell wiring coverage", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 

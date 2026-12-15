@@ -11,11 +11,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  getIntent,
-  seedIntentMap,
-  setIntent,
-} from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,
   authoredBorder,
@@ -32,7 +28,7 @@ describe("layerCanBorder", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
   });
 
   afterEach(() => {
@@ -189,7 +185,7 @@ describe("authoredBorder", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
   });
 
   afterEach(() => {
@@ -271,7 +267,7 @@ describe("commit pipeline", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
   });
 
   afterEach(() => {
@@ -458,7 +454,7 @@ describe("bindBorderRow", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
   });
 
   afterEach(() => {
@@ -534,7 +530,7 @@ describe("resetLayerBorder", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
   });
 
   afterEach(() => {
@@ -738,7 +734,7 @@ describe("highlight restore", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
   });
 
   afterEach(() => {

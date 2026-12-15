@@ -4,7 +4,7 @@ import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import { getIntent, seedIntentMap } from "#control/LayerControl/ui/intent.js";
+import { getIntent } from "#control/LayerControl/ui/intent.js";
 
 describe("LayerUI rename", () => {
   let manager: LayerController;
@@ -26,7 +26,7 @@ describe("LayerUI rename", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     // Folded-group state is persisted to localStorage, so a fold from one test
     // would be re-read by the next test's LayerUI constructor and present as
     // already-folded.
@@ -702,7 +702,7 @@ describe("LayerUI rename", () => {
       // insertLateRow calls applyIntentState(id) for every late registration,
       // including layers the user never renamed. A missing rename must be a
       // no-op, not a write of undefined over the registry's own name.
-      seedIntentMap(ui, "name", {});
+      ui.intentStore.seedValues("name", {});
 
       const before = manager.layerRegistry.get("base1")!.name;
       const label = findItem(ui, "base1")!.querySelector("label")!;
@@ -728,7 +728,7 @@ describe("LayerUI rename", () => {
       label.textContent = "Polygons";
       checkbox.setAttribute("aria-label", "Polygons");
       checkbox.title = "Polygons";
-      seedIntentMap(ui, "name", {});
+      ui.intentStore.seedValues("name", {});
 
       window.localStorage.setItem(CONST.STORAGE.KEY, "not-json");
       ui.loadPersistedState();

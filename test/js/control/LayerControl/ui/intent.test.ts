@@ -6,7 +6,6 @@ import {
   dropIntent,
   getIntent,
   hasIntentValue,
-  seedIntentMap,
   setIntent,
 } from "#control/LayerControl/ui/intent.js";
 
@@ -108,9 +107,9 @@ describe("LayerIntent helpers", () => {
     expect(u.intentStore.dumpIntents()).toEqual({});
   });
 
-  it("seedIntentMap fills a whole dimension from a record", () => {
+  it("seedValues fills a whole dimension from a record", () => {
     const u = ui();
-    seedIntentMap(u, "visible", { a: false, b: true });
+    u.intentStore.seedValues("visible", { a: false, b: true });
     expect(getIntent(u, "a", "visible")).toBe(false);
     expect(getIntent(u, "b", "visible")).toBe(true);
   });
