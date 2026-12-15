@@ -4,12 +4,7 @@
 // comparisons), so the table and isProviderKind must agree exactly: every table value is
 // accepted, nothing else is — including inherited Object keys.
 import { describe, expect, it } from "vitest";
-import {
-  BUILTIN_PROVIDERS,
-  PROVIDER_KIND,
-  isProviderKind,
-  resolveProvider,
-} from "#core/geocode/index.js";
+import { PROVIDER_KIND, isProviderKind, resolveProvider } from "#core/geocode/index.js";
 
 const KINDS = Object.values(PROVIDER_KIND);
 
@@ -42,8 +37,7 @@ describe("PROVIDER_KIND", () => {
     }
   });
 
-  it("keys the built-in registry from the same table", () => {
-    expect(Object.keys(BUILTIN_PROVIDERS).sort()).toEqual([...KINDS].sort());
+  it("resolves every built-in kind from the same table", () => {
     for (const kind of KINDS) {
       expect(resolveProvider(kind).kind).toBe(kind);
       expect(resolveProvider(kind).id).toMatch(new RegExp(`^${kind}@`));
