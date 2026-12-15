@@ -122,7 +122,7 @@ const KIND_DERIVATIONS = [
  *  `never` arm is what keeps a row from deriving the fallback itself: with such
  *  a row the exclusion empties to `never`, and `[never] extends [VECTOR]` would
  *  otherwise be true. */
-type OnlyVectorRemains =
+type OnlyUnderivedKind =
   Exclude<LayerKind, (typeof KIND_DERIVATIONS)[number]["kind"]> extends infer R
     ? [R] extends [never]
       ? never
@@ -130,7 +130,7 @@ type OnlyVectorRemains =
         ? typeof CONST.LAYER_KIND.VECTOR
         : never
     : never;
-const FALLBACK_KIND: OnlyVectorRemains = CONST.LAYER_KIND.VECTOR;
+const FALLBACK_KIND: OnlyUnderivedKind = CONST.LAYER_KIND.VECTOR;
 
 /** Derive `kind` when the caller did not declare one.
  *
