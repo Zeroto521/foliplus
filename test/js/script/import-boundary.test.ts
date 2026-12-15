@@ -209,33 +209,17 @@ const ALLOWED: ReadonlyArray<{
 //     the sole test consumer and must import that module.
 /** The symbols each retired G3 barrel re-export carried, by deep module. */
 const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
-  "#core/layer/model/persist.js": "orderKeyOf and clearOrderDoc",
+  "#core/layer/model/persist.js": "clearOrderDoc",
   "#core/layer/runtime/capabilityProbe.js":
     "FILL_OPT_IN, hasFillLeaf, hasRadiusLeaf and hasSetStyleLeaf",
   "#core/layer/runtime/presence.js": "AppliedProjection",
   "#core/layer/runtime/carrier.js": "CarrierDecl",
-  "#core/layer/paint.js": "readLeafPaints",
   "#core/layer/model/folderName.js": "folderDisplayName",
 };
 
 /** Exact file+spec pairs that lost their barrel path in G3. */
 const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
-  ["control/HeatmapControl/manager/state.test.ts", "#core/layer/model/persist.js"],
-  ["control/HeatmapControl/scan/filter.test.ts", "#core/layer/model/persist.js"],
-  ["control/LayerControl/controller.delete.test.ts", "#core/layer/model/persist.js"],
-  ["control/LayerControl/controller.fixture.ts", "#core/layer/model/persist.js"],
-  ["control/LayerControl/controller.folder.test.ts", "#core/layer/model/persist.js"],
-  ["control/LayerControl/controller.order.test.ts", "#core/layer/model/persist.js"],
-  ["control/LayerControl/controller.rollback.test.ts", "#core/layer/model/persist.js"],
-  ["control/LayerControl/controller.teardown.test.ts", "#core/layer/model/persist.js"],
-  ["control/LayerControl/ui/fixture.ts", "#core/layer/model/persist.js"],
-  [
-    "control/LayerControl/ui/listPanel/list.sync.test.ts",
-    "#core/layer/model/persist.js",
-  ],
-  ["control/MeasureControl/manager/index.fixture.ts", "#core/layer/model/persist.js"],
   ["core/layer/model/doc.acceptance.test.ts", "#core/layer/model/persist.js"],
-  ["core/layer/model/persist.test.ts", "#core/layer/model/persist.js"],
   ["core/layer/resolve/view.test.ts", "#core/layer/model/persist.js"],
   ["filter-store.fixture.ts", "#core/layer/model/persist.js"],
   [
@@ -248,7 +232,6 @@ const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
   ],
   ["core/layer/runtime/presence.store.test.ts", "#core/layer/runtime/presence.js"],
   ["core/layer/runtime/carrier.test.ts", "#core/layer/runtime/carrier.js"],
-  ["core/layer/paint.test.ts", "#core/layer/paint.js"],
   ["core/layer/model/folderName.test.ts", "#core/layer/model/folderName.js"],
 ];
 
@@ -975,7 +958,7 @@ describe("test/js barrel rule", () => {
     // Teeth for the exemption table: the real source judged with a mutated
     // map must report the barrel suggestion, so a deleted row or a spec typo
     // cannot hide a regression.
-    const rel = "test/js/core/layer/model/persist.test.ts";
+    const rel = "test/js/core/layer/resolve/view.test.ts";
     const src = sourceOf(resolve(REPO_ROOT, rel));
     const exact = testJsAllowedFor(rel);
     expect(testBarrelViolations(rel, src, exact)).toEqual([]);

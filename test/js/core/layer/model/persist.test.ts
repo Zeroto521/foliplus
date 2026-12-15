@@ -5,10 +5,10 @@ import {
   PLACEMENT_SOURCE,
   assignmentOf,
   folderKeyByName,
+  layerDocKeyOf,
   loadOrderDoc,
   saveOrderDoc,
 } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
 import { saveRecord } from "#platform/storage.js";
 
 const map = { getContainer: () => ({ id: "persist-probe" }) };
@@ -28,7 +28,7 @@ describe("loadOrderDoc", () => {
 
   it("repairs an illegal saved assignment instead of discarding the layout", () => {
     saveRecord(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       { version: 2, order: savedNode("userCustom") },
       "LayerControl",
     );
@@ -41,7 +41,7 @@ describe("loadOrderDoc", () => {
 
   it("repairs a removed author assignment to intent, never dual-reads it", () => {
     saveRecord(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       { version: 2, order: savedNode("author") },
       "LayerControl",
     );
@@ -58,7 +58,7 @@ describe("loadOrderDoc", () => {
 
   it("keeps a legal saved assignment intact", () => {
     saveRecord(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       { version: 2, order: savedNode("declared") },
       "LayerControl",
     );
@@ -68,7 +68,7 @@ describe("loadOrderDoc", () => {
 
   it("still drops a structurally invalid document", () => {
     saveRecord(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       {
         version: 2,
         order: { nodes: { "layer:a": { kind: "folder", parent: null, rank: "a0" } } },

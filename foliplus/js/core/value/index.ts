@@ -22,7 +22,6 @@ export type { ClassifyMethod } from "./classify.js";
 // the domain barrel; it is not a host-facing LayerAPI method.
 export {
   categoricalPropertiesKeys,
-  categoryDomain,
   forgetInferredKind,
   inferFieldKind,
   isCategoryValue,
