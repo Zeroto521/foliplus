@@ -1,9 +1,11 @@
 // control/LayerControl/domain/count — the one geometry-type and feature-count cache writer.
 //
 // Pure relocation from controller.ts (G6). The cache is instance-owned and all
-// controller access is injected; dataChanged is the one count-invalidation
-// funnel. The derived-state barrier (invalidateDerived) stays in the
-// orchestrator, so the barrier guard keeps exactly one owning file (U2).
+// controller access is injected; dataChanged is the one count-content funnel
+// (it publishes the terminal event), while invalidateType is a cache reset that
+// only drops the cached count and the surface probe. The derived-state barrier
+// (invalidateDerived) stays in the orchestrator, so the barrier guard keeps
+// exactly one owning file (U2).
 import { EVENTS, type EventBus, ORIGIN_KIND, publish } from "#core/event/index.js";
 import {
   GEOM_TYPE,

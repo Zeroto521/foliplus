@@ -2,29 +2,24 @@
 // factories read instead of the whole manager.
 //
 // The manager's fields used to be declared on the class and reached as `m.x`
-// from six mixin modules. B0 groups them by ownership so a collaborator takes
-// only what it needs:
+// from six mixin modules. They are being grouped by ownership so a collaborator
+// takes only what it needs:
 //
 //   state      values at least two collaborators read or write
 //   cache      memo hubs whose invalidation points cross scan/filter/render
 //   bridge     long-lived handles owned elsewhere (ui, overlay, filter, persist)
 //   listeners  teardown handles owned by the lifecycle collaborator
 //
-// Ownership of the 34 former `declare` fields (each field belongs to exactly
-// one holder, so no collaborator keeps a private copy):
+// The two holders landed so far (each field belongs to exactly one holder, so
+// no collaborator keeps a private copy):
 //
-//   bridge (9)     ui, overlay, styleProvider, styleApply, filterStore,
-//                  filterHostApi, filterHostDisposers, filterHost, persist
-//   cache (7+1)    cachedPoints, cachedFeatures, cachedBins, cachedAgg,
-//                  cachedLabelStyle, cachedSnapshot, cachedSnapshotLayerId,
-//                  plus the existing effectiveFieldCache field
-//   listeners (10) mapCleanup, onZoomEnd, onLayerChange, onSourceContentChange,
-//                  removeLayerChangeListener, removeViewChangeListener,
-//                  removeLayerDeletedListener, removeContentChangeListener,
-//                  removeExportListener, viewVersion
-//   state (7)      declaredLayer, declaredField, declarationWarned,
-//                  declaredFilter, declaredFilterInvalid, renderAll, hasScanned
-//   manager (1)    events stays on the class: bound once in the constructor
+//   cache (8)   labelStyle, snapshot, snapshotLayerId, points, features, bins,
+//               agg, effectiveField
+//   state (7)   declaredFilter, declaredFilterInvalid, declaredLayer,
+//               declaredField, declarationWarned, renderAll, hasScanned
+//
+// The bridge and listener groups are still `declare` fields on the class; each
+// remaining group migrates one round at a time.
 //
 // The manager implements this structurally; factories import these types only,
 // never the manager class, so there is no import cycle.

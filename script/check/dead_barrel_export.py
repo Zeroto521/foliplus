@@ -108,7 +108,9 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The B7 core/leaflet + core/overlay batch retired fourteen entries (seven
 # symbols; the four overlay types stay exported for their public signatures,
 # and readZoomRange stays because its warn-once state is only testable through
-# it). Main's ledger had shrunk to 167 by then, so the merged reviewed
+# it [superseded: readZoomRange was later retired; its warn-once behaviour is
+# pinned on the bind path - see the core10 note below]). Main's ledger had
+# shrunk to 167 by then, so the merged reviewed
 # ledger is 153.
 # The defaultLabelField barrel surface (batch 1) retired two more
 # entries, so the reviewed ledger was 151.
