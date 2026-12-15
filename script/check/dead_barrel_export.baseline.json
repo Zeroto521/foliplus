@@ -473,14 +473,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/model/folderName.ts",
-      "symbol": "folderDisplayName",
-      "line": 54,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/model/persist.ts",
       "symbol": "clearOrderDoc",
       "line": 41,
