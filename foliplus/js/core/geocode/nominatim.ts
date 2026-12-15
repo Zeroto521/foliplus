@@ -1,5 +1,6 @@
 // core/geocode/nominatim — Nominatim URL building, address formatting, and the built-in Nominatim
-// geocode provider. NOMINATIM / nominatimUrl / formatAddress are pure helpers
+// geocode provider. NOMINATIM / formatAddress are exported pure helpers;
+// nominatimUrl is the internal URL builder
 // imported statically by components; createNominatim builds the provider
 // (URL builder + response normalizer) consumed by the registry.
 import { PROVIDER_KIND } from "./kind.js";
