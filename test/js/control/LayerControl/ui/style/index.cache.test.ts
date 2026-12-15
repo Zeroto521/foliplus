@@ -9,8 +9,8 @@ import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   invalidateFieldCache,
-  layerHasLabelFields,
-} from "#control/LayerControl/ui/style/index.js";
+  layerFields,
+} from "#control/LayerControl/ui/style/label.js";
 
 describe("LayerUI style panel", () => {
   let manager: LayerController;
@@ -126,8 +126,8 @@ describe("LayerUI style panel", () => {
     vi.mocked(ui.c.label.collectFields).mockRestore();
     const collect = vi.spyOn(manager.label, "collectFields");
 
-    expect(layerHasLabelFields(ui, "overlay1")).toBe(false);
-    expect(layerHasLabelFields(ui, "overlay1")).toBe(false);
+    expect(layerFields(ui, "overlay1")).toEqual([]);
+    expect(layerFields(ui, "overlay1")).toEqual([]);
     // One walk for two reads: the empty list is cached, not re-collected.
     expect(collect).toHaveBeenCalledTimes(1);
   });
@@ -138,7 +138,7 @@ describe("LayerUI style panel", () => {
     // must un-stick the ⋮ menu's Style item.
     // No seeded fields: this test owns the cache's empty state.
     vi.mocked(ui.c.label.collectFields).mockRestore();
-    expect(layerHasLabelFields(ui, "overlay1")).toBe(false);
+    expect(layerFields(ui, "overlay1")).toEqual([]);
 
     const fields = [
       { name: "count", numeric: true },
@@ -149,7 +149,7 @@ describe("LayerUI style panel", () => {
     ui.onLayerItemCountChange("overlay1");
 
     // The cached empty list is gone: the next read re-walks and sees the fields.
-    expect(layerHasLabelFields(ui, "overlay1")).toBe(true);
+    expect(layerFields(ui, "overlay1")).toEqual(fields);
   });
 
   it("re-renders a shown layer when its fields are invalidated", () => {
@@ -182,12 +182,12 @@ describe("LayerUI style panel", () => {
   });
 
   it("invalidateFields drops a layer's cached list", () => {
-    layerHasLabelFields(ui, "overlay1");
+    layerFields(ui, "overlay1");
     expect(manager.label.collectFields).toHaveBeenCalledTimes(1);
 
     // The delegate is the surface `manager.unregisterLayer` drives.
     ui.invalidateFields("overlay1");
-    layerHasLabelFields(ui, "overlay1");
+    layerFields(ui, "overlay1");
     // A second walk proves the cached list was dropped, not reused.
     expect(manager.label.collectFields).toHaveBeenCalledTimes(2);
   });

@@ -49,30 +49,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/index.ts",
-      "symbol": "layerHasLabelFields",
-      "line": 600,
-      "kind": "re-export",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/label.ts",
-      "symbol": "coerceLabelFields",
-      "line": 187,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/label.ts",
-      "symbol": "layerHasLabelFields",
-      "line": 187,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/zoomRange.ts",
       "symbol": "applyZoomRangeLive",
       "line": 334,

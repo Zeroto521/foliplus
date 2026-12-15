@@ -11,8 +11,8 @@ import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   invalidateFieldCache,
-  layerHasLabelFields,
-} from "#control/LayerControl/ui/style/index.js";
+  layerFields,
+} from "#control/LayerControl/ui/style/label.js";
 
 describe("LayerUI style panel", () => {
   let manager: LayerController;
@@ -395,7 +395,7 @@ describe("LayerUI style panel", () => {
     // Drop the cached list, then serve an empty one: the layer has no fields.
     invalidateFieldCache(ui, "overlay1");
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
-    expect(layerHasLabelFields(ui, "overlay1")).toBe(false);
+    expect(layerFields(ui, "overlay1")).toEqual([]);
 
     const render = vi.spyOn(manager.label, "renderLabels").mockImplementation(() => []);
     ui.applyStyleLabelState();

@@ -503,10 +503,7 @@ const openStylePanel = (ui: LayerUI, layerId: string): void => {
  *  The controller, overlay entry and pin stay; only the panel DOM and its row
  *  binders are replaced, preserving the scroll position.
  */
-const refreshStylePanel = (
-  ui: LayerUI,
-  layerId: string,
-): void => {
+const refreshStylePanel = (ui: LayerUI, layerId: string): void => {
   const item = ui.uiContainer?.querySelector(
     `${CONST.SEL.LAYER_ITEM}[${CONST.DATA.LAYER_ID}="${CSS.escape(layerId)}"]`,
   ) as HTMLElement | null;
@@ -609,7 +606,6 @@ export {
   applyStyleLabelState,
   invalidateFieldCache,
   invalidateFields,
-  layerHasLabelFields,
 } from "./label.js";
 export { LABEL_DIMENSION } from "./labelDimension.js";
 export { styleCapability } from "./styleCapability.js";
