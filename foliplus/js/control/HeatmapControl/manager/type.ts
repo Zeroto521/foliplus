@@ -1,7 +1,7 @@
 // control/HeatmapControl/manager/type — manager construction types, the no-op env, and the narrow collaborator host.
 import { type SavedConfig, type SelectedPoint, type StyleDefaults } from "../type.js";
 import type { HeatmapControlUI } from "../ui/index.js";
-import { type HeatmapCache } from "./host.js";
+import { type HeatmapCache, type HeatmapSharedState } from "./host.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
@@ -93,12 +93,7 @@ interface HeatmapHost {
   filterHostApi: LayerAPI | null;
   /** One idempotent unregister per registered source, keyed by source id. */
   filterHostDisposers: Map<string, () => void>;
-  state: {
-    declaredFilter: LayerFilter;
-    declaredFilterInvalid: boolean;
-    renderAll: boolean;
-    hasScanned: boolean;
-  };
+  state: HeatmapSharedState;
 
   mapCleanup: () => void;
   onZoomEnd: Debounced;
