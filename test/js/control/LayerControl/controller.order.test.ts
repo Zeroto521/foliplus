@@ -11,7 +11,13 @@ import {
 import { initFixture, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { type OrderDoc, ROLE, defaultDoc, layerDocKeyOf, mergeOrderDocs } from "#core/layer/index.js";
+import {
+  type OrderDoc,
+  ROLE,
+  defaultDoc,
+  layerDocKeyOf,
+  mergeOrderDocs,
+} from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
