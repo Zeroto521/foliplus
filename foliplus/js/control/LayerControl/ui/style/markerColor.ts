@@ -402,6 +402,5 @@ export {
   MARKER_COLOR_DIMENSION,
   applyMarkerColorToLayer,
   replayDeclaredMarkerColor,
-  resolveMarkerColor,
   resetLayerMarkerColor,
 };

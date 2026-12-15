@@ -157,8 +157,8 @@ type LayerDimension<D = unknown> = {
   /** Project this dimension onto the host-facing LayerStyleSnapshot slice.
    *  The style query walks DIM_ORDER and asks each descriptor; a dimension
    *  without this face contributes nothing. The core dimension table says
-   *  which dimensions must project a snapshot slice
-   *  (`DimensionSnapshotKey`); the registry test asserts every one of them
+   *  which dimensions must project a snapshot slice (`snapshot: true`);
+   *  the registry test asserts every one of them
    *  has a registered face here, so a new snapshot dimension cannot silently
    *  omit its reader. */
   snapshot?: (

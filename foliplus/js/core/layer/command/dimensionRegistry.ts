@@ -193,9 +193,4 @@ const dimensionOfIntentKey = (key: IntentKey): DimensionSpec["key"] | undefined 
   INTENT_DIMENSION.get(key);
 
 export { DIMENSION_REGISTRY, dimensionOfIntentKey };
-/** The dimensions that must project a snapshot slice, derived from the table. */
-type DimensionSnapshotKey = Extract<
-  (typeof DIMENSION_REGISTRY)[number],
-  { snapshot: true }
->["key"];
-export type { DimensionSnapshotKey, IntentSpec, LiveRule };
+export type { IntentSpec, LiveRule };

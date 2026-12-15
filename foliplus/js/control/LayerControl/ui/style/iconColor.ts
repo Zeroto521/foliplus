@@ -381,9 +381,4 @@ const ICON_COLOR_DIMENSION = defineDimension<{
   },
 });
 
-export {
-  ICON_COLOR_DIMENSION,
-  applyIconColorToLayer,
-  declaredOrAuthorIconColor,
-  resetLayerIconColor,
-};
+export { ICON_COLOR_DIMENSION, applyIconColorToLayer, resetLayerIconColor };
