@@ -135,8 +135,11 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # once both sides landed.
 # clearOrderDoc stays (NO-GO: retiring it would move the dead entry from
 # persist.ts to layerDoc.ts, a net +1).
+# The four remaining non-LayerControl exports were retired (the geocode
+# built-in provider table, the folder display wrapper and the carrier
+# declaration type), so the reviewed ledger is 64.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 68
+BASELINE_MAX_EXPORTS = 64
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
