@@ -1,29 +1,18 @@
+import { LAYER_CONSUMERS } from "./shared/layerConsumers.js";
 import { walkFiles } from "./shared/source-scan.js";
 // Static boundary for first-party layer consumers (Search/Heatmap/Measure):
 // public LayerAPI + event symbols only, never panel DOM, core internals or a
 // second registry/DOM read of layer state.
+// The consumer list lives in shared/layerConsumers.ts; this file owns the
+// rules and their burn-down admissions.
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const CONSUMERS = [
-  {
-    name: "SearchControl",
-    dir: resolve(process.cwd(), "foliplus", "js", "control", "SearchControl"),
-  },
-  {
-    name: "HeatmapControl",
-    dir: resolve(process.cwd(), "foliplus", "js", "control", "HeatmapControl"),
-  },
-  {
-    name: "MeasureControl",
-    dir: resolve(process.cwd(), "foliplus", "js", "control", "MeasureControl"),
-  },
-  {
-    name: "ExportControl",
-    dir: resolve(process.cwd(), "foliplus", "js", "control", "ExportControl"),
-  },
-];
+const CONSUMERS = LAYER_CONSUMERS.map(({ name, dir }) => ({
+  name,
+  dir: resolve(process.cwd(), dir),
+}));
 
 /** The rule is one table so the real-tree scan and the injected RED proof
  *  cannot drift apart. Every rule names the read path it forbids. */
@@ -42,6 +31,63 @@ const RULES = [
 
 const violations = (src: string): string[] =>
   RULES.filter(rule => rule.re.test(src)).map(rule => rule.label);
+
+/** One violation, with the file normalised to a repo-relative path so an
+ *  admission is a stable identity rather than an absolute checkout path. */
+type Hit = { consumer: string; file: string; rule: string };
+
+/** One admitted violation: why it is still there and the card that owns it.
+ *  The same shape as the public-surface admissions: a burn-down entry, never a
+ *  second whitelist. */
+type Admission = { reason: string; card: string };
+type AdmissionMap = Record<string, Record<string, Admission>>;
+
+const ADMISSION_FILE = resolve(
+  process.cwd(),
+  "test/js/guard/layer-consumer-admissions.json",
+);
+const MIN_REASON = 20;
+const CARD = /^#\d+$/;
+
+const admissionMap = (): AdmissionMap =>
+  JSON.parse(readFileSync(ADMISSION_FILE, "utf8")) as AdmissionMap;
+
+/** Every disagreement between the hits and the admissions: an unadmitted hit,
+ *  an admission with no hit (stale), a thin reason or a malformed card. */
+const admissionProblems = (hits: readonly Hit[], list: AdmissionMap): string[] => {
+  const problems: string[] = [];
+  const seen = new Set(hits.map(hit => `${hit.file}\u0000${hit.rule}`));
+  for (const hit of hits) {
+    if (list[hit.file]?.[hit.rule] === undefined) {
+      problems.push(`${hit.consumer}: ${hit.file}: ${hit.rule}: no admission`);
+    }
+  }
+  for (const [file, rules] of Object.entries(list)) {
+    for (const [rule, admission] of Object.entries(rules)) {
+      const id = `${file}: ${rule}`;
+      if (!seen.has(`${file}\u0000${rule}`)) problems.push(`${id}: stale admission`);
+      if (admission.reason.trim().length < MIN_REASON) {
+        problems.push(`${id}: admission reason is too short`);
+      }
+      if (!CARD.test(admission.card)) {
+        problems.push(`${id}: admission card is not #<number>`);
+      }
+    }
+  }
+  return problems;
+};
+
+/** Every rule hit in every consumer directory, as an admission key. */
+const consumerHits = (): Hit[] =>
+  CONSUMERS.flatMap(({ name, dir }) =>
+    [...walkFiles(dir, { extensions: [".ts"] })].flatMap(file =>
+      violations(readFileSync(file, "utf8")).map(rule => ({
+        consumer: name,
+        file: relative(process.cwd(), file).replace(/\\/g, "/"),
+        rule,
+      })),
+    ),
+  );
 
 /** The model tier is the bottom of core/layer: resolve projects it, never the
  *  reverse. import-boundary only polices tier-to-tier edges, so the model ->
@@ -113,12 +159,46 @@ const modelSources = (): Map<string, string> =>
 
 describe("layer consumer boundary guard", () => {
   it("keeps every first-party consumer free of panel DOM and core internals", () => {
-    const hits = CONSUMERS.flatMap(({ name, dir }) =>
-      [...walkFiles(dir, { extensions: [".ts"] })].flatMap(file =>
-        violations(readFileSync(file, "utf8")).map(v => `${name}: ${file}: ${v}`),
-      ),
+    expect(admissionProblems(consumerHits(), admissionMap())).toEqual([]);
+  });
+
+  it("goes RED on an unadmitted hit and GREEN once it is admitted", () => {
+    const hit: Hit = {
+      consumer: "HeatmapControl",
+      file: "foliplus/js/control/HeatmapControl/probe.ts",
+      rule: "registry read-back",
+    };
+    expect(admissionProblems([hit], {})).toContain(
+      `${hit.consumer}: ${hit.file}: ${hit.rule}: no admission`,
     );
-    expect(hits).toEqual([]);
+    expect(
+      admissionProblems([hit], {
+        [hit.file]: {
+          [hit.rule]: {
+            reason: "a reason that survives the length gate",
+            card: "#1776",
+          },
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it("goes RED on a stale, thin or uncarded admission", () => {
+    const file = "foliplus/js/control/HeatmapControl/probe.ts";
+    const rule = "registry read-back";
+    const reason = "a reason that survives the length gate";
+    expect(
+      admissionProblems([], { [file]: { [rule]: { reason, card: "#1776" } } }),
+    ).toContain(`${file}: ${rule}: stale admission`);
+    const hit: Hit = { consumer: "HeatmapControl", file, rule };
+    expect(
+      admissionProblems([hit], {
+        [file]: { [rule]: { reason: "short", card: "#1776" } },
+      }),
+    ).toContain(`${file}: ${rule}: admission reason is too short`);
+    expect(
+      admissionProblems([hit], { [file]: { [rule]: { reason, card: "1776" } } }),
+    ).toContain(`${file}: ${rule}: admission card is not #<number>`);
   });
 
   it("covers every first-party control directory", () => {
