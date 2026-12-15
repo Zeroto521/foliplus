@@ -22,7 +22,6 @@ import {
 } from "#control/LayerControl/ui/intent.js";
 import {
   applyIntentState,
-  buildLayerStates,
   dropPersistedLayerState,
   loadPersistedState,
   markOverride,
@@ -237,7 +236,9 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     markOverride(bare, "overlay1", "futureDim" as never);
 
     expect(bare.intentStore.dumpProvenance().overlay1).toEqual(["futureDim"]);
-    const states = buildLayerStates(bare);
+    const states = bare.intentStore.toPersisted(
+      Object.fromEntries(bare.c.label.configEntries()),
+    );
     expect(states.overlay1?.overrides).toEqual(["futureDim"]);
     expect(states.overlay1 && Object.keys(states.overlay1)).toEqual(["overrides"]);
   });
@@ -338,7 +339,9 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       syncNoBasemap: vi.fn(),
     } as unknown as LayerUI;
 
-    expect(buildLayerStates(bare)).toEqual({});
+    expect(
+      bare.intentStore.toPersisted(Object.fromEntries(bare.c.label.configEntries())),
+    ).toEqual({});
     expect(() => applyIntentState(bare)).not.toThrow();
     expect(() => saveNamesState(bare)).not.toThrow();
     expect(schedule).toHaveBeenCalled();
@@ -478,7 +481,9 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       },
     } as unknown as LayerUI;
 
-    const states = buildLayerStates(bare);
+    const states = bare.intentStore.toPersisted(
+      Object.fromEntries(bare.c.label.configEntries()),
+    );
     const entry = states.overlay1;
     expect(entry).toBeDefined();
     expect(Object.keys(entry!).sort()).toEqual(
