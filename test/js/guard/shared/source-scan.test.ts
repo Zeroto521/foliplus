@@ -116,6 +116,9 @@ describe("shared production tree walk", () => {
   });
 
   it("keeps migrated guards on the shared scanner", () => {
+    // Anti-vacuous: an emptied or shortened table must fail here instead of
+    // skipping every guard silently. Adding or retiring a guard updates the floor.
+    expect(SHARED_SCANNER_GUARDS.length).toBeGreaterThanOrEqual(17);
     for (const rel of SHARED_SCANNER_GUARDS) {
       const src = readFileSync(resolve(ROOT, rel), "utf8");
       expect(src, `${rel} must import shared/source-scan`).toMatch(
