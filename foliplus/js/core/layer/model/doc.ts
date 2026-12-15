@@ -16,6 +16,7 @@ import {
   ORDER_KIND_DESCRIPTOR,
   type OrderKind,
   isBranchKind,
+  isFolderKind,
   kindOfKey,
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
@@ -116,7 +117,7 @@ const folderKeyByName = (
   const matches = Object.keys(doc.nodes).filter(key => {
     const node = doc.nodes[key];
     return (
-      node.kind === ORDER_KIND.FOLDER &&
+      isFolderKind(node.kind) &&
       node.role === role &&
       normalizeFolderName(node.name ?? "") === target
     );
@@ -185,7 +186,7 @@ const isOrderNode = (value: unknown): value is OrderNode => {
     return false;
   }
   const ROLE_VALUES: readonly string[] = [ROLE.OVERLAY, ROLE.BASE];
-  if (v.kind === ORDER_KIND.FOLDER) {
+  if (isFolderKind(v.kind as OrderKind)) {
     if (typeof v.role !== "string" || !ROLE_VALUES.includes(v.role)) return false;
   } else if (v.role !== undefined) {
     return false;
@@ -235,7 +236,7 @@ const isOrderDoc = (value: unknown): value is OrderDoc => {
       // A folder under a non-root parent is repairable (lifted to the root by
       // sanitize), not a whole-document structural failure. Every other kind
       // must be allowed by its parent's single canContain descriptor.
-      if (node.kind !== ORDER_KIND.FOLDER) {
+      if (!isFolderKind(node.kind)) {
         if (!ORDER_KIND_DESCRIPTOR[parentKind].canContain.includes(node.kind)) {
           return false;
         }
