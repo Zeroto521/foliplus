@@ -20,7 +20,6 @@ import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
   MARKER_COLOR_DIMENSION,
   applyMarkerColorToLayer,
-  layerCanMarkerColor,
   replayDeclaredMarkerColor,
   resetLayerMarkerColor,
 } from "#control/LayerControl/ui/style/markerColor.js";
@@ -104,7 +103,7 @@ const fixtureWithMarkers = (markers: any[]) => {
 
 const flushMarkerColor = (id: string) => flushStyleDimApply(FACE.MARKER_COLOR, id);
 
-describe("layerCanMarkerColor", () => {
+describe("MARKER_COLOR_DIMENSION.gate", () => {
   let manager: LayerController;
   let ui: LayerUI;
 
@@ -121,25 +120,25 @@ describe("layerCanMarkerColor", () => {
   });
 
   it("accepts an awesome-markers carrier (markerColor face declared)", () => {
-    expect(layerCanMarkerColor(ui, "overlay1")).toBe(true);
+    expect(MARKER_COLOR_DIMENSION.gate(ui, "overlay1")).toBe(true);
   });
 
   it("declines a plain divIcon carrier (no markerColor face)", () => {
     const plain = makeMarker({ type: "school" }, makePlainDivIconAuthor());
     const { ui: u2 } = fixtureWithMarkers([plain]);
-    expect(layerCanMarkerColor(u2, "overlay1")).toBe(false);
+    expect(MARKER_COLOR_DIMENSION.gate(u2, "overlay1")).toBe(false);
   });
 
   it("declines an <img>-based icon (Icon.Default / iconUrl)", () => {
     const img = makeMarker({ type: "school" }, makeImgAuthor());
     const { ui: u3 } = fixtureWithMarkers([img]);
-    expect(layerCanMarkerColor(u3, "overlay1")).toBe(false);
+    expect(MARKER_COLOR_DIMENSION.gate(u3, "overlay1")).toBe(false);
   });
 
   it("declines a leaf with no icon at all", () => {
     const bare = makeMarker({ type: "school" });
     const { ui: u4 } = fixtureWithMarkers([bare]);
-    expect(layerCanMarkerColor(u4, "overlay1")).toBe(false);
+    expect(MARKER_COLOR_DIMENSION.gate(u4, "overlay1")).toBe(false);
   });
 
   it("declines a non-marker layer (polygon)", () => {
@@ -147,11 +146,11 @@ describe("layerCanMarkerColor", () => {
     const { ui: u5 } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],
     });
-    expect(layerCanMarkerColor(u5, "overlay1")).toBe(false);
+    expect(MARKER_COLOR_DIMENSION.gate(u5, "overlay1")).toBe(false);
   });
 
   it("declines a layer not in the registry", () => {
-    expect(layerCanMarkerColor(ui, "nope")).toBe(false);
+    expect(MARKER_COLOR_DIMENSION.gate(ui, "nope")).toBe(false);
   });
 
   it("author default maps the author preset name to its hex", () => {
