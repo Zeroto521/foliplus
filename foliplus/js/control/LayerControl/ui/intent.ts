@@ -36,11 +36,6 @@ const setIntent = <K extends IntentKey>(
   writeIntent(ui.intentStore, { op: "setValue", id, key, value });
 };
 
-/** Drop one intent dimension (back to the author's default). */
-const clearIntent = (ui: LayerUI, id: string, key: IntentKey): void => {
-  writeIntent(ui.intentStore, { op: "clearValue", id, key });
-};
-
 /** Read one intent dimension. */
 const getIntent = <K extends IntentKey>(
   ui: LayerUI,
@@ -57,13 +52,5 @@ const seedAuthorVisible = (ui: LayerUI, layerInfo: LayerInfo): void => {
   ui.setAuthorVisible(layerInfo.id, layerInfo.show ?? true);
 };
 
-export {
-  ICON_KIND,
-  INTENT,
-  LIVE,
-  clearIntent,
-  getIntent,
-  seedAuthorVisible,
-  setIntent,
-};
+export { ICON_KIND, INTENT, LIVE, getIntent, seedAuthorVisible, setIntent };
 export type { IconIntent, IntentKey, IconKind };

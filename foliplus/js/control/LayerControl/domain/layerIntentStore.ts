@@ -151,7 +151,7 @@ class LayerIntentStore {
     this.ensure(id).intent[key] = value;
   }
 
-  /** Value-only clear — `clearIntent` compat (no provenance). */
+  /** Value-only clear (no provenance) — the raw-clear path behind {@link clear}. */
   clearValue(id: string, key: IntentKey): void {
     const row = this.rows.get(id);
     if (!row) return;

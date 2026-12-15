@@ -342,7 +342,7 @@ const violations = (sources: Record<string, string>): string[] => {
   // for a non-visibility dimension, so passing visible would silently escape.
   for (const [rel, code] of stripped) {
     const re =
-      /\b(?:setIntent|clearIntent|seedIntentMap|writeIntentKeys|resetIntentKeys|applyZoomRangeLive)\s*\([^)]*INTENT\.VISIBLE/g;
+      /\b(?:setIntent|seedIntentMap|writeIntentKeys|resetIntentKeys|applyZoomRangeLive)\s*\([^)]*INTENT\.VISIBLE/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(code))) {
       hits.push(

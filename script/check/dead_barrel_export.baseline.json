@@ -25,14 +25,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/intent.ts",
-      "symbol": "clearIntent",
-      "line": 81,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/lifecycle.ts",
       "symbol": "createTeardownScope",
       "line": 740,

@@ -12,7 +12,7 @@ import {
   dropApplied,
 } from "#control/LayerControl/ui/apply.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
-import { clearIntent, setIntent } from "#control/LayerControl/ui/intent.js";
+import { setIntent } from "#control/LayerControl/ui/intent.js";
 
 // The carrier dispatcher is where the branches live: one write target per
 // dimension per layer shape, and each shape has its own "no honest write"
@@ -191,7 +191,7 @@ describe("executor: carrier dispatch", () => {
         seen.push(payload as { id: string; kind: string } | undefined);
       });
 
-      clearIntent(ui, "zv2", "zoomRange");
+      ui.intentStore.clearValue("zv2", "zoomRange");
       ui.onZoomEnd?.();
 
       expect(onMap.current).toBe(true);

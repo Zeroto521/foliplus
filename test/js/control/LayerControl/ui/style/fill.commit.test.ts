@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { clearIntent, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   applyFillToLayer,
@@ -475,9 +475,7 @@ describe("LayerUI style panel — fill color", () => {
 
     commitFillColor(ui, "overlay1", "#333333");
 
-
     manager.unregisterLayer("overlay1");
-
 
     // the cancelled frame must not paint into the dead layer
 
@@ -488,7 +486,6 @@ describe("LayerUI style panel — fill color", () => {
 
   it("dropStyleDimApplies is a no-op for an id with no entry", () => {
     expect(() => dropStyleDimApplies("ghost")).not.toThrow();
-
   });
 
   it("forces fill on when the user sets a fill color, so a fill:false path becomes visible", () => {
@@ -760,9 +757,9 @@ describe("LayerUI style panel — fill color", () => {
 
     // attached (reset does not unbind it), so the reapply must no-op.
 
-    clearIntent(fixture.ui, "overlay1", "fillColor");
+    fixture.ui.intentStore.clearValue("overlay1", "fillColor");
 
-    clearIntent(fixture.ui, "overlay1", "fillOpacity");
+    fixture.ui.intentStore.clearValue("overlay1", "fillOpacity");
 
     leaf.setStyle.mockClear();
 

@@ -13,7 +13,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { clearIntent, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,
   applyBorderToLayer,
@@ -113,8 +113,8 @@ describe("applyBorderToLayer", () => {
     // Now switch to ORIGINAL and clear the override: no user colour/weight in
     // force, but the bag exists, so restoreStyleDim must run.
     setIntent(ui, "vec1", "borderStyleMode", "original");
-    clearIntent(ui, "vec1", "borderColor");
-    clearIntent(ui, "vec1", "borderWeight");
+    ui.intentStore.clearValue("vec1", "borderColor");
+    ui.intentStore.clearValue("vec1", "borderWeight");
     leaf.setStyle.mockClear();
 
     applyBorderToLayer(ui, "vec1");

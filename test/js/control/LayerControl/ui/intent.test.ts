@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  LIVE,
-  clearIntent,
-  getIntent,
-  setIntent,
-} from "#control/LayerControl/ui/intent.js";
+import { LIVE, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 
 const ui = (): LayerUI =>
   ({ intentStore: new LayerIntentStore() }) as unknown as LayerUI;
@@ -30,20 +25,20 @@ describe("LayerIntent helpers", () => {
     expect(getIntent(u, "a", "fillColor")).toBe("#ff0000");
   });
 
-  it("clearIntent drops one dimension and collapses an empty record", () => {
+  it("clearValue drops one dimension and collapses an empty record", () => {
     const u = ui();
     setIntent(u, "a", "fillColor", "#123456");
     setIntent(u, "a", "fillOpacity", 0.25);
-    clearIntent(u, "a", "fillColor");
+    u.intentStore.clearValue("a", "fillColor");
     expect(getIntent(u, "a", "fillColor")).toBeUndefined();
     expect(getIntent(u, "a", "fillOpacity")).toBe(0.25);
-    clearIntent(u, "a", "fillOpacity");
+    u.intentStore.clearValue("a", "fillOpacity");
     expect(u.intentStore.dumpIntents().a).toBeUndefined();
   });
 
-  it("clearIntent is a no-op when the id has no record", () => {
+  it("clearValue is a no-op when the id has no record", () => {
     const u = ui();
-    clearIntent(u, "ghost", "opacity");
+    u.intentStore.clearValue("ghost", "opacity");
     expect(u.intentStore.dumpIntents()).toEqual({});
   });
 

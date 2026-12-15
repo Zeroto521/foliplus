@@ -20,7 +20,7 @@ import {
   dispatchStateOp,
 } from "#control/LayerControl/ui/apply.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
-import { clearIntent, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { intentVisibleOf, projectLayer } from "#control/LayerControl/ui/projection.js";
 
 describe("executor: only intent authorises display", () => {
@@ -732,7 +732,7 @@ describe("executor: the branches behind the gates", () => {
 
     // Reset: the stored value leaves, so the write returns to the author's
     // base rather than to zero, and the mirror reads fully opaque.
-    clearIntent(ui, "b", "opacity");
+    ui.intentStore.clearValue("b", "opacity");
     ui.intentStore.seedProvenance("b", []);
     applyProjection(ui, "b");
     expect((layer.options as { opacity?: number }).opacity).toBe(1);

@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLASS_COUNT } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { clearIntent, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
   replayFillState,
@@ -341,7 +341,7 @@ describe("fill ramp persistence and reset", () => {
     expect(FILL_DIMENSION.value!(ui, "overlay1")?.mode).toBe("original");
   });
 
-  it("clearIntent on the ramp keeps the solid mode untouched", () => {
+  it("clearing the ramp value keeps the solid mode untouched", () => {
     setIntent(ui, "overlay1", "fillStyleMode", "solid");
 
     setIntent(ui, "overlay1", "fillColor", "#123456");
@@ -356,7 +356,7 @@ describe("fill ramp persistence and reset", () => {
       scheme: "Blues",
     } as never);
 
-    clearIntent(ui, "overlay1", "fillValue");
+    ui.intentStore.clearValue("overlay1", "fillValue");
 
     expect(getIntent(ui, "overlay1", "fillValue")).toBeUndefined();
 
