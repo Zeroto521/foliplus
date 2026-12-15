@@ -254,7 +254,6 @@ export {
   SIZE_DIMENSION,
   applySizeToLayer,
   bindSizeRow,
-  buildSizeRow,
   commitSize,
   resetLayerSize,
 };

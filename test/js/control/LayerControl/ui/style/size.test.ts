@@ -14,7 +14,6 @@ import {
   SIZE_DIMENSION,
   applySizeToLayer,
   bindSizeRow,
-  buildSizeRow,
   commitSize,
   resetLayerSize,
 } from "#control/LayerControl/ui/style/size.js";
@@ -178,7 +177,7 @@ describe("SIZE_DIMENSION.gate", () => {
     expect(SIZE_DIMENSION.gate(ui, "grp2")).toBe(false);
   });
 });
-describe("buildSizeRow", () => {
+describe("SIZE_DIMENSION.row", () => {
   let manager: LayerController;
   let ui: LayerUI;
   let layer: any;
@@ -202,11 +201,11 @@ describe("buildSizeRow", () => {
       role: "overlay",
       layer: makePoly(true),
     });
-    expect(buildSizeRow(ui, "p1")).toBeNull();
+    expect(SIZE_DIMENSION.row(ui, "p1")).toBeNull();
   });
 
   it("returns null for a layer outside the registry", () => {
-    expect(buildSizeRow(ui, "nope")).toBeNull();
+    expect(SIZE_DIMENSION.row(ui, "nope")).toBeNull();
   });
 
   it("returns null for a metre-radius circle", () => {
@@ -216,13 +215,13 @@ describe("buildSizeRow", () => {
       role: "overlay",
       layer: makeMetreLeaf(2000),
     });
-    expect(buildSizeRow(ui, "c1")).toBeNull();
+    expect(SIZE_DIMENSION.row(ui, "c1")).toBeNull();
   });
 
   it("builds the row with bounds, step and its own row class", () => {
     // One number field on the shared form-number-input chrome, exactly like
     // the border-weight and fill-opacity inputs — no trailing unit span.
-    const row = buildSizeRow(ui, "overlay1")!;
+    const row = SIZE_DIMENSION.row(ui, "overlay1")!;
     expect(row.classList.contains(CONST.CLASSES.STYLE_SIZE_HOOK_ROW)).toBe(true);
     expect(row.dataset.styleDim).toBe("size");
     expect(row.querySelector(".foliplus-form-unit")).toBeNull();
@@ -234,7 +233,7 @@ describe("buildSizeRow", () => {
   });
 
   it("labels the row through the scoped translator", () => {
-    const row = buildSizeRow(ui, "overlay1")!;
+    const row = SIZE_DIMENSION.row(ui, "overlay1")!;
     const labelText = row.querySelector(`.${PANEL_CLASS.FORM_LABEL}`)?.textContent;
     expect(labelText).toBe("LayerControl.style_size");
     expect(sizeInput(row).getAttribute("aria-label")).toBe(
@@ -243,18 +242,18 @@ describe("buildSizeRow", () => {
   });
 
   it("seeds the field from the authored radius, not a constant", () => {
-    expect(sizeInput(buildSizeRow(ui, "overlay1")!).value).toBe("10");
+    expect(sizeInput(SIZE_DIMENSION.row(ui, "overlay1")!).value).toBe("10");
   });
 
   it("shows an author-declared radius outside the bounds as declared", () => {
     // Clamping here would make the field lie about the map.
     const f = fixtureWithRadiusLayer(200);
-    expect(sizeInput(buildSizeRow(f.ui, "overlay1")!).value).toBe("200");
+    expect(sizeInput(SIZE_DIMENSION.row(f.ui, "overlay1")!).value).toBe("200");
   });
 
   it("prefers the stored choice over the authored radius", () => {
     commitSize(ui, "overlay1", 30);
-    expect(sizeInput(buildSizeRow(ui, "overlay1")!).value).toBe("30");
+    expect(sizeInput(SIZE_DIMENSION.row(ui, "overlay1")!).value).toBe("30");
   });
 
   it("reopens on the authored radius, not the last user value", () => {
@@ -265,7 +264,7 @@ describe("buildSizeRow", () => {
     flushSize("overlay1");
     ui.intentStore.clear("overlay1", "size");
     expect(layer.getRadius()).toBe(30);
-    expect(sizeInput(buildSizeRow(ui, "overlay1")!).value).toBe("10");
+    expect(sizeInput(SIZE_DIMENSION.row(ui, "overlay1")!).value).toBe("10");
   });
 });
 describe("commitSize", () => {
@@ -484,7 +483,7 @@ describe("bindSizeRow", () => {
 
   const bind = (radius = 10) => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(radius));
-    const row = buildSizeRow(ui, "overlay1")!;
+    const row = SIZE_DIMENSION.row(ui, "overlay1")!;
     bindSizeRow(ui, "overlay1", row);
     return { layer, input: sizeInput(row) };
   };
