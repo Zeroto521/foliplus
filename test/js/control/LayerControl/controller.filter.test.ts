@@ -1029,7 +1029,7 @@ describe("generic data-layer filter (controller wiring)", () => {
     });
   });
 
-  it("invalidateFilterSnapshot invalidates the cached filterFeatures (Tier2 rebuild)", () => {
+  it("filterCache.invalidate invalidates the cached filterFeatures (Tier2 rebuild)", () => {
     const features = makeFeatures();
     ui.c.filterCache.setFeatures("flt1", features);
     // First read caches at revision 0.
@@ -1040,7 +1040,7 @@ describe("generic data-layer filter (controller wiring)", () => {
     expect(manager.genericFilterModel("flt1")?.total).toBe(3);
   });
 
-  it("invalidateFilterSnapshot is per-id: a sibling layer's cache is untouched", () => {
+  it("filterCache.invalidate is per-id: a sibling layer's cache is untouched", () => {
     const features = makeFeatures();
     ui.c.filterCache.setFeatures("flt1", features);
     ui.c.filterCache.setFeatures("sib", makeFeatures());
@@ -1187,3 +1187,4 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     expect(m.hiddenFilterQuery.filterSetOf("flt1")).toBeUndefined();
   });
 });
+
