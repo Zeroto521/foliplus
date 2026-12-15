@@ -1383,6 +1383,4 @@ export {
   buildBorderRowShell,
   disposeBorderRow,
   resetLayerBorder,
-  borderValueForUi,
-  writeBorderValue,
 };
