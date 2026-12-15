@@ -83,13 +83,15 @@ const createCounts = (deps: CountsDeps) => {
       return gtype;
     },
 
-    /** Drop both the surface's cached geometry type and the registry snapshot.
-     *  A structural change also invalidates the count cache through the one
-     *  dataChanged funnel. */
+    /** Drop the surface's cached geometry type, the registry snapshot and the
+     *  cached count. This is a cache reset, not a content fact: the caller's
+     *  content funnel (`refreshCount`/`dataChanged`) owns the one terminal
+     *  event and the one revision bump, so a factory invalidate + notify pair
+     *  bumps once instead of twice. */
     invalidateType(id: string): void {
       const surface = surfaceOf(id);
       const layerInfo = registryOf().get(id);
-      this.dataChanged(id);
+      countCache.delete(id);
       surface?.invalidate();
       if (layerInfo) layerInfo.type = null;
       if (isDestroyedOf()) return;

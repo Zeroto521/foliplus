@@ -62,12 +62,14 @@ describe("R5 unregistered write point", () => {
       "const countCache = new Map<number, number>();",
       "const getFeatureCount = (): void => { countCache.set(1, 1); };",
       "const forgetCount = (): void => { countCache.delete(1); };",
+      "const invalidateType = (): void => { countCache.delete(1); };",
       "const stray = (): void => { countCache.set(2, 2); };",
     ].join("\n");
     const sites = cacheWriteSites(file, src, ["countCache"]);
     expect(sites.map(s => s.enclosing)).toEqual([
       "getFeatureCount",
       "forgetCount",
+      "invalidateType",
       "stray",
     ]);
     expect(cacheWriteProblems(decl, sites)).toContainEqual(
@@ -79,6 +81,7 @@ describe("R5 unregistered write point", () => {
         "const countCache = new Map();",
         "const getFeatureCount = () => { countCache.set(1, 1); };",
         "const forgetCount = () => { countCache.delete(1); };",
+        "const invalidateType = () => { countCache.delete(1); };",
       ].join("\n"),
       ["countCache"],
     );
