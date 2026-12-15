@@ -17,10 +17,9 @@ import {
   authorFoldedKeys,
   pruneFolderFolds,
 } from "../fold/index.js";
-import type { LayerOverride } from "../type.js";
 import { type ProjectionBatch, applyProjection, applyProjectionAll } from "./apply.js";
 import { applyNameProjection } from "./context.js";
-import { INTENT, LIVE, getIntent } from "./intent.js";
+import { INTENT, getIntent } from "./intent.js";
 import type { LayerUI } from "./surface.js";
 import {
   HIDDEN_BIT,
@@ -79,15 +78,6 @@ const saveFoldState = (ui: LayerUI) => {
   writeUiPreference(ui.c.controlState, { op: "fold", listPanel: ui.listPanel });
 };
 
-/** Whether one dimension still holds a live value. An override with none means
- *  the user reset it, so the dimension drops back to the author's declared
- *  default instead of persisting an empty choice. Unknown overrides (future
- *  dimensions) are treated as live so markOverride never drops a new marker. */
-const hasLiveValue = (ui: LayerUI, id: string, override: LayerOverride): boolean => {
-  const live = LIVE[override];
-  return live ? live(getIntent(ui, id, override)) : true;
-};
-
 /** Build the record's `layers` section from the live state: one entry per
  *  layer the user has actually touched, so an untouched layer keeps the
  *  author's declared default across a reload.
@@ -106,27 +96,6 @@ const buildLayerStates = (ui: LayerUI) => {
  *  label config -- coalescing rapid calls. */
 const saveState = (ui: LayerUI) => {
   ui.c.persistence.schedule({ layers: () => buildLayerStates(ui) });
-};
-
-/** Record that the user has set a dimension for one layer. The first action is
- *  what turns an author's declared default into the user's own state.
- *
- *  Refuses a marker for a dimension that holds no live value: {@link buildLayerStates}
- *  filters such a marker out of the next write, so recording it here would mean the
- *  user's action is lost with nothing in the console. Failing loud at the one gate
- *  every caller passes through keeps that from being a silent failure. */
-/**
- * @internal Production write paths use LayerIntentStore.set (cohesive mark). Kept
- * as a thin delegate for test spies and the mark-without-set gate.
- */
-const markOverride = (ui: LayerUI, id: string, override: LayerOverride) => {
-  if (!hasLiveValue(ui, id, override)) {
-    ui.log.warn(
-      `markOverride("${override}", "${id}"): no stored value for this dimension, marker not recorded — set the value before marking`,
-    );
-    return;
-  }
-  writeIntent(ui.intentStore, { op: "mark", id, override });
 };
 
 /**
