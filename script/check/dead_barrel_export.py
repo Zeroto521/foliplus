@@ -133,8 +133,12 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # isKeyClaimed, nativeClass, orderKeyOf and readLeafPaints one), leaving 69.
 # clearOrderDoc stays (NO-GO: retiring it would move the dead entry from
 # persist.ts to layerDoc.ts, a net +1).
+# The LayerControl size batch retired four entries (layerCanSize, buildSizeRow,
+# bindSizeRow, commitSize) whose only consumers were tests; the tests now read
+# the same behavior through SIZE_DIMENSION's public gate/row/bind/write fields,
+# leaving 65.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 69
+BASELINE_MAX_EXPORTS = 65
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
