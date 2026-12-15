@@ -19,7 +19,6 @@ import { applyIconToLayer } from "#control/LayerControl/ui/style/icon.js";
 import {
   ICON_COLOR_DIMENSION,
   applyIconColorToLayer,
-  layerCanIconColor,
   resetLayerIconColor,
 } from "#control/LayerControl/ui/style/iconColor.js";
 import { writeIntentKeys } from "#control/LayerControl/ui/style/registry.js";
@@ -108,7 +107,7 @@ const fixtureWithMarkers = (markers: any[]) => {
 
 const flushIconColor = (id: string) => flushStyleDimApply(FACE.ICON_COLOR, id);
 
-describe("layerCanIconColor", () => {
+describe("ICON_COLOR_DIMENSION.gate", () => {
   let manager: LayerController;
   let ui: LayerUI;
 
@@ -125,7 +124,7 @@ describe("layerCanIconColor", () => {
   });
 
   it("accepts an awesome-markers carrier (iconColor face declared)", () => {
-    expect(layerCanIconColor(ui, "overlay1")).toBe(true);
+    expect(ICON_COLOR_DIMENSION.gate(ui, "overlay1")).toBe(true);
   });
 
   it("declaredOrAuthorIconColor short-circuits after the first painted leaf", () => {
@@ -142,7 +141,7 @@ describe("layerCanIconColor", () => {
     // hold a glyph node even if the author drew none — the probe is "native".
     const plain = makeMarker({ type: "school" }, makePlainDivIconAuthor());
     const { ui: u2 } = fixtureWithMarkers([plain]);
-    expect(layerCanIconColor(u2, "overlay1")).toBe(true);
+    expect(ICON_COLOR_DIMENSION.gate(u2, "overlay1")).toBe(true);
   });
 
   it("declines an <img>-based icon (Icon.Default / iconUrl)", () => {
@@ -150,13 +149,13 @@ describe("layerCanIconColor", () => {
     // be inserted — the probe reads "none" and the row never renders.
     const img = makeMarker({ type: "school" }, makeImgAuthor());
     const { ui: u5 } = fixtureWithMarkers([img]);
-    expect(layerCanIconColor(u5, "overlay1")).toBe(false);
+    expect(ICON_COLOR_DIMENSION.gate(u5, "overlay1")).toBe(false);
   });
 
   it("declines a leaf with no icon at all", () => {
     const bare = makeMarker({ type: "school" });
     const { ui: u3 } = fixtureWithMarkers([bare]);
-    expect(layerCanIconColor(u3, "overlay1")).toBe(false);
+    expect(ICON_COLOR_DIMENSION.gate(u3, "overlay1")).toBe(false);
   });
 
   it("declines a non-marker layer (polygon)", () => {
@@ -164,11 +163,11 @@ describe("layerCanIconColor", () => {
     const { ui: u4 } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],
     });
-    expect(layerCanIconColor(u4, "overlay1")).toBe(false);
+    expect(ICON_COLOR_DIMENSION.gate(u4, "overlay1")).toBe(false);
   });
 
   it("declines a layer not in the registry", () => {
-    expect(layerCanIconColor(ui, "nope")).toBe(false);
+    expect(ICON_COLOR_DIMENSION.gate(ui, "nope")).toBe(false);
   });
 
   it("declaredOrAuthorIconColor walks past a layer that left the map", () => {
