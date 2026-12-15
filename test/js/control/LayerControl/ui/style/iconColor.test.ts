@@ -19,7 +19,6 @@ import { applyIconToLayer } from "#control/LayerControl/ui/style/icon.js";
 import {
   ICON_COLOR_DIMENSION,
   applyIconColorToLayer,
-  commitIconColorOpacity,
   layerCanIconColor,
   resetLayerIconColor,
 } from "#control/LayerControl/ui/style/iconColor.js";
@@ -351,16 +350,16 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
   });
 
   it("commitIconColorOpacity stores a rounded 0-100 integer", () => {
-    commitIconColorOpacity(ui, "overlay1", 50);
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: 50 });
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR_OPACITY)).toBe(50);
     flushIconColor("overlay1");
     expect(school.setIcon).toHaveBeenCalled();
   });
 
   it("commitIconColorOpacity ignores an out-of-range value", () => {
-    commitIconColorOpacity(ui, "overlay1", 150);
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: 150 });
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR_OPACITY)).toBeUndefined();
-    commitIconColorOpacity(ui, "overlay1", -5);
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: -5 });
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR_OPACITY)).toBeUndefined();
   });
 
