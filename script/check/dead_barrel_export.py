@@ -133,10 +133,13 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # (nominatimUrl, readZoomRange and categoryDomain have two entries each;
 # isKeyClaimed, nativeClass, orderKeyOf and readLeafPaints one), leaving 68
 # once both sides landed.
+# The LayerControl medium batch retired four entries (unmarkOverride,
+# buildLayerStates, isFolderFolded, renderPaintDetail), each driven by its
+# owner's public entry in the tests instead of the module alias, leaving 64.
 # clearOrderDoc stays (NO-GO: retiring it would move the dead entry from
 # persist.ts to layerDoc.ts, a net +1).
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 68
+BASELINE_MAX_EXPORTS = 64
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
