@@ -396,15 +396,7 @@ const clearFocusedRowHighlight = (ui: LayerUI): void => {
   prev?.classList.remove(CONST.CLASSES.FOCUSING);
 };
 
-export {
-  cancelFocus,
-  dismissFocus,
-  focusLayer,
-  highlightFocusedRow,
-  isFocusing,
-  registerAutoCancel,
-  toggleFocusedLayer,
-};
+export { cancelFocus, dismissFocus, focusLayer, isFocusing, toggleFocusedLayer };
 export {
   focusDisabledReason,
   focusDisabledText,
