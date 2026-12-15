@@ -15,7 +15,6 @@ import {
   bindPaintDetail,
   bindPaintRow,
   buildPaintRow,
-  renderPaintDetail,
 } from "#control/LayerControl/ui/style/paintDimension.js";
 import type { StyleBag, StyleFace } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -147,10 +146,17 @@ describe("renderPaintDetail", () => {
   it("disposes then replaces the detail children", () => {
     const ui = makeUI();
     const dim = makeDim();
-    const detail = document.createElement("div");
-    detail.appendChild(document.createElement("span"));
-    renderPaintDetail(dim, ui, "overlay1", detail, STYLE_MODE.SOLID);
+    // The engine renders the active detail through buildPaintRow and rebuilds it
+    // on a mode switch, so the public row path covers the same contract.
+    const row = buildPaintRow(dim, ui, "overlay1");
+    const detail = row.querySelector(".test-fill-detail") as HTMLElement;
+    detail.appendChild(document.createElement("span")); // stale child
+    bindPaintRow(dim, ui, "overlay1", row);
+    const select = row.querySelector("select") as HTMLSelectElement;
+    select.value = STYLE_MODE.SOLID;
+    select.dispatchEvent(new Event("change"));
     expect(dim.dispose).toHaveBeenCalledWith(ui);
+    expect(detail.querySelector("span:not([data-mode])")).toBeNull();
     expect(detail.childElementCount).toBe(1);
     expect(detail.firstElementChild!.getAttribute("data-mode")).toBe("solid");
   });

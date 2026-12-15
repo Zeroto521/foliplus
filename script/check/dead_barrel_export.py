@@ -135,6 +135,9 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # (nominatimUrl, readZoomRange and categoryDomain have two entries each;
 # isKeyClaimed, nativeClass, orderKeyOf and readLeafPaints one), leaving 68
 # once both sides landed.
+# The LayerControl medium batch retired four entries (unmarkOverride,
+# buildLayerStates, isFolderFolded, renderPaintDetail), each driven by its
+# owner's public entry in the tests instead of the module alias, leaving 64.
 # The LayerControl style batch retired eight more entries across the icon,
 # marker and zoom helpers (commitIconColor, commitIconColorOpacity,
 # layerCanIconColor, buildMarkerColorRow, commitMarkerColor,
@@ -155,7 +158,9 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # commitBorderWeight): their tests now drive the border dimension's write face,
 # keeping the normalize + equal-value no-op in the fixture, leaving 62.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 49
+# After merging main the ledger was 49; this branch's medium batch removes four
+# of those entries, so the cap settles at 45 = 49 - 4.
+BASELINE_MAX_EXPORTS = 45
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

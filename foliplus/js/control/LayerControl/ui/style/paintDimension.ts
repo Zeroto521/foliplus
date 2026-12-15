@@ -340,5 +340,4 @@ export {
   bindPaintDetail,
   bindPaintRow,
   buildPaintRow,
-  renderPaintDetail,
 };

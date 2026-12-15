@@ -313,6 +313,19 @@ describe("LayerSurface capabilities", () => {
       canvas: true,
     });
     expect(surface.capabilities.zoomRange).toBe("pane");
+    // Same read: the canvas owns the visibility face, so the profile answers
+    // "pane" instead of the branch hard-coding it.
+    expect(surface.capabilities.visibility).toBe("pane");
+  });
+
+  it("reads the label tier from the declared label pane", () => {
+    const { host } = makeMap();
+    const surface = new LayerSurface(host, {
+      id: "lab",
+      layer: null,
+      paneSpecs: [{ role: CONST.PANE_ROLE.LABEL, order: 0, name: "lab" }],
+    });
+    expect(surface.capabilities.label).toBe("pane");
   });
 
   // ── bounds: static capability declaration ───────────────────────
@@ -541,6 +554,7 @@ describe("kind declaration (cluster / tile|vector)", () => {
       opacity: "none",
       zoomRange: "none",
       visibility: "native",
+      label: "none",
       relocatable: false,
       bounds: false,
     });

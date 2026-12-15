@@ -65,18 +65,20 @@ describe("layer kind vocabulary", () => {
     expect(hits, `use LAYER_KIND.* instead of ${TOKEN}`).toEqual([]);
   });
 
-  // ── leaf predicate single source ─────────────────────────────────────────
-  // The one leaf/branch face is isBranchKind (model/kind.ts isBranchKind): a
-  // caller that compares a kind to ORDER_KIND.LAYER re-derives the descriptor
-  // answer by hand. The audit's K1 batch unifies them; this scan keeps the
-  // remaining debt exact (count per file) instead of trusting a comment.
+  // ── kind predicate single source ─────────────────────────────────────────
+  // The kind faces are isBranchKind / isLeafKind / isFolderKind
+  // (model/kind.ts, derived from ORDER_KIND_DESCRIPTOR): a caller that
+  // compares a kind to any ORDER_KIND member re-derives the descriptor answer
+  // by hand. The audit's K1 batch unified the leaf comparisons; this scan now
+  // covers every member, so a folder compare cannot hide behind a leaf-only
+  // scan.
   //
   // file -> how many comparisons are still there and why. A row must still hit
   // and keep its exact count, so fixing one site without updating the row is RED
   // and adding a new site is RED.
 
-  /** One comparison against the leaf kind, in either operand order. */
-  const LEAF_COMPARE = /[!=]==\s*ORDER_KIND\.LAYER|ORDER_KIND\.LAYER\s*[!=]==/g;
+  /** One comparison against any order kind, in either operand order. */
+  const KIND_COMPARE = /[!=]==\s*ORDER_KIND\.\w+|ORDER_KIND\.\w+\s*[!=]==/g;
 
   const productionSources = (): Map<string, string> => {
     const out = new Map<string, string>();
@@ -90,16 +92,16 @@ describe("layer kind vocabulary", () => {
     return out;
   };
 
-  const leafPredicateHits = (sources: Map<string, string>): Map<string, number> => {
+  const kindPredicateHits = (sources: Map<string, string>): Map<string, number> => {
     const out = new Map<string, number>();
     for (const [file, src] of sources) {
-      const count = [...codeOnly(src).matchAll(LEAF_COMPARE)].length;
+      const count = [...codeOnly(src).matchAll(KIND_COMPARE)].length;
       if (count > 0) out.set(file, count);
     }
     return out;
   };
 
-  const LEAF_PREDICATE_ALLOWED: Record<string, { count: number; reason: string }> = {
+  const KIND_PREDICATE_ALLOWED: Record<string, { count: number; reason: string }> = {
     // K1: every leaf/branch question in the projection and command layer now
     // asks the descriptor faces (isLeafKind / isBranchKind). These rows are the
     // legal closed-set discriminants that remain, one row per file with the
@@ -110,9 +112,14 @@ describe("layer kind vocabulary", () => {
         "the heatmap row scan discriminates the View row union; the public point read has no kind face",
     },
     "foliplus/js/control/LayerControl/ui/listPanel/list.ts": {
+      count: 2,
+      reason:
+        "the folder/leaf arms narrow the ProjectedEntry union to read members/layer; the faces are booleans and cannot narrow the union",
+    },
+    "foliplus/js/core/layer/model/kind.ts": {
       count: 1,
       reason:
-        "the folder row branch narrows the ProjectedEntry union; the leaf branch asks isLeafKind",
+        "the descriptor module itself: groupBodyOf dispatches on the parsed key kind",
     },
     "foliplus/js/core/layer/command/present.ts": {
       count: 1,
@@ -125,8 +132,9 @@ describe("layer kind vocabulary", () => {
         "role table separates layer rows from branch members by the union discriminant",
     },
     "foliplus/js/core/layer/model/doc.ts": {
-      count: 1,
-      reason: "sanitize reparents an over-depth leaf while a branch keeps its children",
+      count: 2,
+      reason:
+        "sanitize reparents an over-depth leaf while a branch keeps its children; folderRoleOf dispatches on a key prefix (kindOfKey), not a live node kind",
     },
     "foliplus/js/control/LayerControl/ui/listPanel/rowFrame.ts": {
       count: 1,
@@ -138,7 +146,7 @@ describe("layer kind vocabulary", () => {
     },
   };
 
-  const leafPredicateProblems = (
+  const kindPredicateProblems = (
     hits: Map<string, number>,
     allowed: Record<string, { count: number; reason: string }>,
   ): string[] => {
@@ -146,34 +154,36 @@ describe("layer kind vocabulary", () => {
     for (const [file, count] of hits) {
       const row = allowed[file];
       if (!row) {
-        out.push(`${file}: ${count} handwritten leaf predicate(s) - use isBranchKind`);
+        out.push(
+          `${file}: ${count} handwritten kind predicate(s) - use the descriptor faces`,
+        );
       } else if (row.count !== count) {
-        out.push(`${file}: expected ${row.count} leaf predicate(s), found ${count}`);
+        out.push(`${file}: expected ${row.count} kind predicate(s), found ${count}`);
       }
     }
     return out;
   };
 
-  const staleLeafRows = (
+  const staleKindRows = (
     hits: Map<string, number>,
     allowed: Record<string, { count: number; reason: string }>,
   ): string[] => Object.keys(allowed).filter(file => !hits.has(file));
 
   const sources = productionSources();
-  const hits = leafPredicateHits(sources);
+  const hits = kindPredicateHits(sources);
 
-  it("scans the whole production tree for leaf predicates", () => {
+  it("scans the whole production tree for kind predicates", () => {
     expect(sources.size).toBeGreaterThan(300);
     expect(hits.size).toBeGreaterThan(0);
   });
 
-  it("asks the descriptor face instead of comparing to the leaf kind", () => {
-    expect(leafPredicateProblems(hits, LEAF_PREDICATE_ALLOWED)).toEqual([]);
+  it("asks the descriptor faces instead of comparing to an order kind", () => {
+    expect(kindPredicateProblems(hits, KIND_PREDICATE_ALLOWED)).toEqual([]);
   });
 
-  it("keeps no stale leaf-predicate allowlist row", () => {
-    expect(staleLeafRows(hits, LEAF_PREDICATE_ALLOWED)).toEqual([]);
-    for (const row of Object.values(LEAF_PREDICATE_ALLOWED)) {
+  it("keeps no stale kind-predicate allowlist row", () => {
+    expect(staleKindRows(hits, KIND_PREDICATE_ALLOWED)).toEqual([]);
+    for (const row of Object.values(KIND_PREDICATE_ALLOWED)) {
       expect(row.reason.length).toBeGreaterThan(20);
     }
   });
@@ -220,7 +230,16 @@ describe("layer kind vocabulary", () => {
       "if (node.kind === ORDER_KIND.LAYER) return doc;",
     );
     expect(
-      leafPredicateProblems(leafPredicateHits(injected), LEAF_PREDICATE_ALLOWED),
+      kindPredicateProblems(kindPredicateHits(injected), KIND_PREDICATE_ALLOWED),
+    ).not.toEqual([]);
+    // The scan covers every member: a folder compare is RED too.
+    const folderInjected = new Map(sources);
+    folderInjected.set(
+      "foliplus/js/core/layer/command/fake.ts",
+      "if (node.kind === ORDER_KIND.FOLDER) return doc;",
+    );
+    expect(
+      kindPredicateProblems(kindPredicateHits(folderInjected), KIND_PREDICATE_ALLOWED),
     ).not.toEqual([]);
     const grown = new Map(sources);
     const [first] = [...hits.keys()];
@@ -229,10 +248,10 @@ describe("layer kind vocabulary", () => {
       `${readFileSync(resolve(ROOT, first), "utf8")}\nif (node.kind !== ORDER_KIND.LAYER) return;\n`,
     );
     expect(
-      leafPredicateProblems(leafPredicateHits(grown), LEAF_PREDICATE_ALLOWED),
+      kindPredicateProblems(kindPredicateHits(grown), KIND_PREDICATE_ALLOWED),
     ).not.toEqual([]);
-    expect(staleLeafRows(new Map(), LEAF_PREDICATE_ALLOWED)).toEqual(
-      Object.keys(LEAF_PREDICATE_ALLOWED),
+    expect(staleKindRows(new Map(), KIND_PREDICATE_ALLOWED)).toEqual(
+      Object.keys(KIND_PREDICATE_ALLOWED),
     );
   });
 
@@ -267,5 +286,21 @@ describe("layer kind vocabulary", () => {
     expect(isFolderKind(ORDER_KIND.GROUP)).toBe(false);
     expect(branchDocKeyOf(ORDER_KIND.FOLDER, "overlay", "f")).toBe("folder:overlay:f");
     expect(branchDocKeyOf(ORDER_KIND.GROUP, "base", "g")).toBe("group:base:g");
+  });
+
+  it("derives the runtime kind from capability probes only", () => {
+    // The runtime carrier kind (tile/vector/canvas/...) is a capability fact;
+    // the order document kind is a different vocabulary. Reading the doc table
+    // here would make one kind answer twice.
+    const src = readFileSync(
+      resolve(ROOT, "foliplus/js/core/layer/runtime/capabilityQuery.ts"),
+      "utf8",
+    );
+    const docKindReads = (text: string): string[] =>
+      /ORDER_KIND|model\/kind/.test(codeOnly(text))
+        ? ["runtime kind derivation reads the order kind table"]
+        : [];
+    expect(docKindReads(src)).toEqual([]);
+    expect(docKindReads(`${src}\nconst probe = ORDER_KIND.LAYER;`)).not.toEqual([]);
   });
 });

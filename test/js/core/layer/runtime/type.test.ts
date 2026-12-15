@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { CAP_TIER, CLUSTER_CAPABILITIES } from "#core/layer/index.js";
 
 describe("runtime/type capability contract", () => {
-  it("publishes the exact honest cluster profile with no label slot", () => {
+  it("publishes the exact honest cluster profile", () => {
     expect(Object.keys(CLUSTER_CAPABILITIES).sort()).toEqual(
       [
         "bounds",
         "fill",
         "icon",
         "iconColor",
+        "label",
         "markerColor",
         "opacity",
         "relocatable",
@@ -29,6 +30,7 @@ describe("runtime/type capability contract", () => {
       opacity: CAP_TIER.NONE,
       zoomRange: CAP_TIER.NONE,
       visibility: CAP_TIER.NATIVE,
+      label: CAP_TIER.NONE,
       relocatable: false,
       bounds: false,
     });
@@ -44,6 +46,7 @@ describe("runtime/type capability contract", () => {
       "markerColor",
       "opacity",
       "zoomRange",
+      "label",
     ] as const) {
       expect(CLUSTER_CAPABILITIES[axis]).toBe(CAP_TIER.NONE);
     }
@@ -53,9 +56,7 @@ describe("runtime/type capability contract", () => {
   });
 
   it("keeps unregistered capability slots absent", () => {
-    const profile = CLUSTER_CAPABILITIES as Record<string, unknown>;
-    expect(profile.label).toBeUndefined();
-    expect(Object.hasOwn(profile, "label")).toBe(false);
+    const profile = CLUSTER_CAPABILITIES as unknown as Record<string, unknown>;
     expect(Object.hasOwn(profile, "tooltip")).toBe(false);
   });
 });

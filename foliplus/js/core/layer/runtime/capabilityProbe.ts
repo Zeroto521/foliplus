@@ -226,18 +226,29 @@ const isArealStyleLeaf = (node: unknown): boolean => {
   return AREAL_GEOMETRY_TYPES.has(observedGeometryType(n) ?? "");
 };
 
-/** One capability slot's row: the leaf recognizer (null = declared only, the
- *  walk never answers it) and the cluster kind's honest tier. */
-type CapabilityProfileRow = {
-  readonly probe: ((leaf: L.Layer) => boolean) | null;
-  readonly cluster: (typeof CONST.CAP_TIER)[keyof typeof CONST.CAP_TIER];
+/** One capability tier: a carrier answer, never a boolean. */
+type CapabilityTier = (typeof CONST.CAP_TIER)[keyof typeof CONST.CAP_TIER];
+
+/** The surface facts a declared-only tier reads. Structural on purpose: the
+ *  surface owns its full options type, and the profile names only the fields
+ *  its rows read. */
+type SurfaceReads = {
+  readonly layer: L.Layer | null;
+  readonly canvas?: boolean;
+  readonly paneSpecs?: readonly { readonly role: string }[];
 };
 
-/** The tier slots the profile must cover (label has its own face). */
-type CapabilitySlot = Exclude<
-  keyof LayerCapabilities,
-  "relocatable" | "bounds" | "label"
->;
+/** One capability slot's row: the leaf recognizer (null = declared only, the
+ *  walk never answers it), the cluster kind's honest tier, and - for a slot no
+ *  recognizer can answer - the surface read that decides it. */
+type CapabilityProfileRow = {
+  readonly probe: ((leaf: L.Layer) => boolean) | null;
+  readonly cluster: CapabilityTier;
+  readonly surface?: (opts: SurfaceReads) => CapabilityTier;
+};
+
+/** The tier slots the profile must cover. */
+type CapabilitySlot = Exclude<keyof LayerCapabilities, "relocatable" | "bounds">;
 
 /** The size probe is the adapter's recognizer behind a local wrapper: the
  *  table is built at module init, and a test that mocks the adapter module
@@ -255,8 +266,30 @@ const CAPABILITY_PROFILE = {
   iconColor: { probe: hasIconColorLeaf, cluster: CONST.CAP_TIER.NONE },
   markerColor: { probe: hasMarkerColorLeaf, cluster: CONST.CAP_TIER.NONE },
   opacity: { probe: null, cluster: CONST.CAP_TIER.NONE },
-  zoomRange: { probe: null, cluster: CONST.CAP_TIER.NONE },
-  visibility: { probe: null, cluster: CONST.CAP_TIER.NATIVE },
+  zoomRange: {
+    probe: null,
+    cluster: CONST.CAP_TIER.NONE,
+    surface: opts =>
+      opts.layer instanceof L.GridLayer ? CONST.CAP_TIER.NATIVE : CONST.CAP_TIER.NONE,
+  },
+  visibility: {
+    probe: null,
+    cluster: CONST.CAP_TIER.NATIVE,
+    surface: opts =>
+      opts.layer
+        ? CONST.CAP_TIER.NATIVE
+        : opts.canvas
+          ? CONST.CAP_TIER.PANE
+          : CONST.CAP_TIER.NONE,
+  },
+  label: {
+    probe: null,
+    cluster: CONST.CAP_TIER.NONE,
+    surface: opts =>
+      opts.paneSpecs?.some(spec => spec.role === CONST.PANE_ROLE.LABEL)
+        ? CONST.CAP_TIER.PANE
+        : CONST.CAP_TIER.NONE,
+  },
 } as const satisfies Record<CapabilitySlot, CapabilityProfileRow>;
 
 /** A slot the walk answers: its row has a recognizer. Derived, so the union and
@@ -301,7 +334,29 @@ const CLUSTER_CAPABILITIES = {
   ) as Record<CapabilitySlot, LayerCapabilities[CapabilitySlot]>),
   relocatable: false,
   bounds: false,
-} as Omit<LayerCapabilities, "label">;
+} as LayerCapabilities;
+
+/** A slot whose tier is the surface read: its row carries one. Derived, so the
+ *  projection below cannot name a slot the profile does not answer. */
+type SurfaceBackedSlot = {
+  [K in CapabilitySlot]: (typeof CAPABILITY_PROFILE)[K] extends {
+    surface: (opts: SurfaceReads) => CapabilityTier;
+  }
+    ? K
+    : never;
+}[CapabilitySlot];
+
+/** The declared tier of one surface-decided slot: the profile owns the read,
+ *  the surface only names the slot. */
+const surfaceTierOf = <K extends SurfaceBackedSlot>(
+  slot: K,
+  opts: SurfaceReads,
+): LayerCapabilities[K] => {
+  const row: CapabilityProfileRow = CAPABILITY_PROFILE[slot];
+  // SurfaceBackedSlot is derived from the rows that carry the read; the row's
+  // tier type is the slot's declared type by the profile's `satisfies`.
+  return row.surface!(opts) as LayerCapabilities[K];
+};
 
 export {
   CLUSTER_CAPABILITIES,
@@ -310,6 +365,7 @@ export {
   hasMarkerLeaf,
   isMarkerLeaf,
   isPathLeaf,
+  surfaceTierOf,
   hasRadiusLeaf,
   hasSetStyleLeaf,
   isArealStyleLeaf,
