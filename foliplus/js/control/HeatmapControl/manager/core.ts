@@ -151,23 +151,18 @@ class HeatmapManager {
    *  Undefined means "not declared" — or a declaration the reader could not
    *  understand, in which case `declaredFilterInvalid` is true and the seed
    *  reports it once. */
-  readonly state = {
+  readonly state: HeatmapSharedState = {
+    declaredFilter: undefined,
     declaredFilterInvalid: false,
+    declaredLayer: null,
+    declaredField: null,
+    declarationWarned: new Set(),
     renderAll: false,
     hasScanned: false,
-  } as Pick<
-    HeatmapSharedState,
-    | "declaredFilter"
-    | "declaredFilterInvalid"
-    | "declaredLayer"
-    | "declaredField"
-    | "declarationWarned"
-    | "renderAll"
-    | "hasScanned"
-  >;
+  };
   /** Memo hub whose invalidation points cross scan/filter/render. This round
    *  owns the label style; the holder widens as the remaining caches migrate. */
-  readonly cache = {
+  readonly cache: HeatmapCache = {
     labelStyle: null,
     snapshot: null,
     snapshotLayerId: null,
@@ -176,17 +171,7 @@ class HeatmapManager {
     bins: null,
     agg: null,
     effectiveField: null,
-  } as Pick<
-    HeatmapCache,
-    | "labelStyle"
-    | "snapshot"
-    | "snapshotLayerId"
-    | "points"
-    | "features"
-    | "bins"
-    | "agg"
-    | "effectiveField"
-  >;
+  };
   declare mapCleanup: () => void;
   declare onZoomEnd: Debounced;
   declare onLayerChange: Debounced;
