@@ -28,10 +28,8 @@ import {
   STYLE_BAG_DEFAULTS,
   authorFaceOf,
   cancelStyleDimApply,
-  captureStyleBag,
   commitStyleDim,
   dropStyleDimApplies,
-  faceSlice,
   flushStyleDimApplies,
   flushStyleDimApply,
   hasStyleDimApply,
@@ -81,7 +79,7 @@ describe("styleDimPayload", () => {
   });
 });
 
-describe("captureStyleBag / styleBagOf", () => {
+describe("styleBagOf after a live capture", () => {
   it("records the author's full bag once, including false visibility flags", () => {
     const leaf = makeLeaf({
       color: "#111111",
@@ -91,7 +89,10 @@ describe("captureStyleBag / styleBagOf", () => {
       fillOpacity: 0.1,
       fill: false,
     });
-    const bag = captureStyleBag(leaf);
+    // The commit is the live capture path: it records the bag before it
+    // writes the face's payload.
+    commitStyleDim(leaf, {}, FACE.STROKE);
+    const bag = styleBagOf(leaf)!;
     expect(bag).toEqual({
       color: "#111111",
       weight: 3,
@@ -104,13 +105,15 @@ describe("captureStyleBag / styleBagOf", () => {
   });
 
   it("fills missing keys with Leaflet defaults", () => {
-    const bag = captureStyleBag(makeLeaf());
-    expect(bag).toEqual(STYLE_BAG_DEFAULTS);
+    const leaf = makeLeaf();
+    commitStyleDim(leaf, {}, FACE.STROKE);
+    expect(styleBagOf(leaf)).toEqual(STYLE_BAG_DEFAULTS);
   });
 
   it("does not re-capture after a write mutates options", () => {
     const leaf = makeLeaf({ stroke: false, fill: false });
-    const bag = captureStyleBag(leaf);
+    commitStyleDim(leaf, {}, FACE.STROKE);
+    const bag = styleBagOf(leaf)!;
     leaf.setStyle({ stroke: true, fill: true, color: "#f00" });
     expect(styleBagOf(leaf)).toBe(bag);
     expect(bag.stroke).toBe(false);
@@ -168,22 +171,27 @@ describe("restoreStyleDim", () => {
   });
 });
 
-describe("faceSlice", () => {
-  it("returns only that face's keys from the bag", () => {
-    const bag = {
+describe("restoreStyleDim", () => {
+  it("restores only that face's author keys", () => {
+    const leaf = makeLeaf({
       color: "#111111",
       weight: 2,
       stroke: false,
       fillColor: "#222222",
       fillOpacity: 0.3,
       fill: true,
-    };
-    expect(faceSlice(bag, FACE.STROKE)).toEqual({
+    });
+    // A live commit captures the author's bag before it writes.
+    commitStyleDim(leaf, {}, FACE.STROKE);
+    leaf.setStyle = vi.fn();
+    restoreStyleDim(leaf, FACE.STROKE);
+    expect(leaf.setStyle).toHaveBeenCalledWith({
       color: "#111111",
       weight: 2,
       stroke: false,
     });
-    expect(faceSlice(bag, FACE.FILL)).toEqual({
+    restoreStyleDim(leaf, FACE.FILL);
+    expect(leaf.setStyle).toHaveBeenLastCalledWith({
       fillColor: "#222222",
       fillOpacity: 0.3,
       fill: true,
@@ -1123,7 +1131,8 @@ describe("authorFaceOf — priority chain (checklist F)", () => {
   it("bag hits: the captured author bag wins over the live options", () => {
     const l = makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.5 });
     l.feature = { geometry: { type: "Polygon" } };
-    const bag = captureStyleBag(l); // records the author's paint
+    commitStyleDim(l, {}, FACE.FILL); // records the author's paint
+    const bag = styleBagOf(l)!;
     l.setStyle({ fillColor: "#ff0000" }); // user's write mutates options
     const ui = uiFor(carrier(l));
     expect(bag.fillColor).toBe("#aabbcc");
@@ -1134,7 +1143,7 @@ describe("authorFaceOf — priority chain (checklist F)", () => {
   it("bag missing key: the live options fill in (mid fallback)", () => {
     const l = makeLeaf({ fillColor: "#112233", fillOpacity: 0.5 });
     l.feature = { geometry: { type: "Polygon" } };
-    captureStyleBag(l); // bag has no fillColor missing? it fills with defaults. Use a key not in bag.
+    commitStyleDim(l, {}, FACE.FILL); // bag has no fillColor missing? it fills with defaults. Use a key not in bag.
     const ui = uiFor(carrier(l));
     // captureStyleBag fills missing keys with Leaflet defaults, so fillColor
     // would be the default. Use a key the bag never sets: e.g. a leaf with a
