@@ -21,18 +21,18 @@
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
-    "reason": "Cross-merge of the core10, stage F and the LayerControl size, border, style and other batches: the script reads 50 entries (main 54 minus the four non-LayerControl exports this branch retires), with the cap at 50 and every history paragraph kept. The delta from main is this batch's retirement, not a reverted main hunk.",
-    "mainBlob": "1da79026ecb9c3980dca25dbc9d6ff8b587e3631"
+    "reason": "Cross-merge of the core10, stage F and the LayerControl size, border, style, other and intent-seed batches: the script reads 49 entries (main 50 minus the seedIntentMap helper this branch retires), with the cap at 49 and every history paragraph kept. The delta from main is this batch's retirement, not a reverted main hunk.",
+    "mainBlob": "5fe49d183d608b99c9b47897dc9a80a6e124906f"
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "cap 50 = main 54 minus the four entries this branch retires; every history paragraph (core10, stage F, size, border, style, other) is kept. No guard rule changed.",
-    "mainBlob": "12d8cb710da6440cad025d35aea691ce914989b6"
+    "reason": "cap 49 = main 50 minus the one entry this branch retires; every history paragraph (core10, stage F, size, border, style, other, intent seed) is kept. No guard rule changed.",
+    "mainBlob": "dc5673500a0a282fe6c1382811d9559507d10af7"
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The merge updates three pins this branch owns (the dead-export cap file, its baseline and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled.",
-    "mainBlob": "9b423107da0ce542e4bfd459f1959a089b5cecc9"
+    "mainBlob": "cd5d9fd6706fcad4eb6c03a4fa3d9742292f25c1"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
