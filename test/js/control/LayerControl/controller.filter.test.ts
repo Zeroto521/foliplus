@@ -1187,4 +1187,3 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     expect(m.hiddenFilterQuery.filterSetOf("flt1")).toBeUndefined();
   });
 });
-
