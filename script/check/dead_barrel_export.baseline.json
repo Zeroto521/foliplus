@@ -97,14 +97,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/state.ts",
-      "symbol": "markOverride",
-      "line": 317,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/fill.ts",
       "symbol": "applyFillToLayer",
       "line": 844,

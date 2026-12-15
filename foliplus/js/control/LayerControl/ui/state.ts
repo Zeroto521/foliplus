@@ -347,7 +347,6 @@ export {
   loadPersistedState,
   saveFoldState,
   saveState,
-  markOverride,
   applyIntentState,
   dropPersistedLayerState,
   saveNamesState,
