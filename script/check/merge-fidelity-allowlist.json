@@ -273,5 +273,20 @@
     "file": "test/js/core/layer/resolve/view.test.ts",
     "mainBlob": "6e5562e6eb4636c13cccad7d27b730cb7e778c97",
     "reason": "The B migration removes filter intents from the order document: mergeOrderDocs drops the parsePersistedFilter argument and the saved-filter test becomes the explicit drop assertion. Main's other view assertions are preserved verbatim."
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.filter.test.ts",
+    "mainBlob": "08c84c4c4a9dcbc7c212bcfd863c974437f27ce0",
+    "reason": "After merging main, the four conflict hunks replaced main's ui.runtimeStore.invalidateFilterSnapshot(id) calls with the controller's FilterCache.invalidate(id) - the same revision bump through its new owner, because the runtime row store is retired by stage F. Main's other changes in this file (the filter-storage-B cases) are carried verbatim; the fidelity delta is the stage F migration, not a reverted main hunk."
+  },
+  {
+    "file": "test/js/control/LayerControl/domain/filterHost.test.ts",
+    "mainBlob": "464f95b34112d49be4beccffb4042e9145972325",
+    "reason": "Main's filter-storage-B tests are carried verbatim. The mock's runtimeStore (getDataRevision/getFilterFeatures) is replaced by the injected FilterCache plus the bumpPanelVersion stub the store commit path now calls, because the runtime row store no longer exists. The probe-cache expectations keep their revision by seeding the same value on the cache."
+  },
+  {
+    "file": "test/js/core/layer/runtime/presence.store.test.ts",
+    "mainBlob": "f08daa0e13ca5b8240d53290eeccd23b704158f6",
+    "reason": "The row-store suite is rewritten against its successors: each axis (row shape, applied projection, label fields, author default, content revision) is tested at its new owner, and the presence half reads derivePresenceIndex. Main's bumpDataRevision removal is subsumed by the whole-store retirement, so the whole-file difference is the stage F change, not a revert."
   }
 ]
