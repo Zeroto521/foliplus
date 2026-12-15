@@ -251,4 +251,4 @@ const LABEL_DIMENSION = defineDimension<Partial<LabelConfig>>({
   },
 });
 
-export { LABEL_DIMENSION, layerCanLabel };
+export { LABEL_DIMENSION };

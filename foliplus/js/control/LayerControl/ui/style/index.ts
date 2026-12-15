@@ -612,6 +612,6 @@ export {
   invalidateFields,
   layerHasLabelFields,
 } from "./label.js";
-export { LABEL_DIMENSION, layerCanLabel } from "./labelDimension.js";
+export { LABEL_DIMENSION } from "./labelDimension.js";
 export { styleCapability } from "./styleCapability.js";
 export { replayDeclaredFill, replayFillState } from "./fill.js";
