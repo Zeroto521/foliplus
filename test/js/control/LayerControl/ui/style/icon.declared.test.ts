@@ -8,13 +8,13 @@
 // level, next to the icon suite it extends.
 import { initFixture, makeAuthorIcon } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ICON_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
   ICON_DIMENSION,
   applyIconToLayer,
   authorGlyphName,
-  commitGlyph,
   resetLayerIcon,
 } from "#control/LayerControl/ui/style/icon.js";
 import { writeIntentKeys } from "#control/LayerControl/ui/style/registry.js";
@@ -123,7 +123,7 @@ describe("declared icon face — reset / derive", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui } = fixtureWithDeclared([marker], { icon: { glyph: "heart" } });
 
-    commitGlyph(ui, "overlay1", "star");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
     expect(marker.options.icon).not.toBe(author);
 
@@ -151,7 +151,7 @@ describe("declared icon face — reset / derive", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui } = fixtureWithDeclared([marker], { icon: { glyph: "heart" } });
 
-    commitGlyph(ui, "overlay1", "star");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
     expect(getIntent(ui, "overlay1", INTENT.ICON)).toEqual({
       kind: "glyph",

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { DIM, STYLE_MODE } from "#core/layer/index.js";
+import { DIM, ICON_KIND, STYLE_MODE } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
@@ -12,7 +12,7 @@ import {
   commitFillColor,
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
-import { commitGlyph } from "#control/LayerControl/ui/style/icon.js";
+import { ICON_DIMENSION } from "#control/LayerControl/ui/style/icon.js";
 import {
   DIM_ORDER,
   LABEL_DIM_ORDER,
@@ -914,7 +914,7 @@ const commit = (ui: LayerUI, dim: string): void => {
       flushStyleDimApply(FACE.SIZE, id);
       return;
     case DIM.ICON:
-      commitGlyph(ui, id, "school");
+      ICON_DIMENSION.write!(ui, id, { kind: ICON_KIND.GLYPH, value: "school" });
       flushStyleDimApply(FACE.ICON, id);
       return;
     case DIM.ICON_COLOR:
