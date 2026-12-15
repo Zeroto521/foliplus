@@ -170,22 +170,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
-      "symbol": "commitBorderColor",
-      "line": 1393,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
-      "symbol": "commitBorderWeight",
-      "line": 1393,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
       "symbol": "writeBorderValue",
       "line": 1393,
       "kind": "define",
