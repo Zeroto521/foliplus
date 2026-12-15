@@ -111,5 +111,9 @@ describe("capability profile is the one answer for carrier slots", () => {
     expect(profileProblems(profileKeys(probe), capability, overlap)).toContain(
       "fill: both profiled and allowlisted",
     );
+    const blank = { ...NON_PROFILE_SLOTS, label: "   " };
+    expect(profileProblems(profileKeys(probe), capability, blank)).toContain(
+      "label: allowlist reason is empty",
+    );
   });
 });
