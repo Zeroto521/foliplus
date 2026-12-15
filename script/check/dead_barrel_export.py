@@ -108,7 +108,9 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The B7 core/leaflet + core/overlay batch retired fourteen entries (seven
 # symbols; the four overlay types stay exported for their public signatures,
 # and readZoomRange stays because its warn-once state is only testable through
-# it). Main's ledger had shrunk to 167 by then, so the merged reviewed
+# it [superseded: readZoomRange was later retired; its warn-once behaviour is
+# pinned on the bind path - see the core10 note below]). Main's ledger had
+# shrunk to 167 by then, so the merged reviewed
 # ledger is 153.
 # The defaultLabelField barrel surface (batch 1) retired two more
 # entries, so the reviewed ledger was 151.
@@ -136,10 +138,29 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The LayerControl medium batch retired four entries (unmarkOverride,
 # buildLayerStates, isFolderFolded, renderPaintDetail), each driven by its
 # owner's public entry in the tests instead of the module alias, leaving 64.
+# The LayerControl style batch retired eight more entries across the icon,
+# marker and zoom helpers (commitIconColor, commitIconColorOpacity,
+# layerCanIconColor, buildMarkerColorRow, commitMarkerColor,
+# commitMarkerColorOpacity, layerCanMarkerColor, commitZoomRange), leaving 60 -
+# the tests drive each through its dimension entry instead of the module alias.
 # clearOrderDoc stays (NO-GO: retiring it would move the dead entry from
 # persist.ts to layerDoc.ts, a net +1).
+# The seedIntentMap helper retired one entry: its test callers now seed the
+# store directly through LayerIntentStore.seedValues, leaving 67.
+# The four remaining non-LayerControl exports were retired (the geocode
+# built-in provider table, the folder display wrapper and the carrier
+# declaration type), so the reviewed ledger is 64.
+# The LayerControl size batch retired four entries (layerCanSize, buildSizeRow,
+# bindSizeRow, commitSize) whose only consumers were tests; the tests now read
+# the same behavior through SIZE_DIMENSION's public gate/row/bind/write fields,
+# leaving 64.
+# The border commit pair retired two test-only exports (commitBorderColor and
+# commitBorderWeight): their tests now drive the border dimension's write face,
+# keeping the normalize + equal-value no-op in the fixture, leaving 62.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 64
+# After merging main the ledger was 49; this branch's medium batch removes four
+# of those entries, so the cap settles at 45 = 49 - 4.
+BASELINE_MAX_EXPORTS = 45
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

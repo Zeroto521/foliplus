@@ -143,13 +143,14 @@ class HeatmapManager {
   readonly filterFrame: ReturnType<
     typeof createFrameBatch<string, LayerFilter | undefined>
   >;
-  /** The Python-declared starting filter (CONFIG.filter), parsed once through
-   *  the same tolerant AST reader a persisted record uses. Undefined means
-   *  "not declared" — or a declaration the reader could not understand, in
-   *  which case {@link declaredFilterInvalid} is true and the seed reports it
-   *  once. */
   /** Shared UI-local state. This round owns the declared filter pair and the
-   *  declared starting layer; the holder widens as the remaining groups migrate. */
+   *  declared starting layer; the holder widens as the remaining groups migrate.
+   *
+   *  `declaredFilter` is the Python-declared starting filter (CONFIG.filter),
+   *  parsed once through the same tolerant AST reader a persisted record uses.
+   *  Undefined means "not declared" — or a declaration the reader could not
+   *  understand, in which case `declaredFilterInvalid` is true and the seed
+   *  reports it once. */
   readonly state = {
     declaredFilterInvalid: false,
     renderAll: false,
@@ -406,8 +407,9 @@ class HeatmapManager {
     this.availableFields = [];
     this.cache.effectiveField = null;
     // Python declarations: starting selections only. `applySavedConfig`
-    // consumes the hasScanned guard when a persisted record exists, so the
-    // user's earlier choice (or the filter row's Clear) always wins over these.
+    // consumes the state.hasScanned guard when a persisted record exists, so
+    // the user's earlier choice (or the filter row's Clear) always wins over
+    // these.
     this.state.declaredLayer =
       typeof this.config.layer === "string" && this.config.layer
         ? this.config.layer
@@ -465,7 +467,7 @@ class HeatmapManager {
     // provider.
     this.initOverlay(defaults);
     // ExportControl publishes BEFORE/AFTER_EXPORT to request a full-resolution
-    // capture pass: un-clip the render (renderAll) so out-of-bounds hexes
+    // capture pass: un-clip the render (state.renderAll) so out-of-bounds hexes
     // recompute, then clip again afterwards.  Named methods rather than
     // arrow literals so the two unsubs stay bound to stable identities and
     // removeExportListener below can release both as one pair.

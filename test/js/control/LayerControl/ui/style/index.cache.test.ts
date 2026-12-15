@@ -7,7 +7,6 @@ import { NUMBER_FORMAT } from "#platform/format.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import {
   invalidateFieldCache,
   layerHasLabelFields,
@@ -24,7 +23,7 @@ describe("LayerUI style panel", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     // Seed the field cache once for overlay1 so the panel builds: collectFields
     // walks the layer's leaves, and the fixture's data layer has none. `count`
@@ -210,7 +209,7 @@ describe("LayerUI style panel", () => {
   // ─────────────────── persisted state ───────────────────
 
   it("applyStyleLabelState seeds a stored config for a layer that has none", () => {
-    seedIntentMap(ui, "label", {
+    ui.intentStore.seedValues("label", {
       overlay1: { show: true, field: "count", format: NUMBER_FORMAT.AUTO } as any,
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");
@@ -230,7 +229,7 @@ describe("LayerUI style panel", () => {
   });
 
   it("applyStyleLabelState falls back for non-typed stored color/size", () => {
-    seedIntentMap(ui, "label", {
+    ui.intentStore.seedValues("label", {
       overlay1: {
         show: true,
         field: "count",
@@ -253,7 +252,7 @@ describe("LayerUI style panel", () => {
   });
 
   it("applyStyleLabelState normalizes a stored short hex color and clamps size", () => {
-    seedIntentMap(ui, "label", {
+    ui.intentStore.seedValues("label", {
       overlay1: {
         show: true,
         field: "count",
@@ -285,7 +284,7 @@ describe("LayerUI style panel", () => {
       field: "",
       format: NUMBER_FORMAT.AUTO,
     } as any);
-    seedIntentMap(ui, "label", {
+    ui.intentStore.seedValues("label", {
       overlay1: { show: true, field: "count", format: NUMBER_FORMAT.AUTO } as any,
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");
@@ -301,7 +300,7 @@ describe("LayerUI style panel", () => {
   it("applyStyleLabelState renders a shown config that names no field", () => {
     // `field: ""` means "never picked", not "nothing to show" — a shown config
     // must still render (renderLabels resolves the layer's default pick).
-    seedIntentMap(ui, "label", { overlay1: { show: true, field: "" } as any });
+    ui.intentStore.seedValues("label", { overlay1: { show: true, field: "" } as any });
     const renderLabels = vi.spyOn(manager.label, "renderLabels");
 
     ui.applyStyleLabelState();
@@ -310,7 +309,7 @@ describe("LayerUI style panel", () => {
   });
 
   it("applyStyleLabelState skips configs that are switched off", () => {
-    seedIntentMap(ui, "label", {
+    ui.intentStore.seedValues("label", {
       overlay1: { show: false, field: "count" } as any,
     });
     const renderLabels = vi.spyOn(manager.label, "renderLabels");
@@ -325,7 +324,7 @@ describe("LayerUI style panel", () => {
   });
 
   it("applyStyleLabelState skips stale ids whose layers are gone", () => {
-    seedIntentMap(ui, "label", {
+    ui.intentStore.seedValues("label", {
       ghost: { show: true, field: "count", format: NUMBER_FORMAT.AUTO } as any,
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");
@@ -342,7 +341,7 @@ describe("LayerUI style panel", () => {
   it("applyStyleLabelState skips an intent that carries no label", () => {
     // An id present in `ui.intentStore` for a different dimension (e.g. a rename)
     // must not be treated as a label seed.
-    seedIntentMap(ui, "name", { overlay1: "Renamed" });
+    ui.intentStore.seedValues("name", { overlay1: "Renamed" });
     const setConfig = vi.spyOn(manager.label, "setConfig");
     const renderLabels = vi.spyOn(manager.label, "renderLabels");
 

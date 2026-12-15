@@ -10,7 +10,6 @@ import {
   folderNameTooLong,
   normalizeFolderName,
 } from "#core/layer/index.js";
-import { folderDisplayName } from "#core/layer/model/folderName.js";
 
 describe("normalizeFolderName", () => {
   it("folds NFC, whitespace and case", () => {
@@ -43,14 +42,6 @@ describe("normalizeFolderName", () => {
     for (const space of ["\uFEFF", "\u001C", "\u001D", "\u001E", "\u001F", "\u0085"]) {
       expect(normalizeFolderName(`A${space}B`), JSON.stringify(space)).toBe("a b");
     }
-  });
-});
-
-describe("folderDisplayName", () => {
-  it("trims the display name (the row label is never whitespace-padded)", () => {
-    expect(folderDisplayName("  Roads  ")).toBe("Roads");
-    expect(folderDisplayName("\uFEFF\u001C Roads \u0085")).toBe("Roads");
-    expect(folderDisplayName("")).toBe("");
   });
 });
 

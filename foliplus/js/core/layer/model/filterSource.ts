@@ -1,7 +1,7 @@
 // core/layer/model/filterSource — the filter store's port contracts (types only).
 //
-// One declaration seam (host variant bits), one persistence seam (the order
-// document's filters record via injected closures) and the store facade.
+// One declaration seam (host variant bits), one persistence seam (the layer
+// document's filter record via injected closures) and the store facade.
 // No runtime state lives here: filterStore.ts owns the per-map registry.
 import {
   type FilterDimension,

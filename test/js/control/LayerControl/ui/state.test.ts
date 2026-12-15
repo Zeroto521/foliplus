@@ -10,11 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  getIntent,
-  seedIntentMap,
-  setIntent,
-} from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   dropPersistedLayerState,
   loadPersistedState,
@@ -111,7 +107,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      seedIntentMap(u, "visible", { overlay1: false });
+      u.intentStore.seedValues("visible", { overlay1: false });
       u.intentStore.replaceProvenance({ overlay1: ["visible"] });
 
       u.applyIntentState();
@@ -139,7 +135,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const u = new LayerUI(m, TEST_ENV);
       // The user checked the layer ON, so it is absent from intents.visible -- but the
       // key exists, so every registered layer must be on the map.
-      seedIntentMap(u, "visible", { other: false });
+      u.intentStore.seedValues("visible", { other: false });
       // The user unhid overlay1 (a `show=False` folium layer), so it is absent
       // from intents.visible -- but a `visible` override says it must come back on.
       u.intentStore.replaceProvenance({ overlay1: ["visible"] });
@@ -168,7 +164,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      seedIntentMap(u, "visible", {});
+      u.intentStore.seedValues("visible", {});
       // No user override — overlay1 keeps its author's declared state, which
       // is `show=False` (absent from the map). Nothing must force it on.
       u.intentStore.replaceProvenance({});
@@ -199,7 +195,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      seedIntentMap(u, "visible", {});
+      u.intentStore.seedValues("visible", {});
       // A canvas layer with a `visible` override clears `HIDDEN` instead of
       // `addLayer` -- it has no Leaflet layer to add.
       u.intentStore.replaceProvenance({ canvas1: ["visible"] });
@@ -225,7 +221,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      seedIntentMap(u, "visible", {
+      u.intentStore.seedValues("visible", {
         overlay1: false,
         later: false,
         ghost: false,
@@ -470,7 +466,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       ]);
       map.hasLayer.mockReturnValue(true);
       const u = new LayerUI(m, TEST_ENV);
-      seedIntentMap(u, "visible", {});
+      u.intentStore.seedValues("visible", {});
 
       vi.useFakeTimers();
       u.setVisibleIntent("overlay1", false);
@@ -499,7 +495,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      seedIntentMap(u, "visible", { overlay1: false });
+      u.intentStore.seedValues("visible", { overlay1: false });
       u.intentStore.replaceProvenance({ overlay1: ["visible"] });
 
       vi.useFakeTimers();
@@ -564,7 +560,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         { id: "base1", name: "OSM", role: "base", layer: new TileLayer() },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      seedIntentMap(u, "visible", { overlay1: false });
+      u.intentStore.seedValues("visible", { overlay1: false });
       // Simulate a container + rows so showSolidBasemap can iterate bases.
       const container = document.createElement("div");
       document.body.appendChild(container);
@@ -806,7 +802,11 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         { id: "canvas1", name: "Canvas", layer: null, canvas },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      seedIntentMap(u, "visible", { overlay1: false, base1: false, canvas1: false });
+      u.intentStore.seedValues("visible", {
+        overlay1: false,
+        base1: false,
+        canvas1: false,
+      });
       u.intentStore.replaceProvenance({
         overlay1: ["visible"],
         base1: ["visible"],

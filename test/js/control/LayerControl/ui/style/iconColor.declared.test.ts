@@ -9,8 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
   ICON_COLOR_DIMENSION,
-  commitIconColor,
-  commitIconColorOpacity,
   resetLayerIconColor,
 } from "#control/LayerControl/ui/style/iconColor.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -105,7 +103,7 @@ describe("declared icon face — colour row", () => {
     const author = makeAuthorIcon({ iconColor: "#3366ff" });
     const marker = makeMarker({ type: "school" }, author);
     const { ui } = fixtureWithDeclared([marker], { icon: { color: "#00ff00" } });
-    commitIconColor(ui, "overlay1", "#ff0000");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
 
     const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1")!;
@@ -121,7 +119,7 @@ describe("declared icon face — colour reset / derive", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui } = fixtureWithDeclared([marker], { icon: { color: "#00ff00" } });
 
-    commitIconColor(ui, "overlay1", "#ff0000");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
     resetLayerIconColor(ui, "overlay1");
 
@@ -134,7 +132,7 @@ describe("declared icon face — colour reset / derive", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui } = fixtureWithDeclared([marker], { icon: { color_opacity: 40 } });
 
-    commitIconColorOpacity(ui, "overlay1", 90);
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: 90 });
     flushIconColor("overlay1");
     resetLayerIconColor(ui, "overlay1");
 
@@ -150,7 +148,7 @@ describe("declared icon face — colour reset / derive", () => {
       icon: { glyph: "heart", color: "#ff0000" },
     });
 
-    commitIconColor(ui, "overlay1", "#0000ff");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#0000ff" });
     flushIconColor("overlay1");
     expect(marker.options.icon.createIcon().innerHTML).toContain("heart");
   });

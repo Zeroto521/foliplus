@@ -9,7 +9,6 @@ import { registerPortalRoot } from "#platform/portalRoot.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import {
   closeStylePanel,
   invalidateFieldCache,
@@ -27,7 +26,7 @@ describe("LayerUI style panel", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     // Seed the field cache for overlay1 so the panel builds: collectFields
     // walks the layer's leaves, and the fixture's data layer has none. `count`
@@ -644,7 +643,7 @@ describe("LayerUI style panel", () => {
   it("normalizes non-string persisted values instead of trusting storage", () => {
     // localStorage is writable by anything on the page, so a field or format of
     // the wrong shape must not reach the config as-is.
-    seedIntentMap(ui, "label", {
+    ui.intentStore.seedValues("label", {
       overlay1: { show: true, field: 42, format: 7 } as any,
     });
 

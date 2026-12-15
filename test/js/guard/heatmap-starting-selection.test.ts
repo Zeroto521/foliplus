@@ -50,7 +50,7 @@ describe("heatmap starting selection stays one-shot", () => {
   it("detects a reopened guard (negative control)", () => {
     // 判死: the pre-fix reset line must be caught even when the rest of the
     // module looks clean.
-    const code = `${stripComments(read(STATE))}\nm.hasScanned = false;\n`;
+    const code = `${stripComments(read(STATE))}\nm.state.hasScanned = false;\n`;
     expect(hasGuardWrite(code)).toBe(true);
   });
 

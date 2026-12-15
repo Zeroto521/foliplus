@@ -30,12 +30,15 @@ import {
   labelPaneNameOf,
   visibleDomOf,
 } from "#core/layer/index.js";
-import { type CarrierDecl } from "#core/layer/runtime/carrier.js";
 
 // The mock `window.L` is swapped for the real library for this file only.
 // The modules under test resolve `L` at call time, so the swap reaches them;
 // no production module captures `L` at import time.
 window.L = L as unknown as typeof window.L;
+
+/** The declaration shape is the carrier writer's own input; derive it from the
+ *  exported function instead of importing the internal name. */
+type CarrierDecl = Parameters<typeof carrierTargetOf>[0];
 
 // 1×1 transparent PNGs. Data URIs keep jsdom from attempting any fetch.
 const ICON_URL =

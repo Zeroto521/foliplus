@@ -36,8 +36,8 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
 
   // Python declaration: `HeatmapControl(layer=...)` names the point layer to
   // start on. resolveDeclaredLayer answers null once a persisted record has
-  // consumed the hasScanned guard, so the user's earlier choice (or explicit
-  // clear) wins over the declaration.
+  // consumed the state.hasScanned guard, so the user's earlier choice (or
+  // explicit clear) wins over the declaration.
   if (!ctrl.mgr.selectedLayerId) {
     const declaredId = ctrl.mgr.resolveDeclaredLayer();
     if (declaredId) ctrl.mgr.selectedLayerId = declaredId;
@@ -174,7 +174,7 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
     // first scan (no layer yet) the field list is empty for a different
     // reason, and rewriting the aggregation here would (a) discard the
     // Python-declared agg before its layer is known and (b) persist an
-    // empty-selection record that consumes the hasScanned guard — so the
+    // empty-selection record that consumes the state.hasScanned guard — so the
     // next reload would skip the declaration entirely.
     if (ctrl.mgr.selectedLayerId && ctrl.mgr.agg !== CONST.AGG.COUNT) {
       ctrl.mgr.agg = CONST.AGG.COUNT;

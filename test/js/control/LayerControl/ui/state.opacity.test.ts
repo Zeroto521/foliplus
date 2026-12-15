@@ -14,7 +14,6 @@ import { EVENTS, ensureEvents } from "#foliplus/core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
-import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import { flushStyleDimApplies } from "#control/LayerControl/ui/style/styleBag.js";
 
 // ─────────────────── opacity apply / restore / retention ─────────────────
@@ -89,7 +88,7 @@ describe("LayerUI opacity restore / retention", () => {
     const { map, layer, panes } = makeMap();
     const m = new LayerController(map, [{ id: "overlay1", name: "Poly", layer }]);
     const u = new LayerUI(m, TEST_ENV);
-    seedIntentMap(u, "opacity", { overlay1: 0.45 });
+    u.intentStore.seedValues("opacity", { overlay1: 0.45 });
 
     u.applyIntentState();
 
@@ -106,7 +105,7 @@ describe("LayerUI opacity restore / retention", () => {
       { id: "heat", name: "Heat", canvas, layer: null },
     ]);
     const u = new LayerUI(m, TEST_ENV);
-    seedIntentMap(u, "opacity", { heat: 0.25 });
+    u.intentStore.seedValues("opacity", { heat: 0.25 });
 
     u.applyIntentState("heat");
 
@@ -123,7 +122,7 @@ describe("LayerUI opacity restore / retention", () => {
     const { map, layer, panes } = makeMap();
     const m = new LayerController(map, [{ id: "overlay1", name: "Poly", layer }]);
     const u = new LayerUI(m, TEST_ENV);
-    seedIntentMap(u, "opacity", { overlay1: 0.4, ghost: 0.1 });
+    u.intentStore.seedValues("opacity", { overlay1: 0.4, ghost: 0.1 });
 
     u.applyIntentState();
 
@@ -145,7 +144,7 @@ describe("LayerUI opacity restore / retention", () => {
     const { map, layer } = makeMap();
     const m = new LayerController(map, [{ id: "overlay1", name: "Poly", layer }]);
     const u = new LayerUI(m, TEST_ENV);
-    seedIntentMap(u, "zoomRange", { overlay1: [4, 10], ghost: [2, 8] });
+    u.intentStore.seedValues("zoomRange", { overlay1: [4, 10], ghost: [2, 8] });
     u.intentStore.replaceProvenance({ ghost: ["zoomRange"] });
 
     u.applyIntentState();
@@ -161,7 +160,7 @@ describe("LayerUI opacity restore / retention", () => {
     const { map, layer, setStyle } = makeMap();
     const m = new LayerController(map, [{ id: "overlay1", name: "Poly", layer }]);
     const u = new LayerUI(m, TEST_ENV);
-    seedIntentMap(u, "opacity", {});
+    u.intentStore.seedValues("opacity", {});
 
     u.applyIntentState();
 
@@ -274,7 +273,7 @@ describe("event-driven row refresh", () => {
     // The projection reads the opacity value gated by the provenance
     // provenance marker, so both must be set for the stored value to flow
     // through — a raw `intents.opacity` write is not a user intent.
-    seedIntentMap(ui, "opacity", { overlay1: 0.4 });
+    ui.intentStore.seedValues("opacity", { overlay1: 0.4 });
     ui.intentStore.seedProvenance("overlay1", ["opacity"]);
 
     const paneEl = document.createElement("div");
@@ -330,7 +329,7 @@ describe("event-driven row refresh", () => {
         }),
       } as never;
       const leaves = attachFeatures([1, 5, 9]);
-      seedIntentMap(ui, "fillValue", {
+      ui.intentStore.seedValues("fillValue", {
         overlay1: {
           field: "value",
           method: METHOD.EQUAL,
@@ -361,7 +360,7 @@ describe("event-driven row refresh", () => {
         }),
       } as never;
       const leaves = attachFeatures([1, 5, 9]);
-      seedIntentMap(ui, "fillValue", {
+      ui.intentStore.seedValues("fillValue", {
         overlay1: {
           field: "value",
           method: METHOD.EQUAL,
@@ -371,8 +370,8 @@ describe("event-driven row refresh", () => {
       });
       // The opacity gate is what makes the count change run a projection; a
       // visible flip gives that projection a CHANGE to deliver.
-      seedIntentMap(ui, "opacity", { overlay1: 0.4 });
-      seedIntentMap(ui, "visible", { overlay1: false });
+      ui.intentStore.seedValues("opacity", { overlay1: 0.4 });
+      ui.intentStore.seedValues("visible", { overlay1: false });
       ui.intentStore.seedProvenance("overlay1", ["opacity", "fillValue", "visible"]);
       ensureEvents(ui.c.map).on(EVENTS.LAYER_CHANGE, () => {
         throw new Error("change boom");
@@ -391,7 +390,7 @@ describe("event-driven row refresh", () => {
         scale: () => ({ mode: () => ({ colors: () => ["#a00000", "#ff7f00"] }) }),
       } as never;
       const leaves = attachFeatures([1, 5, 9]);
-      seedIntentMap(ui, "fillValue", {
+      ui.intentStore.seedValues("fillValue", {
         overlay1: {
           field: "value",
           method: METHOD.EQUAL,
@@ -412,8 +411,8 @@ describe("event-driven row refresh", () => {
 
     it("rides the solid mode onto the same new features", () => {
       const leaves = attachFeatures([1, 2, 3]);
-      seedIntentMap(ui, "fillColor", { overlay1: "#abcdef" });
-      seedIntentMap(ui, "fillStyleMode", { overlay1: "solid" });
+      ui.intentStore.seedValues("fillColor", { overlay1: "#abcdef" });
+      ui.intentStore.seedValues("fillStyleMode", { overlay1: "solid" });
 
       ui.onLayerItemCountChange("overlay1");
       flushStyleDimApplies("overlay1");

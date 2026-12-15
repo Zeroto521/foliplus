@@ -17,7 +17,6 @@ import { type LayerInfo, ROLE } from "#foliplus/core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 
 // ── Interaction-manager teardown ─────────────────────────────────────
 // Every fixture attaches a panel, so LayerControl registers its keyboard
@@ -119,7 +118,7 @@ describe("LayerUI focus", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     // Folded-role state is persisted to localStorage, so a fold from one test
     // would be re-read by the next test's LayerUI constructor and present as
     // already-folded.
@@ -823,7 +822,7 @@ describe("LayerUI focus", () => {
 
       it("marks the topmost effectiveShown base pane and skips a hidden base", () => {
         registerBase("base2");
-        seedIntentMap(ui, "visible", { base2: false }); // user-hidden base
+        ui.intentStore.seedValues("visible", { base2: false }); // user-hidden base
 
         ui.focusLayer("overlay1");
 

@@ -16,7 +16,7 @@ import { registerPortalRoot } from "#platform/portalRoot.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import { getIntent, seedIntentMap } from "#control/LayerControl/ui/intent.js";
+import { getIntent } from "#control/LayerControl/ui/intent.js";
 
 /** Seed the label-field cache the style panel builds from: drop the cached
  *  list, then let the label module's collectFields answer the seeded fields. */
@@ -45,7 +45,7 @@ describe("LayerUI keyboard", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     // Folded-group state is persisted to localStorage, so a fold from one test
     // would be re-read by the next test's LayerUI constructor and present as
     // already-folded.

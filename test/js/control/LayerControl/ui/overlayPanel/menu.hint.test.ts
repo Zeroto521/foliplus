@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 
 describe("LayerUI menu view hints", () => {
   let manager: ReturnType<typeof initFixture>["manager"];
@@ -16,7 +15,7 @@ describe("LayerUI menu view hints", () => {
   beforeEach(() => {
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });
 

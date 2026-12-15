@@ -21,18 +21,18 @@
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
-    "reason": "Cross-merge of the core10 batch and stage F: main's ten dead-export entries are all removed (the script reads 68 entries) and the stage F AppliedProjection entry is removed too, so the ledger is 68 with the cap at 68. The delta from main is the stage F retirement, not a reverted main hunk.",
-    "mainBlob": "9a5a56b9d4128749008566d5f6750719f817ed6e"
+    "reason": "Cross-merge of the core10, stage F and the LayerControl size, border, style, other and intent-seed batches: the script reads 49 entries (main 50 minus the seedIntentMap helper this branch retires), with the cap at 49 and every history paragraph kept. The delta from main is this batch's retirement, not a reverted main hunk.",
+    "mainBlob": "5fe49d183d608b99c9b47897dc9a80a6e124906f"
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "Both sides lowered the cap; the combined ledger is 68, so the constant is 68 and both history paragraphs (core10 and stage F) are kept together. No guard rule changed.",
-    "mainBlob": "b93d2786f7c8939f28f300d1e14792bf0892ed2e"
+    "reason": "cap 49 = main 50 minus the one entry this branch retires; every history paragraph (core10, stage F, size, border, style, other, intent seed) is kept. No guard rule changed.",
+    "mainBlob": "dc5673500a0a282fe6c1382811d9559507d10af7"
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "This cross-merge rewrites its own reviewed entries after main's list; the file necessarily differs from main. Every inherited entry is preserved.",
-    "mainBlob": "7537deb709593642eeaab80b68f6e2b9646b2a43"
+    "reason": "The merge updates three pins this branch owns (the dead-export cap file, its baseline and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled.",
+    "mainBlob": "cd5d9fd6706fcad4eb6c03a4fa3d9742292f25c1"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -245,11 +245,6 @@
     "mainBlob": "3e7190dbe5f977766adf658518f3df23d7de419f"
   },
   {
-    "file": "test/js/guard/controller-size.test.ts",
-    "mainBlob": "70bd12036ac2cf9f9ebc6866f7a4a215a038f2e1",
-    "reason": "#1997 removed the persisted-condition write from the content funnel (controller.ts 2001 -> 1999); #2080 adds the id-based public LayerAPI.getLayerPanes (+4 net), so the ratchet was 2027. #2093 serializes reentrant applies and raised it to main's measured 2060. S1 adds the public version getter and field (+6 net), so after merging main the measured value is 2066. #2126 projects the label dimension into the narrow layer lookup (+1 line): after merging main's 2084 the measured value is 2085. #2146 adds the single-LayerControl owner predicate to teardown (+2 net lines) on top of main's 2085, so the merged controller measures 2087. #2135 pointerizes the controller boundary comment to the LayerAPI contract: after both merges the measured value is 2045 and the ratchet comment keeps the history above the new pin. Main's pin is intentionally superseded, not reverted."
-  },
-  {
     "file": "test/js/guard/data-attribute-contract.test.ts",
     "mainBlob": "d1b1d58ba5fa3783ad0171c837a81c85d71e5e30",
     "reason": "Main's #2051 added the comment-blind owner check !source.src.includes(attr); this PR intentionally supersedes that one line with the comment-aware stripComments(source.src).includes(attr) and adds the matrix test. The rest of main's hunk is carried verbatim, so this is a reviewed replacement, not a revert."
@@ -263,11 +258,6 @@
     "file": "doc/source/guide/layer-api.md",
     "mainBlob": "81f798883f9598a26640a6205fc5bc54378c986e",
     "reason": "Main's v4 version text and the removal of the isLayerControl row are preserved by the merge; this PR intentionally rewrites the dispatch row and the visibilityOf reason wording and adds the Reason codes section for the LAYER_REASON contract. The one-hunk fidelity delta is PR-owned documentation, not a reverted main change."
-  },
-  {
-    "file": "test/js/guard/controller-size.test.ts",
-    "mainBlob": "6901b4cd5ef4cc774293b7c15bf9e952ff8198f2",
-    "reason": "The filter migration lowers the controller ratchet to the measured 2079. Main's pin history and comments are preserved; only the final BUDGET value moves down, never up."
   },
   {
     "file": "test/js/core/layer/resolve/view.test.ts",

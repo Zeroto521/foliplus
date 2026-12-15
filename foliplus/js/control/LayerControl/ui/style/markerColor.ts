@@ -380,10 +380,6 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
 export {
   MARKER_COLOR_DIMENSION,
   applyMarkerColorToLayer,
-  buildMarkerColorRow,
-  commitMarkerColor,
-  commitMarkerColorOpacity,
-  layerCanMarkerColor,
   replayDeclaredMarkerColor,
   resolveMarkerColor,
   resetLayerMarkerColor,
