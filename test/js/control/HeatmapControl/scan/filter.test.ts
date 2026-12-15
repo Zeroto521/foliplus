@@ -17,8 +17,7 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
-import { type LayerFilter } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
+import { type LayerFilter, layerDocKeyOf } from "#core/layer/index.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 afterEach(() => {
@@ -154,7 +153,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // The old component key keeps only style fields — no filters, no flag.
     expect(manager.loadSavedConfig()?.filters).toBeUndefined();
     // The shared store key has no record either: nothing user-set.
-    expect(window.localStorage.getItem(orderKeyOf(manager.map))).toBeNull();
+    expect(window.localStorage.getItem(layerDocKeyOf(manager.map))).toBeNull();
     manager.clearSavedConfig();
   });
 
@@ -390,12 +389,14 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       const saved = manager.loadSavedConfig();
       expect(saved?.filters).toBeUndefined();
       const storeRecord = JSON.parse(
-        window.localStorage.getItem(orderKeyOf(manager.map))!,
+        window.localStorage.getItem(layerDocKeyOf(manager.map))!,
       );
-      expect(storeRecord.order?.filters[manager.layerId]["heatmap:pts"]).toEqual({
-        touched: true,
-        value: USER_RANGE,
-      });
+      expect(storeRecord.intent?.layers[manager.layerId].filter["heatmap:pts"]).toEqual(
+        {
+          value: USER_RANGE,
+          owned: true,
+        },
+      );
     });
   });
 

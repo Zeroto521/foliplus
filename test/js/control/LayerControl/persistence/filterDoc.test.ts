@@ -1,0 +1,194 @@
+// control/LayerControl/persistence/filterDoc — the single filter-write funnel.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FilterRecord } from "#core/layer/index.js";
+import * as CONST from "#control/LayerControl/const.js";
+import { createPersistenceFilterDoc } from "#control/LayerControl/persistence/filterDoc.js";
+import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
+import type { LayerPersistedRecord } from "#control/LayerControl/type.js";
+
+const ATOM = { kind: "atom", field: "v", op: "between", range: [1, 2] } as const;
+const OTHER = { kind: "atom", field: "w", op: "eq", value: 3 } as const;
+
+/** One runtime slot: the store's shape, `touched` always true. */
+const intent = <T>(value: T) => ({ touched: true as const, value });
+
+/** Raw storage input, typed `unknown` like any other untrusted record. */
+const seed = (record: unknown): void => {
+  window.localStorage.setItem(
+    CONST.STORAGE.KEY,
+    JSON.stringify({ version: 2, intent: record }),
+  );
+};
+
+/** The intent domain of the record as it now sits in storage. */
+const storedIntent = (): LayerPersistedRecord =>
+  (
+    JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!) as {
+      intent: LayerPersistedRecord;
+    }
+  ).intent;
+
+const makeDoc = () =>
+  createPersistenceFilterDoc({ persistence: new LayerPersistence() });
+
+describe("createPersistenceFilterDoc", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl" };
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+  });
+
+  describe("readFilterDoc", () => {
+    it("projects the stored slots onto the runtime record", () => {
+      seed({
+        renamedNames: {},
+        layers: {
+          a: {
+            overrides: [],
+            filter: {
+              generic: { value: ATOM, owned: true },
+              "heatmap:points": { value: null, owned: true },
+            },
+          },
+          // A layer with no filter slots contributes nothing.
+          b: { overrides: ["visible"], visible: false },
+        },
+      });
+
+      expect(makeDoc().readFilterDoc()).toEqual({
+        a: {
+          generic: intent(ATOM),
+          "heatmap:points": intent(null),
+        },
+      });
+    });
+
+    it("answers no record when no layer carries filter slots", () => {
+      expect(makeDoc().readFilterDoc()).toBeUndefined();
+
+      seed({
+        renamedNames: { a: "A2" },
+        layers: { a: { overrides: ["visible"], visible: false } },
+      });
+      expect(makeDoc().readFilterDoc()).toBeUndefined();
+    });
+
+    it("never hands an unparsable stored AST to the runtime", () => {
+      // A record from another build (or a hand edit) can carry any object as a
+      // slot value. Projecting it would make the filter host compile an
+      // unknown kind and throw; the read boundary drops it instead.
+      seed({
+        renamedNames: {},
+        layers: {
+          a: {
+            overrides: [],
+            filter: {
+              generic: { value: { kind: "bogus" }, owned: true },
+              measure: { value: null, owned: true },
+            },
+          },
+        },
+      });
+
+      expect(makeDoc().readFilterDoc()).toEqual({
+        a: { measure: intent(null) },
+      });
+    });
+
+    it("reads back its own write even when storage has not caught up", () => {
+      const doc = makeDoc();
+      const written: FilterRecord = { a: { generic: intent(ATOM) } };
+
+      doc.writeFilterDoc(written);
+      window.localStorage.clear();
+
+      // The overlay is the store's read-back before the debounced record write:
+      // the adapter answers its own last write, not the (now empty) storage.
+      expect(doc.readFilterDoc()).toEqual(written);
+    });
+  });
+
+  describe("writeFilterDoc", () => {
+    it("replaces the stored slots and keeps every other dimension", () => {
+      seed({
+        renamedNames: { a: "A2" },
+        layers: {
+          a: { overrides: ["visible"], visible: false },
+          b: {
+            overrides: [],
+            label: { show: true, field: "name", format: "auto" },
+          },
+        },
+      });
+      const doc = makeDoc();
+
+      doc.writeFilterDoc({ a: { generic: intent(ATOM) } });
+
+      // Flushed synchronously: the record is on disk before the call returns.
+      expect(storedIntent().layers).toEqual({
+        a: {
+          overrides: ["visible"],
+          visible: false,
+          filter: { generic: { value: ATOM, owned: true } },
+        },
+        b: {
+          overrides: [],
+          label: { show: true, field: "name", format: "auto" },
+        },
+      });
+      expect(doc.readFilterDoc()).toEqual({ a: { generic: intent(ATOM) } });
+    });
+
+    it("creates a layer entry that only carries a filter", () => {
+      makeDoc().writeFilterDoc({ a: { generic: intent(ATOM) } });
+
+      expect(storedIntent().layers.a).toEqual({
+        overrides: [],
+        filter: { generic: { value: ATOM, owned: true } },
+      });
+    });
+
+    it("drops a layer whose last stored dimension was its filter", () => {
+      seed({
+        renamedNames: { a: "A2" },
+        layers: {
+          a: {
+            overrides: [],
+            filter: { generic: { value: ATOM, owned: true } },
+          },
+        },
+      });
+
+      makeDoc().writeFilterDoc(undefined);
+
+      expect(storedIntent()).toEqual({ renamedNames: { a: "A2" }, layers: {} });
+    });
+
+    it("drops a source the store no longer reports", () => {
+      seed({
+        renamedNames: {},
+        layers: {
+          a: {
+            overrides: [],
+            filter: {
+              generic: { value: ATOM, owned: true },
+              measure: { value: OTHER, owned: true },
+            },
+          },
+        },
+      });
+
+      makeDoc().writeFilterDoc({ a: { generic: intent(OTHER) } });
+
+      // The runtime record is the complete truth for filter slots: the absent
+      // measure source disappears while the reported one is replaced.
+      expect(storedIntent().layers.a?.filter).toEqual({
+        generic: { value: OTHER, owned: true },
+      });
+    });
+  });
+});
