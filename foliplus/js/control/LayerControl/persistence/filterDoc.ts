@@ -84,7 +84,8 @@ const createPersistenceFilterDoc = (deps: PersistenceFilterDocDeps) => {
     persistence.schedule({ layers: () => next.layers });
     // A filter write is a user gesture, not a per-frame stream: flush it now so
     // a reload (or a storage-reading probe) can never observe the previous
-    // record. The shared debounce still coalesces multi-step gestures.
+    // record. The debounce only coalesces the other document writes of the
+    // same gesture; this record is written immediately.
     persistence.flushAll();
   };
 
