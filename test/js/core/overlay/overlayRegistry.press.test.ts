@@ -22,7 +22,6 @@ import {
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { POPUP_OVERLAY_RANK } from "#ui/index.js";
 import {
-  DEFAULT_DISMISS,
   type Dismiss,
 } from "#control/LayerControl/ui/panelController.js";
 
@@ -580,7 +579,7 @@ describe("press channel: mousedown/click only (no pointer events)", () => {
     // EXHAUSTIVE object is a mapped-type witness over the string phases:
     // adding a pointer member to Dismiss["outsidePress"] makes this literal
     // miss a key and TS fails the compile here. The drift guard is the
-    // compiler. DEFAULT_DISMISS re-reads the product constant.
+    // compiler; the default value itself is observed by the press behaviour.
     type OutsidePress = NonNullable<Dismiss["outsidePress"]>;
     type Phase = Exclude<OutsidePress, false>;
     const EXHAUSTIVE: { [K in Phase]: true } = {
@@ -588,10 +587,6 @@ describe("press channel: mousedown/click only (no pointer events)", () => {
       click: true,
     };
     void EXHAUSTIVE;
-    expect(DEFAULT_DISMISS.outsidePress).toBe("mousedown");
-    if (DEFAULT_DISMISS.outsidePress !== false) {
-      expect(EXHAUSTIVE[DEFAULT_DISMISS.outsidePress]).toBe(true);
-    }
   });
 
   it("the forward guards bite: a pointerdown install would fail them", () => {
