@@ -273,5 +273,10 @@
     "file": "test/js/core/layer/resolve/view.test.ts",
     "mainBlob": "6e5562e6eb4636c13cccad7d27b730cb7e778c97",
     "reason": "The B migration removes filter intents from the order document: mergeOrderDocs drops the parsePersistedFilter argument and the saved-filter test becomes the explicit drop assertion. Main's other view assertions are preserved verbatim."
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.order.test.ts",
+    "mainBlob": "221eecababa98a9f025f884ab301449c8e15bc6a",
+    "reason": "The core10 dead-export batch retires orderKeyOf from core/layer/model/persist.ts, so this test imports layerDocKeyOf from the #core/layer barrel instead of the retired deep alias. Main's #2227/#2257 filter-storage assertions are preserved verbatim - only the key helper name changes - and restoring main's version would reference a deleted export and fail typecheck."
   }
 ]
