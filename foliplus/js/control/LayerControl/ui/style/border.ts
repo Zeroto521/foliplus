@@ -1274,6 +1274,26 @@ const BORDER_DIMENSION = defineDimension<{
 }>({
   key: DIM.BORDER,
   gate: layerCanBorder,
+  snapshot: (ui, layerId) => {
+    const v = getDimension<{
+      color?: string;
+      weight?: number;
+      mode?: StyleMode;
+      value?: ValueConfig;
+    }>(DIM.BORDER)?.value(ui, layerId);
+    if (!v) return undefined;
+    return {
+      border: {
+        color: v.color,
+        weight: v.weight,
+        mode: v.mode,
+        value: v.value,
+        // Border per-feature is the ORIGINAL mode (author's own stroke).
+        perFeature: v.mode === "original",
+        note: undefined,
+      },
+    };
+  },
   fallback: (ui, layerId, key) => DECLARED_BORDER[key]?.(ui, layerId),
   value: (ui, layerId) => {
     const layerInfo = ui.c.layerRegistry.get(layerId);

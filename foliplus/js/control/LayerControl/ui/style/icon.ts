@@ -22,6 +22,7 @@ import {
 import type { LayerUI } from "../surface.js";
 import {
   defineDimension,
+  getDimension,
   resetIntentKeys,
   writeIntentKeys,
 } from "./dimensionRegistry.js";
@@ -543,6 +544,16 @@ const ICON_DIMENSION = defineDimension<IconIntent>({
   key: DIM.ICON,
   gate: layerCanIcon,
   value: (ui, layerId) => getIntent(ui, layerId, INTENT.ICON),
+  snapshot: (ui, layerId) => {
+    const v = getDimension<IconIntent>(DIM.ICON)?.value(ui, layerId);
+    if (v) return { icon: { glyph: v.value } };
+    // No user intent: report the author's declared glyph — the icon the map
+    // actually draws. A gate-rejected surface carries no marker icon, so it
+    // stays absent rather than inventing one.
+    if (!getDimension(DIM.ICON)?.gate(ui, layerId)) return undefined;
+    const author = authorGlyphName(ui, layerId);
+    return author ? { icon: { glyph: author.name } } : undefined;
+  },
   row: (ui, layerId) => buildIconRow(ui, layerId) as HTMLElement,
   write: (ui, layerId, patch) => {
     writeIntentKeys(ui, layerId, [[INTENT.ICON, patch]]);

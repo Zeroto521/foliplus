@@ -25,6 +25,7 @@ import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
 import {
   defineDimension,
+  getDimension,
   resetIntentKeys,
   writeIntentKeys,
 } from "./dimensionRegistry.js";
@@ -332,6 +333,26 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
 }>({
   key: DIM.MARKER_COLOR,
   gate: layerCanMarkerColor,
+  snapshot: (ui, layerId) => {
+    const v = getDimension<{ value?: string; opacity?: number }>(
+      DIM.MARKER_COLOR,
+    )?.value(ui, layerId);
+    if (v) return { icon: { markerColor: v.value, markerColorOpacity: v.opacity } };
+    if (!getDimension(DIM.MARKER_COLOR)?.gate(ui, layerId)) return undefined;
+    const layer = ui.c.findLayer(layerId);
+    if (!layer) return undefined;
+    // The chassis the map draws: author chassis / declared marker_color /
+    // the awesome-markers default — the same resolver the row and apply use.
+    // The opacity is the author-declared chassis alpha, else 100%.
+    const declaredOpacity =
+      readDeclaredMarkerColorOpacity(layer, layerId).declared ?? 100;
+    return {
+      icon: {
+        markerColor: resolveMarkerColor(layer),
+        markerColorOpacity: declaredOpacity,
+      },
+    };
+  },
   value: (ui, layerId) => {
     const markerColor = getIntent(ui, layerId, INTENT.MARKER_COLOR);
     const opacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);

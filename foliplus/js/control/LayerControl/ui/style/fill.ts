@@ -715,6 +715,29 @@ const FILL_DIMENSION = defineDimension<{
 }>({
   key: DIM.FILL,
   gate: layerCanFill,
+  snapshot: (ui, layerId, layerInfo) => {
+    const v = getDimension<{
+      color?: string;
+      opacity?: number | null;
+      mode?: StyleMode;
+      value?: ValueConfig;
+    }>(DIM.FILL)?.value(ui, layerId);
+    if (!v) return undefined;
+    const perFeature =
+      (getDimension(DIM.FILL)?.gate(ui, layerId) ?? false) &&
+      // Author per-feature paint wins: color is per-leaf, not single.
+      Boolean(layerInfo?.fillAuthor?.perFeature);
+    return {
+      fill: {
+        color: perFeature ? undefined : v.color,
+        opacity: v.opacity,
+        mode: v.mode,
+        value: v.value,
+        perFeature,
+        note: undefined,
+      },
+    };
+  },
   fallback: (ui, layerId, key) => DECLARED_FILL[key]?.(ui, layerId),
   value: (ui, layerId) => {
     const layerInfo = ui.c.layerRegistry.get(layerId);

@@ -46,7 +46,7 @@ describe("readLayerPaint vs the snapshot's readers", () => {
     const marker = new Marker({ icon: { options: { className: "awesome-marker" } } });
     const paint = readLayerPaint(marker);
     expect(paint.kind).toBe("marker");
-    // Both SNAPSHOT_READERS[MARKER_COLOR] and this read end at
+    // Both the markerColor descriptor's snapshot face and this read end at
     // resolveChassisPaint, so they cannot name two different chassis colours.
     expect(paint.color).toBe(resolveChassisPaint(marker as never));
   });

@@ -140,6 +140,10 @@ const OPACITY_DIMENSION = defineDimension<number>({
   key: DIM.OPACITY,
   gate: layerCanOpacity,
   value: (ui, layerId) => currentOpacity(ui, ui.c.layerRegistry.get(layerId)),
+  snapshot: (ui, layerId) => {
+    const v = getDimension<number>(DIM.OPACITY)?.value(ui, layerId);
+    return typeof v === "number" ? { opacity: v } : undefined;
+  },
   row: buildOpacityRow,
   /** Intent+persist + projection. opacity === 1 clears (no override);
    *  any other number marks via LayerIntentStore.set. A non-number patch is a

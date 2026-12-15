@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/style/dimensionRegistration - the registration table
 // guard: the registry is populated from one table, in panel order, once.
 import { describe, expect, it } from "vitest";
-import { DIM } from "#core/layer/index.js";
+import { DIM, DIMENSION_REGISTRY } from "#core/layer/index.js";
 import { STYLE_DIM_TABLE } from "#control/LayerControl/ui/style/dimTable.js";
 import { OPACITY_DIMENSION } from "#control/LayerControl/ui/style/opacity.js";
 import {
@@ -50,5 +50,47 @@ describe("central descriptor table", () => {
     expect(() => registerDimension(OPACITY_DIMENSION)).toThrow(/already registered/);
     // The failed registration left the registry as it was.
     expect(getDimension(DIM.OPACITY)).toBe(OPACITY_DIMENSION);
+  });
+
+  // ── snapshot faces ───────────────────────────────────────────────────────
+  // The style snapshot used to be a SNAPSHOT_READERS table next to this
+  // registration table. A dimension now carries its own snapshot face, so the
+  // old source-scan guard is asserted through the real registry instead.
+
+  type FaceLookup = (key: string) => { snapshot?: unknown } | undefined;
+
+  const layerDimKeys = (): string[] =>
+    STYLE_DIM_TABLE.filter(spec => spec.role === "layer").map(spec => spec.key);
+
+  /** The keys whose descriptor has no snapshot face - the one predicate both
+   *  the real assertion and the injected RED use. */
+  const missingFaces = (
+    keys: readonly string[],
+    lookup: FaceLookup = getDimension,
+  ): string[] => keys.filter(key => typeof lookup(key)?.snapshot !== "function");
+
+  it("the core table and the panel table name the same snapshot dimensions", () => {
+    // The core dimension table is the policy source: `snapshot: true` says
+    // this dimension must project onto the host-facing LayerStyleSnapshot.
+    const coreKeys = DIMENSION_REGISTRY.filter(
+      d => "snapshot" in d && d.snapshot === true,
+    ).map(d => d.key);
+    // Anti-empty: a scan that finds nothing must not pass by matching nothing.
+    expect(coreKeys.length).toBeGreaterThanOrEqual(8);
+    expect([...coreKeys].sort()).toEqual([...layerDimKeys()].sort());
+  });
+
+  it("every snapshot dimension is registered with its own reader", () => {
+    expect(missingFaces(layerDimKeys())).toEqual([]);
+  });
+
+  it("turns RED when a snapshot face is missing", () => {
+    // Teeth: the same predicate reports a descriptor without the face and a
+    // key with no descriptor at all, instead of silently skipping either.
+    expect(missingFaces(["opacity"], () => ({ snapshot: () => undefined }))).toEqual(
+      [],
+    );
+    expect(missingFaces(["opacity"], () => ({}))).toEqual(["opacity"]);
+    expect(missingFaces(["opacity"], () => undefined)).toEqual(["opacity"]);
   });
 });
