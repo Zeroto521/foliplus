@@ -9,7 +9,6 @@ import { sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import {
   invalidateFieldCache,
   layerHasLabelFields,
@@ -32,7 +31,7 @@ describe("LayerUI style panel", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture({ configData }));
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     // Seed the field cache for overlay1 so the panel builds: collectFields
     // walks the layer's leaves, and the fixture's data layer has none. `count`

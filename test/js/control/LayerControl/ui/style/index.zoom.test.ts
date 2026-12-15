@@ -8,11 +8,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { applyProjection } from "#control/LayerControl/ui/apply.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  getIntent,
-  seedIntentMap,
-  setIntent,
-} from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { renderDelegatedStylePanel } from "#control/LayerControl/ui/style/delegated.js";
 import { resetLayerOpacity } from "#control/LayerControl/ui/style/opacity.js";
 import { getDimension } from "#control/LayerControl/ui/style/registry.js";
@@ -27,7 +23,7 @@ describe("LayerUI style panel — zoom range", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },

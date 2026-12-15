@@ -17,7 +17,7 @@ import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
-import { getIntent, seedIntentMap } from "#control/LayerControl/ui/intent.js";
+import { getIntent } from "#control/LayerControl/ui/intent.js";
 import { layerFields } from "#control/LayerControl/ui/style/label.js";
 
 describe("LayerUI shell — event subscriptions", () => {
@@ -200,7 +200,7 @@ describe("LayerUI shell — delegates", () => {
 
   it("saveNamesState persists the rename map", () => {
     const save = vi.spyOn(manager.persistence, "schedule");
-    seedIntentMap(ui, "name", { overlay1: "Renamed" });
+    ui.intentStore.seedValues("name", { overlay1: "Renamed" });
 
     ui.saveNamesState();
 
@@ -216,9 +216,9 @@ describe("LayerUI shell — delegates", () => {
   it("dropPersistedLayerState erases every stored dimension for one id", () => {
     // The single routine that erases a stored value, reached only from an
     // explicit delete — and it must not touch a neighbor's state.
-    seedIntentMap(ui, "visible", { overlay1: false, base1: false });
-    seedIntentMap(ui, "opacity", { overlay1: 0.4 });
-    seedIntentMap(ui, "zoomRange", { overlay1: [3, 12] });
+    ui.intentStore.seedValues("visible", { overlay1: false, base1: false });
+    ui.intentStore.seedValues("opacity", { overlay1: 0.4 });
+    ui.intentStore.seedValues("zoomRange", { overlay1: [3, 12] });
     ui.intentStore.replaceProvenance({ overlay1: ["visible", "opacity"] });
 
     ui.dropPersistedLayerState("overlay1");

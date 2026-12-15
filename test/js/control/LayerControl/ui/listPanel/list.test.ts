@@ -7,7 +7,6 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
 import {
   applyVisibility,
   displayName,
@@ -1010,7 +1009,7 @@ describe("clean-empty-folders button and role header order", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });
 
@@ -1108,7 +1107,7 @@ describe("role header identity key", () => {
     window.localStorage.clear();
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
   });
 
   afterEach(() => {

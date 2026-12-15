@@ -14,11 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIM, GEOM_TYPE, STYLE_MODE, type ValueConfig } from "#core/layer/index.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  getIntent,
-  seedIntentMap,
-  setIntent,
-} from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,
   applyBorderToLayer,
@@ -39,7 +35,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 
@@ -250,7 +246,7 @@ describe("border options per geometry", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
   });
 
   afterEach(() => {
@@ -467,7 +463,7 @@ describe("border solid derivation invariants", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     installChroma(["#111111", "#222222"]);
   });
 
@@ -595,7 +591,7 @@ describe("border category value wiring", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
     installChroma(["#111111", "#222222"]);
   });
 
@@ -853,7 +849,7 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    seedIntentMap(ui, "visible", {});
+    ui.intentStore.seedValues("visible", {});
   });
 
   afterEach(() => {

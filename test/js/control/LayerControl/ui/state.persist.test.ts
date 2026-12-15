@@ -15,11 +15,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { effectiveRoleFolded } from "#control/LayerControl/fold/index.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  getIntent,
-  seedIntentMap,
-  setIntent,
-} from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   applyIntentState,
   buildLayerStates,
@@ -567,7 +563,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   });
 
   it("applyIntentState(id) projects a hidden flag onto a single late layer", () => {
-    seedIntentMap(ui, "visible", { overlay1: false });
+    ui.intentStore.seedValues("visible", { overlay1: false });
 
     ui.applyIntentState("overlay1");
 
@@ -583,7 +579,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     manager.registerLayer({ id: "grid1", name: "Grid", layer: new GridLayer() });
     const li = manager.layerRegistry.get("grid1")!;
     ui.setAuthorVisible("grid1", true); // author default: visible
-    seedIntentMap(ui, "zoomRange", { grid1: [4, 9] });
+    ui.intentStore.seedValues("zoomRange", { grid1: [4, 9] });
     ui.intentStore.seedProvenance("grid1", ["zoomRange"]);
 
     ui.applyIntentState("grid1");
@@ -601,7 +597,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     manager.registerLayer({ id: "ghostLayer", name: "Ghost" });
     const li = manager.layerRegistry.get("ghostLayer")!;
     manager.surfaceFor(li).capabilities.zoomRange = "native";
-    seedIntentMap(ui, "zoomRange", { ghostLayer: [4, 9] });
+    ui.intentStore.seedValues("zoomRange", { ghostLayer: [4, 9] });
     const mapWrites =
       map.addLayer.mock.calls.length + map.removeLayer.mock.calls.length;
 
@@ -617,7 +613,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // The color basemap has no LayerInfo in the registry — its rename goes
     // straight to the row label. Without the id guard at the top of the
     // sweep the color item would be skipped and the label would stay stale.
-    seedIntentMap(ui, "name", { [CONST.SOLID_BASEMAP_ID]: "Renamed Color" });
+    ui.intentStore.seedValues("name", { [CONST.SOLID_BASEMAP_ID]: "Renamed Color" });
 
     ui.applyIntentState();
 
@@ -633,7 +629,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("applyIntentState renames a layer that is in the registry", () => {
     // Covers the regular layer path in the sweep (lines 196-203): a layer ID
     // that IS in the registry gets its name projected through the layerInfo.
-    seedIntentMap(ui, "name", { overlay1: "Renamed Overlay" });
+    ui.intentStore.seedValues("name", { overlay1: "Renamed Overlay" });
 
     ui.applyIntentState();
 
@@ -649,7 +645,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("applyIntentState(id) renames a layer through the id path", () => {
     // Covers line 165: applyNameProjection in the `if (id)` branch.
     // The item is null in this path, so only layerInfo.name is updated.
-    seedIntentMap(ui, "name", { overlay1: "Renamed via id" });
+    ui.intentStore.seedValues("name", { overlay1: "Renamed via id" });
 
     ui.applyIntentState("overlay1");
 
@@ -744,7 +740,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("a layer deleted then re-registered starts from a clean intent", () => {
     // dropPersistedLayerState erases the value and the provenance together; a
     // later re-registration must not see a stale hidden flag.
-    seedIntentMap(ui, "visible", { overlay1: false });
+    ui.intentStore.seedValues("visible", { overlay1: false });
     ui.intentStore.replaceProvenance({ overlay1: ["visible"] });
 
     dropPersistedLayerState(ui, "overlay1");
@@ -762,7 +758,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // marker. The projection reads either half as "the user chose this" — a
     // bare intents.visible entry must never fall back to the author default.
     const u = new LayerUI(manager, TEST_ENV);
-    seedIntentMap(u, "visible", {});
+    u.intentStore.seedValues("visible", {});
     setIntent(u, "overlay1", "visible", false);
     u.intentStore.seedProvenance("overlay1", []);
 
