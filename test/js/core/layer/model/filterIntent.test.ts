@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   FILTER_SOURCE,
+  type ResolvedFilterIntent,
   filterNamespaceOf,
   isBuiltinFilterSource,
   parseFilterState,
@@ -98,6 +99,19 @@ describe("filter intent reads", () => {
       value: undefined,
       source: "declared",
     });
+  });
+  it("names the resolved slot type on the public barrel", () => {
+    // A consumer that stores the resolved slot (value + source) must be able to
+    // name the type it holds instead of inlining an anonymous mirror. The
+    // assignment is the type-level half: it fails to compile if the barrel
+    // stops exporting ResolvedFilterIntent.
+    const resolved: ResolvedFilterIntent = resolveFilterIntent(
+      undefined,
+      "a",
+      "generic",
+      ATOM,
+    );
+    expect(resolved).toEqual({ value: ATOM, source: "declared" });
   });
 });
 
