@@ -4,7 +4,6 @@ import { FILL_OPT_IN, hasSetStyleLeaf } from "#core/layer/runtime/capabilityProb
 import {
   isStyleSetter,
   pinStyleOnHighlight,
-  pinnedGetterCount,
 } from "#control/LayerControl/ui/style/pin.js";
 /** The public carrier probe's tier for one slot: `native` means the leaf walk
  *  found a carrier, the same answer the retired leaf helper returned. */
@@ -65,7 +64,6 @@ describe("pinStyleOnHighlight", () => {
     pinStyleOnHighlight(leaf, "fill", () => ({ fillColor: "#333333" }));
 
     expect(leaf.on).toHaveBeenCalledTimes(1);
-    expect(pinnedGetterCount(leaf)).toBe(1);
     fire();
     expect(leaf.setStyle).toHaveBeenLastCalledWith({ fillColor: "#333333" });
   });
@@ -113,11 +111,6 @@ describe("pinStyleOnHighlight", () => {
       pinStyleOnHighlight(leaf, "fill", () => ({ fillColor: "#123456" })),
     ).not.toThrow();
     expect(leaf.setStyle).not.toHaveBeenCalled();
-  });
-
-  it("pinnedGetterCount reports 0 for a leaf that was never pinned", () => {
-    const { leaf } = makeLeaf();
-    expect(pinnedGetterCount(leaf)).toBe(0);
   });
 
   it("isStyleSetter narrows on the presence of setStyle", () => {

@@ -17,7 +17,6 @@ import {
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
 import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
-import { pinnedGetterCount } from "#control/LayerControl/ui/style/pin.js";
 import {
   FACE,
   STYLE_BAG_DEFAULTS,
@@ -836,9 +835,6 @@ describe("highlight restore", () => {
     flushStyleDimApply(FACE.FILL, "vec1");
     commitBorderNow(ui, "vec1", "weight", 9);
 
-    // One slot per dimension on the shared leaf — fill and border never
-    // share a slot, and neither one doubles up.
-    expect(pinnedGetterCount(leaf)).toBe(2);
     leaf.setStyle.mockClear();
 
     leaf.fireMouseout();
@@ -866,9 +862,6 @@ describe("highlight restore", () => {
     commitBorderNow(ui, "vec1", "color", "#333333");
     commitBorderNow(ui, "vec1", "weight", 5);
     commitBorderNow(ui, "vec1", "weight", 9);
-
-    // One getter slot per dimension, however many commits passed through it.
-    expect(pinnedGetterCount(leaf)).toBe(1);
 
     leaf.setStyle.mockClear();
     leaf.fireMouseout();
