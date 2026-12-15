@@ -511,14 +511,6 @@
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/carrier.ts",
-      "symbol": "CarrierDecl",
-      "line": 192,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
     }
   ],
   "private": []
