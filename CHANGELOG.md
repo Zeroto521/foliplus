@@ -80,6 +80,7 @@
 - `HeatmapControl`: the manager's shared declared state and caches now live on owned holder objects (internal refactor; no user-visible change) ([#2247](https://github.com/Zeroto521/foliplus/pull/2247))
 - `core/layer`: the order view is parsed through one `ViewParser` per immutable input and the two derived projections (the folder mirror and the presence predicate) are deep-frozen, so no reader can mutate what the resolve owns (internal; no user-visible change) ([#2251](https://github.com/Zeroto521/foliplus/pull/2251))
 - `LayerControl`: the per-layer runtime row store is retired; filter snapshot/revision, applied projection, label field cache and author visibility move to their owning modules — internal refactor, no user-visible change ([#2258](https://github.com/Zeroto521/foliplus/pull/2258))
+- `core/layer` / `LayerControl`: one per-map owner table answers whether a real LayerControl is mounted; the LayerAPI shape is no longer inspected, and a refused second control cannot downgrade the live owner (internal refactor; no user-visible change) ([#2286](https://github.com/Zeroto521/foliplus/pull/2286))
 
 ### Removed
 
