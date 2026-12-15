@@ -78,7 +78,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     evidenceCommand:
       "node node_modules/vitest/vitest.mjs run test/js/guard/dimension-registry.test.ts",
     gapReason:
-      "the DimensionDescriptor table exists and read is required (#2208); 7 read rows still have module: null (no owning module yet)",
+      "the DimensionDescriptor table exists and read is required (#2208); 6 read rows still have module: null (owner module pending: the effective read lands in the next version's dimension-read batches); name is a documented non-read (doc-to-author value, not a panel read)",
   },
   {
     id: "E",
