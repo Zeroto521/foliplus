@@ -253,7 +253,6 @@ const SIZE_DIMENSION = defineDimension<number>({
 export {
   SIZE_DIMENSION,
   applySizeToLayer,
-  bindSizeRow,
   commitSize,
   resetLayerSize,
 };

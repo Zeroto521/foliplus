@@ -13,7 +13,6 @@ import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 import {
   SIZE_DIMENSION,
   applySizeToLayer,
-  bindSizeRow,
   commitSize,
   resetLayerSize,
 } from "#control/LayerControl/ui/style/size.js";
@@ -464,7 +463,7 @@ describe("resetLayerSize", () => {
     expect(layer.getRadius()).toBe(10);
   });
 });
-describe("bindSizeRow", () => {
+describe("SIZE_DIMENSION.bind", () => {
   let manager: LayerController;
   let ui: LayerUI;
   let layer: any;
@@ -484,7 +483,7 @@ describe("bindSizeRow", () => {
   const bind = (radius = 10) => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(radius));
     const row = SIZE_DIMENSION.row(ui, "overlay1")!;
-    bindSizeRow(ui, "overlay1", row);
+    SIZE_DIMENSION.bind!(ui, "overlay1", row);
     return { layer, input: sizeInput(row) };
   };
 
@@ -555,7 +554,7 @@ describe("bindSizeRow", () => {
 
   it("ignores a row with no input", () => {
     expect(() =>
-      bindSizeRow(ui, "overlay1", document.createElement("div")),
+      SIZE_DIMENSION.bind!(ui, "overlay1", document.createElement("div")),
     ).not.toThrow();
   });
 });
