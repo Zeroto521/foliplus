@@ -18,8 +18,6 @@ const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 /** Slots deliberately outside the profile, each with the reason it cannot be a
  *  probe row. Keys are stale-checked: an entry that stops being a slot is RED. */
 const NON_PROFILE_SLOTS: Readonly<Record<string, string>> = {
-  label:
-    "decided from the surface's pane specs, not from a leaf recognizer (PaneOrNoneTier)",
   relocatable:
     "a surface fact (does it own panes), not a carrier a leaf walk can answer",
   bounds:
