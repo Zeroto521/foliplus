@@ -282,6 +282,20 @@ describe("reveal UI intent consumer", () => {
     expect(timeout).not.toHaveBeenCalled();
   });
 
+  it("stops the ancestor walk at a dangling parent instead of throwing", () => {
+    const { ui, manager } = fixture(false);
+    const leaf = manager.orderDoc.nodes["layer:rd1"];
+    const saved = leaf.parent;
+    leaf.parent = "folder:overlay:missing";
+    try {
+      // A corrupt in-memory doc can name a parent that is not in the tree: the
+      // walk must stop at the missing node, not dereference it.
+      expect(revealLayer(ui, "rd1")).toBe(true);
+    } finally {
+      leaf.parent = saved;
+    }
+  });
+
   it("an unknown id is rejected before any UI work", () => {
     const { ui } = fixture(false);
     const timeout = vi.spyOn(ui.timers, "timeout");
