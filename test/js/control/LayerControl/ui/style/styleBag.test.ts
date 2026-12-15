@@ -1236,4 +1236,3 @@ describe("style replay bridge", () => {
     expect(() => replayFace(ui, "poly1", FACE.STROKE)).not.toThrow();
   });
 });
-

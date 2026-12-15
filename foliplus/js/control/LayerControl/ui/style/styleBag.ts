@@ -737,4 +737,3 @@ export {
   walkStyleLeaves,
 };
 export type { StyleBag, StyleCarrier, SchedulerFace, StyleSetter, StyleFace };
-
