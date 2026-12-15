@@ -367,8 +367,5 @@ export {
   ICON_COLOR_DIMENSION,
   applyIconColorToLayer,
   declaredOrAuthorIconColor,
-  commitIconColor,
-  commitIconColorOpacity,
-  layerCanIconColor,
   resetLayerIconColor,
 };

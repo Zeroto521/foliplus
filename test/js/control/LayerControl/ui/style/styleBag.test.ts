@@ -13,8 +13,6 @@ import {
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
 import { commitGlyph } from "#control/LayerControl/ui/style/icon.js";
-import { commitIconColor } from "#control/LayerControl/ui/style/iconColor.js";
-import { commitMarkerColor } from "#control/LayerControl/ui/style/markerColor.js";
 import {
   DIM_ORDER,
   LABEL_DIM_ORDER,
@@ -927,11 +925,11 @@ const commit = (ui: LayerUI, dim: string): void => {
       flushStyleDimApply(FACE.ICON, id);
       return;
     case DIM.ICON_COLOR:
-      commitIconColor(ui, id, "#123456");
+      getDimension(DIM.ICON_COLOR)!.write!(ui, id, { value: "#123456" });
       flushStyleDimApply(FACE.ICON_COLOR, id);
       return;
     case DIM.MARKER_COLOR:
-      commitMarkerColor(ui, id, "#654321");
+      getDimension(DIM.MARKER_COLOR)!.write!(ui, id, { value: "#654321" });
       flushStyleDimApply(FACE.MARKER_COLOR, id);
       break;
     default:

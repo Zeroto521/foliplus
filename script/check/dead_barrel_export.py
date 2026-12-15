@@ -133,6 +133,11 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # (nominatimUrl, readZoomRange and categoryDomain have two entries each;
 # isKeyClaimed, nativeClass, orderKeyOf and readLeafPaints one), leaving 68
 # once both sides landed.
+# The LayerControl style batch retired eight more entries across the icon,
+# marker and zoom helpers (commitIconColor, commitIconColorOpacity,
+# layerCanIconColor, buildMarkerColorRow, commitMarkerColor,
+# commitMarkerColorOpacity, layerCanMarkerColor, commitZoomRange), leaving 60 -
+# the tests drive each through its dimension entry instead of the module alias.
 # clearOrderDoc stays (NO-GO: retiring it would move the dead entry from
 # persist.ts to layerDoc.ts, a net +1).
 # The LayerControl size batch retired four entries (layerCanSize, buildSizeRow,
@@ -143,7 +148,7 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # commitBorderWeight): their tests now drive the border dimension's write face,
 # keeping the normalize + equal-value no-op in the fixture, leaving 62.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 62
+BASELINE_MAX_EXPORTS = 54
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",

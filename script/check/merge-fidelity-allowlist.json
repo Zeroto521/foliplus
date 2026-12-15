@@ -21,18 +21,18 @@
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
-    "reason": "Cross-merge of the core10 batch, stage F and the LayerControl size and border batches: the script reads 62 entries (main 64 minus the two border commit exports this branch retires), with the cap at 62 and every history paragraph kept. The delta from main is the border retirement, not a reverted main hunk.",
-    "mainBlob": "f5cbd7d54272b2c815836981294c4608600f52d9"
+    "reason": "Cross-merge of the core10, stage F and the LayerControl size, border and style batches: the script reads 54 entries (main 62 minus the eight icon/marker/zoom exports this batch retires), with the cap at 54 and every history paragraph kept. The delta from main is the style retirement, not a reverted main hunk.",
+    "mainBlob": "279c0a1796631dbae151b7a3eaa6efd837fffa98"
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "cap 62 = main 64 minus the two border entries this batch retires; both the #2264 size paragraph and the border paragraph are kept. No guard rule changed.",
-    "mainBlob": "6118f0d6b7143e685b01dd4ad76f049eb764bebf"
+    "reason": "cap 54 = main 62 minus the eight icon/marker/zoom entries this batch retires; the #2264 size, #2267 border and this batch's paragraphs are kept. No guard rule changed.",
+    "mainBlob": "1e6dc43e6dc3322d2bf43ebf1b210f5e7f4c2dc3"
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The merge updates three pins this branch owns (the dead-export cap file, its baseline and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled.",
-    "mainBlob": "90107c8079671aab825a52c4e96ab45cb7667b4d"
+    "mainBlob": "fcc820768208e0f7d9a744b3d4877b0f2fe68be0"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
