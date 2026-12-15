@@ -721,12 +721,17 @@ describe("LayerUI menu", () => {
         } as never);
         // A stale member assignment pins folder2 to a DIFFERENT section than
         // the folder row it renders under. The row is the identity the user
-        // acted on, so its own role is what dispatch must use.
-        (ui.c.folderView.members as Record<string, { role: string; folder: string }>)[
-          "folder2"
-        ] = {
-          role: "base",
-          folder: "green space",
+        // acted on, so its own role is what dispatch must use. The resolved
+        // mirror is deeply frozen (one resolve, one immutable projection), so
+        // the scenario is built as a fresh mutable copy handed to the
+        // controller instead of writing into the frozen object.
+        const folderView = ui.c.folderView;
+        (ui.c as unknown as { folderViewValue: typeof folderView }).folderViewValue = {
+          ...folderView,
+          members: {
+            ...folderView.members,
+            folder2: { role: "base", folder: "green space" },
+          },
         };
         const folderRow = openFolderRowMenu();
         const folderLi = folderRow.querySelector(

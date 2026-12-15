@@ -30,6 +30,8 @@ const BASELINE: Record<string, number> = {
   // ctx.skip( is a conditional skip at runtime; the host cannot time it.
   "test/js/perf/list.test.ts": 1,
   // ctx.skip( is a conditional skip at runtime; the host cannot time it.
+  "test/js/perf/viewParser.bench.test.ts": 1,
+  // ctx.skip( is a conditional skip at runtime; the host cannot time it.
   "test/js/control/LayerControl/label/labelReplay-perf.test.ts": 1,
 };
 
