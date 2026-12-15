@@ -337,7 +337,6 @@ const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
 
 export {
   applyZoomRangeLive,
-  commitZoomRange,
   resetLayerZoomRange,
   syncZoomRangeRow,
   ZOOM_RANGE_DIMENSION,

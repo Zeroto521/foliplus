@@ -1,7 +1,8 @@
 // core/layer/model/filters — pure filter-intent storage on the order document.
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   FILTER_SOURCE,
+  type FilterValue,
   type ResolvedFilterIntent,
   filterNamespaceOf,
   isBuiltinFilterSource,
@@ -112,6 +113,15 @@ describe("filter intent reads", () => {
       ATOM,
     );
     expect(resolved).toEqual({ value: ATOM, source: "declared" });
+  });
+  it("pins the resolved slot shape at the type level", () => {
+    // Shape, not existence: exact type equality fails when a field is deleted,
+    // renamed or re-typed (a mere assignability check would stay green for a
+    // widened `source` or a dropped `value` field).
+    expectTypeOf<ResolvedFilterIntent>().toEqualTypeOf<{
+      readonly value: FilterValue | undefined;
+      readonly source: "intent" | "declared";
+    }>();
   });
 });
 

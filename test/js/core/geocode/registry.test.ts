@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_PROVIDERS, resolveProvider } from "#core/geocode/index.js";
+import { resolveProvider } from "#core/geocode/index.js";
 
 describe("resolveProvider", () => {
   it("defaults to Nominatim when called with no arguments", () => {
@@ -29,7 +29,7 @@ describe("resolveProvider", () => {
     expect(provider.kind).toBe("photon");
     expect(provider.baseUrl).toBe("https://photon.example.com");
     expect(provider.id).toBe("photon@https://photon.example.com");
-    expect(provider.id).not.toBe(BUILTIN_PROVIDERS.photon.id);
+    expect(provider.id).not.toBe(resolveProvider("photon").id);
     expect(provider.throttleMs).toBe(1234);
     expect(provider.headers["X-User-Agent"]).toBeTruthy(); // built-in preserved
     expect(provider.headers["X-Custom"]).toBe("yes");
@@ -37,13 +37,13 @@ describe("resolveProvider", () => {
   });
 
   it("ignores an empty provider_config", () => {
-    expect(resolveProvider("nominatim", {})).toBe(BUILTIN_PROVIDERS.nominatim);
+    expect(resolveProvider("nominatim", {})).toBe(resolveProvider("nominatim"));
   });
 
   it("keeps the built-in baseUrl when provider_config.base_url is empty", () => {
     const provider = resolveProvider("photon", { base_url: "" });
     expect(provider.baseUrl).toBe("https://photon.komoot.io");
-    expect(provider.id).toBe(BUILTIN_PROVIDERS.photon.id);
+    expect(provider.id).toBe(resolveProvider("photon").id);
     expect(provider.search("Berlin", "en")).toContain("photon.komoot.io");
   });
 });

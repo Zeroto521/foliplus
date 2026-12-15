@@ -74,7 +74,7 @@ const syncFilterField = (m: HeatmapManager) => {
 const getFilterModel = (m: HeatmapManager) => {
   const sourceId = m.selectedLayerId;
   if (!sourceId) return null;
-  m.getSelectedPoints(); // ensures cachedSnapshot is built for this source
+  m.getSelectedPoints(); // ensures cache.snapshot is built for this source
   const snapshot = m.cache.snapshot;
   if (!snapshot || snapshot.numericFields.length === 0) return null;
   // The store is the single read path: dimensions (the range rail bound to
@@ -204,7 +204,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   // binding would compare against an empty field list and the extent against
   // a missing range. Stay quiet (debug only) and let the next rebuild retry;
   // a report now would blame the author's declaration for an empty read and,
-  // being remembered in declarationWarned, would silence the real problem
+  // being remembered in state.declarationWarned, would silence the real problem
   // once the data lands.
   if (!snapshot || snapshot.points.length === 0) {
     m.log.debug("declared filter: the source snapshot is not populated yet");

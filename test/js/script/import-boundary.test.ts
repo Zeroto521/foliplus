@@ -213,7 +213,6 @@ const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
   "#core/layer/runtime/capabilityProbe.js":
     "FILL_OPT_IN, hasFillLeaf, hasRadiusLeaf and hasSetStyleLeaf",
   "#core/layer/runtime/presence.js": "AppliedProjection",
-  "#core/layer/runtime/carrier.js": "CarrierDecl",
   "#core/layer/model/folderName.js": "folderDisplayName",
 };
 
@@ -231,7 +230,6 @@ const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
     "#core/layer/runtime/capabilityProbe.js",
   ],
   ["core/layer/runtime/presence.store.test.ts", "#core/layer/runtime/presence.js"],
-  ["core/layer/runtime/carrier.test.ts", "#core/layer/runtime/carrier.js"],
   ["core/layer/model/folderName.test.ts", "#core/layer/model/folderName.js"],
 ];
 

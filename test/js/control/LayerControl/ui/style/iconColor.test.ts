@@ -19,9 +19,6 @@ import { applyIconToLayer } from "#control/LayerControl/ui/style/icon.js";
 import {
   ICON_COLOR_DIMENSION,
   applyIconColorToLayer,
-  commitIconColor,
-  commitIconColorOpacity,
-  layerCanIconColor,
   resetLayerIconColor,
 } from "#control/LayerControl/ui/style/iconColor.js";
 import { writeIntentKeys } from "#control/LayerControl/ui/style/registry.js";
@@ -110,7 +107,7 @@ const fixtureWithMarkers = (markers: any[]) => {
 
 const flushIconColor = (id: string) => flushStyleDimApply(FACE.ICON_COLOR, id);
 
-describe("layerCanIconColor", () => {
+describe("ICON_COLOR_DIMENSION.gate", () => {
   let manager: LayerController;
   let ui: LayerUI;
 
@@ -127,7 +124,7 @@ describe("layerCanIconColor", () => {
   });
 
   it("accepts an awesome-markers carrier (iconColor face declared)", () => {
-    expect(layerCanIconColor(ui, "overlay1")).toBe(true);
+    expect(ICON_COLOR_DIMENSION.gate(ui, "overlay1")).toBe(true);
   });
 
   it("declaredOrAuthorIconColor short-circuits after the first painted leaf", () => {
@@ -144,7 +141,7 @@ describe("layerCanIconColor", () => {
     // hold a glyph node even if the author drew none — the probe is "native".
     const plain = makeMarker({ type: "school" }, makePlainDivIconAuthor());
     const { ui: u2 } = fixtureWithMarkers([plain]);
-    expect(layerCanIconColor(u2, "overlay1")).toBe(true);
+    expect(ICON_COLOR_DIMENSION.gate(u2, "overlay1")).toBe(true);
   });
 
   it("declines an <img>-based icon (Icon.Default / iconUrl)", () => {
@@ -152,13 +149,13 @@ describe("layerCanIconColor", () => {
     // be inserted — the probe reads "none" and the row never renders.
     const img = makeMarker({ type: "school" }, makeImgAuthor());
     const { ui: u5 } = fixtureWithMarkers([img]);
-    expect(layerCanIconColor(u5, "overlay1")).toBe(false);
+    expect(ICON_COLOR_DIMENSION.gate(u5, "overlay1")).toBe(false);
   });
 
   it("declines a leaf with no icon at all", () => {
     const bare = makeMarker({ type: "school" });
     const { ui: u3 } = fixtureWithMarkers([bare]);
-    expect(layerCanIconColor(u3, "overlay1")).toBe(false);
+    expect(ICON_COLOR_DIMENSION.gate(u3, "overlay1")).toBe(false);
   });
 
   it("declines a non-marker layer (polygon)", () => {
@@ -166,11 +163,11 @@ describe("layerCanIconColor", () => {
     const { ui: u4 } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],
     });
-    expect(layerCanIconColor(u4, "overlay1")).toBe(false);
+    expect(ICON_COLOR_DIMENSION.gate(u4, "overlay1")).toBe(false);
   });
 
   it("declines a layer not in the registry", () => {
-    expect(layerCanIconColor(ui, "nope")).toBe(false);
+    expect(ICON_COLOR_DIMENSION.gate(ui, "nope")).toBe(false);
   });
 
   it("declaredOrAuthorIconColor walks past a layer that left the map", () => {
@@ -352,21 +349,21 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
   });
 
   it("commitIconColorOpacity stores a rounded 0-100 integer", () => {
-    commitIconColorOpacity(ui, "overlay1", 50);
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: 50 });
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR_OPACITY)).toBe(50);
     flushIconColor("overlay1");
     expect(school.setIcon).toHaveBeenCalled();
   });
 
   it("commitIconColorOpacity ignores an out-of-range value", () => {
-    commitIconColorOpacity(ui, "overlay1", 150);
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: 150 });
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR_OPACITY)).toBeUndefined();
-    commitIconColorOpacity(ui, "overlay1", -5);
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: -5 });
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR_OPACITY)).toBeUndefined();
   });
 
   it("commit writes the intent and schedules an apply", () => {
-    commitIconColor(ui, "overlay1", "#00ff00");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#00ff00" });
     const intent = getIntent(ui, "overlay1", INTENT.ICON_COLOR);
     expect(intent).toBe("#00ff00");
     flushIconColor("overlay1");
@@ -424,7 +421,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
   it("merged construction: setting a glyph then a color keeps both", () => {
     // Simulate the glyph dimension having already written its intent.
     writeIntentKeys(ui, "overlay1", [[INTENT.ICON, { kind: "glyph", value: "star" }]]);
-    commitIconColor(ui, "overlay1", "#ff0000");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
     const div = school.options.icon.createIcon();
     const inner = div.querySelector("i") as HTMLElement;
@@ -435,7 +432,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
   });
 
   it("merged construction: setting a color then a glyph keeps both", () => {
-    commitIconColor(ui, "overlay1", "#00ff00");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#00ff00" });
     flushIconColor("overlay1");
     // Now the glyph dimension writes its intent and applies (applyIconToLayer
     // merges the current color into the same derived construction).
@@ -450,7 +447,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
   });
 
   it("reset restores the author paint and drops the intent", () => {
-    commitIconColor(ui, "overlay1", "#ff0000");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
     expect(school.options.icon).not.toBe(authorIcon);
     resetLayerIconColor(ui, "overlay1");
@@ -482,7 +479,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
         BASE_LAYER,
       ],
     });
-    commitIconColor(uDeclared, "overlay1", "#ff0000");
+    ICON_COLOR_DIMENSION.write!(uDeclared, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
     resetLayerIconColor(uDeclared, "overlay1");
     flushIconColor("overlay1");
@@ -526,7 +523,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
       [INTENT.ICON, { kind: "glyph", value: "star" }],
       [INTENT.ICON_COLOR, "#ff0000"],
     ]);
-    commitIconColor(ui, "overlay1", "#ff0000");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
     // Reset the color only — the glyph must survive.
     resetLayerIconColor(ui, "overlay1");
@@ -542,7 +539,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
   });
 
   it("reset is a no-op when the layer left the map", () => {
-    commitIconColor(ui, "overlay1", "#ff0000");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
     vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
     expect(() => resetLayerIconColor(ui, "overlay1")).not.toThrow();
@@ -559,7 +556,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
     writeIntentKeys(uNoPaint, "overlay1", [
       [INTENT.ICON, { kind: "glyph", value: "star" }],
     ]);
-    commitIconColor(uNoPaint, "overlay1", "#ff0000");
+    ICON_COLOR_DIMENSION.write!(uNoPaint, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
     resetLayerIconColor(uNoPaint, "overlay1");
     flushIconColor("overlay1");
@@ -575,7 +572,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
     const noPaint = makeMarker({ type: "school" }, makeAuthorIcon({ iconColor: "" }));
     const { ui: uNoPaint, manager: mgr } = fixtureWithMarkers([noPaint]);
     const authorBefore = noPaint.options.icon;
-    commitIconColor(uNoPaint, "overlay1", "#ff0000");
+    ICON_COLOR_DIMENSION.write!(uNoPaint, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
     expect(noPaint.options.icon).not.toBe(authorBefore);
     resetLayerIconColor(uNoPaint, "overlay1");
@@ -599,7 +596,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
       width: authorDiv.style.width,
       height: authorDiv.style.height,
     };
-    commitIconColor(ui, "overlay1", "#00ff00");
+    ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#00ff00" });
     flushIconColor("overlay1");
     const div = school.options.icon.createIcon();
     const inner = div.querySelector("i") as HTMLElement;
@@ -744,7 +741,7 @@ describe("iconColor dimension descriptor", () => {
     const a = makeMarker({ type: "school" }, makeAuthorIcon({ iconColor: "blue" }));
     const b = makeMarker({ type: "hospital" }, makeAuthorIcon({ iconColor: "red" }));
     const { ui: uMulti, manager: mgr } = fixtureWithMarkers([a, b]);
-    commitIconColor(uMulti, "overlay1", "#00ff00");
+    ICON_COLOR_DIMENSION.write!(uMulti, "overlay1", { value: "#00ff00" });
     flushIconColor("overlay1");
     expect(a.setIcon).toHaveBeenCalled();
     expect(b.setIcon).toHaveBeenCalled();

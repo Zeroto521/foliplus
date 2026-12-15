@@ -17,7 +17,6 @@ import { projectLayer } from "#control/LayerControl/ui/projection.js";
 import {
   ZOOM_RANGE_DIMENSION,
   applyZoomRangeLive,
-  commitZoomRange,
   resetLayerZoomRange,
 } from "#control/LayerControl/ui/style/zoomRange.js";
 
@@ -235,7 +234,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
     const schedule = vi.fn();
     ui.c.persistence = { schedule } as never;
     applyZoomRangeLive(ui, "overlay1", row, 3, 7);
-    commitZoomRange(ui, "overlay1");
+    ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([3, 7]);
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(true);
     expect(schedule).toHaveBeenCalled();
@@ -244,7 +243,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
   it("commit with no stored range is a no-op", () => {
     const schedule = vi.fn();
     ui.c.persistence = { schedule } as never;
-    commitZoomRange(ui, "overlay1");
+    ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(false);
     expect(schedule).not.toHaveBeenCalled();
   });
@@ -253,7 +252,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
     const schedule = vi.fn();
     ui.c.persistence = { schedule } as never;
     applyZoomRangeLive(ui, "overlay1", row, 1, 5);
-    commitZoomRange(ui, "overlay1");
+    ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     resetLayerZoomRange(ui, "overlay1");
     expect(ui.intentStore.get("overlay1", "zoomRange")).toBeUndefined();
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(false);
@@ -414,7 +413,7 @@ it("Reset returns to the author declared range", () => {
   const row = document.createElement("div");
 
   applyZoomRangeLive(ui, "overlay1", row, 2, 6);
-  commitZoomRange(ui, "overlay1");
+  ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
   expect(ZOOM_RANGE_DIMENSION.value!(ui, "overlay1")).toEqual({ min: 2, max: 6 });
 
   resetLayerZoomRange(ui, "overlay1");

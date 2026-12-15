@@ -183,7 +183,6 @@ const contentPanesOf = (
  *  apart by editing one side. */
 const labelPaneNameOf = (layerId: string): string => `${LABEL_PANE_PREFIX}${layerId}`;
 
-export type { CarrierDecl };
 export {
   labelPaneNameOf,
   assertInsideOwnedPanes,
