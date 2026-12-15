@@ -37,6 +37,7 @@ import {
   CLUSTER_CAPABILITIES,
   hasMarkerLeaf,
   probeLayerCarrier,
+  surfaceTierOf,
 } from "./capabilityProbe.js";
 import { deriveLayerKind } from "./capabilityQuery.js";
 import { assertInsideOwnedPanes, visibleDomOf } from "./carrier.js";
@@ -1054,11 +1055,7 @@ const detectCapabilities = (
   // the same fact. Every branch reports it, early returns included: a
   // MarkerCluster whose children carry properties still has an honest
   // label pane (the probe decides the spec, not the branch shape).
-  const label: LayerCapabilities["label"] = opts.paneSpecs?.some(
-    spec => spec.role === PANE_ROLE.LABEL,
-  )
-    ? CAP_TIER.PANE
-    : CAP_TIER.NONE;
+  const label: LayerCapabilities["label"] = surfaceTierOf("label", opts);
 
   if (opts.color != null) {
     // A solid-color basemap owns one pane of its own, so a CSS write on that
@@ -1104,8 +1101,7 @@ const detectCapabilities = (
     // once attached: only GridLayer honors min/maxZoom live. Native setter
     // surfaces (GridLayer / ImageOverlay) own no `setStyle` leaf, so both
     // vector axes are "none".
-    const zoomRange: LayerCapabilities["zoomRange"] =
-      layer instanceof L.GridLayer ? CAP_TIER.NATIVE : CAP_TIER.NONE;
+    const zoomRange: LayerCapabilities["zoomRange"] = surfaceTierOf("zoomRange", opts);
     return {
       capabilities: {
         fill: CAP_TIER.NONE,
@@ -1153,11 +1149,7 @@ const detectCapabilities = (
   // (map membership), "pane" for canvas-only surfaces (heatmap / color face),
   // "none" only when neither exists — a layer with no map to add to and no
   // canvas to hide would have no honest toggle at all.
-  const visibility: LayerCapabilities["visibility"] = layer
-    ? CAP_TIER.NATIVE
-    : opts.canvas
-      ? CAP_TIER.PANE
-      : CAP_TIER.NONE;
+  const visibility: LayerCapabilities["visibility"] = surfaceTierOf("visibility", opts);
 
   // Only the pane-carrier branches project the style axes and the opacity
   // tier from the live tree. A canvas face owns its paint through the pane
