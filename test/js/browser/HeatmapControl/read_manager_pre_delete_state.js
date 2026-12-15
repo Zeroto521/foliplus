@@ -7,7 +7,7 @@
   return {
     selected: m.selectedLayerId,
     heatmapLayer: m.layerId,
-    hasFeatures: m.cachedFeatures !== null,
+    hasFeatures: m.cache.features !== null,
     registered: layers.some(l => l.id === m.layerId),
     rows: layers.length,
   };

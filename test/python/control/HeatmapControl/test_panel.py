@@ -233,7 +233,7 @@ class TestHeatmapControlPanelBrowser:
             assert not errors, f"JS errors: {errors}"
 
     def test_layer_selection_triggers_render(self, browser, tmp_path):
-        """Selecting a layer calls renderHexagons (cachedFeatures should be set)."""
+        """Selecting a layer calls renderHexagons (cache.features should be set)."""
         with use_page(_make_page, browser, tmp_path, expose_ctrl=True) as (
             page,
             errors,
@@ -259,7 +259,7 @@ class TestHeatmapControlPanelBrowser:
             canvas_visible = page.evaluate(
                 _js("HeatmapControl/read_canvas_display_visible")
             )
-            assert has_cached, "cachedFeatures should be set after layer selection"
+            assert has_cached, "cache.features should be set after layer selection"
             assert canvas_visible, "Canvas should be visible after layer selection"
             assert not errors, f"JS errors: {errors}"
 

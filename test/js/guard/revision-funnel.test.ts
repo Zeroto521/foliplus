@@ -69,20 +69,14 @@ const LEGACY: LegacySite[] = [
   {
     file: "control/LayerControl/domain/count.ts",
     key: "countCache.delete",
-    count: 1,
-    why: "the single feature-count cache forget site",
+    count: 2,
+    why: "the cache drops on unregister and on a geometry-type reset",
   },
   {
     file: "control/LayerControl/domain/count.ts",
     key: "revisionStore.delete",
     count: 1,
     why: "unregister drops the layer's scope row; it is a forget, not an invalidation",
-  },
-  {
-    file: "core/layer/runtime/presence.ts",
-    key: "bumpDataRevision",
-    count: 1,
-    why: "the store's revision-only entry; its snapshot invalidation is the single content-change channel",
   },
   {
     file: "control/LayerControl/ui/index.ts",

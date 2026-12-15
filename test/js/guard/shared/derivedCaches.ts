@@ -73,7 +73,7 @@ export const DERIVED_CACHES: readonly DerivedCacheDecl[] = [
       {
         file: COUNT,
         storage: "countCache",
-        funnels: ["getFeatureCount", "forgetCount"],
+        funnels: ["getFeatureCount", "forgetCount", "invalidateType"],
       },
     ],
     invalidation: { kind: "version-gated", versionOf: "revisionStore" },

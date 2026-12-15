@@ -159,7 +159,7 @@ reads `map.foliplus.LayerAPI` and does not need them.
 `map.foliplus.filterStore` is the per-map filter store shared by every
 filter-capable control (Heatmap, Measure, LayerControl). A surface registers a
 host for one `(layerId, source)` pair; reads, writes and resets all go through
-the store, and the store is the only writer of `OrderDoc.filters`. Obtain it
+the store, and the store is the only writer of `LayerDoc.layers[id].filter[source]`. Obtain it
 with `ensureFilterStore(map)` (the same ensure-style accessor as the event bus
 and the mode manager).
 
@@ -170,7 +170,7 @@ and the mode manager).
 | `ensureFilterStore`     | accessor   | Return the per-map store, creating and mounting it on first use; every control on a map shares the instance.                              |
 | `FilterStore`           | type       | The store facade: host registry, read/write/reset, filter model and revalidation.                                                         |
 | `FilterSourceHost`      | type       | The variant bits one surface supplies: normalize, apply, optional publish, dimensions, counts and hasFields.                              |
-| `FilterRecord`          | type       | The persisted shape of `OrderDoc.filters`: layer id -> namespace -> `{ touched, value }`.                                                 |
+| `FilterRecord`          | type       | The persisted shape of `LayerDoc.layers[id].filter[source]`: layer id -> namespace -> `{ touched, value }`.                                                 |
 | `LayerFilter`           | type       | The filter AST (and/or/atom/enum) or `undefined` for no filter.                                                                           |
 | `LayerFilterModel`      | type       | What a filter panel renders for one source: dimensions, committed filter, kept and total counts.                                          |
 | `FilterEnumDimension`   | type       | One enum dimension a host exposes: field, options, truncation and multi-select flags.                                                     |

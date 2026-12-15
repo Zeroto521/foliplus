@@ -5,6 +5,6 @@
   return {
     layerId: m.selectedLayerId,
     numClasses: m.numClasses,
-    hasFeatures: m.cachedFeatures !== null,
+    hasFeatures: m.cache.features !== null,
   };
 };

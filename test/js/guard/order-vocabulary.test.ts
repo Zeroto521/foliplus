@@ -205,11 +205,11 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
     rel: "HeatmapControl/scan/extract.ts",
     nearLine: 186,
-    lineAnchor: 'm.warnDeclaration("layer", m.declaredLayer);',
+    lineAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     contextAnchor:
-      'if (!hit) { m.warnDeclaration("layer", m.declaredLayer); return null;',
+      'if (!hit) { m.warnDeclaration("layer", m.state.declaredLayer); return null;',
     reason:
-      'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind',
+      'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind; the declared layer now lives on the state holder',
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
@@ -837,7 +837,7 @@ describe("node-record membership tests use own keys", () => {
   const JS_ROOT = join(process.cwd(), "foliplus/js");
   /** Exact production module count at the pin: a silently dropped directory is
    *  a reviewed change, not a smaller floor. Update when a module is added. */
-  const PRODUCTION_FILES = 441;
+  const PRODUCTION_FILES = 442;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

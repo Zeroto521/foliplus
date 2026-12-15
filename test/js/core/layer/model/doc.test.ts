@@ -16,12 +16,9 @@ import {
   freeFolderDocKey,
   layerKeyOf,
   moveInto,
-  parsePersistedFilter,
   rankFirst,
   renameBranch,
   restore,
-  sanitizeOrderDoc,
-  setFilterIntent,
   suppress,
 } from "#core/layer/index.js";
 
@@ -71,39 +68,6 @@ describe("order doc: empty folder keeps role and stays after its last member", (
     expect(doc.nodes[overlayKey]?.role).toBe("overlay");
     expect(doc.nodes[baseKey]?.role).toBe("base");
     expect(overlayKey).not.toBe(baseKey);
-  });
-});
-
-describe("order doc: filter intents ride on the same document", () => {
-  const ATOM = { kind: "atom", field: "v", op: "between", range: [1, 2] } as const;
-
-  it("sanitize preserves valid filter intents and tombstones", () => {
-    const doc = defaultDoc([]);
-    doc.filters = setFilterIntent(doc.filters, "a", "generic", ATOM);
-    doc.filters = setFilterIntent(doc.filters, "a", "heatmap:pts", null);
-    const clean = sanitizeOrderDoc(
-      JSON.parse(JSON.stringify(doc)),
-      parsePersistedFilter,
-    );
-    expect(clean?.filters).toEqual(doc.filters);
-  });
-
-  it("sanitize rejects a node key with no descriptor prefix", () => {
-    const raw = {
-      nodes: { bare: { kind: ORDER_KIND.LAYER, parent: null, rank: rankFirst() } },
-      filters: {},
-    };
-    expect(sanitizeOrderDoc(raw, parsePersistedFilter)).toBeNull();
-  });
-
-  it("sanitize drops an invalid filter entry without dropping the nodes", () => {
-    const raw = {
-      nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: rankFirst() } },
-      filters: { a: { generic: { touched: false, value: ATOM } } },
-    };
-    const clean = sanitizeOrderDoc(raw, parsePersistedFilter);
-    expect(clean?.nodes).toEqual(raw.nodes);
-    expect(clean?.filters).toBeUndefined();
   });
 });
 

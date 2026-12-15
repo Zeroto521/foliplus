@@ -281,7 +281,7 @@ describe("bindControls — change handlers", () => {
     ]);
     ctrl.aggSelect.value = CONST.AGG.SUM;
     fire(ctrl.aggSelect, "change");
-    expect(m.cachedPoints?.pts[0]?.value).toBe(5);
+    expect(m.cache.points?.pts[0]?.value).toBe(5);
 
     ctrl.fieldSelect.value = "price";
     fire(ctrl.fieldSelect, "change");
@@ -289,9 +289,9 @@ describe("bindControls — change handlers", () => {
     // Both render caches are keyed on the effective field, so a memo left
     // over the write would hit the old key and keep the old values. Assert
     // the values themselves — "a render ran" is what let the regression in.
-    expect(m.cachedPoints?.key).toContain("price");
-    expect(m.cachedPoints?.pts[0]?.value).toBe(10);
-    expect(m.cachedAgg?.key).toContain("|price|");
+    expect(m.cache.points?.key).toContain("price");
+    expect(m.cache.points?.pts[0]?.value).toBe(10);
+    expect(m.cache.agg?.key).toContain("|price|");
   });
 
   it("method change updates the manager and persists", () => {
@@ -535,7 +535,7 @@ describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
     m.scheme = "Greens";
     m.numClasses = 8;
     m.method = "quantile";
-    m.cachedFeatures = [] as never;
+    m.cache.features = [] as never;
 
     resetPanel(ctrl);
 
@@ -545,7 +545,7 @@ describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
     expect(m.method).toBe(config.method);
     expect(m.scheme).toBe(config.color_scheme);
     expect(m.numClasses).toBe(config.num_classes);
-    expect(m.cachedFeatures).toBeNull();
+    expect(m.cache.features).toBeNull();
 
     expect(ctrl.layerSelect.value).toBe("");
     expect(ctrl.aggSelect.value).toBe(CONST.AGG.COUNT);
@@ -1127,7 +1127,7 @@ describe("buildLayerListItems — null extraBody tolerance", () => {
   it("auto-select path tolerates a null extraBody", () => {
     const m = makeManager();
     m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
-    m.hasScanned = false;
+    m.state.hasScanned = false;
     m.selectedLayerId = null;
     const ctrl = makeCtrl(m, makeConfig());
     ctrl.extraBody = null as any;

@@ -1,14 +1,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 
 // Guard G1 / G3b of the filter-unify design (step 5).
 //
 // G1 - the LayerControl controller has a single source for the generic filter.
-// The layerFilters mirror map is gone: every read goes to the shared per-map
-// filter store, and the only per-layer read alias is the registry slot that the
-// panel consumes. Grep the source for the mirror; a re-introduction trips the
-// guard.
+// Conditions live on the layer record (LayerDoc.layers[id].filter[source]); the
+// shared per-map filter store is the only read/write seam over it, and the
+// controller keeps no mirror map. Grep the source for the mirror and for the
+// retired order-document record; a re-introduction trips the guard.
 //
 // G3b - a filter persistence goes through the shared filter store, never a
 // direct storage call from a control. The controls that own filter surfaces
@@ -54,6 +55,19 @@ describe("generic filter single-source guard (G1)", () => {
   it("reintroducing the mirror trips the guard (counterexample)", () => {
     const src = read(CONTROLLER) + read(PRESENCE_RETIRE);
     expect(src).not.toMatch(/layerFilters\s*=\s*new Map/);
+  });
+
+  it("has no production reference to the retired order-document filter record", () => {
+    // Built by join so this guard itself does not match the repo-wide grep.
+    const retired = ["OrderDoc", "filters"].join(".");
+    const files = globSync({
+      cwd: resolve(REPO_ROOT, "foliplus/js"),
+      patterns: ["**/*.ts"],
+      absolute: true,
+    });
+    expect(files.filter(file => readFileSync(file, "utf8").includes(retired))).toEqual(
+      [],
+    );
   });
 });
 

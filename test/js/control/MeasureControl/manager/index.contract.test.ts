@@ -39,16 +39,19 @@ describe("MeasureManager — filter contract (enum mode)", () => {
   const seedRecord = (record: any): string => {
     const { manager } = makeManager();
     const key = storageKey(manager);
-    // Seed the one persisted shape: layer_doc order.filters[layerId][measure].
+    // Seed the one persisted shape: layer_doc intent.layers[id].filter[measure].
     const storeRecord = {
       version: 2,
-      order: {
-        nodes: {},
-        filters: {
+      intent: {
+        renamedNames: {},
+        layers: {
           [manager.layerId]: {
-            [FILTER_SOURCE.MEASURE]: {
-              touched: record.filtersTouched ?? true,
-              value: record.filter ?? null,
+            overrides: [],
+            filter: {
+              [FILTER_SOURCE.MEASURE]: {
+                value: record.filter ?? null,
+                owned: record.filtersTouched ?? true,
+              },
             },
           },
         },

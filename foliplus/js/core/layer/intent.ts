@@ -10,6 +10,7 @@
 // LIVE / STYLE_KEYS / PARSE_OVERRIDE are not here: they are projections of the
 // one dimension table in command/dimensionRegistry.ts. This file keeps the value
 // shapes and the INTENT word vocabulary those projections are keyed by.
+import type { LayerFilterState } from "./model/filterIntent.js";
 import {
   type ClassifyMethod,
   VALUE_KIND,
@@ -365,6 +366,10 @@ type PersistedLayerState = {
    *  an empty `overrides` array (a layer the user configured *only* labels
    *  for is still an entry here). */
   label?: LabelConfig;
+  /** The user's filter conditions per source: the one persisted home of
+   *  filter intent (see model/filterIntent.ts). A missing source has no user
+   *  choice and falls back to the declaration. */
+  filter?: LayerFilterState;
   overrides: LayerOverride[];
 };
 

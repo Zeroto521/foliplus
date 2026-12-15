@@ -16,6 +16,24 @@ import {
 } from "#control/LayerControl/ui/style/dimTable.js";
 import { DIM_ORDER, LABEL_DIM_ORDER } from "#control/LayerControl/ui/style/registry.js";
 
+/** The #458 panel order is a UX contract, pinned as a literal. `dimsInRole`
+ *  and the registry's `DIM_ORDER` / `LABEL_DIM_ORDER` are all projections of
+ *  `STYLE_DIM_TABLE`, so comparing them to each other is a tautology that
+ *  stays green on a row swap: every one of them is compared against this one
+ *  independent array instead. */
+const LAYER_ORDER = [
+  DIM.ICON,
+  DIM.ICON_COLOR,
+  DIM.MARKER_COLOR,
+  DIM.FILL,
+  DIM.SIZE,
+  DIM.BORDER,
+  DIM.OPACITY,
+  DIM.ZOOM_RANGE,
+] as const;
+
+const LABEL_ORDER = [DIM.LABEL] as const;
+
 describe("STYLE_DIM_TABLE structural facts", () => {
   it("lists exactly the nine built-in style dims, once each", () => {
     expect(STYLE_DIM_TABLE.length).toBe(9);
@@ -65,9 +83,12 @@ describe("STYLE_DIM_TABLE structural facts", () => {
     }
   });
 
-  it("section role matches the registry display orders", () => {
-    expect(dimsInRole("layer")).toEqual(DIM_ORDER);
-    expect(dimsInRole("label")).toEqual(LABEL_DIM_ORDER);
+  it("registry display orders match the literal panel order", () => {
+    // DIM_ORDER / LABEL_DIM_ORDER are projections of this same table too:
+    // comparing them to dimsInRole is a tautology that stays green on a row
+    // swap, so pin the registry re-exports to the same literal.
+    expect(DIM_ORDER).toEqual(LAYER_ORDER);
+    expect(LABEL_DIM_ORDER).toEqual(LABEL_ORDER);
   });
 
   it("keeps the #458 panel order literally (order is a UX contract)", () => {
@@ -75,17 +96,8 @@ describe("STYLE_DIM_TABLE structural facts", () => {
     // swap in PANEL_FACT silently reorders the panel and every derived
     // comparison stays green (verified: swapping icon/iconColor rows leaves
     // the whole style suite green before this pin existed).
-    expect(dimsInRole("layer")).toEqual([
-      DIM.ICON,
-      DIM.ICON_COLOR,
-      DIM.MARKER_COLOR,
-      DIM.FILL,
-      DIM.SIZE,
-      DIM.BORDER,
-      DIM.OPACITY,
-      DIM.ZOOM_RANGE,
-    ]);
-    expect(dimsInRole("label")).toEqual([DIM.LABEL]);
+    expect(dimsInRole("layer")).toEqual(LAYER_ORDER);
+    expect(dimsInRole("label")).toEqual(LABEL_ORDER);
   });
 
   it("delegated drawer order matches the table's LayerControl-owned rows", () => {
