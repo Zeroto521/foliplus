@@ -200,6 +200,35 @@ const GLOSSARY: readonly GlossaryEntry[] = [
     guard: "order-source",
     status: "defined",
   },
+  {
+    term: "doc",
+    family: "structure",
+    owner: "core/layer/model/doc.ts:OrderDoc",
+    guard: "layerdoc-single-record",
+    status: "defined",
+  },
+  {
+    term: "Source",
+    family: "provenance",
+    status: "missing",
+    reason:
+      "three write inputs (doc, declarations, runtime facts) with no single owning symbol",
+  },
+  {
+    term: "authorName",
+    family: "identity",
+    guard: "author-name-single-write",
+    status: "drift",
+    reason:
+      "a field of OrderNode, which is already the tombstone owner; no separate symbol",
+  },
+  {
+    term: "name",
+    family: "identity",
+    guard: "author-name-single-write",
+    status: "drift",
+    reason: "same carrier as authorName: a field, not an exported symbol",
+  },
 ];
 
 /** Every problem with one glossary copy: closed vocabularies, owner and guard
