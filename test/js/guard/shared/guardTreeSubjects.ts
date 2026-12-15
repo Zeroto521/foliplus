@@ -32,6 +32,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "filter atom ops come from FILTER_OP; its union type and runtime validator derive from the one table",
   "dimension-registry":
     "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
+  "filter-host-registration":
+    "every filter host registers through the declared set of call sites with exact counts, and the filter sub-contract documents the entry",
   "locale-injection":
     "one translator construction per control: createTranslator is called only by defineControl, once, and T only prefixes its base",
   "provider-kind-vocab":
