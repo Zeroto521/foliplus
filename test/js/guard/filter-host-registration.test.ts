@@ -103,9 +103,9 @@ const staleRows = (
 /** The sub-contract must document the store and its registration entry. */
 const docProblems = (doc: string): string[] => {
   const problems: string[] = [];
-  const section = /## Filter sub-contract([\s\S]*?)(?:\n## |$)/.exec(doc);
-  if (!section) return ["layer-api.md: the Filter sub-contract section is gone"];
-  const body = section[1];
+  const subContract = /## Filter sub-contract([\s\S]*?)(?:\n## |$)/.exec(doc);
+  if (!subContract) return ["layer-api.md: the Filter sub-contract section is gone"];
+  const body = subContract[1];
   for (const token of ["filterStore", "registerHost", "ensureFilterStore"]) {
     if (!body.includes(token)) {
       problems.push(`layer-api.md: the sub-contract no longer names ${token}`);
