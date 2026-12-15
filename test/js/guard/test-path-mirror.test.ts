@@ -66,6 +66,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "apply reentrancy integration across the controller, an event handler and the filter adapter; no single module file",
   "control/LayerControl/controller.dataChanged":
     "integrated dataChanged -> filter snapshot -> row terminal event across controller, filterHost and lifecycle; no single module file",
+  "control/LayerControl/ui/authorVisible":
+    "aspect split of the authorVisible axis out of the retired runtime row store; exercised through LayerUI's public seam, no authorVisible module",
   "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
   "control/HeatmapControl/filter.host":

@@ -153,7 +153,8 @@ describe("revision funnel", () => {
     // touches it, so deleting it would silently stop watching for the pattern.
     // Each one is either consumed by a LEGACY row or listed here with a reason.
     const NO_SITE_EXPECTED: Readonly<Record<string, string>> = {
-      bumpCountVersion: "no site today; preemptive ban on a second count-version channel",
+      bumpCountVersion:
+        "no site today; preemptive ban on a second count-version channel",
       bumpDataRevision: "no site today; the content funnel is the only revision writer",
       "revisionStore.clear": "only a teardown/test helper; banned in production paths",
     };
