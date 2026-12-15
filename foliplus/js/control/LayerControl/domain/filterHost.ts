@@ -6,6 +6,7 @@
 // index, the leaf element cache, the frame batch and the two per-id caches.
 // No second cache, no second write point, no chrome vocabulary in core.
 import type { LayerUI } from "../ui/index.js";
+import type { FilterCache } from "./filterCache.js";
 import {
   EVENTS,
   type EventBus,
@@ -54,7 +55,8 @@ type FilterHostPorts = {
   readonly getUI: () => LayerUI | undefined;
   readonly getLayer: (id: string) => L.Layer | undefined;
   readonly getFeatures: (id: string) => LayerFilterFeatures | null;
-  readonly getRevision: (id: string) => number;
+  /** The per-layer derived snapshot cache and its content revision. */
+  readonly cache: FilterCache;
   /** Panel class token, injected: core never learns chrome vocabulary. */
   readonly filterClass: string;
   readonly probeK: number;
@@ -126,10 +128,10 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   const hasFields = (id: string): boolean => {
     const layer = deps.getLayer(id);
     if (!layer) return false;
-    const revision = deps.getUI()!.runtimeStore.getDataRevision(id);
+    const revision = deps.cache.getRevision(id);
     const cached = deps.probeCache.get(id);
     if (cached?.revision === revision) return cached.has;
-    const features = deps.getUI()?.runtimeStore.getFilterFeatures(id);
+    const features = deps.cache.getFeatures(id);
     if (
       features &&
       (features.numericFields.length > 0 || features.enumFields.length > 0)
@@ -156,7 +158,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     if (!features) return { kept: 0, total: 0 };
     const filter = deps.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
     const hidden = filterLeafSet(features.features, filter, {
-      revision: deps.getRevision(id),
+      revision: deps.cache.getRevision(id),
     });
     let kept = features.total;
     for (const feature of features.features) {
@@ -189,7 +191,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
       return;
     }
     const hidden = filterLeafSet(features.features, filter, {
-      revision: deps.getRevision(id),
+      revision: deps.cache.getRevision(id),
     });
     deps.hiddenIndex.replaceFilter(id, features.features, hidden);
     deps.hiddenIndex.project(
@@ -207,10 +209,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     deps.filterStore.registerHost(id, FILTER_SOURCE.GENERIC, {
       normalize: (filter: LayerFilter) => filter,
       apply: (filter: LayerFilter) => applyClass(id, filter),
-      invalidate: () =>
-        invalidateFilterLeafSet(
-          deps.getUI()?.runtimeStore?.getFilterFeatures(id)?.features,
-        ),
+      invalidate: () => invalidateFilterLeafSet(deps.cache.getFeatures(id)?.features),
       publish: () =>
         publish(
           deps.events,
@@ -253,8 +252,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   /** The content funnel's cascade: one content change moves the feature
    *  snapshot, the leaf-set memo and the applied filter classes together. */
   const contentChanged = (id: string): void => {
-    const runtime = deps.getUI()?.runtimeStore;
-    invalidateFilterLeafSet(runtime?.invalidateFilterSnapshot(id));
+    invalidateFilterLeafSet(deps.cache.invalidate(id));
     replay(id);
   };
 

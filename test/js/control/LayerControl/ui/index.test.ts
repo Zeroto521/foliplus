@@ -18,6 +18,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, seedIntentMap } from "#control/LayerControl/ui/intent.js";
+import { layerFields } from "#control/LayerControl/ui/style/label.js";
 
 describe("LayerUI shell — event subscriptions", () => {
   let manager: LayerController;
@@ -55,7 +56,13 @@ describe("LayerUI shell — event subscriptions", () => {
   });
 
   it("LAYER_ITEM_CONTENT_CHANGE updates the row count and drops the field cache", () => {
-    ui.runtimeStore.setFields("overlay1", [{ name: "stale", numeric: false }]);
+    // Fill the field memo through its public read, then prove the content
+    // change drops it: the next read has to collect again.
+    const collect = vi
+      .spyOn(manager.label, "collectFields")
+      .mockReturnValue([{ name: "stale", numeric: false }]);
+    layerFields(ui, "overlay1");
+    expect(collect).toHaveBeenCalledTimes(1);
     const getFeatureCount = vi.spyOn(manager, "getFeatureCount").mockReturnValue(5);
     const item = findItem(ui, "overlay1");
     const countCol = item.querySelector("[data-role='count']") as HTMLElement | null;
@@ -63,7 +70,8 @@ describe("LayerUI shell — event subscriptions", () => {
     ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
 
     expect(getFeatureCount).toHaveBeenCalledWith("overlay1");
-    expect(ui.runtimeStore.getFields("overlay1")).toBeUndefined();
+    layerFields(ui, "overlay1");
+    expect(collect).toHaveBeenCalledTimes(2);
     if (countCol) expect(countCol.textContent).toBe("5");
   });
 
@@ -286,14 +294,14 @@ describe("LayerUI shell — delegates", () => {
     }));
     ui.colorSurface = null;
     ui.currentColor = "#ff0000";
-    ui.runtimeStore.setAuthorVisible(CONST.SOLID_BASEMAP_ID, true);
+    ui.setAuthorVisible(CONST.SOLID_BASEMAP_ID, true);
     const save = vi.spyOn(ui, "saveState");
 
     ui.resetSolidBasemap();
 
     expect(ui.colorSurface).toBeNull();
     expect(ui.currentColor).toBe(CONST.COLOR.DEFAULT);
-    expect(ui.runtimeStore.getAuthorVisible(CONST.SOLID_BASEMAP_ID)).toBe(false);
+    expect(ui.getAuthorVisible(CONST.SOLID_BASEMAP_ID)).toBe(false);
     expect(save).toHaveBeenCalled();
   });
 

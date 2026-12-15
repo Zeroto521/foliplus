@@ -23,11 +23,6 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
       "controller-owned runtime state; its writes follow the controller lifecycle, not a derived value",
   },
   {
-    cache: "foliplus/js/control/LayerControl/controller.ts|this.filterFeaturesRev",
-    reason:
-      "controller-owned runtime state; its writes follow the controller lifecycle, not a derived value",
-  },
-  {
     cache: "foliplus/js/control/LayerControl/controller.ts|this.filterProbe",
     reason:
       "controller-owned runtime state; its writes follow the controller lifecycle, not a derived value",
@@ -44,6 +39,11 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
   {
     cache: "foliplus/js/control/LayerControl/declared/key.ts|warned",
     reason: "declaration parse memo and its one-shot warning memo",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/domain/filterCache.ts|this.rows",
+    reason:
+      "derived filter memo (feature snapshot + content revision); rebuilt on demand, never authoritative",
   },
   {
     cache: "foliplus/js/control/LayerControl/domain/layerIntentStore.ts|this.rows",
@@ -70,6 +70,11 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
     reason: "label renderer bookkeeping (canvas, plan and alpha state)",
   },
   {
+    cache: "foliplus/js/control/LayerControl/ui/apply.ts|appliedRows",
+    reason:
+      "per-ui last-write projection memo; a diff baseline rebuilt from the map, dropped on delete",
+  },
+  {
     cache: "foliplus/js/control/LayerControl/ui/apply.ts|authorOpacityBase",
     reason: "author-fact snapshot and repaint revision memo",
   },
@@ -80,6 +85,11 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
   {
     cache: "foliplus/js/control/LayerControl/ui/apply.ts|intentRevisions",
     reason: "author-fact snapshot and repaint revision memo",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/index.ts|this.authorDefaults",
+    reason:
+      "author-default overrides for ids without a registry declaration (color basemap hidden policy)",
   },
   {
     cache:
@@ -134,6 +144,10 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
   {
     cache: "foliplus/js/control/LayerControl/ui/style/icon.ts|iconRowByUi",
     reason: "style application bookkeeping owned by the style bag",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/ui/style/label.ts|fieldCache",
+    reason: "per-ui label-field memo; recomputed on the next read after invalidation",
   },
   {
     cache: "foliplus/js/control/LayerControl/ui/style/pin.ts|pins",
@@ -203,10 +217,6 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
   },
   {
     cache: "foliplus/js/core/layer/runtime/paneLedger.ts|this.ownedNames",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
-  },
-  {
-    cache: "foliplus/js/core/layer/runtime/presence.ts|this.rows",
     reason: "layer-scope mutable state owned by its module; not a derived cache",
   },
   {

@@ -141,7 +141,7 @@ const INTENT_WRITES = new Set([
   "replaceIntents",
   "clearAll",
 ]);
-const RUNTIME_WRITES = new Set(["setAuthorVisible"]);
+const AUTHOR_DEFAULT_WRITES = new Set(["set"]);
 
 interface Rule {
   key: string;
@@ -182,7 +182,7 @@ const RULES: Rule[] = [
     why: "the visibility write enters writeIntent from here; this funnel owns the bump",
   },
   {
-    key: "runtimeStore.setAuthorVisible",
+    key: "authorDefaults.set",
     file: "control/LayerControl/ui/index.ts",
     funnels: ["setAuthorVisible"],
     versioned: true,
@@ -223,7 +223,7 @@ const storeWrites = (rel: string, code: string): Hit[] => {
   const hits: Hit[] = [];
   for (const [owner, writes] of [
     ["intentStore", INTENT_WRITES],
-    ["runtimeStore", RUNTIME_WRITES],
+    ["authorDefaults", AUTHOR_DEFAULT_WRITES],
   ] as const) {
     const re = new RegExp(`\\b${owner}\\.(\\w+)\\s*\\(`, "g");
     let m: RegExpExecArray | null;
@@ -395,7 +395,7 @@ describe("role-aggregate version write channels", () => {
     ["clearValue", 'ui.intentStore.clearValue("x", "visible");'],
     ["dropRow", 'ui.intentStore.dropRow("x");'],
     ["alias", 'const s = ui.intentStore; s.setValue("x", "visible", true);'],
-    ["author default", 'ui.runtimeStore.setAuthorVisible("x", true);'],
+    ["author default", 'ui.authorDefaults.set("x", true);'],
   ] as const) {
     it(`goes RED when a non-funnel ${label} write bypasses the version bump`, () => {
       const sources = realSources();

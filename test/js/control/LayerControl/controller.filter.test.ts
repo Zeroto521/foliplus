@@ -18,7 +18,6 @@ import { EVENTS } from "#core/event/index.js";
 import {
   FILTER_SOURCE,
   type LayerFilterFeatures,
-  LayerRuntimeStore,
   filterLeafSet,
 } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -40,18 +39,6 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
   manager.uiContainer = document.createElement("div");
   manager.ui = makeDerivedUI({
     intentStore: makeStore(),
-    runtimeStore: (() => {
-      const s = new LayerRuntimeStore();
-      s.setFilterFeatures("overlay1", {
-        features: [],
-        numericFields: ["mag"],
-        ranges: { mag: [0, 10] },
-        enumFields: [],
-        enumValues: {},
-        total: 5,
-      } as any);
-      return s;
-    })(),
     colorSurface: {} as any,
     currentColor: "#000000",
     dropPersistedLayerState: vi.fn(),
@@ -62,6 +49,14 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
     saveNamesState: vi.fn(),
     invalidateFields: vi.fn(),
   }) as any;
+  manager.filterCache.setFeatures("overlay1", {
+    features: [],
+    numericFields: ["mag"],
+    ranges: { mag: [0, 10] },
+    enumFields: [],
+    enumValues: {},
+    total: 5,
+  } as any);
 
   // A plain data layer owns no caller capability, so the gate injects the
   // generic pair; the row carries it onto the registry entry.
@@ -134,7 +129,7 @@ it("hasGenericFields caches the probe answer per dataRevision (one scan, repeate
   expect(m.hasFilterableFields("p1")).toBe(true);
   expect(spy).toHaveBeenCalledTimes(1);
   // A bump invalidates the probe cache: the next read re-scans.
-  ui.runtimeStore.invalidateFilterSnapshot("p1");
+  ui.c.filterCache.invalidate("p1");
   expect(m.hasFilterableFields("p1")).toBe(true);
   expect(spy).toHaveBeenCalledTimes(2);
   spy.mockRestore();
@@ -252,8 +247,7 @@ it("unregister-then-read: ensureFilterFeatures keeps a pre-seeded row after the 
   const { manager, ui } = initFixture({
     data: [{ id: "p1", name: "P", role: "overlay", layer }],
   });
-  const s = new LayerRuntimeStore();
-  s.setFilterFeatures("p1", {
+  manager.filterCache.setFeatures("p1", {
     features: [],
     numericFields: ["mag"],
     ranges: { mag: [0, 10] },
@@ -261,7 +255,6 @@ it("unregister-then-read: ensureFilterFeatures keeps a pre-seeded row after the 
     enumValues: {},
     total: 5,
   });
-  (ui as any).runtimeStore = s;
   (manager as any).ui = ui;
 
   // First read builds/answers the cached row.
@@ -275,7 +268,7 @@ it("unregister-then-read: ensureFilterFeatures keeps a pre-seeded row after the 
 it("fresh-layer-read: a first read on an un-built id builds filterFeatures from the layer (B)", () => {
   // A freshly registered id (never probed by the attach sweep) has no cached
   // row; the first genericFilterModel read must walk the layer and store the
-  // row. Observed through the runtimeStore write: exactly one build, and the
+  // row. Observed through the filterCache write: exactly one build, and the
   // model answers with the built snapshot.
   installLeafletGlobals();
   const leaf = new window.L.Polygon() as any;
@@ -287,7 +280,7 @@ it("fresh-layer-read: a first read on an un-built id builds filterFeatures from 
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager, ui } = initFixture({ data: [] });
-  const writeSpy = vi.spyOn(ui.runtimeStore, "setFilterFeatures");
+  const writeSpy = vi.spyOn(ui.c.filterCache, "setFeatures");
   // Register a fresh id after the attach sweep, so no prior probe built it.
   manager.registerLayer({
     id: "fresh1",
@@ -311,7 +304,7 @@ it("genericFilterModel returns null when the cached feature row is gone (B)", ()
   // whose cached row is cleared between them (a teardown racing the panel
   // open) must fall back to the empty state instead of throwing.
   installLeafletGlobals();
-  const { manager, ui } = initFixture({ data: [] });
+  const { manager } = initFixture({ data: [] });
   vi.spyOn((manager as any).filterStore, "filterModel").mockReturnValue({
     dimensions: [{ kind: "range", field: "mag", range: [0, 10], step: 1 }],
     ranges: { mag: [0, 10] },
@@ -319,7 +312,7 @@ it("genericFilterModel returns null when the cached feature row is gone (B)", ()
     enumValues: {},
     total: 5,
   } as any);
-  vi.spyOn(ui.runtimeStore, "getFilterFeatures").mockReturnValue(undefined as any);
+  vi.spyOn(manager.filterCache, "getFeatures").mockReturnValue(undefined);
   expect(manager.genericFilterModel("gone1")).toBeNull();
 });
 
@@ -368,7 +361,7 @@ it("hasGenericFields bails false for a registered id with no carrier layer (A)",
 it("Tier2 cache hit: ensureFilterFeatures reuses the built row until dataRevision moves (D)", () => {
   // `if (cached && this.filterFeaturesRev.get(id) === revision) return cached` -
   // a second read at the same revision must NOT re-walk. Bump the revision and
-  // the next read re-walks. Observed by counting the runtimeStore write: the
+  // the next read re-walks. Observed by counting the filterCache write: the
   // builder writes the row once per build, a cache hit never writes. A fresh
   // id is registered after the attach sweep so the build is attributable to
   // the model reads, not the fixture render.
@@ -382,7 +375,7 @@ it("Tier2 cache hit: ensureFilterFeatures reuses the built row until dataRevisio
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager, ui } = initFixture({ data: [] });
-  const writeSpy = vi.spyOn(ui.runtimeStore, "setFilterFeatures");
+  const writeSpy = vi.spyOn(ui.c.filterCache, "setFeatures");
   manager.registerLayer({ id: "t2", name: "T", role: "overlay", layer: layer as any });
   const afterRegister = writeSpy.mock.calls.length;
   expect(afterRegister).toBeGreaterThanOrEqual(1);
@@ -391,7 +384,7 @@ it("Tier2 cache hit: ensureFilterFeatures reuses the built row until dataRevisio
   expect(manager.genericFilterModel("t2")).not.toBeNull();
   expect(writeSpy).toHaveBeenCalledTimes(afterRegister);
   // Revision moved: exactly one more build, then hits again.
-  ui.runtimeStore.invalidateFilterSnapshot("t2");
+  ui.c.filterCache.invalidate("t2");
   expect(manager.genericFilterModel("t2")).not.toBeNull();
   expect(writeSpy).toHaveBeenCalledTimes(afterRegister + 1);
   writeSpy.mockRestore();
@@ -696,7 +689,7 @@ describe("generic data-layer filter (controller wiring)", () => {
   describe("setLayerFilter", () => {
     it("applies FILTER_HIDDEN to non-matching leaves and publishes the change", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       const listener = vi.fn();
       manager.events.on(EVENTS.LAYER_FILTER_CHANGE, listener, "internal");
 
@@ -715,7 +708,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
     it("removes the class from a leaf that stops matching (re-filter)", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       manager.setLayerFilter("flt1", between("value", [2, 5]));
       const [a] = features.features;
       const path = (leaf: L.Layer) =>
@@ -749,7 +742,7 @@ describe("generic data-layer filter (controller wiring)", () => {
         enumFields: ["kind"],
         enumValues: { kind: ["a", "b", "c"] },
       };
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
 
       manager.setLayerFilter("flt1", { kind: "enum", field: "kind", values: ["b"] });
 
@@ -764,7 +757,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
     it("clears the class for every leaf when the filter is removed", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       manager.setLayerFilter("flt1", between("value", [2, 5]));
       manager.setLayerFilter("flt1", undefined);
       const path = (leaf: L.Layer) =>
@@ -779,7 +772,7 @@ describe("generic data-layer filter (controller wiring)", () => {
     it("mirrors the committed filter into the layer entry slot (layers[id].filter)", () => {
       const features = makeFeatures();
       manager.registerLayer({ id: "flt1", name: "Flt", role: "overlay" });
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       // No filter yet: the store has no committed value.
       expect(committedFilterOf(manager, "flt1")).toBeUndefined();
       manager.setLayerFilter("flt1", between("value", [2, 5]));
@@ -797,7 +790,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
     it("replayFilter re-applies the committed filter (late-binding layeradd)", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       manager.setLayerFilter("flt1", between("value", [2, 5]));
       const [a] = features.features;
       const path = (leaf: L.Layer) =>
@@ -834,7 +827,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       expect(hidden()).toBe(true);
       // A reload clears the snapshot (built lazily) and recreates the DOM —
       // the class is gone from the fresh element.
-      ui.runtimeStore.deleteFilterFeatures("reload");
+      ui.c.filterCache.deleteFeatures("reload");
       el.classList.remove(CONST.CLASSES.FILTER_HIDDEN);
       expect(hidden()).toBe(false);
       // The layeradd replay must rebuild the snapshot and re-apply.
@@ -854,7 +847,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       try {
         const features = makeFeatures();
         manager.registerLayer({ id: "late", name: "Late", role: "overlay" });
-        ui.runtimeStore.setFilterFeatures("late", features);
+        ui.c.filterCache.setFeatures("late", features);
         manager.setLayerFilter("late", between("value", [2, 5]));
         const [a] = features.features;
         const path = (leaf: L.Layer) =>
@@ -886,7 +879,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       try {
         const features = makeFeatures();
         manager.registerLayer({ id: "late", name: "Late", role: "overlay" });
-        ui.runtimeStore.setFilterFeatures("late", features);
+        ui.c.filterCache.setFeatures("late", features);
         manager.setLayerFilter("late", between("value", [2, 5]));
         const stranger = new window.L.Path();
         manager.onLayerAdd({ layer: stranger });
@@ -899,18 +892,18 @@ describe("generic data-layer filter (controller wiring)", () => {
       }
     });
 
-    it("deleteFilterFeatures drops the snapshot and prunes the row", () => {
+    it("deleteFeatures drops the snapshot and prunes the row", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
-      expect(ui.runtimeStore.getFilterFeatures("flt1")).toBe(features);
-      ui.runtimeStore.deleteFilterFeatures("flt1");
-      expect(ui.runtimeStore.getFilterFeatures("flt1")).toBeUndefined();
+      ui.c.filterCache.setFeatures("flt1", features);
+      expect(ui.c.filterCache.getFeatures("flt1")).toBe(features);
+      ui.c.filterCache.deleteFeatures("flt1");
+      expect(ui.c.filterCache.getFeatures("flt1")).toBeUndefined();
     });
 
-    it("deleteFilterFeatures on an unknown id is a no-op", () => {
+    it("deleteFeatures on an unknown id is a no-op", () => {
       // The row-missing branch: deleting a snapshot for a layer that was
       // never registered must not throw or touch anything.
-      expect(() => ui.runtimeStore.deleteFilterFeatures("nope")).not.toThrow();
+      expect(() => ui.c.filterCache.deleteFeatures("nope")).not.toThrow();
     });
   });
 
@@ -930,7 +923,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
     it("writes no class when the same filter is applied twice", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       apply(between("value", [2, 5]));
       const spies = spyToggles(features);
 
@@ -941,7 +934,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
     it("flips only leaves entering or leaving the hidden set on a slider step", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       apply(between("value", [2, 5]));
       const spies = spyToggles(features);
 
@@ -954,7 +947,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
     it("clearing a filter flips back only the leaves it had hidden", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       apply(between("value", [2, 5]));
       const spies = spyToggles(features);
 
@@ -967,7 +960,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
     it("replayFilter rewrites every element after the DOM classes were cleared", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       manager.setLayerFilter("flt1", between("value", [2, 5]));
       for (const feature of features.features) {
         (feature.leaf as { getElement: () => HTMLElement })
@@ -986,7 +979,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
     it("keeps the diff result semantically equal to a full hidden-set computation", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       for (const filter of [
         between("value", [2, 5]),
         between("value", [1, 5]),
@@ -1007,7 +1000,7 @@ describe("generic data-layer filter (controller wiring)", () => {
   describe("genericFilterModel", () => {
     it("builds the range dimension + kept/total readout from the snapshot", () => {
       const features = makeFeatures();
-      ui.runtimeStore.setFilterFeatures("flt1", features);
+      ui.c.filterCache.setFeatures("flt1", features);
       const filter = between("value", [2, 5]);
       manager.setLayerFilter("flt1", filter);
 
@@ -1024,7 +1017,7 @@ describe("generic data-layer filter (controller wiring)", () => {
     });
 
     it("returns null when the layer has no filterable numeric field", () => {
-      ui.runtimeStore.setFilterFeatures("flt1", {
+      ui.c.filterCache.setFeatures("flt1", {
         features: [],
         total: 0,
         numericFields: [],
@@ -1038,21 +1031,21 @@ describe("generic data-layer filter (controller wiring)", () => {
 
   it("invalidateFilterSnapshot invalidates the cached filterFeatures (Tier2 rebuild)", () => {
     const features = makeFeatures();
-    ui.runtimeStore.setFilterFeatures("flt1", features);
+    ui.c.filterCache.setFeatures("flt1", features);
     // First read caches at revision 0.
     expect(manager.genericFilterModel("flt1")).not.toBeNull();
     // Bump — the cached row is now stale and must be rebuilt.
-    ui.runtimeStore.invalidateFilterSnapshot("flt1");
+    ui.c.filterCache.invalidate("flt1");
     expect(manager.genericFilterModel("flt1")).not.toBeNull();
     expect(manager.genericFilterModel("flt1")?.total).toBe(3);
   });
 
   it("invalidateFilterSnapshot is per-id: a sibling layer's cache is untouched", () => {
     const features = makeFeatures();
-    ui.runtimeStore.setFilterFeatures("flt1", features);
-    ui.runtimeStore.setFilterFeatures("sib", makeFeatures());
+    ui.c.filterCache.setFeatures("flt1", features);
+    ui.c.filterCache.setFeatures("sib", makeFeatures());
     manager.genericFilterModel("flt1");
-    ui.runtimeStore.invalidateFilterSnapshot("sib");
+    ui.c.filterCache.invalidate("sib");
     // flt1's cached answer stays valid (its revision did not move).
     expect(manager.genericFilterModel("flt1")).not.toBeNull();
     expect(manager.genericFilterModel("flt1")?.total).toBe(3);
@@ -1063,7 +1056,7 @@ describe("generic data-layer filter (controller wiring)", () => {
     // `layer`), so buildFilterFeatures has nothing to walk. The pre-seeded
     // row is the source of truth and must survive.
     const features = makeFeatures();
-    ui.runtimeStore.setFilterFeatures("flt1", features);
+    ui.c.filterCache.setFeatures("flt1", features);
     expect(manager.genericFilterModel("flt1")).not.toBeNull();
   });
 
@@ -1153,7 +1146,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
       data: [{ id: "flt1", name: "Flt", role: "overlay", layer }, BASE_LAYER],
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    u.runtimeStore.setFilterFeatures("flt1", featuresOf(marker));
+    u.c.filterCache.setFeatures("flt1", featuresOf(marker));
     m.setLayerFilter("flt1", between("value", [2, 5]));
     const firstEl = marker.getElement();
     expect(hasHiddenClass(firstEl)).toBe(true);
@@ -1184,7 +1177,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
       data: [{ id: "flt1", name: "Flt", role: "overlay", layer }, BASE_LAYER],
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    u.runtimeStore.setFilterFeatures("flt1", featuresOf(marker));
+    u.c.filterCache.setFeatures("flt1", featuresOf(marker));
     expect(committedFilterOf(m, "flt1")).toBeUndefined();
     expect(hasHiddenClass(marker.getElement())).toBe(false);
     commitGlyph(u, "flt1", "star");

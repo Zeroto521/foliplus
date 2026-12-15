@@ -6,7 +6,7 @@
 //
 // Also owns seeding the author's declared defaults. That is the axis
 // `ui.intentStore` is deliberately *not* — a default is not user intent — so
-// those helpers walk `ui.runtimeStore` instead. `seedAuthorVisible` below is
+// those helpers walk the UI's author-default overrides instead. `seedAuthorVisible` below is
 // the one entry point where folium's `?? true` for a layer whose author
 // declared nothing is spelled out.
 //

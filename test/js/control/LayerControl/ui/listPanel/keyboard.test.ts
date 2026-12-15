@@ -8,6 +8,7 @@ import {
   pressKey,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LabelField } from "#core/label/index.js";
 import { ROLE } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -16,6 +17,13 @@ import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, seedIntentMap } from "#control/LayerControl/ui/intent.js";
+
+/** Seed the label-field cache the style panel builds from: drop the cached
+ *  list, then let the label module's collectFields answer the seeded fields. */
+const seedLabelFields = (ui: LayerUI, id: string, fields: LabelField[]): void => {
+  ui.invalidateFields(id);
+  vi.spyOn(ui.c.label, "collectFields").mockReturnValue(fields);
+};
 
 describe("LayerUI keyboard", () => {
   let manager: LayerController;
@@ -963,7 +971,7 @@ describe("LayerUI keyboard", () => {
     beforeEach(() => {
       // The style panel renders rows only when the field cache has an entry
       // (same recipe as style.test.ts).
-      ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
     });
 
     it("keeps the drawer open for a press on its own portalled list when a decoy drawer comes first", () => {
@@ -1012,7 +1020,7 @@ describe("LayerUI keyboard", () => {
 
     beforeEach(() => {
       // Seed the field cache so the style panel builds (same recipe as style.test.ts).
-      ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
     });
 
     it("ArrowDown on a range slider steps the thumb and does not move the cursor", () => {

@@ -5,6 +5,7 @@
 // one write funnel, injected class token, core-derived dimensions.
 import { describe, expect, it, vi } from "vitest";
 import { FILTER_KIND, FILTER_SOURCE } from "#core/layer/index.js";
+import { FilterCache } from "#control/LayerControl/domain/filterCache.js";
 import { createFilterHost } from "#control/LayerControl/domain/filterHost.js";
 
 const leaf = (properties: Record<string, unknown>): L.Layer =>
@@ -38,14 +39,14 @@ const makeDeps = (opts?: {
     reset: vi.fn(),
   };
   const entry = { filter: undefined as unknown } as { filter?: unknown };
+  // The row-store fixture answered revision 7 for every id; seed the same
+  // revision so the probe-cache expectations keep their meaning.
+  const cache = new FilterCache();
+  for (let i = 0; i < 7; i++) cache.invalidate("a");
   const getUI = () =>
     opts?.withUI === false
       ? undefined
       : ({
-          runtimeStore: {
-            getDataRevision: () => 7,
-            getFilterFeatures: () => (opts?.noFeatures ? undefined : features),
-          },
           bumpPanelVersion: vi.fn(),
         } as unknown as HostDeps["getUI"] extends () => infer R ? R : never);
   const deps = {
@@ -60,7 +61,7 @@ const makeDeps = (opts?: {
       opts?.noFeatures
         ? null
         : (features as unknown as ReturnType<HostDeps["getFeatures"]>),
-    getRevision: () => 7,
+    cache,
     hiddenIndex,
     leafClassCache: {} as HostDeps["leafClassCache"],
     probeCache: new Map<string, { revision: number; has: boolean }>(),
@@ -155,13 +156,6 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     const deps = {
       ...base.deps,
       getLayer: () => group,
-      getUI: () =>
-        ({
-          runtimeStore: {
-            getDataRevision: () => 7,
-            getFilterFeatures: () => undefined,
-          },
-        }) as unknown as HostDeps["getUI"] extends () => infer R ? R : never,
     } as unknown as HostDeps;
     const host = createFilterHost(deps);
     expect(host.hasFields("a")).toBe(true);

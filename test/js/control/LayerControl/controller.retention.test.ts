@@ -7,7 +7,7 @@ const filteredFixture = (id: string) => {
   const fixture = initFixture({
     data: [{ id, name: "F", role: "overlay", layer: polygonLayer() }],
   });
-  fixture.ui.runtimeStore.setFilterFeatures(id, makeFeatures());
+  fixture.ui.c.filterCache.setFeatures(id, makeFeatures());
   fixture.manager.setLayerFilter(id, between("value", [2, 5]));
   expect(fixture.manager.hiddenFilterQuery.has(id)).toBe(true);
   return fixture;
@@ -41,7 +41,7 @@ describe("filter hidden-set retirement", () => {
         role: "overlay",
         layer: polygonLayer(),
       });
-      ui.runtimeStore.setFilterFeatures(id, makeFeatures());
+      ui.c.filterCache.setFeatures(id, makeFeatures());
       manager.setLayerFilter(id, between("value", [2, 5]));
       expect(manager.hiddenFilterQuery.has(id)).toBe(true);
       expect(manager.deleteLayer(id)).toBe(true);

@@ -7,12 +7,7 @@ import {
 } from "./controller.fixture.js";
 import { initFixture, makeDerivedUI, polygonLayer } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  FILTER_SOURCE,
-  FOLDER_NAME_MAX,
-  LayerRuntimeStore,
-  layerDocKeyOf,
-} from "#core/layer/index.js";
+import { FILTER_SOURCE, FOLDER_NAME_MAX, layerDocKeyOf } from "#core/layer/index.js";
 
 describe("deleteFolder", () => {
   beforeEach(() => {
@@ -270,18 +265,6 @@ describe("cleanEmptyFolders", () => {
     manager.uiContainer = document.createElement("div");
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      runtimeStore: (() => {
-        const s = new LayerRuntimeStore();
-        s.setFilterFeatures("overlay1", {
-          features: [],
-          numericFields: ["mag", "depth"],
-          ranges: { mag: [0, 10], depth: [0, 100] },
-          enumFields: [],
-          enumValues: {},
-          total: 5,
-        } as any);
-        return s;
-      })(),
       colorSurface: {} as any,
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
@@ -292,6 +275,14 @@ describe("cleanEmptyFolders", () => {
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
     }) as any;
+    manager.filterCache.setFeatures("overlay1", {
+      features: [],
+      numericFields: ["mag", "depth"],
+      ranges: { mag: [0, 10], depth: [0, 100] },
+      enumFields: [],
+      enumValues: {},
+      total: 5,
+    } as any);
 
     const model = manager.genericFilterModel("overlay1");
     expect(model).not.toBeNull();
@@ -339,18 +330,6 @@ describe("cleanEmptyFolders", () => {
     manager.uiContainer = document.createElement("div");
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      runtimeStore: (() => {
-        const s = new LayerRuntimeStore();
-        s.setFilterFeatures("overlay1", {
-          features: [],
-          numericFields: ["mag"],
-          ranges: { mag: [0, 10] },
-          enumFields: [],
-          enumValues: {},
-          total: 5,
-        } as any);
-        return s;
-      })(),
       colorSurface: {} as any,
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
@@ -361,6 +340,14 @@ describe("cleanEmptyFolders", () => {
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
     }) as any;
+    manager.filterCache.setFeatures("overlay1", {
+      features: [],
+      numericFields: ["mag"],
+      ranges: { mag: [0, 10] },
+      enumFields: [],
+      enumValues: {},
+      total: 5,
+    } as any);
 
     // The hidden-class carrier is the single place a committed filter touches
     // the DOM leaves. If setLayerFilter re-applied the class directly (bypassing

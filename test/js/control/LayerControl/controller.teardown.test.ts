@@ -12,7 +12,7 @@ import {
 } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { LayerRuntimeStore, getLayerAlpha, layerDocKeyOf } from "#core/layer/index.js";
+import { getLayerAlpha, layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -248,6 +248,7 @@ describe("LayerController", () => {
     const canvas = document.createElement("canvas");
     manager.registerLayer({ id: "heat", name: "Heat", canvas });
     manager.ui = makeDerivedUI({
+      c: manager,
       updateLayerItemLabel: vi.fn(),
       initLayerItem: vi.fn(),
       syncToggleAll: vi.fn(),
@@ -260,12 +261,13 @@ describe("LayerController", () => {
             renamedNames: {},
             focusController: { focusingLayerId: null },
             intentStore: makeStore({ heat: { opacity: 0.4 } }, { heat: ["opacity"] }),
-            runtimeStore: new LayerRuntimeStore(),
+            getAuthorVisible: () => undefined,
+            hasAuthorVisible: () => false,
           } as any,
           id,
         ),
       intentStore: makeStore({ heat: { opacity: 0.4 } }, { heat: ["opacity"] }),
-      runtimeStore: new LayerRuntimeStore(),
+      getAuthorVisible: () => undefined,
     }) as any;
 
     // Swap the canvas on re-registration — the new element starts opaque.

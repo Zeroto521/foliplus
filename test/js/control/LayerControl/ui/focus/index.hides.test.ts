@@ -10,6 +10,7 @@ import {
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LabelField } from "#core/label/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { ensureInteraction } from "#foliplus/core/interaction/index.js";
 import { type LayerInfo, ROLE } from "#foliplus/core/layer/index.js";
@@ -35,6 +36,13 @@ const fixtureMaps: any[] = [];
 const trackFixture = <T extends { map?: any }>(fixture: T): T => {
   if (fixture?.map) fixtureMaps.push(fixture.map);
   return fixture;
+};
+
+/** Seed the label-field cache the style panel builds from: drop the cached
+ *  list, then let the label module's collectFields answer the seeded fields. */
+const seedLabelFields = (ui: LayerUI, id: string, fields: LabelField[]): void => {
+  ui.invalidateFields(id);
+  vi.spyOn(ui.c.label, "collectFields").mockReturnValue(fields);
 };
 
 afterEach(() => {
@@ -1035,7 +1043,7 @@ describe("LayerUI focus", () => {
       // the slider span, which is not an `input`/`button` — two quick flips
       // used to bubble a dblclick that fell through to focusLayer.
       stubLabelPanelSurface();
-      ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
       ui.openStylePanel("overlay1");
       const focusSpy = vi.spyOn(ui, "focusLayer");
       const slider = findItem(ui, "overlay1").querySelector(
@@ -1053,7 +1061,7 @@ describe("LayerUI focus", () => {
       // `input` nor `button` in the denylist, so only the floating-panel
       // early return keeps a double-click on it from focusing the layer.
       stubLabelPanelSurface();
-      ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
       ui.openStylePanel("overlay1");
       const focusSpy = vi.spyOn(ui, "focusLayer");
       const select = findItem(ui, "overlay1").querySelector(
@@ -1070,7 +1078,7 @@ describe("LayerUI focus", () => {
       // The "avoid overlap" switch uses the same <label><input><span.slider>
       // chrome as the show toggle — same double-flip hazard.
       stubLabelPanelSurface();
-      ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
       ui.openStylePanel("overlay1");
       const focusSpy = vi.spyOn(ui, "focusLayer");
       const collide = findItem(ui, "overlay1").querySelector(

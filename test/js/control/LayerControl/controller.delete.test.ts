@@ -10,7 +10,7 @@ import {
 import { TEST_ENV, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { LayerRuntimeStore, layerDocKeyOf } from "#core/layer/index.js";
+import { layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -684,11 +684,7 @@ describe("LayerController", () => {
       `;
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
-        runtimeStore: (() => {
-          const s = new LayerRuntimeStore();
-          s.setAuthorVisible(CONST.SOLID_BASEMAP_ID, true);
-          return s;
-        })(),
+        getAuthorVisible: () => true,
         colorSurface: {} as any,
         currentColor: "#ff0000",
         dropPersistedLayerState: vi.fn(),

@@ -28,7 +28,9 @@ describe("LayerUI style panel", () => {
     // Seed the field cache so the panel builds: collectFields walks the
     // layer's leaves, and the fixture's data layer has none. `count` is a
     // number, which is what makes the number-format row reachable.
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     // The Label section's gate is the surface's label capability — a
     // probe over real feature data, which this fixture layer has none of.
     // The field cache supplies the picker's options; this bit supplies the
@@ -455,7 +457,9 @@ describe("LayerUI style panel", () => {
     // The `capabilities.opacity !== "none"` half of the guard. A layer whose
     // icons live in a shared pane we do not own (MarkerCluster) has no honest
     // opacity write — showing a slider would persist a value nothing applies.
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     vi.spyOn(manager, "surfaceFor").mockReturnValue({
       capabilities: { opacity: "none", zoomRange: "none" },
       paneNames: [],
@@ -495,7 +499,9 @@ describe("LayerUI style panel", () => {
         })),
       } as never,
     });
-    ui.runtimeStore.setFields("border1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     const item = findItem(ui, "border1");
     ui.openStylePanel("border1");
     const panel = panelOf(item)!;
@@ -569,7 +575,9 @@ describe("LayerUI style panel", () => {
         manager.surfaceFor(manager.layerRegistry.get("poly1")!).capabilities,
       ),
     );
-    ui.runtimeStore.setFields("poly1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     const item = findItem(ui, "poly1");
     ui.openStylePanel("poly1");
@@ -667,7 +675,9 @@ describe("LayerUI style panel", () => {
         })),
       } as never,
     });
-    ui.runtimeStore.setFields("sweepVector", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     const surfaceV = manager.surfaceFor(
       manager.layerRegistry.get("sweepVector")!,
     ) as unknown as { capabilities: Record<string, unknown> };
@@ -732,7 +742,9 @@ describe("LayerUI style panel", () => {
       role: "base",
       layer: new GridLayer() as never,
     });
-    ui.runtimeStore.setFields("tileBase1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     const item = findItem(ui, "tileBase1");
     ui.openStylePanel("tileBase1");
@@ -755,7 +767,9 @@ describe("LayerUI style panel", () => {
       role: "base",
       color: "#3366cc",
     });
-    ui.runtimeStore.setFields("colormap", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     const item = findItem(ui, "colormap");
     ui.openStylePanel("colormap");
@@ -782,7 +796,9 @@ describe("LayerUI style panel", () => {
     });
     const li = manager.layerRegistry.get("norange1")!;
     manager.surfaceFor(li).capabilities.zoomRange = "none";
-    ui.runtimeStore.setFields("norange1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     const item = findItem(ui, "norange1");
     ui.openStylePanel("norange1");
@@ -795,7 +811,9 @@ describe("LayerUI style panel", () => {
   it("layerCanOpacity returns false when the layer is not in the registry", () => {
     // Covers the `!li` guard in layerCanOpacity: a layer with cached fields but
     // no registry entry cannot have its surface queried.
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     const li = manager.layerRegistry.get("overlay1");
     manager.layerRegistry.remove("overlay1");
 

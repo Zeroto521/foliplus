@@ -11,6 +11,7 @@ import {
   NO_DELTA,
   applyProjection,
   applyProjectionAll,
+  dropApplied,
   notifyDelta,
   notifyDeltas,
 } from "./apply.js";
@@ -603,7 +604,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   // new and re-applies it through the carrier dispatcher.
   let opacityDelta = NO_DELTA;
   if (getIntent(ui, id, INTENT.OPACITY) !== undefined) {
-    ui.runtimeStore.deleteApplied(id);
+    dropApplied(ui, id);
     opacityDelta = applyProjection(ui, id);
   }
 

@@ -168,8 +168,8 @@ const inZoomRange = (ui: LayerUI, layerInfo: LayerInfo): boolean => {
 };
 
 /** The user's own visibility choice, or the author's declared default
- *  (read from CONFIG `data[].show`, seeded into `runtimeStore.authorVisible`
- *  at attach time) when the user never touched it. This is the single entry
+ *  (read from CONFIG `data[].show`, seeded into the UI's author-default
+ *  overrides at attach time) when the user never touched it. This is the single entry
  *  point other modules — `syncNoBasemap`, `rowView`, and the executor's
  *  baseline — read the intent through, so no mirror is stored on the layer
  *  record.
@@ -184,7 +184,7 @@ const intentVisibleOf = (ui: LayerUI, id: string): boolean => {
   const visible = getIntent(ui, id, INTENT.VISIBLE);
   const hasVisible =
     ui.intentStore.isIntentSet(id, INTENT.VISIBLE) || typeof visible === "boolean";
-  const authorDefault = ui.runtimeStore.getAuthorVisible(id) ?? true;
+  const authorDefault = ui.getAuthorVisible(id) ?? true;
   return hasVisible ? (visible ?? true) : authorDefault;
 };
 
@@ -228,7 +228,7 @@ function currentOpacity(
 const projectLayer = (ui: LayerUI, layerInfo: LayerInfo): Projection => {
   const id = layerInfo.id;
   // The author's default is the CONFIG `data[].show` fact, seeded into
-  // `runtimeStore.authorVisible` at attach time (initial layers) or
+  // author-default overrides at attach time (initial layers) or
   // registration time (late-registered layers) — read through
   // `intentVisibleOf` below, never off the map's own state.
   const intent = intentVisibleOf(ui, id);

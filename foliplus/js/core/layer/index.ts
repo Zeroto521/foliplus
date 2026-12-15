@@ -135,7 +135,6 @@ export { ensureLayerAPI, isLayerControl, requireLayerAPI } from "./api.js";
 export { forwardDispatch, layerQueryOf } from "./query/api.js";
 export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";
-export { LayerRuntimeStore } from "./runtime/presence.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
 export { markIntentPlacement, presentDeclared } from "./command/present.js";
 export type { LayerDeclaration } from "./model/default.js";
@@ -212,6 +211,7 @@ export type {
   FilterRecord,
   FilterValue,
   LayerFilterState,
+  ResolvedFilterIntent,
 } from "./model/filterIntent.js";
 export { snapshotFromPoints } from "./snapshot.js";
 export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";

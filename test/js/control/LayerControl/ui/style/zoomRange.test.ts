@@ -7,7 +7,6 @@ import {
   trackMembership,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LayerRuntimeStore } from "#core/layer/index.js";
 import { EVENTS } from "#foliplus/core/event/index.js";
 import { SLIDER_CLASS } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -54,7 +53,9 @@ const mockUI: LayerUI = {
   T: (key: string) => key,
   uiContainer: { querySelector: () => null } as any,
   intentStore: new LayerIntentStore(),
-  runtimeStore: new LayerRuntimeStore(),
+  // No registry in this unit mock: the author declared nothing, so the
+  // caller's `?? true` (folium's default) applies.
+  getAuthorVisible: () => undefined,
   foldedRoles: {},
   stylePanelLayerId: null,
   focusController: { focusingLayerId: null },

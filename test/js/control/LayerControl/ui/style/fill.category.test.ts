@@ -8,6 +8,7 @@ import {
   FILL_DIMENSION,
   applyFillToLayer,
 } from "#control/LayerControl/ui/style/fill.js";
+import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 
 describe("declared fill — foliplus={'fill': ...}", () => {
   const declare = (
@@ -152,7 +153,9 @@ describe("declared fill — foliplus={'fill': ...}", () => {
         ],
       });
 
-      ui.runtimeStore.setFields("overlay1", [{ name: "cat", numeric: false }]);
+      vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+        { name: "cat", numeric: false },
+      ]);
 
       return { manager, ui, layer };
     };
@@ -335,7 +338,9 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
       // reference is null, the same late-binding defense the numeric mode uses.
 
-      ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+      vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+        { name: "count", numeric: true },
+      ]);
 
       vi.spyOn(ui.c, "findLayer").mockReturnValue(layer as never);
 
@@ -397,7 +402,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
         ],
       });
 
-      fixture.manager.ui!.runtimeStore.setFields("overlay1", [
+      vi.spyOn(fixture.manager.ui!.c.label, "collectFields").mockReturnValueOnce([
         { name: "cat", numeric: false },
       ]);
 
@@ -504,7 +509,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
         scheme: "Set3",
       });
 
-      ui.runtimeStore.setFields("overlay1", []);
+      invalidateFieldCache(ui, "overlay1");
 
       // A declared category ramp on a field the cache now misses still
 

@@ -15,6 +15,7 @@ import {
   paintProjection,
 } from "#core/layer/index.js";
 import { LayerController } from "#control/LayerControl/controller.js";
+import { FilterCache } from "#control/LayerControl/domain/filterCache.js";
 
 // Minimal Leaflet surface - mirrors the shape controller.test.ts installs.
 class TileLayer {
@@ -116,12 +117,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     ]);
     manager.ui = {
       intentVisible: () => true,
-      runtimeStore: {
-        getDataRevision: () => 0,
-        getFilterFeatures: () => undefined,
-        setFilterFeatures: () => undefined,
-        getAuthorVisible: () => undefined,
-      },
+      c: { filterCache: new FilterCache() },
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
     } as any;
@@ -140,12 +136,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     map.hasLayer.mockReturnValue(true);
     manager.ui = {
       intentVisible: () => false,
-      runtimeStore: {
-        getDataRevision: () => 0,
-        getFilterFeatures: () => undefined,
-        setFilterFeatures: () => undefined,
-        getAuthorVisible: () => undefined,
-      },
+      c: { filterCache: new FilterCache() },
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
     } as any;
@@ -171,12 +162,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     map.hasLayer.mockReturnValue(false);
     manager.ui = {
       intentVisible: () => false,
-      runtimeStore: {
-        getDataRevision: () => 0,
-        getFilterFeatures: () => undefined,
-        setFilterFeatures: () => undefined,
-        getAuthorVisible: () => undefined,
-      },
+      c: { filterCache: new FilterCache() },
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
     } as any;
@@ -219,12 +205,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     map.hasLayer.mockReturnValue(true);
     manager.ui = {
       intentVisible: () => false,
-      runtimeStore: {
-        getDataRevision: () => 0,
-        getFilterFeatures: () => undefined,
-        setFilterFeatures: () => undefined,
-        getAuthorVisible: () => undefined,
-      },
+      c: { filterCache: new FilterCache() },
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
     } as any;

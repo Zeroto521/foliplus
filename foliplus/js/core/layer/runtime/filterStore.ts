@@ -35,6 +35,7 @@ import {
   type FilterRecord,
   type FilterSourceHost,
   type FilterStore,
+  type ResolvedFilterIntent,
   filterNamespaceOf,
   projectFilterSlots,
   resolveFilterIntent,
@@ -174,14 +175,13 @@ const createFilterStore = (
       return true;
     },
     getFilter(layerId, name) {
-      return carrierValue(
-        resolveFilterIntent(
-          readFilters(),
-          layerId,
-          namespaceOf(name),
-          declarations.get(layerId)?.get(name),
-        ).value,
+      const resolved: ResolvedFilterIntent = resolveFilterIntent(
+        readFilters(),
+        layerId,
+        namespaceOf(name),
+        declarations.get(layerId)?.get(name),
       );
+      return carrierValue(resolved.value);
     },
     isOwned(layerId, name) {
       return isFilterConditionOwned(readFilters(), layerId, name);

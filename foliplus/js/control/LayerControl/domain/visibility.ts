@@ -112,7 +112,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
       const filter = filterStoreOf().getFilter(id, FILTER_SOURCE.GENERIC);
       if (filter) {
         const hidden = filterLeafSet(features.features, filter, {
-          revision: ui.runtimeStore.getDataRevision(id),
+          revision: ui.c.filterCache.getRevision(id),
         });
         const anyVisible = features.features.some(f => !hidden.has(f.leaf));
         filterOk = anyVisible;

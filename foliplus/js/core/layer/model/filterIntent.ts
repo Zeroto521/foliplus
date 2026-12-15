@@ -174,4 +174,10 @@ export {
   resolveFilterIntent,
   setFilterIntent,
 };
-export type { FilterNamespace, FilterRecord, FilterValue, LayerFilterState };
+export type {
+  FilterNamespace,
+  FilterRecord,
+  FilterValue,
+  LayerFilterState,
+  ResolvedFilterIntent,
+};

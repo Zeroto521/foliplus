@@ -8,7 +8,10 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
-import { layerHasLabelFields } from "#control/LayerControl/ui/style/index.js";
+import {
+  invalidateFieldCache,
+  layerHasLabelFields,
+} from "#control/LayerControl/ui/style/index.js";
 
 describe("LayerUI style panel", () => {
   let manager: LayerController;
@@ -23,10 +26,17 @@ describe("LayerUI style panel", () => {
     ui.listPanel.foldedRoles = {};
     seedIntentMap(ui, "visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    // Seed the field cache so the panel builds: collectFields walks the
-    // layer's leaves, and the fixture's data layer has none. `count` is a
-    // number, which is what makes the number-format row reachable.
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    // Seed the field cache once for overlay1 so the panel builds: collectFields
+    // walks the layer's leaves, and the fixture's data layer has none. `count`
+    // is a number, which is what makes the number-format row reachable. The
+    // seed is id-scoped and one-shot, so an unknown id still falls through to
+    // the real collector.
+    const realCollect = ui.c.label.collectFields.bind(ui.c.label);
+    vi.spyOn(ui.c.label, "collectFields").mockImplementation(layerId =>
+      layerId === "overlay1"
+        ? [{ name: "count", numeric: true }]
+        : realCollect(layerId),
+    );
     // The Label section's gate is the surface's label capability — a
     // probe over real feature data, which this fixture layer has none of.
     // The field cache supplies the picker's options; this bit supplies the
@@ -62,7 +72,7 @@ describe("LayerUI style panel", () => {
     // Capability-driven gate. A layer whose surface reports opacity/zoomRange
     // capability gets the panel enabled — the opacity and zoomRange sliders are
     // useful even without label fields.
-    ui.runtimeStore.deleteFields("overlay1");
+    invalidateFieldCache(ui, "overlay1");
     const item = findItem(ui, "overlay1");
 
     ui.openMoreMenu(item);
@@ -113,22 +123,23 @@ describe("LayerUI style panel", () => {
   // ─────────────────── field cache ───────────────────
 
   it("caches collectFields per layer id", () => {
-    ui.runtimeStore.deleteFields("overlay1");
+    // No seeded fields: this test owns the cache's empty state.
+    vi.mocked(ui.c.label.collectFields).mockRestore();
     const collect = vi.spyOn(manager.label, "collectFields");
 
     expect(layerHasLabelFields(ui, "overlay1")).toBe(false);
     expect(layerHasLabelFields(ui, "overlay1")).toBe(false);
+    // One walk for two reads: the empty list is cached, not re-collected.
     expect(collect).toHaveBeenCalledTimes(1);
-    expect(ui.runtimeStore.getFields("overlay1")).toEqual([]);
   });
 
   it("drops a stale cached empty field list on LAYER_ITEM_CONTENT_CHANGE", () => {
     // A layer registered with no labelable fields caches an empty list; a
     // runtime createLayers may later add features carrying properties, which
     // must un-stick the ⋮ menu's Style item.
-    ui.runtimeStore.deleteFields("overlay1");
+    // No seeded fields: this test owns the cache's empty state.
+    vi.mocked(ui.c.label.collectFields).mockRestore();
     expect(layerHasLabelFields(ui, "overlay1")).toBe(false);
-    expect(ui.runtimeStore.getFields("overlay1")).toEqual([]);
 
     const fields = [
       { name: "count", numeric: true },
@@ -138,7 +149,7 @@ describe("LayerUI style panel", () => {
 
     ui.onLayerItemCountChange("overlay1");
 
-    expect(ui.runtimeStore.getFields("overlay1")).toBeUndefined();
+    // The cached empty list is gone: the next read re-walks and sees the fields.
     expect(layerHasLabelFields(ui, "overlay1")).toBe(true);
   });
 
@@ -173,11 +184,13 @@ describe("LayerUI style panel", () => {
 
   it("invalidateFields drops a layer's cached list", () => {
     layerHasLabelFields(ui, "overlay1");
-    expect(ui.runtimeStore.getFields("overlay1")).toBeDefined();
+    expect(manager.label.collectFields).toHaveBeenCalledTimes(1);
 
     // The delegate is the surface `manager.unregisterLayer` drives.
     ui.invalidateFields("overlay1");
-    expect(ui.runtimeStore.getFields("overlay1")).toBeUndefined();
+    layerHasLabelFields(ui, "overlay1");
+    // A second walk proves the cached list was dropped, not reused.
+    expect(manager.label.collectFields).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the field cache across close/reopen (count changes invalidate)", () => {
@@ -190,9 +203,8 @@ describe("LayerUI style panel", () => {
     ui.closeStylePanel(true);
 
     expect(panelOf(item)).toBeUndefined();
-    expect(ui.runtimeStore.getFields("overlay1")).toEqual([
-      { name: "count", numeric: true },
-    ]);
+    // The cache survived close: no second walk on reopen.
+    expect(manager.label.collectFields).toHaveBeenCalledTimes(1);
   });
 
   // ─────────────────── persisted state ───────────────────

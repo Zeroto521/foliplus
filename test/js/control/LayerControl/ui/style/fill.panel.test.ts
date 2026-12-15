@@ -226,7 +226,9 @@ describe("LayerUI style panel — fill color", () => {
       layer: line as never,
     });
 
-    ui.runtimeStore.setFields("line1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     expect(FILL_DIMENSION.gate(ui, "line1")).toBe(false);
 
@@ -280,7 +282,9 @@ describe("LayerUI style panel — fill color", () => {
       layer: mixed as never,
     });
 
-    ui.runtimeStore.setFields("mixed1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     expect(FILL_DIMENSION.gate(ui, "mixed1")).toBe(true);
 
@@ -388,7 +392,9 @@ describe("LayerUI style panel — fill color", () => {
       layer: layer as never,
     });
 
-    ui.runtimeStore.setFields("circle1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     expect(FILL_DIMENSION.gate(ui, "circle1")).toBe(true);
 
@@ -486,7 +492,9 @@ describe("LayerUI style panel — fill color", () => {
       layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
     });
 
-    ui.runtimeStore.setFields("cluster2", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
 
     const item = findItem(ui, "cluster2");
 

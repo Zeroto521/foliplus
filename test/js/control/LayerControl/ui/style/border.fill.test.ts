@@ -22,6 +22,7 @@ import {
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
 import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
+import { invalidateFieldCache } from "#control/LayerControl/ui/style/label.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("follow-fill border mode", () => {
@@ -282,7 +283,13 @@ describe("follow-fill border mode", () => {
       name: id,
       layer: makeDeclaredGroup(declaration, ...leaves),
     });
-    ui.runtimeStore.setFields(id, [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
+      { name: "count", numeric: true },
+    ]);
+    // The row may read the field list more than once (mode options, then the
+    // value detail); a persistent mock plus a dropped memo keeps every read on
+    // the seeded answer instead of the first one.
+    invalidateFieldCache(ui, id, { bumpRevision: false });
   };
 
   it("declared follow_fill drives the display with no stored mode", () => {

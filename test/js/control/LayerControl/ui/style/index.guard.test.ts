@@ -64,7 +64,9 @@ describe("style utility guards", () => {
     // `if (body)`, `fieldSel?.value ?? cfg.field`, and `if (fmtRow)`.
     // Removing the elements from the panel DOM exercises the false sides.
     const { ui } = initFixture();
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     // The Label section needs the label capability (the gate no longer
     // reads the field cache).
     const li = ui.c.layerRegistry.get("overlay1")!;
@@ -100,7 +102,9 @@ describe("style utility guards", () => {
     // We mock querySelector to return null for the color/size selectors so the
     // setup code skips the live-binding step.
     const { ui } = initFixture();
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     const panelOf = (item: HTMLElement) =>
       item.querySelector(`.${CONST.CLASSES.STYLE_PANEL}`) as HTMLElement | null;
     const item = findItem(ui, "overlay1");
