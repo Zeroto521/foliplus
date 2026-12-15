@@ -222,7 +222,8 @@ const SIZE_DIMENSION = defineDimension<number>({
     getIntent(ui, layerId, INTENT.SIZE) ?? firstAuthorRadius(ui, layerId),
   snapshot: (ui, layerId) => {
     const v = getDimension<number>(DIM.SIZE)?.value(ui, layerId);
-    /* v8 ignore next -- firstAuthorRadius always answers CONST.SIZE.DEFAULT */
+    // unreachable: firstAuthorRadius always answers CONST.SIZE.DEFAULT
+    /* v8 ignore next */
     return typeof v === "number" ? { size: { radius: v } } : undefined;
   },
   /** `gatedRows` only calls a descriptor's row after its gate passed, and the
