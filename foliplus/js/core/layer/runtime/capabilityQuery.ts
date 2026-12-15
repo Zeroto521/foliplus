@@ -118,12 +118,17 @@ const KIND_DERIVATIONS = [
 
 /** The one kind no row derives: the documented fallback. The conditional is
  *  never unless vector is the ONLY remaining kind, so a removed row or a new
- *  LAYER_KIND is a type error instead of a silently masked gap. */
+ *  LAYER_KIND is a type error instead of a silently masked gap. The leading
+ *  `never` arm is what keeps a row from deriving the fallback itself: with such
+ *  a row the exclusion empties to `never`, and `[never] extends [VECTOR]` would
+ *  otherwise be true. */
 type OnlyVectorRemains =
   Exclude<LayerKind, (typeof KIND_DERIVATIONS)[number]["kind"]> extends infer R
-    ? [R] extends [typeof CONST.LAYER_KIND.VECTOR]
-      ? typeof CONST.LAYER_KIND.VECTOR
-      : never
+    ? [R] extends [never]
+      ? never
+      : [R] extends [typeof CONST.LAYER_KIND.VECTOR]
+        ? typeof CONST.LAYER_KIND.VECTOR
+        : never
     : never;
 const FALLBACK_KIND: OnlyVectorRemains = CONST.LAYER_KIND.VECTOR;
 
