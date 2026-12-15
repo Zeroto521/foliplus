@@ -5,7 +5,11 @@ import apiSource from "#core/layer/api?raw";
 import {
   LAYER_API_CAPABILITIES,
   ensureLayerAPI,
+  hasLayerControl,
+  layerControlOf,
+  registerLayerControl,
   requireLayerAPI,
+  unregisterLayerControl,
 } from "#core/layer/index.js";
 import typeSource from "#core/layer/query/type?raw";
 
@@ -75,6 +79,8 @@ describe("ensureLayerAPI", () => {
     expect(api.layers).toEqual([]);
     expect(api.extractPoints("x")).toEqual([]);
     expect(api.getLayerPanes("x")).toEqual([]);
+    // The stub is a value, never an owner.
+    expect(hasLayerControl(map)).toBe(false);
   });
   it("returns existing LayerAPI when already present", () => {
     const existing = { layers: [{ id: "a" }] } as any;
@@ -88,8 +94,9 @@ describe("ensureLayerAPI", () => {
     map.foliplus = { LayerAPI: existing };
     const api = ensureLayerAPI(map, true);
     expect(api).not.toBe(existing);
-    // The removed diagnostic slot must not come back on the stub.
-    expect("isLayerControl" in api).toBe(false);
+    // Nothing registered the existing object as an owner, so the downgrade
+    // still happens and the stub itself never claims the map.
+    expect(layerControlOf(map)).toBeUndefined();
   });
 
   it("force=true repeated calls stay idempotent after the first replacement", () => {
@@ -375,21 +382,22 @@ describe("requireLayerAPI", () => {
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
   });
 
-  it("accepts a real LayerControl (layers is a getter, like LayerController)", () => {
+  it("accepts the registered LayerControl", () => {
     const api = {
       get layers() {
         return [];
       },
     } as any;
     const map = { foliplus: { LayerAPI: api } };
+    registerLayerControl(map as any, api);
     expect(requireLayerAPI("Test", T, map as any)).toBe(api);
   });
 
-  it("throws for ensureLayerAPI's lightweight stub (layers is a data property)", () => {
-    // Without this capability check, a lightweight stub installed by another
+  it("throws for ensureLayerAPI's lightweight stub (no registered owner)", () => {
+    // Without the owner table, a lightweight stub installed by another
     // foliplus subsystem (hint/mode/interaction) would silently pass
     // requireLayerAPI, letting Export run without a real LayerControl.
-    const api = { layers: [] } as any; // data property, no getter
+    const api = { layers: [] } as any;
     const map = {
       foliplus: {
         hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },
@@ -400,16 +408,71 @@ describe("requireLayerAPI", () => {
     expect(mockShowHint).toHaveBeenCalled();
   });
 
-  it("throws even when isLayerControl flag is tampered to true", () => {
-    // Capability assertion is the authority; the self-report flag alone
-    // cannot bypass the guard.
-    const api = { layers: [] } as any;
+  it("ignores a tampered layers read: the owner table is the verdict", () => {
+    // A layers getter on the mounted object cannot fake an owner...
+    const sniffed = {
+      get layers() {
+        return [];
+      },
+    } as any;
     const map = {
       foliplus: {
         hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },
-        LayerAPI: api,
+        LayerAPI: sniffed,
       },
     } as any;
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
+    // ...and a plain data property cannot hide a registered one.
+    const owner = { layers: [] } as any;
+    registerLayerControl(map, owner);
+    expect(requireLayerAPI("Test", T, map)).toBe(owner);
+  });
+});
+
+describe("LayerControl owner table", () => {
+  const owner = (): { layers: never[] } => ({ layers: [] });
+
+  it("registers one owner and answers it back", () => {
+    const map = {} as L.Map;
+    expect(hasLayerControl(map)).toBe(false);
+    expect(registerLayerControl(map, owner() as any)).toBe(true);
+    expect(hasLayerControl(map)).toBe(true);
+    expect(layerControlOf(map)).toBeDefined();
+  });
+
+  it("keeps the first owner when a second control registers", () => {
+    const map = {} as L.Map;
+    const first = owner();
+    expect(registerLayerControl(map, first as any)).toBe(true);
+    expect(registerLayerControl(map, owner() as any)).toBe(false);
+    expect(layerControlOf(map)).toBe(first);
+  });
+
+  it("re-registering the same owner is a no-op success", () => {
+    const map = {} as L.Map;
+    const first = owner();
+    registerLayerControl(map, first as any);
+    expect(registerLayerControl(map, first as any)).toBe(true);
+    expect(layerControlOf(map)).toBe(first);
+  });
+
+  it("unregisters only its own owner", () => {
+    const map = {} as L.Map;
+    const first = owner();
+    registerLayerControl(map, first as any);
+    unregisterLayerControl(map, owner() as any);
+    expect(layerControlOf(map)).toBe(first);
+    unregisterLayerControl(map, first as any);
+    expect(hasLayerControl(map)).toBe(false);
+  });
+
+  it("a map is claimable again after its owner leaves", () => {
+    const map = {} as L.Map;
+    const first = owner();
+    const next = owner();
+    registerLayerControl(map, first as any);
+    unregisterLayerControl(map, first as any);
+    expect(registerLayerControl(map, next as any)).toBe(true);
+    expect(layerControlOf(map)).toBe(next);
   });
 });

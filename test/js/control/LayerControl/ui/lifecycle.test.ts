@@ -14,7 +14,14 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
-import { ROLE, type ValueConfig } from "#core/layer/index.js";
+import {
+  ROLE,
+  type ValueConfig,
+  hasLayerControl,
+  layerControlOf,
+  registerLayerControl,
+  unregisterLayerControl,
+} from "#core/layer/index.js";
 import { OVERLAY_IDS, ensureOverlayRegistry } from "#core/overlay/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -1075,8 +1082,13 @@ describe("onLayerItemCountChange — replay ordering", () => {
 });
 
 describe("claimLayerControlEntry — one full owner per map", () => {
-  const mapWith = (api: unknown) =>
-    ({ foliplus: { LayerAPI: api, hint: { set: vi.fn() } } }) as unknown as L.Map;
+  const mapWith = (api: unknown, owner?: unknown): L.Map => {
+    const map = {
+      foliplus: { LayerAPI: api, hint: { set: vi.fn() } },
+    } as unknown as L.Map;
+    if (owner !== undefined) registerLayerControl(map, owner as any);
+    return map;
+  };
 
   it("admits the entry when no LayerAPI is mounted", () => {
     const map = mapWith(undefined);
@@ -1091,11 +1103,12 @@ describe("claimLayerControlEntry — one full owner per map", () => {
   });
 
   it("refuses a second full control and shows the hint", () => {
-    const map = mapWith({
+    const owner = {
       get layers() {
         return [];
       },
-    });
+    };
+    const map = mapWith(owner, owner);
     expect(claimLayerControlEntry(map, "LayerControl", "only one")).toBe(false);
     expect(map.foliplus!.hint.set).toHaveBeenCalledWith("LayerControl", "", "only one");
   });
@@ -1119,7 +1132,7 @@ describe("claimLayerControlEntry — one full owner per map", () => {
         return Reflect.deleteProperty(target, prop);
       },
     });
-    const map = mapWith(recorded);
+    const map = mapWith(recorded, recorded);
     expect(claimLayerControlEntry(map, "LayerControl", "only one")).toBe(false);
     expect(claimLayerControlEntry(map, "LayerControl", "only one")).toBe(false);
     expect(writes).toEqual([]);
@@ -1129,21 +1142,20 @@ describe("claimLayerControlEntry — one full owner per map", () => {
 
   it("remove-then-add: a destroyed owner leaves the slot claimable", () => {
     const { manager, map } = initFixture({});
-    const apiAfter = (map as any).foliplus.LayerAPI;
-    expect(
-      Object.getOwnPropertyDescriptor(apiAfter, "layers")?.get ??
-        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(apiAfter), "layers")?.get,
-    ).toBeDefined();
+    expect(hasLayerControl(map)).toBe(true);
     manager.destroy();
-    expect((map as any).foliplus.LayerAPI?.isLayerControl).not.toBe(true);
+    expect(layerControlOf(map)).toBeUndefined();
     expect(claimLayerControlEntry(map, "LayerControl", "only one")).toBe(true);
   });
 
   it("destroy never downgrades another owner's LayerAPI", () => {
     const { manager, map } = initFixture({});
-    const otherOwner = { isLayerControl: true };
+    const otherOwner = { layers: [] };
+    unregisterLayerControl(map, layerControlOf(map) as any);
+    registerLayerControl(map, otherOwner as any);
     (map as any).foliplus.LayerAPI = otherOwner;
     manager.destroy();
     expect((map as any).foliplus.LayerAPI).toBe(otherOwner);
+    expect(layerControlOf(map)).toBe(otherOwner);
   });
 });
