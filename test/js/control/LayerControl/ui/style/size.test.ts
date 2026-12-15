@@ -16,7 +16,6 @@ import {
   bindSizeRow,
   buildSizeRow,
   commitSize,
-  layerCanSize,
   resetLayerSize,
 } from "#control/LayerControl/ui/style/size.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -106,7 +105,7 @@ const sizeInput = (row: HTMLElement): HTMLInputElement =>
  *  an assertion — the same discipline the fill and border tests use. */
 const flushSize = (id: string) => flushStyleDimApply(FACE.SIZE, id);
 
-describe("layerCanSize", () => {
+describe("SIZE_DIMENSION.gate", () => {
   let manager: LayerController;
   let ui: LayerUI;
 
@@ -123,11 +122,11 @@ describe("layerCanSize", () => {
   });
 
   it("accepts a CircleMarker leaf", () => {
-    expect(layerCanSize(ui, "overlay1")).toBe(true);
+    expect(SIZE_DIMENSION.gate(ui, "overlay1")).toBe(true);
   });
 
   it("declines a layer outside the registry", () => {
-    expect(layerCanSize(ui, "nope")).toBe(false);
+    expect(SIZE_DIMENSION.gate(ui, "nope")).toBe(false);
   });
 
   it("declines a metre-radius circle, which shares getRadius", () => {
@@ -137,7 +136,7 @@ describe("layerCanSize", () => {
       role: "overlay",
       layer: makeMetreLeaf(2000),
     });
-    expect(layerCanSize(ui, "c1")).toBe(false);
+    expect(SIZE_DIMENSION.gate(ui, "c1")).toBe(false);
   });
 
   it("declines a polygon, a polyline and a tile layer", () => {
@@ -154,9 +153,9 @@ describe("layerCanSize", () => {
       layer: makePoly(false),
     });
     manager.registerLayer({ id: "g1", name: "G", role: "overlay", layer: makeGrid() });
-    expect(layerCanSize(ui, "p1")).toBe(false);
-    expect(layerCanSize(ui, "pl1")).toBe(false);
-    expect(layerCanSize(ui, "g1")).toBe(false);
+    expect(SIZE_DIMENSION.gate(ui, "p1")).toBe(false);
+    expect(SIZE_DIMENSION.gate(ui, "pl1")).toBe(false);
+    expect(SIZE_DIMENSION.gate(ui, "g1")).toBe(false);
   });
 
   it("accepts a group holding a CircleMarker", () => {
@@ -166,7 +165,7 @@ describe("layerCanSize", () => {
       role: "overlay",
       layer: makeGroup(makeRadiusLeaf(12)),
     });
-    expect(layerCanSize(ui, "grp1")).toBe(true);
+    expect(SIZE_DIMENSION.gate(ui, "grp1")).toBe(true);
   });
 
   it("declines a group that holds only metre-radius circles", () => {
@@ -176,7 +175,7 @@ describe("layerCanSize", () => {
       role: "overlay",
       layer: makeGroup(makeMetreLeaf(500)),
     });
-    expect(layerCanSize(ui, "grp2")).toBe(false);
+    expect(SIZE_DIMENSION.gate(ui, "grp2")).toBe(false);
   });
 });
 describe("buildSizeRow", () => {

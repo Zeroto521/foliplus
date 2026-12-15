@@ -257,5 +257,4 @@ export {
   buildSizeRow,
   commitSize,
   resetLayerSize,
-  layerCanSize,
 };
