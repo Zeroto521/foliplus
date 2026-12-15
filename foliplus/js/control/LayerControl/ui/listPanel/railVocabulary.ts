@@ -16,9 +16,10 @@ const ROW_KIND = rowKindsOf(ORDER_KIND);
 
 type RowKind = (typeof ROW_KIND)[keyof typeof ROW_KIND];
 
-/** The row face of a document kind: identity today, but asked through this
- *  one function so the panel never re-tests a kind by hand. The table is
- *  injectable so a test can add a probe kind and prove the answer is derived. */
+/** The row face of a document kind: `RowKind = OrderKind | "role"`, so the
+ *  projection is identity today; it exists as the one door so the panel never
+ *  re-tests a kind by hand. Exhaustiveness is pinned on the ROW_KIND type
+ *  (see railVocabulary.test.ts), not on an injectable runtime table. */
 const rowKindOf = (kind: OrderKind): RowKind => kind;
 
 /** How the rail narrows the document's parent -> child capability for an

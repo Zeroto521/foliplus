@@ -1,10 +1,11 @@
 // test/js/control/LayerControl/ui/listPanel/railVocabulary.test.ts - the row
 // vocabulary is the document vocabulary plus the synthetic role header, and the
 // cursor ref codec constructs and reads back through the same table.
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { ORDER_KIND } from "#core/layer/index.js";
 import {
   ROW_KIND,
+  type RowKind,
   rowKindOf,
 } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 
@@ -20,5 +21,17 @@ describe("row vocabulary", () => {
       expect(rowKindOf(kind)).toBe(kind);
     }
     expect(rowKindOf(ORDER_KIND.LAYER)).toBe(ROW_KIND.LAYER);
+  });
+
+  it("keeps the row vocabulary derivable at the type level", () => {
+    // RowKind is exactly the document vocabulary plus the header.
+    expectTypeOf<RowKind>().toEqualTypeOf<
+      (typeof ORDER_KIND)[keyof typeof ORDER_KIND] | "role"
+    >();
+    // ROW_KIND's type is the spread of ORDER_KIND, not a literal mirror: a new
+    // document kind flows in at the type level too.
+    expectTypeOf(ROW_KIND).toMatchTypeOf<
+      { readonly ROLE: "role" } & typeof ORDER_KIND
+    >();
   });
 });

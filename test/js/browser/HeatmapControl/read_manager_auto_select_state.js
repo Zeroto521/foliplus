@@ -3,7 +3,7 @@
   const m = window.__heatmapCtrl.mgr;
   return {
     selectedLayerId: m.selectedLayerId,
-    hasCachedFeatures: m.cachedFeatures !== null && m.cachedFeatures !== undefined,
+    hasCachedFeatures: m.cache.features !== null && m.cache.features !== undefined,
     extraBodyHidden: window.__heatmapCtrl.extraBody
       ? window.__heatmapCtrl.extraBody.classList.contains("foliplus-hidden")
       : null,

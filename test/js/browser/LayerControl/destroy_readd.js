@@ -5,11 +5,18 @@
   const ctrl = window.__layerCtrl;
   if (!ctrl) throw new Error("__layerCtrl not exposed");
   window.map.removeControl(ctrl);
-  const afterRemoveStub = window.map.foliplus.LayerAPI.isLayerControl === false;
+  const isStub = () => {
+    const api = window.map.foliplus.LayerAPI;
+    const probe =
+      Object.getOwnPropertyDescriptor(api, "layers") ??
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(api), "layers");
+    return !probe?.get;
+  };
+  const afterRemoveStub = isStub();
   window.map.addControl(ctrl);
   return {
     afterRemoveStub,
-    afterAddFull: window.map.foliplus.LayerAPI.isLayerControl === true,
+    afterAddFull: !isStub(),
     panelAttached: !!document.querySelector(".foliplus-panel-content"),
   };
 };

@@ -115,6 +115,54 @@ describe("LayerPersistence", () => {
       expect(rec.layers).toEqual({});
     });
 
+    it("drops a filter slot whose AST is not this build's schema", () => {
+      // The slot envelope (owned + a value key) is not the whole contract: the
+      // AST inside is persisted data from another build or a hand edit, and
+      // resolve's parser is the only schema owner. A bad slot is dropped alone
+      // (a null tombstone is a legal clear and stays) so it can never reach the
+      // filter host as a throwing AST.
+      seedStorage({
+        layers: {
+          a: {
+            overrides: [],
+            filter: {
+              generic: { value: { kind: "bogus", field: "x" }, owned: true },
+              measure: { value: null, owned: true },
+            },
+          },
+          b: {
+            overrides: [],
+            filter: {
+              generic: {
+                value: { kind: "atom", field: "", op: "eq", value: 1 },
+                owned: true,
+              },
+            },
+          },
+          c: {
+            overrides: [],
+            filter: {
+              generic: {
+                value: { kind: "atom", field: "v", op: "eq", value: 3 },
+                owned: true,
+              },
+            },
+          },
+        },
+      });
+
+      const layers = makePersistence().load().layers;
+      expect(layers.a?.filter).toEqual({ measure: { value: null, owned: true } });
+      // A layer whose only slot is invalid reads as absent, not as an empty filter.
+      expect(layers.b).toBeUndefined();
+      expect(layers.c?.filter).toEqual({
+        generic: {
+          value: { kind: "atom", field: "v", op: "eq", value: 3 },
+          owned: true,
+        },
+      });
+    });
+
     it("keeps intent and renames for ids that are not registered yet", () => {
       // attachUI lands before HeatmapControl and MeasureControl register in
       // their own constructor, so filtering here dropped their entries and the

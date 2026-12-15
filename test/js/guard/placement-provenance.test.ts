@@ -79,6 +79,7 @@ const violations = (): string[] => {
 
 describe("placement provenance single source", () => {
   it("keeps the author/declared/intent vocabulary and no legacy placement word", () => {
+    // invariant-red: test:keeps the author/declared/intent vocabulary and no legacy placement word
     expect(violations()).toEqual([]);
   });
 

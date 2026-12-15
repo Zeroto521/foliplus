@@ -6,7 +6,7 @@
 // surface meant re-wiring persistence by hand. This module is the single
 // runtime home for that state: one host registry, one declaration table and one
 // write funnel. It does NOT persist. The injected adapter reads and writes
-// OrderDoc.filters, so the order document is the only persisted intent record.
+// LayerDoc.layers[id].filter[source], so the order document is the only persisted intent record.
 //
 // A surface registers the variant bits it owns — how to normalize a candidate
 // into its domain, where to write the committed filter (the carrier), and the
@@ -35,8 +35,8 @@ import {
   type FilterRecord,
   type FilterSourceHost,
   type FilterStore,
-  HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
+  projectFilterSlots,
   resolveFilterIntent,
 } from "../index.js";
 import type { LayerFilter } from "../model/filterAst.js";
@@ -51,13 +51,6 @@ const log = createLogger("filterStore");
  *  a source named "points" against different layer ids; NUL cannot appear in
  *  either half, so this is collision-free. */
 const keyOf = (layerId: string, name: string): string => `${layerId}\u0000${name}`;
-
-/** Namespace -> source name. Built-in slots keep their name; a dynamic source
- *  is stored as `heatmap:<id>` and loses the single shared prefix here. */
-const sourceOfNamespace = (namespace: string): string =>
-  namespace.startsWith(`${HEATMAP_NAMESPACE_PREFIX}:`)
-    ? namespace.slice(HEATMAP_NAMESPACE_PREFIX.length + 1)
-    : namespace;
 
 /** The in-memory seam: a standalone control's persistence until a
  *  LayerControl binds its order document, and what a released adapter falls
@@ -158,8 +151,7 @@ const createFilterStore = (
       }
       // A restored intent carries namespace names that were never registered
       // as hosts. Union those in so the record's sources stay visible.
-      for (const namespace of Object.keys(readFilters()?.[layerId] ?? {})) {
-        const source = sourceOfNamespace(namespace);
+      for (const source of Object.keys(projectFilterSlots(readFilters()?.[layerId]))) {
         if (!names.includes(source)) names.push(source);
       }
       return names;

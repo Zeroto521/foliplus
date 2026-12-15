@@ -175,7 +175,7 @@ describe("HeatmapManager — style delegation", () => {
 
     opts.styleApply!({ label: { color: "#00ff00" } });
     expect(m.labelColor).toBe("#00ff00");
-    expect(m.cachedLabelStyle).toBeNull();
+    expect(m.cache.labelStyle).toBeNull();
 
     opts.styleApply!({ label: { size: 18 } });
     expect(m.labelSize).toBe(18);
@@ -412,7 +412,7 @@ describe("featureCountProvider", () => {
     // cachedFeatures is the drawn (post-filter) set: the Attributes panel and
     // the row therefore report the kept features, while the unfiltered cell
     // total lives only in getFilterModel / the filter panel's Result.
-    m.cachedFeatures = [{}, {}, {}] as any;
+    m.cache.features = [{}, {}, {}] as any;
     const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0];
     expect(opts.featureCountProvider()).toBe(3);
   });
@@ -529,8 +529,8 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // The count signal drops the extraction caches synchronously, before the
     // debounced repaint — a panel read in between must not answer from the
     // retired snapshot.
-    expect((mgr as any).cachedPoints).toBeNull();
-    expect((mgr as any).cachedSnapshot).toBeNull();
+    expect((mgr as any).cache.points).toBeNull();
+    expect((mgr as any).cache.snapshot).toBeNull();
 
     flushScans();
 
@@ -620,24 +620,24 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     const model = mgr.getFilterModel()!;
     expect(model.kept).toBe(0);
     expect(model.total).toBe(3);
-    expect((mgr as any).cachedFeatures).toBeNull();
+    expect((mgr as any).cache.features).toBeNull();
     // (The Attributes panel and the row share featureCountProvider, which
     // counts this drawn set — that path is pinned in the featureCountProvider
     // describe; the unfiltered cell total only feeds the filter Result.)
 
     // The kept geometry survives the empty render: the next paint reuses the
     // same cell set (no h3 walk) and the total stays legible.
-    const bins = (mgr as any).cachedBins;
+    const bins = (mgr as any).cache.bins;
     expect(bins.bins.size).toBe(3);
     mgr.renderHexagons();
-    expect((mgr as any).cachedBins).toBe(bins);
+    expect((mgr as any).cache.bins).toBe(bins);
     expect(mgr.getFilterModel()!.total).toBe(3);
   });
 
   it("a real removeLayer shrinks the snapshot and rebuilds the geometry cache", () => {
     const markers = selectSource([10, 20, 30]);
     mgr.renderHexagons();
-    const binsBefore = (mgr as any).cachedBins;
+    const binsBefore = (mgr as any).cache.bins;
 
     src.removeLayer(markers[1] as unknown as L.Layer);
     flushScans();
@@ -647,7 +647,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     expect(model.total).toBe(2);
     expect(model.kept).toBe(2);
     // Point identity moved, so the bin walk is redone for the new set.
-    expect((mgr as any).cachedBins).not.toBe(binsBefore);
+    expect((mgr as any).cache.bins).not.toBe(binsBefore);
   });
 
   it("clearLayers on the selected source drops the selection, canvas and filter", () => {
@@ -666,7 +666,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
 
     expect(mgr.selectedLayerId).toBeNull();
     expect(fsSize(mgr)).toBe(0);
-    expect((mgr as any).cachedFeatures).toBeNull();
+    expect((mgr as any).cache.features).toBeNull();
     // Exactly one notification, whichever debounced pass revalidates first.
     expect(filterSpy).toHaveBeenCalledTimes(1);
   });
@@ -674,7 +674,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
   it("ignores the count signal of its own output row (no self-trigger)", () => {
     selectSource([10, 30]);
     mgr.renderHexagons();
-    const cachedPoints = (mgr as any).cachedPoints;
+    const cachedPoints = (mgr as any).cache.points;
     const renderSpy = vi.spyOn(mgr, "renderHexagons");
 
     // The manager publishes this event for its own row after every render;
@@ -683,7 +683,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     flushScans();
 
     expect(renderSpy).not.toHaveBeenCalled();
-    expect((mgr as any).cachedPoints).toBe(cachedPoints);
+    expect((mgr as any).cache.points).toBe(cachedPoints);
   });
 
   it("drops a scheduled content repaint when the selection is gone", () => {
@@ -698,21 +698,21 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     expect(() => flushScans()).not.toThrow();
     // The count signal already dropped the caches; the cleared selection then
     // keeps the debounced callback from touching the canvas.
-    expect((mgr as any).cachedPoints).toBeNull();
+    expect((mgr as any).cache.points).toBeNull();
   });
 
   it("keeps the snapshot when only the aggregation key changed", () => {
     selectSource([10, 30]);
     mgr.renderHexagons();
-    const snapshot = (mgr as any).cachedSnapshot;
+    const snapshot = (mgr as any).cache.snapshot;
 
     // A field/aggregation switch invalidates the extracted points (the cache
     // key changes) but not the owner snapshot: the same source keeps the same
     // points/fields/ranges, so the snapshot must not be rebuilt.
     mgr.agg = "sum" as typeof mgr.agg;
     expect(mgr.getSelectedPoints()).toHaveLength(2);
-    expect((mgr as any).cachedSnapshot).toBe(snapshot);
-    expect((mgr as any).cachedSnapshotLayerId).toBe("src");
+    expect((mgr as any).cache.snapshot).toBe(snapshot);
+    expect((mgr as any).cache.snapshotLayerId).toBe("src");
   });
 
   it("syncFilterField is a no-op without a selected source", () => {
@@ -743,7 +743,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // No caller-owned operation: the local one is settled (and would raise)
     // inside renderHexagons.
     expect(() => mgr.renderHexagons()).not.toThrow();
-    expect((mgr as any).cachedFeatures).toBeNull();
+    expect((mgr as any).cache.features).toBeNull();
   });
 });
 

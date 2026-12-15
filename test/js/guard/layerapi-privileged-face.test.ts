@@ -6,8 +6,10 @@
 // layerapi-surface.json with a reason and a card, and this guard derives the set
 // from the interface AST so a new internal face cannot slip in undeclared.
 import {
+  LAYER_CONTROL_CALLS,
   type PrivilegedSlot,
   internalFaceSlots,
+  layerControlCallProblems,
   privilegedViolations,
 } from "./shared/privilegedFace.js";
 import { readFileSync } from "node:fs";
@@ -122,5 +124,41 @@ describe("first-party read face", () => {
       "interface LayerAPI { view: () => View; ghost: L.Marker; record: readonly LayerInfo[]; }";
     expect(internalFaceSlots(injected)).toEqual(["ghost", "record"]);
     expect(internalFaceSlots("interface LayerAPI { view: () => View; }")).toEqual([]);
+  });
+
+  describe("real-control caller pin", () => {
+    const CALLERS = [
+      "core/layer/api.ts",
+      "control/HeatmapControl/render/lifecycle.ts",
+      "control/HeatmapControl/ui/scan.ts",
+      "control/LayerControl/ui/lifecycle.ts",
+    ] as const;
+    const readCallers = (): Map<string, string> =>
+      new Map(CALLERS.map(file => [file, read(`foliplus/js/${file}`)]));
+
+    it("keeps the exact first-party caller set", () => {
+      expect(LAYER_CONTROL_CALLS).toHaveLength(4);
+      // One definition, and the pin covers every caller file.
+      expect(
+        read("foliplus/js/core/layer/api.ts").match(/const isLayerControl = /g) ?? [],
+      ).toHaveLength(1);
+      expect(layerControlCallProblems(readCallers())).toEqual([]);
+    });
+
+    it("turns RED when a pinned caller is renamed away", () => {
+      const sources = readCallers();
+      sources.delete("control/HeatmapControl/ui/scan.ts");
+      expect(
+        has(layerControlCallProblems(sources), "R15 control/HeatmapControl/ui/scan.ts"),
+      ).toBe(true);
+    });
+
+    it("turns RED when a caller was missed", () => {
+      const sources = readCallers();
+      sources.set("control/LayerControl/ui/extra.ts", "isLayerControl(api);");
+      expect(
+        has(layerControlCallProblems(sources), "R16 control/LayerControl/ui/extra.ts"),
+      ).toBe(true);
+    });
   });
 });

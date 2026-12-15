@@ -16,12 +16,7 @@ import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  PLACEMENT_SOURCE,
-  assignmentOf,
-  parsePersistedFilter,
-  sanitizeOrderDoc,
-} from "#core/layer/index.js";
+import { PLACEMENT_SOURCE, assignmentOf, sanitizeOrderDoc } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const DOC = resolve(ROOT, "foliplus/js/core/layer/model/doc.ts");
@@ -57,18 +52,19 @@ const violations = (src: string): string[] => {
 
 describe("assignment schema", () => {
   it("keeps the two-value vocabulary, intent legacy read and intent repair", () => {
+    // invariant-red: test:keeps the two-value vocabulary, intent legacy read and intent repair
     expect(violations(readFileSync(DOC, "utf8"))).toEqual([]);
     expect(Object.values(PLACEMENT_SOURCE).sort()).toEqual([...VALUES].sort());
   });
 
   it("reads a missing assignment as intent", () => {
-    const out = sanitizeOrderDoc(nodeAt(), parsePersistedFilter)!;
+    const out = sanitizeOrderDoc(nodeAt())!;
     expect(out.nodes["layer:a"].assignment).toBeUndefined();
     expect(assignmentOf(out.nodes["layer:a"])).toBe(PLACEMENT_SOURCE.INTENT);
   });
 
   it("repairs an invalid assignment without dropping the saved layout", () => {
-    const out = sanitizeOrderDoc(nodeAt("userCustom"), parsePersistedFilter)!;
+    const out = sanitizeOrderDoc(nodeAt("userCustom"))!;
     expect(out).not.toBeNull();
     expect(out.nodes["layer:a"].assignment).toBeUndefined();
     expect(assignmentOf(out.nodes["layer:a"])).toBe(PLACEMENT_SOURCE.INTENT);
@@ -77,7 +73,7 @@ describe("assignment schema", () => {
 
   it("preserves each legal value", () => {
     for (const value of VALUES) {
-      const out = sanitizeOrderDoc(nodeAt(value), parsePersistedFilter)!;
+      const out = sanitizeOrderDoc(nodeAt(value))!;
       expect(out.nodes["layer:a"].assignment).toBe(value);
     }
   });

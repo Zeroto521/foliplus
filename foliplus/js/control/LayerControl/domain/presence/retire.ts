@@ -24,12 +24,12 @@ import {
   type LayerInfo,
   type LayerInfoRegistry,
   type LayerKind,
-  ORDER_KIND,
   type OrderDoc,
   ROLE,
   type createLeafElementCache,
   type createLeafHiddenIndex,
   invalidateFilterLeafSet,
+  isLeafKind,
   layerIdOf,
   layerKeyOf,
 } from "#core/layer/index.js";
@@ -473,7 +473,8 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // A repeat delete sees the tombstone node, so orderDropped stays false and
     // saveState is skipped — unchanged by this refactor; order persistence is
     // driven separately by persist:auto on the command.
-    const orderDropped = node?.kind === ORDER_KIND.LAYER && node.tombstone !== true;
+    const orderDropped =
+      node !== undefined && isLeafKind(node.kind) && node.tombstone !== true;
     // The tombstone marker is written by the request-delete command's pure run
     // step, not by a caller-built doc; auto-persist only on a real mutation.
     apply({

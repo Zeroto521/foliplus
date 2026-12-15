@@ -10,6 +10,9 @@ import {
   type BranchKind,
   ORDER_KIND,
   ORDER_KIND_DESCRIPTOR,
+  isBranchKind,
+  isFolderKind,
+  isLeafKind,
   layerIdOf,
 } from "../model/kind.js";
 import type { LayerInfo } from "../model/layer.js";
@@ -84,11 +87,19 @@ interface OrderView {
   aggregates: Map<string, RoleAggregates>;
 }
 
-/** Freeze the immutable half of one resolve: every projection array and each
- *  branch's child list. The View shell and `aggregates` stay writable because
- *  `withAggregates` replaces the table on every panelVersion bump (the #2121
- *  contract: the Map instance is not a stable identity). One call site, so the
- *  frozen set cannot drift per reader. */
+/** Narrow a projected entry to its branch arm through the one kind face (the
+ *  same predicate shape the list panel uses). */
+const isBranchEntry = (
+  entry: ProjectedEntry,
+): entry is Extract<ProjectedEntry, { members: LayerInfo[] }> =>
+  isBranchKind(entry.kind);
+
+/** Freeze the immutable half of one resolve: every projection array, each
+ *  branch's child list and each branch entry's member list, plus every nested
+ *  container of the folder mirror. The View shell and `aggregates` stay
+ *  writable because `withAggregates` replaces the table on every panelVersion
+ *  bump (the #2121 contract: the Map instance is not a stable identity). One
+ *  call site, so the frozen set cannot drift per reader. */
 const freezeResolved = (view: OrderView): OrderView => {
   // Element objects too, not only the arrays: a frozen array still hands out
   // mutable row/branch objects. LayerInfo members stay unfrozen - they belong to
@@ -105,109 +116,156 @@ const freezeResolved = (view: OrderView): OrderView => {
   for (const role of ROLE_ORDER) {
     Object.freeze(view.rows[role]);
     Object.freeze(view.entries[role]);
-    for (const entry of view.entries[role]) Object.freeze(entry);
+    for (const entry of view.entries[role]) {
+      Object.freeze(entry);
+      // A branch entry's member list is this projection's too: a frozen entry
+      // still hands out a mutable array. Its LayerInfo elements stay unfrozen -
+      // they belong to the registry.
+      if (isBranchEntry(entry)) Object.freeze(entry.members);
+    }
   }
   Object.freeze(view.z);
+  // The two derived projections are owned by this resolve too: nothing
+  // rewrites them afterwards, so a reader cannot mutate the folder mirror or
+  // the presence predicate. The outer object alone is not the contract - every
+  // nested container and element is frozen here, so no level stays writable.
+  // The View shell and `aggregates` stay writable on purpose (the #2121
+  // refresh replaces the Map).
+  Object.freeze(view.folderView.folders);
+  for (const folder of view.folderView.folders) Object.freeze(folder);
+  Object.freeze(view.folderView.order);
+  // Freeze whatever role arrays exist; Object.freeze of a missing entry would
+  // be a no-op anyway, so there is no branch to leave half-covered.
+  for (const ordered of Object.values(view.folderView.order)) {
+    Object.freeze(ordered);
+  }
+  Object.freeze(view.folderView.members);
+  for (const member of Object.values(view.folderView.members)) {
+    Object.freeze(member);
+  }
+  Object.freeze(view.folderView);
+  Object.freeze(view.present);
   return view;
 };
 
-const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderView => {
-  // ONE registry snapshot feeds both derived structures. Every downstream
-  // projection shares them instead of rebuilding its own presence/id map.
-  const { byId, present } = derivePresenceIndex(registry);
-  const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
-  const resolved = resolveView(doc, present);
-  const v = resolved;
-  const rows: Record<LayerRole, OrderRow[]> = { overlay: [], base: [] };
-  const entries: Record<LayerRole, ProjectedEntry[]> = { overlay: [], base: [] };
-  const z: string[] = [];
-  const leafRole = new Map<string, LayerRole>();
-  for (const r of v.rows) {
-    const id = layerIdOf(r.key);
-    if (id !== null) {
-      const role = roleOf(id);
-      if (role !== null) leafRole.set(r.key, role);
-    }
+/** One parse of an immutable input. The panel caches on the View identity, so
+ *  the parser holds the input and keeps no memo of its own: aggregates are
+ *  refreshed on the returned View afterwards (withAggregates). */
+class ViewParser {
+  private readonly doc: OrderDoc;
+  private readonly registry: readonly LayerInfo[];
+
+  constructor(doc: OrderDoc, registry: readonly LayerInfo[]) {
+    this.doc = doc;
+    this.registry = registry;
   }
-  for (const r of v.rows) {
-    if (r.kind === ORDER_KIND.LAYER) {
-      const role = leafRole.get(r.key);
-      if (role == null) continue;
-      // A member layer lives inside its folder branch (the folder row below
-      // carries it in `members`); only a root layer is an entry of its own.
-      // Without the guard the same layer is both a folder member and a
-      // separate root entry, so a drop after the folder resolves to the
-      // member row instead of the tail.
-      const parent = doc.nodes[r.key]?.parent;
-      if (parent !== null && parent !== undefined) continue;
-      rows[role].push(r);
-      // ORDER_KIND.LAYER rows carry layer keys: present() rejects a null id
-      // (runtime/presence.ts), so the non-null assertion is the invariant, stated.
-      const info = byId.get(layerIdOf(r.key)!);
-      if (info) entries[role].push({ kind: ORDER_KIND.LAYER, layer: info });
-      continue;
-    }
-    const branch = v.branches.find(b => b.key === r.key);
-    if (!branch) continue;
-    const members = branch.children
-      .map(c => byId.get(layerIdOf(c)!))
-      .filter((i): i is LayerInfo => i !== undefined);
-    const byRole = new Map<LayerRole, LayerInfo[]>();
-    for (const m of members) {
-      let list = byRole.get(m.role);
-      if (!list) {
-        list = [];
-        byRole.set(m.role, list);
+
+  parse(): OrderView {
+    const { doc, registry } = this;
+    // ONE registry snapshot feeds both derived structures. Every downstream
+    // projection shares them instead of rebuilding its own presence/id map.
+    const { byId, present } = derivePresenceIndex(registry);
+    const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
+    const resolved = resolveView(doc, present);
+    const v = resolved;
+    const rows: Record<LayerRole, OrderRow[]> = { overlay: [], base: [] };
+    const entries: Record<LayerRole, ProjectedEntry[]> = { overlay: [], base: [] };
+    const z: string[] = [];
+    const leafRole = new Map<string, LayerRole>();
+    for (const r of v.rows) {
+      const id = layerIdOf(r.key);
+      if (id !== null) {
+        const role = roleOf(id);
+        if (role !== null) leafRole.set(r.key, role);
       }
-      list.push(m);
+    }
+    for (const r of v.rows) {
+      if (isLeafKind(r.kind)) {
+        const role = leafRole.get(r.key);
+        if (role == null) continue;
+        // A member layer lives inside its folder branch (the folder row below
+        // carries it in `members`); only a root layer is an entry of its own.
+        // Without the guard the same layer is both a folder member and a
+        // separate root entry, so a drop after the folder resolves to the
+        // member row instead of the tail.
+        const parent = doc.nodes[r.key]?.parent;
+        if (parent !== null && parent !== undefined) continue;
+        rows[role].push(r);
+        // ORDER_KIND.LAYER rows carry layer keys: present() rejects a null id
+        // (runtime/presence.ts), so the non-null assertion is the invariant, stated.
+        // present() admitted this row, and ids/byId come from the same
+        // registry snapshot, so the lookup cannot miss (same invariant as the
+        // non-null layer id above).
+        const info = byId.get(layerIdOf(r.key)!)!;
+        entries[role].push({ kind: ORDER_KIND.LAYER, layer: info });
+        continue;
+      }
+      // resolveView pushes a branch row and its branch face in the same walk
+      // step, so a branch row always has its BranchRow.
+      const branch = v.branches.find(b => b.key === r.key)!;
+      const members = branch.children
+        .map(c => byId.get(layerIdOf(c)!))
+        .filter((i): i is LayerInfo => i !== undefined);
+      const byRole = new Map<LayerRole, LayerInfo[]>();
+      for (const m of members) {
+        let list = byRole.get(m.role);
+        if (!list) {
+          list = [];
+          byRole.set(m.role, list);
+        }
+        list.push(m);
+      }
+      for (const role of ROLE_ORDER) {
+        const m = byRole.get(role);
+        if (!m || m.length === 0) continue;
+        rows[role].push(r);
+        entries[role].push({
+          kind: branch.kind,
+          key: panelFolderKey(branch.key),
+          name: branch.name,
+          depth: branch.depth,
+          members: m,
+        });
+      }
+      // An empty folder keeps its creation role and still renders in that role's
+      // segment (the clean-up row is the only handle on it). Group entries always
+      // have a member (the container layer), so this path is folder-only.
+      if (members.length === 0) {
+        const folderRole = doc.nodes[r.key]?.role;
+        if (folderRole === undefined) continue;
+        rows[folderRole].push(r);
+        entries[folderRole].push({
+          kind: branch.kind,
+          key: panelFolderKey(branch.key),
+          name: branch.name,
+          depth: branch.depth,
+          members: [],
+        });
+      }
     }
     for (const role of ROLE_ORDER) {
-      const m = byRole.get(role);
-      if (!m || m.length === 0) continue;
-      rows[role].push(r);
-      entries[role].push({
-        kind: branch.kind,
-        key: panelFolderKey(branch.key),
-        name: branch.name,
-        depth: branch.depth,
-        members: m,
-      });
+      for (const leaf of v.leaves) {
+        const id = layerIdOf(leaf);
+        if (id !== null && roleOf(id) === role) z.push(id);
+      }
     }
-    // An empty folder keeps its creation role and still renders in that role's
-    // segment (the clean-up row is the only handle on it). Group entries always
-    // have a member (the container layer), so this path is folder-only.
-    if (members.length === 0) {
-      const folderRole = doc.nodes[r.key]?.role;
-      if (folderRole === undefined) continue;
-      rows[folderRole].push(r);
-      entries[folderRole].push({
-        kind: branch.kind,
-        key: panelFolderKey(branch.key),
-        name: branch.name,
-        depth: branch.depth,
-        members: [],
-      });
-    }
+    const view: OrderView = {
+      rows,
+      entries,
+      z,
+      resolved,
+      folderView: projectFolderViewFrom(resolved, doc, byId),
+      present,
+      // Filled by withAggregates: the commit resolve has no visibility
+      // predicate (intent lives in the control), so the table starts empty.
+      aggregates: new Map(),
+    };
+    return freezeResolved(view);
   }
-  for (const role of ROLE_ORDER) {
-    for (const leaf of v.leaves) {
-      const id = layerIdOf(leaf);
-      if (id !== null && roleOf(id) === role) z.push(id);
-    }
-  }
-  const view: OrderView = {
-    rows,
-    entries,
-    z,
-    resolved,
-    folderView: projectFolderViewFrom(resolved, doc, byId),
-    present,
-    // Filled by withAggregates: the commit resolve has no visibility
-    // predicate (intent lives in the control), so the table starts empty.
-    aggregates: new Map(),
-  };
-  return freezeResolved(view);
-};
+}
+
+const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderView =>
+  new ViewParser(doc, registry).parse();
 
 /** Refresh the View's role tables in place from one visibility predicate.
  *
@@ -237,7 +295,7 @@ const projectFolderViewFrom = (
   const bare = (key: string): string => folderBareOf(key);
   const folders: { key: string; name: string }[] = [];
   for (const branch of v.branches) {
-    if (branch.kind === ORDER_KIND.FOLDER) {
+    if (isFolderKind(branch.kind)) {
       folders.push({ key: bare(branch.key), name: branch.name });
     }
   }
@@ -245,8 +303,8 @@ const projectFolderViewFrom = (
   const members: Record<string, { role: LayerRole; folder: string }> = {};
   for (const id of byId.keys()) {
     const key = layerKeyOf(id);
-    const info = byId.get(id);
-    if (!info) continue;
+    // Iterating the map's own keys: every value is defined.
+    const info = byId.get(id)!;
     const node = doc.nodes[key];
     members[id] = { role: info.role, folder: bare(node?.parent ?? "") };
   }
@@ -265,15 +323,16 @@ const projectFolderViewFrom = (
     // An empty folder still owns its creation role (it renders in that role's
     // segment and is the only handle on the clean-up row).
     if (roles.size === 0 && ORDER_KIND_DESCRIPTOR[branch.kind].roleScoped) {
-      const r = doc.nodes[branch.key]?.role;
-      if (r !== undefined) roles.add(r);
+      // roleScoped is folder-only (descriptor table) and isOrderNode requires a
+      // role on every folder node, so the creation role exists.
+      roles.add(doc.nodes[branch.key]!.role!);
     }
     if (roles.size > 0) blockRoles.set(branch.key, [...roles]);
   }
   for (const role of ROLE_ORDER) {
     order[role] = [];
     for (const r of v.rows) {
-      if (r.kind === ORDER_KIND.LAYER) {
+      if (isLeafKind(r.kind)) {
         const id = layerIdOf(r.key)!;
         const parent = doc.nodes[r.key]?.parent;
         const isMember = parent !== null && parent !== undefined;

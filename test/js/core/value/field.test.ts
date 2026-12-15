@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import {
   categoricalPropertiesKeys,
-  categoryDomain,
   inferFieldKind,
   isCategoryValue,
   isInternalProperty,
@@ -131,67 +130,6 @@ describe("categoricalPropertiesKeys", () => {
   });
 });
 
-describe("categoryDomain", () => {
-  it("collects distinct string values in first-seen order", () => {
-    const layer = makeGroup([
-      makeLeaf({ kind: "forest" }),
-      makeLeaf({ kind: "lake" }),
-      makeLeaf({ kind: "forest" }),
-      makeLeaf({ kind: "urban" }),
-    ]);
-    const { values, overflow } = categoryDomain(layer, "kind");
-    expect(values).toEqual(["forest", "lake", "urban"]);
-    expect(overflow).toBe(false);
-  });
-  it("drops the empty string and ignores non-string values", () => {
-    const layer = makeGroup([
-      makeLeaf({ kind: "", n: 1 }),
-      makeLeaf({ kind: "forest", n: 2 }),
-      makeLeaf({ kind: 5, n: 3 }), // a numeric ID value is not a label
-    ]);
-    const { values, overflow } = categoryDomain(layer, "kind");
-    expect(values).toEqual(["forest"]);
-    expect(overflow).toBe(false);
-  });
-  it("caps the domain at the cap and reports overflow", () => {
-    const layer = makeGroup([
-      makeLeaf({ kind: "a" }),
-      makeLeaf({ kind: "b" }),
-      makeLeaf({ kind: "c" }),
-      makeLeaf({ kind: "d" }),
-    ]);
-    const { values, overflow } = categoryDomain(layer, "kind", 2);
-    expect(values).toEqual(["a", "b"]);
-    expect(overflow).toBe(true);
-  });
-  it("treats cap 0 as unlimited", () => {
-    const layer = makeGroup([
-      makeLeaf({ kind: "a" }),
-      makeLeaf({ kind: "b" }),
-      makeLeaf({ kind: "c" }),
-    ]);
-    const { values, overflow } = categoryDomain(layer, "kind", 0);
-    expect(values).toEqual(["a", "b", "c"]);
-    expect(overflow).toBe(false);
-  });
-  it("returns empty for a layer with no matching values", () => {
-    const { values, overflow } = categoryDomain(makeGroup([]), "kind");
-    expect(values).toEqual([]);
-    expect(overflow).toBe(false);
-  });
-  it("skips leaves without a feature envelope", () => {
-    const layer = makeGroup([makeLeaf(undefined), makeLeaf({ kind: "forest" })]);
-    const { values, overflow } = categoryDomain(layer, "kind");
-    expect(values).toEqual(["forest"]);
-    expect(overflow).toBe(false);
-  });
-  it("returns empty for a missing field", () => {
-    const layer = makeGroup([makeLeaf({ other: "x" })]);
-    const { values, overflow } = categoryDomain(layer, "kind");
-    expect(values).toEqual([]);
-    expect(overflow).toBe(false);
-  });
-});
 describe("inferFieldKind", () => {
   it("types a number sample as numeric", () => {
     const layer = makeGroup([makeLeaf({ score: 10 }), makeLeaf({ score: 3.5 })]);

@@ -351,7 +351,7 @@ const collectNamedTypes = schema => {
       named.set(field.name, rendered);
     }
   };
-  visit(schema.shared);
+  visit(schema.common);
   for (const controlSchema of Object.values(schema.controls)) {
     visit(controlSchema);
   }
@@ -402,7 +402,7 @@ const buildConfigSchema = async (schema, fingerprint) => {
   if (namedTypes.size > 0) lines.push("");
 
   // Shared interface
-  lines.push(...emitInterface("ConfigCommon", schema.shared), "");
+  lines.push(...emitInterface("ConfigCommon", schema.common), "");
 
   // Per-control interfaces
   for (const [controlName, controlSchema] of Object.entries(schema.controls)) {
@@ -429,7 +429,7 @@ const buildConfigSchema = async (schema, fingerprint) => {
 
   // `seen` is empty on first entry, and a schema object cannot repeat a key,
   // so the guard below can never be false here.
-  for (const [name, field] of Object.entries(schema.shared)) {
+  for (const [name, field] of Object.entries(schema.common)) {
     /* v8 ignore next -- unreachable: `seen` is empty here and keys are unique */
     if (!seen.has(name)) {
       seen.add(name);

@@ -3,11 +3,11 @@ import { afterEach, beforeEach, vi } from "vitest";
 import {
   ROLE,
   folderDocKey,
+  layerDocKeyOf,
   normalizeFolderName,
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { type ComponentConfig, type ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
@@ -615,7 +615,7 @@ const initFixture = (
     }
     if (docSeed) {
       window.localStorage.setItem(
-        orderKeyOf({ getContainer: () => container }),
+        layerDocKeyOf({ getContainer: () => container }),
         JSON.stringify({ version: 2, order: docSeed }),
       );
     }

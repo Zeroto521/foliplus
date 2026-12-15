@@ -67,7 +67,7 @@ const renderHexagons = (
   const sourceId = m.selectedLayerId;
   const fKey = filterKey(m.filterStore.getFilter(m.layerId, sourceId!));
   const includeSet = selectIndices(
-    m.cachedSnapshot,
+    m.cache.snapshot,
     m.filterStore.getFilter(m.layerId, sourceId!),
     allPts.length,
   );
@@ -75,18 +75,18 @@ const renderHexagons = (
   // change reuses the bins and only reruns aggregateBins.
   const binsKey = `${m.selectedLayerId}|${res}`;
   let bins: Map<string, number[]> | undefined;
-  if (m.cachedBins?.key === binsKey) {
-    bins = m.cachedBins.bins;
+  if (m.cache.bins?.key === binsKey) {
+    bins = m.cache.bins.bins;
   } else {
     bins = binPointsFn(allPts, res, m.log);
-    m.cachedBins = { key: binsKey, bins };
+    m.cache.bins = { key: binsKey, bins };
   }
   // Agg cache: includes the filter key. A filter change invalidates
   // this, but the bins cache above still hits — zero h3 calls.
   const aggKey = `${binsKey}|${m.agg}|${m.effectiveField()}|${m.method}|${m.scheme}|${m.numClasses}|${fKey}`;
   let aggregated: AggregatedData | undefined;
-  if (m.cachedAgg?.key === aggKey) {
-    aggregated = m.cachedAgg.data;
+  if (m.cache.agg?.key === aggKey) {
+    aggregated = m.cache.agg.data;
   } else {
     aggregated =
       m.aggregateData(allPts, res, includeSet, bins, () =>
@@ -98,7 +98,7 @@ const renderHexagons = (
         // onSourceContentChange/onLayerChange.
         m.clearHeatmapCanvas(op, true),
       ) ?? undefined;
-    if (aggregated) m.cachedAgg = { key: aggKey, data: aggregated };
+    if (aggregated) m.cache.agg = { key: aggKey, data: aggregated };
   }
   if (!aggregated) {
     if (filterRevalidated || contentChanged) {
@@ -125,7 +125,7 @@ const renderHexagons = (
 
 /** Redraw the heatmap canvas from cached features. */
 const redrawHeatmap = (m: HeatmapManager) => {
-  if (!m.overlay.canvas || !m.cachedFeatures) return;
+  if (!m.overlay.canvas || !m.cache.features) return;
   // R11 dual-path handoff. Two cases:
   //
   //  1. CSS empty (default, or cleared by `onOpacity`): bake layerAlpha
@@ -154,14 +154,14 @@ const redrawHeatmap = (m: HeatmapManager) => {
   ctx.clearRect(0, 0, container.clientWidth, container.clientHeight);
 
   const labelCfg = m.resolveLabelStyle();
-  const bounds = m.renderAll ? null : m.map.getBounds();
+  const bounds = m.state.renderAll ? null : m.map.getBounds();
   const isVisible = (feat: HexFeature) => {
     if (!bounds) return true;
     const pt = feat.properties.centroid;
     return !!pt && bounds.contains(L.latLng(pt[0], pt[1]));
   };
 
-  m.cachedFeatures.forEach(feat => {
+  m.cache.features.forEach(feat => {
     if (!isVisible(feat)) return;
     m.drawHexagon(ctx, feat);
     if (m.labelShow) m.drawHexLabel(ctx, feat, labelCfg);
@@ -174,12 +174,12 @@ const clearHeatmapCanvas = (
   operation?: SettledOperation,
   keepBins = false,
 ) => {
-  m.cachedFeatures = null;
-  m.cachedAgg = null;
+  m.cache.features = null;
+  m.cache.agg = null;
   // keepBins is for the empty-aggregate path only: the drawn features are
   // gone but the cell set is still the unfiltered total the filter model
   // reports. A real teardown (departure, reset, empty selection) drops it.
-  if (!keepBins) m.cachedBins = null;
+  if (!keepBins) m.cache.bins = null;
   // cachedSnapshot and layerFilters are keyed by source id and survive a
   // canvas clear: switching source (or clearing the canvas on an empty
   // render) must not silently drop another source's committed filter —
@@ -249,7 +249,7 @@ const renderFeatures = (
     m.clearHeatmapCanvas(operation);
     return;
   }
-  m.cachedFeatures = features;
+  m.cache.features = features;
   m.overlay.register();
   m.redrawHeatmap();
   // Notify LayerControl to refresh the count column for this layer. Queued
@@ -260,12 +260,12 @@ const renderFeatures = (
 
 /** Resolve label styling from the shared --foliplus-label-* tokens (cached once). The
  *  values are the same the label canvas reads — both go through
- *  ui/canvasLabel — so a hex value and an label label render as one
+ *  ui/canvasLabel — so a hex value and a label render as one
  *  language. */
 const resolveLabelStyle = (m: HeatmapManager) => {
-  if (m.cachedLabelStyle) return m.cachedLabelStyle;
-  m.cachedLabelStyle = resolveLabelStyleFn(m.ui!.ctrl, m.labelSize, m.labelColor);
-  return m.cachedLabelStyle;
+  if (m.cache.labelStyle) return m.cache.labelStyle;
+  m.cache.labelStyle = resolveLabelStyleFn(m.ui!.ctrl, m.labelSize, m.labelColor);
+  return m.cache.labelStyle;
 };
 
 /** Draw a formatted value label centered on the hexagon. */

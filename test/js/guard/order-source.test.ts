@@ -255,6 +255,7 @@ const portViolations = (body: string, applySrc: string): string[] => {
 
 describe("order-source guard: one document model for order/z/blocks", () => {
   it("forbids legacy layer-order identifiers in production code", () => {
+    // invariant-red: test:forbids legacy layer-order identifiers in production code
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
     ];

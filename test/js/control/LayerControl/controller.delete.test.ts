@@ -10,8 +10,7 @@ import {
 import { TEST_ENV, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { LayerRuntimeStore } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
+import { LayerRuntimeStore, layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -274,11 +273,11 @@ describe("LayerController", () => {
     m.deleteLayer("overlay1");
 
     expect(save).toHaveBeenCalledWith(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       expect.anything(),
       "LayerControl",
     );
-    const doc = save.mock.calls.find(c => c[0] === orderKeyOf(map))?.[1] as any;
+    const doc = save.mock.calls.find(c => c[0] === layerDocKeyOf(map))?.[1] as any;
     expect(doc.order.nodes["layer:overlay1"].tombstone).toBe(true);
     save.mockRestore();
     vi.useRealTimers();
@@ -343,7 +342,7 @@ describe("LayerController", () => {
     // registerLayer alone would still put a deleted layer back into the panel
     // on the next reload.
     window.localStorage.setItem(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       JSON.stringify({
         version: 2,
         order: {
@@ -369,7 +368,7 @@ describe("LayerController", () => {
     // delete. Without the eviction the panel shows it gone and the map keeps
     // drawing it — the user's delete did nothing.
     window.localStorage.setItem(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       JSON.stringify({
         version: 2,
         order: {
@@ -400,7 +399,7 @@ describe("LayerController", () => {
     // the layer to its original slot. An exception would take down whatever
     // was registering (a rebuild loop, a late Heatmap/Measure component).
     window.localStorage.setItem(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       JSON.stringify({
         version: 2,
         order: {
@@ -424,7 +423,7 @@ describe("LayerController", () => {
     // The guard is keyed on the deleted list only: an unrelated stored id must
     // not start getting refused.
     window.localStorage.setItem(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       JSON.stringify({
         version: 2,
         order: {

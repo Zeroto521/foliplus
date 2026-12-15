@@ -129,3 +129,4 @@ nul
 # Background probe output (pytest/nohup redirects from long-running sessions)
 .brow*.out
 nohup.out
+foliplus/config-schema.json

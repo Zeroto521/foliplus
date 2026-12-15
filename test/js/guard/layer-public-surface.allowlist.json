@@ -45,10 +45,6 @@
     "DelegatedStylePatch": {
       "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
-    },
-    "LayerSnapshot": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
     }
   },
   "foliplus/js/control/HeatmapControl/manager/type.ts": {
@@ -57,10 +53,6 @@
       "card": "#1776"
     },
     "DelegatedStylePatch": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
-      "card": "#1776"
-    },
-    "LayerSnapshot": {
       "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
     }
@@ -111,11 +103,15 @@
     "NO_FEATURE_TREE_KINDS": {
       "reason": "kind exclusion list is a render policy detail; admitted until a public capability bit covers it tracked in #1776",
       "card": "#1776"
+    },
+    "isLayerControl": {
+      "reason": "first-party capability probe (@internal helper, not a LayerAPI member)",
+      "card": "#2213"
     }
   },
   "foliplus/js/control/HeatmapControl/scan/extract.ts": {
     "LAYER_KIND": {
-      "reason": "order-kind and snapshot constructors are scan internals; admitted until a public point snapshot covers them tracked in #1776",
+      "reason": "kind exclusion list is a render policy detail; admitted until a public capability bit covers it tracked in #1776",
       "card": "#1776"
     },
     "ORDER_KIND": {
@@ -146,6 +142,18 @@
   "foliplus/js/control/MeasureControl/manager/handleEdit.ts": {
     "isLayerInPanes": {
       "reason": "pane membership read is an edit-handle detail; admitted until a public visibility verdict covers it tracked in #1776",
+      "card": "#1776"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/ui/scan.ts": {
+    "isLayerControl": {
+      "reason": "first-party capability probe (@internal helper, not a LayerAPI member)",
+      "card": "#2213"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/manager/host.ts": {
+    "LayerSnapshot": {
+      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
     }
   }

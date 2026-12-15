@@ -160,7 +160,7 @@ const assertUiIntentSurface = (sources: readonly Source[]): void => {
 
   const dispatch = controllerBody(
     sources,
-    "  dispatch(command: LayerVisibilityCommand): boolean {",
+    "  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {",
   );
   const reveal = controllerBody(sources, "  reveal(id: string): boolean {");
   expect(
@@ -301,7 +301,7 @@ describe("reveal consumer uses the shared UI primitives", () => {
   it("keeps dispatch confined to id validation and the UI intent call", () => {
     const body = controllerBody(
       runtimeSources(),
-      "  dispatch(command: LayerVisibilityCommand): boolean {",
+      "  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {",
     );
     expect(body).toContain("command.uiIntent === UI_INTENT.REVEAL");
     expect(body).toContain("revealLayer(this.ui, command.id)");
@@ -333,7 +333,7 @@ describe("reveal consumer uses the shared UI primitives", () => {
   it("removing the reveal branch from dispatch fails the guard", () => {
     const body = controllerBody(
       runtimeSources(),
-      "  dispatch(command: LayerVisibilityCommand): boolean {",
+      "  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {",
     );
     const broken = body.replace(
       /\s*if \(command\.uiIntent === UI_INTENT\.REVEAL[\s\S]*?\n    \}/,

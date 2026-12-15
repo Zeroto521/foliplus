@@ -5,7 +5,6 @@
 // the stroke takes over as the primary color).
 import { beforeEach, describe, expect, it } from "vitest";
 import { readLayerPaint } from "#core/layer/index.js";
-import { readLeafPaints } from "#core/layer/paint.js";
 
 /** A Leaflet Marker stand-in: the geometry predicate is `instanceof L.Marker`. */
 class Marker {
@@ -221,17 +220,19 @@ describe("readLayerPaint — degenerate trees", () => {
   });
 });
 
-describe("readLeafPaints", () => {
-  it("keys each leaf by identity and classifies its face", () => {
+describe("readLayerPaint — one paint per leaf", () => {
+  it("aggregates every leaf's own face and keeps all three colors", () => {
+    // The per-leaf map is internal to readLayerPaint; its public derivation is
+    // the aggregated paint: three faces collapse to mixed, and every leaf's
+    // color survives in the distinct set.
     const areal = arealOf({ fillColor: "#22a06b" });
     const line = pathOf({ color: "#ff0000" });
-    const marker = markerOf({ markerColor: "blue" });
+    const marker = markerOf({ markerColor: "green" });
 
-    const paints = readLeafPaints(groupOf(areal, line, marker));
+    const paint = readLayerPaint(groupOf(areal, line, marker));
 
-    expect(paints.size).toBe(3);
-    expect(paints.get(areal)?.kind).toBe("areal");
-    expect(paints.get(line)?.kind).toBe("line");
-    expect(paints.get(marker)?.kind).toBe("marker");
+    expect(paint.kind).toBe("mixed");
+    expect(paint.multicolor).toBe(true);
+    expect(paint.colors).toEqual(["#22a06b", "#72b026", "#ff0000"]);
   });
 });

@@ -9,7 +9,14 @@ import type {
   LayerPersistedRecord,
   PersistedLayerState,
 } from "../type.js";
-import { flushLayerDoc, queueLayerDoc, readLayerDoc } from "#core/layer/index.js";
+import {
+  type LayerFilterState,
+  flushLayerDoc,
+  parseFilterState,
+  parsePersistedFilter,
+  queueLayerDoc,
+  readLayerDoc,
+} from "#core/layer/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a
  *  dimension you omit is left exactly as it stands in storage, so a caller that
@@ -37,6 +44,28 @@ const asObject = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+
+/** Shape gate plus AST gate for one layer's stored filter slots. The model
+ *  owns the slot envelope (`parseFilterState`) and resolve owns the AST
+ *  schema (`parsePersistedFilter`); this control record parser is where the
+ *  two meet, so a slot written by another build (or hand-edited) cannot reach
+ *  the filter host as a throwing AST. A `null` tombstone is a legal explicit
+ *  clear and stays; an unparsable value is dropped alone, and an empty
+ *  result reads as no filter. */
+const parseFilterSlots = (raw: unknown): LayerFilterState | undefined => {
+  const state = parseFilterState(raw);
+  if (!state) return undefined;
+  const out: LayerFilterState = {};
+  for (const [namespace, slot] of Object.entries(state)) {
+    if (slot.value === null) {
+      out[namespace] = slot;
+      continue;
+    }
+    const value = parsePersistedFilter(slot.value);
+    if (value !== undefined) out[namespace] = { value, owned: true };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+};
 
 /**
  * Coerce one entry of `layers`. Validates value and provenance together, so a
@@ -69,7 +98,9 @@ const parseLayerState = (raw: unknown): PersistedLayerState | null => {
   }
   const label = parseLabel(data.label);
   if (label) out.label = label;
-  return out.overrides.length > 0 || out.label ? out : null;
+  const filter = parseFilterSlots(data.filter);
+  if (filter) out.filter = filter;
+  return out.overrides.length > 0 || out.label || out.filter ? out : null;
 };
 
 /**

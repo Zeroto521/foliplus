@@ -93,8 +93,9 @@ const violations = (files: Record<string, string>): string[] => {
   ) {
     found.push(`${MODEL}: namespace is not derived from FILTER_SOURCE`);
   }
-  if (!/touched:\s*true,\s*value:\s*null/.test(model)) {
-    found.push(`${MODEL}: tombstone write is missing`);
+  const command = strip(files["core/layer/command/filter.ts"] ?? "");
+  if (!/value\s*\?\?\s*null/.test(command)) {
+    found.push("core/layer/command/filter.ts: tombstone write is missing");
   }
   if (!/delete byNamespace\[namespace\]/.test(model)) {
     found.push(`${MODEL}: reset must delete the intent, not write a tombstone`);
@@ -204,5 +205,43 @@ describe("one value predicate for the probe and the full builder", () => {
     expect(injected).not.toBe(original); // injection actually landed
     expect(injected).not.toContain("if (isFilterableValue(raw)) {");
     expect(original).toContain("if (isFilterableValue(raw)) {"); // source is green
+  });
+});
+
+describe("the mounted filter store face is the read-only reader", () => {
+  const GLOBAL_DTS = "type/global.d.ts";
+  const FILTER_SOURCE = "core/layer/model/filterSource.ts";
+  const WRITE_MEMBERS = [
+    "setAdapter",
+    "releaseAdapter",
+    "setFilter",
+    "restore",
+    "setDeclaration",
+    "reset",
+    "drop",
+    "revalidate",
+    "registerHost",
+    "unregisterHost",
+  ];
+  const readerProblems = (face: string): string[] => {
+    const body = face.match(/interface FilterStoreReader \{([\s\S]*?)\n\}/)?.[1];
+    if (body === undefined) return ["FilterStoreReader not found"];
+    return WRITE_MEMBERS.filter(name => new RegExp(`\\b${name}\\(`).test(body)).map(
+      name => `FilterStoreReader must not declare ${name}`,
+    );
+  };
+
+  it("mounts only the reader and keeps every write member off it", () => {
+    const files = sources();
+    expect(files[GLOBAL_DTS], GLOBAL_DTS).toContain("filterStore: FilterStoreReader;");
+    expect(readerProblems(files[FILTER_SOURCE] ?? "")).toEqual([]);
+  });
+
+  it("RED: a write member on the reader face is reported", () => {
+    const face =
+      "interface FilterStoreReader {\n  sources(layerId: string): readonly string[];\n  registerHost(layerId: string, name: string, host: unknown): void;\n}";
+    expect(readerProblems(face)).toEqual([
+      "FilterStoreReader must not declare registerHost",
+    ]);
   });
 });

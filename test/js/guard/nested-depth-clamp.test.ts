@@ -6,13 +6,13 @@ import {
   ORDER_MAX_DEPTH,
   layerKeyOf,
   orderDepth,
-  parsePersistedFilter,
   resolveView,
   sanitizeOrderDoc,
 } from "#core/layer/index.js";
 
 describe("nested depth clamp", () => {
   it("clamps depth-4 input to the render cap without losing the subtree", () => {
+    // invariant-red: test:clamps depth-4 input to the render cap without losing the subtree
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const before = overDepthDoc();
@@ -22,7 +22,7 @@ describe("nested depth clamp", () => {
       expect(nonVacuous(overDepthKeys(before), "pre-clamp over-depth nodes")).toEqual([
         layerKeyOf("x"),
       ]);
-      const out = sanitizeOrderDoc(before, parsePersistedFilter);
+      const out = sanitizeOrderDoc(before);
       expect(out).not.toBeNull();
       expect(ORDER_MAX_DEPTH).toBe(3);
       expect(overDepthKeys(out!)).toEqual([]);
@@ -41,7 +41,7 @@ describe("nested depth clamp", () => {
   it("the resolved projection stays within the cap and keeps every leaf", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const out = sanitizeOrderDoc(overDepthDoc(), parsePersistedFilter)!;
+      const out = sanitizeOrderDoc(overDepthDoc())!;
       const view = resolveView(out, () => true);
       expect(view.rows.length).toBeGreaterThan(0);
       expect(Math.max(...view.rows.map(row => row.depth))).toBeLessThanOrEqual(

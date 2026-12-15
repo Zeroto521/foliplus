@@ -8,7 +8,7 @@ import {
   ORIGIN_KIND,
   SettledOperation,
 } from "#core/event/index.js";
-import { NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
+import { NO_FEATURE_TREE_KINDS, isLayerControl } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
 
@@ -23,7 +23,7 @@ const bindMapEvents = (m: HeatmapHost) => {
     hideEvents: ["zoomstart"],
     showEvents: ["zoomend"],
     onMove: () => {
-      if (m.overlay.canvas && m.cachedFeatures) m.redrawHeatmap();
+      if (m.overlay.canvas && m.cache.features) m.redrawHeatmap();
     },
     // Anti-flicker: the painted bitmap is borrowed away for the zoom and
     // handed back on zoomend. This rides the element's own `visibility`
@@ -54,11 +54,11 @@ const bindMapEvents = (m: HeatmapHost) => {
   m.map.on("zoomend", m.onZoomEnd);
 
   m.onLayerChange = debounce(() => {
-    m.cachedPoints = null;
-    m.cachedAgg = null;
-    m.cachedBins = null;
-    m.cachedSnapshot = null;
-    m.cachedSnapshotLayerId = null;
+    m.cache.points = null;
+    m.cache.agg = null;
+    m.cache.bins = null;
+    m.cache.snapshot = null;
+    m.cache.snapshotLayerId = null;
     m.scanMapLayers();
     // A deleted source has to take its derived view with it. The heatmap
     // draws another layer's points, so unregistering that layer must drop
@@ -131,12 +131,12 @@ const bindMapEvents = (m: HeatmapHost) => {
     // here would revalidate + emit a second time — the double notify this
     // guard removes. addLayer/removeLayer keep the row registered, so they
     // still flow through this content render. The lightweight LayerAPI stub
-    // has no registry to consult (isLayerControl false), so it always
+    // has no registry to consult (isLayerControl(api) false), so it always
     // renders — the stub has no departure semantics to coordinate with.
     // Membership is read from the published View, never from the registry.
     const api = map.foliplus!.LayerAPI!;
     const stillRegistered =
-      !api.isLayerControl ||
+      !isLayerControl(api) ||
       api.view?.().rows.some(row => row.id === m.selectedLayerId) === true;
     if (!stillRegistered) return;
     const operation = new SettledOperation(m.events);
@@ -152,11 +152,11 @@ const bindMapEvents = (m: HeatmapHost) => {
       // Drop the caches synchronously: the panel's provider read between
       // this signal and the debounced repaint must not answer from the old
       // snapshot. `getSelectedPoints` rebuilds from the live layer walk.
-      m.cachedPoints = null;
-      m.cachedAgg = null;
-      m.cachedBins = null;
-      m.cachedSnapshot = null;
-      m.cachedSnapshotLayerId = null;
+      m.cache.points = null;
+      m.cache.agg = null;
+      m.cache.bins = null;
+      m.cache.snapshot = null;
+      m.cache.snapshotLayerId = null;
       m.onSourceContentChange();
     },
     "internal",
@@ -187,7 +187,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       // would draw once more from the cached-null path and bring back the
       // features the user just cleared. Membership changes still arrive on
       // the LAYER_CHANGE path, so skipping here does not drop a departure.
-      if (!sourceChange || m.cachedFeatures === null) return;
+      if (!sourceChange || m.cache.features === null) return;
       m.onLayerChange();
     },
     "internal",
@@ -224,13 +224,13 @@ const bindMapEvents = (m: HeatmapHost) => {
 
 /** Drop out of export clip mode: redraw with the full feature set. */
 const onBeforeExport = (m: HeatmapHost) => {
-  m.renderAll = true;
+  m.state.renderAll = true;
   m.redrawHeatmap();
 };
 
 /** Restore normal clip mode after export capture. */
 const onAfterExport = (m: HeatmapHost) => {
-  m.renderAll = false;
+  m.state.renderAll = false;
   m.redrawHeatmap();
 };
 

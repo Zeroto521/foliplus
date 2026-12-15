@@ -195,7 +195,7 @@ describe("getSelectedPoints", () => {
   it("returns cached points when key matches", () => {
     const m = makeManager();
     m.selectedLayerId = "layer1";
-    m.cachedPoints = { key: "layer1|count|", pts: [{ lat: 1 }] } as any;
+    m.cache.points = { key: "layer1|count|", pts: [{ lat: 1 }] } as any;
     const pts = m.getSelectedPoints();
     expect(pts).toHaveLength(1);
   });
@@ -224,8 +224,8 @@ describe("getSelectedPoints", () => {
     ]);
     const pts = m.getSelectedPoints();
     expect(pts).toHaveLength(2);
-    expect(m.cachedPoints).toBeDefined();
-    expect(m.cachedPoints!.key).toContain("layer1");
+    expect(m.cache.points).toBeDefined();
+    expect(m.cache.points!.key).toContain("layer1");
   });
 });
 
@@ -244,7 +244,7 @@ describe("computeBounds", () => {
   });
   it("uses the pointLayers bounds when cachedFeatures is null", () => {
     const m = makeManager();
-    m.cachedFeatures = null;
+    m.cache.features = null;
     m.pointLayers = [
       {
         id: "p1",
@@ -259,7 +259,7 @@ describe("computeBounds", () => {
 
   it("uses the ring coordinates when a feature has a ring", () => {
     const m = makeManager();
-    m.cachedFeatures = [
+    m.cache.features = [
       {
         properties: { centroid: [0, 0] },
         geometry: loadGeometry("common", "polygon_unit_square_1"),
@@ -271,7 +271,7 @@ describe("computeBounds", () => {
 
   it("falls back to centroid when a feature has no ring", () => {
     const m = makeManager();
-    m.cachedFeatures = [
+    m.cache.features = [
       {
         properties: { centroid: [0, 0] },
         geometry: { coordinates: [] },
@@ -283,7 +283,7 @@ describe("computeBounds", () => {
 
   it("skips a feature with no centroid and no ring", () => {
     const m = makeManager();
-    m.cachedFeatures = [
+    m.cache.features = [
       {
         properties: { centroid: null },
         geometry: { coordinates: [] },
@@ -294,7 +294,7 @@ describe("computeBounds", () => {
 
   it("skips a pointLayer without source coordinates", () => {
     const m = makeManager();
-    m.cachedFeatures = null;
+    m.cache.features = null;
     m.pointLayers = [
       {
         id: "p1",
@@ -308,7 +308,7 @@ describe("computeBounds", () => {
 
   it("skips non-finite source coordinates", () => {
     const m = makeManager();
-    m.cachedFeatures = null;
+    m.cache.features = null;
     m.pointLayers = [
       {
         id: "p1",
@@ -332,7 +332,7 @@ describe("computeBounds", () => {
       getCenter: () => ({ lat: 0, lng: 0 }),
       extend: vi.fn(),
     }));
-    m.cachedFeatures = null;
+    m.cache.features = null;
     m.pointLayers = [];
     expect(m.computeBounds()).toBeNull();
   });
@@ -377,7 +377,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
     m.pointLayers = [{ id: "p1", name: "Facility Points", extent: [], count: 1 }];
     // applySavedConfig sets this for ANY stored record — including one where
     // the user explicitly cleared the selection.
-    m.hasScanned = true;
+    m.state.hasScanned = true;
     expect(m.resolveDeclaredLayer()).toBeNull();
   });
 
@@ -414,14 +414,14 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
     const m = makeManager({ layer: "Facility Points" });
     m.pointLayers = [{ id: "p1", name: "Facility Points", extent: [], count: 1 }];
     // A record consumed the guard...
-    m.hasScanned = true;
+    m.state.hasScanned = true;
     expect(m.resolveDeclaredLayer()).toBeNull();
     // ...and Reset (the Clear path) deletes that record. The declaration must
     // NOT re-apply in the same session: the rebuild after Clear would
     // re-select the declared layer and redraw it, making Clear look dead. A
     // fresh session (no record) is what applies the starting declaration.
     m.resetState({} as never);
-    expect(m.hasScanned).toBe(true);
+    expect(m.state.hasScanned).toBe(true);
     expect(m.resolveDeclaredLayer()).toBeNull();
   });
 

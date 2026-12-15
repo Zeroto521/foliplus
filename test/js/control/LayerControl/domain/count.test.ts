@@ -64,4 +64,31 @@ describe("counts over the shared revision store", () => {
     expect(second.getFeatureCount("layer-a")).toBe(3);
     expect(calls).toBe(4);
   });
+
+  it("drops the cached count on invalidateType without a second content event", () => {
+    let calls = 0;
+    const infos = new Map([
+      [
+        "layer-a",
+        infoOf("layer-a", () => {
+          calls += 1;
+          return 3;
+        }),
+      ],
+    ]);
+    const publish = vi.fn();
+    const counts = createCounts({
+      ...depsOf(registryOf(infos)),
+      eventsOf: () => ({ publish, on: vi.fn(() => () => {}) }) as unknown as EventBus,
+    });
+    expect(counts.getFeatureCount("layer-a")).toBe(3);
+    publish.mockClear();
+    counts.invalidateType("layer-a");
+    // A geometry-type reset is a cache drop: the caller's content funnel owns
+    // the one terminal event, so the factory's invalidate + notify pair bumps
+    // once instead of twice.
+    expect(publish).not.toHaveBeenCalled();
+    expect(counts.getFeatureCount("layer-a")).toBe(3);
+    expect(calls).toBe(2);
+  });
 });

@@ -51,7 +51,7 @@ describe("rebuildLayerDropdown — single-layer auto-select gating", () => {
   it("does not re-auto-select after a user clears the selection", () => {
     const m = makeManager();
     m.pointLayers = [{ id: "lonely", name: "Lonely", extent: [], count: 1 }];
-    m.hasScanned = true;
+    m.state.hasScanned = true;
     // Simulate the post-init state: the single layer was auto-selected
     // during initScan, then the user cleared the heatmap.
     m.selectedLayerId = null;
@@ -83,7 +83,7 @@ describe("rebuildLayerDropdown — single-layer auto-select gating", () => {
   it("stays cleared across repeated rebuilds (zoom + layer-churn)", () => {
     const m = makeManager();
     m.pointLayers = [{ id: "lonely", name: "Lonely", extent: [], count: 1 }];
-    m.hasScanned = true;
+    m.state.hasScanned = true;
     m.selectedLayerId = null;
     const ctrl = makeCtrl(m);
     const renderSpy = vi.spyOn(m, "renderHexagons");
@@ -142,7 +142,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
 
     initScan(ctrl);
 
-    expect(m.hasScanned).toBe(true);
+    expect(m.state.hasScanned).toBe(true);
     expect(m.selectedLayerId).toBe("lonely");
     expect(renderSpy).toHaveBeenCalled();
   });
@@ -162,7 +162,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
 
     initScan(ctrl);
 
-    expect(m.hasScanned).toBe(true);
+    expect(m.state.hasScanned).toBe(true);
     expect(m.selectedLayerId).toBe("lonely");
     // Exactly two redraws: the auto-select inside buildLayerListItems, then the
     // restore branch in ui/scan.ts because the stub left cachedFeatures null.
@@ -177,7 +177,10 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     // First scan finds nothing; a layer appears once LayerControl finishes
     // attaching (CONTROL_ATTACHED). This is still the initial scan phase
     // (hasScanned not yet set), so it auto-selects.
-    window.map.foliplus.LayerAPI.isLayerControl = true;
+    Object.defineProperty(window.map.foliplus.LayerAPI, "layers", {
+      get: () => [],
+      configurable: true,
+    });
     let calls = 0;
     window.map.foliplus.LayerAPI.view = vi.fn(() => {
       calls++;
@@ -214,14 +217,14 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     const ctrl = makeCtrl(m);
 
     initScan(ctrl);
-    expect(m.hasScanned).toBe(false);
+    expect(m.state.hasScanned).toBe(false);
 
     // LayerControl (or any control) finishing attach re-triggers the scan.
     ensureEvents(m.map).publish(EVENTS.CONTROL_ATTACHED, {
       component: "LayerControl",
     });
 
-    expect(m.hasScanned).toBe(true);
+    expect(m.state.hasScanned).toBe(true);
     expect(m.selectedLayerId).toBe("late");
   });
 
@@ -233,7 +236,10 @@ describe("initScan — single-layer auto-select on first scan only", () => {
       clear: vi.fn(),
       registerIcon: vi.fn(),
     };
-    window.map.foliplus.LayerAPI.isLayerControl = false;
+    Object.defineProperty(window.map.foliplus.LayerAPI, "layers", {
+      value: [],
+      configurable: true,
+    });
     stubPointLayers([]);
     const ctrl = makeCtrl(m);
 
@@ -244,14 +250,17 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
-    expect(m.hasScanned).toBe(true);
+    expect(m.state.hasScanned).toBe(true);
     expect(m.selectedLayerId).toBeNull();
   });
 
   it("cleanup unsubscribes CONTROL_ATTACHED and is idempotent", async () => {
     const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
-    window.map.foliplus.LayerAPI.isLayerControl = true;
+    Object.defineProperty(window.map.foliplus.LayerAPI, "layers", {
+      get: () => [],
+      configurable: true,
+    });
     let calls = 0;
     window.map.foliplus.LayerAPI.view = vi.fn(() => {
       calls++;
@@ -271,7 +280,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     });
     // Unsubscribed — no further scan ran, and no late settle.
     expect(calls).toBe(1);
-    expect(m.hasScanned).toBe(false);
+    expect(m.state.hasScanned).toBe(false);
 
     await vi.runOnlyPendingTimersAsync();
     expect(calls).toBe(1); // settled pass also skipped (done)
@@ -296,7 +305,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
 
     initScan(ctrl);
 
-    expect(m.hasScanned).toBe(true);
+    expect(m.state.hasScanned).toBe(true);
     expect(m.selectedLayerId).toBe("p1");
     expect(fieldSpy).toHaveBeenCalled(); // field selector refreshed for the layer
     expect(renderSpy).toHaveBeenCalled(); // saved layer drawn without interaction

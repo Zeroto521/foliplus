@@ -711,7 +711,6 @@ const hasStyleDimApply = (
 
 export {
   FACE,
-  STYLE_APPLY_SOURCE,
   STYLE_BAG_DEFAULTS,
   authorFaceOf,
   cancelStyleDimApply,
@@ -738,11 +737,4 @@ export {
   walkFillLeaves,
   walkStyleLeaves,
 };
-export type {
-  StyleBag,
-  StyleCarrier,
-  SchedulerFace,
-  StyleApplyFailure,
-  StyleSetter,
-  StyleFace,
-};
+export type { StyleBag, StyleCarrier, SchedulerFace, StyleSetter, StyleFace };

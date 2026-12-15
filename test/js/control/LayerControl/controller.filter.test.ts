@@ -134,7 +134,7 @@ it("hasGenericFields caches the probe answer per dataRevision (one scan, repeate
   expect(m.hasFilterableFields("p1")).toBe(true);
   expect(spy).toHaveBeenCalledTimes(1);
   // A bump invalidates the probe cache: the next read re-scans.
-  ui.runtimeStore.bumpDataRevision("p1");
+  ui.runtimeStore.invalidateFilterSnapshot("p1");
   expect(m.hasFilterableFields("p1")).toBe(true);
   expect(spy).toHaveBeenCalledTimes(2);
   spy.mockRestore();
@@ -391,7 +391,7 @@ it("Tier2 cache hit: ensureFilterFeatures reuses the built row until dataRevisio
   expect(manager.genericFilterModel("t2")).not.toBeNull();
   expect(writeSpy).toHaveBeenCalledTimes(afterRegister);
   // Revision moved: exactly one more build, then hits again.
-  ui.runtimeStore.bumpDataRevision("t2");
+  ui.runtimeStore.invalidateFilterSnapshot("t2");
   expect(manager.genericFilterModel("t2")).not.toBeNull();
   expect(writeSpy).toHaveBeenCalledTimes(afterRegister + 1);
   writeSpy.mockRestore();
@@ -1036,23 +1036,23 @@ describe("generic data-layer filter (controller wiring)", () => {
     });
   });
 
-  it("bumpDataRevision invalidates the cached filterFeatures (Tier2 rebuild)", () => {
+  it("invalidateFilterSnapshot invalidates the cached filterFeatures (Tier2 rebuild)", () => {
     const features = makeFeatures();
     ui.runtimeStore.setFilterFeatures("flt1", features);
     // First read caches at revision 0.
     expect(manager.genericFilterModel("flt1")).not.toBeNull();
     // Bump — the cached row is now stale and must be rebuilt.
-    ui.runtimeStore.bumpDataRevision("flt1");
+    ui.runtimeStore.invalidateFilterSnapshot("flt1");
     expect(manager.genericFilterModel("flt1")).not.toBeNull();
     expect(manager.genericFilterModel("flt1")?.total).toBe(3);
   });
 
-  it("bumpDataRevision is per-id: a sibling layer's cache is untouched", () => {
+  it("invalidateFilterSnapshot is per-id: a sibling layer's cache is untouched", () => {
     const features = makeFeatures();
     ui.runtimeStore.setFilterFeatures("flt1", features);
     ui.runtimeStore.setFilterFeatures("sib", makeFeatures());
     manager.genericFilterModel("flt1");
-    ui.runtimeStore.bumpDataRevision("sib");
+    ui.runtimeStore.invalidateFilterSnapshot("sib");
     // flt1's cached answer stays valid (its revision did not move).
     expect(manager.genericFilterModel("flt1")).not.toBeNull();
     expect(manager.genericFilterModel("flt1")?.total).toBe(3);

@@ -10,8 +10,6 @@
 export {
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
-  ClassifierDependencyError,
-  ClassifyMethodError,
   METHOD,
   METHOD_ORDER,
   computeBreaks,
@@ -24,7 +22,6 @@ export type { ClassifyMethod } from "./classify.js";
 // the domain barrel; it is not a host-facing LayerAPI method.
 export {
   categoricalPropertiesKeys,
-  categoryDomain,
   forgetInferredKind,
   inferFieldKind,
   isCategoryValue,
@@ -36,7 +33,6 @@ export { isFiniteNumber } from "./finite.js";
 export {
   CATEGORY_SCHEMES,
   DEFAULT_SCHEMES,
-  PaletteConfigError,
   SCHEME_FALLBACK_COLOR,
   getCategoryColors,
   getColorScale,

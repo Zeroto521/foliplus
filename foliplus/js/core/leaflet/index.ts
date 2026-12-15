@@ -68,7 +68,6 @@ export {
   bindControlZoomRange,
   intersectsMapZoom,
   isZoomRange,
-  readZoomRange,
   unreachableZoomRange,
   unusableZoomRange,
 } from "./zoomRange.js";

@@ -27,7 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     text = schema_to_json()
     if args.out:
-        Path(args.out).write_text(text, encoding="utf-8")
+        # newline="\n" keeps the tracked copy LF on every platform.
+        Path(args.out).write_text(text, encoding="utf-8", newline="\n")
         return 0
     sys.stdout.write(text)
     return 0

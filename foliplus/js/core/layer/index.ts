@@ -117,11 +117,7 @@ export type { LabelResolution } from "./resolve/dimension/label.js";
 // The build registry folds every #core/layer deep import into this barrel, so
 // ROLE_ORDER must be published here even though view.ts defines it as source.
 export { ROLE_ORDER } from "./resolve/view.js";
-export type {
-  VisibilityFactors,
-  VisibilityQuery,
-  VisibilityReason,
-} from "./visibility.js";
+export type { VisibilityFactors, VisibilityQuery } from "./visibility.js";
 // `isArealStyleLeaf` is the fill walker's leaf predicate. The build's registry
 // scan folds any `#core/layer/<file>.js` import into this barrel, so a name
 // the barrel does not re-export fails the build loudly rather than shimming to
@@ -135,7 +131,7 @@ export {
 export { readLayerPaint } from "./paint.js";
 export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
 export type { PaintObservation } from "./paintObservation.js";
-export { ensureLayerAPI, requireLayerAPI } from "./api.js";
+export { ensureLayerAPI, isLayerControl, requireLayerAPI } from "./api.js";
 export { forwardDispatch, layerQueryOf } from "./query/api.js";
 export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";
@@ -177,6 +173,7 @@ export {
   groupBodyOf,
   parseGroupKey,
   isBranchKind,
+  isLeafKind,
   isFolderKind,
   branchDocKeyOf,
 } from "./model/kind.js";
@@ -201,19 +198,20 @@ export {
 } from "./command/filter.js";
 export {
   FILTER_SOURCE,
-  HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
+  projectFilterSlots,
   isBuiltinFilterSource,
+  parseFilterState,
   readFilterIntent,
   resetFilterIntent,
   resolveFilterIntent,
-  sanitizeFilterRecord,
   setFilterIntent,
 } from "./model/filterIntent.js";
 export type {
   FilterNamespace,
   FilterRecord,
   FilterValue,
+  LayerFilterState,
 } from "./model/filterIntent.js";
 export { snapshotFromPoints } from "./snapshot.js";
 export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
@@ -241,7 +239,11 @@ export {
   DIMENSION_REGISTRY,
   dimensionOfIntentKey,
 } from "./command/dimensionRegistry.js";
-export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
+export type {
+  DimensionSnapshotKey,
+  IntentSpec,
+  LiveRule,
+} from "./command/dimensionRegistry.js";
 export type { IconKind } from "./intent.js";
 // The store imports its model helpers through this barrel so their re-exports
 // stay live; the backward edge is the deliberate live-root seam.
@@ -307,6 +309,7 @@ export type {
 export type {
   LayerAPI,
   LayerApiCapabilities,
+  LayerDispatchResult,
   LayerView,
   LayerViewLayer,
   LayerViewRow,
@@ -323,13 +326,13 @@ export { createHiddenFilterQuery } from "./query/hidden.js";
 
 export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
-export {
-  COMMAND_REJECTION,
-  COMMAND_TYPES,
-  dispatchCommand,
-} from "./command/dispatch.js";
+export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command, CommandOutcome } from "./command/dispatch.js";
-export { LAYER_API_CAPABILITIES, LAYER_API_VERSION } from "./query/public.js";
+export {
+  LAYER_API_CAPABILITIES,
+  LAYER_API_VERSION,
+  LAYER_REASON,
+} from "./query/public.js";
 export {
   SAVE_DEBOUNCE_MS,
   clearLayerDocDomain,

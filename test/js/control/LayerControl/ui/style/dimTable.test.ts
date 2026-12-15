@@ -11,10 +11,28 @@ import {
   DELEGATED_DIM_ORDER,
   EMPTY_DIMS,
   STYLE_DIM_TABLE,
-  dimEnabled,
   dimsInRole,
+  projectDims,
 } from "#control/LayerControl/ui/style/dimTable.js";
 import { DIM_ORDER, LABEL_DIM_ORDER } from "#control/LayerControl/ui/style/registry.js";
+
+/** The #458 panel order is a UX contract, pinned as a literal. `dimsInRole`
+ *  and the registry's `DIM_ORDER` / `LABEL_DIM_ORDER` are all projections of
+ *  `STYLE_DIM_TABLE`, so comparing them to each other is a tautology that
+ *  stays green on a row swap: every one of them is compared against this one
+ *  independent array instead. */
+const LAYER_ORDER = [
+  DIM.ICON,
+  DIM.ICON_COLOR,
+  DIM.MARKER_COLOR,
+  DIM.FILL,
+  DIM.SIZE,
+  DIM.BORDER,
+  DIM.OPACITY,
+  DIM.ZOOM_RANGE,
+] as const;
+
+const LABEL_ORDER = [DIM.LABEL] as const;
 
 describe("STYLE_DIM_TABLE structural facts", () => {
   it("lists exactly the nine built-in style dims, once each", () => {
@@ -65,9 +83,12 @@ describe("STYLE_DIM_TABLE structural facts", () => {
     }
   });
 
-  it("section role matches the registry display orders", () => {
-    expect(dimsInRole("layer")).toEqual(DIM_ORDER);
-    expect(dimsInRole("label")).toEqual(LABEL_DIM_ORDER);
+  it("registry display orders match the literal panel order", () => {
+    // DIM_ORDER / LABEL_DIM_ORDER are projections of this same table too:
+    // comparing them to dimsInRole is a tautology that stays green on a row
+    // swap, so pin the registry re-exports to the same literal.
+    expect(DIM_ORDER).toEqual(LAYER_ORDER);
+    expect(LABEL_DIM_ORDER).toEqual(LABEL_ORDER);
   });
 
   it("keeps the #458 panel order literally (order is a UX contract)", () => {
@@ -75,17 +96,8 @@ describe("STYLE_DIM_TABLE structural facts", () => {
     // swap in PANEL_FACT silently reorders the panel and every derived
     // comparison stays green (verified: swapping icon/iconColor rows leaves
     // the whole style suite green before this pin existed).
-    expect(dimsInRole("layer")).toEqual([
-      DIM.ICON,
-      DIM.ICON_COLOR,
-      DIM.MARKER_COLOR,
-      DIM.FILL,
-      DIM.SIZE,
-      DIM.BORDER,
-      DIM.OPACITY,
-      DIM.ZOOM_RANGE,
-    ]);
-    expect(dimsInRole("label")).toEqual([DIM.LABEL]);
+    expect(dimsInRole("layer")).toEqual(LAYER_ORDER);
+    expect(dimsInRole("label")).toEqual(LABEL_ORDER);
   });
 
   it("delegated drawer order matches the table's LayerControl-owned rows", () => {
@@ -104,21 +116,21 @@ describe("STYLE_DIM_TABLE structural facts", () => {
   });
 });
 
-describe("dimEnabled against a partial capability record", () => {
+describe("projectDims against a partial capability record", () => {
   const specOf = (key: string) => STYLE_DIM_TABLE.find(d => d.key === key)!;
 
   it("an undeclared not-none dim reads enabled (said nothing is not said none)", () => {
     // The old hand-written gates compared against CAP_TIER.NONE, so a record
     // that omitted the slot read as enabled. A surface declaring only the slots
     // it owns must keep that answer.
-    expect(dimEnabled(specOf(DIM.OPACITY), {})).toBe(true);
-    expect(dimEnabled(specOf(DIM.LABEL), {})).toBe(true);
-    expect(dimEnabled(specOf(DIM.ZOOM_RANGE), {})).toBe(true);
+    expect(projectDims({})[DIM.OPACITY]).toBe(true);
+    expect(projectDims({})[DIM.LABEL]).toBe(true);
+    expect(projectDims({})[DIM.ZOOM_RANGE]).toBe(true);
   });
 
   it("an undeclared native dim reads disabled (no write carrier declared)", () => {
     for (const key of [DIM.FILL, DIM.BORDER, DIM.SIZE, DIM.ICON]) {
-      expect(dimEnabled(specOf(key), {})).toBe(false);
+      expect(projectDims({})[specOf(key).key as keyof typeof EMPTY_DIMS]).toBe(false);
     }
   });
 
@@ -129,6 +141,23 @@ describe("dimEnabled against a partial capability record", () => {
     for (const spec of STYLE_DIM_TABLE) {
       expect(EMPTY_DIMS[spec.key as keyof typeof EMPTY_DIMS]).toBe(false);
     }
+  });
+});
+
+describe("the capability slot comes from the core table", () => {
+  it("equals the core row's capability for every style dim", () => {
+    for (const spec of STYLE_DIM_TABLE) {
+      const row = DIMENSION_REGISTRY.find(candidate => candidate.key === spec.key);
+      expect(spec.capSlot, spec.key).toBe(row?.capability);
+    }
+  });
+
+  it("keeps the literal slots the panel reads today (change core -> RED here)", () => {
+    // Literal anchors, not a re-derivation: a core capability edit must show up
+    // as a failing pin, which is what proves the panel follows the core value.
+    expect(STYLE_DIM_TABLE.find(d => d.key === DIM.BORDER)?.capSlot).toBe("stroke");
+    expect(STYLE_DIM_TABLE.find(d => d.key === DIM.FILL)?.capSlot).toBe("fill");
+    expect(STYLE_DIM_TABLE.find(d => d.key === DIM.OPACITY)?.capSlot).toBe("opacity");
   });
 });
 

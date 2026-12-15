@@ -8,8 +8,8 @@
 import { describe, expect, it } from "vitest";
 import {
   type ApplyPorts,
-  COMMAND_REJECTION,
   type Command,
+  LAYER_REASON,
   type LayerInfo,
   type OrderDoc,
   type OrderView,
@@ -61,7 +61,7 @@ const CASES: readonly RejectionCase[] = [
       doc: doc(),
       opts: { persist: true },
     } as unknown as Command,
-    reason: COMMAND_REJECTION.UNKNOWN_TYPE,
+    reason: LAYER_REASON.commandRejection.UNKNOWN_TYPE,
   },
   {
     name: "invalid order doc",
@@ -70,7 +70,7 @@ const CASES: readonly RejectionCase[] = [
       doc: { nodes: "not-a-node-map" },
       opts: { persist: true },
     } as unknown as Command,
-    reason: COMMAND_REJECTION.INVALID_DOC,
+    reason: LAYER_REASON.commandRejection.INVALID_DOC,
   },
   {
     name: "invalid persist option",
@@ -79,7 +79,7 @@ const CASES: readonly RejectionCase[] = [
       doc: doc(),
       opts: { persist: "sometimes" },
     } as unknown as Command,
-    reason: COMMAND_REJECTION.INVALID_PERSIST,
+    reason: LAYER_REASON.commandRejection.INVALID_PERSIST,
   },
 ];
 
@@ -94,18 +94,18 @@ describe("dispatchCommand rejections", () => {
 
   it("covers every synchronous rejection code", () => {
     const covered = new Set(CASES.map(entry => entry.reason));
-    const synchronous = Object.values(COMMAND_REJECTION).filter(
-      code => code !== COMMAND_REJECTION.REENTRANT,
+    const synchronous = Object.values(LAYER_REASON.commandRejection).filter(
+      code => code !== LAYER_REASON.commandRejection.REENTRANT,
     );
     expect([...covered].sort()).toEqual([...synchronous].sort());
   });
 
   it("keeps the vocabulary closed: four codes, one asynchronous", () => {
-    expect(Object.values(COMMAND_REJECTION).sort()).toEqual([
-      "invalid-doc",
-      "invalid-persist",
-      "reentrant",
-      "unknown-type",
+    expect(Object.values(LAYER_REASON.commandRejection).sort()).toEqual([
+      "commandRejection.invalidDoc",
+      "commandRejection.invalidPersist",
+      "commandRejection.reentrant",
+      "commandRejection.unknownType",
     ]);
     // REENTRANT has no synchronous case: the apply queue produces it, and
     // controller.applyReentrancy.test.ts pins that path.

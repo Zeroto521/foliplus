@@ -17,8 +17,7 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
-import { type LayerFilter } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
+import { type LayerFilter, layerDocKeyOf } from "#core/layer/index.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 afterEach(() => {
@@ -63,7 +62,7 @@ describe("HeatmapManager — declared filter guards", () => {
     const manager = seedable(RANGE);
     // The source has points but the field carries no value on any of them, so
     // the panel has no range to render the declaration on.
-    manager.cachedSnapshot = {
+    manager.cache.snapshot = {
       points: [{ value: 0 }],
       numericFields: ["score"],
       ranges: {},
@@ -83,7 +82,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // and the report would be remembered in declarationWarned, silencing the
     // real problem once the data arrives.
     const manager = seedable(RANGE);
-    manager.cachedSnapshot = {
+    manager.cache.snapshot = {
       points: [],
       numericFields: ["score"],
       ranges: {},
@@ -97,7 +96,7 @@ describe("HeatmapManager — declared filter guards", () => {
     expect(warn).not.toHaveBeenCalled();
     expect(debug).toHaveBeenCalledTimes(1);
     expect(String(debug.mock.calls[0][0])).toContain("not populated");
-    expect(manager.declarationWarned.size).toBe(0);
+    expect(manager.state.declarationWarned.size).toBe(0);
   });
 
   it("a snapshot that was never built is not a data problem either", () => {
@@ -105,7 +104,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // cache is cleared on a source or content change and the seed can run
     // before getSelectedPoints rebuilds it). Still not a declaration defect.
     const manager = seedable(RANGE);
-    manager.cachedSnapshot = null;
+    manager.cache.snapshot = null;
     const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
     const debug = vi.spyOn((manager as any).log, "debug").mockImplementation(() => {});
 
@@ -120,7 +119,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // Same manager, two phases: quiet while the snapshot is empty, then the
     // genuine report is not swallowed by a flag the empty read would have set.
     const manager = seedable(RANGE);
-    manager.cachedSnapshot = {
+    manager.cache.snapshot = {
       points: [],
       numericFields: ["score"],
       ranges: {},
@@ -129,7 +128,7 @@ describe("HeatmapManager — declared filter guards", () => {
     vi.spyOn((manager as any).log, "debug").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
-    manager.cachedSnapshot = {
+    manager.cache.snapshot = {
       points: [{ value: 0 }],
       numericFields: ["score"],
       ranges: {},
@@ -154,7 +153,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // The old component key keeps only style fields — no filters, no flag.
     expect(manager.loadSavedConfig()?.filters).toBeUndefined();
     // The shared store key has no record either: nothing user-set.
-    expect(window.localStorage.getItem(orderKeyOf(manager.map))).toBeNull();
+    expect(window.localStorage.getItem(layerDocKeyOf(manager.map))).toBeNull();
     manager.clearSavedConfig();
   });
 
@@ -205,7 +204,7 @@ describe("HeatmapManager — declared filter guards", () => {
     manager.resetState(makeConfig());
     manager.selectedLayerId = "pts";
     manager.availableFields = ["score"];
-    manager.cachedSnapshot = snapshot();
+    manager.cache.snapshot = snapshot();
     manager.seedDeclaredFilter();
     expect(fsHas(manager, "pts")).toBe(false);
     expect(warn).toHaveBeenCalledTimes(1);
@@ -290,7 +289,7 @@ describe("HeatmapManager — declared filter guards", () => {
     expect(manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId)).toBe(
       false,
     );
-    expect(manager.hasScanned).toBe(false);
+    expect(manager.state.hasScanned).toBe(false);
   });
 
   it("a data change that drops the field re-seeds the declaration on rebuild", () => {
@@ -306,14 +305,14 @@ describe("HeatmapManager — declared filter guards", () => {
     // carries "score". A public render of the selected source revalidates the
     // stored filter against it, normalising to undefined and deleting the
     // slot (it is a statement about data that no longer exists).
-    manager.cachedSnapshot = snapshot({});
+    manager.cache.snapshot = snapshot({});
     manager.renderHexagons();
     expect(fsHas(manager, "pts")).toBe(false);
 
     // Rebuild: the snapshot is rebuilt with the field back and the manager
     // re-runs the one-shot declaration guard (seedDeclaredFilter, the panel
     // build entry), so the declaration re-seeds.
-    manager.cachedSnapshot = snapshot();
+    manager.cache.snapshot = snapshot();
     manager.seedDeclaredFilter();
     expect(manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId)).toBe(
       false,
@@ -390,12 +389,14 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       const saved = manager.loadSavedConfig();
       expect(saved?.filters).toBeUndefined();
       const storeRecord = JSON.parse(
-        window.localStorage.getItem(orderKeyOf(manager.map))!,
+        window.localStorage.getItem(layerDocKeyOf(manager.map))!,
       );
-      expect(storeRecord.order?.filters[manager.layerId]["heatmap:pts"]).toEqual({
-        touched: true,
-        value: USER_RANGE,
-      });
+      expect(storeRecord.intent?.layers[manager.layerId].filter["heatmap:pts"]).toEqual(
+        {
+          value: USER_RANGE,
+          owned: true,
+        },
+      );
     });
   });
 
@@ -748,9 +749,9 @@ describe("HeatmapControl filter owner", () => {
           },
         ] as any),
     );
-    (m as any).cachedPoints = null;
-    (m as any).cachedSnapshot = null;
-    (m as any).cachedSnapshotLayerId = null;
+    (m as any).cache.points = null;
+    (m as any).cache.snapshot = null;
+    (m as any).cache.snapshotLayerId = null;
     m.renderHexagons();
     expect(m.getFilterModel()!.total).toBe(3);
 
@@ -953,9 +954,9 @@ describe("HeatmapControl filter owner", () => {
       })),
     );
     // Invalidate the extraction caches the way onLayerChange does.
-    (m as any).cachedPoints = null;
-    (m as any).cachedSnapshot = null;
-    (m as any).cachedSnapshotLayerId = null;
+    (m as any).cache.points = null;
+    (m as any).cache.snapshot = null;
+    (m as any).cache.snapshotLayerId = null;
     const spy = watchFilterEvents(m, events);
     m.renderHexagons();
 
@@ -994,9 +995,9 @@ describe("HeatmapControl filter owner", () => {
         },
       })),
     );
-    (m as any).cachedPoints = null;
-    (m as any).cachedSnapshot = null;
-    (m as any).cachedSnapshotLayerId = null;
+    (m as any).cache.points = null;
+    (m as any).cache.snapshot = null;
+    (m as any).cache.snapshotLayerId = null;
     const spy = watchFilterEvents(m, events);
     m.renderHexagons();
 
@@ -1016,7 +1017,7 @@ describe("HeatmapControl filter owner", () => {
     m.resetState({} as any);
 
     expect(fsSize(m)).toBe(0);
-    expect((m as any).cachedSnapshot).toBeNull();
+    expect((m as any).cache.snapshot).toBeNull();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
       { id: m.layerId },
@@ -1052,7 +1053,7 @@ describe("HeatmapControl filter owner", () => {
 
     expect(m.selectedLayerId).toBeNull();
     expect(fsSize(m)).toBe(0);
-    expect((m as any).cachedFeatures).toBeNull();
+    expect((m as any).cache.features).toBeNull();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
       { id: m.layerId },
@@ -1123,7 +1124,7 @@ describe("HeatmapControl filter owner", () => {
     setupWithPoints(m, points);
 
     m.renderHexagons();
-    const unfilteredAgg = (m as any).cachedAgg?.data;
+    const unfilteredAgg = (m as any).cache.agg?.data;
     const unfilteredCount = Object.values(unfilteredAgg.hexCells).reduce(
       (sum: number, c: any) => sum + c.count,
       0,
@@ -1131,7 +1132,7 @@ describe("HeatmapControl filter owner", () => {
     expect(unfilteredCount).toBe(4);
 
     m.setFilter({ kind: "atom", field: "value", op: "between", range: [10, 30] });
-    const filteredAgg = (m as any).cachedAgg?.data;
+    const filteredAgg = (m as any).cache.agg?.data;
     const filteredCount = Object.values(filteredAgg.hexCells).reduce(
       (sum: number, c: any) => sum + c.count,
       0,
@@ -1172,7 +1173,7 @@ describe("HeatmapControl filter owner", () => {
     // co-located points — the aggregate falls through to the canvas clear
     // instead of emitting an empty cell.
     m.setFilter({ kind: "atom", field: "value", op: "between", range: [15, 15] });
-    expect((m as any).cachedFeatures).toBeNull();
+    expect((m as any).cache.features).toBeNull();
   });
 });
 
