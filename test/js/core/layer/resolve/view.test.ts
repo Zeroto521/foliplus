@@ -19,8 +19,6 @@ import {
   saveOrderDoc,
   withAggregates,
 } from "#core/layer/index.js";
-import { clearLayerDocDomain } from "#core/layer/model/layerDoc.js";
-
 const mapLike = () => ({ getContainer: () => ({ id: "map-x" }) });
 
 const decl = (
@@ -226,13 +224,13 @@ describe("project", () => {
 describe("persist", () => {
   it("round-trips a document through localStorage", () => {
     const map = mapLike();
-    clearLayerDocDomain(map, "order");
+    window.localStorage.removeItem(layerDocKeyOf(map));
     expect(loadOrderDoc(map)).toBeNull();
     const d = defaultDoc([decl("a", "overlay")]);
     expect(saveOrderDoc(map, d)).toBe(true);
     expect(loadOrderDoc(map)).toEqual(d);
     expect(layerDocKeyOf(map)).toContain("layer_doc");
-    clearLayerDocDomain(map, "order");
+    window.localStorage.removeItem(layerDocKeyOf(map));
     expect(loadOrderDoc(map)).toBeNull();
   });
 
