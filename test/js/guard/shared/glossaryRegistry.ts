@@ -91,7 +91,7 @@ const GLOSSARY: readonly GlossaryEntry[] = [
     term: "role",
     family: "structure",
     owner: "core/layer/const.ts:ROLE",
-    guard: "twinLiteralSync",
+    guard: "role-vocabulary",
     status: "defined",
   },
   {

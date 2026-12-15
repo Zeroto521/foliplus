@@ -26,6 +26,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "compiled filter predicates and the leaf-set memo key by filter content, never layer identity, with one invalidation funnel",
   "layer-kind-vocabulary":
     "tile/vector/canvas/solid/cluster/custom live in LAYER_KIND and LayerKind derives from it; no bare KIND token reaches core or tests",
+  "role-vocabulary":
+    "the role vocabulary is one ROLE table with exactly overlay/base; a third value or a renamed key fails instead of drifting through persisted order documents",
   "filter-kind-vocabulary":
     "filter AST/dimension kinds come from FILTER_KIND; no raw enum/range/atom literal reaches a consumer",
   "filter-op-vocabulary":
