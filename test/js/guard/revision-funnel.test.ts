@@ -158,7 +158,7 @@ describe("revision funnel", () => {
       "revisionStore.clear": "only a teardown/test helper; banned in production paths",
     };
     const admitted = new Set(LEGACY.map(site => site.key));
-    const banned = BANNED.map(entry => entry.key);
+    const banned: readonly string[] = BANNED.map(entry => entry.key);
     const orphans = banned.filter(
       key => !admitted.has(key) && !(key in NO_SITE_EXPECTED),
     );
