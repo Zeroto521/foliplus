@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/ui/style/dimensionRegistration - the registration table
 // guard: the registry is populated from one table, in panel order, once.
-import { describe, expect, it } from "vitest";
+import { initFixture } from "../fixture.js";
+import { beforeEach, describe, expect, it } from "vitest";
 import { DIM, DIMENSION_REGISTRY } from "#core/layer/index.js";
 import { STYLE_DIM_TABLE } from "#control/LayerControl/ui/style/dimTable.js";
 import { OPACITY_DIMENSION } from "#control/LayerControl/ui/style/opacity.js";
@@ -9,6 +10,11 @@ import {
   listDimensions,
   registerDimension,
 } from "#control/LayerControl/ui/style/registry.js";
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+});
 
 describe("central descriptor table", () => {
   it("covers exactly the style table's keys", () => {
@@ -92,5 +98,20 @@ describe("central descriptor table", () => {
     );
     expect(missingFaces(["opacity"], () => ({}))).toEqual(["opacity"]);
     expect(missingFaces(["opacity"], () => undefined)).toEqual(["opacity"]);
+  });
+
+  it("every snapshot face answers undefined for a layer the registry does not hold", () => {
+    // The fallback arms (no value, rejected gate) are the honest-degradation
+    // contract: a face must not invent a slice for a layer it cannot read.
+    const { ui } = initFixture();
+    for (const key of layerDimKeys()) {
+      const face = getDimension(key)?.snapshot;
+      expect(typeof face, key).toBe("function");
+      // size's value falls back to CONST.SIZE.DEFAULT, so its number arm is
+      // the only reachable one; every other face reports nothing for a layer
+      // it cannot read.
+      if (key === DIM.SIZE) continue;
+      expect(face!(ui, "ghost-layer", undefined), key).toBeUndefined();
+    }
   });
 });

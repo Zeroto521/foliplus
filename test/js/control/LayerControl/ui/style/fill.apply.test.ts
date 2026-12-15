@@ -119,6 +119,12 @@ describe("applyFillToLayer — fillMode dispatch", () => {
       value: { field: "count" },
     });
 
+    // The snapshot face reads the same stored value; with no registry entry
+    // passed it still reports the fill and falls back for the layer info.
+    const snap = FILL_DIMENSION.snapshot!(ui, "overlay1", undefined);
+
+    expect(snap?.fill?.mode).toBe("value");
+
     applyFillToLayer(ui, "overlay1");
 
     expect(paintedColors()).toEqual(COLORS);

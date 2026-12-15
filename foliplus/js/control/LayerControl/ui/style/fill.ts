@@ -723,8 +723,11 @@ const FILL_DIMENSION = defineDimension<{
       value?: ValueConfig;
     }>(DIM.FILL)?.value(ui, layerId);
     if (!v) return undefined;
+    // The key is registered (DIM_ORDER comes from STYLE_DIM_TABLE), so the
+    // descriptor exists and its gate is a plain boolean.
+    const canPaint = getDimension(DIM.FILL)!.gate(ui, layerId);
     const perFeature =
-      (getDimension(DIM.FILL)?.gate(ui, layerId) ?? false) &&
+      canPaint &&
       // Author per-feature paint wins: color is per-leaf, not single.
       Boolean(layerInfo?.fillAuthor?.perFeature);
     return {
