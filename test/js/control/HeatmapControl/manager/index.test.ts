@@ -14,6 +14,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, SettledOperation } from "#core/event/index.js";
+import {
+  layerControlOf,
+  registerLayerControl,
+  unregisterLayerControl,
+} from "#core/layer/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
@@ -477,6 +482,9 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // at teardown so a shuffled later test still sees the stub LayerAPI.
     originalFoliplus = window.map.foliplus;
     window.map.foliplus = map.foliplus;
+    // The render path reads the free `map` global and the owner table is keyed
+    // by that map object, so register the fixture's control on it.
+    registerLayerControl(window.map, map.foliplus!.LayerAPI!);
     vi.spyOn(mgr, "redrawHeatmap").mockImplementation(() => {});
 
     vi.useFakeTimers();
@@ -493,6 +501,8 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     mgr?.onSourceContentChange?.cancel?.();
     mgr?.onLayerChange?.cancel?.();
     ctrl?.debouncedEnforce?.cancel?.();
+    const owner = layerControlOf(window.map);
+    if (owner) unregisterLayerControl(window.map, owner);
     window.map.foliplus = originalFoliplus;
     vi.useRealTimers();
     document.body.innerHTML = "";

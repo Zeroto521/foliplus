@@ -485,6 +485,16 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     owner: "ensureFilterStore",
     invalidate: "per-map lifetime: keyed by the map and released with it",
   },
+  {
+    cache: "foliplus/js/core/layer/api.ts|layerControls",
+    owner: "registerLayerControl / unregisterLayerControl",
+    invalidate: "per-map owner: cleared only by the owner that registered it",
+  },
+  {
+    cache: "foliplus/js/core/layer/api.ts|stubApis",
+    owner: "ensureLayerAPI",
+    invalidate: "minted stub identities: entries die with the API object",
+  },
 ];
 
 type CacheContainer = {

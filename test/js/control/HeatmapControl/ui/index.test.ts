@@ -7,6 +7,7 @@ import { makeConfig, makeCtrl, makeManager } from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { registerLayerControl } from "#core/layer/index.js";
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import { CLASS_COUNT, METHOD } from "#core/value/index.js";
 import { dropdownOf } from "#ui/index.js";
@@ -990,14 +991,17 @@ describe("initScan — hints keyed by the injected config", () => {
     const m = makeManager();
     const ctrl = makeCtrl(m, makeConfig());
     const showHint = vi.fn();
-    (m.map as unknown as { foliplus: unknown }).foliplus = {
-      LayerAPI: {
-        get layers() {
-          return [];
-        },
+    const api = {
+      get layers() {
+        return [];
       },
+    };
+    (m.map as unknown as { foliplus: unknown }).foliplus = {
+      LayerAPI: api,
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };
+    // The owner table, not the API shape, says a real LayerControl is mounted.
+    registerLayerControl(m.map, api as any);
 
     vi.useFakeTimers();
     initScan(ctrl);
