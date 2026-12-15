@@ -21,18 +21,18 @@
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
-    "reason": "Cross-merge of the core10 batch and stage F: main's ten dead-export entries are all removed (the script reads 68 entries) and the stage F AppliedProjection entry is removed too, so the ledger is 68 with the cap at 68. The delta from main is the stage F retirement, not a reverted main hunk.",
-    "mainBlob": "9a5a56b9d4128749008566d5f6750719f817ed6e"
+    "reason": "Cross-merge of the core10 batch, stage F and the LayerControl size and border batches: the script reads 62 entries (main 64 minus the two border commit exports this branch retires), with the cap at 62 and every history paragraph kept. The delta from main is the border retirement, not a reverted main hunk.",
+    "mainBlob": "f5cbd7d54272b2c815836981294c4608600f52d9"
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "Both sides lowered the cap; the combined ledger is 68, so the constant is 68 and both history paragraphs (core10 and stage F) are kept together. No guard rule changed.",
-    "mainBlob": "b93d2786f7c8939f28f300d1e14792bf0892ed2e"
+    "reason": "cap 62 = main 64 minus the two border entries this batch retires; both the #2264 size paragraph and the border paragraph are kept. No guard rule changed.",
+    "mainBlob": "6118f0d6b7143e685b01dd4ad76f049eb764bebf"
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "This cross-merge rewrites its own reviewed entries after main's list; the file necessarily differs from main. Every inherited entry is preserved.",
-    "mainBlob": "7537deb709593642eeaab80b68f6e2b9646b2a43"
+    "reason": "The merge updates three pins this branch owns (the dead-export cap file, its baseline and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled.",
+    "mainBlob": "90107c8079671aab825a52c4e96ab45cb7667b4d"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
