@@ -20,19 +20,9 @@ type LayerQueryFacade = Pick<
   | "getStyle"
 >;
 
-type LayerQuerySource = Partial<
-  Pick<
-    LayerAPI,
-    | "view"
-    | "getLayer"
-    | "intentVisible"
-    | "extractPoints"
-    | "forEachPoint"
-    | "getFeatureCount"
-    | "getLayerPanes"
-    | "getStyle"
-  >
->;
+/** A caller may supply any subset of the read facade; one member list is the
+ *  source, so a new read slot needs no second edit here. */
+type LayerQuerySource = Partial<LayerQueryFacade>;
 
 /** The same empty view the lightweight stub publishes — one shape, one source. */
 const EMPTY_VIEW: LayerView = Object.freeze({
