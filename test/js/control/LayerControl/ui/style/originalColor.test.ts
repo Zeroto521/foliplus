@@ -8,7 +8,6 @@
 // order, not domain order — a sequential ramp is lightness-monotonic.
 import { describe, expect, it } from "vitest";
 import {
-  MAX_STOPS,
   originalGradient,
 } from "#control/LayerControl/ui/style/originalColor.js";
 
@@ -104,7 +103,7 @@ describe("originalGradient", () => {
     );
   });
 
-  it("caps a long discovery-order variant at MAX_STOPS", () => {
+  it("caps a long discovery-order variant at the documented 12 stops", () => {
     const stops = Array.from({ length: 30 }, (_, index) => {
       const channel = Math.round((index / 29) * 255)
         .toString(16)
@@ -113,6 +112,6 @@ describe("originalGradient", () => {
     });
     const gradient = originalGradient(stops, { kind: "continuous", ordered: false });
     const colors = gradient.match(/#[0-9a-f]{6}/g) ?? [];
-    expect(colors.length).toBeLessThanOrEqual(MAX_STOPS);
+    expect(colors.length).toBeLessThanOrEqual(12);
   });
 });

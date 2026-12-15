@@ -10,26 +10,7 @@ import {
   RAIL_INTERACTION,
 } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import { renderDelegatedStylePanel } from "#control/LayerControl/ui/style/delegated.js";
-import { clampPct } from "#control/LayerControl/ui/style/opacity.js";
-
 describe("style utility guards", () => {
-  it("clampPct falls back when the raw value is non-finite", () => {
-    // Covers the `Number.isFinite(raw) ? ... : fallback` false side: an
-    // emptied number field commits NaN, which the shared number field also
-    // treats as an invalid commit (defaults to fully opaque / 100).
-    expect(clampPct(NaN)).toBe(100);
-    expect(clampPct(Infinity)).toBe(100);
-    expect(clampPct(Number.POSITIVE_INFINITY)).toBe(100);
-    // Custom fallback override.
-    expect(clampPct(NaN, 40)).toBe(40);
-    // Positive infinity is non-finite; -Infinity is also.
-    expect(clampPct(-Infinity)).toBe(100);
-    // In-range values still round + clamp.
-    expect(clampPct(50)).toBe(50);
-    expect(clampPct(-5)).toBe(0);
-    expect(clampPct(105)).toBe(100);
-  });
-
   it("renderDelegatedStylePanel returns null when the layer has no styleApply", () => {
     // Covers the `!setters` branch of the early return: a layer that never
     // declared a setter has no delegation, so the drawer is not built.

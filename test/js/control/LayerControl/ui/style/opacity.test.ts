@@ -5,7 +5,6 @@ import { sliderOf } from "#ui/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
-import { clampPct } from "#control/LayerControl/ui/style/opacity.js";
 import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 
 describe("opacityToPct clamp boundary (via OPACITY_DIMENSION.row)", () => {
@@ -53,15 +52,8 @@ describe("opacityToPct clamp boundary (via OPACITY_DIMENSION.row)", () => {
     expect(rowValue("never-registered")).toBe(100);
   });
 
-  it("clampPct clamps into [0,100] and rounds", () => {
-    expect(clampPct(-5)).toBe(0);
-    expect(clampPct(150)).toBe(100);
-    expect(clampPct(3.6)).toBe(4);
-  });
-
-  it("clampPct falls back on a non-finite raw value", () => {
-    expect(clampPct(Number.NaN)).toBe(100);
-    expect(clampPct(Number.POSITIVE_INFINITY)).toBe(100);
-    expect(clampPct(Number.NaN, 42)).toBe(42);
+  it("rounds a fractional percentage", () => {
+    setIntent(ui, "overlay1", DIM.OPACITY, 0.036);
+    expect(rowValue("overlay1")).toBe(4);
   });
 });
