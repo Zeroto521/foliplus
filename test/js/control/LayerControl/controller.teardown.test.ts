@@ -12,8 +12,7 @@ import {
 } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { getLayerAlpha } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
+import { getLayerAlpha, layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -460,7 +459,7 @@ describe("LayerController", () => {
     const save = vi.spyOn(Storage, "saveRecord");
     m.reorderLayer("b", "a");
     expect(save).toHaveBeenCalledWith(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       expect.anything(),
       "LayerControl",
     );

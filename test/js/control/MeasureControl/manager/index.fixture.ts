@@ -8,8 +8,7 @@ import {
 import { makeControlEnv } from "../../fixture.js";
 import { mockLayerAPI } from "../fixture.js";
 import { beforeEach, vi } from "vitest";
-import { FILTER_SOURCE } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
+import { FILTER_SOURCE, layerDocKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
@@ -48,7 +47,7 @@ const measureSourceOf = (record: any, layerId: string): any =>
   record?.[layerId]?.[FILTER_SOURCE.MEASURE];
 
 /** The per-surface storage key is gone: the record is scoped to the map container. */
-const filterStorageKey = (manager: any): string => orderKeyOf(manager.map);
+const filterStorageKey = (manager: any): string => layerDocKeyOf(manager.map);
 
 /** Label-collision fixture shared by the label and lifecycle aspect tests.
  *  The collision mock (placeLabels) is declared at module top of each consumer

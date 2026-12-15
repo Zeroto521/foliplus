@@ -11,8 +11,13 @@ import {
 import { initFixture, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { type OrderDoc, ROLE, defaultDoc, mergeOrderDocs } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
+import {
+  type OrderDoc,
+  ROLE,
+  defaultDoc,
+  layerDocKeyOf,
+  mergeOrderDocs,
+} from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -77,7 +82,7 @@ describe("LayerController", () => {
       },
     };
     window.localStorage.setItem(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       JSON.stringify({ version: 2, order: stored }),
     );
     const m = new LayerController(map, [
@@ -103,7 +108,7 @@ describe("LayerController", () => {
       },
     };
     window.localStorage.setItem(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       JSON.stringify({ version: 2, order: stored }),
     );
     const m = new LayerController(map, [
@@ -134,7 +139,7 @@ describe("LayerController", () => {
       },
     };
     window.localStorage.setItem(
-      orderKeyOf(map),
+      layerDocKeyOf(map),
       JSON.stringify({ version: 2, order: stored }),
     );
     const m = new LayerController(map, [
@@ -212,7 +217,7 @@ describe("LayerController", () => {
       // An unknown/incomplete shape fails isOrderDoc, loadOrderDoc returns
       // null, and the default (declaration) order is used.
       window.localStorage.setItem(
-        orderKeyOf(map),
+        layerDocKeyOf(map),
         JSON.stringify({ version: 2, order: { nodes: "nope" } }),
       );
       const m = new LayerController(map, [
@@ -232,7 +237,7 @@ describe("LayerController", () => {
         { id: "overlay1", name: "O", role: "overlay" },
       ]);
       const keys = spy.mock.calls.map(c => c[0]);
-      expect(keys).toEqual([orderKeyOf(map)]);
+      expect(keys).toEqual([layerDocKeyOf(map)]);
       spy.mockRestore();
     });
   });
@@ -626,7 +631,7 @@ describe("LayerController", () => {
 
       // The layer_doc order domain no longer ranks H, so a reload builds the
       // default from the remaining declarations and H is not resurrected.
-      const doc = JSON.parse(window.localStorage.getItem(orderKeyOf(map))!) as {
+      const doc = JSON.parse(window.localStorage.getItem(layerDocKeyOf(map))!) as {
         order: { nodes: Record<string, unknown> };
       };
       expect(doc.order.nodes["layer:H"]).toBeUndefined();

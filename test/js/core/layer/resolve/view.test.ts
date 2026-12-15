@@ -11,6 +11,7 @@ import {
   derivePresenceIndex,
   folderBareOf,
   folderKeyOf,
+  layerDocKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
   resolveOrderView,
@@ -18,7 +19,7 @@ import {
   saveOrderDoc,
   withAggregates,
 } from "#core/layer/index.js";
-import { clearOrderDoc, orderKeyOf } from "#core/layer/model/persist.js";
+import { clearOrderDoc } from "#core/layer/model/persist.js";
 
 const mapLike = () => ({ getContainer: () => ({ id: "map-x" }) });
 
@@ -230,7 +231,7 @@ describe("persist", () => {
     const d = defaultDoc([decl("a", "overlay")]);
     expect(saveOrderDoc(map, d)).toBe(true);
     expect(loadOrderDoc(map)).toEqual(d);
-    expect(orderKeyOf(map)).toContain("layer_doc");
+    expect(layerDocKeyOf(map)).toContain("layer_doc");
     clearOrderDoc(map);
     expect(loadOrderDoc(map)).toBeNull();
   });
@@ -239,7 +240,7 @@ describe("persist", () => {
     const map = mapLike();
     saveOrderDoc(map, { version: 2, nodes: { x: 1 } } as unknown as OrderDoc);
     expect(loadOrderDoc(map)).toBeNull();
-    window.localStorage.removeItem(orderKeyOf(map));
+    window.localStorage.removeItem(layerDocKeyOf(map));
   });
 
   it("clamps an over-depth subtree on load by promoting its leaves, not fatal", () => {
@@ -289,7 +290,7 @@ describe("persist", () => {
     expect(loaded!.nodes["folder:overlay:d"]).toBeUndefined();
     expect(loaded!.nodes["folder:overlay:c"]).toBeDefined();
     expect(loaded!.nodes["folder:overlay:b"]).toBeDefined();
-    window.localStorage.removeItem(orderKeyOf(map));
+    window.localStorage.removeItem(layerDocKeyOf(map));
   });
 });
 

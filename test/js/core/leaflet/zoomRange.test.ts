@@ -3,7 +3,6 @@ import {
   bindControlZoomRange,
   intersectsMapZoom,
   isZoomRange,
-  readZoomRange,
 } from "#core/leaflet/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
 
@@ -131,6 +130,40 @@ describe("bindControlZoomRange", () => {
     expect(log.warn).toHaveBeenCalledTimes(1);
   });
 
+  it("rejects non-finite and inverted bounds as unusable", () => {
+    // The gate reads the payload once per mount, so this is the observable
+    // half of the retired readZoomRange: each malformed shape degrades to
+    // "undeclared" — the control stays visible and warns exactly once.
+    for (const range of [
+      { min: Number.NaN, max: 12 },
+      { min: 12, max: Number.POSITIVE_INFINITY },
+      { min: 12, max: 8 },
+    ]) {
+      const { container, log } = bind(range, { zoom: 10 });
+      const label = JSON.stringify(range);
+      expect(container.classList.contains(PANEL_CLASS.HIDDEN), label).toBe(false);
+      expect(log.warn, label).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("rejects fractional bounds, matching the Python integer contract", () => {
+    for (const range of [
+      { min: 8.5, max: 12 },
+      { min: 8, max: 12.5 },
+    ]) {
+      const { container, log } = bind(range, { zoom: 10 });
+      const label = JSON.stringify(range);
+      expect(container.classList.contains(PANEL_CLASS.HIDDEN), label).toBe(false);
+      expect(log.warn, label).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("treats an absent undefined declaration like null", () => {
+    const { map, log } = bind(undefined, { zoom: 10 });
+    expect(map.on).not.toHaveBeenCalled();
+    expect(log.warn).not.toHaveBeenCalled();
+  });
+
   it("honours a declaration that narrows the map without collapsing", () => {
     // [15, 30] on map [0, 18] intersects [15, 18], so it is usable and the
     // author's endpoints are not rewritten: zoom 10 is below the window.
@@ -170,69 +203,6 @@ describe("bindControlZoomRange", () => {
     container.classList.remove(PANEL_CLASS.HIDDEN);
     map.setZoom(1);
     expect(container.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
-  });
-});
-
-describe("readZoomRange", () => {
-  it("narrows a valid payload to the shared shape", () => {
-    const warn = vi.fn();
-    const warned = { payload: false };
-
-    expect(readZoomRange({ min: 8, max: 12 }, { warn }, warned)).toEqual({
-      min: 8,
-      max: 12,
-    });
-    expect(warned.payload).toBe(false);
-  });
-
-  it("returns undefined for an absent declaration without warning", () => {
-    const warn = vi.fn();
-
-    expect(readZoomRange(null, { warn }, { payload: false })).toBeUndefined();
-    expect(readZoomRange(undefined, { warn }, { payload: false })).toBeUndefined();
-    expect(warn).not.toHaveBeenCalled();
-  });
-
-  it("rejects non-finite and inverted bounds", () => {
-    const warn = vi.fn();
-    const logger = { warn };
-
-    expect(
-      readZoomRange({ min: Number.NaN, max: 12 }, logger, { payload: false }),
-    ).toBeUndefined();
-    expect(
-      readZoomRange({ min: 12, max: Number.POSITIVE_INFINITY }, logger, {
-        payload: false,
-      }),
-    ).toBeUndefined();
-    expect(
-      readZoomRange({ min: 12, max: 8 }, logger, { payload: false }),
-    ).toBeUndefined();
-    expect(warn).toHaveBeenCalledTimes(3);
-  });
-
-  it("rejects fractional bounds, matching the Python integer contract", () => {
-    const warn = vi.fn();
-    const logger = { warn };
-
-    expect(
-      readZoomRange({ min: 8.5, max: 12 }, logger, { payload: false }),
-    ).toBeUndefined();
-    expect(
-      readZoomRange({ min: 8, max: 12.5 }, logger, { payload: false }),
-    ).toBeUndefined();
-    expect(warn).toHaveBeenCalledTimes(2);
-  });
-
-  it("warns once per mount about repeated malformed payloads", () => {
-    const warn = vi.fn();
-    const warned = { payload: false };
-
-    expect(readZoomRange({ min: 12, max: 8 }, { warn }, warned)).toBeUndefined();
-    expect(readZoomRange({ min: 12, max: 8 }, { warn }, warned)).toBeUndefined();
-    expect(readZoomRange("not a range", { warn }, warned)).toBeUndefined();
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warned.payload).toBe(true);
   });
 });
 

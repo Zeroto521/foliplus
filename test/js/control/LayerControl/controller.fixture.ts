@@ -4,11 +4,11 @@ import { vi } from "vitest";
 import {
   type LayerFilterFeatures,
   type OrderDoc,
+  layerDocKeyOf,
   rankBetween,
   rankFirst,
   saveLayerDoc,
 } from "#core/layer/index.js";
-import { orderKeyOf } from "#core/layer/model/persist.js";
 import { scopedStorageKey } from "#platform/storage.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
@@ -50,7 +50,7 @@ export const orderStorageKey = (map: any): string =>
   scopedStorageKey(map, "layer_arrangement");
 
 export const readOrderTreeStorage = (map: any): OrderDoc | null => {
-  const raw = window.localStorage.getItem(orderKeyOf(map));
+  const raw = window.localStorage.getItem(layerDocKeyOf(map));
   if (!raw) return null;
   const record = JSON.parse(raw) as { order?: OrderDoc };
   return record.order ?? null;
@@ -72,7 +72,9 @@ export const seedOrderDoc = (map: any, order: readonly string[]): void => {
 
 /** Read the persisted order document for a map (null when never written). */
 export const readLayoutStorage = (map: any): Record<string, unknown> | null => {
-  const stored = JSON.parse(window.localStorage.getItem(orderKeyOf(map)) ?? "null") as {
+  const stored = JSON.parse(
+    window.localStorage.getItem(layerDocKeyOf(map)) ?? "null",
+  ) as {
     order?: Record<string, unknown>;
   } | null;
   return stored?.order ?? null;

@@ -1,45 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { createNominatim, formatAddress, nominatimUrl } from "#core/geocode/index.js";
+import { createNominatim, formatAddress } from "#core/geocode/index.js";
 
 const provider = createNominatim();
 
-describe("nominatimUrl", () => {
+describe("nominatim provider URLs", () => {
   it("builds a search URL with default params", () => {
-    const url = nominatimUrl("/search", { q: "Paris" });
+    const url = provider.search("Paris", "en");
     expect(url).toContain("nominatim.openstreetmap.org/search");
     expect(url).toContain("format=jsonv2");
     expect(url).toContain("q=Paris");
     expect(url).toContain("accept-language=en");
   });
 
-  it("includes all non-null params", () => {
-    const url = nominatimUrl("/reverse", {
-      lat: "30",
-      lon: "120",
-      zoom: 18,
-      nullVal: null as any,
-    });
+  it("carries the reverse coordinates and drops absent params", () => {
+    const url = provider.reverse(120, 30, "en");
     expect(url).toContain("lat=30");
     expect(url).toContain("lon=120");
-    expect(url).toContain("zoom=18");
-    expect(url).not.toContain("nullVal");
+    expect(url).toContain("zoom=");
+    expect(url).not.toContain("undefined");
+    expect(url).not.toContain("null");
   });
 
   it("uses accept-language from code param", () => {
-    const url = nominatimUrl("/search", { q: "test" }, "zh");
-    expect(url).toContain("accept-language=zh");
+    expect(provider.search("test", "zh")).toContain("accept-language=zh");
   });
 
-  it("does not override accept-language if already set", () => {
-    const url = nominatimUrl("/search", { q: "test", "accept-language": "fr" });
-    expect(url).toContain("accept-language=fr");
+  it("takes the caller's language over the default", () => {
+    expect(provider.search("test", "fr")).toContain("accept-language=fr");
   });
 
-  it("builds a URL when the endpoint is empty (plain search)", () => {
-    const url = nominatimUrl("", { q: "Paris" });
-    expect(url).toContain("nominatim.openstreetmap.org/?");
-    expect(url).toContain("format=jsonv2");
+  it("defaults to the Nominatim host", () => {
+    // The empty-endpoint path is internal (the URL builder's default base);
+    // the public face is the default provider, which must still name the host.
+    const url = createNominatim().search("Paris", "en");
+    expect(url).toContain("nominatim.openstreetmap.org");
     expect(url).toContain("q=Paris");
+    expect(url).toContain("format=jsonv2");
   });
 });
 

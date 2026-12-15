@@ -449,22 +449,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/geocode/index.ts",
-      "symbol": "nominatimUrl",
-      "line": 7,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/geocode/nominatim.ts",
-      "symbol": "nominatimUrl",
-      "line": 134,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/geocode/registry.ts",
       "symbol": "BUILTIN_PROVIDERS",
       "line": 151,
@@ -475,22 +459,6 @@
     {
       "path": "foliplus/js/platform/inputOwnership.ts",
       "symbol": "OWNER_KEYS",
-      "line": 237,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/platform/inputOwnership.ts",
-      "symbol": "isKeyClaimed",
-      "line": 237,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/platform/inputOwnership.ts",
-      "symbol": "nativeClass",
       "line": 237,
       "kind": "define",
       "card": 62,
@@ -537,22 +505,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/model/persist.ts",
-      "symbol": "orderKeyOf",
-      "line": 41,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/paint.ts",
-      "symbol": "readLeafPaints",
-      "line": 150,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/core/layer/runtime/capabilityProbe.ts",
       "symbol": "FILL_OPT_IN",
       "line": 248,
@@ -590,38 +542,6 @@
       "line": 192,
       "kind": "define",
       "card": 36,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/index.ts",
-      "symbol": "readZoomRange",
-      "line": 77,
-      "kind": "re-export",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/leaflet/zoomRange.ts",
-      "symbol": "readZoomRange",
-      "line": 147,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/field.ts",
-      "symbol": "categoryDomain",
-      "line": 220,
-      "kind": "define",
-      "card": 62,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/value/index.ts",
-      "symbol": "categoryDomain",
-      "line": 22,
-      "kind": "re-export",
-      "card": 62,
       "reason": "move to live root"
     }
   ],
