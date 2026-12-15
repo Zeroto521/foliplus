@@ -73,7 +73,9 @@ const directReads = (file: string, text: string, receivers: ReceiverMap): string
 /** The read forwards the query facade must keep one-for-one: a single
  *  surviving read is not enough, because dropping one forward silently widens
  *  every consumer that reads that method directly. */
-const FACADE_FORWARDS = ["has", "size", "filterSetOf", "hasBit"] as const;
+/** The facade forwards every read except the raw set accessor, derived from
+ *  the one read vocabulary so a new method cannot be forgotten here. */
+const FACADE_FORWARDS = READ_METHODS.filter(method => method !== "asSets");
 
 const EXEMPTIONS: ReadonlyArray<{
   file: string;
