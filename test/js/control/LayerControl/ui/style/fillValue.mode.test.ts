@@ -18,7 +18,6 @@ import * as valueModule from "#core/value/index.js";
 import * as declaredModule from "#control/LayerControl/declared/index.js";
 import {
   declaredValue,
-  resolveFillMode,
   resolveModeByValue,
   revalidateDeclaredFill,
 } from "#control/LayerControl/ui/style/fillValue.js";
@@ -47,21 +46,29 @@ afterEach(() => {
   resetFillValueFixture();
 });
 
+/** The documented composition of the retired wrapper: a stored mode wins,
+ *  otherwise the value config decides. */
+const modeFor = (
+  ui: ReturnType<typeof makeUI>,
+  layerId: string,
+  value: ValueConfig | undefined,
+): StyleMode => resolveModeByValue(mockGetIntent(ui, layerId, "fillStyleMode"), value);
+
 describe("resolveFillMode", () => {
   it("returns SOLID when no value config and no stored mode", () => {
     // No fillMode intent, value undefined → the solid mode owns the fill.
     setIntentValues({});
-    expect(resolveFillMode(makeUI({}), "overlay1", undefined)).toBe("solid");
+    expect(modeFor(makeUI({}), "overlay1", undefined)).toBe("solid");
   });
 
   it("returns VALUE when a value config is present and no stored mode", () => {
     setIntentValues({});
-    expect(resolveFillMode(makeUI({}), "overlay1", makeRamp())).toBe("value");
+    expect(modeFor(makeUI({}), "overlay1", makeRamp())).toBe("value");
   });
 
   it("prefers a stored fillMode over the value-based inference", () => {
     setIntentValues({ fillStyleMode: "original" });
-    expect(resolveFillMode(makeUI({}), "overlay1", makeRamp())).toBe("original");
+    expect(modeFor(makeUI({}), "overlay1", makeRamp())).toBe("original");
   });
 });
 
@@ -133,19 +140,19 @@ describe("mode resolution contract — fill side (Section A: must stay green)", 
       setIntentValues({});
       const value = hasValue ? makeRamp() : undefined;
       if (mode !== undefined) setIntentValues({ fillStyleMode: mode });
-      expect(resolveFillMode(makeUI({}), "overlay1", value)).toBe(expected);
+      expect(modeFor(makeUI({}), "overlay1", value)).toBe(expected);
       expect(resolveStrokeMode(mode, value)).toBe(expected);
     }
   });
 
   it("a stored fill mode always wins over the value inference (fill side)", () => {
     setIntentValues({ fillStyleMode: "original" });
-    expect(resolveFillMode(makeUI({}), "overlay1", makeRamp())).toBe("original");
+    expect(modeFor(makeUI({}), "overlay1", makeRamp())).toBe("original");
   });
 
   it("no stored mode + no value config resolves to solid on both faces", () => {
     setIntentValues({});
-    expect(resolveFillMode(makeUI({}), "overlay1", undefined)).toBe("solid");
+    expect(modeFor(makeUI({}), "overlay1", undefined)).toBe("solid");
     expect(resolveStrokeMode(undefined, undefined)).toBe("solid");
   });
 });
@@ -174,7 +181,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       if (mode !== undefined) setIntentValues({ fillStyleMode: mode });
       const value = hasValue ? makeRamp() : undefined;
       expect(resolveModeByValue(mode, value)).toBe(
-        resolveFillMode(makeUI({}), "overlay1", value),
+        modeFor(makeUI({}), "overlay1", value),
       );
     }
   });

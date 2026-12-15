@@ -122,7 +122,6 @@ export {
   DECLARED_FILL,
   applyValueFill,
   resolveModeByValue,
-  resolveFillMode,
   buildValueDetail,
   bindValueDetail,
   convergeClassesRow,

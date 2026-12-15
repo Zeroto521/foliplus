@@ -121,14 +121,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/fillValue.ts",
-      "symbol": "resolveFillMode",
-      "line": 115,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
       "symbol": "commitGlyph",
       "line": 548,
