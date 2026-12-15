@@ -19,7 +19,6 @@ import {
 import {
   BORDER_DIMENSION,
   authoredBorder,
-  commitBorderColor,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
 import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
@@ -303,7 +302,9 @@ describe("commit pipeline", () => {
     const leaf = makeReceiverLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    expect(() => commitBorderColor(ui, "vec1", "#abcdef")).not.toThrow();
+    expect(() =>
+      BORDER_DIMENSION.write!(ui, "vec1", { color: "#abcdef" }),
+    ).not.toThrow();
     flushStyleDimApply(FACE.STROKE, "vec1");
     expect(leaf.options.color).toBe("#abcdef");
   });
@@ -315,7 +316,9 @@ describe("commit pipeline", () => {
     });
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    expect(() => commitBorderColor(ui, "vec1", "#abcdef")).not.toThrow();
+    expect(() =>
+      BORDER_DIMENSION.write!(ui, "vec1", { color: "#abcdef" }),
+    ).not.toThrow();
     flushStyleDimApply(FACE.STROKE, "vec1");
     expect(() => leaf.fireMouseout()).not.toThrow();
     expect(leaf.options.color).toBe("#abcdef");
@@ -427,7 +430,9 @@ describe("commit pipeline", () => {
       canvas: document.createElement("canvas"),
     });
 
-    expect(() => commitBorderColor(ui, "can1", "#ff0000")).not.toThrow();
+    expect(() =>
+      BORDER_DIMENSION.write!(ui, "can1", { color: "#ff0000" }),
+    ).not.toThrow();
     expect(getIntent(ui, "can1", "borderColor")).toBe("#ff0000");
   });
 

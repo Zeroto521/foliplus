@@ -126,6 +126,8 @@ const INTENT_SPECS: readonly IntentSpec[] = DIMENSION_REGISTRY.flatMap(
  *  provenance-marked intents are LayerIntentStore keys. A descriptor never
  *  hand-copies them (registerDimension reads this); content dimensions such
  *  as label/name have no provenance intents and therefore no override slots.
+ *  The keys keep the dimension's declared intent order, and that order is
+ *  part of the projection contract (guards compare key by key).
  *  An unknown key returns [] rather than throwing (runtime extensions may
  *  probe first), so a misspelled DIM key is silent: call sites stay literal. */
 const intentKeysOf = (dimKey: string): readonly IntentKey[] =>

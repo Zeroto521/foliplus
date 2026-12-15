@@ -16,7 +16,7 @@
  * (see script/build/global-namespace-plugin.mjs), so shared code is included exactly
  * once instead of being inlined into every component.
  *
- * Geocoding helpers (NOMINATIM, nominatimUrl, formatAddress) live in
+ * Geocoding helpers (NOMINATIM, formatAddress; nominatimUrl is internal) live in
  * core/geocode/nominatim.ts and are statically imported by components.
  * The stateful geocode singleton lives in core/geocode/geocoder.ts.
  */

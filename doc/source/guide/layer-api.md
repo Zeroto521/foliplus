@@ -208,3 +208,42 @@ may be stale; the map paint is authoritative for what is actually drawn.
 Writes go through the named
 methods above; they are the only supported way to change layer state, and they
 share the panel's funnel so the persisted document, map and panel stay in sync.
+
+## Adding a consumer
+
+A first-party control that reads or writes layer state is a consumer. Follow the
+same order the panel does; each step points at the section that owns its detail
+instead of repeating it.
+
+1. **Entry.** Use `requireLayerAPI(name, T, map)` when the control cannot work
+   without a real LayerControl panel, and `ensureLayerAPI(map)` when the
+   lightweight stub is enough (see Accessor helpers).
+2. **Read.** Read effective state from `view()`, `getLayer(id)`,
+   `visibilityOf(id)` and `getStyle(id)`; read the user's choice from
+   `intentVisible(id)` (see Reading and writing). Never rebuild state from the
+   panel DOM, row order or class names.
+3. **Write.** Use the named LayerAPI methods. `dispatch(command)` is the
+   visibility command only today (`capabilities.commands`); it answers
+   `{ ok: true }` or `{ ok: false, reason }`, so branch on `reason`
+   (`LAYER_REASON.dispatch`, see Reason codes) instead of treating `false` as
+   "unknown id". Never write the order document, the registry or a runtime
+   store directly.
+4. **Events.** Subscribe with `map.foliplus.events.on(name, handler)`; the
+   public set is `api.capabilities.events` and the catalog lives in the event
+   bus guide (see Events). First-party code may coalesce deliveries with
+   `subscribe(map, selector, handler, opts)` from `core/event`. Do not hold a
+   manager reference to link two controls.
+5. **Register.** Create your own layers with `createLayers(...)` or
+   `createCanvas(...)`, and feature-detect every optional slot through
+   `api.capabilities` - a `false` bit is honest until its implementation lands
+   (see Deferred v1 slots). Register a filter host only through `registerHost`
+   when the control owns filter state (see Filter sub-contract).
+6. **Imports.** Import from `#core/layer` only through its barrel. An internal
+   name needs an entry in
+   `test/js/guard/layer-public-surface.allowlist.json` with a reason and a
+   tracking card; a deep path import is rejected by `import-boundary`. Do not
+   hold a reference to the layer registry or to the order document.
+
+A control that only needs the public face adds no allowlist entry. The allowlist
+is a burn-down list, not a second whitelist: an entry whose import disappears
+fails the guard as stale.

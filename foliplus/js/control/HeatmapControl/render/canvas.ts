@@ -180,7 +180,7 @@ const clearHeatmapCanvas = (
   // gone but the cell set is still the unfiltered total the filter model
   // reports. A real teardown (departure, reset, empty selection) drops it.
   if (!keepBins) m.cache.bins = null;
-  // cachedSnapshot and layerFilters are keyed by source id and survive a
+  // cache.snapshot and layerFilters are keyed by source id and survive a
   // canvas clear: switching source (or clearing the canvas on an empty
   // render) must not silently drop another source's committed filter —
   // A → B → A re-selects the same filter the user set. They are wiped

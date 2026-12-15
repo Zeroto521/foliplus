@@ -6,7 +6,7 @@
 // surface meant re-wiring persistence by hand. This module is the single
 // runtime home for that state: one host registry, one declaration table and one
 // write funnel. It does NOT persist. The injected adapter reads and writes
-// LayerDoc.layers[id].filter[source], so the order document is the only persisted intent record.
+// LayerDoc.layers[id].filter[source], so the layer document is the only persisted intent record.
 //
 // A surface registers the variant bits it owns — how to normalize a candidate
 // into its domain, where to write the committed filter (the carrier), and the
@@ -71,7 +71,7 @@ const createFilterStore = (
   adapter: FilterStoreAdapter,
 ): FilterStore => {
   // The map is part of the store's narrow host contract but the carrier is
-  // now the order document, so this factory no longer reads the public id.
+  // now the layer record, so this factory no longer reads the public id.
   void map;
   /** (layerId, name) -> host, per registration order. One registry serves
    *  every layer and every control; the persisted state lives in the doc. */
@@ -275,7 +275,7 @@ const createFilterStore = (
 };
 
 /** Per-map singleton: one filter store per map. Every control shares it; the
- *  adapter is rebound to the owning controller's order document on each
+ *  adapter is rebound to the owning controller's layer document on each
  *  construction so multi-instance pages stay isolated. The mounted global is
  *  only its read face, so first-party code recovers the write face here. */
 const fullStores = new WeakMap<L.Map, FilterStore>();

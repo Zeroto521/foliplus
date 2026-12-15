@@ -1382,8 +1382,6 @@ export {
   bindBorderRowShell,
   BORDER_DIMENSION,
   buildBorderRowShell,
-  commitBorderColor,
-  commitBorderWeight,
   disposeBorderRow,
   resetLayerBorder,
   borderValueForUi,

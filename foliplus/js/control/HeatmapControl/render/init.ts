@@ -166,7 +166,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
 
 const initEventSubscriptions = (m: HeatmapHost) => {
   // ExportControl publishes BEFORE/AFTER_EXPORT to request a full-resolution
-  // capture pass: un-clip the render (renderAll) so out-of-bounds hexes
+  // capture pass: un-clip the render (state.renderAll) so out-of-bounds hexes
   // recompute, then clip again afterwards.  Named methods rather than
   // arrow literals so the two unsubs stay bound to stable identities and
   // removeExportListener below can release both as one pair.
@@ -214,7 +214,7 @@ const initFilterHost = (m: HeatmapHost) => {
       return normalizeFilter(filter, m.cache.snapshot);
     },
     // The filter is part of the agg key — drop the agg cache here, before the
-    // store's one commit applies the new filter. cachedPoints and cachedBins
+    // store's one commit applies the new filter. cache.points and cache.bins
     // survive: filtering changes neither geometry nor point identity, so the
     // bins are reused and no h3 call runs.
     invalidate: () => {

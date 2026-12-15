@@ -221,7 +221,7 @@ const applySavedConfig = (mgr: ManagerLike, raw: SavedConfig): void => {
   // A record existing at all means the user already spoke in a previous
   // session (picked a layer, or explicitly cleared the selection). Consume
   // the one-shot auto-select guard so reload does not undo that choice —
-  // without this, hasScanned stays false and the single-layer auto-select
+  // without this, state.hasScanned stays false and the single-layer auto-select
   // in buildLayerListItems re-fires after a manual clear survives reload.
   mgr.state.hasScanned = true;
   if (saved.agg) mgr.agg = saved.agg;

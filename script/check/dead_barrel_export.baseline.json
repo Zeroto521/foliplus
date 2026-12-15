@@ -170,22 +170,6 @@
     },
     {
       "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
-      "symbol": "commitBorderColor",
-      "line": 1393,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
-      "symbol": "commitBorderWeight",
-      "line": 1393,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/border.ts",
       "symbol": "writeBorderValue",
       "line": 1393,
       "kind": "define",
@@ -220,30 +204,6 @@
       "path": "foliplus/js/control/LayerControl/ui/style/icon.ts",
       "symbol": "commitGlyph",
       "line": 548,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-      "symbol": "commitIconColor",
-      "line": 364,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-      "symbol": "commitIconColorOpacity",
-      "line": 364,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-      "symbol": "layerCanIconColor",
-      "line": 364,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -297,38 +257,6 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-      "symbol": "buildMarkerColorRow",
-      "line": 373,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-      "symbol": "commitMarkerColor",
-      "line": 373,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-      "symbol": "commitMarkerColorOpacity",
-      "line": 373,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-      "symbol": "layerCanMarkerColor",
-      "line": 373,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
       "path": "foliplus/js/control/LayerControl/ui/style/opacity.ts",
       "symbol": "clampPct",
       "line": 189,
@@ -356,38 +284,6 @@
       "path": "foliplus/js/control/LayerControl/ui/style/pin.ts",
       "symbol": "pinnedGetterCount",
       "line": 72,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "bindSizeRow",
-      "line": 251,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "buildSizeRow",
-      "line": 251,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "commitSize",
-      "line": 251,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/size.ts",
-      "symbol": "layerCanSize",
-      "line": 251,
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
@@ -427,14 +323,6 @@
     {
       "path": "foliplus/js/control/LayerControl/ui/style/zoomRange.ts",
       "symbol": "applyZoomRangeLive",
-      "line": 334,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/style/zoomRange.ts",
-      "symbol": "commitZoomRange",
       "line": 334,
       "kind": "define",
       "card": 25,

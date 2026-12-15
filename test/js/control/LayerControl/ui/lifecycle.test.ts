@@ -32,7 +32,7 @@ import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
 import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
 import { applyValueFill } from "#control/LayerControl/ui/style/fillValue.js";
 import { registerDimension } from "#control/LayerControl/ui/style/registry.js";
-import { commitSize } from "#control/LayerControl/ui/style/size.js";
+import { SIZE_DIMENSION } from "#control/LayerControl/ui/style/size.js";
 import {
   FACE,
   flushStyleDimApplies,
@@ -741,7 +741,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     });
     commitFillColor(ui, "grp1", "#ff0000");
     BORDER_DIMENSION.write!(ui, "grp1", { color: "#0000dd" });
-    commitSize(ui, "grp1", 30);
+    SIZE_DIMENSION.write!(ui, "grp1", 30);
     // Land the commit walks first, so the assertions below count only the
     // content-change replay.
     flushStyleDimApplies("grp1");
