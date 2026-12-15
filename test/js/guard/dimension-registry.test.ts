@@ -233,11 +233,12 @@ describe("control-side table and descriptors", () => {
     expect(descriptors.size).toBe(Object.values(DIM).length);
     expect(intentMismatches(DIMENSION_REGISTRY, descriptors)).toEqual([]);
     for (const row of DIMENSION_REGISTRY) {
+      // Declaration order IS the contract (the panel renders in it), so this
+      // compares unsorted: a harmless-looking reorder is a real change.
       const provenance = row.intent
         .filter(spec => spec.provenance)
-        .map(spec => spec.key)
-        .sort();
-      expect([...intentKeysOf(row.key)].sort(), row.key).toEqual(provenance);
+        .map(spec => spec.key);
+      expect([...intentKeysOf(row.key)], row.key).toEqual(provenance);
       for (const spec of row.intent) {
         expect(dimensionOfIntentKey(spec.key), spec.key).toBe(row.key);
       }
