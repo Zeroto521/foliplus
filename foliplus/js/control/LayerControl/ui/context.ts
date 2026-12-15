@@ -64,14 +64,6 @@ const applyNameProjection = (
  *  on the full panel width. */
 const ATTRS_ROW_WRAP_CHARS = 32;
 
-export {
-  ATTRS_ROW_WRAP_CHARS,
-  applyNameProjection,
-  inFloatingPanel,
-  isKeyboardVisibleFocus,
-  owningRow,
-};
-
 /**
  * Write or clear a row label's resident full-name tooltip.
  *
@@ -130,4 +122,12 @@ const updateItemLabel = (
   return label;
 };
 
-export { setLabelTitle, updateItemLabel };
+export {
+  ATTRS_ROW_WRAP_CHARS,
+  applyNameProjection,
+  inFloatingPanel,
+  isKeyboardVisibleFocus,
+  owningRow,
+  setLabelTitle,
+  updateItemLabel,
+};
