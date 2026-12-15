@@ -137,9 +137,9 @@
       "reason": "move to live root"
     },
     {
-      "path": "foliplus/js/core/layer/model/persist.ts",
-      "symbol": "clearOrderDoc",
-      "line": 41,
+      "path": "foliplus/js/core/layer/model/layerDoc.ts",
+      "symbol": "clearLayerDocDomain",
+      "line": 174,
       "kind": "define",
       "card": 36,
       "reason": "move to live root"

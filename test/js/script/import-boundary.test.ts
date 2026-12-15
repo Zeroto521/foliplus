@@ -209,7 +209,7 @@ const ALLOWED: ReadonlyArray<{
 //     the sole test consumer and must import that module.
 /** The symbols each retired G3 barrel re-export carried, by deep module. */
 const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
-  "#core/layer/model/persist.js": "clearOrderDoc",
+  "#core/layer/model/layerDoc.js": "clearLayerDocDomain",
   "#core/layer/runtime/capabilityProbe.js":
     "FILL_OPT_IN, hasFillLeaf, hasRadiusLeaf and hasSetStyleLeaf",
   "#core/layer/runtime/presence.js": "AppliedProjection",
@@ -218,8 +218,9 @@ const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
 
 /** Exact file+spec pairs that lost their barrel path in G3. */
 const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
-  ["core/layer/model/doc.acceptance.test.ts", "#core/layer/model/persist.js"],
-  ["core/layer/resolve/view.test.ts", "#core/layer/model/persist.js"],
+  ["core/layer/model/doc.acceptance.test.ts", "#core/layer/model/layerDoc.js"],
+  ["core/layer/resolve/view.test.ts", "#core/layer/model/layerDoc.js"],
+  ["core/layer/model/layerDoc.test.ts", "#core/layer/model/layerDoc.js"],
   ["filter-store.fixture.ts", "#core/layer/model/persist.js"],
   [
     "control/LayerControl/ui/style/pin.test.ts",
@@ -955,9 +956,9 @@ describe("test/js barrel rule", () => {
     const exact = testJsAllowedFor(rel);
     expect(testBarrelViolations(rel, src, exact)).toEqual([]);
     const deleted = new Map(exact);
-    deleted.delete("#core/layer/model/persist.js");
+    deleted.delete("#core/layer/model/layerDoc.js");
     expect(testBarrelViolations(rel, src, deleted).map(v => v[2])).toContain(
-      "#core/layer/model/persist.js",
+      "#core/layer/model/layerDoc.js",
     );
     const drifted = new Map([["#core/layer/model/other.js", "injected"]]);
     expect(testBarrelViolations(rel, src, drifted)).toHaveLength(1);

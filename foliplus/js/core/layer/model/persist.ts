@@ -12,7 +12,7 @@
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
 import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
-import { clearLayerDocDomain, readLayerDoc, saveLayerDoc } from "./layerDoc.js";
+import { readLayerDoc, saveLayerDoc } from "./layerDoc.js";
 
 type MapLike = { getContainer: () => { id: string } };
 
@@ -31,7 +31,4 @@ const loadOrderDoc = (map: MapLike): OrderDoc | null => {
 const saveOrderDoc = (map: MapLike, doc: OrderDoc): boolean =>
   saveLayerDoc(map, { order: doc });
 
-/** Remove the order document (reset layout). Returns whether it existed. */
-const clearOrderDoc = (map: MapLike): boolean => clearLayerDocDomain(map, "order");
-
-export { loadOrderDoc, saveOrderDoc, clearOrderDoc };
+export { loadOrderDoc, saveOrderDoc };

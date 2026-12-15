@@ -2,13 +2,13 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  clearLayerDocDomain,
   flushLayerDoc,
   layerDocKeyOf,
   queueLayerDoc,
   readLayerDoc,
   saveLayerDoc,
 } from "#core/layer/index.js";
+import { clearLayerDocDomain } from "#core/layer/model/layerDoc.js";
 import * as Storage from "#platform/storage.js";
 import { scopedStorageKey } from "#platform/storage.js";
 

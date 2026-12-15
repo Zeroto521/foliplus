@@ -335,7 +335,6 @@ export {
 } from "./query/public.js";
 export {
   SAVE_DEBOUNCE_MS,
-  clearLayerDocDomain,
   flushLayerDoc,
   layerDocKeyOf,
   queueLayerDoc,

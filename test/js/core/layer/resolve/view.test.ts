@@ -19,7 +19,7 @@ import {
   saveOrderDoc,
   withAggregates,
 } from "#core/layer/index.js";
-import { clearOrderDoc } from "#core/layer/model/persist.js";
+import { clearLayerDocDomain } from "#core/layer/model/layerDoc.js";
 
 const mapLike = () => ({ getContainer: () => ({ id: "map-x" }) });
 
@@ -226,13 +226,13 @@ describe("project", () => {
 describe("persist", () => {
   it("round-trips a document through localStorage", () => {
     const map = mapLike();
-    clearOrderDoc(map);
+    clearLayerDocDomain(map, "order");
     expect(loadOrderDoc(map)).toBeNull();
     const d = defaultDoc([decl("a", "overlay")]);
     expect(saveOrderDoc(map, d)).toBe(true);
     expect(loadOrderDoc(map)).toEqual(d);
     expect(layerDocKeyOf(map)).toContain("layer_doc");
-    clearOrderDoc(map);
+    clearLayerDocDomain(map, "order");
     expect(loadOrderDoc(map)).toBeNull();
   });
 
