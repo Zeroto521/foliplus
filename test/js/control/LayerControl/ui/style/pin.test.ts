@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isArealStyleLeaf, probeLayerCarrier } from "#core/layer/index.js";
-import { FILL_OPT_IN } from "#core/layer/runtime/capabilityProbe.js";
 import {
   isStyleSetter,
   pinStyleOnHighlight,
@@ -11,6 +10,9 @@ const hasFillLeaf = (node: unknown): boolean =>
   probeLayerCarrier(node).fill === "native";
 const hasSetStyleLeaf = (node: unknown): boolean =>
   probeLayerCarrier(node).stroke === "native";
+/** The documented cross-realm opt-in marker a third-party areal Path sets on
+ *  itself; it is a protocol literal, not a runtime API. */
+const FILL_OPT_IN = "_foliplusAreal";
 
 const makeLeaf = () => {
   let handler: (() => void) | null = null;

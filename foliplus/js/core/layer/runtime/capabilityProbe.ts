@@ -357,7 +357,6 @@ const surfaceTierOf = <K extends SurfaceBackedSlot>(
 
 export {
   CLUSTER_CAPABILITIES,
-  FILL_OPT_IN,
   hasMarkerLeaf,
   isMarkerLeaf,
   isPathLeaf,
