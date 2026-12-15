@@ -3,12 +3,11 @@ import { installLeafletGlobals } from "../fixture.js";
 import { vi } from "vitest";
 import { type ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
+import { normalizeHexColor } from "#platform/color.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  commitBorderColor,
-  commitBorderWeight,
-} from "#control/LayerControl/ui/style/border.js";
+import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
+import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 /** A Leaflet vector leaf: an `options` bag plus the `setStyle` writer the
@@ -107,9 +106,16 @@ export const commitBorderNow = (
   value: string | number,
 ): void => {
   if (kind === "color") {
-    commitBorderColor(ui, layerId, value as string);
-  } else {
-    commitBorderWeight(ui, layerId, value as number);
+    // Same normalize + no-op rule the retired commit helper applied: a picker
+    // drag revisits every step and an equal value must not re-run the sweep.
+    const color = normalizeHexColor(value as string);
+    if (getIntent(ui, layerId, INTENT.BORDER_COLOR) !== color) {
+      BORDER_DIMENSION.write!(ui, layerId, { color });
+    }
+  } else if (getIntent(ui, layerId, INTENT.BORDER_WEIGHT) !== (value as number)) {
+    // Same no-op rule the retired commit helper applied: an equal width must
+    // not re-run the stroke sweep. The descriptor write is the one write path.
+    BORDER_DIMENSION.write!(ui, layerId, { weight: value as number });
   }
   flushStyleDimApply(FACE.STROKE, layerId);
 };

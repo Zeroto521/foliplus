@@ -139,8 +139,11 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # bindSizeRow, commitSize) whose only consumers were tests; the tests now read
 # the same behavior through SIZE_DIMENSION's public gate/row/bind/write fields,
 # leaving 64.
+# The border commit pair retired two test-only exports (commitBorderColor and
+# commitBorderWeight): their tests now drive the border dimension's write face,
+# keeping the normalize + equal-value no-op in the fixture, leaving 62.
 # The baseline file must stay at or below this cap.
-BASELINE_MAX_EXPORTS = 64
+BASELINE_MAX_EXPORTS = 62
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
