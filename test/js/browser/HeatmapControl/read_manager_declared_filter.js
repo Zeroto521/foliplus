@@ -16,6 +16,6 @@
       : false,
     // One cell in this fixture (the h3 stub maps every point to ""), so the
     // sum is the whole visible evidence: the declared filter's kept points.
-    values: (m.cachedFeatures || []).map(f => f.properties.value),
+    values: (m.cache.features || []).map(f => f.properties.value),
   };
 };

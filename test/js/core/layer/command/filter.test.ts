@@ -1,4 +1,4 @@
-// test/js/core/layer/command/filter — pure condition commands over OrderDoc.filters.
+// test/js/core/layer/command/filter — pure condition commands over LayerDoc.layers[id].filter[source].
 import { describe, expect, it } from "vitest";
 import {
   FILTER_SOURCE,

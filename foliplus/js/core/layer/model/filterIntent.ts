@@ -1,7 +1,7 @@
 // core/layer/model/filterIntent — user filter intents stored on the order document.
 //
 // A filter intent is a user choice, not a declaration and not a derived match
-// set. It lives on OrderDoc.filters[layerId][namespace] so the order document
+// set. It lives on LayerDoc.layers[id].filter[source][layerId][namespace] so the order document
 // is the only persisted intent record. `null` is an explicit tombstone (the
 // user chose no filter); a missing namespace means no user choice and the
 // declaration/author default applies. No DOM, no storage, no events: callers
@@ -27,6 +27,35 @@ interface FilterIntent {
 }
 
 type FilterRecord = Record<string, Record<FilterNamespace, FilterIntent>>;
+
+/** One owned slot as persisted on the layer record: the chosen value plus the
+ *  user's ownership mark. `null` is the explicit clear (a tombstone), not a
+ *  missing key. */
+interface FilterSlot {
+  readonly value: FilterValue;
+  readonly owned: true;
+}
+
+/** One layer's owned filter slots, keyed by namespace. */
+type LayerFilterState = Record<FilterNamespace, FilterSlot>;
+
+/** Shape gate for one layer's stored filter slots. A slot needs `owned: true`
+ *  and a `value` key (null allowed); the AST itself is resolve's schema and is
+ *  validated by `parsePersistedFilter` where the record crosses into the
+ *  control, not here (model never depends on a parser). A bad slot is dropped
+ *  alone, and an empty result is undefined. */
+const parseFilterState = (raw: unknown): LayerFilterState | undefined => {
+  if (!isRecord(raw)) return undefined;
+  const state: LayerFilterState = {};
+  for (const [namespace, rawSlot] of Object.entries(raw)) {
+    if (!namespace || !isRecord(rawSlot) || rawSlot.owned !== true) continue;
+    if (!Object.hasOwn(rawSlot, "value")) continue;
+    const value = rawSlot.value;
+    if (value !== null && !isRecord(value)) continue;
+    state[namespace] = { value: value as FilterValue, owned: true };
+  }
+  return Object.keys(state).length > 0 ? state : undefined;
+};
 
 const HEATMAP_NAMESPACE_PREFIX = "heatmap" as const;
 
@@ -79,6 +108,29 @@ const resolveFilterIntent = (
     : { value: intent.value, source: "intent" };
 };
 
+/** Inverse of filterNamespaceOf: strip the one dynamic-source prefix. */
+const filterSourceOf = (namespace: FilterNamespace): string =>
+  namespace.startsWith(`${HEATMAP_NAMESPACE_PREFIX}:`)
+    ? namespace.slice(HEATMAP_NAMESPACE_PREFIX.length + 1)
+    : namespace;
+
+/** The one thing a stored slot must have to be projected: its value. */
+type FilterSlotLike = { readonly value: FilterValue };
+
+/** One layer's stored slots grouped by source. The record is already keyed by
+ *  namespace; this only renames the key back to the source, so two sources stay
+ *  two entries (never merged) and the slot (value plus ownership, when present)
+ *  travels unchanged. */
+const projectFilterSlots = <T extends FilterSlotLike>(
+  state: Record<string, T> | undefined,
+): Record<string, T> => {
+  const out: Record<string, T> = {};
+  for (const [namespace, slot] of Object.entries(state ?? {})) {
+    out[filterSourceOf(namespace)] = slot;
+  }
+  return out;
+};
+
 /** Write one user slot immutably. `null` records an explicit clear; it is not
  *  the same as deleting the slot (that is `resetFilterIntent`). */
 const setFilterIntent = (
@@ -110,43 +162,16 @@ const resetFilterIntent = (
 /** Parse one persisted filter value into the AST. The model owns the
  *  persisted shape, resolve owns the AST parser, so the parser is injected by
  *  the caller that crosses the read boundary instead of imported here. */
-type ParseFilter = (raw: unknown) => LayerFilter;
-
-/** Drop invalid entries instead of discarding the whole order document. An
- *  absent or empty record is represented as `undefined`. */
-const sanitizeFilterRecord = (
-  raw: unknown,
-  parseFilter: ParseFilter,
-): FilterRecord | undefined => {
-  if (!isRecord(raw)) return undefined;
-  const out: FilterRecord = {};
-  for (const [layerId, byNamespace] of Object.entries(raw)) {
-    if (!layerId || !isRecord(byNamespace)) continue;
-    const namespaces: Record<FilterNamespace, FilterIntent> = {};
-    for (const [namespace, intent] of Object.entries(byNamespace)) {
-      if (!namespace || !isRecord(intent) || intent.touched !== true) continue;
-      if (intent.value === null) {
-        namespaces[namespace] = { touched: true, value: null };
-        continue;
-      }
-      const value = parseFilter(intent.value);
-      if (value === undefined) continue;
-      namespaces[namespace] = { touched: true, value };
-    }
-    if (Object.keys(namespaces).length > 0) out[layerId] = namespaces;
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
-};
 
 export {
   FILTER_SOURCE,
-  HEATMAP_NAMESPACE_PREFIX,
   filterNamespaceOf,
   isBuiltinFilterSource,
+  projectFilterSlots,
   readFilterIntent,
   resetFilterIntent,
+  parseFilterState,
   resolveFilterIntent,
-  sanitizeFilterRecord,
   setFilterIntent,
 };
-export type { FilterNamespace, FilterRecord, FilterValue, ParseFilter };
+export type { FilterNamespace, FilterRecord, FilterValue, LayerFilterState };

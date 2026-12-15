@@ -8,15 +8,18 @@
   } catch {
     // An unreadable record is replaced by a minimal valid one.
   }
-  const doc = record.order || { nodes: {} };
-  doc.filters = {
-    foliplus_measure: {
-      measure: {
-        touched: true,
-        value: { kind: "enum", field: "type", values: ["circle"] },
-      },
-    },
+  const intent = record.intent || { renamedNames: {}, layers: {} };
+  const layerId = mm.layerId;
+  const layers = intent.layers || {};
+  const filter = (layers[layerId] && layers[layerId].filter) || {};
+  filter.measure = {
+    value: { kind: "enum", field: "type", values: ["circle"] },
+    owned: true,
   };
-  record.order = doc;
+  intent.layers = {
+    ...layers,
+    [layerId]: { ...(layers[layerId] || { overrides: [] }), filter },
+  };
+  record.intent = intent;
   localStorage.setItem(key, JSON.stringify(record));
 };

@@ -349,7 +349,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       store([1, 2, 3]);
       expect(m.loadSavedConfig()).toBeNull();
       m.applySavedConfig([1, 2, 3] as never);
-      expect(m.hasScanned).toBe(false);
+      expect(m.state.hasScanned).toBe(false);
     });
   });
 
@@ -504,9 +504,9 @@ describe("HeatmapManager — versioned persisted config", () => {
       const storeRecord = JSON.parse(
         window.localStorage.getItem(layerDocKeyOf(m1.map))!,
       );
-      expect(storeRecord.order?.filters[m1.layerId]["heatmap:r1"]).toEqual({
-        touched: true,
+      expect(storeRecord.intent?.layers[m1.layerId].filter["heatmap:r1"]).toEqual({
         value: { kind: "atom", field: "value", op: "between", range: [1, 2] },
+        owned: true,
       });
 
       const m2 = makeManager();
@@ -570,7 +570,7 @@ describe("HeatmapManager — persisted per-source filters", () => {
     // The filter half lives under the shared store key.
     expect(stored.filters).toBeUndefined();
     const storeRecord = JSON.parse(window.localStorage.getItem(layerDocKeyOf(m1.map))!);
-    expect(Object.keys(storeRecord.order?.filters[m1.layerId]).sort()).toEqual([
+    expect(Object.keys(storeRecord.intent?.layers[m1.layerId].filter).sort()).toEqual([
       "heatmap:layer_a",
       "heatmap:layer_b",
     ]);

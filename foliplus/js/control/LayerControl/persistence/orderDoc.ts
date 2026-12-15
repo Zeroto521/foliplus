@@ -11,7 +11,6 @@ import {
   defaultDoc,
   loadOrderDoc,
   mergeOrderDocs,
-  parsePersistedFilter,
   saveOrderDoc,
 } from "#core/layer/index.js";
 
@@ -31,9 +30,9 @@ const createPersistenceOrderDoc = (deps: PersistenceOrderDocDeps) => {
    *  unknown/incomplete shape is DROPPED (loadOrderDoc returns null) and the
    *  default is used — no version, no migrate, no error. */
   const restoreOrderDoc = (): void => {
-    const saved = loadOrderDoc(mapOf(), parsePersistedFilter);
+    const saved = loadOrderDoc(mapOf());
     const defaults = defaultDoc(declarationsOf());
-    setDoc(saved ? mergeOrderDocs(saved, defaults, parsePersistedFilter) : defaults);
+    setDoc(saved ? mergeOrderDocs(saved, defaults) : defaults);
   };
 
   /** Persist the doc as a bare record (raw JSON, no version). */

@@ -11,14 +11,7 @@ import {
 import { initFixture, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import {
-  type OrderDoc,
-  ROLE,
-  defaultDoc,
-  layerDocKeyOf,
-  mergeOrderDocs,
-  parsePersistedFilter,
-} from "#core/layer/index.js";
+import { type OrderDoc, ROLE, defaultDoc, layerDocKeyOf, mergeOrderDocs } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -172,7 +165,7 @@ describe("LayerController", () => {
     const movedRank = (m as any).orderDoc.nodes["layer:calm"].rank;
     // A declaration update re-applies the same declared folder to both nodes.
     const saved = (m as any).orderDoc as OrderDoc;
-    const next = mergeOrderDocs(saved, defaultDoc(declarations), parsePersistedFilter);
+    const next = mergeOrderDocs(saved, defaultDoc(declarations));
     expect(next.nodes["layer:calm"].parent).toBe(movedParent);
     expect(next.nodes["layer:calm"].rank).toBe(movedRank);
   });

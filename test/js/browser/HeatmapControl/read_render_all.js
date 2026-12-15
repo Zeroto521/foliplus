@@ -1,1 +1,1 @@
-window.__heatmapCtrl.mgr.renderAll;
+window.__heatmapCtrl.mgr.state.renderAll;

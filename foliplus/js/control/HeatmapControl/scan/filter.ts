@@ -54,7 +54,7 @@ const syncFilterField = (m: HeatmapManager) => {
   const sourceId = m.selectedLayerId;
   if (!sourceId) return;
   m.ensureFilterHost(sourceId);
-  const field = pickFilterField(m.cachedSnapshot, m.effectiveField());
+  const field = pickFilterField(m.cache.snapshot, m.effectiveField());
   // A filter whose field no longer matches the effective field is dropped
   // (the field list changed under it). The transform maps an unmatched
   // filter to undefined; revalidate commits the drop without applying —
@@ -63,7 +63,7 @@ const syncFilterField = (m: HeatmapManager) => {
     f && dropStaleFilter(f, field) === f ? f : undefined,
   );
   if (!changed) return;
-  m.cachedAgg = null;
+  m.cache.agg = null;
   m.saveConfig();
 };
 
@@ -75,7 +75,7 @@ const getFilterModel = (m: HeatmapManager) => {
   const sourceId = m.selectedLayerId;
   if (!sourceId) return null;
   m.getSelectedPoints(); // ensures cachedSnapshot is built for this source
-  const snapshot = m.cachedSnapshot;
+  const snapshot = m.cache.snapshot;
   if (!snapshot || snapshot.numericFields.length === 0) return null;
   // The store is the single read path: dimensions (the range rail bound to
   // the aggregation field), the committed filter (the per-source value,
@@ -152,8 +152,8 @@ const disposeFilterFrame = (m: HeatmapManager) => {
  *  rebuild of the first open, and a per-rebuild warn would flood. */
 const warnDeclaredFilter = (m: HeatmapManager, reason: string) => {
   const key = `filter:${reason}`;
-  if (m.declarationWarned.has(key)) return;
-  m.declarationWarned.add(key);
+  if (m.state.declarationWarned.has(key)) return;
+  m.state.declarationWarned.add(key);
   m.log.warn("declared filter ignored:", reason);
 };
 
@@ -188,14 +188,14 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   // (owned) also wins. Only an un-owned slot takes the declaration.
   if (m.filterStore.isOwned(m.layerId, sourceId)) return;
   if (m.filterStore.getFilter(m.layerId, sourceId) !== undefined) return;
-  if (!m.declaredFilter) {
-    if (m.declaredFilterInvalid) {
+  if (!m.state.declaredFilter) {
+    if (m.state.declaredFilterInvalid) {
       m.warnDeclaredFilter("unreadable declaration");
     }
     return;
   }
   m.getSelectedPoints();
-  const snapshot = m.cachedSnapshot;
+  const snapshot = m.cache.snapshot;
   // An empty (or not-yet-built) snapshot is a *timing* state, not a data
   // defect: the seed runs from the panel build, which can precede the
   // source's first paint, and getSelectedPoints rebuilds the snapshot only
@@ -211,7 +211,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
     return;
   }
   const field = pickFilterField(snapshot, m.effectiveField());
-  const declared = m.declaredFilter;
+  const declared = m.state.declaredFilter;
   if (declared.kind !== FILTER_KIND.ATOM) {
     // The panel's only dimension is a numeric range; a declared enum/logical
     // node has no numeric row yet (only the atom range shape is supported).
@@ -265,7 +265,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
  *  the render tail can publish the notification. */
 const revalidateFilter = (m: HeatmapManager) => {
   const sourceId = m.selectedLayerId;
-  const snapshot = m.cachedSnapshot;
+  const snapshot = m.cache.snapshot;
   if (!sourceId || !snapshot) return false;
   m.ensureFilterHost(sourceId);
   // The store aligns the current committed-or-declared value against the
@@ -276,7 +276,7 @@ const revalidateFilter = (m: HeatmapManager) => {
     normalizeFilter(f, snapshot),
   );
   if (!changed) return false;
-  m.cachedAgg = null;
+  m.cache.agg = null;
   m.saveConfig();
   return true;
 };
