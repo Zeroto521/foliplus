@@ -47,7 +47,7 @@ describe("HeatmapControl Clear keeps the selection cleared", () => {
   it("does not re-select the only point layer", () => {
     const { m, ctrl, panel } = setup();
     stubOnePointLayer();
-    m.hasScanned = true;
+    m.state.hasScanned = true;
     m.selectedLayerId = "only";
     rebuildLayerDropdown(ctrl);
     expect(m.selectedLayerId).toBe("only");
@@ -61,7 +61,7 @@ describe("HeatmapControl Clear keeps the selection cleared", () => {
   it("does not resurrect the declared starting layer", () => {
     const { m, ctrl, panel } = setup(makeConfig({ layer: "Only" } as never));
     stubOnePointLayer();
-    m.hasScanned = true;
+    m.state.hasScanned = true;
     m.selectedLayerId = "only";
     rebuildLayerDropdown(ctrl);
 
@@ -74,7 +74,7 @@ describe("HeatmapControl Clear keeps the selection cleared", () => {
   it("stays cleared on a second Clear", () => {
     const { m, ctrl, panel } = setup();
     stubOnePointLayer();
-    m.hasScanned = true;
+    m.state.hasScanned = true;
     m.selectedLayerId = "only";
     rebuildLayerDropdown(ctrl);
 

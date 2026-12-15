@@ -32,13 +32,13 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       // Mark scanned only after the first rebuild completes, so the
       // one-shot single-layer auto-select inside buildLayerListItems can
       // still fire for the initial map load but never again afterwards.
-      ctrl.mgr.hasScanned = true;
+      ctrl.mgr.state.hasScanned = true;
       // Restore path: rebuild only syncs the dropdown value — refresh the
       // field selector and draw the saved layer so a reload shows the saved
       // configuration without waiting for user input.
       if (ctrl.mgr.selectedLayerId) {
         updateFieldSelector(ctrl);
-        if (!ctrl.mgr.cachedFeatures) ctrl.mgr.renderHexagons();
+        if (!ctrl.mgr.cache.features) ctrl.mgr.renderHexagons();
       }
       ctrl.ctrl?.setAttribute("data-ready", "true");
       done = true;
@@ -57,7 +57,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
         ctrl.T(missingLayerControl ? "no_layercontrol" : "no_layer"),
         { duration: HINT_DURATION.LONG },
       );
-      ctrl.mgr.hasScanned = true;
+      ctrl.mgr.state.hasScanned = true;
       ctrl.ctrl?.setAttribute("data-ready", "true");
       done = true;
       cleanup();

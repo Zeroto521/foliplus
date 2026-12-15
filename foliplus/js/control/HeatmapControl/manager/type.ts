@@ -1,12 +1,7 @@
 // control/HeatmapControl/manager/type — manager construction types, the no-op env, and the narrow collaborator host.
-import {
-  type AggregatedData,
-  type HexFeature,
-  type SavedConfig,
-  type SelectedPoint,
-  type StyleDefaults,
-} from "../type.js";
+import { type SavedConfig, type SelectedPoint, type StyleDefaults } from "../type.js";
 import type { HeatmapControlUI } from "../ui/index.js";
+import { type HeatmapCache } from "./host.js";
 import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
@@ -15,7 +10,6 @@ import {
   type LayerAPI,
   type LayerFilter,
   type LayerFilterModel,
-  type LayerSnapshot,
 } from "#core/layer/index.js";
 import { type ClassifyMethod } from "#core/value/index.js";
 import { type ConfigHeatmap, type NumberStyle } from "#foliplus/config-schema.js";
@@ -24,7 +18,6 @@ import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
 import { type Persisted } from "#platform/storage.js";
 import { type Logger } from "#platform/type.js";
-import { type CanvasLabelStyle } from "#ui/index.js";
 
 /** A point layer collected from LayerControl. */
 interface PointLayerInfo {
@@ -61,6 +54,7 @@ type FilterResetScope = "source" | "all";
 
 /** Structural slice of HeatmapManager shared by the explicit collaborators. */
 interface HeatmapHost {
+  cache: HeatmapCache;
   map: L.Map;
   T: (key: string) => string;
   readonly log: Logger;
@@ -75,13 +69,9 @@ interface HeatmapHost {
     extent: Array<{ lat: number; lng: number }>;
     count: number;
   }>;
-  declaredLayer: string | null;
-  declaredField: string | null;
-  declarationWarned: Set<string>;
   agg: string;
   field: string;
   availableFields: string[];
-  effectiveFieldCache: string | null;
   scheme: string;
   method: ClassifyMethod;
   numClasses: number;
@@ -97,23 +87,19 @@ interface HeatmapHost {
   overlay: CanvasAPI;
   sourceMeta: Record<string, string | number>;
   ui: HeatmapControlUI | null;
-  cachedPoints: { key: string; pts: SelectedPoint[] } | null;
-  cachedFeatures: HexFeature[] | null;
-  cachedBins: { key: string; bins: Map<string, number[]> } | null;
-  cachedAgg: { key: string; data: AggregatedData } | null;
-  cachedLabelStyle: CanvasLabelStyle | null;
-  cachedSnapshot: LayerSnapshot | null;
-  cachedSnapshotLayerId: string | null;
   filterStore: FilterStore;
   filterHost: FilterSourceHost;
   /** The public host registration face; null on an older runtime. */
   filterHostApi: LayerAPI | null;
   /** One idempotent unregister per registered source, keyed by source id. */
   filterHostDisposers: Map<string, () => void>;
-  declaredFilter: LayerFilter;
-  declaredFilterInvalid: boolean;
-  renderAll: boolean;
-  hasScanned: boolean;
+  state: {
+    declaredFilter: LayerFilter;
+    declaredFilterInvalid: boolean;
+    renderAll: boolean;
+    hasScanned: boolean;
+  };
+
   mapCleanup: () => void;
   onZoomEnd: Debounced;
   onLayerChange: Debounced;

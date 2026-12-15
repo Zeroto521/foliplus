@@ -54,8 +54,8 @@ const resetState = (
     // sibling sources are other surfaces' intents and stay untouched.
     m.filterStore.reset(m.layerId, sourceId);
   }
-  m.cachedSnapshot = null;
-  m.cachedSnapshotLayerId = null;
+  m.cache.snapshot = null;
+  m.cache.snapshotLayerId = null;
   // Reset does NOT re-open the one-shot starting-selection guard. Clear is an
   // explicit user decision, and the rebuild that follows would otherwise
   // re-select the single (or declared) layer and redraw it, making Clear look

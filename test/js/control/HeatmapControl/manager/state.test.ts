@@ -349,7 +349,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       store([1, 2, 3]);
       expect(m.loadSavedConfig()).toBeNull();
       m.applySavedConfig([1, 2, 3] as never);
-      expect(m.hasScanned).toBe(false);
+      expect(m.state.hasScanned).toBe(false);
     });
   });
 

@@ -97,8 +97,8 @@ const collectFields = (m: HeatmapManager, layers: Array<{ id: string }>) => {
 const getSelectedPoints = (m: HeatmapManager) => {
   m.valueFallbackWarned = false;
   const key = `${m.selectedLayerId}|${m.agg}|${m.effectiveField()}`;
-  if (m.cachedPoints?.key === key) {
-    return m.cachedPoints.pts;
+  if (m.cache.points?.key === key) {
+    return m.cache.points.pts;
   }
 
   const pts: SelectedPoint[] = [];
@@ -115,15 +115,15 @@ const getSelectedPoints = (m: HeatmapManager) => {
       marker: p.marker as L.Marker,
     });
   });
-  m.cachedPoints = { key, pts };
+  m.cache.points = { key, pts };
   // Build/cache the snapshot from the already-extracted points — same
   // order as `pts`, so filter indices align. We do NOT walk the layer
   // tree (that walk uses `instanceof L.Marker`, which fails under
   // vitest's plain-object mocks). Instead we extract fields directly
   // from each marker's folium contract.
-  if (m.cachedSnapshotLayerId !== m.selectedLayerId) {
-    m.cachedSnapshot = snapshotFromPoints(rawPts, m.log);
-    m.cachedSnapshotLayerId = m.selectedLayerId;
+  if (m.cache.snapshotLayerId !== m.selectedLayerId) {
+    m.cache.snapshot = snapshotFromPoints(rawPts, m.log);
+    m.cache.snapshotLayerId = m.selectedLayerId;
   }
   return pts;
 };
@@ -151,8 +151,8 @@ const getPointValue = (m: HeatmapManager, marker: L.Marker | L.CircleMarker) => 
  *  centroid alone would omit); falls back to the source point layers. */
 const computeBounds = (m: HeatmapManager) => {
   const acc = L.latLngBounds([]);
-  if (m.cachedFeatures?.length) {
-    for (const feat of m.cachedFeatures) {
+  if (m.cache.features?.length) {
+    for (const feat of m.cache.features) {
       const ring = feat.geometry?.coordinates?.[0];
       if (ring?.length) {
         // GeoJSON order [lng, lat].
@@ -180,10 +180,10 @@ const computeBounds = (m: HeatmapManager) => {
  *  layer (warned once — the panel then falls back to its normal
  *  auto-selection), or after a persisted record consumed the guard. */
 const resolveDeclaredLayer = (m: HeatmapManager) => {
-  if (!m.declaredLayer || m.hasScanned) return null;
-  const hit = m.pointLayers.find(info => info.name === m.declaredLayer);
+  if (!m.state.declaredLayer || m.state.hasScanned) return null;
+  const hit = m.pointLayers.find(info => info.name === m.state.declaredLayer);
   if (!hit) {
-    m.warnDeclaration("layer", m.declaredLayer);
+    m.warnDeclaration("layer", m.state.declaredLayer);
     return null;
   }
   return hit.id;
@@ -202,12 +202,12 @@ const resolveEffectiveField = (m: HeatmapManager, fields: readonly string[]) => 
     // "" is "no user pick", not a pick: fall through to the declaration.
     // (?? would stop at the empty string and hide the declared field.)
     if (m.field !== "") return m.field;
-    return m.declaredField ?? "";
+    return m.state.declaredField ?? "";
   }
   if (m.field && fields.includes(m.field)) return m.field;
-  if (m.declaredField) {
-    if (fields.includes(m.declaredField)) return m.declaredField;
-    m.warnDeclaration("field", m.declaredField);
+  if (m.state.declaredField) {
+    if (fields.includes(m.state.declaredField)) return m.state.declaredField;
+    m.warnDeclaration("field", m.state.declaredField);
   }
   return fields[0] ?? "";
 };
@@ -217,7 +217,7 @@ const resolveEffectiveField = (m: HeatmapManager, fields: readonly string[]) => 
  *  `getPointValue` runs once per feature: re-resolving a list scan for 20k
  *  points would cost more than the guess it replaces. */
 const effectiveField = (m: HeatmapManager) => {
-  return (m.effectiveFieldCache ??= m.resolveEffectiveField(m.availableFields));
+  return (m.cache.effectiveField ??= m.resolveEffectiveField(m.availableFields));
 };
 
 /** Publish the fields the current scan offers and resolve the effective
@@ -225,22 +225,22 @@ const effectiveField = (m: HeatmapManager) => {
  *  handed over (one resolver, no second opinion). */
 const setAvailableFields = (m: HeatmapManager, fields: readonly string[]) => {
   m.availableFields = [...fields];
-  m.effectiveFieldCache = m.resolveEffectiveField(m.availableFields);
-  return m.effectiveFieldCache;
+  m.cache.effectiveField = m.resolveEffectiveField(m.availableFields);
+  return m.cache.effectiveField;
 };
 
 /** Drop the memoised field (next read re-resolves). Called wherever the
  *  inputs move: a new field list, a persistence write, Reset. */
 const invalidateEffectiveField = (m: HeatmapManager) => {
-  m.effectiveFieldCache = null;
+  m.cache.effectiveField = null;
 };
 
 /** One warning per missing declared name: the scan runs more than once on
  *  the way to the first render, and a per-rebuild warn would flood. */
 const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {
   const key = `${kind}:${name}`;
-  if (m.declarationWarned.has(key)) return;
-  m.declarationWarned.add(key);
+  if (m.state.declarationWarned.has(key)) return;
+  m.state.declarationWarned.add(key);
   m.log.warn(`declared ${kind} not found:`, name);
 };
 
