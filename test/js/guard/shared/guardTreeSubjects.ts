@@ -34,6 +34,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
   "capability-profile":
     "every LayerCapabilities slot is answered by CAPABILITY_PROFILE or a reasoned non-profile allowlist (label / relocatable / bounds), with no stale entry",
+  "filter-host-registration":
+    "every filter host registers through the declared set of call sites with exact counts, and the filter sub-contract documents the entry",
   "locale-injection":
     "one translator construction per control: createTranslator is called only by defineControl, once, and T only prefixes its base",
   "provider-kind-vocab":
