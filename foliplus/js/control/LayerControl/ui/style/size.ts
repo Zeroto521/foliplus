@@ -250,9 +250,4 @@ const SIZE_DIMENSION = defineDimension<number>({
   },
 });
 
-export {
-  SIZE_DIMENSION,
-  applySizeToLayer,
-  commitSize,
-  resetLayerSize,
-};
+export { SIZE_DIMENSION, applySizeToLayer, resetLayerSize };

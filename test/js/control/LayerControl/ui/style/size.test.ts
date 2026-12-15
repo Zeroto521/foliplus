@@ -13,10 +13,15 @@ import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 import {
   SIZE_DIMENSION,
   applySizeToLayer,
-  commitSize,
   resetLayerSize,
 } from "#control/LayerControl/ui/style/size.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
+
+// The retired commit helper was the descriptor write's one-line delegate; the
+// tests keep their call shape through the public field.
+const commitSize = (ui: LayerUI, layerId: string, px: number): void => {
+  SIZE_DIMENSION.write!(ui, layerId, px);
+};
 
 // A pixel-radius leaf: Leaflet's CircleMarker, which keeps its radius in
 // `options.radius` and `_radius` and writes both through `setRadius`.
@@ -266,7 +271,7 @@ describe("SIZE_DIMENSION.row", () => {
     expect(sizeInput(SIZE_DIMENSION.row(ui, "overlay1")!).value).toBe("10");
   });
 });
-describe("commitSize", () => {
+describe("SIZE_DIMENSION.write", () => {
   let manager: LayerController;
   let ui: LayerUI;
   let layer: any;
