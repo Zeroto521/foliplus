@@ -6,7 +6,7 @@ import {
   polygonLayer,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HIDDEN, LayerRuntimeStore, ROLE } from "#core/layer/index.js";
+import { HIDDEN, ROLE } from "#core/layer/index.js";
 import { EVENTS } from "#foliplus/core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
@@ -1069,7 +1069,7 @@ describe("unit helpers", () => {
         findLayer: () => layerFixture(),
       },
       intentStore: new LayerIntentStore(),
-      runtimeStore: new LayerRuntimeStore(),
+      getAuthorVisible: () => undefined,
       focusController: { focusingLayerId: null },
       T: (k: string) => k,
       listPanel: {
@@ -1127,7 +1127,7 @@ describe("unit helpers", () => {
           }),
         },
         intentStore: new LayerIntentStore(),
-        runtimeStore: new LayerRuntimeStore(),
+        getAuthorVisible: () => undefined,
         focusController: { focusingLayerId: null },
         T: (k: string) => k,
         listPanel: { foldedRoles: {} },
@@ -1181,7 +1181,7 @@ describe("unit helpers", () => {
         layerRegistry: { get: () => ({ id: "x" }), items: [] },
       },
       intentStore: new LayerIntentStore(),
-      runtimeStore: new LayerRuntimeStore(),
+      getAuthorVisible: () => undefined,
       T: (k: string) => k,
       listPanel: {
         foldedRoles: {},

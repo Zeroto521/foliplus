@@ -92,17 +92,16 @@ const ui = {
   c: {
     layerRegistry: new Map([["overlay1", { id: "overlay1", layer }] as any]),
     findLayer: () => layer,
+    // The paint path resolves a stored value field against the layer's numeric
+    // fields (the shared display/paint rule), memoized in the label field
+    // cache. This fixture feeds the same one-entry answer so the benchmark
+    // still measures the apply walk, not a field scan.
+    label: {
+      collectFields: () => [{ name: "value", numeric: true }],
+      invalidateResolvedField: () => {},
+    },
   },
   intentStore: { get: (_id: string, key: string) => intents[key] },
-  // The paint path resolves a stored value field against the layer's numeric
-  // fields (the shared display/paint rule). The real LayerUI caches that list
-  // on the runtime store; this fixture feeds the same one-entry answer so the
-  // benchmark still measures the apply walk, not a field scan.
-  runtimeStore: {
-    getFields: () => [{ name: "value", numeric: true }],
-    setFields: () => {},
-    deleteFields: () => {},
-  },
   label: { collectFields: () => [], invalidateResolvedField: () => {} },
 } as any;
 

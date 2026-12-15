@@ -4,6 +4,7 @@
 // holds no state: every controller port is injected, lazily where the original
 // read the live field (host.*), so a notify that destroys the control mid-call
 // still observes the same values as before the move.
+import type { FilterCache } from "../filterCache.js";
 import type { LayerOrchestration } from "../orchestration.js";
 import {
   type EventOrigin,
@@ -49,6 +50,8 @@ interface PresenceRegisterDeps {
   mapOf: () => L.Map;
   uiContainerOf: () => HTMLElement | null;
   pendingRegistrationsOf: () => LayerInfo[];
+  /** The shared per-layer derived filter cache; registration invalidates it. */
+  filterCache: FilterCache;
   injectGenericFilterCapability: (
     target: {
       filterProvider?: (() => LayerFilterModel | null) | null;
@@ -87,6 +90,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
     mapOf,
     uiContainerOf,
     pendingRegistrationsOf,
+    filterCache,
     injectGenericFilterCapability,
     debouncedEnforce,
     beginOperation,
@@ -160,9 +164,10 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
     // A (re-)registration can carry a different feature set than the one the
     // filter caches were built from: invalidate so the next probe/model
     // rebuilds. Cheap (no walk), and a first registration is a no-op bump
-    // against the initial revision 0. Optional-chained: a pre-attach
-    // registration (no ui yet) has no cache to invalidate.
-    const staleFeatures = host.ui?.runtimeStore?.invalidateFilterSnapshot?.(opts.id);
+    // against the initial revision 0. The cache is controller-owned, so a
+    // pre-attach registration invalidates the same instance the first read
+    // will use.
+    const staleFeatures = filterCache.invalidate(opts.id);
     invalidateFilterLeafSet(staleFeatures);
 
     const { layerInfo, hidden, mutation } = domain.registerEntry(

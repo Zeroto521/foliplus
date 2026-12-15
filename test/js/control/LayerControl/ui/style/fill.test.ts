@@ -24,6 +24,7 @@ import {
   resetLayerFill,
 } from "#control/LayerControl/ui/style/fill.js";
 import * as fillValueModule from "#control/LayerControl/ui/style/fillValue.js";
+import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 
 describe("buildFillRow", () => {
   let ui: LayerUI;
@@ -139,7 +140,8 @@ describe("buildFillRow", () => {
       })(),
     });
 
-    fixture.ui.runtimeStore.setFields("textonly", []);
+    invalidateFieldCache(fixture.ui, "textonly");
+    vi.spyOn(fixture.ui.c.label, "collectFields").mockReset().mockReturnValue([]);
 
     const row = FILL_DIMENSION.row!(fixture.ui, "textonly");
 
@@ -948,9 +950,9 @@ describe("replayFillState", () => {
       ],
     });
 
-    fixture.manager.ui!.runtimeStore.setFields("overlay1", [
-      { name: "count", numeric: true },
-    ]);
+    vi.spyOn(fixture.manager.ui!.c.label, "collectFields")
+      .mockReset()
+      .mockReturnValueOnce([{ name: "count", numeric: true }]);
 
     expect(getIntent(fixture.manager.ui!, "overlay1", "fillStyleMode")).toBe("value");
 

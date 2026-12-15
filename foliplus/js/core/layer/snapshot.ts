@@ -7,7 +7,7 @@
 // the numeric ranges are computed in the same pass so a filter only
 // touches field values and never re-walks the tree.
 //
-// The builder is a pure function: it does not touch `LayerRuntimeStore`,
+// The builder is a pure function: it does not touch the runtime registry,
 // so this module stays unit-testable without a runtime row.
 //
 // Field normalisation resolves the three syntaxes a marker carries today:

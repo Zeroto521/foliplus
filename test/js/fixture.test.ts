@@ -7,7 +7,6 @@
 // of a silent crash a dozen tests downstream.
 import { configFactoryFor, makeLayerUIMock, restoreNativeFetch } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import { LayerRuntimeStore } from "#core/layer/index.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 
 // LayerUI keeps its fields private, so the completeness gate reads the mock
@@ -31,7 +30,10 @@ type UiView = {
     focusedPaneRestores: unknown[];
   };
   intentStore: LayerIntentStore;
-  runtimeStore: LayerRuntimeStore;
+  authorDefaults: Map<string, boolean>;
+  getAuthorVisible: (id: string) => boolean | undefined;
+  hasAuthorVisible: (id: string) => boolean;
+  setAuthorVisible: (id: string, visible: boolean) => void;
   currentColor: string;
 };
 
@@ -56,8 +58,15 @@ describe("makeLayerUIMock — LayerUI field completeness", () => {
     expect(ui.intentStore.dumpIntents()).toEqual({});
     expect(ui.intentStore.dumpProvenance()).toEqual({});
     // Maps
-    expect(ui.runtimeStore).toBeInstanceOf(LayerRuntimeStore);
-    expect(ui.runtimeStore.ids()).toEqual([]);
+    expect(ui.authorDefaults).toBeInstanceOf(Map);
+    expect(ui.authorDefaults.size).toBe(0);
+    // Author-default view: the registry declaration is the source, the map
+    // only records what the panel observed or overrode.
+    expect(ui.getAuthorVisible("missing")).toBeUndefined();
+    expect(ui.hasAuthorVisible("missing")).toBe(false);
+    ui.setAuthorVisible("missing", false);
+    expect(ui.getAuthorVisible("missing")).toBe(false);
+    expect(ui.hasAuthorVisible("missing")).toBe(true);
     // Primitives with sensible defaults
     expect(ui.currentColor).toBe("#cccccc");
     expect(ui.listPanel.lastDragHintAt).toBe(0);

@@ -525,11 +525,6 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/core/layer/runtime/presence.store.test.ts",
-    "count": 5,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
     "file": "test/js/core/layer/runtime/surfaceIndex.test.ts",
     "count": 2,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"

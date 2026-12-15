@@ -12,7 +12,7 @@ async fixtures => {
   if (!ctrl) return null;
   const mgr = ctrl.mgr;
   const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
-  if (!api || !mgr.ui || !mgr.ui.runtimeStore) return null;
+  if (!api || !mgr.ui || !mgr.filterCache) return null;
   const layerCore =
     window.foliplus && window.foliplus.core && window.foliplus.core.layer;
   const visibleDomOf =

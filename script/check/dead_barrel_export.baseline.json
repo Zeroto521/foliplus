@@ -543,14 +543,6 @@
       "kind": "define",
       "card": 36,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/core/layer/runtime/presence.ts",
-      "symbol": "AppliedProjection",
-      "line": 395,
-      "kind": "define",
-      "card": 36,
-      "reason": "move to live root"
     }
   ],
   "private": []

@@ -68,8 +68,8 @@ export const makeUI = (layer: unknown) =>
     T: (key: string) => key,
     _: (key: string) => key,
     config: { name: "LayerControl" },
-    runtimeStore: { getFields: () => [{ name: "value", numeric: true }] } as any,
     c: {
+      label: { collectFields: () => [{ name: "value", numeric: true }] },
       layerRegistry: new Map([["overlay1", { id: "overlay1", layer }] as any]),
       findLayer: () => layer,
       map: {

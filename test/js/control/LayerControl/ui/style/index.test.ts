@@ -10,7 +10,10 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { seedIntentMap } from "#control/LayerControl/ui/intent.js";
-import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
+import {
+  closeStylePanel,
+  invalidateFieldCache,
+} from "#control/LayerControl/ui/style/index.js";
 import { coerceLabelFields } from "#control/LayerControl/ui/style/label.js";
 
 describe("LayerUI style panel", () => {
@@ -26,10 +29,16 @@ describe("LayerUI style panel", () => {
     ui.listPanel.foldedRoles = {};
     seedIntentMap(ui, "visible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    // Seed the field cache so the panel builds: collectFields walks the
-    // layer's leaves, and the fixture's data layer has none. `count` is a
-    // number, which is what makes the number-format row reachable.
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    // Seed the field cache for overlay1 so the panel builds: collectFields
+    // walks the layer's leaves, and the fixture's data layer has none. `count`
+    // is a number, which is what makes the number-format row reachable. Other
+    // ids fall through to the real collector.
+    const realCollect = ui.c.label.collectFields.bind(ui.c.label);
+    vi.spyOn(ui.c.label, "collectFields").mockImplementation(layerId =>
+      layerId === "overlay1"
+        ? [{ name: "count", numeric: true }]
+        : realCollect(layerId),
+    );
     // The Label section's gate is the surface's label capability — a
     // probe over real feature data, which this fixture layer has none of.
     // The field cache supplies the picker's options; this bit supplies the
@@ -179,7 +188,7 @@ describe("LayerUI style panel", () => {
     // Field-less now means capability "none" (the probe over real features,
     // which the fixture layer has none of) — the field cache only feeds the
     // picker's options and cannot veto the section.
-    ui.runtimeStore.deleteFields("overlay1");
+    invalidateFieldCache(ui, "overlay1");
     const li = manager.layerRegistry.get("overlay1")!;
     const surface = manager.surfaceFor(li) as unknown as {
       capabilities: Record<string, unknown>;
@@ -207,7 +216,7 @@ describe("LayerUI style panel", () => {
   });
 
   it("opens no panel for a layer with neither a labelable field nor a capable dimension", () => {
-    ui.runtimeStore.deleteFields("overlay1");
+    invalidateFieldCache(ui, "overlay1");
     const item = findItem(ui, "overlay1");
     // Strip every dimension: the surface can carry no honest write. The
     // label bit included — `label: "none"` is what says "no labelable
@@ -253,7 +262,10 @@ describe("LayerUI style panel", () => {
     // Gains labelable content: the next open re-probes through surfaceFor
     // (the same read every gate performs) and the section is there.
     li.layer = labelableLeaf();
-    ui.runtimeStore.setFields("growing", [{ name: "count", numeric: true }]);
+    invalidateFieldCache(ui, "growing");
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     ui.openStylePanel("growing");
     expect(panelOf(item)!.querySelector(".foliplus-style-toggle-input")).not.toBeNull();
     ui.closeStylePanel(false);
@@ -261,7 +273,7 @@ describe("LayerUI style panel", () => {
     // Loses it again: the section leaves with the capability.
     li = manager.layerRegistry.get("growing")!;
     li.layer = bareLeaf();
-    ui.runtimeStore.deleteFields("growing");
+    invalidateFieldCache(ui, "growing");
     ui.openStylePanel("growing");
     expect(panelOf(item)!.querySelector(".foliplus-style-toggle-input")).toBeNull();
     ui.closeStylePanel(false);
@@ -269,7 +281,10 @@ describe("LayerUI style panel", () => {
 
   it("closes the previous panel before opening a new one", () => {
     const a = findItem(ui, "overlay1");
-    ui.runtimeStore.setFields("base1", [{ name: "name", numeric: false }]);
+    invalidateFieldCache(ui, "base1");
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "name", numeric: false },
+    ]);
     const b = findItem(ui, "base1");
 
     ui.openStylePanel("overlay1");
@@ -658,7 +673,10 @@ describe("LayerUI style panel", () => {
   });
 
   it("shows auto for a persisted config with no format", () => {
-    ui.runtimeStore.setFields("overlay1", [{ name: "count", numeric: true }]);
+    invalidateFieldCache(ui, "overlay1");
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+      { name: "count", numeric: true },
+    ]);
     manager.label.setConfig("overlay1", {
       show: true,
       field: "count",

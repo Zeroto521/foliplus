@@ -21,18 +21,18 @@
   },
   {
     "file": "script/check/dead_barrel_export.baseline.json",
-    "reason": "Main's #1592 burn-down (two stale revisionStore entries) is preserved verbatim; this slice adds 18 temporary filterIntent ledger entries on top of the strict 309 baseline (309 -> 327). The wiring PR supplies live-root consumers and deletes those 18 entries, restoring 309.",
-    "mainBlob": "c1695b891f9bf3032c4295fe5997030485f9a6fe"
+    "reason": "Cross-merge of the core10 batch and stage F: main's ten dead-export entries are all removed (the script reads 68 entries) and the stage F AppliedProjection entry is removed too, so the ledger is 68 with the cap at 68. The delta from main is the stage F retirement, not a reverted main hunk.",
+    "mainBlob": "9a5a56b9d4128749008566d5f6750719f817ed6e"
   },
   {
     "file": "script/check/dead_barrel_export.py",
-    "reason": "Seven test-only core/layer barrel re-exports retire, so the reviewed baseline cap moves from main's 133 to 126; main's cap history is preserved above and only the final constant changes. No other guard logic changed.",
-    "mainBlob": "66470b73a192212f07cc99a8ece94fdd7fd7e9c0"
+    "reason": "Both sides lowered the cap; the combined ledger is 68, so the constant is 68 and both history paragraphs (core10 and stage F) are kept together. No guard rule changed.",
+    "mainBlob": "b93d2786f7c8939f28f300d1e14792bf0892ed2e"
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "#1997 updates the reviewed controller-size exception and its own mainBlob pin on top of main's existing exception list. Main's entries are preserved; only the stale pins owned by this PR were rewritten, so the allowlist file itself is not a reverted main change. #2135 re-pins controller-size to the merged 2045 after #2146 raised main to 2087; main's #2146 reason is kept verbatim and only the #2135 sentence is appended. The tombstone PR refreshed the CHANGELOG and self pins after merging main.",
-    "mainBlob": "87360d5467d22aff357d758e0c3e3e59cb5f943d"
+    "reason": "This cross-merge rewrites its own reviewed entries after main's list; the file necessarily differs from main. Every inherited entry is preserved.",
+    "mainBlob": "7537deb709593642eeaab80b68f6e2b9646b2a43"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -275,8 +275,33 @@
     "reason": "The B migration removes filter intents from the order document: mergeOrderDocs drops the parsePersistedFilter argument and the saved-filter test becomes the explicit drop assertion. Main's other view assertions are preserved verbatim."
   },
   {
-    "file": "test/js/control/LayerControl/controller.order.test.ts",
-    "mainBlob": "221eecababa98a9f025f884ab301449c8e15bc6a",
-    "reason": "The core10 dead-export batch retires orderKeyOf from core/layer/model/persist.ts, so this test imports layerDocKeyOf from the #core/layer barrel instead of the retired deep alias. Main's #2227/#2257 filter-storage assertions are preserved verbatim - only the key helper name changes - and restoring main's version would reference a deleted export and fail typecheck."
+    "file": "test/js/control/LayerControl/controller.filter.test.ts",
+    "mainBlob": "08c84c4c4a9dcbc7c212bcfd863c974437f27ce0",
+    "reason": "After merging main, the four conflict hunks replaced main's ui.runtimeStore.invalidateFilterSnapshot(id) calls with the controller's FilterCache.invalidate(id) - the same revision bump through its new owner, because the runtime row store is retired by stage F. Main's other changes in this file (the filter-storage-B cases) are carried verbatim; the fidelity delta is the stage F migration, not a reverted main hunk."
+  },
+  {
+    "file": "test/js/control/LayerControl/domain/filterHost.test.ts",
+    "mainBlob": "464f95b34112d49be4beccffb4042e9145972325",
+    "reason": "Main's filter-storage-B tests are carried verbatim. The mock's runtimeStore (getDataRevision/getFilterFeatures) is replaced by the injected FilterCache plus the bumpPanelVersion stub the store commit path now calls, because the runtime row store no longer exists. The probe-cache expectations keep their revision by seeding the same value on the cache."
+  },
+  {
+    "file": "test/js/core/layer/runtime/presence.store.test.ts",
+    "mainBlob": "f08daa0e13ca5b8240d53290eeccd23b704158f6",
+    "reason": "The row-store suite is rewritten against its successors: each axis (row shape, applied projection, label fields, author default, content revision) is tested at its new owner, and the presence half reads derivePresenceIndex. Main's bumpDataRevision removal is subsumed by the whole-store retirement, so the whole-file difference is the stage F change, not a revert."
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.delete.test.ts",
+    "mainBlob": "d5208edfc24195bde65430c54f506d3e10054d9c",
+    "reason": "The import line combines main's layerDocKeyOf (orderKeyOf retired) with stage F's removed runtime store. The body keeps main's six key-helper renames and stage F's getAuthorVisible seed; neither side is reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.folder.test.ts",
+    "mainBlob": "045cd938bf4548fb91b8d00b105f70664766f5ee",
+    "reason": "The import line combines main's layerDocKeyOf with stage F's filter-cache migration. The body keeps main's key-helper renames and the two manager.filterCache.setFeatures seeds; neither side is reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.teardown.test.ts",
+    "mainBlob": "28749eae304af519a533198620d4b227519f360b",
+    "reason": "The import line combines main's layerDocKeyOf with stage F's remaining core import. The body keeps main's saveRecord assertion and stage F's injected filter cache with author-default stubs; neither side is reverted."
   }
 ]

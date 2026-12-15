@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { LayerRuntimeStore } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import {
@@ -48,7 +47,7 @@ const makeUi = (layers: Array<{ id: string; role: "base" | "overlay" }> = []) =>
     currentColor: CONST.COLOR.DEFAULT,
     syncToggleAll: vi.fn(),
     intentStore: new LayerIntentStore(),
-    runtimeStore: new LayerRuntimeStore(),
+    getAuthorVisible: () => undefined,
     focusingLayerId: null,
     T: () => "",
     config: { locale_code: "en" },
@@ -204,23 +203,20 @@ describe("ui/color", () => {
       destroy: vi.fn(),
     };
     const saveState = vi.fn();
+    const setAuthorVisible = vi.fn();
     const ui = {
       colorSurface: surface,
       currentColor: "#ff0000",
-      runtimeStore: new LayerRuntimeStore(),
       bumpPanelVersion: vi.fn(),
-      setAuthorVisible(id: string, visible: boolean) {
-        ui.runtimeStore.setAuthorVisible(id, visible);
-      },
+      setAuthorVisible,
       saveState,
     } as unknown as LayerUI;
-    ui.runtimeStore.setAuthorVisible(CONST.SOLID_BASEMAP_ID, true);
 
     resetSolidBasemap(ui);
 
     expect(ui.colorSurface).toBeNull();
     expect(ui.currentColor).toBe(CONST.COLOR.DEFAULT);
-    expect(ui.runtimeStore.getAuthorVisible(CONST.SOLID_BASEMAP_ID)).toBe(false);
+    expect(setAuthorVisible).toHaveBeenCalledWith(CONST.SOLID_BASEMAP_ID, false);
     expect(saveState).toHaveBeenCalledTimes(1);
   });
 });

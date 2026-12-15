@@ -14,14 +14,30 @@ import { PANEL_CLASS, clampLabelSize } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LabelConfig } from "#control/LayerControl/type.js";
 
-/** Field list for a layer (cached on the runtime store). collectFields walks
- *  every feature, so the answer is cached per layer id; invalidateFields drops
- *  a layer's entry whenever its features can change at runtime. */
+/** Per-UI label-field cache: layer id -> collected fields. collectFields walks
+ *  every feature, so the answer is memoized per layer id;
+ *  `invalidateFieldCache` drops a layer's entry whenever its features can
+ *  change at runtime. Keyed by the UI instance (a WeakMap) so two controls on
+ *  one page never share a field list, and a destroyed control leaves nothing
+ *  behind. */
+const fieldCache = new WeakMap<LayerUI, Map<string, LabelField[]>>();
+
+const fieldsOf = (ui: LayerUI): Map<string, LabelField[]> => {
+  let fields = fieldCache.get(ui);
+  if (!fields) {
+    fields = new Map();
+    fieldCache.set(ui, fields);
+  }
+  return fields;
+};
+
+/** Field list for a layer (cached per UI). */
 const layerFields = (ui: LayerUI, layerId: string): LabelField[] => {
-  const cached = ui.runtimeStore.getFields(layerId);
+  const cache = fieldsOf(ui);
+  const cached = cache.get(layerId);
   if (cached) return cached;
   const fields = ui.c.label.collectFields(layerId);
-  ui.runtimeStore.setFields(layerId, fields);
+  cache.set(layerId, fields);
   return fields;
 };
 
@@ -31,8 +47,8 @@ const layerFields = (ui: LayerUI, layerId: string): LabelField[] => {
 const layerHasLabelFields = (ui: LayerUI, layerId: string): boolean =>
   layerFields(ui, layerId).length > 0;
 
-/** Drop a layer's cached field lists — the runtime store's field cache and
- *  the manager's resolved field. Cheap, synchronous, always safe: both are
+/** Drop a layer's cached field lists — the UI field memo and the manager's
+ *  resolved field. Cheap, synchronous, always safe: both are
  *  recomputed on the next read, so this is the right call for any path that
  *  merely *might* have changed the features (a layer being removed, a count
  *  change whose replay has not run yet). */
@@ -41,7 +57,7 @@ const invalidateFieldCache = (
   layerId: string,
   { bumpRevision = true }: { bumpRevision?: boolean } = {},
 ): void => {
-  ui.runtimeStore.deleteFields(layerId);
+  fieldsOf(ui).delete(layerId);
   ui.c.label.invalidateResolvedField(layerId);
   // The generic filter field model is a cache over the same feature set:
   // drop the Tier2 filterFeatures row and, on a content path, bump the
@@ -52,9 +68,9 @@ const invalidateFieldCache = (
   // (filterHost.contentChanged) owns that revision, and moving it out of the
   // count half is the G2 split's contract.
   if (bumpRevision) {
-    invalidateFilterLeafSet(ui.runtimeStore.invalidateFilterSnapshot(layerId));
+    invalidateFilterLeafSet(ui.c.filterCache.invalidate(layerId));
   }
-  ui.runtimeStore.deleteFilterFeatures(layerId);
+  ui.c.filterCache.deleteFeatures(layerId);
 };
 
 /** Rebuild this layer's label text from the tree it has *now*. Expensive:
