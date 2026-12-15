@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isArealStyleLeaf, probeLayerCarrier } from "#core/layer/index.js";
-import { FILL_OPT_IN, hasSetStyleLeaf } from "#core/layer/runtime/capabilityProbe.js";
+import { FILL_OPT_IN } from "#core/layer/runtime/capabilityProbe.js";
 import {
   isStyleSetter,
   pinStyleOnHighlight,
@@ -9,6 +9,8 @@ import {
  *  found a carrier, the same answer the retired leaf helper returned. */
 const hasFillLeaf = (node: unknown): boolean =>
   probeLayerCarrier(node).fill === "native";
+const hasSetStyleLeaf = (node: unknown): boolean =>
+  probeLayerCarrier(node).stroke === "native";
 
 const makeLeaf = () => {
   let handler: (() => void) | null = null;
@@ -179,27 +181,6 @@ describe("hasSetStyleLeaf", () => {
       eachLayer: () => {},
     };
     expect(hasSetStyleLeaf(emptyGeo)).toBe(false);
-  });
-
-  it("short-circuits at the first found leaf and skips recursing into the remaining children", () => {
-    // eachLayer still dispatches every child, but the closure's
-    // `if (!found)` guard means only the first leaf's setStyle is
-    // actually checked: the walk's answer is already known and the rest
-    // of the group is not walked.
-    let setStyleChecks = 0;
-    const leaf = {
-      get setStyle() {
-        setStyleChecks++;
-        return () => {};
-      },
-    };
-    const eachLayer = (fn: (child: unknown) => void) => {
-      fn(leaf);
-      fn(leaf);
-    };
-    const group: any = { options: {}, eachLayer };
-    expect(hasSetStyleLeaf(group)).toBe(true);
-    expect(setStyleChecks).toBe(1);
   });
 
   it("walks every child when none of them is a leaf", () => {

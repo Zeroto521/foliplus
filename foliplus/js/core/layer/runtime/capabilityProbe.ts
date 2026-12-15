@@ -70,7 +70,6 @@ const hasSetStyle = (node: unknown): boolean =>
 
 /** Whether any leaf in the tree exposes a runtime `setStyle` — the honest
  *  carrier check for the vector stroke axis (border). */
-const hasSetStyleLeaf = (node: unknown): boolean => someLeaf(node, hasSetStyle);
 
 /** Whether one node exposes a runtime `setIcon` — the marker icon carrier.
  *  Same guard as `hasSetStyle`: a throwing getter answers nothing, so the
@@ -363,7 +362,6 @@ export {
   isMarkerLeaf,
   isPathLeaf,
   surfaceTierOf,
-  hasSetStyleLeaf,
   isArealStyleLeaf,
   probeLayerCarrier,
 };
