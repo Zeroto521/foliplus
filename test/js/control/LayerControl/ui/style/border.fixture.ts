@@ -5,9 +5,10 @@ import { type ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import { getIntent, INTENT } from "#control/LayerControl/ui/intent.js";
 import {
+  BORDER_DIMENSION,
   commitBorderColor,
-  commitBorderWeight,
 } from "#control/LayerControl/ui/style/border.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -108,8 +109,10 @@ export const commitBorderNow = (
 ): void => {
   if (kind === "color") {
     commitBorderColor(ui, layerId, value as string);
-  } else {
-    commitBorderWeight(ui, layerId, value as number);
+  } else if (getIntent(ui, layerId, INTENT.BORDER_WEIGHT) !== (value as number)) {
+    // Same no-op rule the retired commit helper applied: an equal width must
+    // not re-run the stroke sweep. The descriptor write is the one write path.
+    BORDER_DIMENSION.write!(ui, layerId, { weight: value as number });
   }
   flushStyleDimApply(FACE.STROKE, layerId);
 };
