@@ -20,7 +20,6 @@ import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
   MARKER_COLOR_DIMENSION,
   applyMarkerColorToLayer,
-  commitMarkerColorOpacity,
   layerCanMarkerColor,
   replayDeclaredMarkerColor,
   resetLayerMarkerColor,
@@ -335,7 +334,7 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
 
   it("preset hex below 100 takes a chassis span with the sprite background and span opacity", () => {
     MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#38aadd" });
-    commitMarkerColorOpacity(ui, "overlay1", 50);
+    MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: 50 });
     flushMarkerColor("overlay1");
     const div = school.options.icon.createIcon();
     const span = div.querySelector(".foliplus-marker-chassis") as HTMLElement;
@@ -357,7 +356,7 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
 
   it("chassis opacity does NOT fade the glyph (span carries only the pin)", () => {
     MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#38aadd" });
-    commitMarkerColorOpacity(ui, "overlay1", 0);
+    MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: 0 });
     flushMarkerColor("overlay1");
     const div = school.options.icon.createIcon();
     const span = div.querySelector(".foliplus-marker-chassis") as HTMLElement;
@@ -683,10 +682,10 @@ describe("markerColor branch coverage", () => {
     expect(input.value).toBe("#38aadd");
   });
 
-  it("commitMarkerColorOpacity ignores an out-of-range value", () => {
-    commitMarkerColorOpacity(ui, "overlay1", 150);
+  it("the marker-color write ignores an out-of-range opacity", () => {
+    MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: 150 });
     expect(getIntent(ui, "overlay1", INTENT.MARKER_COLOR_OPACITY)).toBeUndefined();
-    commitMarkerColorOpacity(ui, "overlay1", -5);
+    MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: -5 });
     expect(getIntent(ui, "overlay1", INTENT.MARKER_COLOR_OPACITY)).toBeUndefined();
   });
 
