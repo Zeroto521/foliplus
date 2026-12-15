@@ -39,11 +39,16 @@ const makeDeps = (opts?: {
     reset: vi.fn(),
   };
   const entry = { filter: undefined as unknown } as { filter?: unknown };
+  // The row-store fixture answered revision 7 for every id; seed the same
+  // revision so the probe-cache expectations keep their meaning.
   const cache = new FilterCache();
+  for (let i = 0; i < 7; i++) cache.invalidate("a");
   const getUI = () =>
     opts?.withUI === false
       ? undefined
-      : ({} as unknown as HostDeps["getUI"] extends () => infer R ? R : never);
+      : ({
+          bumpPanelVersion: vi.fn(),
+        } as unknown as HostDeps["getUI"] extends () => infer R ? R : never);
   const deps = {
     layerRegistry: {
       get: () => entry,
