@@ -296,7 +296,7 @@
   },
   {
     "file": "test/js/control/LayerControl/ui/paintAdapter.parity.test.ts",
-    "reason": "Main's #2296 update kept this parity suite for readLayerPaint; this branch retires that symbol (no production consumer of the full paint observation) and deletes the suite with it. The cross-check it provided - per-leaf drawn paint against the snapshot readers across five documented divergence classes - is recorded as a loss in .foliplus/reviews/deb-zero-takeover3-progress.md.",
+    "reason": "Main's #2296 update kept this parity suite for readLayerPaint; this branch retires that symbol (no production consumer of the full paint observation) and deletes the suite with it. The cross-check it provided - per-leaf drawn paint against the snapshot readers across five documented divergence classes - is recorded as a loss in the takeover progress notes.",
     "mainBlob": "b6f1d4da91161e022f951a1b4750e3fa702b28bf"
   }
 ]

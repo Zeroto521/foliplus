@@ -336,7 +336,6 @@ describe("the Escape whitelist lives in one place", () => {
       expect(nativeConsumesKey(el, "Escape")).toBe(false);
     }
   });
-
 });
 
 describe("native activators inside a row — not row shortcuts", () => {

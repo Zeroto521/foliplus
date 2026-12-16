@@ -4,6 +4,7 @@ import {
   isStyleSetter,
   pinStyleOnHighlight,
 } from "#control/LayerControl/ui/style/pin.js";
+
 /** The public carrier probe's tier for one slot: `native` means the leaf walk
  *  found a carrier, the same answer the retired leaf helper returned. */
 const hasFillLeaf = (node: unknown): boolean =>

@@ -21,9 +21,7 @@ import {
 } from "#core/overlay/index.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { POPUP_OVERLAY_RANK } from "#ui/index.js";
-import {
-  type Dismiss,
-} from "#control/LayerControl/ui/panelController.js";
+import { type Dismiss } from "#control/LayerControl/ui/panelController.js";
 
 /** The registry type is no longer re-exported: derive it from the one entry. */
 type OverlayRegistry = ReturnType<typeof ensureOverlayRegistry>;

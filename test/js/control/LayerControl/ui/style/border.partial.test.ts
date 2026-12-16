@@ -20,10 +20,7 @@ import {
   applyBorderToLayer,
 } from "#control/LayerControl/ui/style/border.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
-import {
-  FACE,
-  flushStyleDimApply,
-} from "#control/LayerControl/ui/style/styleBag.js";
+import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("border partial-coverage invariants (partial-coverage)", () => {
   let manager: LayerController;

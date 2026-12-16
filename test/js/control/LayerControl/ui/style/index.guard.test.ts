@@ -10,6 +10,7 @@ import {
   RAIL_INTERACTION,
 } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import { renderDelegatedStylePanel } from "#control/LayerControl/ui/style/delegated.js";
+
 describe("style utility guards", () => {
   it("renderDelegatedStylePanel returns null when the layer has no styleApply", () => {
     // Covers the `!setters` branch of the early return: a layer that never

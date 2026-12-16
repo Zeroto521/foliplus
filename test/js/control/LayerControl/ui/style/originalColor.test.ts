@@ -7,9 +7,7 @@
 // "ordered": false}`) sorts lightness → hue, because its stops are discovery
 // order, not domain order — a sequential ramp is lightness-monotonic.
 import { describe, expect, it } from "vitest";
-import {
-  originalGradient,
-} from "#control/LayerControl/ui/style/originalColor.js";
+import { originalGradient } from "#control/LayerControl/ui/style/originalColor.js";
 
 /** The viridis extremes, deliberately handed in a bad order. Lightness rises
  *  dark purple (#440154, ~0.17) → teal (#21918c, ~0.35) → yellow (#fde725,

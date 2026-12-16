@@ -12,10 +12,7 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
-import {
-  FACE,
-  flushStyleDimApply,
-} from "#control/LayerControl/ui/style/styleBag.js";
+import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 // The base layer every fixture carries — the hub's BASE early-return must
 // not be what keeps a replay from running.

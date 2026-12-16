@@ -245,10 +245,4 @@ const isNativeControl = (el: Element | null): boolean => {
   return isEditableEl(el);
 };
 
-export {
-  claimKeys,
-  isNativeControl,
-  isNativeEditor,
-  keyOwner,
-  nativeConsumesKey,
-};
+export { claimKeys, isNativeControl, isNativeEditor, keyOwner, nativeConsumesKey };

@@ -14,10 +14,7 @@ import {
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
-import {
-  FACE,
-  flushStyleDimApply,
-} from "#control/LayerControl/ui/style/styleBag.js";
+import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("border apply scheduler (drag coalesce)", () => {
   let manager: LayerController;

@@ -159,5 +159,4 @@ describe("layerDoc", () => {
     flushLayerDoc(map);
     expect(stored()).toEqual({ version: 2, order: { nodes: { a: 1 } } });
   });
-
 });
