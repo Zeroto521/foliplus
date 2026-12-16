@@ -23,6 +23,7 @@
 - `core/layer` / `LayerControl`: a view change publishes one versioned `LAYER_VIEW_CHANGED` event carrying its version and bounded hints instead of the old void channel ([#1691](https://github.com/Zeroto521/foliplus/pull/1691))
 - `BaseControl` / `LayerControl` / `HeatmapControl` / `SearchControl` / `MeasureControl`: a control declares its panel's initial open state with `panel_open` (default `False`) and the fold panels honor it; a stored user choice wins over it, so intent > declared > author ([#1704](https://github.com/Zeroto521/foliplus/pull/1704), [#1864](https://github.com/Zeroto521/foliplus/pull/1864), [#1908](https://github.com/Zeroto521/foliplus/pull/1908))
 - `LayerAPI`: the capability contract is one frozen table, so a consumer can ask what the read surface supports instead of guessing ([#1711](https://github.com/Zeroto521/foliplus/pull/1711), [#2109](https://github.com/Zeroto521/foliplus/pull/2109))
+- `LayerAPI`: a documented `panel` boolean reports whether the full LayerControl panel is mounted (false on the lightweight stub), so a consumer no longer probes `layers` or other slots to tell the implementations apart; `LAYER_API_VERSION` is now 5 ([#2316](https://github.com/Zeroto521/foliplus/pull/2316))
 
 ### Changed
 
