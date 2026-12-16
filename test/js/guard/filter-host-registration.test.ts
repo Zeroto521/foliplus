@@ -1,11 +1,11 @@
-// test/js/guard/filter-host-registration - every filter host registers through
-// the documented paths, and the sub-contract lists them.
+// test/js/guard/filter-host-registration — every filter host registers through a declared call site.
 //
-// `map.foliplus.filterStore` is the per-map filter host registry. A surface
-// registers a host for one (layerId, source) pair either through the public
-// LayerAPI.registerHost funnel or through the store the controller owns. This
-// guard keeps that set exact: a new direct registration must be declared here
-// with its reason, and a row that stops hitting is stale.
+// A filter host is the per-(layerId, source) surface that reads and writes one
+// filter slot. Registration is a global side effect on the shared store, so a
+// new call site can silently create a second owner for a slot. This guard pins
+// the exact set of registration/unregistration call sites, fails on a stale
+// entry, and keeps the filter sub-contract in layer-api.md naming every host
+// source it admits.
 import { walkFiles } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
@@ -13,151 +13,172 @@ import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const JS_ROOT = resolve(ROOT, "foliplus", "js");
-const DOC = resolve(ROOT, "doc", "source", "guide", "layer-api.md");
+const JS_ROOT = resolve(ROOT, "foliplus/js");
+const DOC = "doc/source/guide/layer-api.md";
 
-/** One registration call site, in either the required or the optional form
- *  (`registerHost(` and `registerHost?.(`). */
-const REGISTER = /\.registerHost(?:\?\.)?\(/g;
-const UNREGISTER = /\.unregisterHost(?:\?\.)?\(/g;
+type HostEntry = {
+  readonly file: string;
+  readonly count: number;
+  /** The host source this call site belongs to, as the sub-contract names it. */
+  readonly source: string;
+  readonly reason: string;
+};
 
-const productionSources = (): Map<string, string> => {
-  const out = new Map<string, string>();
-  for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
-    out.set(relative(ROOT, file).replace(/\\/g, "/"), readFileSync(file, "utf8"));
+/** The reviewed registration surface. Adding, moving or removing a call site
+ *  updates this list; the count is exact so a second call in one file is RED. */
+const HOSTS: readonly HostEntry[] = [
+  {
+    file: "control/HeatmapControl/scan/filter.ts",
+    count: 3,
+    source: "Heatmap",
+    reason:
+      "register through LayerAPI when present (:31), fall back to the store (:37), drop on teardown (:292)",
+  },
+  {
+    file: "control/LayerControl/controller.ts",
+    count: 3,
+    source: "LayerControl",
+    reason:
+      "the public registerHost door (:207), the store bind (:438) and unbind (:443)",
+  },
+  {
+    file: "control/LayerControl/domain/filterHost.ts",
+    count: 1,
+    source: "LayerControl",
+    reason: "the generic host bridge",
+  },
+  {
+    file: "control/MeasureControl/manager/index.ts",
+    count: 3,
+    source: "Measure",
+    reason:
+      "register through LayerAPI when present (:356), fall back to the store (:362), unregister on teardown (:672)",
+  },
+];
+
+/** A registration or unregistration call on a store/host holder, including the
+ *  optional-call spelling `registerHost?.(...)`. */
+const HOST_CALL = /\.(?:registerHost|unregisterHost)(?:\?\.)?\s*\(/g;
+
+/** Count host calls per foliplus/js-relative file over stripped source. */
+const hostCalls = (
+  sources: Readonly<Record<string, string>>,
+): ReadonlyMap<string, number> => {
+  const counts = new Map<string, number>();
+  for (const [file, raw] of Object.entries(sources)) {
+    const hits = [...codeOnly(raw).matchAll(HOST_CALL)].length;
+    if (hits > 0) counts.set(file, hits);
   }
-  return out;
+  return counts;
 };
 
-interface HostCalls {
-  register: number;
-  unregister: number;
-}
-
-const hostCalls = (sources: ReadonlyMap<string, string>): Map<string, HostCalls> => {
-  const out = new Map<string, HostCalls>();
-  for (const [file, src] of sources) {
-    const code = codeOnly(src);
-    const register = [...code.matchAll(REGISTER)].length;
-    const unregister = [...code.matchAll(UNREGISTER)].length;
-    if (register + unregister > 0) out.set(file, { register, unregister });
-  }
-  return out;
+/** The Filter sub-contract section, or "" when the heading is gone. */
+const filterSection = (doc: string): string => {
+  const start = doc.indexOf("## Filter sub-contract");
+  if (start < 0) return "";
+  const end = doc.indexOf("\n## ", start + 1);
+  return doc.slice(start, end < 0 ? undefined : end);
 };
 
-/** The reviewed call sites: file -> exact counts and why the call is direct. */
-const ALLOWED: Readonly<Record<string, HostCalls & { reason: string }>> = {
-  "foliplus/js/control/HeatmapControl/scan/filter.ts": {
-    register: 2,
-    unregister: 1,
-    reason:
-      "the heatmap registers its host through LayerAPI when mounted and falls back to the store it owns; one idempotent unregister",
-  },
-  "foliplus/js/control/LayerControl/controller.ts": {
-    register: 2,
-    unregister: 1,
-    reason:
-      "the public registerHost funnel delegates to the per-map store, and the controller's own unregister closes it",
-  },
-  "foliplus/js/control/LayerControl/domain/filterHost.ts": {
-    register: 1,
-    unregister: 0,
-    reason:
-      "the generic filter host is registered by the controller's filter domain; its release goes through the controller",
-  },
-  "foliplus/js/control/MeasureControl/manager/index.ts": {
-    register: 2,
-    unregister: 1,
-    reason:
-      "the measure manager registers its host through LayerAPI when mounted and falls back to the store it owns; one idempotent unregister",
-  },
-};
-
+/** Every problem with one registration surface: an unlisted or re-counted
+ *  call site, a stale allowlist entry, an empty scan, and a host source the
+ *  published sub-contract does not name. Pure so the injected REDs below can
+ *  feed broken copies through the same rules. */
 const registrationProblems = (
-  hits: ReadonlyMap<string, HostCalls>,
-  allowed: Readonly<Record<string, HostCalls>>,
+  counts: ReadonlyMap<string, number>,
+  allowlist: readonly HostEntry[],
+  docSection: string,
 ): string[] => {
   const problems: string[] = [];
-  for (const [file, calls] of hits) {
-    const row = allowed[file];
-    if (!row) {
-      problems.push(
-        `${file}: ${calls.register}/${calls.unregister} undeclared host registration(s) - use the documented funnel or declare it`,
-      );
-      continue;
+  if (allowlist.length === 0) problems.push("host allowlist is empty");
+  if ([...counts.values()].reduce((sum, n) => sum + n, 0) === 0) {
+    problems.push("host scan found no registration call");
+  }
+  const allowed = new Map(allowlist.map(entry => [entry.file, entry]));
+  for (const [file, count] of counts) {
+    const entry = allowed.get(file);
+    if (entry === undefined) {
+      problems.push(`${file}: ${count} host call(s) not in the allowlist`);
+    } else if (entry.count !== count) {
+      problems.push(`${file}: expected ${entry.count} host call(s), found ${count}`);
     }
-    if (row.register !== calls.register || row.unregister !== calls.unregister) {
-      problems.push(
-        `${file}: expected ${row.register}/${row.unregister} register/unregister, found ${calls.register}/${calls.unregister}`,
-      );
+  }
+  for (const entry of allowlist) {
+    if (!counts.has(entry.file)) problems.push(`${entry.file}: stale allowlist entry`);
+  }
+  // The sub-contract is the published face: every admitted source, plus the
+  // third-party door, must be named there or the allowlist documents a host
+  // nobody can find.
+  const sources = new Set([
+    ...allowlist.map(entry => entry.source),
+    "LayerAPI.registerHost",
+  ]);
+  for (const source of sources) {
+    if (!docSection.includes(source)) {
+      problems.push(`filter sub-contract does not name host source ${source}`);
     }
   }
   return problems;
 };
 
-const staleRows = (
-  hits: ReadonlyMap<string, HostCalls>,
-  allowed: Readonly<Record<string, HostCalls>>,
-): string[] => Object.keys(allowed).filter(file => !hits.has(file));
-
-/** The sub-contract must document the store and its registration entry. */
-const docProblems = (doc: string): string[] => {
-  const problems: string[] = [];
-  const subContract = /## Filter sub-contract([\s\S]*?)(?:\n## |$)/.exec(doc);
-  if (!subContract) return ["layer-api.md: the Filter sub-contract section is gone"];
-  const body = subContract[1];
-  for (const token of ["filterStore", "registerHost", "ensureFilterStore"]) {
-    if (!body.includes(token)) {
-      problems.push(`layer-api.md: the sub-contract no longer names ${token}`);
-    }
+const sources = (): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
+    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
   }
-  return problems;
+  return out;
 };
 
-describe("filter host registration has one declared set", () => {
-  const sources = productionSources();
-  const hits = hostCalls(sources);
-  const doc = readFileSync(DOC, "utf8");
+const docSection = (): string =>
+  filterSection(readFileSync(resolve(ROOT, DOC), "utf8"));
 
-  it("scans the whole production tree", () => {
-    expect(sources.size).toBeGreaterThan(300);
-    expect(hits.size).toBeGreaterThan(0);
+describe("filter host registration", () => {
+  it("scans the real tree and matches the reviewed allowlist", () => {
+    const counts = hostCalls(sources());
+    // Anti-vacuous: the real tree really has the reviewed sites, and every
+    // allowlist row is exercised rather than trivially matching nothing.
+    expect([...counts.values()].reduce((sum, n) => sum + n, 0)).toBe(10);
+    expect(HOSTS).toHaveLength(4);
+    expect(registrationProblems(counts, HOSTS, docSection())).toEqual([]);
   });
 
-  it("declares every host registration with exact counts", () => {
-    expect(registrationProblems(hits, ALLOWED)).toEqual([]);
-  });
-
-  it("keeps no stale registration row", () => {
-    expect(staleRows(hits, ALLOWED)).toEqual([]);
-    for (const row of Object.values(ALLOWED)) {
-      expect(row.reason.length).toBeGreaterThan(20);
-    }
-  });
-
-  it("documents the registration entry in the filter sub-contract", () => {
-    expect(docProblems(doc)).toEqual([]);
-  });
-
-  it("has teeth: an undeclared registration, a count drift and a stale row are RED", () => {
-    const injected = new Map(sources);
-    injected.set(
-      "foliplus/js/control/LayerControl/ui/fake.ts",
-      "const wire = () => host.registerHost(1);",
+  it("turns RED on an unlisted registration site", () => {
+    const counts = new Map(hostCalls(sources()));
+    counts.set("control/SearchControl/probe.ts", 1);
+    expect(registrationProblems(counts, HOSTS, docSection())).toContain(
+      "control/SearchControl/probe.ts: 1 host call(s) not in the allowlist",
     );
-    expect(registrationProblems(hostCalls(injected), ALLOWED)).not.toEqual([]);
+  });
 
-    const first = [...hits.keys()][0];
-    const grown = new Map(sources);
-    grown.set(
-      first,
-      `${readFileSync(resolve(ROOT, first), "utf8")}\nconst extra = () => store.registerHost(1);\n`,
+  it("turns RED on a second call in an allowlisted file", () => {
+    const counts = new Map(hostCalls(sources()));
+    const [file, n] = [...counts.entries()][0];
+    counts.set(file, n + 1);
+    expect(registrationProblems(counts, HOSTS, docSection())).toContain(
+      `${file}: expected ${HOSTS.find(h => h.file === file)!.count} host call(s), found ${n + 1}`,
     );
-    expect(registrationProblems(hostCalls(grown), ALLOWED)).not.toEqual([]);
+  });
 
-    expect(staleRows(new Map(), ALLOWED)).toEqual(Object.keys(ALLOWED));
-    expect(docProblems(doc.replace("## Filter sub-contract", "## Gone"))).not.toEqual(
-      [],
+  it("turns RED on a stale allowlist entry", () => {
+    const allowlist = [
+      ...HOSTS,
+      { file: "control/Gone/probe.ts", count: 1, source: "Heatmap", reason: "gone" },
+    ];
+    expect(
+      registrationProblems(hostCalls(sources()), allowlist, docSection()),
+    ).toContain("control/Gone/probe.ts: stale allowlist entry");
+  });
+
+  it("turns RED when the scan is empty", () => {
+    expect(registrationProblems(new Map(), HOSTS, docSection())).toContain(
+      "host scan found no registration call",
+    );
+  });
+
+  it("turns RED when the sub-contract drops a host source", () => {
+    const trimmed = docSection().replace("Measure, ", "");
+    expect(registrationProblems(hostCalls(sources()), HOSTS, trimmed)).toContain(
+      "filter sub-contract does not name host source Measure",
     );
   });
 });
