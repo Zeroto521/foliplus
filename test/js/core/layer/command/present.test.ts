@@ -75,6 +75,9 @@ describe("order node placement provenance", () => {
     // declaredRoleOf's branch arm: the key is a layer key, but a corrupt record
     // can carry a branch node there. Its stored role is the current role, so a
     // different declaration is a role-changed no-op instead of a re-parent.
+    // Defensive contract: the persistence path validates key/kind before a doc
+    // reaches this read, so this arm is not a reachable saved state - the test
+    // pins the arm instead of leaving it silently uncovered.
     const doc: OrderDoc = {
       nodes: {
         "layer:x": {
