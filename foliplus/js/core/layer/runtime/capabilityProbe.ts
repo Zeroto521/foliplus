@@ -3,7 +3,7 @@ import * as CONST from "../const.js";
 import { isMigratableLeaf } from "./carrier.js";
 import { safeRead } from "./safeRead.js";
 import type { LayerCapabilities, LayerCarrierProbe } from "./type.js";
-import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
+import { someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 
 /** Whether any leaf in the tree owns a *pixel* radius — the honest carrier
@@ -158,14 +158,6 @@ const isMarkerLeaf = (node: unknown): boolean =>
 /** Whether any leaf is a Leaflet Marker — the probe that decides whether a
  *  surface needs a marker-shadow pane. The single-leaf test is `isMarkerLeaf`. */
 const hasMarkerLeaf = (node: unknown): boolean => someLeaf(node, isMarkerLeaf);
-
-/** Whether one leaf is a stroke-only Path leaf — a runtime `setStyle` with no
- *  areal geometry (a Polyline / MultiPolyline / GeoJSON LineString leaf). The
- *  geometry predicates stay declarations, never coordinate guesses: a line ring
- *  and a polygon ring share `getLatLngs()`, so only `isArealStyleLeaf` decides
- *  the areal face, and every setStyle-shaped leaf it does not claim is a line. */
-const isPathLeaf = (node: unknown): boolean =>
-  hasSetStyle(node) && !isGroupNode(node) && !isArealStyleLeaf(node);
 
 /** Whether any leaf is an areal fill carrier — see `isArealStyleLeaf`. */
 
@@ -358,8 +350,6 @@ const surfaceTierOf = <K extends SurfaceBackedSlot>(
 export {
   CLUSTER_CAPABILITIES,
   hasMarkerLeaf,
-  isMarkerLeaf,
-  isPathLeaf,
   surfaceTierOf,
   isArealStyleLeaf,
   probeLayerCarrier,

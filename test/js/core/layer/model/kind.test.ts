@@ -1,12 +1,7 @@
 // test/js/core/layer/model/kind.test.ts
 // test/js/core/layer/model/kind.test.ts - group node keys go through one pair.
 import { describe, expect, it } from "vitest";
-import {
-  ORDER_KIND,
-  branchDocKeyOf,
-  groupBodyOf,
-  parseGroupKey,
-} from "#core/layer/index.js";
+import { ORDER_KIND, branchDocKeyOf, parseGroupKey } from "#core/layer/index.js";
 
 describe("group node key", () => {
   it("round-trips the role and the entry key", () => {
@@ -33,7 +28,9 @@ describe("group node key", () => {
       role: "overlay",
       entryKey: "",
     });
-    expect(groupBodyOf("layer:roads")).toBeNull();
-    expect(groupBodyOf("group:overlay:folder:x")).toBe("overlay:folder:x");
+    expect(parseGroupKey("group:overlay:folder:x")).toEqual({
+      role: "overlay",
+      entryKey: "folder:x",
+    });
   });
 });

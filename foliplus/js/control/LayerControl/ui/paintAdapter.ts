@@ -15,9 +15,7 @@
 import type { LayerUI } from "./surface.js";
 import {
   type LayerInfo,
-  type PaintObservation,
   type VisibilityFactors,
-  observePaint,
   paintProjection,
   visibilityOf,
 } from "#core/layer/index.js";
@@ -34,21 +32,6 @@ const paintFactors = (ui: LayerUI, layerInfo: LayerInfo): VisibilityFactors | nu
   return visibilityOf(query.factors).factors;
 };
 
-/** One layer's paint as the panel and the map see it right now.
- *
- *  Extension point only: no production caller consumes the full observation -
- *  the focus pane, the basemap attribution and the hatch ask the yes/no
- *  question through `paintsNow`, which deliberately skips the snapshot and the
- *  leaf values. Kept so a future consumer can read the whole record without
- *  re-gathering the factors; a cleanup that removes it must also re-home the
- *  core `PaintObservation` export. */
-const observeLayerPaint = (ui: LayerUI, layerInfo: LayerInfo): PaintObservation =>
-  observePaint({
-    factors: paintFactors(ui, layerInfo),
-    layer: layerInfo.layer ?? ui.c.findLayer(layerInfo),
-    style: ui.c.getStyle?.(layerInfo.id) ?? null,
-  });
-
 /** "Is this layer painting on screen right now?" - the one answer the basemap
  *  hatch, the attribution and the focus pane each used to derive on their own.
  *
@@ -61,5 +44,4 @@ const paintsNow = (ui: LayerUI, layerInfo: LayerInfo): boolean => {
   return factors ? paintProjection(factors) : false;
 };
 
-export { observeLayerPaint, paintsNow };
-export type { PaintObservation };
+export { paintsNow };

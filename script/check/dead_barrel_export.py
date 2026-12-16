@@ -163,7 +163,12 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # The deb-zero batch retires the intent drop and presence helpers first,
 # leaving 43; the cap follows the ledger down and the remaining entries stay
 # until their own reviewed retirements land on this branch.
-BASELINE_MAX_EXPORTS = 43
+# The deb-zero takeover branch retires the rest in reviewed batches. After the
+# paint observation chain (observeLayerPaint / observePaint / PaintObservation /
+# readLayerPaint / LayerPaint) retired, the ledger holds only the three
+# adjudicated residuals: dispatchStateOp and the SURFACE_KINDS /
+# surfaceCloserKinds contract pair. The cap settles at 3.
+BASELINE_MAX_EXPORTS = 3
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
