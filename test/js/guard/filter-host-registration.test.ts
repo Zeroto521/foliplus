@@ -6,6 +6,10 @@
 // LayerAPI.registerHost funnel or through the store the controller owns. This
 // guard keeps that set exact: a new direct registration must be declared here
 // with its reason, and a row that stops hitting is stale.
+//
+// The same file pins the `ensureFilterStore(` entry points: the full store is a
+// documented internal sub-contract (layer-api.md "Filter sub-contract"), so a
+// new direct user must be a reviewed row, not an accident.
 import { walkFiles } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
@@ -100,6 +104,64 @@ const staleRows = (
   allowed: Readonly<Record<string, HostCalls>>,
 ): string[] => Object.keys(allowed).filter(file => !hits.has(file));
 
+/** The first-party entry to the full store (`map.foliplus.filterStore` is the
+ *  read-only face). Counted over production sources only: test fixtures call
+ *  this freely and are not part of the shipped surface. */
+const ENSURE_STORE = /ensureFilterStore\s*\(/g;
+
+interface StoreRow {
+  count: number;
+  reason: string;
+}
+
+/** The reviewed `ensureFilterStore(` sites: one per first-party owner, with
+ *  the current line as a hint and why it needs the full write face. */
+const ALLOWED_STORES: Readonly<Record<string, StoreRow>> = {
+  "foliplus/js/control/LayerControl/controller.ts": {
+    count: 1,
+    reason:
+      "controller.ts:539 binds the store with the order-doc adapter - the one persistence owner",
+  },
+  "foliplus/js/control/HeatmapControl/render/init.ts": {
+    count: 1,
+    reason:
+      "render/init.ts:195 takes the store for its own host/reset/revalidate write face",
+  },
+  "foliplus/js/control/MeasureControl/manager/index.ts": {
+    count: 1,
+    reason:
+      "manager/index.ts:337 takes the store for its own host/declaration write face",
+  },
+};
+
+const storeCalls = (sources: ReadonlyMap<string, string>): Map<string, number> => {
+  const out = new Map<string, number>();
+  for (const [file, src] of sources) {
+    const count = [...codeOnly(src).matchAll(ENSURE_STORE)].length;
+    if (count > 0) out.set(file, count);
+  }
+  return out;
+};
+
+const storeProblems = (
+  hits: ReadonlyMap<string, number>,
+  allowed: Readonly<Record<string, StoreRow>>,
+): string[] => {
+  const problems: string[] = [];
+  for (const [file, count] of hits) {
+    const row = allowed[file];
+    if (!row) {
+      problems.push(`${file}: ${count} undeclared ensureFilterStore call(s)`);
+    } else if (row.count !== count) {
+      problems.push(`${file}: expected ${row.count} ensureFilterStore, found ${count}`);
+    }
+  }
+  for (const file of Object.keys(allowed)) {
+    if (!hits.has(file)) problems.push(`${file}: stale ensureFilterStore row`);
+  }
+  return problems;
+};
+
 /** The sub-contract must document the store and its registration entry. */
 const docProblems = (doc: string): string[] => {
   const problems: string[] = [];
@@ -117,6 +179,7 @@ const docProblems = (doc: string): string[] => {
 describe("filter host registration has one declared set", () => {
   const sources = productionSources();
   const hits = hostCalls(sources);
+  const storeHits = storeCalls(sources);
   const doc = readFileSync(DOC, "utf8");
 
   it("scans the whole production tree", () => {
@@ -159,5 +222,33 @@ describe("filter host registration has one declared set", () => {
     expect(docProblems(doc.replace("## Filter sub-contract", "## Gone"))).not.toEqual(
       [],
     );
+  });
+
+  it("declares every ensureFilterStore call with exact counts", () => {
+    expect(storeProblems(storeHits, ALLOWED_STORES)).toEqual([]);
+  });
+
+  it("keeps no stale ensureFilterStore row", () => {
+    expect(Object.keys(ALLOWED_STORES).length).toBeGreaterThan(0);
+    expect(storeProblems(new Map(), ALLOWED_STORES)).toEqual(
+      Object.keys(ALLOWED_STORES).map(file => `${file}: stale ensureFilterStore row`),
+    );
+    for (const row of Object.values(ALLOWED_STORES)) {
+      expect(row.reason.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("has teeth: an undeclared or duplicated ensureFilterStore call is RED", () => {
+    const injected = new Map(sources);
+    injected.set(
+      "foliplus/js/control/HeatmapControl/ui/fake.ts",
+      "const store = ensureFilterStore(map);",
+    );
+    expect(storeProblems(storeCalls(injected), ALLOWED_STORES)).not.toEqual([]);
+
+    const first = [...storeHits.keys()][0];
+    const grown = new Map(sources);
+    grown.set(first, `${sources.get(first)}\nensureFilterStore(map);`);
+    expect(storeProblems(storeCalls(grown), ALLOWED_STORES)).not.toEqual([]);
   });
 });
