@@ -543,7 +543,8 @@ const collectOnce = (): Array<[string, string, string]> =>
 
 // The test/js barrel rule: a test file importing a core cluster module must
 // use the cluster barrel (#core/<cluster>/index.js), never the deep path.
-// #platform deep imports remain allowed (no tier barrel exists for them).
+// #platform deep imports are allowed by design (no tier barrel exists); the
+// module surface is pinned below (PLATFORM_DEEP_ALLOWED).
 // Exemptions are structural and documented above (TEST_JS_ALLOWED +
 // TEST_JS_FILE_EXEMPT).
 /** Judge one test source against its exempt deep specs. Pure over its inputs,
@@ -1516,6 +1517,44 @@ const STYLE_DEEP_ALLOWED: readonly { file: string; spec: string; reason: string 
   },
 ];
 
+// #platform deep imports are the design, not an exception: platform is the
+// bottom (host-primitive) tier and has no barrel, so every module is a leaf
+// entry. The 2026-12-16 audit proposed an EMPTY pin because a grep for
+// "from '#platform/" found nothing - the tree spells them with double quotes,
+// so the real surface is every module below. A file+spec pin would be hundreds
+// of churn rows; what is pinned is the MODULE surface, so importing a new
+// #platform/<module> is a reviewed change and a module nobody imports any more
+// goes stale here. Test fixtures (#platform/alpha.js and friends) are mock
+// specifiers, not modules, which is why the scan is the production tree.
+// (Style's pin above can stay per-import because control is its only importer.)
+const PLATFORM_DEEP_ALLOWED: ReadonlySet<string> = new Set([
+  "#platform/cache.js",
+  "#platform/color.js",
+  "#platform/cssvar.js",
+  "#platform/debounce.js",
+  "#platform/dom.js",
+  "#platform/download.js",
+  "#platform/dragSession.js",
+  "#platform/fetch.js",
+  "#platform/finalize.js",
+  "#platform/floating.js",
+  "#platform/format.js",
+  "#platform/frameBatch.js",
+  "#platform/fullscreen.js",
+  "#platform/gesture.js",
+  "#platform/icon.js",
+  "#platform/inputOwnership.js",
+  "#platform/locale.js",
+  "#platform/log.js",
+  "#platform/portalRoot.js",
+  "#platform/rafLoop.js",
+  "#platform/storage.js",
+  "#platform/throttle.js",
+  "#platform/timer.js",
+  "#platform/type.js",
+  "#platform/whitespace.js",
+]);
+
 /** Production file -> comment-stripped source, relative to foliplus/js. */
 const productionSources = (): Record<string, string> => {
   const out: Record<string, string> = {};
@@ -1545,6 +1584,34 @@ const styleDeepHits = (sources: Record<string, string>): string[] =>
       .filter(im => im.spec.startsWith("#foliplus/style/"))
       .map(im => `${rel}: ${im.spec}`),
   );
+
+/** #platform/<module> specifiers anywhere in production, canonicalized so the
+ *  #foliplus/platform spelling folds onto #platform. Module granularity: the
+ *  import sites are the tier's normal use, the module surface is the decision. */
+const platformDeepHits = (sources: Record<string, string>): string[] => [
+  ...new Set(
+    Object.values(sources).flatMap(src =>
+      readRealImports(src)
+        .map(im => canonical(im.spec))
+        .filter(spec => spec.startsWith("#platform/")),
+    ),
+  ),
+];
+
+/** Unreviewed hits plus stale allowlist entries - the bidirectional pin. */
+const platformDeepProblems = (
+  hits: readonly string[],
+  allowed: ReadonlySet<string>,
+): string[] => {
+  const hitSet = new Set(hits);
+  const problems = [...hitSet]
+    .filter(spec => !allowed.has(spec))
+    .map(spec => `${spec}: unreviewed platform deep import`);
+  for (const spec of allowed) {
+    if (!hitSet.has(spec)) problems.push(`${spec}: stale allowlist entry`);
+  }
+  return problems;
+};
 
 /** Extra hits plus stale allowlist entries - the bidirectional pin. */
 const pinProblems = (
@@ -1586,6 +1653,26 @@ describe("platform and style boundaries stay pinned", () => {
         "style deep import",
       ),
     ).toEqual([]);
+  });
+
+  it("keeps the #platform deep imports on the reviewed module surface", () => {
+    expect(
+      existsSync(join(JS_ROOT, TIER.platform, "index.ts")),
+      "platform gained a barrel: revisit the deep-import exception and this pin",
+    ).toBe(false);
+    const hits = platformDeepHits(productionSources());
+    expect(hits.length, "the platform scan must not be empty").toBeGreaterThan(0);
+    expect(platformDeepProblems(hits, PLATFORM_DEEP_ALLOWED)).toEqual([]);
+  });
+
+  it("turns RED on an unregistered platform module and on a stale one", () => {
+    const allowed: ReadonlySet<string> = new Set(["#platform/dom.js"]);
+    expect(platformDeepProblems(["#platform/probe.js"], allowed)).toContain(
+      "#platform/probe.js: unreviewed platform deep import",
+    );
+    expect(platformDeepProblems([], allowed)).toContain(
+      "#platform/dom.js: stale allowlist entry",
+    );
   });
 
   it("turns RED on an unregistered chrome token and on a stale one", () => {

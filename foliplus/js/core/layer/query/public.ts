@@ -73,7 +73,10 @@ const LAYER_REASON = Object.freeze({
   }),
 });
 
-/** One frozen capability record: the stub and the controller read the same object. */
+/** One frozen capability record: the stub and the controller read the same
+ *  object. This is the GLOBAL API shape, not a per-layer capability profile -
+ *  what one layer's carrier can do lives in runtime/capabilityProbe.ts
+ *  (CAPABILITY_PROFILE) and is a different fact with a similar name. */
 const LAYER_API_CAPABILITIES = Object.freeze({
   version: Number(LAYER_API_VERSION),
   commands: LAYER_COMMAND_KINDS,

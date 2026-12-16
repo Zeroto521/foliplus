@@ -246,7 +246,11 @@ const hasPixelRadius = (leaf: L.Layer): boolean => isPixelRadiusLeaf(leaf);
 
 /** Every carrier capability in one table: the probe-backed slots and the
  *  declared-only ones side by side, so "no recognizer" is a decision instead
- *  of a gap, and the cluster profile is a column rather than a second table. */
+ *  of a gap, and the cluster profile is a column rather than a second table.
+ *  This is the PER-LAYER carrier profile (what one layer can do). It is not
+ *  the API shape: LAYER_API_CAPABILITIES (query/public.ts, surfaced through
+ *  api.ts) describes the global LayerAPI surface and is not a second
+ *  capability fact about a layer. */
 const CAPABILITY_PROFILE = {
   fill: { probe: isArealStyleLeaf, cluster: CONST.CAP_TIER.NONE },
   stroke: { probe: hasSetStyle, cluster: CONST.CAP_TIER.NONE },
