@@ -8,7 +8,6 @@ import { LayerController } from "#control/LayerControl/controller.js";
 import {
   applyProjection,
   authorZoomBoundsForLayer,
-  dispatchStateOp,
   dropApplied,
 } from "#control/LayerControl/ui/apply.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -49,15 +48,18 @@ describe("executor: carrier dispatch", () => {
 
   it("a pane-carrier visible write toggles the canvas HIDDEN class", () => {
     // The canvas-only branch of the visibility dispatch: no Leaflet layer
-    // exists to add/remove, so the class on the canvas IS the carrier.
+    // exists to add/remove, so the class on the canvas IS the carrier. Driven
+    // through the executor: the intent is the user's, the projection decides.
     const canvas = document.createElement("canvas");
     const { ui } = boot([{ id: "cv", name: "CV", role: "overlay", canvas }]);
-    const li = () => ui.c.layerRegistry.get("cv")!;
+    ui.setAuthorVisible("cv", true);
 
-    dispatchStateOp(ui, li(), { type: "visible", value: false });
+    setIntent(ui, "cv", "visible", false);
+    applyProjection(ui, "cv");
     expect(canvas.classList.contains("hidden")).toBe(true);
 
-    dispatchStateOp(ui, li(), { type: "visible", value: true });
+    setIntent(ui, "cv", "visible", true);
+    applyProjection(ui, "cv");
     expect(canvas.classList.contains("hidden")).toBe(false);
   });
 
@@ -581,12 +583,11 @@ describe("executor: carrier dispatch", () => {
     // honest target, and the read side reports `false` for "shown" rather
     // than guessing.
     const { ui, map } = boot([{ id: "nc", name: "NC", role: "overlay" }]);
+    ui.setAuthorVisible("nc", true);
     (map.addLayer as ReturnType<typeof vi.fn>).mockClear();
+    (map.removeLayer as ReturnType<typeof vi.fn>).mockClear();
 
-    dispatchStateOp(ui, ui.c.layerRegistry.get("nc")!, {
-      type: "visible",
-      value: false,
-    });
+    applyProjection(ui, "nc");
 
     expect(map.addLayer).not.toHaveBeenCalled();
     expect(map.removeLayer).not.toHaveBeenCalled();
@@ -599,13 +600,9 @@ describe("executor: carrier dispatch", () => {
     const canvas = document.createElement("canvas");
     const { ui } = boot([{ id: "pc", name: "PC", role: "overlay", canvas }]);
     ui.c.layerRegistry.get("pc")!.canvas = null;
+    ui.setAuthorVisible("pc", true);
 
-    expect(() =>
-      dispatchStateOp(ui, ui.c.layerRegistry.get("pc")!, {
-        type: "visible",
-        value: false,
-      }),
-    ).not.toThrow();
+    expect(() => applyProjection(ui, "pc")).not.toThrow();
     expect(canvas.classList.contains("hidden")).toBe(false);
   });
 
@@ -628,8 +625,9 @@ describe("executor: carrier dispatch", () => {
       capabilities: { visibility: "pane", opacity: "none", zoomRange: "none" },
     })) as unknown as typeof ui.c.surfaceFor;
     (map.addLayer as ReturnType<typeof vi.fn>).mockClear();
+    ui.setAuthorVisible("pc2", true);
 
-    dispatchStateOp(ui, li, { type: "visible", value: false });
+    applyProjection(ui, "pc2");
 
     expect(map.addLayer).not.toHaveBeenCalled();
   });
@@ -652,27 +650,15 @@ describe("executor: carrier dispatch", () => {
     (map.addLayer as ReturnType<typeof vi.fn>).mockClear();
     (map.hasLayer as ReturnType<typeof vi.fn>).mockReturnValue(false);
 
-    dispatchStateOp(ui, li, { type: "visible", value: true });
     applyProjection(ui, "nv");
 
     expect(map.addLayer).not.toHaveBeenCalled();
   });
 
-  it("throws on an unknown StateOp type — the exhaustiveness guard fires", () => {
-    // `StateOp` is a closed union (`"visible" | "opacity"`). If someone adds
-    // a new variant without extending the dispatcher, the trailing
-    // `const _exhaustive: never = op; throw ...` is what makes the missing
-    // branch loud instead of a silent `return false`. Exercised here by
-    // deliberately violating the union — the throw is the honest outcome.
-    const { ui } = boot([{ id: "x", name: "X", role: "overlay" }]);
-
-    expect(() =>
-      dispatchStateOp(ui, ui.c.layerRegistry.get("x")!, {
-        type: "bogus" as never,
-        value: 0,
-      }),
-    ).toThrow(/unreachable dispatchStateOp type/);
-  });
+  // The bogus-StateOp runtime throw is not reachable through any public entry:
+  // `applyProjection` only constructs valid ops. Its compile-time counterpart is
+  // `const exhaustive: never = op` in apply.ts, which tsc enforces when a
+  // StateOp variant is added without a dispatcher branch.
 
   it("a 'none' opacity carrier stores nothing and writes nothing", () => {
     // A slider that writes nothing must not pretend it wrote. MarkerCluster
