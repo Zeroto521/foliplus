@@ -862,9 +862,9 @@ describe("executor: the branches behind the gates", () => {
   it("the dispatcher no-ops when the carrier already matches (exported guard)", () => {
     // The projection diffs `currentShown` against `effectiveShown` first, so
     // the dispatcher's own `op.value === has` no-op branch has no public entry.
-    // This is the one direct dispatchStateOp call left in Phase 1: it pins the
-    // exported guard's no-op branch, and the exception goes away with the
-    // export in Phase 2.
+    // This is the one direct dispatchStateOp call left while the export exists:
+    // it pins the exported guard's no-op branch, and it goes away with the
+    // export.
     const layer = paneCapableLayer();
     const { ui, map } = boot([
       { id: "dup-carrier", name: "Dup", role: "overlay", layer },
