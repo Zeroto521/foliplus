@@ -171,9 +171,9 @@ const visibilityCommand = (
  *  members even though the type hides them. Forwarding the contract members
  *  into one narrow object makes the type and the runtime the same boundary;
  *  `test/js/guard/layerapi-contract` pins the exposed key set against the
- *  interface. Getters stay getters: `layers` must keep its getter so
- *  isRealLayerControl's descriptor probe still tells the facade apart from the
- *  lightweight stub. */
+ *  interface. Getters stay getters: `layers` and `panel` are reads, so the
+ *  facade keeps its descriptor shape and cannot be mistaken for the
+ *  lightweight stub's plain values. */
 const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   get capabilities() {
     return ctrl.capabilities;
