@@ -148,6 +148,38 @@ describe("revision funnel", () => {
     ]);
   });
 
+  it("keeps every banned pattern backed by an admission row or a no-site note", () => {
+    // A banned pattern with no admitted site is a tombstone: findBumps never
+    // touches it, so deleting it would silently stop watching for the pattern.
+    // Each one is either consumed by a LEGACY row or listed here with a reason.
+    const NO_SITE_EXPECTED: Readonly<Record<string, string>> = {
+      bumpCountVersion:
+        "no site today; preemptive ban on a second count-version channel",
+      bumpDataRevision: "no site today; the content funnel is the only revision writer",
+      "revisionStore.clear": "only a teardown/test helper; banned in production paths",
+    };
+    const admitted = new Set(LEGACY.map(site => site.key));
+    const banned: readonly string[] = BANNED.map(entry => entry.key);
+    const orphans = banned.filter(
+      key => !admitted.has(key) && !(key in NO_SITE_EXPECTED),
+    );
+    expect(
+      orphans,
+      "a banned pattern needs an admission row or a no-site note",
+    ).toEqual([]);
+    // Both directions: an admission row for a pattern nobody bans is dead too.
+    expect([...admitted].filter(key => !banned.includes(key))).toEqual([]);
+    // A no-site note may not outlive its purpose: once a site is admitted the
+    // note is stale and has to go (otherwise the two sources disagree).
+    expect([...admitted].filter(key => key in NO_SITE_EXPECTED)).toEqual([]);
+    // Reverse subset: the notes are keyed by banned pattern, so a note for a
+    // pattern that no longer exists is dead text hiding the next rename.
+    expect(
+      Object.keys(NO_SITE_EXPECTED).filter(key => !banned.includes(key)),
+      "a no-site note names a banned pattern that no longer exists",
+    ).toEqual([]);
+  });
+
   it("kills a second count-cache writer injected outside the funnel", () => {
     expect(
       findBumps(

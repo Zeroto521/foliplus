@@ -101,11 +101,11 @@ describe("STYLE_DIM_TABLE structural facts", () => {
   });
 
   it("delegated drawer order matches the table's LayerControl-owned rows", () => {
-    const expected = dimsInRole("layer").filter(
-      key => !STYLE_DIM_TABLE.find(d => d.key === key)?.delegatedOwned,
-    );
-    expect(DELEGATED_DIM_ORDER).toEqual(expected);
-    expect(REGISTRY_DELEGATED).toEqual(DELEGATED_DIM_ORDER);
+    // Handwritten contract: the table's own projection would stay green
+    // through a `delegatedOwned` flip, so the expected rows are spelled out.
+    const layerControlOwned = [DIM.OPACITY, DIM.ZOOM_RANGE];
+    expect(DELEGATED_DIM_ORDER).toEqual(layerControlOwned);
+    expect(REGISTRY_DELEGATED).toEqual(layerControlOwned);
   });
 
   it("the delegated drawer keeps only opacity and zoomRange today", () => {
