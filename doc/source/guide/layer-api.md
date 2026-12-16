@@ -18,7 +18,7 @@ itself dates from v2, so gate host registration on the version or the slot). Ver
 4 is the removal of the `isLayerControl` diagnostic slot - the only breaking change
 in it: there is no replacement to adopt, because the slot only reported whether the
 mounted API was the full LayerControl. Ask the `capabilities` descriptor instead;
-downstream code needs nothing further (the `layers` snapshot is layer data, not a
+downstream code needs nothing further (the `layers` view is layer data, not a
 mounted-control probe). foliplus's owner table is internal and is not part of the
 public surface.
 
@@ -50,7 +50,7 @@ carry their family prefix. Branch on the value, never on a message.
 | `capabilities`            | read      | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents.                                                                              |
 | `version`                 | `string`  | Human-readable structural version, the same constant `capabilities.version` derives from.                                                                                                                                                                          |
 | `visibilityOf`            | read      | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is a `LAYER_REASON.visibility` code: declared then container then zoom then opacity then filter then ancestor.                                                                        |
-| `layers`                  | read      | Frozen snapshot of registered layers, not a live reference. Re-read it; do not hold it across registrations.                                                                                                                                                       |
+| `layers`                  | read      | Read-only live proxy over the registered layers, not a frozen snapshot. Re-read ids instead of caching them.                                                                                                                                                       |
 | `unregisterLayer`         | write     | Remove a layer from the registry without erasing its stored user state.                                                                                                                                                                                            |
 | `getLayerPanes`           | read      | Pane names a registered layer's content lives in, including panes the surface synthesized; unknown id returns an empty list.                                                                                                                                       |
 | `deleteLayer`             | write     | Remove a layer and drop every persisted value the user set for it. The single destructive deletion path.                                                                                                                                                           |
