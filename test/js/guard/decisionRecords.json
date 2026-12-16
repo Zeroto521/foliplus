@@ -1,5 +1,5 @@
 {
-  "_doc": "Machine copy of the design note's section 9 decision rows and section 10 open-question rows. The local source is .foliplus/notes/core-layer-holistic-design.md sections 9 and 10 (untracked). status is open / decided / obsolete; ref points at where the decision lives (a repo-relative file:line or a section pointer), an open row names its card or owner, and an obsolete row carries a reason. evidenceGap lists rows whose pointer could not be verified, each with a reason.",
+  "_doc": "Tracked core/layer decision register: one row per section 9 decision and section 10 open question. status is open / decided / obsolete; ref points at repo-visible evidence (a tracked file:line, a test, a PR/issue id) or states the decision itself when no repo evidence exists; an open row names its card or owner; an obsolete row carries a reason. evidenceGap lists rows whose ref could not be verified, each with a reason.",
   "rows": [
     {
       "id": "9-1",
@@ -23,7 +23,7 @@
       "id": "9-4",
       "section": "9",
       "status": "decided",
-      "ref": "foliplus/js/core/layer/resolve/view.ts:92-102 - one resolve yields a frozen View; publicView is not wholly frozen (freeze depth in ledger:10-7, public View shape in design-note:12.2)"
+      "ref": "foliplus/js/core/layer/resolve/view.ts:92-102 - one resolve yields a frozen View; publicView is not wholly frozen (row 10-7 records the freeze depth)"
     },
     {
       "id": "9-5",
@@ -71,7 +71,7 @@
       "id": "9-12",
       "section": "9",
       "status": "decided",
-      "ref": "OrderNode.tombstone is the current field (#2167); design-note:3.2.2 keeps baseline C"
+      "ref": "foliplus/js/core/layer/model/doc.ts:35-36 - OrderNode.tombstone is the current delete field (#2167); the delete model keeps baseline C"
     },
     {
       "id": "9-13",
@@ -90,7 +90,7 @@
       "id": "9-15",
       "section": "9",
       "status": "decided",
-      "ref": "foliplus/js/core/layer/query/type.ts:142 - keep the LayerAPI.forgetSavedOrder name"
+      "ref": "foliplus/js/core/layer/query/type.ts:189 - keep the LayerAPI.forgetSavedOrder name"
     },
     {
       "id": "9-16",
@@ -108,19 +108,19 @@
       "id": "10-1",
       "section": "10",
       "status": "decided",
-      "ref": "design-note:10 self ruling: cross-container group drag is rejected"
+      "ref": "foliplus/js/control/LayerControl/ui/listPanel/railState.ts:188 - cross-container group drag is rejected"
     },
     {
       "id": "10-2",
       "section": "10",
       "status": "decided",
-      "ref": "design-note:3.2.2 baseline C; doc-only RESTORE is not implemented this version (see design-note:3.2.2:210 and restore-command-plan.md)"
+      "ref": "baseline C: a delete is a mark and re-register restores position; doc-only RESTORE is not implemented this version (see foliplus/js/core/layer/command/presenceState.ts:23-30)"
     },
     {
       "id": "10-3",
       "section": "10",
       "status": "decided",
-      "ref": "design-note:13.2 #8: per-map single owner; foliplus/js/platform/storage.ts:21, foliplus/js/core/mapApi.ts:19-31"
+      "ref": "per-map single owner; foliplus/js/platform/storage.ts:21, foliplus/js/core/mapApi.ts:19-31"
     },
     {
       "id": "10-4",
@@ -145,7 +145,7 @@
       "id": "10-7",
       "section": "10",
       "status": "decided",
-      "ref": "decided: public View shape in design-note:12.2, freeze boundary in design-note:3.3; freezeResolved (foliplus/js/core/layer/resolve/view.ts:103) freezes branches/rows/leaves/resolved/entries/z and rows[role]; aggregates stay unfrozen on purpose (#2121 replaces the Map each round) and LayerInfo belongs to the registry"
+      "ref": "decided: freezeResolved (foliplus/js/core/layer/resolve/view.ts:103) freezes branches/rows/leaves/resolved/entries/z and rows[role]; aggregates stay unfrozen on purpose (#2121 replaces the Map each round) and LayerInfo belongs to the registry"
     }
   ],
   "evidenceGap": []
