@@ -73,7 +73,7 @@ const hostCalls = (
 };
 
 /** The Filter sub-contract section, or "" when the heading is gone. */
-const filterSection = (doc: string): string => {
+const filterBlock = (doc: string): string => {
   const start = doc.indexOf("## Filter sub-contract");
   if (start < 0) return "";
   const end = doc.indexOf("\n## ", start + 1);
@@ -87,7 +87,7 @@ const filterSection = (doc: string): string => {
 const registrationProblems = (
   counts: ReadonlyMap<string, number>,
   allowlist: readonly HostEntry[],
-  docSection: string,
+  docBlock: string,
 ): string[] => {
   const problems: string[] = [];
   if (allowlist.length === 0) problems.push("host allowlist is empty");
@@ -114,7 +114,7 @@ const registrationProblems = (
     "LayerAPI.registerHost",
   ]);
   for (const source of sources) {
-    if (!docSection.includes(source)) {
+    if (!docBlock.includes(source)) {
       problems.push(`filter sub-contract does not name host source ${source}`);
     }
   }
@@ -129,8 +129,7 @@ const sources = (): Record<string, string> => {
   return out;
 };
 
-const docSection = (): string =>
-  filterSection(readFileSync(resolve(ROOT, DOC), "utf8"));
+const docBlock = (): string => filterBlock(readFileSync(resolve(ROOT, DOC), "utf8"));
 
 describe("filter host registration", () => {
   it("scans the real tree and matches the reviewed allowlist", () => {
@@ -139,13 +138,13 @@ describe("filter host registration", () => {
     // allowlist row is exercised rather than trivially matching nothing.
     expect([...counts.values()].reduce((sum, n) => sum + n, 0)).toBe(10);
     expect(HOSTS).toHaveLength(4);
-    expect(registrationProblems(counts, HOSTS, docSection())).toEqual([]);
+    expect(registrationProblems(counts, HOSTS, docBlock())).toEqual([]);
   });
 
   it("turns RED on an unlisted registration site", () => {
     const counts = new Map(hostCalls(sources()));
     counts.set("control/SearchControl/probe.ts", 1);
-    expect(registrationProblems(counts, HOSTS, docSection())).toContain(
+    expect(registrationProblems(counts, HOSTS, docBlock())).toContain(
       "control/SearchControl/probe.ts: 1 host call(s) not in the allowlist",
     );
   });
@@ -154,7 +153,7 @@ describe("filter host registration", () => {
     const counts = new Map(hostCalls(sources()));
     const [file, n] = [...counts.entries()][0];
     counts.set(file, n + 1);
-    expect(registrationProblems(counts, HOSTS, docSection())).toContain(
+    expect(registrationProblems(counts, HOSTS, docBlock())).toContain(
       `${file}: expected ${HOSTS.find(h => h.file === file)!.count} host call(s), found ${n + 1}`,
     );
   });
@@ -164,19 +163,19 @@ describe("filter host registration", () => {
       ...HOSTS,
       { file: "control/Gone/probe.ts", count: 1, source: "Heatmap", reason: "gone" },
     ];
-    expect(
-      registrationProblems(hostCalls(sources()), allowlist, docSection()),
-    ).toContain("control/Gone/probe.ts: stale allowlist entry");
+    expect(registrationProblems(hostCalls(sources()), allowlist, docBlock())).toContain(
+      "control/Gone/probe.ts: stale allowlist entry",
+    );
   });
 
   it("turns RED when the scan is empty", () => {
-    expect(registrationProblems(new Map(), HOSTS, docSection())).toContain(
+    expect(registrationProblems(new Map(), HOSTS, docBlock())).toContain(
       "host scan found no registration call",
     );
   });
 
   it("turns RED when the sub-contract drops a host source", () => {
-    const trimmed = docSection().replace("Measure, ", "");
+    const trimmed = docBlock().replace("Measure, ", "");
     expect(registrationProblems(hostCalls(sources()), HOSTS, trimmed)).toContain(
       "filter sub-contract does not name host source Measure",
     );
