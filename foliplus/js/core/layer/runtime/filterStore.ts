@@ -54,7 +54,7 @@ const log = createLogger("filterStore");
 const keyOf = (layerId: string, name: string): string => `${layerId}\u0000${name}`;
 
 /** The in-memory seam: a standalone control's persistence until a
- *  LayerControl binds its order document, and what a released adapter falls
+ *  LayerControl binds its layer document, and what a released adapter falls
  *  back to. Never writes storage. */
 const memoryAdapter = (): FilterStoreAdapter => {
   let record: FilterRecord | undefined;

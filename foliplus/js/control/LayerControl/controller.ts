@@ -2077,7 +2077,7 @@ class LayerController implements LayerAPI {
   destroy() {
     this.panelHost.teardown();
     // After the teardown transaction, not before: its last filter flushes must
-    // still reach the order document. From here the store keeps its writes in
+    // still reach the layer document. From here the store keeps its writes in
     // memory, so a control that outlives this one cannot write through it.
     this.filterStore.releaseAdapter(this.filterAdapter);
   }

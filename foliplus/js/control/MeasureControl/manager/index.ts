@@ -327,9 +327,9 @@ class MeasureManager {
     // declaration warns exactly once); the store serves it as the starting
     // condition until the user takes the slot.
     // Filter intents have one persisted home for every control: the shared
-    // map filter store. LayerControl binds its order-document adapter when it
+    // map filter store. LayerControl binds its layer-document adapter when it
     // owns the map; a standalone MeasureControl uses the store's in-memory
-    // seam. Neither case writes the order document from this control.
+    // seam. Neither case writes the layer document from this control.
     this.filterFrame = createFrameBatch(
       (_, filter) => commitFilter(this, filter),
       opts?.filterFrame,

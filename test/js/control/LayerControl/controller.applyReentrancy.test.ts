@@ -92,7 +92,14 @@ describe("apply reentrancy", () => {
       calls += 1;
       return originalSetFilter(...args);
     };
-    const filter = { op: "and", children: [] } as unknown as LayerFilter;
+    // A persisted-legal filter: the read face now answers the layer document,
+    // and an empty logical node is "no filter" there by definition.
+    const filter = {
+      kind: "atom",
+      field: "v",
+      op: "between",
+      range: [1, 2],
+    } as unknown as LayerFilter;
     const depths = observeHandlerDepth(manager, () => {
       store.setFilter("probe", FILTER_SOURCE.GENERIC, filter);
     });

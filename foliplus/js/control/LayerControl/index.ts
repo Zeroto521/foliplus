@@ -92,7 +92,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
 });
 
 // One full LayerControl per map: a second one would mount a second LayerAPI
-// over the owner and rebind the shared filter store to its own order document.
+// over the owner and rebind the shared filter store to its own layer document.
 // The gate runs before construction, so a refused entry builds no controller,
 // persistence, adapter binding or doc writer at all.
 if (claimLayerControlEntry(map, config.name, T("single_control"))) {

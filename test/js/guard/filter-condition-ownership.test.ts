@@ -33,7 +33,7 @@ const COMMAND = "core/layer/command/filter.ts";
 const MODEL = "core/layer/model/filterIntent.ts";
 const STORE = "core/layer/runtime/filterStore.ts";
 const FILTER_DOC = "control/LayerControl/persistence/filterDoc.ts";
-const WRITERS = new Set([COMMAND, MODEL, FILTER_DOC]);
+const WRITERS = new Set([COMMAND, MODEL]);
 
 const violations = (files: Record<string, string>): string[] => {
   const found: string[] = [];
@@ -71,6 +71,9 @@ describe("filter condition ownership", () => {
     expect(files[MODEL], MODEL).toContain("touched: true");
     expect(files[STORE], STORE).toContain("writeFilterCondition(");
     expect(files[STORE], STORE).toContain("clearFilterConditions(");
+    // The one projection into the runtime record is the model's, not the
+    // control's: filterDoc must go through toFilterRecord.
+    expect(files[FILTER_DOC], FILTER_DOC).toContain("toFilterRecord(");
     expect(violations(files)).toEqual([]);
   });
 
