@@ -3,7 +3,7 @@
 // The runtime row store is retired: the runtime presence module keeps only the
 // derived index. This is the row-shape/lifecycle half of the old store suite,
 // asserted at the index's public seam. The other axes live with their owners:
-// dataRevision -> control/LayerControl/domain/filterCache.test.ts,
+// dataRevision -> control/LayerControl/domain/filterCache.axes.test.ts,
 // authorVisible -> control/LayerControl/ui/authorVisible.test.ts.
 //
 // One row per layer id is gone: each owner now holds exactly one axis, so the
