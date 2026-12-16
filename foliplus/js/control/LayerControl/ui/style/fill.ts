@@ -725,6 +725,7 @@ const FILL_DIMENSION = defineDimension<{
     // Registered by STYLE_DIM_TABLE (DIM_ORDER is derived from it), so this is
     // an unreachable guard: returning keeps the face total instead of throwing,
     // and it removes the earlier `?.value` / `!.gate` split on one lookup.
+    /* v8 ignore next 1 */
     if (dimension === undefined) return undefined;
     const v = dimension.value(ui, layerId);
     if (!v) return undefined;
