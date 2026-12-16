@@ -14,7 +14,8 @@
 //   R3 duplicate probe registration   -> shared/guardHygiene.test.ts "rejects a duplicate probe name"
 //   R4 mutate the returned probe list -> shared/guardHygiene.test.ts "hands out a frozen copy"
 //   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
-//   R6 delete a guard's RED self-test  -> NOT covered; no assertion owns this yet.
+//   R6 delete a guard's RED self-test  -> "carries a RED marker for every guarded row"
+//                                        (shared/redMarkers.ts, with its own negative cases)
 import { CACHE_EXEMPTIONS } from "./shared/cacheExemptions.js";
 import {
   GLOSSARY,

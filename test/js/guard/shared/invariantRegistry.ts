@@ -137,7 +137,7 @@ const INVARIANTS: readonly InvariantEntry[] = [
     status: "guarded",
     guards: ["row-identity"],
     probeWaived:
-      "row-identity has no injected or negative control; a probe is genuinely missing",
+      "row-identity is a jsdom integration assertion with an R6 RED marker; it exposes no injectable pure checker, so a probe would duplicate the DOM assertions. Kept guarded with this dated waiver (plan A's test-only downgrade would drop a real owner guard)",
     reviewUntil: "v1.1",
     reviewCard: "#1776",
   },
