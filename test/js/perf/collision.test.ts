@@ -80,6 +80,14 @@ const PERF_STEP_Y = 60;
 const PERF_CHIP_W = 100;
 const PERF_CHIP_H = 18;
 
+/** Calibrated wall-clock budgets for the three label-planning workloads.
+ *  Measured isolated well under each; regression budgets, with headroom for a
+ *  coverage run (which roughly triples placeLabels). Update when the workload
+ *  shape or the sweep algorithm changes. */
+const OVERLAPPING_500_BUDGET_MS = 100;
+const SEPARATED_500_BUDGET_MS = 50;
+const DOCUMENTED_200_BUDGET_MS = 20;
+
 const chipOf: Parameters<typeof Collision.placeLabels>[3] = marker =>
   (marker as unknown as { _el?: HTMLElement })._el ?? null;
 
@@ -207,17 +215,23 @@ describe("collision.perf", { timeout: 30_000 }, () => {
   // segments is already an extreme session. These bars assert the order of
   // magnitude at that scale, not a frame budget.
   it("plans 500 heavily-overlapping labels in under 100ms", () => {
-    expect(fastestMs(planFor(ribbon(500), perfContainer))).toBeLessThan(100);
+    expect(fastestMs(planFor(ribbon(500), perfContainer))).toBeLessThan(
+      OVERLAPPING_500_BUDGET_MS,
+    );
   });
 
   it("plans 500 well-separated labels in under 50ms", () => {
-    expect(fastestMs(planFor(grid(500), perfContainer))).toBeLessThan(50);
+    expect(fastestMs(planFor(grid(500), perfContainer))).toBeLessThan(
+      SEPARATED_500_BUDGET_MS,
+    );
   });
 
   // n=200 is the bound documented in collision.ts. Without this test the
   // bound would be asserted in a comment only.
   it("plans 200 labels — the documented bound — in under 20ms", () => {
-    expect(fastestMs(planFor(ribbon(200), perfContainer))).toBeLessThan(20);
+    expect(fastestMs(planFor(ribbon(200), perfContainer))).toBeLessThan(
+      DOCUMENTED_200_BUDGET_MS,
+    );
   });
 
   // 500/200 labels is 2.5x the work; 6.25x would mean the sweep picked up a

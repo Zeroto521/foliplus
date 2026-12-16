@@ -111,6 +111,12 @@ describe("withAggregates", () => {
     });
   });
 
+  /** Wall-clock budget for the 10k-entry role table. Measured 3.8 ms
+   *  isolated; regression budget - an accidental per-row re-scan (O(n^2))
+   *  would blow it by orders of magnitude. Update when the fixture size or the
+   *  aggregate algorithm changes. */
+  const AGGREGATE_10K_BUDGET_MS = 25;
+
   it("keeps the 10k-entry role table inside the resolve budget", () => {
     const entries = Array.from({ length: 10_000 }, (_, i) => ({
       kind: ORDER_KIND.LAYER,
@@ -122,8 +128,6 @@ describe("withAggregates", () => {
     const elapsed = performance.now() - started;
     console.info("aggregate 10k elapsed ms:", elapsed.toFixed(1));
     expect(tables.get("overlay")!.total).toBe(10_000);
-    // Measured 3.8 ms locally; 25 ms leaves CI jitter room while an
-    // accidental per-row re-scan (O(n^2)) would blow it by orders of magnitude.
-    expect(elapsed).toBeLessThan(25);
+    expect(elapsed).toBeLessThan(AGGREGATE_10K_BUDGET_MS);
   });
 });
