@@ -1152,6 +1152,8 @@ describe("G1 derived types are readonly", () => {
     expect(pin, "LayerStyleSnapshot stays pinned").toBeDefined();
     const [file] = pin!;
     const src = read(file);
+    const n = (s: string) => s.split("value?: Readonly<ValueConfig>").length;
+    expect([n(src), n(src.replace("Readonly<ValueConfig>", ""))]).toEqual([3, 2]);
     const broken = src.replace("readonly min: number;", "min: number;");
     expect(broken).not.toBe(src);
     expect(mutableMembers(file, broken, ["LayerStyleSnapshot"])).toContain(

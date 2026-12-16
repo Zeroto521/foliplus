@@ -429,7 +429,7 @@ interface LayerStyleSnapshot {
     readonly color?: string;
     readonly opacity?: number | null;
     readonly mode?: StyleMode;
-    readonly value?: ValueConfig;
+    readonly value?: Readonly<ValueConfig>;
     readonly perFeature?: boolean;
     readonly note?: string;
   };
@@ -438,7 +438,7 @@ interface LayerStyleSnapshot {
     readonly color?: string;
     readonly weight?: number;
     readonly mode?: StyleMode;
-    readonly value?: ValueConfig;
+    readonly value?: Readonly<ValueConfig>;
     readonly perFeature?: boolean;
     readonly note?: string;
   };
