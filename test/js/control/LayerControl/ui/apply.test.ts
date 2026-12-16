@@ -14,11 +14,7 @@ import {
 } from "#core/layer/index.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import {
-  applyProjection,
-  applyProjectionAll,
-  dispatchStateOp,
-} from "#control/LayerControl/ui/apply.js";
+import { applyProjection, applyProjectionAll } from "#control/LayerControl/ui/apply.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { intentVisibleOf, projectLayer } from "#control/LayerControl/ui/projection.js";
@@ -838,24 +834,24 @@ describe("executor: the branches behind the gates", () => {
     expect(ui.intentVisible("a2")).toBe(true);
   });
 
-  it("the dispatcher itself is idempotent when the value already matches", () => {
-    // `applyProjection` only reaches the dispatcher for a dimension that
-    // moved, so the "value already equals what is on the map" side of that
-    // comparison is unreachable through the executor. Calling the
-    // dispatcher directly is how it gets covered — and it is the property
-    // the comment promises: a redundant write is a no-op, not a re-add.
+  it("a repeated projection is idempotent when the value already matches", () => {
+    // The carrier write is diffed against what is really on the map, so a
+    // second pass over unchanged state must not write again: a redundant write
+    // is a no-op, not a re-add.
     const layer = paneCapableLayer();
     const { ui, map } = boot([{ id: "dup", name: "Dup", role: "overlay", layer }]);
-    map.hasLayer = vi.fn(() => true);
-    map.addLayer = vi.fn();
-    map.removeLayer = vi.fn();
+    const onMap = new Set<unknown>();
+    map.hasLayer = vi.fn((l: unknown) => onMap.has(l));
+    map.addLayer = vi.fn((l: unknown) => onMap.add(l));
+    map.removeLayer = vi.fn((l: unknown) => onMap.delete(l));
+    ui.setAuthorVisible("dup", true);
 
-    dispatchStateOp(ui, ui.c.layerRegistry.get("dup")!, {
-      type: "visible",
-      value: true,
-    });
+    applyProjection(ui, "dup");
+    applyProjection(ui, "dup");
 
-    expect(map.addLayer).not.toHaveBeenCalled();
+    // The first pass writes the membership; the second sees the carrier
+    // already matching and writes nothing.
+    expect(map.addLayer).toHaveBeenCalledTimes(1);
     expect(map.removeLayer).not.toHaveBeenCalled();
   });
 
