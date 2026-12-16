@@ -14,7 +14,11 @@ import {
 } from "#core/layer/index.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import { applyProjection, applyProjectionAll } from "#control/LayerControl/ui/apply.js";
+import {
+  applyProjection,
+  applyProjectionAll,
+  dispatchStateOp,
+} from "#control/LayerControl/ui/apply.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { intentVisibleOf, projectLayer } from "#control/LayerControl/ui/projection.js";
@@ -852,6 +856,30 @@ describe("executor: the branches behind the gates", () => {
     // The first pass writes the membership; the second sees the carrier
     // already matching and writes nothing.
     expect(map.addLayer).toHaveBeenCalledTimes(1);
+    expect(map.removeLayer).not.toHaveBeenCalled();
+  });
+
+  it("the dispatcher no-ops when the carrier already matches (exported guard)", () => {
+    // The projection diffs `currentShown` against `effectiveShown` first, so
+    // the dispatcher's own `op.value === has` no-op branch has no public entry.
+    // This is the one direct dispatchStateOp call left in Phase 1: it pins the
+    // exported guard's no-op branch, and the exception goes away with the
+    // export in Phase 2.
+    const layer = paneCapableLayer();
+    const { ui, map } = boot([
+      { id: "dup-carrier", name: "Dup", role: "overlay", layer },
+    ]);
+    map.hasLayer = vi.fn(() => true);
+    map.addLayer = vi.fn();
+    map.removeLayer = vi.fn();
+
+    const wrote = dispatchStateOp(ui, ui.c.layerRegistry.get("dup-carrier")!, {
+      type: "visible",
+      value: true,
+    });
+
+    expect(wrote).toBe(false);
+    expect(map.addLayer).not.toHaveBeenCalled();
     expect(map.removeLayer).not.toHaveBeenCalled();
   });
 
