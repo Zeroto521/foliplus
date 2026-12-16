@@ -3,9 +3,9 @@
 First-party and third-party controls both reach layer state through
 `map.foliplus.LayerAPI`. Third-party code reads that handle directly; first-party
 controls bootstrap it with the accessor helpers described under Accessor helpers.
-The lightweight stub and the full LayerController implement the same surface, so a
-consumer never has to branch on which one is mounted (with the documented
-fallbacks below).
+The lightweight stub and the full LayerController expose the same slots, so a
+consumer never has to branch on which one is mounted; data-backed slots answer
+empty/false on the stub (each row below documents its fallback).
 
 ## Version and capabilities
 
@@ -50,7 +50,7 @@ carry their family prefix. Branch on the value, never on a message.
 | `capabilities`            | read      | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents.                                                                              |
 | `version`                 | `string`  | Human-readable structural version, the same constant `capabilities.version` derives from.                                                                                                                                                                          |
 | `visibilityOf`            | read      | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is a `LAYER_REASON.visibility` code: declared then container then zoom then opacity then filter then ancestor.                                                                        |
-| `layers`                  | read      | Read-only live proxy over the registered layers, not a frozen snapshot. Re-read ids instead of caching them.                                                                                                                                                       |
+| `layers`                  | read      | Read-only live proxy over the registered layers on the full LayerController; the proxy blocks every mutation of the registry. The lightweight stub has no registry and returns a frozen empty array. Treat both as re-readable, not cacheable.                                                                                                                                                       |
 | `unregisterLayer`         | write     | Remove a layer from the registry without erasing its stored user state.                                                                                                                                                                                            |
 | `getLayerPanes`           | read      | Pane names a registered layer's content lives in, including panes the surface synthesized; unknown id returns an empty list.                                                                                                                                       |
 | `deleteLayer`             | write     | Remove a layer and drop every persisted value the user set for it. The single destructive deletion path.                                                                                                                                                           |
