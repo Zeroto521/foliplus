@@ -6,7 +6,7 @@
 // its stamp/WeakMap cache; only the pure table builder lives in core.
 import { ROLE } from "../const.js";
 import { folderBareOf } from "../model/doc.js";
-import { ORDER_KIND, ORDER_KIND_DESCRIPTOR } from "../model/kind.js";
+import { ORDER_KIND_DESCRIPTOR, isLeafNode } from "../model/kind.js";
 import type { LayerRole } from "../role.js";
 import type { OrderView } from "./view.js";
 
@@ -51,7 +51,7 @@ const buildRoleAggregates = (
   const roles = [ROLE.OVERLAY, ROLE.BASE] as const satisfies readonly LayerRole[];
   for (const role of roles) {
     for (const entry of view.entries[role] ?? []) {
-      if (entry.kind === ORDER_KIND.LAYER) {
+      if (isLeafNode(entry)) {
         add(role, null, entry.layer.id);
       } else if (ORDER_KIND_DESCRIPTOR[entry.kind].roleScoped) {
         // Only a folder owns a role-scoped doc identity; bare it for the panel
@@ -67,7 +67,7 @@ const buildRoleAggregates = (
   const seenGroupMembers = new Set<string>();
   for (const role of roles) {
     for (const entry of view.entries[role] ?? []) {
-      if (entry.kind === ORDER_KIND.LAYER) continue;
+      if (isLeafNode(entry)) continue;
       if (ORDER_KIND_DESCRIPTOR[entry.kind].roleScoped) continue;
       for (const info of entry.members) {
         const slot = `${entry.key}|${info.id}`;

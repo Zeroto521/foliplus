@@ -45,6 +45,7 @@ import {
   folderEntries,
   folderOf,
   isLeafKind,
+  isLeafNode,
   layerKeyOf,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
@@ -623,7 +624,7 @@ const renderInitialList = (ui: LayerUI) => {
           }
           frag.appendChild(item);
         }
-      } else if (entry.kind === ORDER_KIND.LAYER) {
+      } else if (isLeafNode(entry)) {
         const item = renderLayerItem(ui, entry.layer, view);
         if (roleFolded) {
           item.classList.add(CONST.CLASSES.GROUP_FOLDED);

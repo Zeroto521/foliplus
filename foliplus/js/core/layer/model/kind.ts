@@ -180,6 +180,20 @@ const isLeafKind = (
   table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
 ): kind is Exclude<OrderKind, BranchKind> => !isBranchKind(kind, table);
 
+/** Narrow a kind-discriminated node to its leaf arm.
+ *
+ *  `isLeafKind` answers for a kind VALUE; a boolean cannot carry that answer
+ *  into the parent object, so a caller that needs `entry.layer` after the test
+ *  would have to compare the kind by hand again. This is the object-level form
+ *  of the same face - it delegates to isLeafKind and owns no second table.
+ *  Only meaningful for a union: on a single-interface node the extract is
+ *  `never`, so use isLeafKind(node.kind) there instead. */
+const isLeafNode = <T extends { readonly kind: OrderKind }>(
+  node: T,
+  table: typeof ORDER_KIND_DESCRIPTOR = ORDER_KIND_DESCRIPTOR,
+): node is Extract<T, { readonly kind: typeof ORDER_KIND.LAYER }> =>
+  isLeafKind(node.kind, table);
+
 /** True when a kind's branch keys carry the folder prefix. Derived from the
  *  descriptor's prefix, the one spelling of a kind's node keys. */
 const isFolderKind = (
@@ -205,6 +219,7 @@ export {
   isBranchKind,
   isFolderKind,
   isLeafKind,
+  isLeafNode,
   branchDocKeyOf,
   kindOfKey,
   layerIdOf,

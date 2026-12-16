@@ -172,6 +172,7 @@ export {
   parseGroupKey,
   isBranchKind,
   isLeafKind,
+  isLeafNode,
   isFolderKind,
   branchDocKeyOf,
 } from "./model/kind.js";

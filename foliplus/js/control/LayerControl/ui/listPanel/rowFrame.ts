@@ -19,6 +19,7 @@ import {
   type ProjectedEntry,
   ROLE_ORDER,
   folderDocKey,
+  isLeafNode,
   layerIdOf,
   layerKeyOf,
   parseGroupKey,
@@ -112,7 +113,7 @@ const buildRowFrame = (
   if (
     lateLayer &&
     !entries[lateLayer.role]?.some(e =>
-      e.kind === ORDER_KIND.LAYER
+      isLeafNode(e)
         ? e.layer.id === lateLayer.id
         : e.members.some(m => m.id === lateLayer.id),
     )
