@@ -9,7 +9,7 @@
 // `surface` for readers.
 //
 // Mutual exclusion lives in the state machine, not here: `openSurface(ui, next)`
-// closes the current surface before storing `next`. The OVERLAY_CLEAR bus still
+// closes the current surface before storing `next`. The LAYER_OVERLAY_CLEAR bus still
 // exists (teardown.ts publishes it for the focus spotlight and external
 // observers) and now maps to a single `closeSurface(ui)` call in lifecycle.ts
 // instead of one subscriber per surface.

@@ -10,7 +10,7 @@
 // supersede/generation machinery only softens that — it does not make it
 // legal. Queue later work through SettledOperation (which publishes after the
 // local commit), or use a notification event (see EVENT_POLICY in ./const.js —
-// MODE_CHANGE, BEFORE_EXPORT, OVERLAY_CLEAR, CONTROL_ATTACHED,
+// MODE_CHANGE, BEFORE_EXPORT, LAYER_OVERLAY_CLEAR, CONTROL_ATTACHED,
 // LAYER_VIEW_CHANGED, LAYER_FILTER_CHANGE), which is defined to sit
 // inside a producer's transaction.
 // A dispatch nested more than three deep is a symptom and is logged once.
@@ -296,7 +296,7 @@ class EventBus {
    *  operation); the projection channel uses {@link emitSupersedingSettled}.
    *  Plain `emit` stays for commands with a single interested party, where
    *  stopping on the first error is useful. Notification events (MODE_CHANGE,
-   *  BEFORE_EXPORT, OVERLAY_CLEAR, CONTROL_ATTACHED) must be published, not
+   *  BEFORE_EXPORT, LAYER_OVERLAY_CLEAR, CONTROL_ATTACHED) must be published, not
    *  emitted — `emit` rejects them so a producer cannot give an event the
    *  opposite contract to its declared policy. */
   emit<K extends string>(
@@ -484,7 +484,7 @@ class EventBus {
  *  variant.
  *
  *  Every queued event resolves its failure by the event's declared policy:
- *  notification events (MODE_CHANGE, BEFORE_EXPORT, OVERLAY_CLEAR,
+ *  notification events (MODE_CHANGE, BEFORE_EXPORT, LAYER_OVERLAY_CLEAR,
  *  CONTROL_ATTACHED) are logged and reported, never raised, even when this
  *  operation is what publishes them — the operation cannot choose a stricter
  *  contract than the event declared. Terminal events keep the first failure

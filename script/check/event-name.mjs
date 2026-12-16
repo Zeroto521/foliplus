@@ -91,15 +91,6 @@ const parseEventPolicies = source => {
  *  check shape only (used by the empty-dictionary case, which must still
  *  report a missing layer domain rather than every unknown one).
  *  @returns [{key, value, line, reason, fix}] — one per violation. */
-/** Non-LAYER_ keys that legitimately carry a `foliplus:layer:` value.
- *  OVERLAY_CLEAR is a layer-panel signal (the panel clears its overlay state)
- *  published under the layer namespace — the key does not start LAYER_
- *  because it clears overlay state rather than a single layer, but the
- *  value carries the layer prefix because the panel is the publisher.
- *  A new entry here needs a comment explaining why the key does not carry
- *  the LAYER_ prefix. */
-const LAYER_VALUE_KEY_EXEMPT = new Set(["OVERLAY_CLEAR"]);
-
 const findEventNameDrift = (entries, knownDomains) => {
   const violations = [];
   let hasLayer = false;
@@ -145,7 +136,7 @@ const findEventNameDrift = (entries, knownDomains) => {
         reason: `LAYER_ key "${key}" carries a non-layer value "${value}" — the key prefix and the value prefix must agree`,
         fix: `set the value to foliplus:layer:<action> to match the LAYER_ key`,
       });
-    } else if (!isLayerKey && isLayerValue && !LAYER_VALUE_KEY_EXEMPT.has(key)) {
+    } else if (!isLayerKey && isLayerValue) {
       violations.push({
         key,
         value,

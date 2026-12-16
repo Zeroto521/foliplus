@@ -52,7 +52,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     owner: "control",
     readSeam: "ui/panelController.ts createPanel/attachPanel",
     writeEntry: "control/LayerControl/ui/** DOM builders",
-    event: "OVERLAY_CLEAR",
+    event: "LAYER_OVERLAY_CLEAR",
     enforcement: {
       kind: "rules",
       rules: ["core-never-imports-control", "core-layer-dom-allowlist"],
@@ -64,7 +64,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     owner: "split",
     readSeam: "ui.overlayPanel.surface",
     writeEntry: "openSurface/closeSurface/clearSurface",
-    event: "OVERLAY_CLEAR",
+    event: "LAYER_OVERLAY_CLEAR",
     enforcement: { kind: "rules", rules: ["overlay-open-single-writer"] },
   },
   {

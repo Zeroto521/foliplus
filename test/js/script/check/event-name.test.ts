@@ -203,8 +203,7 @@ describe("event-name guard", () => {
   it("flags a non-LAYER_ key carrying a layer value (MODE_CHANGE -> foliplus:layer:change)", () => {
     // The reverse direction: a mode event accidentally typed with the layer
     // prefix. The key to domain association catches it — a non-LAYER_ key must
-    // not carry the foliplus:layer: value prefix (OVERLAY_CLEAR is the one
-    // exempted key, and this is not it).
+    // not carry the foliplus:layer: value prefix.
     const violations = findEventNameDrift(
       withValue("MODE_CHANGE", "foliplus:layer:change"),
       knownDomains(),
@@ -391,7 +390,7 @@ describe("public event whitelist", () => {
     EVENTS.MODE_CHANGE,
     EVENTS.BEFORE_EXPORT,
     EVENTS.AFTER_EXPORT,
-    EVENTS.OVERLAY_CLEAR,
+    EVENTS.LAYER_OVERLAY_CLEAR,
   ] as const;
 
   /** Every way a whitelist entry can be wrong, over injected inputs so each

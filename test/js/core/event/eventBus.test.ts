@@ -44,8 +44,8 @@ describe("EventBus", () => {
     // @ts-expect-error LAYER_CHANGE's payload is required
     bus.emit(EVENTS.LAYER_CHANGE);
     // A void-payload event takes no argument — this line MUST compile.
-    // OVERLAY_CLEAR is a notification, so its only legal no-payload arm is publish.
-    bus.publish(EVENTS.OVERLAY_CLEAR);
+    // LAYER_OVERLAY_CLEAR is a notification, so its only legal no-payload arm is publish.
+    bus.publish(EVENTS.LAYER_OVERLAY_CLEAR);
   });
 
   it("off removes a specific handler", () => {
@@ -536,7 +536,7 @@ describe("EventBus", () => {
   it("a void event carries no payload (the void contract)", () => {
     // The no-payload rest-arg branch of every emit variant: an unregistered
     // terminal event name covers the mechanics; the one typed void event left
-    // (OVERLAY_CLEAR) is a notification, so only publish is legal for it.
+    // (LAYER_OVERLAY_CLEAR) is a notification, so only publish is legal for it.
     const bus = new EventBus();
     const voidName = "test:void";
     const handlers = [vi.fn(), vi.fn(), vi.fn()];
@@ -544,12 +544,12 @@ describe("EventBus", () => {
     bus.on(voidName, handlers[1], "external");
     bus.on(voidName, handlers[2], "external");
     const typedVoid = vi.fn();
-    bus.on(EVENTS.OVERLAY_CLEAR, typedVoid, "external");
+    bus.on(EVENTS.LAYER_OVERLAY_CLEAR, typedVoid, "external");
     bus.emit(voidName);
     bus.emitSuperseding(voidName, "clear");
     bus.emitSettled(voidName);
     bus.emitSupersedingSettled(voidName, "clear");
-    bus.publish(EVENTS.OVERLAY_CLEAR);
+    bus.publish(EVENTS.LAYER_OVERLAY_CLEAR);
     handlers.forEach(h => {
       expect(h).toHaveBeenCalledTimes(4);
       h.mock.calls.forEach((call, round) => {
@@ -597,20 +597,20 @@ describe("EventBus", () => {
 
   it("a void event carries its origin in the meta when one is given", () => {
     // The void+origin arm: a void event's single rest arg is read as the
-    // origin (there is no payload slot to fill). OVERLAY_CLEAR is a
+    // origin (there is no payload slot to fill). LAYER_OVERLAY_CLEAR is a
     // notification, so publish is its legal dispatcher for this arm.
     const bus = new EventBus();
     const seen: unknown[] = [];
     const readMeta = (_payload: unknown, meta?: { origin?: unknown }) =>
       seen.push(meta?.origin);
     const origin = { kind: "intent", via: "panel" } as const;
-    bus.on(EVENTS.OVERLAY_CLEAR, readMeta);
+    bus.on(EVENTS.LAYER_OVERLAY_CLEAR, readMeta);
     bus.on(
-      EVENTS.OVERLAY_CLEAR,
+      EVENTS.LAYER_OVERLAY_CLEAR,
       (_payload: unknown, meta?: { origin?: unknown }) => readMeta(_payload, meta),
       "external",
     );
-    bus.publish(EVENTS.OVERLAY_CLEAR, origin);
+    bus.publish(EVENTS.LAYER_OVERLAY_CLEAR, origin);
     expect(seen).toEqual([origin, origin]);
   });
 
@@ -766,12 +766,12 @@ describe("event constants", () => {
     ).toHaveLength(3);
   });
 
-  it("keeps the OVERLAY_CLEAR wire name stable", () => {
-    // Only OVERLAY_CLEAR is a downstream wire contract — external consumers
+  it("keeps the LAYER_OVERLAY_CLEAR wire name stable", () => {
+    // Only LAYER_OVERLAY_CLEAR is a downstream wire contract — external consumers
     // subscribe by literal. The other EVENTS names are internal semantic
     // channels with no literal-stability promise. Renaming this one would
     // break consumers silently; this pin is the only thing that makes it loud.
-    expect(EVENTS.OVERLAY_CLEAR).toBe("foliplus:layer:overlay-clear");
+    expect(EVENTS.LAYER_OVERLAY_CLEAR).toBe("foliplus:layer:overlay-clear");
   });
 });
 
@@ -856,7 +856,10 @@ describe("delivery revision", () => {
     // the meta would lose it — exactly the drift `resolveOrigin` depends on.
     const bus = new EventBus();
     const origin = { kind: "system" } as const;
-    const voidEvents = [EVENTS.OVERLAY_CLEAR, EVENTS.OVERLAY_CLEAR] as const;
+    const voidEvents = [
+      EVENTS.LAYER_OVERLAY_CLEAR,
+      EVENTS.LAYER_OVERLAY_CLEAR,
+    ] as const;
     for (const event of voidEvents) {
       const handler = vi.fn();
       bus.on(event, handler);

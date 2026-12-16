@@ -1041,7 +1041,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
 };
 // The state machine's close dispatch for this kind. setFocus stays true: the
 // menu returns focus to its anchor row (a cursor parked on <body> makes Escape
-// unreachable) — the same flag its OVERLAY_CLEAR subscription used.
+// unreachable) — the same flag its LAYER_OVERLAY_CLEAR subscription used.
 registerSurfaceCloser("menu", ui => closeMoreMenu(ui, true));
 
 export { activateDeleteItem, closeMoreMenu, openMoreMenu, openRoleMenu, runMenuAction };

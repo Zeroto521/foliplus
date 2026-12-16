@@ -230,12 +230,12 @@ describe("event payload contract", () => {
     );
     const constSource = lf(read(CONST));
     const droppedPolicy = constSource.replace(
-      "  [EVENTS.OVERLAY_CLEAR]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n",
+      "  [EVENTS.LAYER_OVERLAY_CLEAR]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n",
       "",
     );
     expect(droppedPolicy).not.toBe(constSource);
     expect(violations(droppedPolicy, lf(read(TYPE)))).toContain(
-      "EVENTS.OVERLAY_CLEAR has no EVENT_POLICY entry",
+      "EVENTS.LAYER_OVERLAY_CLEAR has no EVENT_POLICY entry",
     );
   });
 

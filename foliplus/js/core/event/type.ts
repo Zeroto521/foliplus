@@ -69,7 +69,7 @@ interface EventPayloadMap {
   [EVENTS.LAYER_STYLE_CHANGE]: { id: string };
   [EVENTS.CONTROL_ATTACHED]: { component: string };
   [EVENTS.LAYER_VIEW_CHANGED]: ViewChangedPayload;
-  [EVENTS.OVERLAY_CLEAR]: void;
+  [EVENTS.LAYER_OVERLAY_CLEAR]: void;
   [EVENTS.LAYER_FILTER_CHANGE]: LayerFilterChangePayload;
 }
 

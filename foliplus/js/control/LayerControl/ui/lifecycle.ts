@@ -561,12 +561,12 @@ const bindLayerEvents = (ui: LayerUI): void => {
     }),
     // Overlay mutual exclusion — one surface can be open, so one call answers
     // the signal: the state machine dispatches to the open kind's closer (each
-    // kind used to be its own OVERLAY_CLEAR subscriber here). closeOverlays
+    // kind used to be its own LAYER_OVERLAY_CLEAR subscriber here). closeOverlays
     // (teardown.ts) emits this; focus is still a separate map state, guarded by
     // isFocusing so the O(layers) applyProjectionAll sweep only runs when there
     // is actually a focus to tear down.
-    subscribe(EVENTS.OVERLAY_CLEAR, () => closeSurface(ui)),
-    subscribe(EVENTS.OVERLAY_CLEAR, () => {
+    subscribe(EVENTS.LAYER_OVERLAY_CLEAR, () => closeSurface(ui)),
+    subscribe(EVENTS.LAYER_OVERLAY_CLEAR, () => {
       if (ui.isFocusing()) dismissFocus(ui);
     }),
   );
@@ -684,9 +684,9 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
 
   // ── Open overlays ─────────────────────────────────────────────────────
   // Unmount must clean up unconditionally: a subscription may already have
-  // been `off`'d by a third party, or is about to be. Emitting OVERLAY_CLEAR
+  // been `off`'d by a third party, or is about to be. Emitting LAYER_OVERLAY_CLEAR
   // here would only reach whatever subscribers are still listening, so the
-  // close functions are called directly — OVERLAY_CLEAR stays reserved for the
+  // close functions are called directly — LAYER_OVERLAY_CLEAR stays reserved for the
   // user-driven "open A, close B" mutual exclusion.
   scope.step("close-more-menu", () => closeMoreMenu(ui, false));
   scope.step("close-style-panel", () => closeStylePanel(ui, false));
