@@ -5,7 +5,14 @@ import {
   walkFiles,
   walkProductionTs,
 } from "./source-scan.js";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -116,10 +123,33 @@ describe("shared production tree walk", () => {
   });
 
   it("keeps migrated guards on the shared scanner", () => {
-    // Anti-vacuous: this is the exact current set, so adding or retiring a
-    // guard updates this count instead of silently widening or skipping checks.
-    expect(SHARED_SCANNER_GUARDS.length).toBe(17);
+    // The exact current set: adding or retiring a guard updates this list, so a
+    // swap that keeps the count cannot pass. Anti-vacuous: the list cannot be
+    // empty and every pinned path must exist on disk.
+    expect(SHARED_SCANNER_GUARDS.length).toBeGreaterThan(0);
+    expect([...SHARED_SCANNER_GUARDS].sort()).toEqual(
+      [
+        "test/js/guard/config-contract-keys.test.ts",
+        "test/js/guard/config-default-fallback.test.ts",
+        "test/js/guard/config-entry-contract.test.ts",
+        "test/js/guard/config-narrowing.test.ts",
+        "test/js/guard/data-attribute-contract.test.ts",
+        "test/js/guard/filter-doc-boundary.test.ts",
+        "test/js/guard/filter-predicate-cache.test.ts",
+        "test/js/guard/filter-write-frame.test.ts",
+        "test/js/guard/finite-predicate-single-source.test.ts",
+        "test/js/guard/fold-store-accessor.test.ts",
+        "test/js/guard/heatmap-starting-selection.test.ts",
+        "test/js/guard/option-row-a11y.test.ts",
+        "test/js/guard/panel-rank-single-source.test.ts",
+        "test/js/guard/query-api-facade.test.ts",
+        "test/js/guard/rail-vocabulary.test.ts",
+        "test/js/guard/select-write-single-source.test.ts",
+        "test/js/guard/trigger-a11y.test.ts",
+      ].sort(),
+    );
     for (const rel of SHARED_SCANNER_GUARDS) {
+      expect(existsSync(resolve(ROOT, rel)), `${rel} must exist`).toBe(true);
       const src = readFileSync(resolve(ROOT, rel), "utf8");
       expect(src, `${rel} must import shared/source-scan`).toMatch(
         /shared\/source-scan\.js/,
