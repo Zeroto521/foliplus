@@ -340,7 +340,7 @@ describe("#5 priority chain scan", () => {
     expect(
       priorityChainViolations(
         "return input.declared() ?? input.authorDefault ?? 1;",
-        "foliplus/js/core/layer/paintObservation.ts",
+        "foliplus/js/core/layer/paint/observation.ts",
       ),
     ).toEqual([]);
   });
@@ -361,7 +361,7 @@ describe("#5 priority chain scan", () => {
     ].join("\n");
     const violations = priorityChainViolations(
       source,
-      "foliplus/js/core/layer/paintObservation.ts",
+      "foliplus/js/core/layer/paint/observation.ts",
     );
     expect(violations.some(v => v.includes("rebuilt outside"))).toBe(true);
     expect(violations.some(v => v.includes("allowlist stale"))).toBe(false);
@@ -371,7 +371,7 @@ describe("#5 priority chain scan", () => {
     expect(
       priorityChainViolations(
         "const x = 1;",
-        "foliplus/js/core/layer/paintObservation.ts",
+        "foliplus/js/core/layer/paint/observation.ts",
       ),
     ).toContainEqual(expect.stringContaining("allowlist stale: expected 1, found 0"));
   });

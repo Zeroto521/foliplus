@@ -1,4 +1,4 @@
-// core/layer/paintObservation — the one paint observation every consumer reads.
+// core/layer/paint/observation — the one paint observation every consumer reads.
 //
 // Three questions used to be answered by three unsynchronised reads: what colour
 // does this layer draw (`readLayerPaint`), is it painting on screen right now
@@ -19,10 +19,10 @@
 // recomputed: the dimension registry's default `valueSource` is the one place
 // that answers "who set this", so a second derivation here would be the exact
 // drift this module exists to remove.
-import { STYLE_PROVENANCE } from "./const.js";
-import { type LayerPaint, readLayerPaint } from "./paint.js";
-import type { LayerStyleSnapshot, StyleProvenance } from "./query/type.js";
-import { type VisibilityFactors, paintProjection } from "./visibility.js";
+import { STYLE_PROVENANCE } from "../const.js";
+import type { LayerStyleSnapshot, StyleProvenance } from "../query/type.js";
+import { type VisibilityFactors, paintProjection } from "../visibility.js";
+import { type LayerPaint, readLayerPaint } from "./read.js";
 
 /** The channels a paint observation reports a source for: the two paint faces a
  *  layer can carry, the marker icon, and the whole-layer opacity. */

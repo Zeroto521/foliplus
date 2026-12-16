@@ -346,7 +346,7 @@ type OwnerChain = {
 /** The only chains allowed outside the dimension seam, count-exact. */
 const OWNER_CHAINS: readonly OwnerChain[] = [
   {
-    file: "foliplus/js/core/layer/paintObservation.ts",
+    file: "foliplus/js/core/layer/paint/observation.ts",
     anchor: "return input.declared() ?? input.authorDefault ?? 1;",
     expected: 1,
     reason:
@@ -553,7 +553,7 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     invalidate: "the single revision funnel (bump/drop/clear)",
   },
   {
-    cache: "foliplus/js/core/layer/canvasAlpha.ts|layerAlphas",
+    cache: "foliplus/js/core/layer/paint/canvasAlpha.ts|layerAlphas",
     owner: "canvasAlpha",
     invalidate: "setLayerAlpha (write-through)",
   },

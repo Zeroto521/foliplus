@@ -1,4 +1,4 @@
-// test/js/core/layer/paintObservation — the paint observation composition.
+// test/js/core/layer/paint/observation — the paint observation composition.
 //
 // Four facts decide what one observation reports: the factors that produced the
 // verdict, the verdict itself (`paintProjection`, never a second AND), the drawn
