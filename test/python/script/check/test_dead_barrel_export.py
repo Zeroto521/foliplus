@@ -11,7 +11,6 @@ Exemptions: 8 IIFE component entry ``index.ts`` files and ``config-schema.ts``.
 from __future__ import annotations
 
 import ast
-import json
 import runpy
 import sys
 from pathlib import Path
@@ -1578,66 +1577,6 @@ class TestUnusedPrivateMembers:
         assert [name for _rel, _line, name in hits] == ["semanticQueryOf"]
 
 
-class TestBurnDownBaseline:
-    def test_real_ledger_is_exact_and_action_only(self):
-        baseline = mod.load_baseline()
-        assert len(baseline["exports"]) == mod.BASELINE_MAX_EXPORTS
-        assert len(baseline["private"]) == 0
-        exports, private = mod.baseline_indexes(baseline)
-        assert all(path.startswith("foliplus/js/") for path, _sym in exports)
-        assert all(entry["card"] in mod.ALLOWED_CARDS for entry in exports.values())
-        assert all(
-            any(entry["reason"].startswith(p) for p in mod.ACTION_PREFIXES)
-            for entry in exports.values()
-        )
-        assert private == {}
-        # The filter matches/select entries were burned down: the reviewed
-        # cap already counts their removal, so the ledger must carry no such
-        # entry. Read the cap from BASELINE_MAX_EXPORTS instead of a literal,
-        # because the ledger only shrinks and a copied number goes stale.
-        filter_delta = {
-            (entry["path"], entry["symbol"])
-            for entry in baseline["exports"]
-            if entry["symbol"] in {"matches", "select"}
-            and entry["path"].startswith("foliplus/js/core/layer/")
-        }
-        assert filter_delta == set()
-        comment_only = {
-            (entry["path"], entry["symbol"])
-            for entry in baseline["exports"]
-            if entry["reason"] == "dead: comment-only reference in nested Python"
-        }
-        assert len(comment_only) == 0
-
-    def test_partition_flags_new_and_stale_entries(self, tmp_path):
-        fake = {
-            "exports": [
-                {
-                    "path": "foliplus/js/core/layer/old.ts",
-                    "symbol": "old",
-                    "card": 36,
-                    "reason": "delete export",
-                }
-            ],
-            "private": [],
-        }
-        dead = [
-            (
-                str(tmp_path / "foliplus" / "js" / "core" / "layer" / "new.ts"),
-                1,
-                "fresh",
-                "define",
-            )
-        ]
-        private = [("foliplus/js/core/layer/controller.ts", 9, "secret")]
-        new_dead, new_private, stale = mod.partition_baselined(
-            dead, private, fake, str(tmp_path)
-        )
-        assert [sym for _fp, _line, sym, _kind in new_dead] == ["fresh"]
-        assert [name for _rel, _line, name in new_private] == ["secret"]
-        assert stale == [("export", ("foliplus/js/core/layer/old.ts", "old"))]
-
-
 class TestPythonReferenceScan:
     def test_find_python_files_is_recursive(self, tmp_path):
         _make(tmp_path, "foliplus/top.py", "")
@@ -1686,22 +1625,6 @@ class TestPythonReferenceScan:
         assert mod.python_reference_text("class Empty:\n    pass\n") == (
             "class Empty:\n    pass\n"
         )
-
-    def test_baseline_cap_rejects_oversized_exports(self, tmp_path, monkeypatch):
-        payload = {"exports": [{}] * (mod.BASELINE_MAX_EXPORTS + 1), "private": []}
-        ledger = tmp_path / "ledger.json"
-        ledger.write_text(json.dumps(payload), encoding="utf-8")
-        monkeypatch.setitem(mod.load_baseline.__globals__, "BASELINE_FILE", ledger)
-        with pytest.raises(ValueError, match="only shrink"):
-            mod.load_baseline()
-
-    def test_baseline_cap_rejects_oversized_private(self, tmp_path, monkeypatch):
-        payload = {"exports": [], "private": [{}] * (mod.BASELINE_MAX_PRIVATE + 1)}
-        ledger = tmp_path / "ledger.json"
-        ledger.write_text(json.dumps(payload), encoding="utf-8")
-        monkeypatch.setitem(mod.load_baseline.__globals__, "BASELINE_FILE", ledger)
-        with pytest.raises(ValueError, match="only shrink"):
-            mod.load_baseline()
 
     def test_nested_python_comment_reference_keeps_export_dead(self, tmp_path):
         _make(
@@ -1784,70 +1707,7 @@ class TestCoverageMirrorGaps:
         assert mod.find_unused_private_members({missing: fa}, str(tmp_path)) == []
         assert real  # keep the fixture path used
 
-    def test_missing_baseline_is_empty(self, tmp_path, monkeypatch):
-        monkeypatch.setitem(
-            mod["main"].__globals__, "BASELINE_FILE", tmp_path / "missing.json"
-        )
-        assert mod.load_baseline() == {"exports": [], "private": []}
-
-    @pytest.mark.parametrize(
-        ("mutation", "message"),
-        [
-            ("duplicate", "duplicate baseline entry"),
-            ("outside", "baseline entry outside production tree"),
-            ("card", "baseline entry has an unknown card"),
-            ("reason", "baseline reason is not an action"),
-            ("id", "baseline reason contains an internal id"),
-        ],
-    )
-    def test_baseline_rejects_bad_entries(
-        self, tmp_path, monkeypatch, mutation, message
-    ):
-        entry = {
-            "path": "foliplus/js/core/layer/a.ts",
-            "symbol": "a",
-            "card": 36,
-            "reason": "delete export",
-        }
-        entries = [entry, dict(entry)] if mutation == "duplicate" else [entry]
-        # The ledger cap is an independent constraint; keep this case about
-        # entry validation instead of the reviewed size.
-        monkeypatch.setitem(
-            mod["main"].__globals__, "BASELINE_MAX_EXPORTS", len(entries)
-        )
-        if mutation == "outside":
-            entries[0]["path"] = "other/a.ts"
-        if mutation == "card":
-            entries[0]["card"] = "36"
-        if mutation == "reason":
-            entries[0]["reason"] = "looks suspicious"
-        if mutation == "id":
-            entries[0]["reason"] = "delete export " + "task" + "-99"
-        ledger = tmp_path / "ledger.json"
-        ledger.write_text(
-            json.dumps({"exports": entries, "private": []}), encoding="utf-8"
-        )
-        monkeypatch.setitem(mod["main"].__globals__, "BASELINE_FILE", ledger)
-        with pytest.raises(ValueError, match=message):
-            mod.load_baseline()
-
-    def test_main_reports_baseline_error(self, tmp_path, monkeypatch, capsys):
-        ledger = tmp_path / "bad.json"
-        ledger.write_text("{broken", encoding="utf-8")
-        for key, value in (
-            ("REPO_ROOT", tmp_path),
-            ("BASELINE_ROOT", tmp_path),
-            ("BASELINE_FILE", ledger),
-            ("argv", ["dead_barrel_export.py"]),
-        ):
-            if key == "argv":
-                monkeypatch.setattr(sys, key, value)
-            else:
-                monkeypatch.setitem(mod["main"].__globals__, key, value)
-        assert mod.main() == 1
-        assert "baseline error" in capsys.readouterr().err
-
-    def test_main_prints_private_stale_and_marker_summaries(
+    def test_main_prints_private_and_marker_summaries(
         self, tmp_path, monkeypatch, capsys
     ):
         _make(
@@ -1860,27 +1720,8 @@ class TestCoverageMirrorGaps:
             "foliplus/js/host.ts",
             "/** @internal uncalled */\nfunction lonely(): void {}\n",
         )
-        ledger = tmp_path / "ledger.json"
-        ledger.write_text(
-            json.dumps(
-                {
-                    "exports": [
-                        {
-                            "path": "foliplus/js/core/gone.ts",
-                            "symbol": "gone",
-                            "card": 36,
-                            "reason": "delete export",
-                        }
-                    ],
-                    "private": [],
-                }
-            ),
-            encoding="utf-8",
-        )
         for key, value in (
             ("REPO_ROOT", tmp_path),
-            ("BASELINE_ROOT", tmp_path),
-            ("BASELINE_FILE", ledger),
             ("argv", ["dead_barrel_export.py"]),
         ):
             if key == "argv":
@@ -1890,8 +1731,25 @@ class TestCoverageMirrorGaps:
         assert mod.main() == 1
         out = capsys.readouterr()
         assert "private 'orphan' is never used" in out.out
-        assert "stale baseline entry" in out.out
         assert "internal declaration 'lonely'" in out.out
         assert "unused private member(s)" in out.err
-        assert "stale baseline entr" in out.err
         assert "marker contract violation(s)" in out.err
+
+    def test_reintroduced_dead_export_fails_the_hook(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        # Strict mode has no ledger: an export with no live consumer is a hard
+        # failure, not an entry to record.
+        _make(tmp_path, "foliplus/js/core/layer/a.ts", "export const orphan = 1;\n")
+        for key, value in (
+            ("REPO_ROOT", tmp_path),
+            ("argv", ["dead_barrel_export.py"]),
+        ):
+            if key == "argv":
+                monkeypatch.setattr(sys, key, value)
+            else:
+                monkeypatch.setitem(mod["main"].__globals__, key, value)
+        assert mod.main() == 1
+        out = capsys.readouterr()
+        assert "dead export 'orphan'" in out.out
+        assert "1 dead export(s)" in out.err
