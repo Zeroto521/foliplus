@@ -15,6 +15,8 @@ import type { LayerUI } from "./ui/surface.js";
 import type {
   IntentKey,
   LayerDimKey,
+  LayerInfo,
+  LayerStyleSnapshot,
   PersistedLayerState,
   STYLE_PROVENANCE,
   StyleProvenance,
@@ -152,6 +154,18 @@ type LayerDimension<D = unknown> = {
    *  dimension (label) resets by deleting its config entry, so it omits this
    *  slot (see registry.ts header). */
   reset?: (ui: LayerUI, layerId: string) => ProjectionDelta | void;
+  /** Project this dimension onto the host-facing LayerStyleSnapshot slice.
+   *  The style query walks DIM_ORDER and asks each descriptor; a dimension
+   *  without this face contributes nothing. The core dimension table says
+   *  which dimensions must project a snapshot slice (`snapshot: true`);
+   *  the registry test asserts every one of them
+   *  has a registered face here, so a new snapshot dimension cannot silently
+   *  omit its reader. */
+  snapshot?: (
+    ui: LayerUI,
+    layerId: string,
+    layerInfo: LayerInfo | undefined,
+  ) => Partial<LayerStyleSnapshot> | undefined;
   /** Three-state source of the effective value. Gate rejects → `"none"`;
    *  store provenance → `"intent"`; otherwise `"author"`. Style-value dimensions
    *  only — a content dimension (label) has no provenance tiers, so it omits

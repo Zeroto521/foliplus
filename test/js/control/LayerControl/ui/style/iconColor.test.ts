@@ -176,6 +176,8 @@ describe("ICON_COLOR_DIMENSION.gate", () => {
     expect(row).not.toBeNull();
     const input = row!.querySelector("input[type=color]") as HTMLInputElement;
     expect(input.value).toBe("#ffffff");
+    // The snapshot face takes the same path: no layer to read → no invented value.
+    expect(ICON_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toBeUndefined();
     vi.restoreAllMocks();
   });
 });

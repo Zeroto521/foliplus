@@ -513,57 +513,6 @@ describe("LayerAPI.getStyle", () => {
     expect(snap.icon).toBeUndefined();
     expect(snap.provenance.markerColor).toBe("none");
   });
-
-  it("SNAPSHOT_READERS keys == STYLE_DIM_TABLE keys (P2-2 source-scan guard)", async () => {
-    // Table-driven assembly guard: SNAPSHOT_READERS in domain/styleQuery.ts must
-    // have an entry for every paint dimension in STYLE_DIM_TABLE. A new
-    // dimension that adds a descriptor but forgets a reader row would
-    // silently produce no snapshot field — this source-scan guard catches
-    // the drift at CI, not in production.
-    const { readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    // Repo root (vitest cwd), same pattern as vocabulary.test.ts — avoids a
-    // 4-level `../` chain that the deep-relative-path guard would reject.
-    const repoRoot = process.cwd();
-    const read = (rel: string) => readFileSync(join(repoRoot, rel), "utf8");
-    const styleQuerySrc = read("foliplus/js/control/LayerControl/domain/styleQuery.ts");
-    const dimTableSrc = read("foliplus/js/control/LayerControl/ui/style/dimTable.ts");
-    // Scan SNAPSHOT_READERS body for `[DIM.X]:` keys
-    const readersStart = styleQuerySrc.indexOf("const SNAPSHOT_READERS");
-    expect(
-      readersStart,
-      "SNAPSHOT_READERS table missing in styleQuery.ts",
-    ).toBeGreaterThanOrEqual(0);
-    const readersEnd = styleQuerySrc.indexOf("\n};", readersStart);
-    const readersBody = styleQuerySrc.slice(readersStart, readersEnd);
-    const readerKeys = new Set(
-      [...readersBody.matchAll(/\[DIM\.(\w+)\]/g)].map(m => m[1]),
-    );
-    expect(readerKeys.size).toBeGreaterThan(0);
-    // Scan PANEL_FACT for `[DIM.X]:` keys, dropping the explicit-null rows
-    // (visible/name own intent keys but no style row). The key is the DIM
-    // constant name, the same token space as the reader scan above.
-    const panelStart = dimTableSrc.indexOf("const PANEL_FACT");
-    expect(
-      panelStart,
-      "PANEL_FACT table missing in dimTable.ts",
-    ).toBeGreaterThanOrEqual(0);
-    const panelEnd = dimTableSrc.indexOf("\n} as const satisfies", panelStart);
-    expect(
-      panelEnd,
-      "PANEL_FACT closing marker missing after panelStart",
-    ).toBeGreaterThan(panelStart);
-    const panelBody = dimTableSrc.slice(panelStart, panelEnd);
-    const dimKeys = new Set(
-      [...panelBody.matchAll(/\[DIM\.(\w+)\]:\s*(null|\{)/g)]
-        .filter(m => m[2] !== "null")
-        .map(m => m[1]),
-    );
-    // SNAPSHOT_READERS covers exactly the layer-role style dims (excluding
-    // LABEL, which is the Label role's content dimension, not a paint dim).
-    const styleDims = new Set([...dimKeys].filter(k => k !== "LABEL"));
-    expect([...readerKeys].sort()).toEqual([...styleDims].sort());
-  });
 });
 
 describe("label read single source (D1)", () => {
