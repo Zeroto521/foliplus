@@ -161,7 +161,7 @@ const DISPATCH = LAYER_REASON.dispatch;
  *  (pinned by test/js/guard/reveal-consumer). */
 const visibilityCommand = (
   opts: Omit<LayerVisibilityCommand, "kind">,
-): LayerVisibilityCommand => ({ kind: "visibility", ...opts });
+): LayerVisibilityCommand => ({ ...opts, kind: "visibility" });
 
 /** The LayerAPI surface mounted on the map: exactly the public contract.
  *

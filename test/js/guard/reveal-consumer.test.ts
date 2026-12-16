@@ -200,6 +200,8 @@ interface VisibilityConstruction {
   readonly line: number;
   /** Name of the nearest enclosing variable declaration, or "" when none. */
   readonly owner: string;
+  /** True when a later spread can overwrite the `kind` tag at runtime. */
+  readonly overridable: boolean;
 }
 
 /** Every object-literal `kind: "visibility"` construction in the sources. AST,
@@ -221,7 +223,7 @@ const visibilityConstructions = (
     );
     const visit = (node: ts.Node): void => {
       if (ts.isObjectLiteralExpression(node)) {
-        for (const prop of node.properties) {
+        for (const [index, prop] of node.properties.entries()) {
           if (!ts.isPropertyAssignment(prop)) continue;
           if (prop.name.getText(sf) !== "kind") continue;
           let init = prop.initializer;
@@ -244,6 +246,9 @@ const visibilityConstructions = (
             file: source.file,
             line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
             owner,
+            overridable: node.properties
+              .slice(index + 1)
+              .some(later => ts.isSpreadAssignment(later)),
           });
         }
       }
@@ -263,6 +268,10 @@ const assertSingleVisibilityConstructor = (sources: readonly Source[]): void => 
   );
   expect(hits[0].file).toBe(CONTROLLER_REL);
   expect(hits[0].owner).toBe("visibilityCommand");
+  expect(
+    hits[0].overridable,
+    "kind must come after the spread: a runtime opts.kind must not override the tag",
+  ).toBe(false);
 };
 
 describe("uiIntent vocabulary is single-sourced", () => {
@@ -390,6 +399,62 @@ describe("visibility command has one constructor", () => {
         },
       ]),
     ).toThrow();
+  });
+
+  it("a construction in the wrong file is RED even when the count is one (negative fixture)", () => {
+    const moved = runtimeSources().map(src =>
+      src.file === CONTROLLER_REL
+        ? {
+            ...src,
+            text: src.text.replace('{ ...opts, kind: "visibility" }', "{ ...opts }"),
+          }
+        : src,
+    );
+    expect(
+      moved.find(src => src.file === CONTROLLER_REL)?.text,
+      "the controller construction must be gone for this fixture to test the file pin",
+    ).not.toContain('kind: "visibility"');
+    expect(() =>
+      assertSingleVisibilityConstructor([
+        ...moved,
+        {
+          file: "control/SearchControl/bypass.ts",
+          text: 'const bypass = { kind: "visibility" };',
+        },
+      ]),
+    ).toThrow(/SearchControl\/bypass\.ts/);
+  });
+
+  it("a construction with the wrong owner is RED even when the count is one (negative fixture)", () => {
+    const renamed = runtimeSources().map(src =>
+      src.file === CONTROLLER_REL
+        ? {
+            ...src,
+            text: src.text.replace(
+              "const visibilityCommand = (",
+              "const otherCommand = (",
+            ),
+          }
+        : src,
+    );
+    expect(() => assertSingleVisibilityConstructor(renamed)).toThrow(/otherCommand/);
+  });
+
+  it("a kind tag before the spread is RED (negative fixture)", () => {
+    const reordered = runtimeSources().map(src =>
+      src.file === CONTROLLER_REL
+        ? {
+            ...src,
+            text: src.text.replace(
+              '{ ...opts, kind: "visibility" }',
+              '{ kind: "visibility", ...opts }',
+            ),
+          }
+        : src,
+    );
+    expect(() => assertSingleVisibilityConstructor(reordered)).toThrow(
+      /kind must come/,
+    );
   });
 });
 
