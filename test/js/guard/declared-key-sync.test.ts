@@ -74,7 +74,6 @@ const SCAN_ROOTS = [
 const DECLARED_READER_CONSUMERS = [
   "foliplus/js/control/LayerControl/controller.ts",
   "foliplus/js/control/LayerControl/domain/orchestration.ts",
-  "foliplus/js/control/LayerControl/domain/styleQuery.ts",
   "foliplus/js/control/LayerControl/domain/visibility.ts",
   "foliplus/js/control/LayerControl/label/index.ts",
   "foliplus/js/control/LayerControl/ui/projection.ts",

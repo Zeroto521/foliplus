@@ -361,8 +361,6 @@ const DECLARED_CONSUMERS: Readonly<Record<string, string>> = {
     "orchestrates declared reads for command steps; consumes the normalised result",
   "domain/visibility.ts":
     "visibility reads the declared zoom range through its normaliser",
-  "domain/styleQuery.ts":
-    "style query maps declared values onto the public snapshot; consumes the normalised result",
 };
 
 /** The declared-reader names an import declaration pulls in, or [] when the

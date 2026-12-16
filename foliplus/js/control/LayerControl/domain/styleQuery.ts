@@ -1,163 +1,28 @@
-// control/LayerControl/domain/styleQuery — the one style-snapshot query: the SNAPSHOT_READERS table, its assembly and the host-facing snapshot.
+// control/LayerControl/domain/styleQuery — the one style-snapshot query: the
+// DIM_ORDER walk over each descriptor's snapshot face and the host-facing snapshot.
 //
-// Pure relocation from controller.ts (G8 + top-level readers). The table is
-// the single source of how a dimension value maps onto LayerStyleSnapshot;
+// Pure relocation from controller.ts (G8 + top-level readers). A dimension's
+// snapshot face lives on its descriptor (ui/style/*.ts), so the mapping from a
+// dimension value to LayerStyleSnapshot has one owner, not a parallel table;
 // the part owns no state and takes every controller dependency explicitly.
-import {
-  readDeclaredIconColorOpacity,
-  readDeclaredMarkerColorOpacity,
-} from "../declared/index.js";
 import type { LabelManager } from "../label/index.js";
 import type { LayerUI } from "../ui/index.js";
-import { authorGlyphName } from "../ui/style/icon.js";
-import { declaredOrAuthorIconColor } from "../ui/style/iconColor.js";
-import { resolveMarkerColor } from "../ui/style/markerColor.js";
 import { DIM_ORDER, getDimension } from "../ui/style/registry.js";
 import {
   DIM,
-  type DimensionSnapshotKey,
-  type IconIntent,
   type LayerInfo,
   type LayerInfoRegistry,
   type LayerStyleSnapshot,
   STYLE_PROVENANCE,
-  type StyleMode,
   type StyleProvenance,
-  type ValueConfig,
   borderPatchFromProvider,
 } from "#core/layer/index.js";
 
-/** Table-driven style-snapshot readers — the single source of truth for
- *  how one dimension's value maps onto a LayerStyleSnapshot key.
- *  Adding a new style dimension = add a DIM enum entry + a descriptor (in
- *  dimTable.ts) + ONE row here; the getStyle() body never changes.
- *
- *  Every reader publishes the EFFECTIVE value, never just the panel intent:
- *  fill / border / size / opacity resolve it inside their value() reader,
- *  and the icon dimensions fall back to the author's declared glyph / color
- *  / chassis here when no user intent is stored. A reader that only read
- *  intent left the snapshot without a value for a layer the user never
- *  touched, even though the map paints the author's declaration.
- *
- *  Each entry receives the layer UI, id, and registry entry (fill / border
- *  use layerInfo.fillAuthor to resolve perFeature); returning undefined
- *  means the dimension is absent from the snapshot. Icon partials are
- *  shallow-merged by getStyleSnapshot so icon / iconColor / markerColor can
- *  each contribute to the same `snapshot.icon` block. */
-type SnapshotReader = (
-  ui: LayerUI,
-  id: string,
-  layerInfo: LayerInfo | undefined,
-) => Partial<LayerStyleSnapshot> | undefined;
-
 // unreachable: guards short-circuit on layer shapes getStyle() rejects via null return.
 /* v8 ignore start */
-const SNAPSHOT_READERS: Readonly<Record<DimensionSnapshotKey, SnapshotReader>> = {
-  [DIM.OPACITY]: (ui, id) => {
-    const v = getDimension<number>(DIM.OPACITY)?.value(ui, id);
-    return typeof v === "number" ? { opacity: v } : undefined;
-  },
-  [DIM.ZOOM_RANGE]: (ui, id) => {
-    const v = getDimension<{ min: number; max: number }>(DIM.ZOOM_RANGE)?.value(ui, id);
-    return v ? { zoomRange: v } : undefined;
-  },
-  [DIM.SIZE]: (ui, id) => {
-    const v = getDimension<number>(DIM.SIZE)?.value(ui, id);
-    return typeof v === "number" ? { size: { radius: v } } : undefined;
-  },
-  [DIM.FILL]: (ui, id, layerInfo) => {
-    const v = getDimension<{
-      color?: string;
-      opacity?: number | null;
-      mode?: StyleMode;
-      value?: ValueConfig;
-    }>(DIM.FILL)?.value(ui, id);
-    if (!v) return undefined;
-    const perFeature =
-      (getDimension(DIM.FILL)?.gate(ui, id) ?? false) &&
-      // Author per-feature paint wins: color is per-leaf, not single.
-      Boolean(layerInfo?.fillAuthor?.perFeature);
-    return {
-      fill: {
-        color: perFeature ? undefined : v.color,
-        opacity: v.opacity,
-        mode: v.mode,
-        value: v.value,
-        perFeature,
-        note: undefined,
-      },
-    };
-  },
-  [DIM.BORDER]: (ui, id) => {
-    const v = getDimension<{
-      color?: string;
-      weight?: number;
-      mode?: StyleMode;
-      value?: ValueConfig;
-    }>(DIM.BORDER)?.value(ui, id);
-    if (!v) return undefined;
-    return {
-      border: {
-        color: v.color,
-        weight: v.weight,
-        mode: v.mode,
-        value: v.value,
-        // Border per-feature is the ORIGINAL mode (author's own stroke).
-        perFeature: v.mode === "original",
-        note: undefined,
-      },
-    };
-  },
-  [DIM.ICON]: (ui, id) => {
-    const v = getDimension<IconIntent>(DIM.ICON)?.value(ui, id);
-    if (v) return { icon: { glyph: v.value } };
-    // No user intent: report the author's declared glyph — the icon the map
-    // actually draws. A gate-rejected surface carries no marker icon, so it
-    // stays absent rather than inventing one.
-    if (!getDimension(DIM.ICON)?.gate(ui, id)) return undefined;
-    const author = authorGlyphName(ui, id);
-    return author ? { icon: { glyph: author.name } } : undefined;
-  },
-  [DIM.ICON_COLOR]: (ui, id) => {
-    const v = getDimension<{ value?: string; opacity?: number }>(DIM.ICON_COLOR)?.value(
-      ui,
-      id,
-    );
-    if (v) return { icon: { color: v.value, colorOpacity: v.opacity } };
-    if (!getDimension(DIM.ICON_COLOR)?.gate(ui, id)) return undefined;
-    const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, id);
-    // The read-time default: the author-declared glyph alpha, else 100%.
-    const layer = ui.c.findLayer(id);
-    const declaredOpacity = layer
-      ? (readDeclaredIconColorOpacity(layer, id).declared ?? 100)
-      : 100;
-    return declaredOrAuthorColor
-      ? { icon: { color: declaredOrAuthorColor, colorOpacity: declaredOpacity } }
-      : undefined;
-  },
-  [DIM.MARKER_COLOR]: (ui, id) => {
-    const v = getDimension<{ value?: string; opacity?: number }>(
-      DIM.MARKER_COLOR,
-    )?.value(ui, id);
-    if (v) return { icon: { markerColor: v.value, markerColorOpacity: v.opacity } };
-    if (!getDimension(DIM.MARKER_COLOR)?.gate(ui, id)) return undefined;
-    const layer = ui.c.findLayer(id);
-    if (!layer) return undefined;
-    // The chassis the map draws: author chassis / declared marker_color /
-    // the awesome-markers default — the same resolver the row and apply use.
-    // The opacity is the author-declared chassis alpha, else 100%.
-    const declaredOpacity = readDeclaredMarkerColorOpacity(layer, id).declared ?? 100;
-    return {
-      icon: {
-        markerColor: resolveMarkerColor(layer),
-        markerColorOpacity: declaredOpacity,
-      },
-    };
-  },
-};
 
 /** Assemble the value shape of a LayerStyleSnapshot by walking DIM_ORDER
- *  and consulting SNAPSHOT_READERS. Icon partials shallow-merge on the
+ *  and asking each descriptor's snapshot face. Icon partials shallow-merge on the
  *  nested icon block. Provenance is filled in separately by getStyle().
  *  Label is NOT in DIM_ORDER (it is the content dimension of the Label
  *  role, not a paint dimension of the layer role) — the caller adds it. */
@@ -168,10 +33,10 @@ const getStyleSnapshot = (
 ): Partial<LayerStyleSnapshot> => {
   const out: Partial<LayerStyleSnapshot> = {};
   for (const key of DIM_ORDER) {
-    const reader: SnapshotReader | undefined =
-      SNAPSHOT_READERS[key as DimensionSnapshotKey];
-    if (reader === undefined) continue;
-    const partial = reader(ui, id, layerInfo);
+    // The descriptor owns its snapshot face (dimTable/type.ts): this walk is
+    // the only consumer, so a dimension cannot be registered without one and
+    // a reader cannot exist without a dimension.
+    const partial = getDimension(key)?.snapshot?.(ui, id, layerInfo);
     if (!partial) continue;
     if (Object.hasOwn(partial, "icon") && partial.icon) {
       out.icon = { ...(out.icon ?? {}), ...partial.icon };

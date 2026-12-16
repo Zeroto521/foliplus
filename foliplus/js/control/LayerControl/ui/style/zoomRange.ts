@@ -287,6 +287,13 @@ const resetLayerZoomRange = (
 const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
   key: DIM.ZOOM_RANGE,
   gate: layerCanZoomRange,
+  snapshot: (ui, layerId) => {
+    const v = getDimension<{ min: number; max: number }>(DIM.ZOOM_RANGE)?.value(
+      ui,
+      layerId,
+    );
+    return v ? { zoomRange: v } : undefined;
+  },
   value: (ui, layerId) => {
     const layerInfo = ui.c.layerRegistry.get(layerId);
     if (!layerInfo) return undefined;

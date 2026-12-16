@@ -226,7 +226,6 @@ const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
     "core/layer/runtime/capabilityProbe.test.ts",
     "#core/layer/runtime/capabilityProbe.js",
   ],
-  ["core/layer/runtime/presence.store.test.ts", "#core/layer/runtime/presence.js"],
   ["core/layer/model/folderName.test.ts", "#core/layer/model/folderName.js"],
 ];
 

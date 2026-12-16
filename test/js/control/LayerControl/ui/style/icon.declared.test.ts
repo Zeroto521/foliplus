@@ -14,7 +14,6 @@ import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
   ICON_DIMENSION,
   applyIconToLayer,
-  authorGlyphName,
   resetLayerIcon,
 } from "#control/LayerControl/ui/style/icon.js";
 import { writeIntentKeys } from "#control/LayerControl/ui/style/registry.js";
@@ -101,7 +100,9 @@ describe("declared icon face — panel face", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui } = fixtureWithDeclared([marker], { icon: { glyph: "heart" } });
 
-    expect(authorGlyphName(ui, "overlay1")).toEqual({ name: "heart", valid: true });
+    expect(ICON_DIMENSION.snapshot!(ui, "overlay1", undefined)?.icon?.glyph).toBe(
+      "heart",
+    );
     expect(triggerOf(ICON_DIMENSION.row!(ui, "overlay1")!).textContent).toContain(
       "heart",
     );
@@ -113,7 +114,9 @@ describe("declared icon face — panel face", () => {
     const marker = makeMarker({ type: "school" }, author);
     const { ui } = fixtureWithDeclared([marker], { icon: { color: "#ff0000" } });
 
-    expect(authorGlyphName(ui, "overlay1")?.name).toBe("star");
+    expect(ICON_DIMENSION.snapshot!(ui, "overlay1", undefined)?.icon?.glyph).toBe(
+      "star",
+    );
   });
 });
 

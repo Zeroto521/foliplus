@@ -715,6 +715,32 @@ const FILL_DIMENSION = defineDimension<{
 }>({
   key: DIM.FILL,
   gate: layerCanFill,
+  snapshot: (ui, layerId, layerInfo) => {
+    const v = getDimension<{
+      color?: string;
+      opacity?: number | null;
+      mode?: StyleMode;
+      value?: ValueConfig;
+    }>(DIM.FILL)?.value(ui, layerId);
+    if (!v) return undefined;
+    // The key is registered (DIM_ORDER comes from STYLE_DIM_TABLE), so the
+    // descriptor exists and its gate is a plain boolean.
+    const canPaint = getDimension(DIM.FILL)!.gate(ui, layerId);
+    const perFeature =
+      canPaint &&
+      // Author per-feature paint wins: color is per-leaf, not single.
+      Boolean(layerInfo?.fillAuthor?.perFeature);
+    return {
+      fill: {
+        color: perFeature ? undefined : v.color,
+        opacity: v.opacity,
+        mode: v.mode,
+        value: v.value,
+        perFeature,
+        note: undefined,
+      },
+    };
+  },
   fallback: (ui, layerId, key) => DECLARED_FILL[key]?.(ui, layerId),
   value: (ui, layerId) => {
     const layerInfo = ui.c.layerRegistry.get(layerId);

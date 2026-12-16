@@ -39,6 +39,7 @@ import { INTENT, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
 import {
   defineDimension,
+  getDimension,
   resetIntentKeys,
   writeIntentKeys,
 } from "./dimensionRegistry.js";
@@ -219,6 +220,12 @@ const SIZE_DIMENSION = defineDimension<number>({
   gate: layerCanSize,
   value: (ui, layerId) =>
     getIntent(ui, layerId, INTENT.SIZE) ?? firstAuthorRadius(ui, layerId),
+  snapshot: (ui, layerId) => {
+    const v = getDimension<number>(DIM.SIZE)?.value(ui, layerId);
+    // unreachable: firstAuthorRadius always answers CONST.SIZE.DEFAULT
+    /* v8 ignore next */
+    return typeof v === "number" ? { size: { radius: v } } : undefined;
+  },
   /** `gatedRows` only calls a descriptor's row after its gate passed, and the
    *  gate is `layerCanSize` — the same check `buildSizeRow` re-runs for its
    *  direct callers. So the `null` mode is unreachable on this path. */
