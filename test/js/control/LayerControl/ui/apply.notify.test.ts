@@ -1,11 +1,10 @@
 // test/js/control/LayerControl/ui/style/apply.notify — subscriber fan-out and reentrancy.
-import { cascadeGroup, headerState, makeCascadeMap } from "./apply.fixture.js";
+import { cascadeGroup, headerState } from "./apply.fixture.js";
 import { findItem, initFixture, polygonLayer, trackMembership } from "./fixture.js";
 import { expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { ROLE } from "#core/layer/index.js";
-import { dispatchStateOp, notifyDelta } from "#control/LayerControl/ui/apply.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import { applyProjection, notifyDelta } from "#control/LayerControl/ui/apply.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { intentVisibleOf } from "#control/LayerControl/ui/projection.js";
 
@@ -512,34 +511,31 @@ it("notifyDelta raises a single layer's consumer failure after its fan-out", () 
   expect(seen).toEqual([entry.id]);
 });
 
-it("unchecking a nested group hides its grandchild (Leaflet cascade)", () => {
-  const { map, register } = makeCascadeMap();
+it("unchecking a nested group removes the whole group in one call", () => {
   const marker = { options: {}, eachLayer: undefined };
   const inner = cascadeGroup([marker]);
   const outer = cascadeGroup([inner]);
-  register(outer, [inner]);
-  register(inner, [marker]);
+  const { ui, map } = initFixture({
+    data: [
+      {
+        id: "a",
+        name: "Group",
+        role: "overlay",
+        layer: outer as never,
+      },
+    ],
+  });
+  const onMap = trackMembership(map);
+  onMap.set(outer as never, true);
+  ui.setAuthorVisible("a", true);
+  (map.removeLayer as ReturnType<typeof vi.fn>).mockClear();
 
-  const layerInfo = {
-    id: "a",
-    layer: outer,
-    canvas: undefined,
-  } as unknown as Parameters<typeof dispatchStateOp>[1];
-  const ui = {
-    c: {
-      map,
-      surfaceFor: () => ({ capabilities: { visibility: "native" } }),
-      findLayer: vi.fn(),
-    },
-  } as unknown as LayerUI;
+  setIntent(ui, "a", "visible", false);
+  applyProjection(ui, "a");
 
-  map.addLayer(outer);
-  expect(map.hasLayer(marker)).toBe(true);
-
-  dispatchStateOp(ui, layerInfo, { type: "visible", value: false });
   // The control removes the WHOLE group in one call and lets Leaflet cascade;
   // a per-child loop would call removeLayer for the inner group and the marker
   // too. The first call is the control's own: the whole group, not a child.
-  expect(map.removeLayer.mock.calls[0][0]).toBe(outer);
-  expect(map.hasLayer(marker)).toBe(false);
+  expect(map.removeLayer).toHaveBeenCalledTimes(1);
+  expect(map.removeLayer).toHaveBeenCalledWith(outer);
 });
