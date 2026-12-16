@@ -67,11 +67,14 @@ interface LayerVisibilityCommand {
   readonly id: string;
   readonly visible?: boolean;
   readonly uiIntent?: UIIntent;
+  /** Reserved/unimplemented: intended caller provenance for a future origin
+   *  marker, but nothing reads it today (dispatch and controller have no
+   *  consumer). Keep the field for the planned contract; do not depend on it. */
   readonly source?: string;
 }
 
 /** The published API capability table, derived from LAYER_API_CAPABILITIES
- *  (const.ts) so the advertised shape and the runtime value cannot drift. */
+ *  (public.ts) so the advertised shape and the runtime value cannot drift. */
 type LayerApiCapabilities = typeof LAYER_API_CAPABILITIES;
 
 /** One value from any family of a frozen reason table. */
@@ -163,7 +166,9 @@ interface LayerAPI {
    *  filter -> ancestor; `visible` is true only when all six hold. The six
    *  factors stay internal - do not re-derive them from this projection. */
   visibilityOf: (id: string) => VisibilityVerdict | null;
-  /** Ordered array of layers (frozen read-only snapshot of the registry). */
+  /** Read-only live proxy over the registered layers (the lightweight stub
+   *  returns a frozen empty array). Re-read it; do not cache across
+   *  registrations. */
   layers: readonly LayerInfo[];
   /** Unregister and remove a layer; returns true if removed. */
   unregisterLayer: (id: string) => boolean;
