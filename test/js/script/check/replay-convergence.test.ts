@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -23,17 +24,14 @@ import {
 // inside the entries and the applyIntentState style-dims helper.
 
 const REPO_ROOT = process.cwd();
-// Prefer the OS temp dir (TEMP on Windows / TMPDIR on CI Linux); the
-// .foliplus/tmp fallback must be created first — mkdtempSync does NOT create
-// missing parents, so a bare fallback throws ENOENT on a fresh CI checkout.
+// Prefer the OS temp dir (TEMP on Windows / TMPDIR on CI Linux; os.tmpdir()
+// resolves the platform default and always exists on a fresh checkout).
 const TMP_BASE = (() => {
   for (const key of ["TEMP", "TMPDIR", "TMP"]) {
     const p = process.env[key];
     if (p && existsSync(p)) return p;
   }
-  const fallback = resolve(process.cwd(), ".foliplus", "tmp");
-  mkdirSync(fallback, { recursive: true });
-  return fallback;
+  return tmpdir();
 })();
 
 /** Build a synthetic LayerControl tree under a fresh temp dir. The four

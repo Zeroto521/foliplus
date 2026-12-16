@@ -16,8 +16,8 @@
 // is the consumer-facing statement of the same fact.
 // The v1 contract copy (test/js/guard/layerapi-surface.json) is the machine half
 // of the whitelist: it closes the contract over the interface and records the
-// deferred slots. It is the only copy: the design note in .foliplus/ is local and
-// untracked, so CI never reads it and no guard may depend on it.
+// deferred slots. It is the only machine copy, and this guard reads nothing
+// outside the repository.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";

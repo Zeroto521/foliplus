@@ -20,9 +20,11 @@
 //      always true (the value is awaited before toThrow sees it): RED with no
 //      exemption, in every file.
 //
-// Regenerate the allowlist after a split or rename with the local generator
-// (.foliplus/gen-nottothrow-allowlist.mjs, kept out of the repo): it walks
-// test/js, counts comment-stripped occurrences and writes the JSON above.
+// Maintain the allowlist by hand after a split or rename: one
+// { file, count, reason } entry per test file that still uses the token, with
+// count = its comment-stripped occurrences and a real reason. The guard fails
+// on a missing reason, a stale entry (file gone or no occurrence left) and any
+// count above the entry.
 import { walkFiles } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";

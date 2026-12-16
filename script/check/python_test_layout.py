@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Gate: every control's Python test directory follows the two-level layout.
 
-The standard (AGENTS.md, "Python Tests" -> "Control test layout") is one shape
-for all eight controls under test/python/control/<Name>/, plus the browser-test
-naming rules, enforced as twelve assertions:
+The standard is one shape for all eight controls under
+test/python/control/<Name>/, plus the browser-test naming rules, enforced as
+twelve assertions:
 
 0. The first level of a grouped control is closed: once a control has any group
    directory, its own directory may only hold __init__.py, helper*.py,

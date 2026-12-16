@@ -95,8 +95,9 @@ class TestSafeJson:
         escape U+2028/U+2029 — the reason foliplus's _safe_json post-processes.
 
         When a future jinja2 starts escaping them under ensure_ascii=False,
-        this test fails and we should drop the foliplus replace pass.
-        See .foliplus/notes/escape-upstream-eval.md for the full audit.
+        this test fails and we should drop the foliplus replace pass. The
+        assertions below pin the current jinja2 behavior and foliplus's
+        correction, so a change on either side fails here.
         """
         from jinja2.utils import htmlsafe_json_dumps
 
