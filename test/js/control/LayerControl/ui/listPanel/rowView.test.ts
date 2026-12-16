@@ -9,7 +9,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import { clearIntent, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
+import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   type RowCell,
   applyRowView,
@@ -288,7 +288,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     const layerInfo = overlay(ui);
     ui.setAuthorVisible("overlay1", false);
     ui.intentStore.seedProvenance("overlay1", ["visible"]);
-    clearIntent(ui, "overlay1", "visible");
+    ui.intentStore.clearValue("overlay1", "visible");
 
     expect(buildRowCell(ui, layerInfo).checked).toBe(true);
   });
@@ -518,7 +518,7 @@ describe("intentVisibleOf: what counts as the user's choice", () => {
     const { ui } = initFixture({});
     const layerInfo = ui.c.layers.find(li => li.id === "overlay1")!;
     ui.intentStore.seedProvenance("overlay1", []);
-    clearIntent(ui, "overlay1", "visible");
+    ui.intentStore.clearValue("overlay1", "visible");
     ui.setAuthorVisible("overlay1", false);
     expect(intentVisibleOf(ui, layerInfo.id)).toBe(false);
   });
@@ -539,8 +539,8 @@ describe("the four readers agree on a half-broken record", () => {
     ui.setAuthorVisible("base1", false);
     ui.intentStore.seedProvenance("overlay1", ["visible"]);
     ui.intentStore.seedProvenance("base1", ["visible"]);
-    clearIntent(ui, "overlay1", "visible");
-    clearIntent(ui, "base1", "visible");
+    ui.intentStore.clearValue("overlay1", "visible");
+    ui.intentStore.clearValue("base1", "visible");
     // The intent seeds above write the store directly (no funnel), so the role
     // tables have to be refreshed before the sync counters read them.
     ui.bumpPanelVersion();

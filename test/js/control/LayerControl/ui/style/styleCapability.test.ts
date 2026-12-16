@@ -18,7 +18,6 @@ import {
   STYLE_DIM_TABLE,
   type StyleDimKey,
 } from "#control/LayerControl/ui/style/dimTable.js";
-import { layerCanLabel } from "#control/LayerControl/ui/style/labelDimension.js";
 import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 import {
   capabilityGate,
@@ -420,7 +419,7 @@ describe("menu canConfigure equivalence", () => {
     const caps = layerInfo ? ui.c.surfaceFor(layerInfo).capabilities : null;
     return (
       (caps && (caps.opacity !== CAP_TIER.NONE || caps.zoomRange !== CAP_TIER.NONE)) ||
-      layerCanLabel(ui, id) ||
+      getDimension(DIM.LABEL)!.gate(ui, id) ||
       (!!layerInfo?.styleApply && Object.keys(layerInfo.styleApply).length > 0)
     );
   };

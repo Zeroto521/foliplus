@@ -13,7 +13,7 @@
 // The intent vocabulary (INTENT / LIVE / STYLE_KEYS / IntentKey) and the
 // intent-domain types sunk to `core/layer/intent.ts` — re-exported
 // here so every `ui/intent.js` import keeps working unchanged.
-import { LIVE, STYLE_KEYS } from "../domain/dimensionVocabulary.js";
+import { LIVE } from "../domain/dimensionVocabulary.js";
 import { writeIntent } from "../domain/intentWrite.js";
 import type { LayerUI } from "./surface.js";
 import {
@@ -36,18 +36,6 @@ const setIntent = <K extends IntentKey>(
   writeIntent(ui.intentStore, { op: "setValue", id, key, value });
 };
 
-/** Drop one intent dimension (back to the author's default). */
-const clearIntent = (ui: LayerUI, id: string, key: IntentKey): void => {
-  writeIntent(ui.intentStore, { op: "clearValue", id, key });
-};
-
-/** Drop the style dimensions for one layer (user deleted the layer). */
-const dropIntent = (ui: LayerUI, id: string): void => {
-  for (const key of Object.values(STYLE_KEYS)) {
-    writeIntent(ui.intentStore, { op: "clearValue", id, key });
-  }
-};
-
 /** Read one intent dimension. */
 const getIntent = <K extends IntentKey>(
   ui: LayerUI,
@@ -57,11 +45,6 @@ const getIntent = <K extends IntentKey>(
   return ui.intentStore.get(id, key);
 };
 
-/** Whether one intent key holds a live value (typed presence). */
-const hasIntentValue = (ui: LayerUI, id: string, key: IntentKey): boolean => {
-  return LIVE[key](getIntent(ui, id, key));
-};
-
 /** Seed the author's declared visibility for one layer.
  *  `?? true` is folium's own default for a layer whose author declared
  *  nothing — this helper is the only place that fallback is spelled out. */
@@ -69,15 +52,5 @@ const seedAuthorVisible = (ui: LayerUI, layerInfo: LayerInfo): void => {
   ui.setAuthorVisible(layerInfo.id, layerInfo.show ?? true);
 };
 
-export {
-  ICON_KIND,
-  INTENT,
-  LIVE,
-  clearIntent,
-  dropIntent,
-  getIntent,
-  hasIntentValue,
-  seedAuthorVisible,
-  setIntent,
-};
+export { ICON_KIND, INTENT, LIVE, getIntent, seedAuthorVisible, setIntent };
 export type { IconIntent, IntentKey, IconKind };

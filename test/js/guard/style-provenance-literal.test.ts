@@ -1,9 +1,8 @@
 // test/js/guard/style-provenance-literal — StyleProvenance is one vocabulary in STYLE_PROVENANCE.
 //
-// Three value emit sites speak this vocabulary: dimensionRegistry.ts is where
+// Two value emit sites speak this vocabulary: dimensionRegistry.ts is where
 // a dimension source is DECIDED (none / intent / author), styleQuery.ts prov()
-// maps that source onto the host-facing snapshot (adding declared), and
-// observation.ts supplies the fallback when a channel is absent. Both
+// maps that source onto the host-facing snapshot (adding declared). Both
 // types derive from the constant: StyleProvenance in const.ts (re-exported by
 // query/type.ts), and DimensionValueSource in control/LayerControl/type.ts
 // (the same tiers minus declared).
@@ -25,12 +24,12 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(".");
 const CONST = "foliplus/js/core/layer/const.ts";
 const STYLE_QUERY = "foliplus/js/control/LayerControl/domain/styleQuery.ts";
-const PAINT = "foliplus/js/core/layer/paint/observation.ts";
 const REGISTRY = "foliplus/js/control/LayerControl/ui/style/dimensionRegistry.ts";
 const CONTROL_TYPE = "foliplus/js/control/LayerControl/type.ts";
 
 const read = (rel: string): string =>
-  codeOnly(readFileSync(resolve(ROOT, rel), "utf8"));
+  // CI checks out LF; Windows working trees are CRLF.
+  codeOnly(readFileSync(resolve(ROOT, rel), "utf8").replace(/\r\n/g, "\n"));
 
 /** Only the executable provenance-emission blocks are in scope. */
 const between = (src: string, start: string, end: string): string => {
@@ -53,12 +52,6 @@ const emitText = (): string =>
       "const prov = (key: string): StyleProvenance => {",
       "};",
     ),
-    between(
-      read(PAINT),
-      "const NO_SOURCE: Record<PaintChannel, StyleProvenance> = {",
-      "};",
-    ),
-    between(read(PAINT), "source: style", ": NO_SOURCE,"),
   ].join("\n");
 
 const isDerivedType = (src: string): boolean =>

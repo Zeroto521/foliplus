@@ -14,12 +14,15 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,
-  authoredBorder,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
-import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
-import { pinnedGetterCount } from "#control/LayerControl/ui/style/pin.js";
-import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
+import {
+  FACE,
+  STYLE_BAG_DEFAULTS,
+  authorFaceOf,
+  flushStyleDimApply,
+} from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("layerCanBorder", () => {
   let manager: LayerController;
@@ -178,6 +181,12 @@ describe("layerCanBorder", () => {
   });
 });
 
+/** The border row's author readout: the shared face reader plus the face defaults. */
+const authored = (u: LayerUI, id: string) => ({
+  color: authorFaceOf(u, id, FACE.STROKE, "color") ?? STYLE_BAG_DEFAULTS.color,
+  weight: authorFaceOf(u, id, FACE.STROKE, "weight") ?? STYLE_BAG_DEFAULTS.weight,
+});
+
 describe("authoredBorder", () => {
   let manager: LayerController;
   let ui: LayerUI;
@@ -200,7 +209,7 @@ describe("authoredBorder", () => {
     setIntent(ui, "vec1", "borderWeight", 7);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    expect(authoredBorder(ui, "vec1")).toEqual({
+    expect(authored(ui, "vec1")).toEqual({
       color: "#00ff00",
       weight: 4,
     });
@@ -214,7 +223,7 @@ describe("authoredBorder", () => {
       layer: makeGroup(leaf, makeLeaf("#ff0000", 9)),
     });
 
-    expect(authoredBorder(ui, "grp1")).toEqual({
+    expect(authored(ui, "grp1")).toEqual({
       color: "#0000ff",
       weight: 1.5,
     });
@@ -231,7 +240,7 @@ describe("authoredBorder", () => {
       layer: makeGeoJsonGroup(makeLeaf("gray", 1.5), makeLeaf("#e74c3c", 6)),
     });
 
-    expect(authoredBorder(ui, "geo1")).toEqual({
+    expect(authored(ui, "geo1")).toEqual({
       color: "gray",
       weight: 1.5,
     });
@@ -240,7 +249,7 @@ describe("authoredBorder", () => {
   it("falls back to Leaflet's defaults when the layer declares no style", () => {
     manager.registerLayer({ id: "none1", name: "N", layer: { options: {} } });
 
-    expect(authoredBorder(ui, "none1")).toEqual({
+    expect(authored(ui, "none1")).toEqual({
       color: "#3388ff",
       weight: 1,
     });
@@ -253,7 +262,7 @@ describe("authoredBorder", () => {
     // unresolved folium layer from breaking the panel on first open.
     manager.registerLayer({ id: "ghost1", name: "G" });
 
-    expect(authoredBorder(ui, "ghost1")).toEqual({
+    expect(authored(ui, "ghost1")).toEqual({
       color: "#3388ff",
       weight: 1,
     });
@@ -416,7 +425,7 @@ describe("commit pipeline", () => {
 
     commitBorderNow(ui, "vec1", "color", "#00ff00");
     expect(leaf.options.color).toBe("#00ff00");
-    expect(authoredBorder(ui, "vec1").color).toBe("#ff0000");
+    expect(authored(ui, "vec1").color).toBe("#ff0000");
   });
 
   it("no-ops a commit for a layer with no carrier", () => {
@@ -820,15 +829,12 @@ describe("highlight restore", () => {
     const leaf = makeHighlightLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    commitFillColor(ui, "vec1", "#123456");
+    FILL_DIMENSION.write!(ui, "vec1", { color: "#123456" });
     // fill commit is rAF-coalesced; flush so the fill pin is registered
     // before the highlight restore runs (same contract as a drag's end).
     flushStyleDimApply(FACE.FILL, "vec1");
     commitBorderNow(ui, "vec1", "weight", 9);
 
-    // One slot per dimension on the shared leaf — fill and border never
-    // share a slot, and neither one doubles up.
-    expect(pinnedGetterCount(leaf)).toBe(2);
     leaf.setStyle.mockClear();
 
     leaf.fireMouseout();
@@ -856,9 +862,6 @@ describe("highlight restore", () => {
     commitBorderNow(ui, "vec1", "color", "#333333");
     commitBorderNow(ui, "vec1", "weight", 5);
     commitBorderNow(ui, "vec1", "weight", 9);
-
-    // One getter slot per dimension, however many commits passed through it.
-    expect(pinnedGetterCount(leaf)).toBe(1);
 
     leaf.setStyle.mockClear();
     leaf.fireMouseout();

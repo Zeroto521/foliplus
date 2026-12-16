@@ -14,6 +14,7 @@ import {
   childrenOf,
   defaultDoc,
   isOrderDoc,
+  layerDocKeyOf,
   layerKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
@@ -26,7 +27,6 @@ import {
   saveOrderDoc,
   suppress,
 } from "#core/layer/index.js";
-import { clearOrderDoc } from "#core/layer/model/persist.js";
 
 type Role = "overlay" | "base";
 
@@ -235,7 +235,7 @@ describe("doc acceptance: boundaries and invariants", () => {
 
   it("suppress / restore keeps the same rank and parent across a persist round trip", () => {
     const map = { getContainer: () => ({ id: "map-accept-2" }) };
-    clearOrderDoc(map);
+    window.localStorage.removeItem(layerDocKeyOf(map));
     const defaults = defaultDoc([decl("a", "overlay"), decl("b", "overlay")]);
     const key = layerKeyOf("b");
     const before = { ...defaults.nodes[key] };
@@ -250,6 +250,6 @@ describe("doc acceptance: boundaries and invariants", () => {
     expect(
       resolveView(restored, presentOfIds(["a", "b"])).rows.map(r => r.key),
     ).toEqual(["layer:a", "layer:b"]);
-    clearOrderDoc(map);
+    window.localStorage.removeItem(layerDocKeyOf(map));
   });
 });

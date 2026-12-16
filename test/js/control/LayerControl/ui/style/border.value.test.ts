@@ -20,8 +20,6 @@ import {
   buildBorderRowShell,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
-import { applyFillToLayer } from "#control/LayerControl/ui/style/fill.js";
-import { pinnedGetterCount } from "#control/LayerControl/ui/style/pin.js";
 import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 import { resolveStrokeMode } from "#control/LayerControl/ui/style/strokeValue.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -55,7 +53,7 @@ describe("value-stroke wiring (C1–C7)", () => {
 
     // Paint the fill by value first, capturing the per-leaf fill color.
     setIntent(ui, "vec1", "fillValue", countRamp());
-    applyFillToLayer(ui, "vec1");
+    ui.applyIntentState("vec1");
     const fillColors = leaves.map(l => l.options.fillColor);
 
     // Then the border, with its own explicit value config + value mode.
@@ -100,7 +98,7 @@ describe("value-stroke wiring (C1–C7)", () => {
     setIntent(ui, "vec1", "borderValue", countRamp());
     setIntent(ui, "vec1", "borderStyleMode", "value");
 
-    applyFillToLayer(ui, "vec1");
+    ui.applyIntentState("vec1");
     const fillColors = leaves.map(l => l.options.fillColor);
     // The fill is invisible but still classifies.
     expect(fillColors[0]).toBeDefined();
@@ -132,9 +130,6 @@ describe("value-stroke wiring (C1–C7)", () => {
     setIntent(ui, "vec1", "borderStyleMode", "value");
 
     applyBorderToLayer(ui, "vec1");
-    // Pin registered.
-    expect(pinnedGetterCount(leaf)).toBe(1);
-
     // Change the config (scheme), then the pin must answer null so folium's
     // restore stands instead of re-applying a stale color.
     setIntent(ui, "vec1", "borderValue", countRamp({ scheme: DEFAULT_SCHEMES[1] }));

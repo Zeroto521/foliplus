@@ -192,11 +192,9 @@ const syncFormatRow = (fields: LabelField[], row: HTMLElement, field: string): v
 
 export {
   applyStyleLabelState,
-  coerceLabelFields,
   invalidateFieldCache,
   invalidateFields,
   layerFields,
-  layerHasLabelFields,
   replayLabelState,
   resetStyleLabel,
   syncFormatRow,

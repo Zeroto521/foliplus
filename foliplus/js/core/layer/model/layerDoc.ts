@@ -146,31 +146,6 @@ const flushLayerDoc = (map: MapLike): void => {
   saveLayerDoc(map, pending);
 };
 
-/** Drop one domain (reset layout) without touching the others.
- *
- *  @returns `true` when the record held that domain and the clear reached
- *  storage (the record was rewritten or removed); `false` when nothing was
- *  stored for the domain or the storage call failed. The other domains are
- *  always copied through, so a per-domain reset can never wipe the record. */
-const clearLayerDocDomain = (map: MapLike, domain: LayerDocDomain): boolean => {
-  const stored = readLayerDoc(map);
-  if (stored?.[domain] === undefined) return false;
-  const next: LayerDocRecord = { version: RECORD_VERSION };
-  let remaining = false;
-  for (const other of DOMAINS) {
-    if (other !== domain && stored[other] !== undefined) {
-      next[other] = stored[other];
-      remaining = true;
-    }
-  }
-  const key = scopedStorageKey(map, STORAGE_SUFFIX);
-  const ok = remaining
-    ? saveRecord(key, next, "LayerControl")
-    : removeRecord(key, "LayerControl");
-  if (ok) removeLegacyKeys(map);
-  return ok;
-};
-
 export {
   SAVE_DEBOUNCE_MS,
   layerDocKeyOf,
@@ -178,5 +153,4 @@ export {
   saveLayerDoc,
   queueLayerDoc,
   flushLayerDoc,
-  clearLayerDocDomain,
 };

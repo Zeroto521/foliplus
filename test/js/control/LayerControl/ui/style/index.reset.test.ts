@@ -11,9 +11,8 @@ import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   invalidateFieldCache,
-  layerHasLabelFields,
-  refreshStylePanel,
-} from "#control/LayerControl/ui/style/index.js";
+  layerFields,
+} from "#control/LayerControl/ui/style/label.js";
 
 describe("LayerUI style panel", () => {
   let manager: LayerController;
@@ -256,15 +255,6 @@ describe("LayerUI style panel", () => {
     ).toBe(37);
   });
 
-  it("closes the panel when the refresh cannot render", () => {
-    const item = findItem(ui, "overlay1");
-    ui.openStylePanel("overlay1");
-
-    refreshStylePanel(ui, "overlay1", () => null);
-
-    expect(panelOf(item)).toBeUndefined();
-  });
-
   it("reset keeps the panel when the refresh has no panel handle", () => {
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", { show: true, field: "count" } as any);
@@ -405,7 +395,7 @@ describe("LayerUI style panel", () => {
     // Drop the cached list, then serve an empty one: the layer has no fields.
     invalidateFieldCache(ui, "overlay1");
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);
-    expect(layerHasLabelFields(ui, "overlay1")).toBe(false);
+    expect(layerFields(ui, "overlay1")).toEqual([]);
 
     const render = vi.spyOn(manager.label, "renderLabels").mockImplementation(() => []);
     ui.applyStyleLabelState();

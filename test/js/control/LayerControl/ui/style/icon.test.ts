@@ -6,7 +6,7 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
-import { DIM } from "#core/layer/index.js";
+import { DIM, ICON_KIND } from "#core/layer/index.js";
 import { PICKER_GLYPHS } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -14,11 +14,10 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import indexSource from "#control/LayerControl/ui/index?raw";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
-import { commitFillColor } from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 import {
   ICON_DIMENSION,
   applyIconToLayer,
-  commitGlyph,
   resetLayerIcon,
   syncColorRowVisibility,
 } from "#control/LayerControl/ui/style/icon.js";
@@ -883,7 +882,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
   });
 
   it("commit writes the intent and schedules an apply", () => {
-    commitGlyph(ui, "overlay1", "map-pin");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "map-pin" });
     const intent = getIntent(ui, "overlay1", DIM.ICON);
     expect(intent).toEqual({ kind: "glyph", value: "map-pin" });
     flushIcon("overlay1");
@@ -900,7 +899,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
   });
 
   it("reset restores the authored icon and drops the intent", () => {
-    commitGlyph(ui, "overlay1", "star");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
     expect(school.options.icon).not.toBe(authorIcon);
     resetLayerIcon(ui, "overlay1");
@@ -917,7 +916,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
       [INTENT.ICON_COLOR, "#0000ff"],
       [INTENT.ICON_COLOR_OPACITY, 40],
     ]);
-    commitGlyph(ui, "overlay1", "map-pin");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "map-pin" });
     flushIcon("overlay1");
     const written = school.options.icon;
     expect(written).not.toBe(authorIcon);
@@ -932,7 +931,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     // re-applies the ICON_COLOR intent, so the marker ends up with the color
     // painted on the freshly restored chassis.
     writeIntentKeys(ui, "overlay1", [[INTENT.ICON_COLOR, "#12abef"]]);
-    commitGlyph(ui, "overlay1", "star");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
     expect(school.options.icon).not.toBe(authorIcon);
     resetLayerIcon(ui, "overlay1");
@@ -952,7 +951,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
       [INTENT.ICON_COLOR, "#0000ff"],
       [INTENT.ICON_COLOR_OPACITY, 40],
     ]);
-    commitGlyph(ui, "overlay1", "map-pin");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "map-pin" });
     flushIcon("overlay1");
     resetLayerIcon(ui, "overlay1");
     flushIcon("overlay1");
@@ -970,7 +969,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
   it("reset is a no-op when the layer left the map", () => {
     // The registry entry survives but the layer object is gone (removed from
     // the map), so findLayer returns null — reset must not touch a null walk.
-    commitGlyph(ui, "overlay1", "star");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
     // Simulate the layer leaving the map: findLayer resolves via the map.
     const layer = ui.c.findLayer("overlay1");
@@ -982,7 +981,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
   it("reset is a no-op when the layer left the map mid-flight", () => {
     // A layer in the registry whose map lookup fails (removed from the
     // map between the write and the reset) must not crash the walk.
-    commitGlyph(ui, "overlay1", "star");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
     vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
     expect(() => resetLayerIcon(ui, "overlay1")).not.toThrow();
@@ -995,7 +994,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     const { manager: m4, ui: u4 } = initFixture({
       data: [{ id: "mix2", name: "MIX2", role: "overlay", layer: group }, BASE_LAYER],
     });
-    commitGlyph(u4, "mix2", "star");
+    ICON_DIMENSION.write!(u4, "mix2", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("mix2");
     expect(() => resetLayerIcon(u4, "mix2")).not.toThrow();
     m4?.debouncedEnforce?.cancel?.();
@@ -1063,7 +1062,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     const { manager: m3, ui: u3 } = initFixture({
       data: [{ id: "mix", name: "MIX", role: "overlay", layer: group }, BASE_LAYER],
     });
-    commitGlyph(u3, "mix", "star");
+    ICON_DIMENSION.write!(u3, "mix", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("mix");
     expect(school.setIcon).toHaveBeenCalled();
     m3?.debouncedEnforce?.cancel?.();
@@ -1078,7 +1077,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     const marker = makeMarker({ type: "school" }, makeAuthorIcon());
     const { manager: m7, ui: u7 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    commitGlyph(u7, "overlay1", "star");
+    ICON_DIMENSION.write!(u7, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
     // Force the WeakMap entry away by clearing via a first reset, then reset again.
     resetLayerIcon(u7, "overlay1");
@@ -1102,7 +1101,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     const mB = makeMarker({ type: "hospital" }, authorB);
     const { manager: m12, ui: u12 } = fixtureWithMarkers([mA, mB]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    commitGlyph(u12, "overlay1", "star");
+    ICON_DIMENSION.write!(u12, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
     expect(mA.options.icon).not.toBe(authorA);
     expect(mB.options.icon).not.toBe(authorB);
@@ -1130,12 +1129,12 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     // Commit an icon first.
-    commitGlyph(u13, "hy1", "star");
+    ICON_DIMENSION.write!(u13, "hy1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("hy1");
     const iconAfterGlyph = leaf.options.icon;
     expect(iconAfterGlyph).not.toBe(author);
     // Now write a fill colour and flush its face.
-    commitFillColor(u13, "hy1", "#123456");
+    FILL_DIMENSION.write!(u13, "hy1", { color: "#123456" });
     flushStyleDimApply(FACE.FILL, "hy1");
     // The icon is untouched, the fill landed, and the fill colour is visible.
     expect(leaf.options.icon).toBe(iconAfterGlyph);
@@ -1155,10 +1154,10 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
       data: [{ id: "hy2", name: "HY2", role: "overlay", layer: group }, BASE_LAYER],
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    commitFillColor(u14, "hy2", "#123456");
+    FILL_DIMENSION.write!(u14, "hy2", { color: "#123456" });
     flushStyleDimApply(FACE.FILL, "hy2");
     expect(leaf.options.fillColor).toBe("#123456");
-    commitGlyph(u14, "hy2", "star");
+    ICON_DIMENSION.write!(u14, "hy2", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("hy2");
     expect(leaf.options.icon).not.toBe(author);
     // The fill survives the icon write.
@@ -1178,9 +1177,9 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
       data: [{ id: "hy3", name: "HY3", role: "overlay", layer: group }, BASE_LAYER],
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    commitFillColor(u15, "hy3", "#123456");
+    FILL_DIMENSION.write!(u15, "hy3", { color: "#123456" });
     flushStyleDimApply(FACE.FILL, "hy3");
-    commitGlyph(u15, "hy3", "star");
+    ICON_DIMENSION.write!(u15, "hy3", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("hy3");
     expect(leaf.options.icon).not.toBe(author);
     // Reset the icon: it returns to the author, fill stays.
@@ -1199,7 +1198,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     const marker = makeMarker({ type: "school" }, defaultAuthor);
     const { manager: m2, ui: u2 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    commitGlyph(u2, "overlay1", "map-pin");
+    ICON_DIMENSION.write!(u2, "overlay1", { kind: ICON_KIND.GLYPH, value: "map-pin" });
     flushIcon("overlay1");
     expect(marker.setIcon).toHaveBeenCalled();
     // The leaf's icon is now the dedicated divIcon (not a derived chassis),
@@ -1219,10 +1218,10 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     // A second apply must reuse the already-captured author (the WeakMap
     // early-return) rather than re-reading options.icon — which by now holds
     // the DERIVED icon.
-    commitGlyph(ui, "overlay1", "map-pin");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "map-pin" });
     flushIcon("overlay1");
     const first = school.options.icon;
-    commitGlyph(ui, "overlay1", "star");
+    ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
     expect(school.options.icon).not.toBe(first);
     // The author captured on the first write is the prototype of both.

@@ -17,13 +17,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
   FILTER_SOURCE,
+  ICON_KIND,
   type LayerFilterFeatures,
   filterLeafSet,
 } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
-import { commitGlyph } from "#control/LayerControl/ui/style/icon.js";
+import { ICON_DIMENSION } from "#control/LayerControl/ui/style/icon.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 /** The committed filter's one source: the shared store, never the registry row. */
@@ -1152,7 +1153,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     expect(hasHiddenClass(firstEl)).toBe(true);
     expect(m.hiddenFilterQuery.hasBit("flt1", marker)).toBe(true);
     const elementBefore = marker.getElement();
-    commitGlyph(u, "flt1", "star");
+    ICON_DIMENSION.write!(u, "flt1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushStyleDimApply(FACE.ICON, "flt1");
     const elementAfter = marker.getElement();
     expect(elementAfter).not.toBe(elementBefore);
@@ -1180,7 +1181,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     u.c.filterCache.setFeatures("flt1", featuresOf(marker));
     expect(committedFilterOf(m, "flt1")).toBeUndefined();
     expect(hasHiddenClass(marker.getElement())).toBe(false);
-    commitGlyph(u, "flt1", "star");
+    ICON_DIMENSION.write!(u, "flt1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushStyleDimApply(FACE.ICON, "flt1");
     expect(marker.setIcon).toHaveBeenCalled();
     expect(hasHiddenClass(marker.getElement())).toBe(false);

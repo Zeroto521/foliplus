@@ -2,7 +2,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  clearLayerDocDomain,
   flushLayerDoc,
   layerDocKeyOf,
   queueLayerDoc,
@@ -159,18 +158,5 @@ describe("layerDoc", () => {
     expect(stored()).toEqual({ version: 2, order: { nodes: { a: 1 } } });
     flushLayerDoc(map);
     expect(stored()).toEqual({ version: 2, order: { nodes: { a: 1 } } });
-  });
-
-  it("clearLayerDocDomain drops only the requested domain", () => {
-    saveLayerDoc(map, { order: { nodes: {} }, ui: UI_RECORD });
-    expect(clearLayerDocDomain(map, "order")).toBe(true);
-    expect(stored()).toEqual({ version: 2, ui: UI_RECORD });
-  });
-
-  it("clearLayerDocDomain removes the record when the last domain goes", () => {
-    saveLayerDoc(map, { order: { nodes: {} } });
-    expect(clearLayerDocDomain(map, "order")).toBe(true);
-    expect(window.localStorage.getItem(layerDocKeyOf(map))).toBeNull();
-    expect(clearLayerDocDomain(map, "order")).toBe(false);
   });
 });

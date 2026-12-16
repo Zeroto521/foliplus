@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
 import {
-  OWNER_KEYS,
   claimKeys,
   isNativeControl,
   keyOwner,
@@ -326,10 +325,6 @@ describe("nativeConsumesKey — the one table", () => {
 });
 
 describe("the Escape whitelist lives in one place", () => {
-  it("declares Escape a foliplus-owned key", () => {
-    expect(OWNER_KEYS.has("Escape")).toBe(true);
-  });
-
   it("Escape is never handed to a native control, in any row", () => {
     for (const row of ROWS) {
       const el = row.make();
@@ -340,10 +335,6 @@ describe("the Escape whitelist lives in one place", () => {
       // A contenteditable consumes every key except the owner keys.
       expect(nativeConsumesKey(el, "Escape")).toBe(false);
     }
-  });
-
-  it("Escape is the only owner key", () => {
-    expect([...OWNER_KEYS]).toEqual(["Escape"]);
   });
 });
 

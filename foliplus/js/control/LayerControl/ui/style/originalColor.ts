@@ -219,4 +219,4 @@ const originalGradient = (stops: readonly string[], scale?: OriginalScale): stri
   return ramp(sample(categorical(colors), MAX_STOPS));
 };
 
-export { MAX_STOPS, originalGradient };
+export { originalGradient };

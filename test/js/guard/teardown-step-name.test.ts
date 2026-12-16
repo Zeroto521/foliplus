@@ -8,9 +8,28 @@
 // "foo-bar-baz". A collision would silently point a teardown failure at the
 // wrong subscription, so the EVENTS dictionary is checked against the
 // production derivation itself.
+//
+// The derivation is private to lifecycle.ts. This guard scans its source line,
+// so the local mirror below cannot drift from production unnoticed: a changed
+// derivation turns the pin RED before the dictionary checks run.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { teardownStepName } from "#control/LayerControl/ui/lifecycle.js";
+
+const LIFECYCLE = join(
+  process.cwd(),
+  "foliplus",
+  "js",
+  "control",
+  "LayerControl",
+  "ui",
+  "lifecycle.ts",
+);
+
+/** The production derivation, mirrored locally and pinned by the first test. */
+const teardownStepName = (event: string): string =>
+  event.replace(/^foliplus:/, "").replace(/:/g, "-");
 
 const STEP_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -25,6 +44,15 @@ const collisions = (events: readonly string[]): string[] => {
 };
 
 describe("teardown step names", () => {
+  it("pins the derivation this guard mirrors in lifecycle.ts", () => {
+    // CI checks out LF; Windows working trees are CRLF.
+    const source = readFileSync(LIFECYCLE, "utf8").replace(/\r\n/g, "\n");
+    const derivations = source.match(
+      /event\.replace\(\/\^foliplus:\/, ""\)\.replace\(\/:\/g, "-"\)/g,
+    );
+    expect(derivations).toHaveLength(1);
+  });
+
   it("derives one unique, kebab-case step name for every event", () => {
     const events = Object.values(EVENTS);
     expect(events.length).toBeGreaterThan(0);

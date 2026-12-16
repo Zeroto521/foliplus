@@ -856,8 +856,6 @@ export {
   hasValueField,
   resolvedValue,
   valueFields,
-  applyFillToLayer,
-  commitFillColor,
   commitFillOpacity,
   disposeFillRow,
   FILL_DIMENSION,

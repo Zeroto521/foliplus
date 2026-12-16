@@ -342,9 +342,4 @@ const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
   contentChange: { kind: "none" },
 });
 
-export {
-  applyZoomRangeLive,
-  resetLayerZoomRange,
-  syncZoomRangeRow,
-  ZOOM_RANGE_DIMENSION,
-};
+export { resetLayerZoomRange, syncZoomRangeRow, ZOOM_RANGE_DIMENSION };

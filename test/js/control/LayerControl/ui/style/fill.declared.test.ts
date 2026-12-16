@@ -13,11 +13,7 @@ import { dropdownOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
-import {
-  FILL_DIMENSION,
-  applyFillToLayer,
-  resetLayerFill,
-} from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 
 describe("declared fill — foliplus={'fill': ...}", () => {
@@ -381,7 +377,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     setIntent(ui, "overlay1", "fillColor", "#123456");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(rampLayer.leaves[0].setStyle).toHaveBeenLastCalledWith(
       expect.objectContaining({ fillColor: "#123456" }),
@@ -588,7 +584,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       scheme: "Blues",
     });
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(paintedColors(rampLayer)).toEqual(["#aaaaaa", "#bbbbbb", "#cccccc"]);
 
@@ -755,7 +751,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     setIntent(ui, "feature1", "fillStyleMode", "original");
 
-    applyFillToLayer(ui, "feature1");
+    ui.applyIntentState("feature1");
 
     expect(FILL_DIMENSION.value!(ui, "feature1")?.mode).toBe("original");
 

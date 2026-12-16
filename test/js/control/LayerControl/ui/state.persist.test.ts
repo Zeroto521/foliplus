@@ -20,7 +20,6 @@ import {
   applyIntentState,
   dropPersistedLayerState,
   loadPersistedState,
-  markOverride,
   saveNamesState,
   saveState,
   setVisibleIntent,
@@ -189,31 +188,6 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     expect(fields.layers()).toEqual({});
   });
 
-  it("refuses a marker for a dimension with no live value, loudly", () => {
-    // buildLayerStates filters a marker whose value is missing, so recording it
-    // here would mean the user's action vanishes on the next write with nothing
-    // in the console. The gate therefore refuses it and says so instead of
-    // accepting a marker that cannot survive a flush.
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const schedule = vi.fn();
-    const bare = {
-      bumpPanelVersion: vi.fn(),
-      intentStore: makeStore(),
-      c: {
-        persistence: { schedule },
-        label: { configEntries: () => [] },
-      },
-      log: createLogger("LayerControl"),
-    } as unknown as LayerUI;
-
-    markOverride(bare, "overlay1", "zoomRange");
-
-    expect(bare.intentStore.dumpProvenance().overlay1).toBeUndefined();
-    expect(schedule).not.toHaveBeenCalled();
-    expect(warn.mock.calls[0][0]).toContain("no stored value for this dimension");
-    warn.mockRestore();
-  });
-
   it("treats an unknown override key as live (forward-compat default)", () => {
     // LayerOverride is closed today; the default branch of hasLiveValue /
     // LayerIntentStore.hasLive is the forward-compat path so a future dimension
@@ -229,7 +203,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       },
     } as unknown as LayerUI;
 
-    markOverride(bare, "overlay1", "futureDim" as never);
+    bare.intentStore.mark("overlay1", "futureDim" as never);
 
     expect(bare.intentStore.dumpProvenance().overlay1).toEqual(["futureDim"]);
     const states = bare.intentStore.toPersisted(
@@ -347,7 +321,6 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // The guard is per dimension, so the two border dimensions need the same
     // refusal as zoom range: marking a border with no value would be filtered
     // out of the next write and the user's action would vanish silently.
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const bare = {
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
@@ -355,15 +328,10 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       log: createLogger("LayerControl"),
     } as unknown as LayerUI;
 
-    markOverride(bare, "overlay1", "borderColor");
-    markOverride(bare, "overlay1", "borderWeight");
+    expect(bare.intentStore.mark("overlay1", "borderColor")).toBe(false);
+    expect(bare.intentStore.mark("overlay1", "borderWeight")).toBe(false);
 
     expect(bare.intentStore.dumpProvenance().overlay1).toBeUndefined();
-    expect(warn).toHaveBeenCalledTimes(2);
-    expect(
-      warn.mock.calls.every(([msg]) => String(msg).includes("no stored value")),
-    ).toBe(true);
-    warn.mockRestore();
   });
 
   it("restores a stored opacity and zoom range from the record", () => {

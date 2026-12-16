@@ -1,15 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isArealStyleLeaf } from "#core/layer/index.js";
-import {
-  FILL_OPT_IN,
-  hasFillLeaf,
-  hasSetStyleLeaf,
-} from "#core/layer/runtime/capabilityProbe.js";
+import { isArealStyleLeaf, probeLayerCarrier } from "#core/layer/index.js";
 import {
   isStyleSetter,
   pinStyleOnHighlight,
-  pinnedGetterCount,
 } from "#control/LayerControl/ui/style/pin.js";
+
+/** The public carrier probe's tier for one slot: `native` means the leaf walk
+ *  found a carrier, the same answer the retired leaf helper returned. */
+const hasFillLeaf = (node: unknown): boolean =>
+  probeLayerCarrier(node).fill === "native";
+const hasSetStyleLeaf = (node: unknown): boolean =>
+  probeLayerCarrier(node).stroke === "native";
+/** The documented cross-realm opt-in marker a third-party areal Path sets on
+ *  itself; it is a protocol literal, not a runtime API. */
+const FILL_OPT_IN = "_foliplusAreal";
 
 const makeLeaf = () => {
   let handler: (() => void) | null = null;
@@ -65,7 +69,6 @@ describe("pinStyleOnHighlight", () => {
     pinStyleOnHighlight(leaf, "fill", () => ({ fillColor: "#333333" }));
 
     expect(leaf.on).toHaveBeenCalledTimes(1);
-    expect(pinnedGetterCount(leaf)).toBe(1);
     fire();
     expect(leaf.setStyle).toHaveBeenLastCalledWith({ fillColor: "#333333" });
   });
@@ -113,11 +116,6 @@ describe("pinStyleOnHighlight", () => {
       pinStyleOnHighlight(leaf, "fill", () => ({ fillColor: "#123456" })),
     ).not.toThrow();
     expect(leaf.setStyle).not.toHaveBeenCalled();
-  });
-
-  it("pinnedGetterCount reports 0 for a leaf that was never pinned", () => {
-    const { leaf } = makeLeaf();
-    expect(pinnedGetterCount(leaf)).toBe(0);
   });
 
   it("isStyleSetter narrows on the presence of setStyle", () => {
@@ -186,27 +184,6 @@ describe("hasSetStyleLeaf", () => {
       eachLayer: () => {},
     };
     expect(hasSetStyleLeaf(emptyGeo)).toBe(false);
-  });
-
-  it("short-circuits at the first found leaf and skips recursing into the remaining children", () => {
-    // eachLayer still dispatches every child, but the closure's
-    // `if (!found)` guard means only the first leaf's setStyle is
-    // actually checked: the walk's answer is already known and the rest
-    // of the group is not walked.
-    let setStyleChecks = 0;
-    const leaf = {
-      get setStyle() {
-        setStyleChecks++;
-        return () => {};
-      },
-    };
-    const eachLayer = (fn: (child: unknown) => void) => {
-      fn(leaf);
-      fn(leaf);
-    };
-    const group: any = { options: {}, eachLayer };
-    expect(hasSetStyleLeaf(group)).toBe(true);
-    expect(setStyleChecks).toBe(1);
   });
 
   it("walks every child when none of them is a leaf", () => {

@@ -1,15 +1,14 @@
-// test/js/control/LayerControl/ui/paintAdapter — the panel's one paint read.
+// test/js/control/LayerControl/ui/paintAdapter — the panel's paint verdict.
 //
-// `observeLayerPaint` must not gather a second time: the six factors come from
-// `visibilityQueryOf`, the values from `readLayerPaint`, and the provenance from the
-// style snapshot. These tests pin that reuse plus the two facts the old ad-hoc
-// reads disagreed on (a layer off the map, and a layer at opacity 0).
+// `paintsNow` must not gather a second time: the six factors come from
+// `visibilityQueryOf`. These tests pin that reuse plus the two facts the old
+// ad-hoc reads disagreed on (a layer off the map, and a layer at opacity 0).
 import { initFixture } from "./fixture.js";
 import { beforeEach, describe, expect, it } from "vitest";
-import { HIDDEN, type LayerInfo, paintProjection } from "#core/layer/index.js";
+import { HIDDEN } from "#core/layer/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { basePaints } from "#control/LayerControl/ui/listPanel/visibility.js";
-import { observeLayerPaint, paintsNow } from "#control/LayerControl/ui/paintAdapter.js";
+import { paintsNow } from "#control/LayerControl/ui/paintAdapter.js";
 
 /** A plain vector leaf: no fill/zoom carrier, so the read stays about the
  *  visibility facts rather than a geometry body. */
@@ -31,19 +30,9 @@ const dataOf = (id = "p1", layerOptions: Record<string, unknown> = {}) => [
   { id, name: "P", role: "overlay" as const, layer: layerOf(layerOptions) },
 ];
 
-describe("observeLayerPaint", () => {
+describe("paintsNow", () => {
   beforeEach(() => {
     window.localStorage.clear();
-  });
-
-  it("reuses the visibilityQueryOf gather instead of a second one", () => {
-    const { manager, ui, map } = initFixture({ data: dataOf() });
-    map.hasLayer.mockReturnValue(true);
-    const info = manager.layerRegistry.get("p1")!;
-    const observation = observeLayerPaint(ui, info);
-    const query = manager.visibilityQueryOf("p1")!;
-    expect(observation.factors).toEqual(query.factors);
-    expect(observation.paints).toBe(paintProjection(query.factors));
   });
 
   it("paints a layer that is on the map, in range and opaque", () => {
@@ -65,7 +54,7 @@ describe("observeLayerPaint", () => {
     const info = manager.layerRegistry.get("p1")!;
     // The paint composition deliberately excludes `declared`: a hidden
     // layer still on the map paints until the executor removes it.
-    expect(observeLayerPaint(ui, info).factors?.declared).toBe(false);
+    expect(manager.visibilityQueryOf("p1")!.factors.declared).toBe(false);
     expect(paintsNow(ui, info)).toBe(true);
   });
 
@@ -83,27 +72,6 @@ describe("observeLayerPaint", () => {
     });
     map.hasLayer.mockReturnValue(true);
     expect(paintsNow(ui, manager.layerRegistry.get("p1")!)).toBe(false);
-  });
-
-  it("reports the style snapshot and its provenance", () => {
-    // A tile layer carries a native opacity carrier, so the OPACITY dimension
-    // gate passes and the snapshot reports a provenance at all.
-    const { manager, ui, map } = initFixture({
-      data: [
-        {
-          id: "t1",
-          name: "T",
-          role: "overlay" as const,
-          layer: new window.L.TileLayer(),
-        },
-      ],
-    });
-    map.hasLayer.mockReturnValue(true);
-    setIntent(ui, "t1", "opacity", 0.4);
-    ui.intentStore.seedProvenance("t1", ["opacity"] as never);
-    const observation = observeLayerPaint(ui, manager.layerRegistry.get("t1")!);
-    expect(observation.style?.opacity).toBeCloseTo(0.4, 5);
-    expect(observation.source.opacity).toBe("intent");
   });
 });
 
@@ -136,29 +104,10 @@ describe("against the pre-observation read", () => {
     const { manager, ui, map } = initFixture({ data: dataOf() });
     map.hasLayer.mockReturnValue(true);
     const info = manager.layerRegistry.get("p1")!;
-    const bare = ui.c as unknown as { visibilityQueryOf?: unknown; getStyle?: unknown };
+    const bare = ui.c as unknown as { visibilityQueryOf?: unknown };
     bare.visibilityQueryOf = undefined;
-    bare.getStyle = undefined;
-    const observation = observeLayerPaint(ui, info);
-    expect(observation.factors).toBeNull();
-    expect(observation.paints).toBe(false);
-    expect(observation.style).toBeNull();
     expect(paintsNow(ui, info)).toBe(false);
   });
-
-  it("falls back to the registry layer and a null snapshot", () => {
-    const { manager, ui, map } = initFixture({ data: dataOf() });
-    map.hasLayer.mockReturnValue(true);
-    const real = ui.c as unknown as { getStyle?: (id: string) => unknown };
-    real.getStyle = () => null;
-    const observation = observeLayerPaint(ui, {
-      ...manager.layerRegistry.get("p1")!,
-      layer: null,
-    } as LayerInfo);
-    expect(observation.style).toBeNull();
-    expect(observation.factors).not.toBeNull();
-  });
-
   it("agrees with basePaints on an author-declared opacity", () => {
     const { manager, ui, map } = initFixture({
       data: dataOf("p1", { foliplus: { opacity: 0 } }),

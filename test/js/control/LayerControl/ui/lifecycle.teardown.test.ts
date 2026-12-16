@@ -1,13 +1,39 @@
 // LayerControl ui/lifecycle.ts — the teardown contract: one ordered step list,
 // every subscription released exactly once, and the container-less exit kept.
 import { initFixture } from "./fixture.js";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  createPanelHost,
-  createTeardownScope,
-} from "#control/LayerControl/ui/lifecycle.js";
+import { createPanelHost } from "#control/LayerControl/ui/lifecycle.js";
+
+const LIFECYCLE = join(
+  process.cwd(),
+  "foliplus",
+  "js",
+  "control",
+  "LayerControl",
+  "ui",
+  "lifecycle.ts",
+);
+
+/** The ordered step literals of the private teardown scope, read from source.
+ *  The scope is not exported; its source order is the contract, and the
+ *  container-less branch returns before the container steps are added. */
+const teardownStepNames = (): string[] => {
+  const source = readFileSync(LIFECYCLE, "utf8").replace(/\r\n/g, "\n");
+  const start = source.indexOf(
+    "const createTeardownScope = (ui: LayerUI): PanelScope => {",
+  );
+  expect(start).toBeGreaterThanOrEqual(0);
+  const body = source.slice(start);
+  const end = body.indexOf("\n};");
+  expect(end).toBeGreaterThan(0);
+  return [
+    ...body.slice(0, end).matchAll(/(?:scope\.(?:step|add)|listenerStep)\("([^"]+)"/g),
+  ].map(match => match[1]);
+};
 
 describe("LayerUI teardown — the ordered scope", () => {
   let manager: LayerController;
@@ -25,13 +51,15 @@ describe("LayerUI teardown — the ordered scope", () => {
   });
 
   it("registers every step in the contract's execution order", () => {
-    const names = createTeardownScope(ui).names();
     // The fixed prefix is the order the teardown contract states; the signal
-    // block keeps the bind order, and the scheduler release comes last.
-    const expected = [
+    // block keeps the bind order, and the scheduler release comes last. The
+    // container-less branch returns early in the source, so its scheduler
+    // release appears before the container steps there.
+    expect(teardownStepNames()).toEqual([
       "clear-drag-state",
       "release-timers",
       "unsubscribe-escape",
+      "release-style-apply-owner",
       "close-more-menu",
       "close-style-panel",
       "close-attrs-panel",
@@ -61,14 +89,9 @@ describe("LayerUI teardown — the ordered scope", () => {
       "reset-handlers",
       "unsubscribe-count-change",
       "unsubscribe-control-attached",
-      ...ui.unsubscribeLayerSignals.map(
-        subscription => `unsubscribe-${subscription.name}`,
-      ),
       "reset-signal-list",
       "release-style-apply-owner",
-    ];
-
-    expect(names).toEqual(expected);
+    ]);
   });
 
   it("subscribes to the documented layer signals, each as its own step", () => {
@@ -146,14 +169,6 @@ describe("LayerUI teardown — the ordered scope", () => {
     ui.unsubscribeCountChange = countOff;
     const flush = vi.spyOn(ui.c.persistence, "flushAll");
     ui.c.uiContainer = null as unknown as HTMLElement;
-
-    const names = createTeardownScope(ui).names();
-    expect(names).toEqual([
-      "clear-drag-state",
-      "release-timers",
-      "unsubscribe-escape",
-      "release-style-apply-owner",
-    ]);
 
     ui.unbindEvents();
 

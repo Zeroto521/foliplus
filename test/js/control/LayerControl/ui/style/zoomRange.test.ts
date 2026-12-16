@@ -8,15 +8,14 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#foliplus/core/event/index.js";
-import { SLIDER_CLASS } from "#ui/index.js";
+import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import { clearIntent, setIntent } from "#control/LayerControl/ui/intent.js";
+import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { projectLayer } from "#control/LayerControl/ui/projection.js";
 import {
   ZOOM_RANGE_DIMENSION,
-  applyZoomRangeLive,
   resetLayerZoomRange,
 } from "#control/LayerControl/ui/style/zoomRange.js";
 
@@ -84,7 +83,7 @@ describe("computeEffectiveShown", () => {
     setIntent(mockUI, "layer1", "visible", false);
     mockUI.intentStore.seedProvenance("layer1", ["visible"]);
     expect(projectLayer(mockUI, makeLayerInfo("layer1")).effectiveShown).toBe(false);
-    clearIntent(mockUI, "layer1", "visible");
+    mockUI.intentStore.clearValue("layer1", "visible");
     mockUI.intentStore.seedProvenance("layer1", []);
   });
 
@@ -94,7 +93,7 @@ describe("computeEffectiveShown", () => {
     const result = projectLayer(mockUI, makeLayerInfo("layer1")).effectiveShown;
     expect(result).toBe(true);
     mockUI.focusController.focusingLayerId = null;
-    clearIntent(mockUI, "layer1", "zoomRange");
+    mockUI.intentStore.clearValue("layer1", "zoomRange");
   });
 
   it("returns true when no range is set", () => {
@@ -106,35 +105,35 @@ describe("computeEffectiveShown", () => {
     setIntent(mockUI, "layer1", "zoomRange", [5, 15]);
     const result = projectLayer(mockUI, makeLayerInfo("layer1")).effectiveShown;
     expect(result).toBe(true);
-    clearIntent(mockUI, "layer1", "zoomRange");
+    mockUI.intentStore.clearValue("layer1", "zoomRange");
   });
 
   it("returns false when zoom is below range", () => {
     setIntent(mockUI, "layer1", "zoomRange", [11, 15]);
     const result = projectLayer(mockUI, makeLayerInfo("layer1")).effectiveShown;
     expect(result).toBe(false);
-    clearIntent(mockUI, "layer1", "zoomRange");
+    mockUI.intentStore.clearValue("layer1", "zoomRange");
   });
 
   it("returns false when zoom is above range", () => {
     setIntent(mockUI, "layer1", "zoomRange", [5, 9]);
     const result = projectLayer(mockUI, makeLayerInfo("layer1")).effectiveShown;
     expect(result).toBe(false);
-    clearIntent(mockUI, "layer1", "zoomRange");
+    mockUI.intentStore.clearValue("layer1", "zoomRange");
   });
 
   it("returns false when range is inverted (min > max after clamp)", () => {
     setIntent(mockUI, "layer1", "zoomRange", [15, 5]);
     const result = projectLayer(mockUI, makeLayerInfo("layer1")).effectiveShown;
     expect(result).toBe(false);
-    clearIntent(mockUI, "layer1", "zoomRange");
+    mockUI.intentStore.clearValue("layer1", "zoomRange");
   });
 
   it("clamps range to map bounds", () => {
     setIntent(mockUI, "layer1", "zoomRange", [-5, 25]);
     const result = projectLayer(mockUI, makeLayerInfo("layer1")).effectiveShown;
     expect(result).toBe(true);
-    clearIntent(mockUI, "layer1", "zoomRange");
+    mockUI.intentStore.clearValue("layer1", "zoomRange");
   });
 });
 
@@ -172,19 +171,18 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
     vi.clearAllMocks();
   });
 
-  const row = document.createElement("div");
-
   it("live preview writes the value without marking provenance", () => {
-    applyZoomRangeLive(ui, "overlay1", row, 2, 8);
+    ui.openStylePanel("overlay1");
+    const slider = sliderOf(
+      findItem(ui, "overlay1").querySelector(
+        `.${CONST.CLASSES.STYLE_ZOOM_RANGE_ROW} .${CONST.CLASSES.STYLE_ZOOM_RANGE_CONTROL}`,
+      ) as HTMLElement,
+    )!;
+
+    slider.setValue([2, 8]);
+
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([2, 8]);
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(false);
-  });
-
-  it("live preview on a missing layer is a no-op", () => {
-    const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
-    applyZoomRangeLive(ui, "ghost", row, 1, 5);
-    expect(ui.intentStore.get("ghost", "zoomRange")).toBeUndefined();
   });
 
   it("write with only min takes the else branch (no stored value)", () => {
@@ -233,7 +231,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
   it("commit marks the live value and persists", () => {
     const schedule = vi.fn();
     ui.c.persistence = { schedule } as never;
-    applyZoomRangeLive(ui, "overlay1", row, 3, 7);
+    ui.intentStore.setValue("overlay1", "zoomRange", [3, 7]);
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([3, 7]);
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(true);
@@ -251,7 +249,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
   it("reset clears the override", () => {
     const schedule = vi.fn();
     ui.c.persistence = { schedule } as never;
-    applyZoomRangeLive(ui, "overlay1", row, 1, 5);
+    ui.intentStore.setValue("overlay1", "zoomRange", [1, 5]);
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     resetLayerZoomRange(ui, "overlay1");
     expect(ui.intentStore.get("overlay1", "zoomRange")).toBeUndefined();
@@ -305,7 +303,7 @@ describe("zoomRange resolved endpoints (rowEndpoints)", () => {
     setIntent(ui, "overlay1", "zoomRange", [20, 30]);
     const value = ZOOM_RANGE_DIMENSION.value!(ui, "overlay1");
     expect(value).toEqual({ min: 18, max: 18 });
-    clearIntent(ui, "overlay1", "zoomRange");
+    ui.intentStore.clearValue("overlay1", "zoomRange");
   });
 
   it("orders a reversed stored range (min > max) before collapsing", () => {
@@ -313,7 +311,7 @@ describe("zoomRange resolved endpoints (rowEndpoints)", () => {
     setIntent(ui, "overlay1", "zoomRange", [30, 20]);
     const value = ZOOM_RANGE_DIMENSION.value!(ui, "overlay1");
     expect(value).toEqual({ min: 18, max: 18 });
-    clearIntent(ui, "overlay1", "zoomRange");
+    ui.intentStore.clearValue("overlay1", "zoomRange");
   });
 
   it("collapses a below-map stored range onto the map's floor", () => {
@@ -322,14 +320,14 @@ describe("zoomRange resolved endpoints (rowEndpoints)", () => {
     setIntent(ui, "overlay1", "zoomRange", [-10, -5]);
     const value = ZOOM_RANGE_DIMENSION.value!(ui, "overlay1");
     expect(value).toEqual({ min: 0, max: 0 });
-    clearIntent(ui, "overlay1", "zoomRange");
+    ui.intentStore.clearValue("overlay1", "zoomRange");
   });
 
   it("resolves a stored range inside the map unchanged (no clamping)", () => {
     setIntent(ui, "overlay1", "zoomRange", [3, 9]);
     const value = ZOOM_RANGE_DIMENSION.value!(ui, "overlay1");
     expect(value).toEqual({ min: 3, max: 9 });
-    clearIntent(ui, "overlay1", "zoomRange");
+    ui.intentStore.clearValue("overlay1", "zoomRange");
   });
 });
 
@@ -410,9 +408,8 @@ it("the row value opens on the author declared range", () => {
 
 it("Reset returns to the author declared range", () => {
   const { ui, manager } = declaredFixture({ min: 8, max: 12 });
-  const row = document.createElement("div");
 
-  applyZoomRangeLive(ui, "overlay1", row, 2, 6);
+  ui.intentStore.setValue("overlay1", "zoomRange", [2, 6]);
   ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
   expect(ZOOM_RANGE_DIMENSION.value!(ui, "overlay1")).toEqual({ min: 2, max: 6 });
 
@@ -501,8 +498,9 @@ it("a declaration that cannot meet the map leaves the row on the map range, edit
   expect(row.querySelector(".foliplus-zoom-range-hint")).toBeNull();
 
   // The live pass commits the drag: the row is not an inert display.
-  const liveRow = document.createElement("div");
-  applyZoomRangeLive(fixture.ui, "overlay1", liveRow, 3, 9);
+  sliderOf(
+    row.querySelector(`.${CONST.CLASSES.STYLE_ZOOM_RANGE_CONTROL}`) as HTMLElement,
+  )!.setValue([3, 9]);
   expect(fixture.ui.intentStore.get("overlay1", "zoomRange")).toEqual([3, 9]);
 
   fixture.manager.debouncedEnforce?.cancel?.();

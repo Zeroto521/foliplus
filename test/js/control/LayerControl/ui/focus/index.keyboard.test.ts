@@ -13,8 +13,6 @@ import {
   drawFocusRect,
   focusDisabledReason,
   focusDisabledText,
-  highlightFocusedRow,
-  registerAutoCancel,
   showFocusDisabledHint,
   toggleFocusedLayer,
 } from "#control/LayerControl/ui/focus/index.js";
@@ -254,6 +252,35 @@ describe("LayerUI focus", () => {
 
       expect(map.removeLayer).toHaveBeenCalledWith(rect);
       expect(ui.focusController.focusRect).toBeNull();
+    });
+
+    it("keeps a newer focus alive when the previous one's grace timer fires", () => {
+      vi.useFakeTimers();
+
+      manager.registerLayer({
+        id: "overlay3",
+        name: "Third",
+        layer: {
+          options: {},
+          eachLayer: vi.fn(),
+          getBounds: () => layerBounds(),
+        } as unknown as L.Layer,
+      });
+
+      ui.focusLayer("overlay1");
+      const rect = ui.focusController.focusRect!;
+      getMoveendHandler()(); // grace starts for overlay1
+
+      // A second focus supersedes the first before its grace window ends.
+      ui.focusLayer("overlay3");
+      const newer = ui.focusController.focusRect!;
+      expect(newer).not.toBe(rect);
+
+      // The stale grace timer must not dismiss the newer focus.
+      vi.advanceTimersByTime(CONST.FOCUS.RECT_DURATION_MS * 0.31);
+
+      expect(ui.focusController.focusingLayerId).toBe("overlay3");
+      expect(ui.focusController.focusRect).toBe(newer);
     });
   });
 
@@ -628,52 +655,27 @@ describe("LayerUI focus", () => {
     });
   });
 
-  describe("registerAutoCancel() stale-focus guard", () => {
-    const moveendHandler = () => {
-      const hit = (map.on as any).mock.calls
-        .filter((c: any[]) => c[0] === "moveend")
-        .at(-1);
-      return hit?.[1];
-    };
-
-    it("ignores map navigation once another focus has superseded this one", () => {
-      vi.useFakeTimers();
-      registerAutoCancel(ui, "overlay1");
-      // Mark the focus as already discarded so the callback has nothing to clean.
-      ui.focusController.focusMask = { _options: {} } as any;
-      ui.focusController.focusingLayerId = "overlay2";
-
-      moveendHandler()!();
-      vi.advanceTimersByTime(CONST.FOCUS.RECT_DURATION_MS + 1);
-
-      expect(ui.focusController.focusingLayerId).toBe("overlay2");
-      expect(ui.focusController.focusMask).not.toBeNull();
-    });
-
-    it("does not dismiss a focus superseded during the grace window", () => {
-      vi.useFakeTimers();
-      registerAutoCancel(ui, "overlay1");
-      ui.focusController.focusMask = { _options: {} } as any;
-      moveendHandler()!();
-      ui.focusController.focusingLayerId = "overlay2";
-
-      vi.advanceTimersByTime(CONST.FOCUS.RECT_DURATION_MS + 1);
-
-      expect(ui.focusController.focusingLayerId).toBe("overlay2");
-      expect(ui.focusController.focusMask).not.toBeNull();
-    });
-  });
-
-  describe("highlightFocusedRow()", () => {
-    it("clears the previous highlight without adopting the new row when it is null", () => {
+  describe("focusLayer row highlight", () => {
+    it("clears the previous highlight when the new row is not in the DOM", () => {
       const item = findItem(ui, "overlay1");
-      highlightFocusedRow(ui, item, "overlay1");
+      ui.focusLayer("overlay1");
       expect(item.classList.contains(CONST.CLASSES.FOCUSING)).toBe(true);
 
-      highlightFocusedRow(ui, null, "overlay2");
+      manager.registerLayer({
+        id: "overlay3",
+        name: "Third",
+        layer: {
+          options: {},
+          eachLayer: vi.fn(),
+          getBounds: () => layerBounds(),
+        } as unknown as L.Layer,
+      });
+
+      // No rendered row for overlay3: the highlight of the previous focus is
+      // still cleared, and nothing adopts the missing row.
+      ui.focusLayer("overlay3");
 
       expect(item.classList.contains(CONST.CLASSES.FOCUSING)).toBe(false);
-      expect(ui.focusController.focusingLayerId).toBe("overlay1");
     });
   });
 

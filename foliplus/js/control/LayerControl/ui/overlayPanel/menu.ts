@@ -1044,13 +1044,5 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
 // unreachable) — the same flag its OVERLAY_CLEAR subscription used.
 registerSurfaceCloser("menu", ui => closeMoreMenu(ui, true));
 
-export {
-  MENU_ACTIONS,
-  activateDeleteItem,
-  closeMoreMenu,
-  handleMenuClick,
-  openMoreMenu,
-  openRoleMenu,
-  runMenuAction,
-};
+export { activateDeleteItem, closeMoreMenu, openMoreMenu, openRoleMenu, runMenuAction };
 export type { PendingDelete };

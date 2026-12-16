@@ -573,7 +573,6 @@ export {
   syncColorRowVisibility,
   ICON_DIMENSION,
   applyIconToLayer,
-  commitGlyph,
   currentGlyph,
   resetLayerIcon,
 };

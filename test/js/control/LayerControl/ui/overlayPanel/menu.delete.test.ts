@@ -8,7 +8,6 @@ import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { rebuildList } from "#control/LayerControl/ui/listPanel/index.js";
 import { activateDeleteItem } from "#control/LayerControl/ui/overlayPanel/index.js";
-import { handleMenuClick } from "#control/LayerControl/ui/overlayPanel/menu.js";
 import { clearSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 describe("LayerUI menu", () => {
@@ -213,18 +212,14 @@ describe("LayerUI menu", () => {
     });
 
     function click(li: HTMLLIElement) {
-      // interaction.ts owns the click; synthesize the event it reads.
-      const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-      Object.defineProperty(event, "target", { value: li });
-      handleMenuClick(ui, event);
+      // The menu-local listener owns the dispatch; click the entry itself.
+      li.click();
     }
 
-    function clickMenu(targetUi: LayerUI, li: HTMLElement) {
-      // The interaction hub dispatches with the menu owner's ui — the second
-      // control on the page has its own arm state.
-      const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-      Object.defineProperty(event, "target", { value: li });
-      handleMenuClick(targetUi, event);
+    function clickMenu(li: HTMLElement) {
+      // The listener is bound to the menu owner's ui, so the second control's
+      // entry dispatches into its own arm state.
+      li.click();
     }
 
     function deleteEntryOf(root: HTMLElement): HTMLLIElement {
@@ -507,7 +502,7 @@ describe("LayerUI menu", () => {
       const itemB = findItem(second.ui, "overlay1");
       second.ui.openMoreMenu(itemB);
       const deleteB = deleteEntryOf(itemB);
-      clickMenu(second.ui, deleteB);
+      clickMenu(deleteB);
 
       expect(deleteB.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(true);
       // Arming B leaves A armed, still showing its confirm label.
@@ -539,7 +534,7 @@ describe("LayerUI menu", () => {
         const itemB = findItem(second.ui, "overlay1");
         second.ui.openMoreMenu(itemB);
         const deleteB = deleteEntryOf(itemB);
-        clickMenu(second.ui, deleteB);
+        clickMenu(deleteB);
 
         // B arming must not clear A's timer: A is still inside its 3s window.
         expect(deleteA.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(
@@ -688,16 +683,14 @@ describe("LayerUI menu", () => {
           `button[data-action="${CONST.ACTION.DELETE_FOLDER}"]`,
         ) as HTMLLIElement;
         expect(folderLi).not.toBeNull();
-        const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-        Object.defineProperty(event, "target", { value: folderLi });
         // First activation only confirms the entry (issue 11: every delete is a
         // two-step confirm, folders included).
-        handleMenuClick(ui, event);
+        folderLi.click();
         expect(folderSpy).not.toHaveBeenCalled();
         expect(folderLi.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(
           true,
         );
-        handleMenuClick(ui, event);
+        folderLi.click();
         // The KEY, not the display name: after a rename the two diverge and a
         // name-keyed delete would silently miss the folder. The row's key is
         // the handle that survives that rename.
@@ -737,11 +730,9 @@ describe("LayerUI menu", () => {
           `button[data-action="${CONST.ACTION.DELETE_FOLDER}"]`,
         ) as HTMLLIElement;
         expect(folderLi).not.toBeNull();
-        const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-        Object.defineProperty(event, "target", { value: folderLi });
         // Arm, then confirm.
-        handleMenuClick(ui, event);
-        handleMenuClick(ui, event);
+        folderLi.click();
+        folderLi.click();
         // Again the key: the member's assignment was overwritten above to the
         // normalized "green space", and the dispatch must agree with it.
         expect(folderSpy).toHaveBeenCalledWith(
@@ -770,11 +761,9 @@ describe("LayerUI menu", () => {
         // The key is the identity, and the row still carries it, so the confirm
         // goes through.
         folderRow.removeAttribute(CONST.DATA.FOLDER_NAME);
-        const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-        Object.defineProperty(event, "target", { value: folderLi });
         // Arm, then confirm.
-        handleMenuClick(ui, event);
-        handleMenuClick(ui, event);
+        folderLi.click();
+        folderLi.click();
         expect(folderSpy).toHaveBeenCalledWith(
           "overlay",
           normalizeFolderName("My Folder"),
@@ -811,11 +800,9 @@ describe("LayerUI menu", () => {
         const folderLi = folderRow.querySelector(
           `button[data-action="${CONST.ACTION.DELETE_FOLDER}"]`,
         ) as HTMLLIElement;
-        const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-        Object.defineProperty(event, "target", { value: folderLi });
         // Arm, then confirm: the confirm is the no-op, not the arm.
-        handleMenuClick(ui, event);
-        handleMenuClick(ui, event);
+        folderLi.click();
+        folderLi.click();
         expect(folderSpy).not.toHaveBeenCalled();
       });
     });

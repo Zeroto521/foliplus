@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import {
-  clearIntent,
-  dropIntent,
-  getIntent,
-  hasIntentValue,
-  setIntent,
-} from "#control/LayerControl/ui/intent.js";
+import { LIVE, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 
 const ui = (): LayerUI =>
   ({ intentStore: new LayerIntentStore() }) as unknown as LayerUI;
@@ -31,50 +25,24 @@ describe("LayerIntent helpers", () => {
     expect(getIntent(u, "a", "fillColor")).toBe("#ff0000");
   });
 
-  it("clearIntent drops one dimension and collapses an empty record", () => {
+  it("clearValue drops one dimension and collapses an empty record", () => {
     const u = ui();
     setIntent(u, "a", "fillColor", "#123456");
     setIntent(u, "a", "fillOpacity", 0.25);
-    clearIntent(u, "a", "fillColor");
+    u.intentStore.clearValue("a", "fillColor");
     expect(getIntent(u, "a", "fillColor")).toBeUndefined();
     expect(getIntent(u, "a", "fillOpacity")).toBe(0.25);
-    clearIntent(u, "a", "fillOpacity");
+    u.intentStore.clearValue("a", "fillOpacity");
     expect(u.intentStore.dumpIntents().a).toBeUndefined();
   });
 
-  it("clearIntent is a no-op when the id has no record", () => {
+  it("clearValue is a no-op when the id has no record", () => {
     const u = ui();
-    clearIntent(u, "ghost", "opacity");
+    u.intentStore.clearValue("ghost", "opacity");
     expect(u.intentStore.dumpIntents()).toEqual({});
   });
 
-  it("dropIntent clears style dims but keeps name and label", () => {
-    const u = ui();
-    setIntent(u, "a", "visible", false);
-    setIntent(u, "a", "opacity", 0.3);
-    setIntent(u, "a", "name", "Keep");
-    setIntent(u, "a", "label", {
-      show: true,
-      field: "name",
-      format: "auto",
-      color: "#000",
-      fontSize: 12,
-    } as any);
-    dropIntent(u, "a");
-    expect(getIntent(u, "a", "visible")).toBeUndefined();
-    expect(getIntent(u, "a", "opacity")).toBeUndefined();
-    expect(getIntent(u, "a", "name")).toBe("Keep");
-    expect(getIntent(u, "a", "label")).toBeDefined();
-  });
-
-  it("dropIntent removes the record when only style dims were present", () => {
-    const u = ui();
-    setIntent(u, "a", "opacity", 1);
-    dropIntent(u, "a");
-    expect(u.intentStore.dumpIntents().a).toBeUndefined();
-  });
-
-  it("hasIntentValue distinguishes typed presence from absence", () => {
+  it("LIVE distinguishes typed presence from absence", () => {
     const u = ui();
     setIntent(u, "a", "visible", true);
     setIntent(u, "a", "fillColor", "#abcdef");
@@ -88,23 +56,17 @@ describe("LayerIntent helpers", () => {
       color: "#111",
       fontSize: 11,
     } as any);
-    expect(hasIntentValue(u, "a", "visible")).toBe(true);
-    expect(hasIntentValue(u, "a", "fillColor")).toBe(true);
-    expect(hasIntentValue(u, "a", "borderWeight")).toBe(true); // 0 is a live value
-    expect(hasIntentValue(u, "a", "zoomRange")).toBe(true);
-    expect(hasIntentValue(u, "a", "name")).toBe(true);
-    expect(hasIntentValue(u, "a", "label")).toBe(true);
-    expect(hasIntentValue(u, "a", "opacity")).toBe(false);
-    expect(hasIntentValue(u, "b", "visible")).toBe(false);
-    expect(hasIntentValue(u, "a", "fillOpacity")).toBe(false);
-    expect(hasIntentValue(u, "a", "borderColor")).toBe(false);
-    expect(hasIntentValue(u, "a", "borderWeight")).toBe(true);
-  });
-
-  it("dropIntent is a no-op when the id has no record", () => {
-    const u = ui();
-    dropIntent(u, "ghost");
-    expect(u.intentStore.dumpIntents()).toEqual({});
+    expect(LIVE.visible(getIntent(u, "a", "visible"))).toBe(true);
+    expect(LIVE.fillColor(getIntent(u, "a", "fillColor"))).toBe(true);
+    expect(LIVE.borderWeight(getIntent(u, "a", "borderWeight"))).toBe(true); // 0 is a live value
+    expect(LIVE.zoomRange(getIntent(u, "a", "zoomRange"))).toBe(true);
+    expect(LIVE.name(getIntent(u, "a", "name"))).toBe(true);
+    expect(LIVE.label(getIntent(u, "a", "label"))).toBe(true);
+    expect(LIVE.opacity(getIntent(u, "a", "opacity"))).toBe(false);
+    expect(LIVE.visible(getIntent(u, "b", "visible"))).toBe(false);
+    expect(LIVE.fillOpacity(getIntent(u, "a", "fillOpacity"))).toBe(false);
+    expect(LIVE.borderColor(getIntent(u, "a", "borderColor"))).toBe(false);
+    expect(LIVE.borderWeight(getIntent(u, "a", "borderWeight"))).toBe(true);
   });
 
   it("seedValues fills a whole dimension from a record", () => {

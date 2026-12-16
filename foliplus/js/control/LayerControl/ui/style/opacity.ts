@@ -188,4 +188,4 @@ const OPACITY_DIMENSION = defineDimension<number>({
   contentChange: { kind: "none" },
 });
 
-export { OPACITY_DIMENSION, clampPct, resetLayerOpacity };
+export { OPACITY_DIMENSION, resetLayerOpacity };

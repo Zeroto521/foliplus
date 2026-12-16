@@ -4,15 +4,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { DIM, STYLE_MODE } from "#core/layer/index.js";
+import { DIM, ICON_KIND, STYLE_MODE } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
-import {
-  commitFillColor,
-  resetLayerFill,
-} from "#control/LayerControl/ui/style/fill.js";
-import { commitGlyph } from "#control/LayerControl/ui/style/icon.js";
+import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
+import { ICON_DIMENSION } from "#control/LayerControl/ui/style/icon.js";
 import {
   DIM_ORDER,
   LABEL_DIM_ORDER,
@@ -28,14 +25,10 @@ import {
   STYLE_BAG_DEFAULTS,
   authorFaceOf,
   cancelStyleDimApply,
-  captureStyleBag,
   commitStyleDim,
-  dropAllStyleDimApplies,
   dropStyleDimApplies,
-  faceSlice,
   flushStyleDimApplies,
   flushStyleDimApply,
-  hasStyleDimApply,
   needsDerivation,
   releaseStyleApplyOwner,
   restoreStyleDim,
@@ -82,7 +75,7 @@ describe("styleDimPayload", () => {
   });
 });
 
-describe("captureStyleBag / styleBagOf", () => {
+describe("styleBagOf after a live capture", () => {
   it("records the author's full bag once, including false visibility flags", () => {
     const leaf = makeLeaf({
       color: "#111111",
@@ -92,7 +85,10 @@ describe("captureStyleBag / styleBagOf", () => {
       fillOpacity: 0.1,
       fill: false,
     });
-    const bag = captureStyleBag(leaf);
+    // The commit is the live capture path: it records the bag before it
+    // writes the face's payload.
+    commitStyleDim(leaf, {}, FACE.STROKE);
+    const bag = styleBagOf(leaf)!;
     expect(bag).toEqual({
       color: "#111111",
       weight: 3,
@@ -105,13 +101,15 @@ describe("captureStyleBag / styleBagOf", () => {
   });
 
   it("fills missing keys with Leaflet defaults", () => {
-    const bag = captureStyleBag(makeLeaf());
-    expect(bag).toEqual(STYLE_BAG_DEFAULTS);
+    const leaf = makeLeaf();
+    commitStyleDim(leaf, {}, FACE.STROKE);
+    expect(styleBagOf(leaf)).toEqual(STYLE_BAG_DEFAULTS);
   });
 
   it("does not re-capture after a write mutates options", () => {
     const leaf = makeLeaf({ stroke: false, fill: false });
-    const bag = captureStyleBag(leaf);
+    commitStyleDim(leaf, {}, FACE.STROKE);
+    const bag = styleBagOf(leaf)!;
     leaf.setStyle({ stroke: true, fill: true, color: "#f00" });
     expect(styleBagOf(leaf)).toBe(bag);
     expect(bag.stroke).toBe(false);
@@ -169,22 +167,27 @@ describe("restoreStyleDim", () => {
   });
 });
 
-describe("faceSlice", () => {
-  it("returns only that face's keys from the bag", () => {
-    const bag = {
+describe("restoreStyleDim", () => {
+  it("restores only that face's author keys", () => {
+    const leaf = makeLeaf({
       color: "#111111",
       weight: 2,
       stroke: false,
       fillColor: "#222222",
       fillOpacity: 0.3,
       fill: true,
-    };
-    expect(faceSlice(bag, FACE.STROKE)).toEqual({
+    });
+    // A live commit captures the author's bag before it writes.
+    commitStyleDim(leaf, {}, FACE.STROKE);
+    leaf.setStyle = vi.fn();
+    restoreStyleDim(leaf, FACE.STROKE);
+    expect(leaf.setStyle).toHaveBeenCalledWith({
       color: "#111111",
       weight: 2,
       stroke: false,
     });
-    expect(faceSlice(bag, FACE.FILL)).toEqual({
+    restoreStyleDim(leaf, FACE.FILL);
+    expect(leaf.setStyle).toHaveBeenLastCalledWith({
       fillColor: "#222222",
       fillOpacity: 0.3,
       fill: true,
@@ -435,7 +438,6 @@ describe("per-id face sweeps", () => {
       const runs = vi.fn();
       const id = `flush-${face}`;
       scheduleStyleDimApply(face, id, runs);
-      expect(hasStyleDimApply(face, id)).toBe(true);
       flushStyleDimApplies(id);
       expect(runs, `${face} never flushed`).toHaveBeenCalledTimes(1);
     }
@@ -448,7 +450,6 @@ describe("per-id face sweeps", () => {
       scheduleStyleDimApply(face, id, runs);
       dropStyleDimApplies(id);
       expect(runs, `${face} ran after drop`).not.toHaveBeenCalled();
-      expect(hasStyleDimApply(face, id), `${face} still held`).toBe(false);
     }
   });
 });
@@ -464,7 +465,6 @@ describe("apply scheduler lifecycle", () => {
     scheduleStyleDimApply(FACE.STROKE, "lc1", runs);
     flushStyleDimApply(FACE.STROKE, "lc1");
     expect(runs).toHaveBeenCalledTimes(1);
-    expect(hasStyleDimApply(FACE.STROKE, "lc1")).toBe(false);
     flushStyleDimApply(FACE.STROKE, "lc1");
     expect(runs).toHaveBeenCalledTimes(1);
   });
@@ -473,7 +473,6 @@ describe("apply scheduler lifecycle", () => {
     const runs = vi.fn();
     scheduleStyleDimApply(FACE.FILL, "lc2", runs);
     cancelStyleDimApply(FACE.FILL, "lc2");
-    expect(hasStyleDimApply(FACE.FILL, "lc2")).toBe(false);
     flushStyleDimApplies("lc2");
     expect(runs).not.toHaveBeenCalled();
   });
@@ -490,13 +489,10 @@ describe("apply scheduler lifecycle", () => {
     scheduleStyleDimApply(FACE.SIZE, "lc3", reScheduling);
     flushStyleDimApply(FACE.SIZE, "lc3");
     expect(reScheduling).toHaveBeenCalledTimes(1);
-    expect(hasStyleDimApply(FACE.SIZE, "lc3")).toBe(true);
     flushStyleDimApply(FACE.SIZE, "lc3");
     expect(reScheduling).toHaveBeenCalledTimes(2);
-    expect(hasStyleDimApply(FACE.SIZE, "lc3")).toBe(true);
     flushStyleDimApply(FACE.SIZE, "lc3");
     expect(reScheduling).toHaveBeenCalledTimes(3);
-    expect(hasStyleDimApply(FACE.SIZE, "lc3")).toBe(false);
   });
 
   it("a throwing run is recorded, not escaped — and later tasks still run", () => {
@@ -545,20 +541,6 @@ describe("apply scheduler lifecycle", () => {
       setStyleApplyFailureReporter(null);
     }
   });
-
-  it("dropAll reclaims every pending box without running it", () => {
-    const a = vi.fn();
-    const b = vi.fn();
-    scheduleStyleDimApply(FACE.FILL, "lc6", a);
-    scheduleStyleDimApply(FACE.LABEL, "lc7", b);
-    dropAllStyleDimApplies();
-    expect(hasStyleDimApply(FACE.FILL, "lc6")).toBe(false);
-    expect(hasStyleDimApply(FACE.LABEL, "lc7")).toBe(false);
-    flushStyleDimApplies("lc6");
-    flushStyleDimApplies("lc7");
-    expect(a).not.toHaveBeenCalled();
-    expect(b).not.toHaveBeenCalled();
-  });
 });
 
 describe("apply ownership", () => {
@@ -579,10 +561,8 @@ describe("apply ownership", () => {
     flushStyleDimApply(FACE.FILL, "shared-id", ownerA);
     expect(runA).toHaveBeenCalledTimes(1);
     expect(runB).not.toHaveBeenCalled();
-    expect(hasStyleDimApply(FACE.FILL, "shared-id", ownerB)).toBe(true);
 
     dropStyleDimApplies("shared-id", ownerB);
-    expect(hasStyleDimApply(FACE.FILL, "shared-id", ownerB)).toBe(false);
     flushStyleDimApply(FACE.FILL, "shared-id", ownerB);
     expect(runB).not.toHaveBeenCalled();
   });
@@ -593,10 +573,8 @@ describe("apply ownership", () => {
     scheduleStyleDimApply(FACE.LABEL, "lcA", runA, { owner: ownerA });
     scheduleStyleDimApply(FACE.LABEL, "lcB", runB, { owner: ownerB });
 
-    dropAllStyleDimApplies(ownerA);
+    releaseStyleApplyOwner(ownerA);
 
-    expect(hasStyleDimApply(FACE.LABEL, "lcA", ownerA)).toBe(false);
-    expect(hasStyleDimApply(FACE.LABEL, "lcB", ownerB)).toBe(true);
     flushStyleDimApplies("lcB", ownerB);
     expect(runA).not.toHaveBeenCalled();
     expect(runB).toHaveBeenCalledTimes(1);
@@ -909,7 +887,7 @@ const commit = (ui: LayerUI, dim: string): void => {
   const id = "overlay1";
   switch (dim) {
     case DIM.FILL:
-      commitFillColor(ui, id, "#ff0000");
+      FILL_DIMENSION.write!(ui, id, { color: "#ff0000" });
       flushStyleDimApply(FACE.FILL, id);
       return;
     case DIM.BORDER:
@@ -921,7 +899,7 @@ const commit = (ui: LayerUI, dim: string): void => {
       flushStyleDimApply(FACE.SIZE, id);
       return;
     case DIM.ICON:
-      commitGlyph(ui, id, "school");
+      ICON_DIMENSION.write!(ui, id, { kind: ICON_KIND.GLYPH, value: "school" });
       flushStyleDimApply(FACE.ICON, id);
       return;
     case DIM.ICON_COLOR:
@@ -1034,7 +1012,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
     // action therefore lands two announcements — one per face — and both
     // name the same layer. This pins the contract against a future
     // merge-into-one optimization that would collapse them.
-    commitFillColor(ui, "overlay1", "#ff0000");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#ff0000" });
     flushStyleDimApply(FACE.FILL, "overlay1");
     flushStyleDimApply(FACE.STROKE, "overlay1");
 
@@ -1061,7 +1039,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
       refresh();
     });
 
-    commitFillColor(ui, layerId, "#ff0000");
+    FILL_DIMENSION.write!(ui, layerId, { color: "#ff0000" });
     flushStyleDimApply(FACE.FILL, layerId);
 
     // Exactly one announcement, and the subscription's refresh ran once.
@@ -1107,7 +1085,7 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
     manager = fixture.manager;
     const ui = fixture.ui;
     // Establish a user intent first so the reset has something to clear.
-    commitFillColor(ui, "overlay1", "#ff0000");
+    FILL_DIMENSION.write!(ui, "overlay1", { color: "#ff0000" });
     flushStyleDimApply(FACE.FILL, "overlay1");
     const seen: Array<{ id: string }> = [];
     ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => {
@@ -1138,7 +1116,8 @@ describe("authorFaceOf — priority chain (checklist F)", () => {
   it("bag hits: the captured author bag wins over the live options", () => {
     const l = makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.5 });
     l.feature = { geometry: { type: "Polygon" } };
-    const bag = captureStyleBag(l); // records the author's paint
+    commitStyleDim(l, {}, FACE.FILL); // records the author's paint
+    const bag = styleBagOf(l)!;
     l.setStyle({ fillColor: "#ff0000" }); // user's write mutates options
     const ui = uiFor(carrier(l));
     expect(bag.fillColor).toBe("#aabbcc");
@@ -1149,7 +1128,7 @@ describe("authorFaceOf — priority chain (checklist F)", () => {
   it("bag missing key: the live options fill in (mid fallback)", () => {
     const l = makeLeaf({ fillColor: "#112233", fillOpacity: 0.5 });
     l.feature = { geometry: { type: "Polygon" } };
-    captureStyleBag(l); // bag has no fillColor missing? it fills with defaults. Use a key not in bag.
+    commitStyleDim(l, {}, FACE.FILL); // bag has no fillColor missing? it fills with defaults. Use a key not in bag.
     const ui = uiFor(carrier(l));
     // captureStyleBag fills missing keys with Leaflet defaults, so fillColor
     // would be the default. Use a key the bag never sets: e.g. a leaf with a

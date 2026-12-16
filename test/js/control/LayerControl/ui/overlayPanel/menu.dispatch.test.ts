@@ -7,11 +7,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { rebuildList } from "#control/LayerControl/ui/listPanel/index.js";
-import {
-  MENU_ACTIONS,
-  handleMenuClick,
-  runMenuAction,
-} from "#control/LayerControl/ui/overlayPanel/menu.js";
+import { runMenuAction } from "#control/LayerControl/ui/overlayPanel/menu.js";
 
 describe("LayerUI menu", () => {
   let manager: LayerController;
@@ -87,16 +83,10 @@ describe("LayerUI menu", () => {
       return li;
     };
 
-    // The menu-local click listener invokes this handler; call it directly so
-    // the action table is tested without depending on registry wiring, which
-    // has its own menu-local/outside-click coverage above.
-    // The handler swallows the press (it must not reach the map), so the fake
-    // event carries the one method it calls on the real MouseEvent.
+    // The menu-local click listener invokes the shared runner; click the entry
+    // so the dispatch goes through the same listener the browser uses.
     const clickOn = (li: HTMLElement): void => {
-      handleMenuClick(ui, {
-        target: li,
-        stopPropagation: vi.fn(),
-      } as unknown as Event);
+      li.click();
     };
 
     const pressKey = (li: HTMLElement): void => {
@@ -125,14 +115,10 @@ describe("LayerUI menu", () => {
     const menuGone = (item: HTMLElement): boolean =>
       item.querySelector(".foliplus-layer-more-menu") === null;
 
-    it("covers every CONST.ACTION value in the table", () => {
-      expect(Object.keys(MENU_ACTIONS).sort()).toEqual(
-        Object.values(CONST.ACTION).sort(),
-      );
-      for (const action of Object.values(CONST.ACTION)) {
-        expect(typeof MENU_ACTIONS[action]).toBe("function");
-      }
-    });
+    // Every CONST.ACTION value has a MENU_ACTIONS branch by construction:
+    // MENU_ACTIONS is a Record<MenuAction, handler>, so a missing entry or a
+    // non-function value fails typecheck (see menu.ts's table comment). The
+    // runtime enumeration that used to repeat that is gone with the export.
 
     // Kill test for the unknown-action branch in runMenuAction: a data-action
     // the MENU_ACTIONS table does not know must close the menu and return row

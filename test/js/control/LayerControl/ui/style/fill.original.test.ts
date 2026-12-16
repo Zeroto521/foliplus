@@ -15,10 +15,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
-import {
-  MAX_STOPS,
-  originalGradient,
-} from "#control/LayerControl/ui/style/originalColor.js";
+import { originalGradient } from "#control/LayerControl/ui/style/originalColor.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("fill row — original colors", () => {
@@ -537,7 +534,7 @@ describe("fill row — original colors", () => {
 
     expect(countStops(gradient)).toBeGreaterThan(1);
 
-    expect(countStops(gradient)).toBeLessThanOrEqual(MAX_STOPS);
+    expect(countStops(gradient)).toBeLessThanOrEqual(12);
 
     // A CSS keyword the author's missing_kwds declared stays verbatim.
 

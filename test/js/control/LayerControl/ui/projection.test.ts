@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import { clearIntent, setIntent } from "#control/LayerControl/ui/intent.js";
+import { setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   authorZoomRowRange,
   currentOpacity,
@@ -120,7 +120,7 @@ describe("inZoomRange (policy predicate on its own)", () => {
     setIntent(ui, "l1", "zoomRange", [8, 12]);
     expect(inZoomRange(ui, makeLayerInfo("l1"))).toBe(true);
 
-    clearIntent(ui, "l1", "zoomRange");
+    ui.intentStore.clearValue("l1", "zoomRange");
     expect(inZoomRange(ui, makeLayerInfo("l1"))).toBe(true);
   });
 });

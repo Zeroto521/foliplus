@@ -13,7 +13,6 @@ import {
   closeStylePanel,
   invalidateFieldCache,
 } from "#control/LayerControl/ui/style/index.js";
-import { coerceLabelFields } from "#control/LayerControl/ui/style/label.js";
 
 describe("LayerUI style panel", () => {
   let manager: LayerController;
@@ -654,21 +653,21 @@ describe("LayerUI style panel", () => {
     expect(cfg.format).toBe(NUMBER_FORMAT.AUTO);
   });
 
-  it("coerceLabelFields is the single home of the field rules", () => {
-    // Every future label field (e.g. position) extends this one function —
-    // the tolerant parse passes unknown keys through untouched.
-    expect(coerceLabelFields(null)).toEqual({
-      show: false,
-      field: "",
-      color: CONST.DEFAULT_LABEL.color,
-      size: CONST.DEFAULT_LABEL.size,
-      format: NUMBER_FORMAT.AUTO,
-      collide: true,
+  it("applies the field rules when a persisted label config is seeded", () => {
+    // Every future label field (e.g. position) extends the one coercion
+    // function; the seed path is where a stored object meets it.
+    ui.intentStore.seedValues("label", {
+      overlay1: { collide: false, size: 99 } as any,
     });
-    expect(coerceLabelFields({ collide: false })).toMatchObject({
-      collide: false,
-    });
-    expect(coerceLabelFields({ size: 99 }).size).not.toBe(99); // clamped
+
+    ui.applyStyleLabelState();
+
+    const cfg = manager.label.getConfig("overlay1");
+    expect(cfg.show).toBe(false);
+    expect(cfg.field).toBe("");
+    expect(cfg.format).toBe(NUMBER_FORMAT.AUTO);
+    expect(cfg.collide).toBe(false);
+    expect(cfg.size).not.toBe(99); // clamped
   });
 
   it("shows auto for a persisted config with no format", () => {

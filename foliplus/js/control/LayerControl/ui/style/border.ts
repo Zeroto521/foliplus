@@ -1398,12 +1398,9 @@ const replayDeclaredBorder = (ui: LayerUI, layerId: string): void => {
 export {
   applyBorderToLayer,
   replayDeclaredBorder,
-  authoredBorder,
   bindBorderRowShell,
   BORDER_DIMENSION,
   buildBorderRowShell,
   disposeBorderRow,
   resetLayerBorder,
-  borderValueForUi,
-  writeBorderValue,
 };

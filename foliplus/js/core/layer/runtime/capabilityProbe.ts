@@ -3,7 +3,7 @@ import * as CONST from "../const.js";
 import { isMigratableLeaf } from "./carrier.js";
 import { safeRead } from "./safeRead.js";
 import type { LayerCapabilities, LayerCarrierProbe } from "./type.js";
-import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
+import { someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 
 /** Whether any leaf in the tree owns a *pixel* radius — the honest carrier
@@ -11,7 +11,6 @@ import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
  *  is only the tree aggregation on top of it, and the size write path
  *  (`size.ts`) uses the same recognizer, so a row that renders always has a
  *  leaf it can write. */
-const hasRadiusLeaf = (node: unknown): boolean => someLeaf(node, isPixelRadiusLeaf);
 
 /** The GeoJSON geometry types that own a fill. `MultiLineString` and
  *  `MultiPoint` are deliberately absent: their `getLatLngs()` is nested
@@ -71,7 +70,6 @@ const hasSetStyle = (node: unknown): boolean =>
 
 /** Whether any leaf in the tree exposes a runtime `setStyle` — the honest
  *  carrier check for the vector stroke axis (border). */
-const hasSetStyleLeaf = (node: unknown): boolean => someLeaf(node, hasSetStyle);
 
 /** Whether one node exposes a runtime `setIcon` — the marker icon carrier.
  *  Same guard as `hasSetStyle`: a throwing getter answers nothing, so the
@@ -161,16 +159,7 @@ const isMarkerLeaf = (node: unknown): boolean =>
  *  surface needs a marker-shadow pane. The single-leaf test is `isMarkerLeaf`. */
 const hasMarkerLeaf = (node: unknown): boolean => someLeaf(node, isMarkerLeaf);
 
-/** Whether one leaf is a stroke-only Path leaf — a runtime `setStyle` with no
- *  areal geometry (a Polyline / MultiPolyline / GeoJSON LineString leaf). The
- *  geometry predicates stay declarations, never coordinate guesses: a line ring
- *  and a polygon ring share `getLatLngs()`, so only `isArealStyleLeaf` decides
- *  the areal face, and every setStyle-shaped leaf it does not claim is a line. */
-const isPathLeaf = (node: unknown): boolean =>
-  hasSetStyle(node) && !isGroupNode(node) && !isArealStyleLeaf(node);
-
 /** Whether any leaf is an areal fill carrier — see `isArealStyleLeaf`. */
-const hasFillLeaf = (node: unknown): boolean => someLeaf(node, isArealStyleLeaf);
 
 const probeLayerCarrier = (node: unknown): LayerCarrierProbe => {
   const hits = new Set<ProbeBackedSlot>();
@@ -360,14 +349,8 @@ const surfaceTierOf = <K extends SurfaceBackedSlot>(
 
 export {
   CLUSTER_CAPABILITIES,
-  FILL_OPT_IN,
-  hasFillLeaf,
   hasMarkerLeaf,
-  isMarkerLeaf,
-  isPathLeaf,
   surfaceTierOf,
-  hasRadiusLeaf,
-  hasSetStyleLeaf,
   isArealStyleLeaf,
   probeLayerCarrier,
 };

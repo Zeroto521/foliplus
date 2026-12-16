@@ -209,7 +209,6 @@ const ALLOWED: ReadonlyArray<{
 //     the sole test consumer and must import that module.
 /** The symbols each retired G3 barrel re-export carried, by deep module. */
 const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
-  "#core/layer/model/persist.js": "clearOrderDoc",
   "#core/layer/runtime/capabilityProbe.js":
     "FILL_OPT_IN, hasFillLeaf, hasRadiusLeaf and hasSetStyleLeaf",
   "#core/layer/runtime/presence.js": "AppliedProjection",
@@ -218,8 +217,6 @@ const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
 
 /** Exact file+spec pairs that lost their barrel path in G3. */
 const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
-  ["core/layer/model/doc.acceptance.test.ts", "#core/layer/model/persist.js"],
-  ["core/layer/resolve/view.test.ts", "#core/layer/model/persist.js"],
   ["filter-store.fixture.ts", "#core/layer/model/persist.js"],
   [
     "control/LayerControl/ui/style/pin.test.ts",
@@ -293,12 +290,6 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     spec: "#core/layer/runtime/walkLeaf.js",
     reason:
       "childrenOf is an internal helper of the walk API, deliberately kept out of the cluster barrel after the dead-export burn-down; its own test is the sole test consumer",
-  },
-  {
-    file: "core/layer/model/childKey.test.ts",
-    spec: "#core/layer/model/childKey.js",
-    reason:
-      "parseChildLayerKey is an internal strict parser deliberately kept out of the public barrel (childLayerKey is the public encoder); its own test module is the sole test consumer",
   },
   {
     file: "core/layer/runtime/layerSurface.materialize.test.ts",
@@ -955,14 +946,14 @@ describe("test/js barrel rule", () => {
     // Teeth for the exemption table: the real source judged with a mutated
     // map must report the barrel suggestion, so a deleted row or a spec typo
     // cannot hide a regression.
-    const rel = "test/js/core/layer/resolve/view.test.ts";
+    const rel = "test/js/core/layer/command/effect.test.ts";
     const src = sourceOf(resolve(REPO_ROOT, rel));
     const exact = testJsAllowedFor(rel);
     expect(testBarrelViolations(rel, src, exact)).toEqual([]);
     const deleted = new Map(exact);
-    deleted.delete("#core/layer/model/persist.js");
+    deleted.delete("#core/layer/command/effect.js");
     expect(testBarrelViolations(rel, src, deleted).map(v => v[2])).toContain(
-      "#core/layer/model/persist.js",
+      "#core/layer/command/effect.js",
     );
     const drifted = new Map([["#core/layer/model/other.js", "injected"]]);
     expect(testBarrelViolations(rel, src, drifted)).toHaveLength(1);

@@ -18,15 +18,9 @@ import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,
   applyBorderToLayer,
-  borderValueForUi,
-  writeBorderValue,
 } from "#control/LayerControl/ui/style/border.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
-import {
-  FACE,
-  flushStyleDimApply,
-  hasStyleDimApply,
-} from "#control/LayerControl/ui/style/styleBag.js";
+import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("border partial-coverage invariants (partial-coverage)", () => {
   let manager: LayerController;
@@ -781,35 +775,55 @@ describe("border category value wiring", () => {
   it("falls back to the qualitative default for an inherited scheme name", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_ownkey", leaves);
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);
-    // "constructor" is in every object through the prototype chain; the scheme
-    // table only owns its own keys, so this must fall back to the default ramp.
-    const merged = writeBorderValue(ui, "g_ownkey", {
-      field: "name",
+    // "constructor" is in every object through the prototype chain; seed it as
+    // the stored scheme and switch the field through the panel's picker. The
+    // scheme table only owns its own keys, so the merged write must fall back
+    // to the default ramp instead of storing the inherited name.
+    setIntent(ui, "g_ownkey", "borderValue", {
+      kind: "numeric",
+      field: "count",
+      method: "equal",
+      classes: 3,
       scheme: "constructor",
-    });
-    expect(merged.kind).toBe("category");
-    expect(merged.scheme).toBe("Set3");
+    } as ValueConfig);
+    const block = openBorderRow("g_ownkey");
+    changeSelect(modeSelectOf(block), STYLE_MODE.VALUE);
+    const fieldSelect = block.querySelector(
+      ".foliplus-style-fill-field-select",
+    ) as HTMLSelectElement;
+    fieldSelect.value = "name";
+    fieldSelect.dispatchEvent(new Event("change"));
+    const stored = getIntent(ui, "g_ownkey", "borderValue") as ValueConfig;
+    expect(stored.kind).toBe("category");
+    expect(stored.scheme).toBe("Set3");
   });
 
   it("resolves a field switch on an unregistered layer to a numeric border seed (P2-1)", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_bghost", leaves);
-    vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
+    vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
       { name: "count", numeric: true },
       { name: "name", numeric: false },
     ]);
-    // Drop the layer from the registry: the seed path must degrade to the
-    // numeric machine rather than throw on a null layer reference.
-    manager.unregisterLayer("g_bghost");
-    const seeded = borderValueForUi(ui, "g_bghost", ["count", "name"]);
+    const block = openBorderRow("g_bghost");
+    changeSelect(modeSelectOf(block), STYLE_MODE.VALUE);
+    // The mode write seeds the value config from the field kinds.
+    const seeded = getIntent(ui, "g_bghost", "borderValue") as ValueConfig;
     expect(seeded.kind).toBe("numeric");
     expect(seeded.field).toBe("count");
-    // A field switch on the same unresolved reference stays numeric.
-    const merged = writeBorderValue(ui, "g_bghost", { field: "name" });
+    const fieldSelect = block.querySelector(
+      ".foliplus-style-fill-field-select",
+    ) as HTMLSelectElement;
+    // Drop the layer from the registry: the still-bound picker must degrade to
+    // the numeric machine rather than throw on a null layer reference.
+    manager.unregisterLayer("g_bghost");
+    fieldSelect.value = "name";
+    fieldSelect.dispatchEvent(new Event("change"));
+    const merged = getIntent(ui, "g_bghost", "borderValue") as ValueConfig;
     expect(merged.kind).toBe("numeric");
     expect(merged.field).toBe("name");
   });
@@ -932,8 +946,6 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
 
   it("write() with no keys does not schedule an apply", () => {
     registerFieldlessLine("nf_write");
-    expect(hasStyleDimApply(FACE.STROKE, "nf_write")).toBe(false);
     BORDER_DIMENSION.write!(ui, "nf_write", {});
-    expect(hasStyleDimApply(FACE.STROKE, "nf_write")).toBe(false);
   });
 });

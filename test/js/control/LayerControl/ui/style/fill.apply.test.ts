@@ -18,11 +18,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
-import {
-  FILL_DIMENSION,
-  applyFillToLayer,
-  resetLayerFill,
-} from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -79,7 +75,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillValue", VALUE);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(paintedColors()).toEqual(COLORS);
   });
@@ -93,7 +89,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillValue", VALUE);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(paintedColors()).toEqual(COLORS);
   });
@@ -125,7 +121,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     expect(snap?.fill?.mode).toBe("value");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(paintedColors()).toEqual(COLORS);
   });
@@ -157,7 +153,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillValue", VALUE);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(rampLayer.leaves[0].setStyle).toHaveBeenCalledWith({
       fillColor: "#ff0000",
@@ -169,7 +165,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
   it("a mode=ramp record with no config falls back to the authored face", () => {
     setIntent(ui, "overlay1", "fillStyleMode", "value");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     // Neither mode has a value, so nothing is written — the author's fill stays.
 
@@ -183,7 +179,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillOpacity", 0.25);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(rampLayer.leaves[0].setStyle).toHaveBeenCalledWith({
       fillColor: "#111111",
@@ -199,7 +195,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillValue", VALUE);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     // The author's declared opacity stays in force instead of being zeroed.
 
@@ -221,13 +217,13 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillValue", VALUE);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(paintedColors()).toEqual(COLORS);
 
     setIntent(ui, "overlay1", "fillStyleMode", "solid");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     for (const leaf of rampLayer.leaves) {
       expect(leaf.setStyle.mock.calls.at(-1)![0]).toEqual({
@@ -253,13 +249,13 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillValue", VALUE);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     setIntent(ui, "overlay1", "fillStyleMode", "solid");
 
     setIntent(ui, "overlay1", "fillOpacity", 0.4);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     // One call, not a restore then a commit: the author's color and `fill`
 
@@ -283,13 +279,13 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillValue", VALUE);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     setIntent(ui, "overlay1", "fillStyleMode", "solid");
 
     setIntent(ui, "overlay1", "fillColor", "#777777");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     // One call, color only. The author's opacity is left in place rather
 
@@ -311,17 +307,17 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillValue", VALUE);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(paintedColors()).toEqual(COLORS);
 
     setIntent(ui, "overlay1", "fillStyleMode", "solid");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     setIntent(ui, "overlay1", "fillStyleMode", "value");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     expect(paintedColors()).toEqual(COLORS);
 
@@ -355,7 +351,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, CONST.SOLID_BASEMAP_ID, "fillValue", VALUE);
 
-    applyFillToLayer(ui, CONST.SOLID_BASEMAP_ID);
+    ui.applyIntentState(CONST.SOLID_BASEMAP_ID);
 
     expect(ui.currentColor).not.toBe("#ff0000");
 
@@ -451,7 +447,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillValue", VALUE);
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     // folium's mouseout restores the author's face; the ramp's getter repays
 
@@ -465,7 +461,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
     setIntent(ui, "overlay1", "fillStyleMode", "solid");
 
-    applyFillToLayer(ui, "overlay1");
+    ui.applyIntentState("overlay1");
 
     leaf.setStyle.mockClear();
 

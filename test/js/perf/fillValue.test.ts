@@ -1,8 +1,9 @@
 // Wall-clock benchmark for the value-based fill dimension - 6k leaves x
 // 60 ticks, the same fixture shape as the #565 fill scheduler work.
 //
-// Both modes enter through the production write path - applyFillToLayer,
-// which resolves the mode and delegates to applyValueFill for the value mode -
+// Both modes enter through the production replay path - replayFillState,
+// whose intent scan hands each stored fill to applyFillToLayer, which resolves
+// the mode and delegates to applyValueFill for the value mode -
 // so the numbers are what the panel actually pays: areal probe, style bag,
 // highlight pin. No hand-written walk that skips them.
 // The two modes are timed in the same run, interleaved one tick at a time,
@@ -36,7 +37,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
-import { applyFillToLayer } from "#control/LayerControl/ui/style/fill.js";
+import { replayFillState } from "#control/LayerControl/ui/style/fill.js";
 import { walkFillLeaves } from "#control/LayerControl/ui/style/styleBag.js";
 
 const N_LEAVES = 6000;
@@ -147,7 +148,7 @@ const valueConfig = (nClasses = 6): ValueConfig => ({
 const tick = (): { ms: number; perLeaf: number } => {
   clearSpies();
   const t0 = performance.now();
-  applyFillToLayer(ui, "overlay1");
+  replayFillState(ui, "overlay1");
   return {
     ms: performance.now() - t0,
     perLeaf: leaves[0].setStyle.mock.calls.length,
@@ -161,9 +162,9 @@ describe("fillValue.perf @6k", { timeout: 300_000 }, () => {
     const valueIntent = { fillValue: valueConfig() };
     for (let i = 0; i < WARMUP; i++) {
       intents = solidIntent;
-      applyFillToLayer(ui, "overlay1");
+      replayFillState(ui, "overlay1");
       intents = valueIntent;
-      applyFillToLayer(ui, "overlay1");
+      replayFillState(ui, "overlay1");
     }
     let solidMs = 0;
     let valueMs = 0;

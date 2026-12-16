@@ -10,12 +10,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
-import {
-  FILL_DIMENSION,
-  applyFillToLayer,
-  commitFillColor,
-  resetLayerFill,
-} from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -93,7 +88,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(ui, CONST.SOLID_BASEMAP_ID, "fillColor", "#ff0000");
 
-    applyFillToLayer(ui, CONST.SOLID_BASEMAP_ID);
+    ui.applyIntentState(CONST.SOLID_BASEMAP_ID);
 
     expect(ui.currentColor).toBe("#ff0000");
   });
@@ -131,7 +126,7 @@ describe("LayerUI style panel — fill color", () => {
 
     setIntent(ui, CONST.SOLID_BASEMAP_ID, "fillOpacity", 0.5);
 
-    applyFillToLayer(ui, CONST.SOLID_BASEMAP_ID);
+    ui.applyIntentState(CONST.SOLID_BASEMAP_ID);
 
     // currentColor is untouched because only opacity was set
 
@@ -145,7 +140,7 @@ describe("LayerUI style panel — fill color", () => {
 
     registerColorBasemap();
 
-    commitFillColor(ui, CONST.SOLID_BASEMAP_ID, "#ff0000");
+    FILL_DIMENSION.write!(ui, CONST.SOLID_BASEMAP_ID, { color: "#ff0000" });
 
     flushStyleDimApply(FACE.FILL, CONST.SOLID_BASEMAP_ID);
 
@@ -157,7 +152,9 @@ describe("LayerUI style panel — fill color", () => {
   });
 
   it("commitFillColor handles a layer id that is not registered yet", () => {
-    expect(() => commitFillColor(ui, "late-layer", "#ff0000")).not.toThrow();
+    expect(() =>
+      FILL_DIMENSION.write!(ui, "late-layer", { color: "#ff0000" }),
+    ).not.toThrow();
 
     expect(getIntent(ui, "late-layer", "fillColor")).toBe("#ff0000");
 

@@ -206,7 +206,6 @@ export {
   isFolderKind,
   isLeafKind,
   branchDocKeyOf,
-  groupBodyOf,
   kindOfKey,
   layerIdOf,
   parseGroupKey,

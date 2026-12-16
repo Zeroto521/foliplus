@@ -140,10 +140,6 @@ describe("layer kind vocabulary", () => {
       count: 1,
       reason: "late-entry framing: the kind selects the framed row (K3)",
     },
-    "foliplus/js/core/layer/model/childKey.ts": {
-      count: 1,
-      reason: "key parsing dispatches on the key's kind; not a node leaf/branch face",
-    },
   };
 
   const kindPredicateProblems = (

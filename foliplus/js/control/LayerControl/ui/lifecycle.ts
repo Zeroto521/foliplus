@@ -1127,8 +1127,6 @@ export {
   bindLayerEvents,
   claimLayerControlEntry,
   createPanelHost,
-  createTeardownScope,
-  teardownStepName,
   onLayerItemCountChange,
   unbindEvents,
 };

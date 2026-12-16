@@ -14,10 +14,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
-import {
-  FILL_DIMENSION,
-  applyFillToLayer,
-} from "#control/LayerControl/ui/style/fill.js";
+import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 import { valueForUi } from "#control/LayerControl/ui/style/fillValue.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -140,7 +137,7 @@ describe("fill solid derivation invariants", () => {
       scheme: "Reds",
     } as never);
 
-    applyFillToLayer(ui, "feature1");
+    ui.applyIntentState("feature1");
 
     flushStyleDimApply(FACE.FILL, "feature1");
 
@@ -150,7 +147,7 @@ describe("fill solid derivation invariants", () => {
 
     setIntent(ui, "feature1", "fillStyleMode", "solid");
 
-    applyFillToLayer(ui, "feature1");
+    ui.applyIntentState("feature1");
 
     flushStyleDimApply(FACE.FILL, "feature1");
 
@@ -170,7 +167,7 @@ describe("fill solid derivation invariants", () => {
 
     setIntent(ui, "feature1", "fillStyleMode", "solid");
 
-    applyFillToLayer(ui, "feature1");
+    ui.applyIntentState("feature1");
 
     flushStyleDimApply(FACE.FILL, "feature1");
 
@@ -186,13 +183,13 @@ describe("fill solid derivation invariants", () => {
 
     setIntent(ui, "feature1", "fillStyleMode", "solid");
 
-    applyFillToLayer(ui, "feature1");
+    ui.applyIntentState("feature1");
 
     flushStyleDimApply(FACE.FILL, "feature1");
 
     setIntent(ui, "feature1", "fillStyleMode", "original");
 
-    applyFillToLayer(ui, "feature1");
+    ui.applyIntentState("feature1");
 
     flushStyleDimApply(FACE.FILL, "feature1");
 
@@ -214,7 +211,7 @@ describe("fill solid derivation invariants", () => {
 
     setIntent(ui, "feature1", "fillOpacity", 0.3);
 
-    applyFillToLayer(ui, "feature1");
+    ui.applyIntentState("feature1");
 
     flushStyleDimApply(FACE.FILL, "feature1");
 

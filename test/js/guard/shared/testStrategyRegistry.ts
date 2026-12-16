@@ -65,7 +65,6 @@ const TEST_STRATEGY_REGISTRY: readonly TestStrategyEntry[] = [
     requirement: "与旧行为的 parity 测试",
     ownerTests: [
       "control/LayerControl/controller.parity.test.ts",
-      "control/LayerControl/ui/paintAdapter.parity.test.ts",
       "guard/config-default-parity.test.ts",
     ],
     status: "partial",
