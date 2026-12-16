@@ -1,7 +1,7 @@
-// core/layer/model/filterIntent — user filter intents stored on the order document.
+// core/layer/model/filterIntent — user filter intents stored on the layer document.
 //
 // A filter intent is a user choice, not a declaration and not a derived match
-// set. It lives on LayerDoc.layers[id].filter[source][layerId][namespace] so the order document
+// set. It lives on LayerDoc.layers[id].filter[source][namespace] so the layer document
 // is the only persisted intent record. `null` is an explicit tombstone (the
 // user chose no filter); a missing namespace means no user choice and the
 // declaration/author default applies. No DOM, no storage, no events: callers
@@ -131,6 +131,26 @@ const projectFilterSlots = <T extends FilterSlotLike>(
   return out;
 };
 
+/** The forward direction: stored layer slots -> the runtime intent record.
+ *  The `touched: true` envelope is the model's own shape, so a caller
+ *  projecting a persisted slot never spells it. A layer without slots is
+ *  omitted and an empty projection reads as undefined, the record's "no
+ *  filter" answer. */
+const toFilterRecord = (
+  layers: Record<string, { readonly filter?: LayerFilterState }>,
+): FilterRecord | undefined => {
+  const out: FilterRecord = {};
+  for (const [layerId, state] of Object.entries(layers)) {
+    if (!state.filter) continue;
+    const byNamespace: Record<FilterNamespace, FilterIntent> = {};
+    for (const [namespace, slot] of Object.entries(state.filter)) {
+      byNamespace[namespace] = { touched: true, value: slot.value };
+    }
+    out[layerId] = byNamespace;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+};
+
 /** Write one user slot immutably. `null` records an explicit clear; it is not
  *  the same as deleting the slot (that is `resetFilterIntent`). */
 const setFilterIntent = (
@@ -168,6 +188,7 @@ export {
   filterNamespaceOf,
   isBuiltinFilterSource,
   projectFilterSlots,
+  toFilterRecord,
   readFilterIntent,
   resetFilterIntent,
   parseFilterState,

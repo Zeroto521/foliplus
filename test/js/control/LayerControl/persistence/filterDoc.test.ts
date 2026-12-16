@@ -1,6 +1,5 @@
 // control/LayerControl/persistence/filterDoc — the single filter-write funnel.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FilterRecord } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { createPersistenceFilterDoc } from "#control/LayerControl/persistence/filterDoc.js";
 import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
@@ -99,16 +98,18 @@ describe("createPersistenceFilterDoc", () => {
       });
     });
 
-    it("reads back its own write even when storage has not caught up", () => {
-      const doc = makeDoc();
-      const written: FilterRecord = { a: { generic: intent(ATOM) } };
+    it("reads the document, not a stale copy of its own last write", () => {
+      // Two LayerControls on one map share the map-scoped layer document and
+      // stack their adapters; the older adapter is consulted again after the
+      // newer one releases. Its read face must answer the document, not a
+      // copy of its own last write, or a commit built on that copy drops the
+      // newer write.
+      const older = makeDoc();
+      const newer = makeDoc();
+      older.writeFilterDoc({ a: { generic: intent(ATOM) } });
+      newer.writeFilterDoc({ a: { generic: intent(OTHER) } });
 
-      doc.writeFilterDoc(written);
-      window.localStorage.clear();
-
-      // The overlay is the store's read-back before the debounced record write:
-      // the adapter answers its own last write, not the (now empty) storage.
-      expect(doc.readFilterDoc()).toEqual(written);
+      expect(older.readFilterDoc()).toEqual({ a: { generic: intent(OTHER) } });
     });
   });
 

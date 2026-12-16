@@ -206,6 +206,7 @@ export {
   FILTER_SOURCE,
   filterNamespaceOf,
   projectFilterSlots,
+  toFilterRecord,
   isBuiltinFilterSource,
   parseFilterState,
   readFilterIntent,

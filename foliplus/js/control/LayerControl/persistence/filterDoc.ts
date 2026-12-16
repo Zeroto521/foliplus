@@ -6,26 +6,15 @@
 // layer-doc intent funnel. It holds no state.
 import type { LayerPersistedRecord, PersistedLayerState } from "../type.js";
 import type { LayerPersistence } from "./index.js";
-import type { FilterRecord, LayerFilterState } from "#core/layer/index.js";
+import {
+  type FilterRecord,
+  type LayerFilterState,
+  toFilterRecord,
+} from "#core/layer/index.js";
 
 interface PersistenceFilterDocDeps {
   persistence: LayerPersistence;
 }
-
-/** Project the stored per-source slots onto the runtime filter record. */
-const filterRecordOf = (record: LayerPersistedRecord): FilterRecord | undefined => {
-  const out: FilterRecord = {};
-  for (const [layerId, state] of Object.entries(record.layers)) {
-    const filter = state.filter;
-    if (!filter) continue;
-    const byNamespace: Record<string, { touched: true; value: unknown }> = {};
-    for (const [namespace, slot] of Object.entries(filter)) {
-      byNamespace[namespace] = { touched: true as const, value: slot.value };
-    }
-    out[layerId] = byNamespace as FilterRecord[string];
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
-};
 
 /** Replace the stored filter slots with the runtime record: it is the complete
  *  truth, so a source absent from it disappears. Other dimensions of the same
@@ -67,19 +56,11 @@ const withFilterRecord = (
 /** Zero-state part: the controller's filter-document write. */
 const createPersistenceFilterDoc = (deps: PersistenceFilterDocDeps) => {
   const { persistence } = deps;
-  /** The last record written through this funnel: the store reads its own
-   *  write back before the debounced record write reaches storage. The funnel
-   *  is the only writer of filter slots, so the overlay cannot lag an external
-   *  change; a released adapter hands over to the next one, which reads the
-   *  flushed record. */
-  let overlay: FilterRecord | undefined;
-
   /** The single filter-write funnel: project the store's record onto the layer
    *  record and schedule the intent write. The store's host.apply projects the
    *  condition onto the leaves, so this path never re-enters the content-change
    *  funnel. No filter module calls storage. */
   const writeFilterDoc = (filters: FilterRecord | undefined): void => {
-    overlay = filters;
     const next = withFilterRecord(persistence.load(), filters);
     persistence.schedule({ layers: () => next.layers });
     // A filter write is a user gesture, not a per-frame stream: flush it now so
@@ -89,9 +70,13 @@ const createPersistenceFilterDoc = (deps: PersistenceFilterDocDeps) => {
     persistence.flushAll();
   };
 
-  /** The store's read face: its own last write, else the persisted record. */
+  /** The store's read face: the persisted record, projected. The write above
+   *  flushes synchronously, so there is no debounce window an in-memory copy
+   *  would have to cover - and a copy would shadow a newer write from another
+   *  controller on the same map, whose record this adapter reads after a
+   *  rebind. The layer document is the one truth, also for its own read-back. */
   const readFilterDoc = (): FilterRecord | undefined =>
-    overlay ?? filterRecordOf(persistence.load());
+    toFilterRecord(persistence.load().layers);
 
   return { readFilterDoc, writeFilterDoc };
 };
