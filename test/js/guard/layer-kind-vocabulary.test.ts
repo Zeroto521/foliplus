@@ -16,6 +16,7 @@ import {
   branchDocKeyOf,
   isFolderKind,
   isLeafKind,
+  isLeafNode,
 } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
@@ -103,32 +104,23 @@ describe("layer kind vocabulary", () => {
 
   const KIND_PREDICATE_ALLOWED: Record<string, { count: number; reason: string }> = {
     // K1: every leaf/branch question in the projection and command layer now
-    // asks the descriptor faces (isLeafKind / isBranchKind). These rows are the
+    // asks the descriptor faces (isLeafKind / isLeafNode / isBranchKind). These rows are the
     // legal closed-set discriminants that remain, one row per file with the
     // exact count; converting a site must update this table.
     "foliplus/js/control/LayerControl/ui/listPanel/list.ts": {
-      count: 2,
+      count: 1,
       reason:
-        "the folder/leaf arms narrow the ProjectedEntry union to read members/layer; the faces are booleans and cannot narrow the union",
+        "the folder arm narrows the ProjectedEntry union to read members; the leaf arm asks isLeafNode",
     },
     "foliplus/js/core/layer/model/kind.ts": {
       count: 1,
       reason:
         "the descriptor module itself: groupBodyOf dispatches on the parsed key kind",
     },
-    "foliplus/js/core/layer/resolve/aggregate.ts": {
-      count: 2,
-      reason:
-        "role table separates layer rows from branch members by the union discriminant",
-    },
     "foliplus/js/core/layer/model/doc.ts": {
       count: 1,
       reason:
         "folderRoleOf dispatches on a key prefix (kindOfKey), not a live node kind",
-    },
-    "foliplus/js/control/LayerControl/ui/listPanel/rowFrame.ts": {
-      count: 1,
-      reason: "late-entry framing: the kind selects the framed row (K3)",
     },
   };
 
@@ -179,6 +171,9 @@ describe("layer kind vocabulary", () => {
     expect(isLeafKind(ORDER_KIND.LAYER)).toBe(true);
     expect(isLeafKind(ORDER_KIND.FOLDER)).toBe(false);
     expect(isLeafKind(ORDER_KIND.GROUP)).toBe(false);
+    // The object-level form answers from the same table.
+    expect(isLeafNode({ kind: ORDER_KIND.LAYER })).toBe(true);
+    expect(isLeafNode({ kind: ORDER_KIND.FOLDER })).toBe(false);
     // An injected table: the face follows the table, not the kind's name.
     const injected = {
       ...ORDER_KIND_DESCRIPTOR,
@@ -193,6 +188,31 @@ describe("layer kind vocabulary", () => {
     } as typeof ORDER_KIND_DESCRIPTOR;
     expect(isLeafKind(ORDER_KIND.LAYER, injected)).toBe(false);
     expect(isLeafKind(ORDER_KIND.FOLDER, injected)).toBe(true);
+    expect(isLeafNode({ kind: ORDER_KIND.LAYER }, injected)).toBe(false);
+    expect(isLeafNode({ kind: ORDER_KIND.FOLDER }, injected)).toBe(true);
+  });
+
+  it("narrows a kind-discriminated node to its leaf arm (type level)", () => {
+    // A boolean face cannot carry the answer into the parent object; the
+    // un-suppressed member reads below fail typecheck if isLeafNode ever
+    // degenerates to boolean (the @ts-expect-error lines then stay unused for
+    // the opposite arm, which is itself a typecheck error).
+    type ProbeEntry =
+      | { readonly kind: typeof ORDER_KIND.LAYER; readonly layer: { id: string } }
+      | { readonly kind: typeof ORDER_KIND.FOLDER; readonly members: readonly string[] };
+    const read = (entry: ProbeEntry): string => {
+      if (isLeafNode(entry)) {
+        // @ts-expect-error a leaf arm has no members
+        expect(entry.members).toBeUndefined();
+        return entry.layer.id;
+      }
+      expect(entry.members.length).toBeGreaterThan(0);
+      // @ts-expect-error a branch arm has no layer
+      expect(entry.layer).toBeUndefined();
+      return entry.members.join();
+    };
+    expect(read({ kind: ORDER_KIND.LAYER, layer: { id: "a" } })).toBe("a");
+    expect(read({ kind: ORDER_KIND.FOLDER, members: ["b"] })).toBe("b");
   });
 
   it("turns RED when a kind has no descriptor face (type level)", () => {
