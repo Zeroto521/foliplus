@@ -10,7 +10,7 @@ import {
   bindSegmentLabels,
   findPointIndex,
   resortLayers,
-} from "./helper.js";
+} from "./util.js";
 import { toggleDelIcon } from "#core/leaflet/index.js";
 import { stopEvent } from "#platform/dom.js";
 

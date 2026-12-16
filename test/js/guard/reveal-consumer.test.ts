@@ -24,6 +24,7 @@ import { codeOnly } from "./shared/vocabulary-scan.js";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { UI_INTENT } from "#core/layer/index.js";
 
@@ -194,6 +195,76 @@ const withExtraLine = (file: string, extra: string): Source[] =>
     src.file === file ? { file: src.file, text: `${src.text}\n${extra}\n` } : src,
   );
 
+interface VisibilityConstruction {
+  readonly file: string;
+  readonly line: number;
+  /** Name of the nearest enclosing variable declaration, or "" when none. */
+  readonly owner: string;
+}
+
+/** Every object-literal `kind: "visibility"` construction in the sources. AST,
+ *  not text: the interface declaration (`readonly kind: "visibility"`) is not a
+ *  construction, and a comment or unrelated string must not count. */
+const visibilityConstructions = (
+  sources: readonly Source[],
+): VisibilityConstruction[] => {
+  const out: VisibilityConstruction[] = [];
+  for (const source of sources) {
+    // Cheap pre-filter: a construction must spell the literal somewhere.
+    if (!source.text.includes("visibility")) continue;
+    const sf = ts.createSourceFile(
+      source.file,
+      source.text,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    );
+    const visit = (node: ts.Node): void => {
+      if (ts.isObjectLiteralExpression(node)) {
+        for (const prop of node.properties) {
+          if (!ts.isPropertyAssignment(prop)) continue;
+          if (prop.name.getText(sf) !== "kind") continue;
+          let init = prop.initializer;
+          while (
+            ts.isAsExpression(init) ||
+            ts.isSatisfiesExpression(init) ||
+            ts.isParenthesizedExpression(init)
+          ) {
+            init = init.expression;
+          }
+          if (!ts.isStringLiteral(init) || init.text !== "visibility") continue;
+          let owner = "";
+          for (let p: ts.Node | undefined = node.parent; p; p = p.parent) {
+            if (ts.isVariableDeclaration(p) && ts.isIdentifier(p.name)) {
+              owner = p.name.text;
+              break;
+            }
+          }
+          out.push({
+            file: source.file,
+            line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+            owner,
+          });
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return out;
+};
+
+/** The invariant: exactly one visibility command construction, and the
+ *  controller-local helper is its owner. */
+const assertSingleVisibilityConstructor = (sources: readonly Source[]): void => {
+  const hits = visibilityConstructions(sources);
+  expect(hits.length, `visibility command constructions: ${JSON.stringify(hits)}`).toBe(
+    1,
+  );
+  expect(hits[0].file).toBe(CONTROLLER_REL);
+  expect(hits[0].owner).toBe("visibilityCommand");
+};
+
 describe("uiIntent vocabulary is single-sourced", () => {
   it("owns reveal/none in UI_INTENT and derives the UIIntent type", () => {
     expect(UI_INTENT.REVEAL).toBe("reveal");
@@ -287,6 +358,35 @@ describe("uiIntent vocabulary is single-sourced", () => {
         {
           file: "control/SearchControl/bypass.ts",
           text: 'const bypass = { kind: "visibility", uiIntent: UI_INTENT.REVEAL };',
+        },
+      ]),
+    ).toThrow();
+  });
+});
+
+describe("visibility command has one constructor", () => {
+  it("owns the kind tag in the controller-local helper", () => {
+    assertSingleVisibilityConstructor(runtimeSources());
+  });
+
+  it("a second construction point is RED (negative fixture)", () => {
+    expect(() =>
+      assertSingleVisibilityConstructor(
+        withExtraLine(
+          CONTROLLER_REL,
+          'const bypassVisibility = { kind: "visibility", id: "x" };',
+        ),
+      ),
+    ).toThrow();
+  });
+
+  it("a construction outside the controller is RED (negative fixture)", () => {
+    expect(() =>
+      assertSingleVisibilityConstructor([
+        ...runtimeSources(),
+        {
+          file: "control/SearchControl/bypass.ts",
+          text: 'const bypass = { kind: "visibility" };',
         },
       ]),
     ).toThrow();

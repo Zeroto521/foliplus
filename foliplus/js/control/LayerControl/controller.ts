@@ -155,6 +155,14 @@ const PROBE_K = 64;
 
 const DISPATCH = LAYER_REASON.dispatch;
 
+/** The one constructor of a public visibility command. The helper owns the
+ *  `kind` tag, so a new command field is added here once instead of at every
+ *  call site, and the production tree keeps exactly one construction point
+ *  (pinned by test/js/guard/reveal-consumer). */
+const visibilityCommand = (
+  opts: Omit<LayerVisibilityCommand, "kind">,
+): LayerVisibilityCommand => ({ kind: "visibility", ...opts });
+
 /** The LayerAPI surface mounted on the map: exactly the public contract.
  *
  *  `map.foliplus.LayerAPI` used to be the LayerController itself, so a runtime
@@ -1129,12 +1137,13 @@ class LayerController implements LayerAPI {
 
   /** The public UI-only reveal: keep the stored visibility exactly as it is. */
   reveal(id: string): boolean {
-    return this.dispatch({
-      kind: "visibility",
-      id,
-      visible: this.intentVisible(id),
-      uiIntent: UI_INTENT.REVEAL,
-    }).ok;
+    return this.dispatch(
+      visibilityCommand({
+        id,
+        visible: this.intentVisible(id),
+        uiIntent: UI_INTENT.REVEAL,
+      }),
+    ).ok;
   }
 
   /** The display name of the folder a layer currently belongs to (from the
@@ -1509,7 +1518,7 @@ class LayerController implements LayerAPI {
    * @returns {boolean} true if the layer was found and its visibility was set.
    */
   setVisible(id: string, visible: boolean): boolean {
-    return this.dispatch({ kind: "visibility", id, visible, uiIntent: UI_INTENT.NONE })
+    return this.dispatch(visibilityCommand({ id, visible, uiIntent: UI_INTENT.NONE }))
       .ok;
   }
 

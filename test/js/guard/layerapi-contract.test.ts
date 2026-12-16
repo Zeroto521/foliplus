@@ -11,6 +11,9 @@
 //      true bit without an implementation is a lie the consumer cannot detect.
 // The frozen shape is checked structurally (AST over const.ts), so a spread, a
 // reassignment or a nested mutable sub-object fails here, not at runtime.
+// The optionality half: an interface member declared with `?` must say
+// "Optional" on its documented row, and a required member must not - the row
+// is the consumer-facing statement of the same fact.
 // The v1 contract copy (test/js/guard/layerapi-surface.json) is the machine half
 // of the whitelist: it closes the contract over the interface and records the
 // deferred slots. It is the only copy: the design note in .foliplus/ is local and
@@ -351,17 +354,71 @@ const publicInterfaceNames = (src: string): string[] => {
 
 /** The documentation table is the second source; rows are the backticked first
  *  cells between the two explicit MyST comment markers, so no other Markdown
- *  table can leak in. */
-const documentedSurfaceNames = (src: string): string[] => {
+ *  table can leak in. Entries keep duplicates so a doubled row stays visible. */
+const documentedSurfaceEntries = (src: string): Array<readonly [string, string]> => {
   const start = src.indexOf(DOC_START);
   const end = src.indexOf(DOC_END);
   if (start < 0 || end <= start) return [];
-  const rows: string[] = [];
+  const rows: Array<readonly [string, string]> = [];
   for (const line of src.slice(start, end).split(/\r?\n/)) {
     const match = /^\s*\|\s*`([^`]+)`\s*\|/.exec(line);
-    if (match?.[1]) rows.push(match[1]);
+    if (match?.[1]) rows.push([match[1], line]);
   }
-  return rows.sort();
+  return rows;
+};
+
+const documentedSurfaceNames = (src: string): string[] =>
+  documentedSurfaceEntries(src)
+    .map(([name]) => name)
+    .sort();
+
+/** Members of the LayerAPI interface declared optional (`?`): the type tells a
+ *  consumer the slot may be absent at runtime. */
+const optionalInterfaceNames = (src: string): string[] => {
+  const sf = parse(QTYPE, src);
+  const names: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerAPI") {
+      for (const member of node.members) {
+        if (
+          (ts.isPropertySignature(member) || ts.isMethodSignature(member)) &&
+          member.questionToken
+        ) {
+          names.push(member.name.getText(sf));
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return names.sort();
+};
+
+/** Optional-marker parity over the documented rows. Pure over its inputs so
+ *  the real guide and an injected copy run the same check. */
+const optionalDocViolations = (
+  optional: readonly string[],
+  rows: ReadonlyArray<readonly [string, string]>,
+): string[] => {
+  const hits: string[] = [];
+  const byName = new Map(rows);
+  if (rows.length <= 20) hits.push(`anti-vacuous: documented rows=${rows.length}`);
+  if (optional.length === 0) hits.push("anti-vacuous: no optional interface member");
+  for (const name of optional) {
+    const row = byName.get(name);
+    if (row === undefined) {
+      hits.push(`${name}: optional interface member has no documented row`);
+    } else if (!row.includes("Optional")) {
+      hits.push(`${name}: optional interface member is not marked Optional`);
+    }
+  }
+  const optionalSet = new Set(optional);
+  for (const [name, row] of byName) {
+    if (!optionalSet.has(name) && row.includes("Optional")) {
+      hits.push(`${name}: required interface member is marked Optional`);
+    }
+  }
+  return hits;
 };
 
 /** Slot names of the deferred section, one per documented row. Same marker
@@ -564,6 +621,52 @@ describe("LayerAPI capability contract", () => {
     expect(names.length).toBeGreaterThan(20);
     expect(new Set(rows).size).toBe(rows.length);
     expect(rows).toEqual(names);
+  });
+
+  it("marks exactly the optional interface slots Optional in the guide", () => {
+    const optional = optionalInterfaceNames(read(QTYPE));
+    // Anti-vacuous: the AST really saw the optional half of the contract.
+    expect(optional.length).toBeGreaterThan(10);
+    expect(
+      optionalDocViolations(optional, documentedSurfaceEntries(read(DOC))),
+    ).toEqual([]);
+  });
+
+  it("turns RED when an optional slot loses its Optional marker", () => {
+    const marker =
+      "Optional slot: absent on older runtimes; show no count (never zero).";
+    const injected = read(DOC).replace(marker, "");
+    expect(injected).not.toBe(read(DOC));
+    expect(
+      optionalDocViolations(
+        optionalInterfaceNames(read(QTYPE)),
+        documentedSurfaceEntries(injected),
+      ),
+    ).toContain("getFeatureCount: optional interface member is not marked Optional");
+  });
+
+  it("turns RED when a required slot gains an Optional marker", () => {
+    const injected = read(DOC).replace(
+      "The ordered, read-only layer view derived",
+      "Optional slot: injected. The ordered, read-only layer view derived",
+    );
+    expect(injected).not.toBe(read(DOC));
+    expect(
+      optionalDocViolations(
+        optionalInterfaceNames(read(QTYPE)),
+        documentedSurfaceEntries(injected),
+      ),
+    ).toContain("view: required interface member is marked Optional");
+  });
+
+  it("turns RED on an empty or truncated documentation table", () => {
+    const removed = read(DOC).replace(DOC_START, "gone").replace(DOC_END, "gone");
+    const hits = optionalDocViolations(
+      optionalInterfaceNames(read(QTYPE)),
+      documentedSurfaceEntries(removed),
+    );
+    expect(hits).toContain("anti-vacuous: documented rows=0");
+    expect(hits).toContain("getStyle: optional interface member has no documented row");
   });
 
   it("turns RED on a doc row added without an interface slot", () => {
