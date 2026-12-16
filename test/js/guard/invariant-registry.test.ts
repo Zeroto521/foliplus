@@ -36,11 +36,13 @@ import {
   priorityChainViolations,
   probeProblems,
   validateInvariantRegistry,
+  validateStageInvariantRefs,
 } from "./shared/invariantRegistry.js";
 import { redMarkerProblems, redMarkersOf } from "./shared/redMarkers.js";
 import {
   STAGE_REGISTRY,
   type StageEntry,
+  UNSTAGED_INVARIANTS,
   validateStageRegistry,
 } from "./shared/stageRegistry.js";
 import {
@@ -788,6 +790,87 @@ describe("test strategy registry", () => {
     );
     expect(validateTestStrategyRegistry(bad, () => true)).toContain(
       "parity: unknown status done",
+    );
+  });
+});
+
+describe("stage invariant refs (I1-I8)", () => {
+  const withStage = (id: StageEntry["id"], patch: Partial<StageEntry>): StageEntry[] =>
+    STAGE_REGISTRY.map(entry => (entry.id === id ? { ...entry, ...patch } : entry));
+  const check = (
+    stages: readonly StageEntry[] = STAGE_REGISTRY,
+    unstaged = UNSTAGED_INVARIANTS,
+  ): string[] => validateStageInvariantRefs(stages, INVARIANTS, unstaged);
+
+  it("the tracked tables are green", () => {
+    expect(check()).toEqual([]);
+  });
+
+  it("rejects a ref to a missing invariant (I1)", () => {
+    expect(check(withStage("A", { invariantRefs: [{ id: 0 }] }))).toContain(
+      "A: invariant #0 does not exist",
+    );
+  });
+
+  it("rejects a duplicate ref inside one stage (I2)", () => {
+    expect(check(withStage("A", { invariantRefs: [{ id: 1 }, { id: 1 }] }))).toContain(
+      "A: invariant #1 referenced twice",
+    );
+  });
+
+  it("rejects a guarded ref with no shared owner guard and no residual (I3)", () => {
+    expect(check(withStage("D", { invariantRefs: [{ id: 5 }] }))).toContain(
+      "D: invariant #5 shares no owner guard and has no residual",
+    );
+  });
+
+  it("rejects a residual without a § anchor or with a short reason (I4)", () => {
+    const residual = (designRef: string, reason: string) =>
+      withStage("D", { invariantRefs: [{ id: 5, residual: { designRef, reason } }] });
+    expect(check(residual("8.5", "0123456789012345678901234"))).toContain(
+      "D: invariant #5 residual designRef must be design:<n>[.<n>]",
+    );
+    expect(check(residual("design:8.5", "too short"))).toContain(
+      "D: invariant #5 residual reason shorter than 20 characters",
+    );
+  });
+
+  it("rejects a residual that a shared owner guard already covers (I5)", () => {
+    expect(
+      check(
+        withStage("A", {
+          invariantRefs: [
+            {
+              id: 1,
+              residual: {
+                designRef: "design:8.1",
+                reason: "0123456789012345678901234",
+              },
+            },
+          ],
+        }),
+      ),
+    ).toContain("A: invariant #1 residual is stale: an owner guard already covers it");
+  });
+
+  it("rejects an invariant no stage references and no unstaged entry covers (I6)", () => {
+    const withoutSeven = Object.fromEntries(
+      Object.entries(UNSTAGED_INVARIANTS).filter(([id]) => id !== "7"),
+    ) as typeof UNSTAGED_INVARIANTS;
+    expect(check(STAGE_REGISTRY, withoutSeven)).toContain(
+      "#7: invariant is not referenced by any stage and not in UNSTAGED_INVARIANTS",
+    );
+  });
+
+  it("rejects a done stage with no refs (I7)", () => {
+    expect(check(withStage("A", { invariantRefs: [] }))).toContain(
+      "A: done stage references no invariant",
+    );
+  });
+
+  it("rejects a non-integer ref id (I8)", () => {
+    expect(check(withStage("A", { invariantRefs: [{ id: 1.5 }] }))).toContain(
+      "A: invariant ref 1.5 is not an integer id",
     );
   });
 });
