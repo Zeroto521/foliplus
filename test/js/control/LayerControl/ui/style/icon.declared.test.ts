@@ -118,6 +118,22 @@ describe("declared icon face — panel face", () => {
       "star",
     );
   });
+
+  it("reports an invalid declared glyph as invalid, not merely unavailable", () => {
+    // The snapshot only carries the glyph, so `valid` is pinned through its one
+    // consumer: an invalid declaration paints the unavailable state with the
+    // "invalid" hint (a valid-but-unpainted name gets the "unavailable" hint).
+    const author = makeAuthorIcon();
+    author.options = { ...author.options, icon: "star" };
+    const marker = makeMarker({ type: "school" }, author);
+    const { ui } = fixtureWithDeclared([marker], { icon: { glyph: "bad glyph!" } });
+    const trigger = triggerOf(ICON_DIMENSION.row!(ui, "overlay1")!);
+
+    expect(
+      trigger.classList.contains(CONST.CLASSES.STYLE_ICON_TRIGGER_UNAVAILABLE),
+    ).toBe(true);
+    expect(trigger.title).toContain("style_icon_invalid");
+  });
 });
 
 describe("declared icon face — reset / derive", () => {

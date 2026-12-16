@@ -716,16 +716,19 @@ const FILL_DIMENSION = defineDimension<{
   key: DIM.FILL,
   gate: layerCanFill,
   snapshot: (ui, layerId, layerInfo) => {
-    const v = getDimension<{
+    const dimension = getDimension<{
       color?: string;
       opacity?: number | null;
       mode?: StyleMode;
       value?: ValueConfig;
-    }>(DIM.FILL)?.value(ui, layerId);
+    }>(DIM.FILL);
+    // Registered by STYLE_DIM_TABLE (DIM_ORDER is derived from it), so this is
+    // an unreachable guard: returning keeps the face total instead of throwing,
+    // and it removes the earlier `?.value` / `!.gate` split on one lookup.
+    if (dimension === undefined) return undefined;
+    const v = dimension.value(ui, layerId);
     if (!v) return undefined;
-    // The key is registered (DIM_ORDER comes from STYLE_DIM_TABLE), so the
-    // descriptor exists and its gate is a plain boolean.
-    const canPaint = getDimension(DIM.FILL)!.gate(ui, layerId);
+    const canPaint = dimension.gate(ui, layerId);
     const perFeature =
       canPaint &&
       // Author per-feature paint wins: color is per-leaf, not single.

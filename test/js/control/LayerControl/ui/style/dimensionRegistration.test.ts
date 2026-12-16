@@ -66,6 +66,9 @@ describe("central descriptor table", () => {
   type FaceLookup = (key: string) => { snapshot?: unknown } | undefined;
 
   const layerDimKeys = (): string[] =>
+    // dimTable.ts:76 PANEL_ROLE.LAYER. The vocabulary is not exported: no
+    // production consumer outside dimTable.ts reads it, so a test-only export
+    // would widen the public face for no runtime owner.
     STYLE_DIM_TABLE.filter(spec => spec.role === "layer").map(spec => spec.key);
 
   /** The keys whose descriptor has no snapshot face - the one predicate both
@@ -75,6 +78,23 @@ describe("central descriptor table", () => {
     lookup: FaceLookup = getDimension,
   ): string[] => keys.filter(key => typeof lookup(key)?.snapshot !== "function");
 
+  /** The two tables must name the same snapshot dimensions. Pure, so the
+   *  injected RED can prove the equality fails when one row changes. */
+  const snapshotKeyProblems = (
+    coreKeys: readonly string[],
+    panelKeys: readonly string[],
+  ): string[] => {
+    const problems: string[] = [];
+    // Anti-empty: a scan that finds nothing must not pass by matching nothing.
+    if (coreKeys.length === 0) problems.push("core snapshot table is empty");
+    const core = [...coreKeys].sort();
+    const panel = [...panelKeys].sort();
+    if (core.join() !== panel.join()) {
+      problems.push(`core ${core.join()} != panel ${panel.join()}`);
+    }
+    return problems;
+  };
+
   it("the core table and the panel table name the same snapshot dimensions", () => {
     // The core dimension table is the policy source: `snapshot: true` says
     // this dimension must project onto the host-facing LayerStyleSnapshot.
@@ -83,7 +103,17 @@ describe("central descriptor table", () => {
     ).map(d => d.key);
     // Anti-empty: a scan that finds nothing must not pass by matching nothing.
     expect(coreKeys.length).toBeGreaterThanOrEqual(8);
-    expect([...coreKeys].sort()).toEqual([...layerDimKeys()].sort());
+    expect(snapshotKeyProblems(coreKeys, layerDimKeys())).toEqual([]);
+  });
+
+  it("turns RED when the core and panel snapshot sets differ", () => {
+    // One row changed is enough: the comparator reports the mismatch instead
+    // of passing on the shared prefix.
+    expect(snapshotKeyProblems(["opacity", "fill"], ["opacity"])).toEqual([
+      expect.stringContaining("!= "),
+    ]);
+    // The anti-empty arm is a separate rule, not implied by the set equality.
+    expect(snapshotKeyProblems([], [])).toEqual(["core snapshot table is empty"]);
   });
 
   it("every snapshot dimension is registered with its own reader", () => {
