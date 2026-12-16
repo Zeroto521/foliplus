@@ -24,112 +24,32 @@
 //
 // Known boundary: a host whose clock does not advance skips the timing smoke
 // at runtime (ctx.skip), so that run contributes no timing sample.
+import { type OrderFixture, buildOrderFixture } from "./fixture.js";
 import { describe, expect, it } from "vitest";
-import {
-  LAYER_KIND,
-  type LayerInfo,
-  ORDER_KIND,
-  type OrderDoc,
-  resolveOrderView,
-  stepNode,
-} from "#core/layer/index.js";
+import { resolveOrderView, stepNode } from "#core/layer/index.js";
 
 const SCALES = [200, 1000, 5000] as const;
 const WAKEUP_ROUNDS = 2;
 const SAMPLE_ROUNDS = 5;
 
-/** Fractional-rank stand-in: any strictly increasing per-parent rank string is
- *  equivalent for the walk, and the padded index keeps the sort stable. */
-const rank = (index: number): string => `a${String(index).padStart(5, "0")}`;
-
-const info = (id: string, role: "overlay" | "base"): LayerInfo =>
-  ({
-    id,
-    name: id,
-    authorName: id,
-    layer: null,
-    kind: LAYER_KIND.TILE,
-    carrier: { layer: null },
-    role,
-    show: true,
-    paneName: null,
-    paneSpecs: [],
-    iconSvg: null,
-    type: null,
-  }) as LayerInfo;
-
-type Fixture = {
-  doc: OrderDoc;
-  registry: LayerInfo[];
-  leaves: number;
-  rootLayerKey: string;
-};
+type Fixture = OrderFixture;
 
 /** Same composition ratio as the reviewed 2,000-node fixture: 4% folders with
- *  10 layers each, 1% groups with 15, 25% root overlays, 15% root bases. Every
- *  node is registered, so the resolve projects the whole document (no dormant
- *  rows) and the measured work is the walk + projection + freeze. */
+ *  10 layers each, 1% groups with 15, 25% root overlays, 15% root bases. */
 const buildFixture = (scale: number): Fixture => {
-  const folders = Math.round(scale / 25);
-  const groups = Math.round(scale / 100);
-  const rootOverlays = Math.round(scale / 4);
-  const rootBases = Math.round(scale * 0.15);
-  const nodes: OrderDoc["nodes"] = {};
-  const registry: LayerInfo[] = [];
-  let rootIndex = 0;
-
-  const addLeaf = (
-    id: string,
-    role: "overlay" | "base",
-    parent: string | null,
-    index: number,
-  ): void => {
-    nodes[`layer:${id}`] = {
-      kind: ORDER_KIND.LAYER,
-      parent,
-      rank: rank(index),
-    };
-    registry.push(info(id, role));
-  };
-
-  for (let f = 0; f < folders; f += 1) {
-    const key = `folder:overlay:folders-${f}`;
-    nodes[key] = {
-      kind: ORDER_KIND.FOLDER,
-      parent: null,
-      rank: rank(rootIndex),
-      name: `Folder ${f}`,
-      role: "overlay",
-    };
-    rootIndex += 1;
-    for (let l = 0; l < 10; l += 1) addLeaf(`ov-f${f}-l${l}`, "overlay", key, l);
+  const fixture = buildOrderFixture({
+    folders: Math.round(scale / 25),
+    layersPerFolder: 10,
+    groups: Math.round(scale / 100),
+    layersPerGroup: 15,
+    rootOverlays: Math.round(scale / 4),
+    rootBases: Math.round(scale * 0.15),
+    rankWidth: 5,
+  });
+  if (fixture.rootLayerKey === "") {
+    throw new Error("the reorder fixture needs a root overlay");
   }
-  for (let g = 0; g < groups; g += 1) {
-    const key = `group:groups-${g}`;
-    nodes[key] = {
-      kind: ORDER_KIND.GROUP,
-      parent: null,
-      rank: rank(rootIndex),
-      name: `Group ${g}`,
-    };
-    rootIndex += 1;
-    for (let l = 0; l < 15; l += 1) addLeaf(`base-g${g}-l${l}`, "base", key, l);
-  }
-  for (let i = 0; i < rootOverlays; i += 1) {
-    addLeaf(`ov-root-${i}`, "overlay", null, rootIndex);
-    rootIndex += 1;
-  }
-  for (let i = 0; i < rootBases; i += 1) {
-    addLeaf(`base-root-${i}`, "base", null, rootIndex);
-    rootIndex += 1;
-  }
-
-  return {
-    doc: { nodes },
-    registry,
-    leaves: registry.length,
-    rootLayerKey: "layer:ov-root-0",
-  };
+  return fixture;
 };
 
 const timeOnce = (run: () => void): number => {
@@ -165,6 +85,18 @@ describe("perf/order reorder @200/1k/5k nodes", { timeout: 120_000 }, () => {
       // Sanity: the timed call walks the whole document and projects every node.
       expect(resolveOrderView(doc, registry).resolved.leaves).toHaveLength(leaves);
 
+      // The move/reorder timings must not measure a clamp at the sibling-list
+      // end: step once and pin that the node really left its old position.
+      const before = doc.nodes[rootLayerKey]!;
+      const movedOnce = stepNode(doc, rootLayerKey, +1);
+      expect(movedOnce).not.toBe(doc);
+      expect(movedOnce.nodes[rootLayerKey]!.rank).not.toBe(before.rank);
+      const nextSibling = Object.values(doc.nodes)
+        .filter(node => node.parent === null && node.rank > before.rank)
+        .sort((a, b) => a.rank.localeCompare(b.rank))[0];
+      expect(nextSibling).toBeDefined();
+      expect(movedOnce.nodes[rootLayerKey]!.rank > nextSibling!.rank).toBe(true);
+
       const resolve = measure(() => void resolveOrderView(doc, registry));
       const move = measure(() => void stepNode(doc, rootLayerKey, +1));
       const reorder = measure(() => {
@@ -174,7 +106,10 @@ describe("perf/order reorder @200/1k/5k nodes", { timeout: 120_000 }, () => {
       rows.push({ scale, resolve, move, reorder });
     }
 
-    if (rows.some(row => !Number.isFinite(row.resolve) || row.resolve <= 0)) {
+    const timed = (ms: number): boolean => Number.isFinite(ms) && ms > 0;
+    if (
+      rows.some(row => !timed(row.resolve) || !timed(row.move) || !timed(row.reorder))
+    ) {
       ctx.skip("performance.now() did not advance; this host cannot time");
       return;
     }
