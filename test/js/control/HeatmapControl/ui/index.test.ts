@@ -970,7 +970,7 @@ describe("initScan — hints keyed by the injected config", () => {
     const ctrl = makeCtrl(m, makeConfig());
     const showHint = vi.fn();
     (m.map as unknown as { foliplus: unknown }).foliplus = {
-      LayerAPI: { layers: [], panel: false },
+      LayerAPI: { layers: [], panelMounted: false },
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };
 
@@ -992,7 +992,7 @@ describe("initScan — hints keyed by the injected config", () => {
     const ctrl = makeCtrl(m, makeConfig());
     const showHint = vi.fn();
     const api = {
-      panel: true,
+      panelMounted: true,
       get layers() {
         return [];
       },

@@ -77,9 +77,11 @@ describe("ensureLayerAPI", () => {
     expect(typeof api.createLayers).toBe("function");
     expect(typeof api.createCanvas).toBe("function");
     expect(api.layers).toEqual([]);
-    expect(api.panel).toBe(false);
+    expect(api.panelMounted).toBe(false);
     // Both implementations answer from the owner table through a getter.
-    expect(Object.getOwnPropertyDescriptor(api, "panel")?.get).toBeTypeOf("function");
+    expect(Object.getOwnPropertyDescriptor(api, "panelMounted")?.get).toBeTypeOf(
+      "function",
+    );
     expect(api.extractPoints("x")).toEqual([]);
     expect(api.getLayerPanes("x")).toEqual([]);
     // The stub is a value, never an owner.

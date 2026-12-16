@@ -49,7 +49,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       // added), whereas an owner means LayerControl is present but the map has no
       // point layer. Hidden layers are NOT a cause: LayerControl visibility
       // only controls the map draw, and the heatmap selects its own source.
-      const missingLayerControl = !ctrl.mgr.map.foliplus!.LayerAPI!.panel;
+      const missingLayerControl = !ctrl.mgr.map.foliplus!.LayerAPI!.panelMounted;
       ctrl.mgr.map.foliplus!.hint.set(
         ctrl.config.name,
         "",

@@ -105,7 +105,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     version: LAYER_API_VERSION,
     // The owner table is the one authority; behind the stub it is empty by
     // construction, so this answers false unless a real control registered.
-    get panel() {
+    get panelMounted() {
       return hasLayerControl(map);
     },
     // visibilityOf is the EFFECTIVE verdict (registry + every visibility
