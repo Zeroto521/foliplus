@@ -71,6 +71,24 @@ describe("order node placement provenance", () => {
     expect(next.nodes["folder:overlay:reports"]?.kind).toBe(ORDER_KIND.FOLDER);
   });
 
+  it("reads a branch node's stored role when a malformed doc parks it under a layer key", () => {
+    // declaredRoleOf's branch arm: the key is a layer key, but a corrupt record
+    // can carry a branch node there. Its stored role is the current role, so a
+    // different declaration is a role-changed no-op instead of a re-parent.
+    const doc: OrderDoc = {
+      nodes: {
+        "layer:x": {
+          kind: ORDER_KIND.FOLDER,
+          parent: null,
+          rank: "a0",
+          name: "reports",
+          role: "base",
+        },
+      },
+    };
+    expect(presentDeclared(doc, "x", "overlay", null)).toBe(doc);
+  });
+
   it("keeps a declared node's placement on a repeat present (no-op)", () => {
     const doc = defaultDoc([{ id: "a", role: "overlay", folder: "reports" }]);
     const next = presentDeclared(doc, "a", "overlay", "Reports");
