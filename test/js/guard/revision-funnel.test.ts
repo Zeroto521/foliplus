@@ -172,6 +172,12 @@ describe("revision funnel", () => {
     // A no-site note may not outlive its purpose: once a site is admitted the
     // note is stale and has to go (otherwise the two sources disagree).
     expect([...admitted].filter(key => key in NO_SITE_EXPECTED)).toEqual([]);
+    // Reverse subset: the notes are keyed by banned pattern, so a note for a
+    // pattern that no longer exists is dead text hiding the next rename.
+    expect(
+      Object.keys(NO_SITE_EXPECTED).filter(key => !banned.includes(key)),
+      "a no-site note names a banned pattern that no longer exists",
+    ).toEqual([]);
   });
 
   it("kills a second count-cache writer injected outside the funnel", () => {

@@ -4,7 +4,7 @@
 // derived index. This is the row-shape/lifecycle half of the old store suite,
 // asserted at the index's public seam. The other axes live with their owners:
 // dataRevision -> control/LayerControl/domain/filterCache.axes.test.ts,
-// authorVisible -> control/LayerControl/ui/authorVisible.test.ts.
+// authorVisible -> control/LayerControl/ui/index.test.ts.
 //
 // One row per layer id is gone: each owner now holds exactly one axis, so the
 // old "one row holds every axis" assertions have no subject left.
