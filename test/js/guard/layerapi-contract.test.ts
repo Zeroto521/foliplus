@@ -1144,7 +1144,13 @@ describe("G1 derived types are readonly", () => {
   });
 
   it("reports a mutable nested member on LayerStyleSnapshot (negative fixture)", () => {
-    const file = "foliplus/js/core/layer/query/type.ts";
+    // Read the pin through the list: deleting the entry must fail here instead
+    // of silently shrinking the positive control.
+    const pin = READONLY_TYPES.find(([, names]) =>
+      names.includes("LayerStyleSnapshot"),
+    );
+    expect(pin, "LayerStyleSnapshot stays pinned").toBeDefined();
+    const [file] = pin!;
     const src = read(file);
     const broken = src.replace("readonly min: number;", "min: number;");
     expect(broken).not.toBe(src);
