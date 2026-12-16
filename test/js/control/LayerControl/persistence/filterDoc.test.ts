@@ -99,9 +99,8 @@ describe("createPersistenceFilterDoc", () => {
     });
 
     it("reads the document, not a stale copy of its own last write", () => {
-      // Two LayerControls on one map share the map-scoped layer document and
-      // stack their adapters; the older adapter is consulted again after the
-      // newer one releases. Its read face must answer the document, not a
+      // Two LayerControls on one map share the map-scoped layer document, and
+      // each has its own read face. A face must answer the document, not a
       // copy of its own last write, or a commit built on that copy drops the
       // newer write.
       const older = makeDoc();

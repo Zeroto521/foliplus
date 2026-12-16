@@ -1,4 +1,4 @@
-// core/layer/command/filter — pure condition commands on the one order document.
+// core/layer/command/filter — pure condition commands on the one filter record.
 //
 // A filter condition is user intent: one owned slot per (layerId, source).
 // Declarations and the matching engine stay outside this module; it never
