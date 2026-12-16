@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The merge updates three pins this branch owns (the dead-export cap file, its baseline and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled.",
-    "mainBlob": "28c90fb7f43572ea5f3fb34ce706cfa2e999e190"
+    "mainBlob": "cb74ae3cb0ee12c0bb47194f39398d5e82ea40f2"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -293,5 +293,10 @@
     "file": "test/js/control/LayerControl/controller.teardown.test.ts",
     "mainBlob": "28749eae304af519a533198620d4b227519f360b",
     "reason": "The import line combines main's layerDocKeyOf with stage F's remaining core import. The body keeps main's saveRecord assertion and stage F's injected filter cache with author-default stubs; neither side is reverted."
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/paintAdapter.parity.test.ts",
+    "reason": "Main's #2296 update kept this parity suite for readLayerPaint; this branch retires that symbol (no production consumer of the full paint observation) and deletes the suite with it. The cross-check it provided - per-leaf drawn paint against the snapshot readers across five documented divergence classes - is recorded as a loss in .foliplus/reviews/deb-zero-takeover3-progress.md.",
+    "mainBlob": "b6f1d4da91161e022f951a1b4750e3fa702b28bf"
   }
 ]
