@@ -114,10 +114,10 @@
       "reason": "kind exclusion list is a render policy detail; admitted until a public capability bit covers it tracked in #1776",
       "card": "#1776"
     },
-        "isLeafKind": {
-          "reason": "the leaf predicate is a read-only descriptor face; admitted until a public point snapshot covers it tracked in #1776",
-          "card": "#1776"
-        },
+    "isLeafKind": {
+      "reason": "the leaf predicate is a read-only descriptor face; admitted until a public point snapshot covers it tracked in #1776",
+      "card": "#1776"
+    },
     "snapshotFromPoints": {
       "reason": "order-kind and snapshot constructors are scan internals; admitted until a public point snapshot covers them tracked in #1776",
       "card": "#1776"
