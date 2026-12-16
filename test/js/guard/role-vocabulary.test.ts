@@ -44,14 +44,24 @@ describe("role vocabulary", () => {
   // Negative controls: the real table above must not be the only input the
   // checker ever sees, otherwise a checker that always returns [] passes too.
   it("rejects a third role value (negative fixture)", () => {
-    expect(roleProblems({ ...ROLE, THIRD: "third" })).not.toEqual([]);
+    expect(roleProblems({ ...ROLE, THIRD: "third" })).toEqual([
+      expect.stringContaining("keys "),
+      expect.stringContaining("values "),
+    ]);
   });
 
   it("rejects a renamed key (negative fixture)", () => {
-    expect(roleProblems({ OVERLAY: "overlay", BOTTOM: "base" })).not.toEqual([]);
+    expect(roleProblems({ OVERLAY: "overlay", BOTTOM: "base" })).toEqual([
+      expect.stringContaining("keys "),
+    ]);
   });
 
   it("rejects a duplicated value (negative fixture)", () => {
-    expect(roleProblems({ BASE: "base", OVERLAY: "base" })).not.toEqual([]);
+    // The value-set rule also fires here, so pin the uniqueness message itself:
+    // deleting the `new Set(values)` check must turn this case red.
+    expect(roleProblems({ BASE: "base", OVERLAY: "base" })).toEqual([
+      expect.stringContaining("values "),
+      "duplicate role value",
+    ]);
   });
 });
