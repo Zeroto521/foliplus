@@ -285,7 +285,7 @@ const dispatchStateOp = (
   if (op.type === "opacity") {
     if (layerInfo.canvas) {
       // R11: layer alpha for self-drawn canvases. Two arms, one helper
-      // (`#core/layer/canvasAlpha.js`), switched by `opacityBake`:
+      // (`#core/layer/paint/canvasAlpha.js`), switched by `opacityBake`:
       //
       //   "commit"  — bake layerAlpha and redraw on the slider commit.
       //               Cheap for a one-rect color face or a label pass.

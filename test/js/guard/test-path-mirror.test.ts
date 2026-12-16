@@ -2,8 +2,8 @@
 // tree, in both directions.
 //
 // The rule (commit 3ecb1a494): a test file must name the module it tests, at
-// that module's own path — test/js/core/layer/canvasAlpha.test.ts mirrors
-// foliplus/js/core/layer/canvasAlpha.ts. A feature name ("declaredBorder") or a
+// that module's own path — test/js/core/layer/paint/canvasAlpha.test.ts mirrors
+// foliplus/js/core/layer/paint/canvasAlpha.ts. A feature name ("declaredBorder") or a
 // different tier ("platform/guard" for core/lifecycle/guard) hides the module
 // from a reader and leaves the real module untested by name.
 //
@@ -334,10 +334,13 @@ describe("test-path mirror", () => {
     // A test in platform/ naming a module that lives under core/ is the
     // wrong-tier drift this guard exists to catch.
     expect(
-      problemsFor(["platform/canvasAlpha"], new Set(["core/layer/canvasAlpha"])),
+      problemsFor(["platform/canvasAlpha"], new Set(["core/layer/paint/canvasAlpha"])),
     ).toEqual(["platform/canvasAlpha"]);
     expect(
-      problemsFor(["core/layer/canvasAlpha"], new Set(["core/layer/canvasAlpha"])),
+      problemsFor(
+        ["core/layer/paint/canvasAlpha"],
+        new Set(["core/layer/paint/canvasAlpha"]),
+      ),
     ).toEqual([]);
   });
 

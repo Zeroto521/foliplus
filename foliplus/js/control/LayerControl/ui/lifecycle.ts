@@ -96,8 +96,11 @@ import {
   ROLE,
   ensureLayerAPI,
   findLayer,
-  isLayerControl,
+  hasLayerControl,
+  layerControlOf,
   layerIdOf,
+  registerLayerControl,
+  unregisterLayerControl,
 } from "#core/layer/index.js";
 import { unregisterIconReplay } from "#core/leaflet/index.js";
 import { isGroupLike } from "#core/leafletAdapter.js";
@@ -835,9 +838,6 @@ interface PanelHostDeps {
   eventsOf: () => EventBus;
   logOf: () => Logger;
   layerApiOf: () => LayerAPI;
-  /** Whether this control still owns the map's LayerAPI slot. Teardown must
-   *  never replace another owner's API with the lightweight stub. */
-  isLayerApiOwnerOf: () => boolean;
   onIconReplayOf: () => (leaf: L.Layer) => void;
   markOwningSurfaceDirty: (layer: L.Layer, opts?: { includeSelf?: boolean }) => boolean;
   hasUnresolvedLayers: () => boolean;
@@ -1009,7 +1009,11 @@ const createPanelHost = (deps: PanelHostDeps) => {
     // LayerAPI even without LayerControl), then upgrade to the full version.
     // LayerController itself implements LayerAPI, so it becomes the map's API.
     ensureLayerAPI(deps.mapOf());
-    mountMapApi(deps.mapOf(), "LayerAPI", deps.layerApiOf());
+    const api = deps.layerApiOf();
+    mountMapApi(deps.mapOf(), "LayerAPI", api);
+    // The owner table is the one answer to "is a real LayerControl here"; the
+    // mounted object's shape is never inspected.
+    registerLayerControl(deps.mapOf(), api);
   };
 
   const attach = (containerDiv: HTMLElement): void => {
@@ -1069,7 +1073,11 @@ const createPanelHost = (deps: PanelHostDeps) => {
           () => {
             // Only the current owner may clean the slot: a control that was
             // already replaced must not downgrade the live owner to the stub.
-            if (deps.isLayerApiOwnerOf()) ensureLayerAPI(deps.mapOf(), true);
+            const map = deps.mapOf();
+            const api = deps.layerApiOf();
+            if (layerControlOf(map) !== api) return;
+            unregisterLayerControl(map, api);
+            ensureLayerAPI(map, true);
           },
         ],
       ],
@@ -1104,14 +1112,12 @@ const createPanelHost = (deps: PanelHostDeps) => {
 
 /** The entry-level owner gate: a second full LayerControl on one map is
  *  refused before any controller, persistence, adapter binding or doc writer is
- *  constructed. `isLayerControl` is the capability probe (not a LayerAPI member) (the stub mounts
- *  false, LayerController true; core/layer/api.ts names it the diagnostic
- *  marker), and this gate never writes to the mounted API: the owner keeps its
- *  object identity, so a refused entry cannot downgrade it on teardown.
- *  Returns true when the entry may construct the control. */
+ *  constructed. The owner table (core/layer/api.ts) is the verdict: the stub
+ *  never registers, and this gate never writes to the mounted API - the owner
+ *  keeps its object identity, so a refused entry cannot downgrade it on
+ *  teardown. Returns true when the entry may construct the control. */
 const claimLayerControlEntry = (map: L.Map, name: string, text: string): boolean => {
-  const api = map.foliplus?.LayerAPI;
-  if (!isLayerControl(api)) return true;
+  if (!hasLayerControl(map)) return true;
   map.foliplus?.hint.set(name, "", text);
   return false;
 };

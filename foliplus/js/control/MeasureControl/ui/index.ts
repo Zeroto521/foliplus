@@ -2,4 +2,4 @@
 export { attachCircleUI } from "./circle.js";
 export { attachDistanceUI } from "./distance.js";
 export { attachPolygonUI } from "./polygon.js";
-export { resortLayers } from "./helper.js";
+export { resortLayers } from "./util.js";

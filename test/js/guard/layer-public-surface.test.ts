@@ -11,6 +11,7 @@
 // second whitelist: a name that stops being imported is stale and fails here,
 // so the file cannot silently grow. A real tree scan plus injected forbidden
 // imports prove the guard is live.
+import { consumerDirOf } from "./shared/layerConsumers.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -297,7 +298,7 @@ describe("layer public surface (G3)", () => {
 
   it("turns RED on an injected non-owner internal import", () => {
     const injected = new Map(sources);
-    const file = `${CONTROL_ROOT}HeatmapControl/injected.ts`;
+    const file = `${consumerDirOf("HeatmapControl")}/injected.ts`;
     injected.set(
       file,
       'import { internalFact } from "#core/layer/index.js";\nexport const use = internalFact;\n',
@@ -310,7 +311,7 @@ describe("layer public surface (G3)", () => {
 
   it("turns RED on a stale admission after the import is removed", () => {
     const shrunk = new Map(sources);
-    const file = `${CONTROL_ROOT}ExportControl/renderer/index.ts`;
+    const file = `${consumerDirOf("ExportControl")}/renderer/index.ts`;
     shrunk.set(
       file,
       (sources.get(file) ?? "").replace(/contentPanesOf\b/g, "RemovedPanes"),

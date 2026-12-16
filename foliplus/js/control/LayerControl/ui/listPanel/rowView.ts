@@ -12,6 +12,7 @@
 // Two pieces:
 //   inZoomRange / rowView — the projection (read-only + pure)
 //   buildRowCell / applyRowView        — gather the cell, then paint the row
+import { setLabelTitle } from "../context.js";
 import { INTENT, getIntent } from "../intent.js";
 import { inZoomRange, intentVisibleOf, projectLayer } from "../projection.js";
 import { ROW_NOUN, withNoun } from "../rowNoun.js";
@@ -22,7 +23,6 @@ import {
   countVisibleChildLayers,
   isGroupRow,
 } from "#core/layer/index.js";
-import { setLabelTitle } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
 import * as CONST from "#control/LayerControl/const.js";

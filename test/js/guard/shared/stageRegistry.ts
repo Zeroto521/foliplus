@@ -7,6 +7,13 @@
 type StageId = "A" | "B" | "C" | "D" | "E" | "F";
 type StageStatus = "done" | "partial" | "planned" | "accepted-residual";
 
+/** One section 8 reference from a stage row: the invariant id, and - only when the
+ *  stage covers it without sharing a guard - the design anchor and why. */
+type StageInvariantRef = {
+  readonly id: number;
+  readonly residual?: { readonly designRef: string; readonly reason: string };
+};
+
 /** One stage-table row: the criterion, the as-built state and who owns it. */
 type StageEntry = {
   readonly id: StageId;
@@ -21,6 +28,9 @@ type StageEntry = {
   readonly gapReason?: string;
   /** The design-note anchor an accepted residual points at (design:<n>[.<n>]). */
   readonly designRef?: string;
+  /** Section 8 invariants this stage delivers. The meta-guard checks each ref against
+   *  the invariant table and this row's owner guards. */
+  readonly invariantRefs: readonly StageInvariantRef[];
 };
 
 /** The stage table has six rows; the registry may not drop or invent one. */
@@ -49,6 +59,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
       "LayerDoc aggregates the order and persists once (layer_doc is the one record)",
     status: "done",
     ownerGuards: ["storage-key-vocabulary", "layerdoc-single-record"],
+    invariantRefs: [{ id: 1 }],
     evidenceCommand:
       "git grep LEGACY_SUFFIXES origin/main -- foliplus/js/core/layer/model/layerDoc.ts",
   },
@@ -57,6 +68,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     criteria: "resolve has one entry point and the View is frozen",
     status: "partial",
     ownerGuards: ["resolve-once"],
+    invariantRefs: [{ id: 3 }],
     evidenceCommand:
       "node node_modules/vitest/vitest.mjs run test/js/guard/resolve-once.test.ts",
     gapReason:
@@ -67,6 +79,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     criteria: "apply runs the five-step pipeline and presence is command-ized",
     status: "done",
     ownerGuards: ["order-write-funnel", "assignment-schema", "command-type-vocabulary"],
+    invariantRefs: [{ id: 4 }, { id: 8 }],
     evidenceCommand:
       "git grep -n applyCommand origin/main -- foliplus/js/control/LayerControl/controller.ts",
   },
@@ -75,6 +88,16 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     criteria: "dimensions are registered and read through one descriptor table",
     status: "partial",
     ownerGuards: ["dimension-registry"],
+    invariantRefs: [
+      {
+        id: 5,
+        residual: {
+          designRef: "design:8.5",
+          reason:
+            "阶段 D 的维度注册表由 dimension-registry 守卫；section 8 #5 的 priority-chain 检查属 invariant-registry 元守卫，两者不共享 owner",
+        },
+      },
+    ],
     evidenceCommand:
       "node node_modules/vitest/vitest.mjs run test/js/guard/dimension-registry.test.ts",
     gapReason:
@@ -85,6 +108,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     criteria: "the kind registry drives rows and the group read path",
     status: "planned",
     ownerGuards: ["order-vocabulary"],
+    invariantRefs: [{ id: 6 }],
     evidenceCommand:
       "git grep -n ORDER_KIND_DESCRIPTOR origin/main -- foliplus/js/core/layer/model/kind.ts",
     gapReason:
@@ -95,9 +119,49 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     criteria: "the legacy order representations are deleted",
     status: "done",
     ownerGuards: ["order-source"],
+    invariantRefs: [
+      { id: 2 },
+      {
+        id: 11,
+        residual: {
+          designRef: "design:8.11",
+          reason:
+            "阶段 F 的 order 源由 order-source 守卫；section 8 #11 的 DOM 行序由 row-order-invariance 与 panel-row-sequence 守卫，无交集",
+        },
+      },
+    ],
     evidenceCommand: "git grep -nE 'LayerRuntimeStore' origin/main -- foliplus/js",
   },
 ];
+
+/** Section 8 invariants no stage delivers, with the design anchor and why. Every
+ *  invariant id must be referenced by a stage row or listed here. */
+const UNSTAGED_INVARIANTS: Readonly<
+  Record<number, { readonly designRef: string; readonly reason: string }>
+> = {
+  7: {
+    designRef: "design:8.7",
+    reason:
+      "no-op 无持久化/事件只能由 apply-pipeline 单测观察，无 repo-wide 守卫，也不属任何阶段",
+  },
+  9: {
+    designRef: "design:8.9",
+    reason: "row identity 由 row-identity 守卫覆盖，不是阶段交付的一部分",
+  },
+  10: {
+    designRef: "design:8.10",
+    reason: "嵌套深度 clamp 由 nested-depth-clamp 守卫覆盖，不属任何阶段",
+  },
+  12: {
+    designRef: "design:8.12",
+    reason: "placement provenance 词表由既有守卫覆盖，不属任何阶段",
+  },
+  13: {
+    designRef: "design:8.13",
+    reason:
+      "assignment 持久化由 assignment-schema 与 order-write-funnel 守卫覆盖，不属任何阶段",
+  },
+};
 
 /** Validate the stage table. Returns human-readable problems; empty is green. */
 const validateStageRegistry = (
@@ -173,5 +237,5 @@ const validateStageRegistry = (
   return problems;
 };
 
-export { STAGE_REGISTRY, validateStageRegistry };
-export type { StageEntry, StageStatus };
+export { STAGE_REGISTRY, UNSTAGED_INVARIANTS, validateStageRegistry };
+export type { StageEntry, StageInvariantRef, StageStatus };

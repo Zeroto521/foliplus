@@ -1,4 +1,4 @@
-// test/js/core/layer/paint — the layer paint read: one color per geometry face.
+// test/js/core/layer/paint/read — the layer paint read: one color per geometry face.
 //
 // Six shapes decide the contract: an areal fill, a stroke-only line, a marker
 // chassis, a mixed tree, a multicolor tree, and a fully transparent fill (where

@@ -595,7 +595,7 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/platform/dom.test.ts",
+    "file": "test/js/control/LayerControl/ui/context.test.ts",
     "count": 2,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },

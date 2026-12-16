@@ -91,7 +91,7 @@ const GLOSSARY: readonly GlossaryEntry[] = [
     term: "role",
     family: "structure",
     owner: "core/layer/const.ts:ROLE",
-    guard: "twinLiteralSync",
+    guard: "role-vocabulary",
     status: "defined",
   },
   {
@@ -199,6 +199,37 @@ const GLOSSARY: readonly GlossaryEntry[] = [
     owner: "core/layer/model/default.ts:defaultDoc",
     guard: "order-source",
     status: "defined",
+  },
+  {
+    term: "doc",
+    family: "structure",
+    owner: "core/layer/model/doc.ts:OrderDoc",
+    guard: "layerdoc-single-record",
+    status: "defined",
+  },
+  {
+    // Capitalized because section 16.1 names the concept "Source"; it is not a class.
+    term: "Source",
+    family: "provenance",
+    status: "missing",
+    reason:
+      "three write inputs (doc, declarations, runtime facts) with no single owning symbol",
+  },
+  {
+    term: "authorName",
+    family: "identity",
+    guard: "author-name-single-write",
+    status: "drift",
+    reason:
+      "a field of LayerInfo (layer.ts:127), not a symbol of its own; OrderNode has no authorName",
+  },
+  {
+    term: "name",
+    family: "identity",
+    guard: "author-name-single-write",
+    status: "drift",
+    reason:
+      "a field of LayerInfo (layer.ts:122) and OrderNode (doc.ts:33), not an exported symbol",
   },
 ];
 

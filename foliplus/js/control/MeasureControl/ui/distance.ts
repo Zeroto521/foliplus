@@ -10,7 +10,7 @@ import {
   bindSegmentLabels,
   findPointIndex,
   resortLayers,
-} from "./helper.js";
+} from "./util.js";
 import { attachDelClick } from "#core/leaflet/index.js";
 
 /** Options for attachDistanceUI. */

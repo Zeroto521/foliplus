@@ -22,7 +22,7 @@ export {
   UI_INTENT,
   Z_INDEX,
 } from "./const.js";
-export { readFeatureFillColors } from "./authorFill.js";
+export { readFeatureFillColors } from "./paint/authorFill.js";
 export {
   assertInsideOwnedPanes,
   carrierTargetOf,
@@ -86,7 +86,7 @@ export {
   getLayerAlpha,
   setLayerAlpha,
   withCanvasLayerAlpha,
-} from "./canvasAlpha.js";
+} from "./paint/canvasAlpha.js";
 export {
   isGroupNode,
   someLeaf,
@@ -128,10 +128,17 @@ export {
   isPathLeaf,
   probeLayerCarrier,
 } from "./runtime/capabilityProbe.js";
-export { readLayerPaint } from "./paint.js";
-export { observePaint, resolvePaintOpacity } from "./paintObservation.js";
-export type { PaintObservation } from "./paintObservation.js";
-export { ensureLayerAPI, isLayerControl, requireLayerAPI } from "./api.js";
+export { readLayerPaint } from "./paint/read.js";
+export { observePaint, resolvePaintOpacity } from "./paint/observation.js";
+export type { PaintObservation } from "./paint/observation.js";
+export {
+  ensureLayerAPI,
+  hasLayerControl,
+  layerControlOf,
+  registerLayerControl,
+  requireLayerAPI,
+  unregisterLayerControl,
+} from "./api.js";
 export { forwardDispatch, layerQueryOf } from "./query/api.js";
 export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";

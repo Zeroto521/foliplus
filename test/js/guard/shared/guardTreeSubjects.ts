@@ -26,6 +26,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "compiled filter predicates and the leaf-set memo key by filter content, never layer identity, with one invalidation funnel",
   "layer-kind-vocabulary":
     "tile/vector/canvas/solid/cluster/custom live in LAYER_KIND and LayerKind derives from it; no bare KIND token reaches core or tests",
+  "role-vocabulary":
+    "the role vocabulary is one ROLE table with exactly overlay/base; a third value or a renamed key fails instead of drifting through persisted order documents",
   "filter-kind-vocabulary":
     "filter AST/dimension kinds come from FILTER_KIND; no raw enum/range/atom literal reaches a consumer",
   "filter-op-vocabulary":
@@ -34,6 +36,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "dimensions and their intent keys live in one core DIMENSION_REGISTRY; control-side LIVE/STYLE_KEYS/PARSE_OVERRIDE derive from it",
   "capability-profile":
     "every LayerCapabilities slot is answered by CAPABILITY_PROFILE or a reasoned non-profile allowlist (label / relocatable / bounds), with no stale entry",
+  "filter-host-registration":
+    "every filter host registers through the declared set of call sites with exact counts, and the filter sub-contract documents the entry",
   "locale-injection":
     "one translator construction per control: createTranslator is called only by defineControl, once, and T only prefixes its base",
   "provider-kind-vocab":

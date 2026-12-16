@@ -1,4 +1,4 @@
-// core/layer/paint — read the paint a layer renders, one color per geometry face.
+// core/layer/paint/read — read the paint a layer renders, one color per geometry face.
 //
 // `LayerAPI.getStyle` answers "what does the panel say"; this answers the
 // downstream question "what color is this layer drawing". Every rule the read
@@ -15,8 +15,8 @@ import {
   isArealStyleLeaf,
   isMarkerLeaf,
   isPathLeaf,
-} from "./runtime/capabilityProbe.js";
-import { walkLeaf } from "./runtime/walkLeaf.js";
+} from "../runtime/capabilityProbe.js";
+import { walkLeaf } from "../runtime/walkLeaf.js";
 import { markerColorHexOf, resolveChassisPaint } from "#core/leaflet/index.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";

@@ -3,6 +3,11 @@
 // visibility must not make a point layer look absent.
 import { makeCtrl, makeManager, stubPointLayers } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  layerControlOf,
+  registerLayerControl,
+  unregisterLayerControl,
+} from "#core/layer/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { initScan, rebuildLayerDropdown } from "#control/HeatmapControl/ui/index.js";
 
@@ -14,6 +19,12 @@ const mountHint = () => {
   return hint;
 };
 
+/** The manager carries its own map object; makeCtrl mirrors the window.map
+ *  foliplus stub onto it, so the owner must be registered on that map. */
+const mountOwner = (map: L.Map) => {
+  registerLayerControl(map, map.foliplus!.LayerAPI!);
+};
+
 const settle = async (ctrl: ReturnType<typeof makeCtrl>) => {
   vi.useFakeTimers();
   initScan(ctrl);
@@ -22,7 +33,11 @@ const settle = async (ctrl: ReturnType<typeof makeCtrl>) => {
 };
 
 afterEach(() => {
-  for (const { ctrl } of mounted) ctrl.timers.dispose();
+  for (const { ctrl } of mounted) {
+    const owner = layerControlOf(ctrl.mgr.map);
+    if (owner) unregisterLayerControl(ctrl.mgr.map, owner);
+    ctrl.timers.dispose();
+  }
   mounted.length = 0;
   vi.restoreAllMocks();
   delete globalThis.h3;
@@ -46,6 +61,7 @@ describe("HeatmapControl empty-source hint", () => {
     const hint = mountHint();
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
+    mountOwner(ctrl.mgr.map);
 
     await settle(ctrl);
 
@@ -64,6 +80,7 @@ describe("HeatmapControl empty-source hint", () => {
     const hint = mountHint();
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
+    mountOwner(ctrl.mgr.map);
 
     await settle(ctrl);
 
@@ -85,6 +102,7 @@ describe("HeatmapControl empty-source hint", () => {
     const hint = mountHint();
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
+    mountOwner(ctrl.mgr.map);
     await settle(ctrl);
     expect(hint.set).toHaveBeenCalledTimes(1);
 

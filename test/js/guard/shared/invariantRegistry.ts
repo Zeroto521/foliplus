@@ -11,6 +11,7 @@
 // outside resolve/dimension/ that rebuilds a chain from two priority words, or
 // that reads a priority value off layerInfo, is reported.
 import { CACHE_EXEMPTIONS, type CacheExemption } from "./cacheExemptions.js";
+import { type StageEntry, UNSTAGED_INVARIANTS } from "./stageRegistry.js";
 import { codeOnly } from "./vocabulary-scan.js";
 import ts from "typescript";
 
@@ -345,7 +346,7 @@ type OwnerChain = {
 /** The only chains allowed outside the dimension seam, count-exact. */
 const OWNER_CHAINS: readonly OwnerChain[] = [
   {
-    file: "foliplus/js/core/layer/paintObservation.ts",
+    file: "foliplus/js/core/layer/paint/observation.ts",
     anchor: "return input.declared() ?? input.authorDefault ?? 1;",
     expected: 1,
     reason:
@@ -412,6 +413,107 @@ const priorityChainViolations = (source: string, relPath: string): string[] => {
   return violations;
 };
 
+/** The guard mode of one section 8 row: its owner guard stems when guarded, else a
+ *  named mode that only an explicit stage residual can satisfy. */
+const modeOf = (row: InvariantEntry): readonly string[] =>
+  row.status === "guarded" ? row.guards : [`test-only:#${row.id}`];
+
+/** A design-note anchor: design:8, design:8.5, design:11.3.1 (the same
+ *  vocabulary StageEntry.designRef uses). */
+const STAGE_DESIGN_REF = /^design:\d+(\.\d+)*$/;
+
+/**
+ * Check the section 11 stage table's section 8 references against the invariant table.
+ *
+ * For every stage ref: the id exists (I1), is not repeated in the stage (I2),
+ * and either shares an owner guard with the section 8 row or carries a residual (I3).
+ * A residual must name a design anchor and a real reason (I4) and must not be
+ * stale (I5). In reverse, every section 8 row is referenced by a stage or explicitly
+ * listed as unstaged (I6). A done stage may not be empty (I7), and a ref id is
+ * an integer (I8).
+ */
+const validateStageInvariantRefs = (
+  stages: readonly StageEntry[],
+  invariants: readonly InvariantEntry[],
+  unstaged: Readonly<
+    Record<number, { readonly designRef: string; readonly reason: string }>
+  > = UNSTAGED_INVARIANTS,
+): string[] => {
+  const problems: string[] = [];
+  const rows = new Map(invariants.map(row => [row.id, row]));
+  const referenced = new Set<number>();
+  for (const stage of stages) {
+    const seen = new Set<number>();
+    for (const ref of stage.invariantRefs) {
+      if (!Number.isInteger(ref.id)) {
+        problems.push(
+          `${stage.id}: invariant ref ${String(ref.id)} is not an integer id`,
+        );
+        continue;
+      }
+      const row = rows.get(ref.id);
+      if (!row) {
+        problems.push(`${stage.id}: invariant #${ref.id} does not exist`);
+        continue;
+      }
+      if (seen.has(ref.id)) {
+        problems.push(`${stage.id}: invariant #${ref.id} referenced twice`);
+      }
+      seen.add(ref.id);
+      referenced.add(ref.id);
+      const shared = modeOf(row).some(guard => stage.ownerGuards.includes(guard));
+      if (ref.residual === undefined) {
+        if (!shared) {
+          problems.push(
+            `${stage.id}: invariant #${ref.id} shares no owner guard and has no residual`,
+          );
+        }
+        continue;
+      }
+      if (!STAGE_DESIGN_REF.test(ref.residual.designRef)) {
+        problems.push(
+          `${stage.id}: invariant #${ref.id} residual designRef must be design:<n>[.<n>]`,
+        );
+      }
+      if (ref.residual.reason.trim().length < 20) {
+        problems.push(
+          `${stage.id}: invariant #${ref.id} residual reason shorter than 20 characters`,
+        );
+      }
+      if (shared) {
+        problems.push(
+          `${stage.id}: invariant #${ref.id} residual is stale: an owner guard already covers it`,
+        );
+      }
+    }
+    if (stage.status === "done" && stage.invariantRefs.length === 0) {
+      problems.push(`${stage.id}: done stage references no invariant`);
+    }
+  }
+  for (const row of invariants) {
+    if (referenced.has(row.id)) continue;
+    const waiver = unstaged[row.id];
+    if (!waiver) {
+      problems.push(
+        `#${row.id}: invariant is not referenced by any stage and not in UNSTAGED_INVARIANTS`,
+      );
+      continue;
+    }
+    if (!STAGE_DESIGN_REF.test(waiver.designRef)) {
+      problems.push(`#${row.id}: unstaged designRef must be design:<n>[.<n>]`);
+    }
+    if (waiver.reason.trim().length < 20) {
+      problems.push(`#${row.id}: unstaged reason shorter than 20 characters`);
+    }
+  }
+  for (const id of Object.keys(unstaged)) {
+    if (referenced.has(Number(id))) {
+      problems.push(`#${id}: listed as unstaged but referenced by a stage`);
+    }
+  }
+  return problems;
+};
+
 // ---------------------------------------------------------------------------
 // The layer-scope cache registry (G4).
 //
@@ -451,7 +553,7 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     invalidate: "the single revision funnel (bump/drop/clear)",
   },
   {
-    cache: "foliplus/js/core/layer/canvasAlpha.ts|layerAlphas",
+    cache: "foliplus/js/core/layer/paint/canvasAlpha.ts|layerAlphas",
     owner: "canvasAlpha",
     invalidate: "setLayerAlpha (write-through)",
   },
@@ -484,6 +586,16 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     cache: "foliplus/js/core/layer/runtime/filterStore.ts|fullStores",
     owner: "ensureFilterStore",
     invalidate: "per-map lifetime: keyed by the map and released with it",
+  },
+  {
+    cache: "foliplus/js/core/layer/api.ts|layerControls",
+    owner: "registerLayerControl / unregisterLayerControl",
+    invalidate: "per-map owner: cleared only by the owner that registered it",
+  },
+  {
+    cache: "foliplus/js/core/layer/api.ts|stubApis",
+    owner: "ensureLayerAPI",
+    invalidate: "minted stub identities: entries die with the API object",
   },
 ];
 
@@ -591,6 +703,7 @@ export {
   cacheProblems,
   priorityChainViolations,
   probeProblems,
+  validateStageInvariantRefs,
   validateInvariantRegistry,
 };
 export type { CacheContainer, CacheEntry, CacheExemption, InvariantEntry };
