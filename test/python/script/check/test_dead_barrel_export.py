@@ -1810,6 +1810,11 @@ class TestCoverageMirrorGaps:
             "reason": "delete export",
         }
         entries = [entry, dict(entry)] if mutation == "duplicate" else [entry]
+        # The ledger cap is an independent constraint; keep this case about
+        # entry validation instead of the reviewed size.
+        monkeypatch.setitem(
+            mod["main"].__globals__, "BASELINE_MAX_EXPORTS", len(entries)
+        )
         if mutation == "outside":
             entries[0]["path"] = "other/a.ts"
         if mutation == "card":
