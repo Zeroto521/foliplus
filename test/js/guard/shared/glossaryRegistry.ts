@@ -208,6 +208,7 @@ const GLOSSARY: readonly GlossaryEntry[] = [
     status: "defined",
   },
   {
+    // Capitalized because section 16.1 names the concept "Source"; it is not a class.
     term: "Source",
     family: "provenance",
     status: "missing",
@@ -220,14 +221,15 @@ const GLOSSARY: readonly GlossaryEntry[] = [
     guard: "author-name-single-write",
     status: "drift",
     reason:
-      "a field of OrderNode, which is already the tombstone owner; no separate symbol",
+      "a field of LayerInfo (layer.ts:127), not a symbol of its own; OrderNode has no authorName",
   },
   {
     term: "name",
     family: "identity",
     guard: "author-name-single-write",
     status: "drift",
-    reason: "same carrier as authorName: a field, not an exported symbol",
+    reason:
+      "a field of LayerInfo (layer.ts:122) and OrderNode (doc.ts:33), not an exported symbol",
   },
 ];
 
