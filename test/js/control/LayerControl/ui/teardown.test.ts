@@ -5,7 +5,7 @@ import { EVENTS } from "#core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
-import { SURFACE_KINDS } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
+import type { OpenSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 // focusLayer() reaches guardBlocked() through a free import rather than a
 // `map.foliplus` reference, so it has to be mocked to flip the block on.
@@ -39,11 +39,26 @@ vi.mock("#core/lifecycle/mode.js", () => ({
  */
 type Surface = "attrs" | "style" | "filter" | "menu" | "rename" | "focus";
 
-// The machine's kind list is the single source for the five foliplus surfaces:
-// a new surface that nobody lists in openSurface.ts cannot silently escape these
-// pairs. Focus is the sixth competitor but not an OpenSurface kind (it is a map
-// state), so it is appended here rather than in the machine.
-const SURFACES: Surface[] = [...SURFACE_KINDS, "focus"];
+// The machine's kind list, mirrored here. The annotation rejects a listed kind
+// that is not an OpenSurface member, and the assertion below rejects a union
+// member that is not listed, so a new kind cannot silently escape these pairs.
+// Focus is the sixth competitor but not an OpenSurface kind (it is a map
+// state), so it is appended rather than asserted against the machine.
+const MACHINE_SURFACES: readonly OpenSurface["kind"][] = [
+  "attrs",
+  "filter",
+  "menu",
+  "rename",
+  "style",
+];
+const _allKindsListed: Exclude<
+  OpenSurface["kind"],
+  (typeof MACHINE_SURFACES)[number]
+> extends never
+  ? true
+  : never = true;
+void _allKindsListed;
+const SURFACES: Surface[] = [...MACHINE_SURFACES, "focus"];
 
 const NAME: Record<Surface, string> = {
   attrs: "the attributes panel",

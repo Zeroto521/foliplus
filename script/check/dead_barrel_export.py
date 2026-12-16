@@ -168,7 +168,11 @@ ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
 # readLayerPaint / LayerPaint) retired, the ledger holds only the three
 # adjudicated residuals: dispatchStateOp and the SURFACE_KINDS /
 # surfaceCloserKinds contract pair. The cap settles at 3.
-BASELINE_MAX_EXPORTS = 3
+# The SURFACE_KINDS / surfaceCloserKinds pair then retired too: the teardown
+# matrix mirrors the kind union at compile time instead of reading a runtime
+# list. Only the dispatchStateOp carrier-dispatch exception is left, so the cap
+# settles at 1.
+BASELINE_MAX_EXPORTS = 1
 BASELINE_MAX_PRIVATE = 0
 ACTION_PREFIXES = (
     "move to live root",
