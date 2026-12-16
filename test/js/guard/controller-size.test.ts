@@ -4,10 +4,11 @@
 // every slice must lower: a move that copies code without deleting the original,
 // or a new helper landing back in the orchestrator, raises this number.
 //
-// The pin is a ratchet: it only goes down. A slice PR sets BUDGET to the measured
-// value in the same change; a stale pin (BUDGET above the file) fails too, so the
-// ratchet cannot quietly stop tightening. The final I10a batch replaces the
-// equality with the fixed `<= 1000` target.
+// The pin is a ratchet: it always equals the measured line count. A slice PR
+// lowers it to the measured value in the same change; a raise is allowed only
+// with a recorded reason in the history below. A stale pin (BUDGET above the
+// file) fails too, so the ratchet cannot quietly stop tightening. The final I10a
+// batch replaces the equality with the fixed `<= 1000` target.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -17,7 +18,8 @@ const CONTROLLER = resolve(
   "foliplus/js/control/LayerControl/controller.ts",
 );
 
-/** Ratchet pin: only ever lowered. #1932 pinned 2082 at its own head; #1944
+/** Ratchet pin: always the measured count, and every raise is recorded here.
+ *  #1932 pinned 2082 at its own head; #1944
  *  and #1938 then merged and grew the controller without a slice, leaving
  *  main red (2136 > 2082), so #1979 restored the pin to that measured value.
  *  The A1 slice then moved attribution out and lowered it to 2001. #1997

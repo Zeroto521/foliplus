@@ -401,7 +401,14 @@ const optionalDocViolations = (
   rows: ReadonlyArray<readonly [string, string]>,
 ): string[] => {
   const hits: string[] = [];
-  const byName = new Map(rows);
+  // A duplicate row must be a problem, not silently collapsed: `new Map(rows)`
+  // keeps only the last one, so a true row followed by a false row would mask
+  // the true one. Report the duplicate and keep the last for the checks below.
+  const byName = new Map<string, string>();
+  for (const [name, row] of rows) {
+    if (byName.has(name)) hits.push(`${name}: duplicate documented row`);
+    byName.set(name, row);
+  }
   if (rows.length <= 20) hits.push(`anti-vacuous: documented rows=${rows.length}`);
   if (optional.length === 0) hits.push("anti-vacuous: no optional interface member");
   for (const name of optional) {
@@ -667,6 +674,18 @@ describe("LayerAPI capability contract", () => {
     );
     expect(hits).toContain("anti-vacuous: documented rows=0");
     expect(hits).toContain("getStyle: optional interface member has no documented row");
+  });
+
+  it("turns RED on a duplicate documented row instead of keeping the last", () => {
+    const duplicated = [
+      ["view", "| `view` | read | Optional slot: injected. |"],
+      ["view", "| `view` | read | plain |"],
+    ] as const;
+    // The plain row comes last, so a Map(rows) would drop the Optional row and
+    // report nothing about `view`; the duplicate itself must be reported.
+    expect(optionalDocViolations(["getStyle"], duplicated)).toContain(
+      "view: duplicate documented row",
+    );
   });
 
   it("turns RED on a doc row added without an interface slot", () => {
