@@ -199,7 +199,10 @@ describe("layer kind vocabulary", () => {
     // the opposite arm, which is itself a typecheck error).
     type ProbeEntry =
       | { readonly kind: typeof ORDER_KIND.LAYER; readonly layer: { id: string } }
-      | { readonly kind: typeof ORDER_KIND.FOLDER; readonly members: readonly string[] };
+      | {
+          readonly kind: typeof ORDER_KIND.FOLDER;
+          readonly members: readonly string[];
+        };
     const read = (entry: ProbeEntry): string => {
       if (isLeafNode(entry)) {
         // @ts-expect-error a leaf arm has no members
