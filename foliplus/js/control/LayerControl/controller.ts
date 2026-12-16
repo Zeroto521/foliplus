@@ -101,6 +101,7 @@ import {
   findLayer,
   folderOf,
   forwardDispatch,
+  hasLayerControl,
   layerIdOf,
   layerKeyOf,
   normalizeFolderName,
@@ -180,6 +181,9 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   get version() {
     return ctrl.version;
   },
+  get panel() {
+    return ctrl.panel;
+  },
   get layers() {
     return ctrl.layers;
   },
@@ -222,6 +226,11 @@ class LayerController implements LayerAPI {
   readonly capabilities: LayerApiCapabilities = LAYER_API_CAPABILITIES;
   /** Human-readable structural version: one constant, no second literal. */
   readonly version: string = LAYER_API_VERSION;
+  /** True when a full LayerControl owns this map: the owner table is the one
+   *  authority, so the value cannot be self-reported by an implementation. */
+  get panel(): boolean {
+    return hasLayerControl(this.map);
+  }
   /** The narrow facade mounted on the map (see narrowLayerApi). */
   private layerApi: LayerAPI | null = null;
   map: L.Map;

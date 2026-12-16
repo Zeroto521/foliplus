@@ -129,15 +129,13 @@ describe("first-party read face", () => {
   describe("real-control caller pin", () => {
     const CALLERS = [
       "core/layer/api.ts",
-      "control/HeatmapControl/render/lifecycle.ts",
-      "control/HeatmapControl/ui/scan.ts",
       "control/LayerControl/ui/lifecycle.ts",
     ] as const;
     const readCallers = (): Map<string, string> =>
       new Map(CALLERS.map(file => [file, read(`foliplus/js/${file}`)]));
 
     it("keeps the exact first-party caller set", () => {
-      expect(LAYER_CONTROL_CALLS).toHaveLength(4);
+      expect(LAYER_CONTROL_CALLS).toHaveLength(2);
       // One definition, and the pin covers every caller file.
       expect(
         read("foliplus/js/core/layer/api.ts").match(/const hasLayerControl = /g) ?? [],
@@ -147,9 +145,12 @@ describe("first-party read face", () => {
 
     it("turns RED when a pinned caller is renamed away", () => {
       const sources = readCallers();
-      sources.delete("control/HeatmapControl/ui/scan.ts");
+      sources.delete("control/LayerControl/ui/lifecycle.ts");
       expect(
-        has(layerControlCallProblems(sources), "R15 control/HeatmapControl/ui/scan.ts"),
+        has(
+          layerControlCallProblems(sources),
+          "R15 control/LayerControl/ui/lifecycle.ts",
+        ),
       ).toBe(true);
     });
 
