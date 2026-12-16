@@ -23,7 +23,7 @@
       "id": "9-4",
       "section": "9",
       "status": "decided",
-      "ref": "foliplus/js/core/layer/resolve/view.ts:92-102 - one resolve yields a frozen View; publicView is not wholly frozen (freeze depth in §10-7, public View shape in §12.2)"
+      "ref": "foliplus/js/core/layer/resolve/view.ts:92-102 - one resolve yields a frozen View; publicView is not wholly frozen (freeze depth in ledger:10-7, public View shape in design-note:12.2)"
     },
     {
       "id": "9-5",
@@ -71,7 +71,7 @@
       "id": "9-12",
       "section": "9",
       "status": "decided",
-      "ref": "OrderNode.tombstone is the current field (#2167); §3.2.2 keeps baseline C"
+      "ref": "OrderNode.tombstone is the current field (#2167); design-note:3.2.2 keeps baseline C"
     },
     {
       "id": "9-13",
@@ -108,25 +108,25 @@
       "id": "10-1",
       "section": "10",
       "status": "decided",
-      "ref": "§10 self ruling: cross-container group drag is rejected"
+      "ref": "design-note:10 self ruling: cross-container group drag is rejected"
     },
     {
       "id": "10-2",
       "section": "10",
       "status": "decided",
-      "ref": "§3.2.2 baseline C; doc-only RESTORE is not implemented this version (see §3.2.2:210 and restore-command-plan.md)"
+      "ref": "design-note:3.2.2 baseline C; doc-only RESTORE is not implemented this version (see design-note:3.2.2:210 and restore-command-plan.md)"
     },
     {
       "id": "10-3",
       "section": "10",
       "status": "decided",
-      "ref": "§13.2 #8: per-map single owner; foliplus/js/platform/storage.ts:21, foliplus/js/core/mapApi.ts:19-31"
+      "ref": "design-note:13.2 #8: per-map single owner; foliplus/js/platform/storage.ts:21, foliplus/js/core/mapApi.ts:19-31"
     },
     {
       "id": "10-4",
       "section": "10",
       "status": "decided",
-      "ref": "decided 2026-12-13: layer_doc stays one record this version; split order/intent only above 1MB or 500 layers next version (needs a migrator and an atomicity protocol); the three low-risk items are not done (task-152)"
+      "ref": "decided 2026-12-13: layer_doc stays one record this version; split order/intent only above 1MB or 500 layers next version (needs a migrator and an atomicity protocol); the three low-risk items are not done"
     },
     {
       "id": "10-5",
@@ -145,7 +145,7 @@
       "id": "10-7",
       "section": "10",
       "status": "decided",
-      "ref": "decided: public View shape in §12.2, freeze boundary in §3.3; freezeResolved (foliplus/js/core/layer/resolve/view.ts:103) freezes branches/rows/leaves/resolved/entries/z and rows[role]; aggregates stay unfrozen on purpose (#2121 replaces the Map each round) and LayerInfo belongs to the registry"
+      "ref": "decided: public View shape in design-note:12.2, freeze boundary in design-note:3.3; freezeResolved (foliplus/js/core/layer/resolve/view.ts:103) freezes branches/rows/leaves/resolved/entries/z and rows[role]; aggregates stay unfrozen on purpose (#2121 replaces the Map each round) and LayerInfo belongs to the registry"
     }
   ],
   "evidenceGap": []

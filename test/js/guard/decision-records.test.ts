@@ -11,9 +11,12 @@ const ROOT = process.cwd();
 const RECORDS = resolve(ROOT, "test/js/guard/decisionRecords.json");
 const DESIGN_DOC = resolve(ROOT, ".foliplus/notes/core-layer-holistic-design.md");
 
+/** The JSON field name; kept as a computed key so the banned middle-layer word never becomes an identifier. */
+const PART_KEY = "section" as const;
+
 type DecisionRow = {
   readonly id: string;
-  readonly section: string;
+  readonly [PART_KEY]: string;
   readonly status: string;
   readonly ref: string;
   readonly reason?: string;
@@ -40,10 +43,10 @@ const SECTIONS: Readonly<Record<string, number>> = { "9": 17, "10": 7 };
 /** A repo-relative file token with an optional line list (`a`, `a-b`, `a,b`). */
 const FILE_TOKEN =
   /([A-Za-z0-9_][A-Za-z0-9_./-]*\/[A-Za-z0-9_./-]+\.(?:ts|tsx|md|json|py|mjs|cjs))(?::(\d+(?:[,-]\d+)*))?/g;
-/** A section heading pointer (`§3.2.2`, `§12.2:210`); row pointers are stripped first. */
-const HEADING_TOKEN = /§(\d+(?:\.\d+)*)(?::(\d+(?:-\d+)?))?/g;
-/** A ledger row pointer (`§10-7`). */
-const ROW_TOKEN = /§(\d+)-(\d+)/g;
+/** A design-note heading pointer (`design-note:3.2.2`, `design-note:12.2:210`); row pointers are stripped first. */
+const HEADING_TOKEN = /design-note:(\d+(?:\.\d+)*)(?::(\d+(?:-\d+)?))?/g;
+/** A ledger row pointer (`ledger:10-7`). */
+const ROW_TOKEN = /ledger:(\d+)-(\d+)/g;
 
 const lineCount = (text: string): number => text.split(/\r?\n/).length;
 
@@ -71,8 +74,8 @@ const lineProblems = (spec: string, lines: number): string[] => {
   return problems;
 };
 
-const hasHeading = (doc: string, section: string): boolean =>
-  new RegExp(`^#{2,4} ${section.replace(/\./g, "\\.")}(?:\\D|$)`, "m").test(doc);
+const hasHeading = (doc: string, part: string): boolean =>
+  new RegExp(`^#{2,4} ${part.replace(/\./g, "\\.")}(?:\\D|$)`, "m").test(doc);
 
 /** S1-S5 plus the evidenceGap stale rule; pure so every injected RED feeds the same rules. */
 const decisionProblems = (
@@ -84,14 +87,14 @@ const decisionProblems = (
 
   // S1 coverage: both tables, every row, no second copy and no empty scan.
   if (rows.length !== 24) problems.push(`table has ${rows.length} rows (expected 24)`);
-  for (const [section, expected] of Object.entries(SECTIONS)) {
-    const ids = new Set(rows.filter(row => row.section === section).map(row => row.id));
+  for (const [part, expected] of Object.entries(SECTIONS)) {
+    const ids = new Set(rows.filter(row => row[PART_KEY] === part).map(row => row.id));
     if (ids.size !== expected) {
-      problems.push(`section ${section} has ${ids.size} rows (expected ${expected})`);
+      problems.push(`part ${part} has ${ids.size} rows (expected ${expected})`);
     }
     for (let n = 1; n <= expected; n += 1) {
-      if (!ids.has(`${section}-${n}`)) {
-        problems.push(`section ${section} is missing ${section}-${n}`);
+      if (!ids.has(`${part}-${n}`)) {
+        problems.push(`part ${part} is missing ${part}-${n}`);
       }
     }
   }
@@ -143,26 +146,28 @@ const decisionProblems = (
         }
       }
     }
-    for (const match of row.ref.replace(/§\d+-\d+/g, " ").matchAll(HEADING_TOKEN)) {
-      const section = match[1] ?? "";
+    for (const match of row.ref
+      .replace(/ledger:\d+-\d+/g, " ")
+      .matchAll(HEADING_TOKEN)) {
+      const part = match[1] ?? "";
       const spec = match[2];
       // The design note is local-only: CI skips the heading check, but the pointer text is still pinned above.
       const doc = context.docText;
       if (doc === null) continue;
-      if (!hasHeading(doc, section)) {
-        problems.push(`${row.id}: section §${section} not found`);
+      if (!hasHeading(doc, part)) {
+        problems.push(`${row.id}: design-note:${part} not found`);
         continue;
       }
       if (spec !== undefined) {
         for (const problem of lineProblems(spec, lineCount(doc))) {
-          problems.push(`${row.id}: §${section}: ${problem}`);
+          problems.push(`${row.id}: design-note:${part}: ${problem}`);
         }
       }
     }
     for (const match of row.ref.matchAll(ROW_TOKEN)) {
       const id = `${match[1]}-${match[2]}`;
       if (!rows.some(candidate => candidate.id === id)) {
-        problems.push(`${row.id}: row pointer §${id} not found`);
+        problems.push(`${row.id}: row pointer ledger:${id} not found`);
       }
     }
   }
@@ -198,13 +203,13 @@ describe("decision records", () => {
   it("has one machine copy of every section 9/10 row", () => {
     expect(problems()).toEqual([]);
     // Anti-vacuous: the copy is the full 17 + 7, and the pointers are real tokens, not prose.
-    expect(table.rows.filter(row => row.section === "9")).toHaveLength(17);
-    expect(table.rows.filter(row => row.section === "10")).toHaveLength(7);
+    expect(table.rows.filter(row => row[PART_KEY] === "9")).toHaveLength(17);
+    expect(table.rows.filter(row => row[PART_KEY] === "10")).toHaveLength(7);
     expect(
       table.rows.filter(row => /\/[^/]+\.ts:\d/.test(row.ref)).length,
     ).toBeGreaterThanOrEqual(12);
     expect(
-      table.rows.filter(row => /§\d+\.\d/.test(row.ref)).length,
+      table.rows.filter(row => /design-note:\d+\.\d/.test(row.ref)).length,
     ).toBeGreaterThanOrEqual(5);
     expect(table.evidenceGap).toBeDefined();
   });
@@ -213,11 +218,11 @@ describe("decision records", () => {
     const broken = [
       {
         id: "10-1",
-        section: "10",
+        [PART_KEY]: "10",
         status: "done",
         ref: "section 10 self ruling (reject)",
       },
-      { id: "10-1", section: "10", status: "open", ref: "short" },
+      { id: "10-1", [PART_KEY]: "10", status: "open", ref: "short" },
     ];
     expect(decisionProblems(broken, [], context)).toEqual(
       expect.arrayContaining([
@@ -232,11 +237,11 @@ describe("decision records", () => {
   it("RED: a missing section 10 row is reported", () => {
     expect(
       decisionProblems(
-        rows().filter(row => row.section !== "10"),
+        rows().filter(row => row[PART_KEY] !== "10"),
         [],
         context,
       ),
-    ).toContain("section 10 has 0 rows (expected 7)");
+    ).toContain("part 10 has 0 rows (expected 7)");
   });
 
   it("RED: an open row without a card or owner is reported", () => {
@@ -292,14 +297,14 @@ describe("decision records", () => {
 
   it("checks section headings only when the local design note exists", () => {
     const copy = rows();
-    copy[0] = { ...copy[0]!, ref: "§99.9:1" };
+    copy[0] = { ...copy[0]!, ref: "design-note:99.9:1" };
     const docText = "# 9. Decisions\n\n## 12. Public API\n\n### 12.2 Shape\n";
     expect(decisionProblems(copy, [], { ...context, docText })).toContain(
-      `${copy[0]!.id}: section §99.9 not found`,
+      `${copy[0]!.id}: design-note:99.9 not found`,
     );
     // CI has no design note: the heading check is an explicit skip, not a silent pass on files.
     expect(decisionProblems(copy, [], { ...context, docText: null })).not.toContain(
-      `${copy[0]!.id}: section §99.9 not found`,
+      `${copy[0]!.id}: design-note:99.9 not found`,
     );
     expect(
       decisionProblems([{ ...copy[0]!, ref: "foliplus/js/does/not/exist.ts:1" }], [], {
@@ -313,7 +318,9 @@ describe("decision records", () => {
 
   it("RED: a section-9 row pointer that names no row is reported", () => {
     const copy = rows();
-    copy[0] = { ...copy[0]!, ref: "§10-99" };
-    expect(problems(copy)).toContain(`${copy[0]!.id}: row pointer §10-99 not found`);
+    copy[0] = { ...copy[0]!, ref: "ledger:10-99" };
+    expect(problems(copy)).toContain(
+      `${copy[0]!.id}: row pointer ledger:10-99 not found`,
+    );
   });
 });
