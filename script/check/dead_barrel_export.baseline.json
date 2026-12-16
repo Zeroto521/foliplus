@@ -7,22 +7,6 @@
       "kind": "define",
       "card": 25,
       "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/overlayPanel/openSurface.ts",
-      "symbol": "SURFACE_KINDS",
-      "line": 149,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
-    },
-    {
-      "path": "foliplus/js/control/LayerControl/ui/overlayPanel/openSurface.ts",
-      "symbol": "surfaceCloserKinds",
-      "line": 149,
-      "kind": "define",
-      "card": 25,
-      "reason": "move to live root"
     }
   ],
   "private": []
