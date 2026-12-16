@@ -326,8 +326,8 @@ describe("LayerUI overlay mutual exclusion", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("a throwing OVERLAY_CLEAR consumer does not block the opener (notification)", () => {
-    ui.events.on(EVENTS.OVERLAY_CLEAR, () => {
+  it("a throwing LAYER_OVERLAY_CLEAR consumer does not block the opener (notification)", () => {
+    ui.events.on(EVENTS.LAYER_OVERLAY_CLEAR, () => {
       throw new Error("overlay boom");
     });
 

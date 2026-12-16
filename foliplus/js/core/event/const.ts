@@ -77,7 +77,7 @@ const EVENTS = {
    *  their own teardown shape; map teardown does not route through this
    *  channel (unbindEvents calls the close functions directly so a
    *  third-party `off` cannot leave a panel open). */
-  OVERLAY_CLEAR: "foliplus:layer:overlay-clear",
+  LAYER_OVERLAY_CLEAR: "foliplus:layer:overlay-clear",
   /** Component-internal filter signal: the filter's owner (the
    *  component that declared `filterProvider` / `filterSetter` — Heatmap
    *  today) applied a filter write from the LayerControl panel and has
@@ -126,7 +126,7 @@ type EventName = (typeof EVENTS)[keyof typeof EVENTS];
 const EVENT_POLICY: Record<EventName, EventPolicy> = {
   [EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.BEFORE_EXPORT]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
-  [EVENTS.OVERLAY_CLEAR]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
+  [EVENTS.LAYER_OVERLAY_CLEAR]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.CONTROL_ATTACHED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.LAYER_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_INTENT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
@@ -156,7 +156,7 @@ type VoidEventName = {
 }[keyof EventPayloadMap];
 
 const VOID_EVENT_FLAGS = {
-  [EVENTS.OVERLAY_CLEAR]: true,
+  [EVENTS.LAYER_OVERLAY_CLEAR]: true,
 } satisfies Record<VoidEventName, true>;
 
 /** Compile-time closure of the event dictionary and the payload map: every

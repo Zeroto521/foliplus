@@ -123,7 +123,7 @@ describe("LayerUI openSurface state machine", () => {
     });
     const previous = registerSurfaceCloser("menu", closer);
     try {
-      // The close dispatch runs from the OVERLAY_CLEAR subscription; the bus
+      // The close dispatch runs from the LAYER_OVERLAY_CLEAR subscription; the bus
       // records the failure instead of aborting the opener, and the machine's
       // finally must leave NO surface behind — otherwise openSurface would see
       // the dead menu record and dispatch this same throwing closer a second
@@ -207,15 +207,15 @@ describe("LayerUI openSurface state machine", () => {
     expect(ui.overlayPanel.surface).toBeNull();
   });
 
-  it("OVERLAY_CLEAR closes the open surface (the lifecycle subscription is wired)", () => {
+  it("LAYER_OVERLAY_CLEAR closes the open surface (the lifecycle subscription is wired)", () => {
     // The cross-kind matrix cannot prove this: every opener also closes the
     // previous surface through openSurface itself, so that matrix stays green
-    // even if the OVERLAY_CLEAR subscription disappeared. closeOverlays
+    // even if the LAYER_OVERLAY_CLEAR subscription disappeared. closeOverlays
     // (teardown.ts) is the one path that depends on the subscription.
     ui.openAttrsPanel(row());
     expect(ui.overlayPanel.surface?.kind).toBe("attrs");
 
-    publish(ui.events, EVENTS.OVERLAY_CLEAR);
+    publish(ui.events, EVENTS.LAYER_OVERLAY_CLEAR);
 
     expect(ui.overlayPanel.surface).toBeNull();
   });

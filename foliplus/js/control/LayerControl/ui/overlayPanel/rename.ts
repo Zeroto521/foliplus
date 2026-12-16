@@ -164,7 +164,7 @@ const finishRename = (ui: LayerUI, restoreText = true): void => {
 
 // The state machine's close dispatch for this kind: a replacement commits the
 // in-flight edit (finishRename's default restoreText=true), matching the old
-// OVERLAY_CLEAR subscription.
+// LAYER_OVERLAY_CLEAR subscription.
 registerSurfaceCloser("rename", ui => finishRename(ui));
 
 export { renameLayer, finishRename };

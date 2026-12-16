@@ -131,7 +131,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
     expect(ui.overlayPanel.activeFilterPanel).toBeNull();
   });
 
-  it("OVERLAY_CLEAR closes every open overlay", () => {
+  it("LAYER_OVERLAY_CLEAR closes every open overlay", () => {
     // Overlay types are mutually exclusive (each open tears the others down),
     // so one event must close whichever type is open. Each type is opened and
     // cleared in turn: commenting any lifecycle.ts:427-432 subscription fails
@@ -140,36 +140,36 @@ describe("cross-panel contract: external actions × open overlays", () => {
 
     ui.openFilterPanel(item);
     expect(ui.overlayPanel.activeFilterPanel).not.toBeNull();
-    ui.events.publish(EVENTS.OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
     expect(ui.overlayPanel.activeFilterPanel).toBeNull();
 
     ui.openStylePanel("overlay1");
     expect(ui.overlayPanel.stylePanelEl).not.toBeNull();
-    ui.events.publish(EVENTS.OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
     expect(ui.overlayPanel.stylePanelEl).toBeNull();
 
     ui.openAttrsPanel(item);
     expect(ui.overlayPanel.activeAttrsPanel).not.toBeNull();
-    ui.events.publish(EVENTS.OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
     expect(ui.overlayPanel.activeAttrsPanel).toBeNull();
 
     ui.renameLayer("overlay1");
     expect(ui.overlayPanel.activeRenameId).toBe("overlay1");
-    ui.events.publish(EVENTS.OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
     expect(ui.overlayPanel.activeRenameId).toBeNull();
 
-    // Menu: lifecycle.ts subscribes OVERLAY_CLEAR to closeMoreMenu. Commenting
+    // Menu: lifecycle.ts subscribes LAYER_OVERLAY_CLEAR to closeMoreMenu. Commenting
     // that subscription leaves activeMenu + its detach pipe hanging.
     ui.openMoreMenu(item);
     expect(ui.overlayPanel.activeMenu).not.toBeNull();
-    ui.events.publish(EVENTS.OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
     expect(ui.overlayPanel.activeMenu).toBeNull();
 
-    // Focus: lifecycle.ts subscribes OVERLAY_CLEAR to dismissFocus. Commenting
+    // Focus: lifecycle.ts subscribes LAYER_OVERLAY_CLEAR to dismissFocus. Commenting
     // it leaves the focus rect + row highlight + mode lock in place.
     ui.focusLayer("overlay1");
     expect(ui.isFocusing()).toBe(true);
-    ui.events.publish(EVENTS.OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
     expect(ui.isFocusing()).toBe(false);
   });
 

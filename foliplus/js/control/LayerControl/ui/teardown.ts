@@ -31,7 +31,7 @@ import { EVENTS, publish } from "#core/event/index.js";
  * something else, not a user action, so no hint. `cancelFocus` keeps its
  * "focus cancelled" hint for the Escape path only.
  *
- * Folium's surfaces are event-driven: `bindLayerEvents` subscribes OVERLAY_CLEAR
+ * Folium's surfaces are event-driven: `bindLayerEvents` subscribes LAYER_OVERLAY_CLEAR
  * to the state machine's one close entry (overlayPanel/openSurface.ts), which
  * tears down whichever surface is open; the focus spotlight keeps its own
  * subscription because focus is a map state, not one of those surfaces.
@@ -67,7 +67,7 @@ const closeOverlays = (ui: LayerUI): void => {
   // cannot observe a half-open surface.
   // origin-exempt: a close signal, not a source-announcing change — no
   // subscriber decides "should I react" from who cleared the overlays.
-  publish(ui.events, EVENTS.OVERLAY_CLEAR);
+  publish(ui.events, EVENTS.LAYER_OVERLAY_CLEAR);
 };
 
 /** Anchor-teardown contract (cross-panel): a floating panel is anchored to a
