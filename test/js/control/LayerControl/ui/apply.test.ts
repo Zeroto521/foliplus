@@ -838,23 +838,47 @@ describe("executor: the branches behind the gates", () => {
     expect(ui.intentVisible("a2")).toBe(true);
   });
 
-  it("the dispatcher itself is idempotent when the value already matches", () => {
-    // `applyProjection` only reaches the dispatcher for a dimension that
-    // moved, so the "value already equals what is on the map" side of that
-    // comparison is unreachable through the executor. Calling the
-    // dispatcher directly is how it gets covered — and it is the property
-    // the comment promises: a redundant write is a no-op, not a re-add.
+  it("a repeated projection is idempotent when the value already matches", () => {
+    // The carrier write is diffed against what is really on the map, so a
+    // second pass over unchanged state must not write again: a redundant write
+    // is a no-op, not a re-add.
     const layer = paneCapableLayer();
     const { ui, map } = boot([{ id: "dup", name: "Dup", role: "overlay", layer }]);
+    const onMap = new Set<unknown>();
+    map.hasLayer = vi.fn((l: unknown) => onMap.has(l));
+    map.addLayer = vi.fn((l: unknown) => onMap.add(l));
+    map.removeLayer = vi.fn((l: unknown) => onMap.delete(l));
+    ui.setAuthorVisible("dup", true);
+
+    applyProjection(ui, "dup");
+    applyProjection(ui, "dup");
+
+    // The first pass writes the membership; the second sees the carrier
+    // already matching and writes nothing.
+    expect(map.addLayer).toHaveBeenCalledTimes(1);
+    expect(map.removeLayer).not.toHaveBeenCalled();
+  });
+
+  it("the dispatcher no-ops when the carrier already matches (exported guard)", () => {
+    // The projection diffs `currentShown` against `effectiveShown` first, so
+    // the dispatcher's own `op.value === has` no-op branch has no public entry.
+    // This is the one direct dispatchStateOp call left while the export exists:
+    // it pins the exported guard's no-op branch, and it goes away with the
+    // export.
+    const layer = paneCapableLayer();
+    const { ui, map } = boot([
+      { id: "dup-carrier", name: "Dup", role: "overlay", layer },
+    ]);
     map.hasLayer = vi.fn(() => true);
     map.addLayer = vi.fn();
     map.removeLayer = vi.fn();
 
-    dispatchStateOp(ui, ui.c.layerRegistry.get("dup")!, {
+    const wrote = dispatchStateOp(ui, ui.c.layerRegistry.get("dup-carrier")!, {
       type: "visible",
       value: true,
     });
 
+    expect(wrote).toBe(false);
     expect(map.addLayer).not.toHaveBeenCalled();
     expect(map.removeLayer).not.toHaveBeenCalled();
   });
