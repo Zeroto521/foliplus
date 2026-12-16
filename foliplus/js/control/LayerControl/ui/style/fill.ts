@@ -722,9 +722,10 @@ const FILL_DIMENSION = defineDimension<{
       mode?: StyleMode;
       value?: ValueConfig;
     }>(DIM.FILL);
-    // Registered by STYLE_DIM_TABLE (DIM_ORDER is derived from it), so this is
-    // an unreachable guard: returning keeps the face total instead of throwing,
-    // and it removes the earlier `?.value` / `!.gate` split on one lookup.
+    // The descriptor exists (STYLE_DIM_TABLE registers every DIM key and
+    // DIM_ORDER derives from it), so this guard cannot run; returning keeps the
+    // face total and one lookup keeps value and gate on the same source.
+    // unreachable: registered dimension, see the note above.
     /* v8 ignore next 1 */
     if (dimension === undefined) return undefined;
     const v = dimension.value(ui, layerId);
