@@ -1,40 +1,152 @@
 {
-  "_doc": "Machine copy of the design note's section 10 open-question rows. The local source is .foliplus/notes/core-layer-holistic-design.md section 10 (untracked). status is open / decided / obsolete; ref points at where the decision lives, and an open row names its owner.",
+  "_doc": "Machine copy of the design note's section 9 decision rows and section 10 open-question rows. The local source is .foliplus/notes/core-layer-holistic-design.md sections 9 and 10 (untracked). status is open / decided / obsolete; ref points at where the decision lives (a repo-relative file:line or a section pointer), an open row names its card or owner, and an obsolete row carries a reason. evidenceGap lists rows whose pointer could not be verified, each with a reason.",
   "rows": [
     {
-      "id": "10-1",
+      "id": "9-1",
+      "section": "9",
       "status": "decided",
-      "ref": "section 10 self ruling: cross-container group drag is rejected"
+      "ref": "foliplus/js/core/layer/model/layerDoc.ts:28 - one LayerDoc owns all persisted intent"
+    },
+    {
+      "id": "9-2",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/model/doc.ts:29-50 - declarations are not state; the doc holds no declared values"
+    },
+    {
+      "id": "9-3",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/runtime/presence.ts:18-28 - physical facts (presence/container/capability) stay in runtime"
+    },
+    {
+      "id": "9-4",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/resolve/view.ts:92-102 - one resolve yields a frozen View; publicView is not wholly frozen (freeze depth in §10-7, public View shape in §12.2)"
+    },
+    {
+      "id": "9-5",
+      "section": "9",
+      "status": "decided",
+      "ref": "test/js/guard/order-source.test.ts:542-550 - command replay is banned; a snapshot doc is enough"
+    },
+    {
+      "id": "9-6",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/command/dimensionRegistry.ts - the DSL table drives dimensions and kinds"
+    },
+    {
+      "id": "9-7",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/model/kind.ts:17-21 - group storage uses the group kind and reuses the folder row shell"
+    },
+    {
+      "id": "9-8",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/model/doc.ts:232-234 - folders are root-only; container nesting stays read-only"
+    },
+    {
+      "id": "9-9",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/model/doc.ts:70 - ORDER_MAX_DEPTH=3 (counts itself as 1); depth is a render contract, clamped not dropped"
+    },
+    {
+      "id": "9-10",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/model/doc.ts:61-64 - order is a node table + parent + rank, not an array tree snapshot"
+    },
+    {
+      "id": "9-11",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/model/default.ts:1-11 - the default order follows CONF.data declaration order"
+    },
+    {
+      "id": "9-12",
+      "section": "9",
+      "status": "decided",
+      "ref": "OrderNode.tombstone is the current field (#2167); §3.2.2 keeps baseline C"
+    },
+    {
+      "id": "9-13",
+      "section": "9",
+      "status": "obsolete",
+      "ref": "same depth-cap decision as 9-9; this row only carried an errata against the old design",
+      "reason": "9-9 already owns the depth-cap decision, so keeping this row would be a second copy of the same fact."
+    },
+    {
+      "id": "9-14",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/model/kind.ts:87,95,108 - zContribution none: folder/group do not change z"
+    },
+    {
+      "id": "9-15",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/query/type.ts:142 - keep the LayerAPI.forgetSavedOrder name"
+    },
+    {
+      "id": "9-16",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/resolve/tree.ts:29,180 - typed OrderRow, not the layer:/folder: string protocol"
+    },
+    {
+      "id": "9-17",
+      "section": "9",
+      "status": "decided",
+      "ref": "foliplus/js/core/layer/model/kind.ts:128-132 - node keys carry the kind prefix; the folder prefix is role-scoped"
+    },
+    {
+      "id": "10-1",
+      "section": "10",
+      "status": "decided",
+      "ref": "§10 self ruling: cross-container group drag is rejected"
     },
     {
       "id": "10-2",
+      "section": "10",
       "status": "decided",
-      "ref": "section 3.2.2 baseline C; doc-only RESTORE is not implemented this version"
+      "ref": "§3.2.2 baseline C; doc-only RESTORE is not implemented this version (see §3.2.2:210 and restore-command-plan.md)"
     },
     {
       "id": "10-3",
+      "section": "10",
       "status": "decided",
-      "ref": "section 13.2 #8: per-map single owner; storage.ts:21, mapApi.ts:19-31"
+      "ref": "§13.2 #8: per-map single owner; foliplus/js/platform/storage.ts:21, foliplus/js/core/mapApi.ts:19-31"
     },
     {
       "id": "10-4",
-      "status": "open",
-      "ref": "owner lead: doc sharding for very large docs is undecided"
+      "section": "10",
+      "status": "decided",
+      "ref": "decided 2026-12-13: layer_doc stays one record this version; split order/intent only above 1MB or 500 layers next version (needs a migrator and an atomicity protocol); the three low-risk items are not done (task-152)"
     },
     {
       "id": "10-5",
-      "status": "open",
-      "ref": "owner lead: registerDimension gate stays closed"
+      "section": "10",
+      "status": "decided",
+      "ref": "decided for next version 2026-12-15: registerDimension stays internal (foliplus/js/control/LayerControl/ui/style/dimensionRegistry.ts:75); a future public form needs a versioned descriptor contract"
     },
     {
       "id": "10-6",
+      "section": "10",
       "status": "obsolete",
-      "ref": "no deleted array any more; presence/tombstone expresses the states"
+      "ref": "OrderDoc no longer has a deleted array (foliplus/js/core/layer/model/doc.ts:61-64); presence/tombstone expresses the three states",
+      "reason": "The deleted-array question disappeared with the presence/tombstone model, so there is nothing left to compress."
     },
     {
       "id": "10-7",
-      "status": "open",
-      "ref": "owner lead: publicView is not recursively frozen (resolve/view.ts:97-106 freezes the rest)"
+      "section": "10",
+      "status": "decided",
+      "ref": "decided: public View shape in §12.2, freeze boundary in §3.3; freezeResolved (foliplus/js/core/layer/resolve/view.ts:103) freezes branches/rows/leaves/resolved/entries/z and rows[role]; aggregates stay unfrozen on purpose (#2121 replaces the Map each round) and LayerInfo belongs to the registry"
     }
-  ]
+  ],
+  "evidenceGap": []
 }
