@@ -36,8 +36,9 @@ const CONTROLLER = resolve(
  *  Pointerizing the boundary comment to the LayerAPI contract lowers it to the
  *  measured 2045. The visibility command helper then adds +9 (the constructor
  *  and its JSDoc, plus the reveal call wrapping one line further), raising it
- *  to the measured 2086. */
-const BUDGET = 2086;
+ *  to the measured 2086. The documented `panelMounted` slot adds one getter to the
+ *  narrow facade and one to the class (+9) for the measured 2095. */
+const BUDGET = 2095;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

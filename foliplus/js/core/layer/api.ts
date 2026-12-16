@@ -103,6 +103,11 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // detection must not depend on which implementation is mounted.
     capabilities: LAYER_API_CAPABILITIES,
     version: LAYER_API_VERSION,
+    // The owner table is the one authority; behind the stub it is empty by
+    // construction, so this answers false unless a real control registered.
+    get panelMounted() {
+      return hasLayerControl(map);
+    },
     // visibilityOf is the EFFECTIVE verdict (registry + every visibility
     // gate); with no registry there is nothing to judge, so null means
     // unregistered - never a fabricated visible layer. This is not

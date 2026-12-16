@@ -9,7 +9,7 @@ empty/false on the stub (each row below documents its fallback).
 
 ## Version and capabilities
 
-`api.capabilities.version` is the API contract version (currently `4`), independent of
+`api.capabilities.version` is the API contract version (currently `5`), independent of
 the foliplus package version. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
 instead of sniffing the implementation or trying the slot and catching errors. Version 2 marks the removal of the legacy DOM-typed members. Version 3 adds the
@@ -20,7 +20,9 @@ in it: there is no replacement to adopt, because the slot only reported whether 
 mounted API was the full LayerControl. Ask the `capabilities` descriptor instead;
 downstream code needs nothing further (the `layers` view is layer data, not a
 mounted-control probe). foliplus's owner table is internal and is not part of the
-public surface.
+public surface. Version 5 adds the `panelMounted` boolean: it answers "is the full
+LayerControl panel mounted on this map" without probing other slots or catching
+errors, and it is `false` while no LayerControl is mounted.
 
 ## When the API version bumps
 
@@ -49,6 +51,7 @@ carry their family prefix. Branch on the value, never on a message.
 | ------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `capabilities`            | read      | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter`). Feature-detect here instead of inferring from mounted controls or map contents.                                                                              |
 | `version`                 | `string`  | Human-readable structural version, the same constant `capabilities.version` derives from.                                                                                                                                                                          |
+| `panelMounted`            | read      | True when the full LayerControl panel is mounted on this map, false while no LayerControl is mounted. Derived from the mounted implementation's owner table, not self-reported: use it instead of probing `layers` or other slots.                                            |
 | `visibilityOf`            | read      | Effective visibility verdict `{ visible, reason }`, or `null` for an unknown id. `reason` is a `LAYER_REASON.visibility` code: declared then container then zoom then opacity then filter then ancestor.                                                                        |
 | `layers`                  | read      | Read-only live proxy over the registered layers on the full LayerController; the proxy blocks every mutation of the registry. The lightweight stub has no registry and returns a frozen empty array. Treat both as re-readable, not cacheable.                                                                                                                                                       |
 | `unregisterLayer`         | write     | Remove a layer from the registry without erasing its stored user state.                                                                                                                                                                                            |

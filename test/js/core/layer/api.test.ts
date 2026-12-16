@@ -77,6 +77,11 @@ describe("ensureLayerAPI", () => {
     expect(typeof api.createLayers).toBe("function");
     expect(typeof api.createCanvas).toBe("function");
     expect(api.layers).toEqual([]);
+    expect(api.panelMounted).toBe(false);
+    // Both implementations answer from the owner table through a getter.
+    expect(Object.getOwnPropertyDescriptor(api, "panelMounted")?.get).toBeTypeOf(
+      "function",
+    );
     expect(api.extractPoints("x")).toEqual([]);
     expect(api.getLayerPanes("x")).toEqual([]);
     // The stub is a value, never an owner.
@@ -290,7 +295,7 @@ describe("ensureLayerAPI", () => {
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
     expect(Object.isFrozen(api.capabilities.filter)).toBe(true);
-    expect(api.capabilities.version).toBe(4);
+    expect(api.capabilities.version).toBe(5);
   });
 
   it("answers visibilityOf with null — no registry, no verdict", () => {

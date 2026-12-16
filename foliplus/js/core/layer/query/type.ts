@@ -160,6 +160,11 @@ interface LayerAPI {
   readonly capabilities: LayerApiCapabilities;
   /** Human-readable structural version: the same constant capabilities.version derives from. */
   readonly version: string;
+  /** True when the full LayerControl panel is mounted on this map, false while
+   *  no LayerControl is mounted. Derived from the mounted implementation's owner
+   *  table, not a self-reported diagnostic flag: use it instead of probing
+   *  `layers` or other slots to tell the two implementations apart. */
+  readonly panelMounted: boolean;
   /** One effective visibility verdict for `id`: null when the id is not
    *  registered (or no panel can answer). `reason` names the first failing
    *  factor in the fixed order declared -> container -> zoom -> opacity ->

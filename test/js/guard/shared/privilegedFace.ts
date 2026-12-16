@@ -100,8 +100,6 @@ const privilegedViolations = (
  *  first-party callers. Exact set - a new caller is a reviewed change. */
 const LAYER_CONTROL_CALLS = [
   "core/layer/api.ts",
-  "control/HeatmapControl/render/lifecycle.ts",
-  "control/HeatmapControl/ui/scan.ts",
   "control/LayerControl/ui/lifecycle.ts",
 ] as const;
 

@@ -101,6 +101,7 @@ import {
   findLayer,
   folderOf,
   forwardDispatch,
+  hasLayerControl,
   layerIdOf,
   layerKeyOf,
   normalizeFolderName,
@@ -170,15 +171,18 @@ const visibilityCommand = (
  *  members even though the type hides them. Forwarding the contract members
  *  into one narrow object makes the type and the runtime the same boundary;
  *  `test/js/guard/layerapi-contract` pins the exposed key set against the
- *  interface. Getters stay getters: `layers` must keep its getter so
- *  isRealLayerControl's descriptor probe still tells the facade apart from the
- *  lightweight stub. */
+ *  interface. Getters stay getters: `layers` and `panelMounted` are reads, so the
+ *  facade keeps its descriptor shape and cannot be mistaken for the
+ *  lightweight stub's plain values. */
 const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   get capabilities() {
     return ctrl.capabilities;
   },
   get version() {
     return ctrl.version;
+  },
+  get panelMounted() {
+    return ctrl.panelMounted;
   },
   get layers() {
     return ctrl.layers;
@@ -222,6 +226,11 @@ class LayerController implements LayerAPI {
   readonly capabilities: LayerApiCapabilities = LAYER_API_CAPABILITIES;
   /** Human-readable structural version: one constant, no second literal. */
   readonly version: string = LAYER_API_VERSION;
+  /** True when a full LayerControl owns this map: the owner table is the one
+   *  authority, so the value cannot be self-reported by an implementation. */
+  get panelMounted(): boolean {
+    return hasLayerControl(this.map);
+  }
   /** The narrow facade mounted on the map (see narrowLayerApi). */
   private layerApi: LayerAPI | null = null;
   map: L.Map;
