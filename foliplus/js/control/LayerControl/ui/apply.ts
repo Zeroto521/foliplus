@@ -864,7 +864,6 @@ export type { ProjectionDelta, ProjectionBatch, ProjectionDeltaItem };
 export {
   applyProjection,
   applyProjectionAll,
-  dispatchStateOp,
   notifyDeltas,
   notifyDelta,
   collectDeltas,

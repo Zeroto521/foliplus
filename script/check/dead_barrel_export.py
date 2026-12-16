@@ -36,9 +36,10 @@ Known limits (deliberate; this hook does no TypeScript symbol analysis):
 - Template literal contents, including embedded expressions, are masked;
   a sole consumer inside one is not seen (a false RED).
 
-A checked-in baseline lists the existing dead exports and the one unused
-private member. Entries carry a numeric owning-card field and an action-only
-reason; they may only be removed, never added. New violations fail the hook.
+The check is strict: there is no baseline or exemption ledger. Any dead
+export, unused private member or marker-contract violation fails the hook.
+The burn-down that reached zero is history (see the merged DEB PRs); a new
+violation is fixed at the source, never recorded.
 
 Exemptions from the export graph (Python Jinja loads these at runtime):
 - 8 IIFE component entry index.ts files (contain new XxxControl(...))
@@ -54,7 +55,6 @@ from __future__ import annotations
 import ast
 import builtins
 import io
-import json
 import keyword
 import re
 import sys
@@ -79,109 +79,6 @@ PY_SCAN_DIR = "foliplus"
 CONFIG_SCHEMA = "foliplus/js/config-schema.ts"
 RUNTIME_ENTRY = "foliplus/js/runtime/index.ts"
 
-# Checked-in burn-down ledger. Cards are stored as plain integers so no
-# internal identifier leaks into this source file; reasons name an action.
-BASELINE_FILE = SCRIPT_DIR / "dead_barrel_export.baseline.json"
-BASELINE_ROOT = SCRIPT_DIR.parents[1]
-ALLOWED_CARDS = frozenset({25, 30, 36, 62, 63, 64, 65, 101})
-# Burn-down ceilings: the ledger may only shrink from its reviewed size.
-# The order-barrel fold removed three re-export entries (deleteEmptyBranch,
-# moveBefore, resetOrder) whose live symbols are now published from
-# command/operation.ts, so the reviewed ledger shrank from 277 to 274.
-# The Heatmap B2 composition removed three more (HeatmapManagerSurface x2,
-# surfaceMethods) so the reviewed ledger is 271; the finite-predicate merge then
-# retired the isNumericValue define + re-export entries, leaving 269.
-# Removing the projectFolderViewOf define + re-export entries leaves 266.
-# The ExportControl manager composition removed its two type re-exports,
-# leaving 264. The markerIcon split removed six, leaving 258. Removing the
-# present/collision type re-exports leaves 251. Splitting ui/panelHost into
-# ui/panelFold + ui/rowPanel made six more exports live (the fold helpers are
-# now imported by the assembly module), so the merged reviewed ledger is 245.
-# The list-cursor move to ui retired three core re-export entries, leaving 242.
-# The ui route's remaining dead exports were retired (their consumers are
-# internal or gone); the placement move left isDegenerate as the last one,
-# so the merged reviewed ledger is 220.
-# The second main merge retired three more entries, leaving the reviewed
-# ledger at 217.
-# The B5+B6 P1 slice retired the resolve/view, tree, filter, snapshot and
-# operation entries whose only consumer was the core/layer barrel, leaving 183.
-# The B7 core/leaflet + core/overlay batch retired fourteen entries (seven
-# symbols; the four overlay types stay exported for their public signatures,
-# and readZoomRange stays because its warn-once state is only testable through
-# it [superseded: readZoomRange was later retired; its warn-once behaviour is
-# pinned on the bind path - see the core10 note below]). Main's ledger had
-# shrunk to 167 by then, so the merged reviewed
-# ledger is 153.
-# The defaultLabelField barrel surface (batch 1) retired two more
-# entries, so the reviewed ledger was 151.
-# The subscribeLayers preset (batch 2) retired two more entries, so the
-# reviewed ledger is 149.
-# The ui-remaining partial batch removed five test-support entries (focus hint
-# locale key define + re-export, row-model input type, panel spec type, row noun
-# key), leaving 144.
-# The central descriptor table (dimensions.ts) consumes the nine style
-# dimension constants, so they became live roots and eleven stale entries
-# were retired, leaving 133.
-# The test-only barrel re-exports retired seven more entries,
-# so the reviewed ledger is 126.
-# The B4 leftover owner defines retired six internal-only exports (their
-# tests moved to the public surface or dropped an internal-only assertion),
-# leaving 120. G1 retired the ten core/overlay test-only re-exports/defines,
-# leaving 110. G3 retired the twelve core/layer barrel re-exports, leaving 98 -
-# the cap only ever moves down. G2 border retired three test-only exports,
-# leaving 95. Retiring the runtime row types removed the last AppliedProjection
-# entry, leaving 78.
-# The core10 dead-export batch retired ten entries across seven symbols
-# (nominatimUrl, readZoomRange and categoryDomain have two entries each;
-# isKeyClaimed, nativeClass, orderKeyOf and readLeafPaints one), leaving 68
-# once both sides landed.
-# The LayerControl medium batch retired four entries (unmarkOverride,
-# buildLayerStates, isFolderFolded, renderPaintDetail), each driven by its
-# owner's public entry in the tests instead of the module alias, leaving 64.
-# The LayerControl style batch retired eight more entries across the icon,
-# marker and zoom helpers (commitIconColor, commitIconColorOpacity,
-# layerCanIconColor, buildMarkerColorRow, commitMarkerColor,
-# commitMarkerColorOpacity, layerCanMarkerColor, commitZoomRange), leaving 60 -
-# the tests drive each through its dimension entry instead of the module alias.
-# clearOrderDoc stays (NO-GO: retiring it would move the dead entry from
-# persist.ts to layerDoc.ts, a net +1).
-# The seedIntentMap helper retired one entry: its test callers now seed the
-# store directly through LayerIntentStore.seedValues, leaving 67.
-# The four remaining non-LayerControl exports were retired (the geocode
-# built-in provider table, the folder display wrapper and the carrier
-# declaration type), so the reviewed ledger is 64.
-# The LayerControl size batch retired four entries (layerCanSize, buildSizeRow,
-# bindSizeRow, commitSize) whose only consumers were tests; the tests now read
-# the same behavior through SIZE_DIMENSION's public gate/row/bind/write fields,
-# leaving 64.
-# The border commit pair retired two test-only exports (commitBorderColor and
-# commitBorderWeight): their tests now drive the border dimension's write face,
-# keeping the normalize + equal-value no-op in the fixture, leaving 62.
-# The baseline file must stay at or below this cap.
-# After merging main the ledger was 49; this branch's medium batch removes four
-# of those entries, so the cap settles at 45 = 49 - 4.
-# The deb-zero batch retires the intent drop and presence helpers first,
-# leaving 43; the cap follows the ledger down and the remaining entries stay
-# until their own reviewed retirements land on this branch.
-# The deb-zero takeover branch retires the rest in reviewed batches. After the
-# paint observation chain (observeLayerPaint / observePaint / PaintObservation /
-# readLayerPaint / LayerPaint) retired, the ledger holds only the three
-# adjudicated residuals: dispatchStateOp and the SURFACE_KINDS /
-# surfaceCloserKinds contract pair. The cap settles at 3.
-# The SURFACE_KINDS / surfaceCloserKinds pair then retired too: the teardown
-# matrix mirrors the kind union at compile time instead of reading a runtime
-# list. Only the dispatchStateOp carrier-dispatch exception is left, so the cap
-# settles at 1.
-BASELINE_MAX_EXPORTS = 1
-BASELINE_MAX_PRIVATE = 0
-ACTION_PREFIXES = (
-    "move to live root",
-    "delete export",
-    "mark @public",
-    "delete the private method",
-    "dead: comment-only reference",
-    "wire a live-root call",
-)
 PRIVATE_DECL_RE = re.compile(
     r"\bprivate\s+(?:static\s+)?(?:readonly\s+)?(?:get\s+|set\s+)?"
     r"([A-Za-z_$][\w$]*)\s*(?:<[^<>]*>)?\s*(?:\(|:|=|;)"
@@ -1101,7 +998,7 @@ def compute_sinks(
 
 
 # ---------------------------------------------------------------------------
-# Private members and the burn-down baseline
+# Private members
 # ---------------------------------------------------------------------------
 
 
@@ -1132,63 +1029,6 @@ def find_unused_private_members(
                 line = code.count("\n", 0, match.start()) + 1
                 hits.add((rel, line, name))
     return sorted(hits)
-
-
-def load_baseline() -> dict:
-    """Load and validate the checked-in burn-down ledger.
-
-    Cards are integers and reasons name an action only. A malformed entry
-    fails the hook rather than silently widening the exemption.
-    """
-    if not BASELINE_FILE.is_file():
-        return {"exports": [], "private": []}
-    data = json.loads(BASELINE_FILE.read_text(encoding="utf-8"))
-    if len(data["exports"]) > BASELINE_MAX_EXPORTS:
-        raise ValueError("baseline export entries may only shrink")
-    if len(data["private"]) > BASELINE_MAX_PRIVATE:
-        raise ValueError("baseline private entries may only shrink")
-    banned = ("task" + "-", chr(0xA7), "stage" + "-", "phase" + "-")
-    for family, key in (("exports", "symbol"), ("private", "name")):
-        seen: set[tuple[str, str]] = set()
-        for entry in data[family]:
-            ident = (entry["path"], entry[key])
-            if ident in seen:
-                raise ValueError(f"duplicate baseline entry: {ident}")
-            seen.add(ident)
-            if not entry["path"].startswith("foliplus/js/"):
-                raise ValueError(f"baseline entry outside production tree: {ident}")
-            if not isinstance(entry["card"], int) or entry["card"] not in ALLOWED_CARDS:
-                raise ValueError(f"baseline entry has an unknown card: {ident}")
-            reason = entry["reason"]
-            if not any(reason.startswith(prefix) for prefix in ACTION_PREFIXES):
-                raise ValueError(f"baseline reason is not an action: {ident}")
-            if any(token in reason for token in banned):
-                raise ValueError(f"baseline reason contains an internal id: {ident}")
-    return data
-
-
-def baseline_indexes(baseline: dict) -> tuple[dict, dict]:
-    """Index the ledger by stable key; line numbers drift, keys do not."""
-    exports = {(entry["path"], entry["symbol"]): entry for entry in baseline["exports"]}
-    private = {(entry["path"], entry["name"]): entry for entry in baseline["private"]}
-    return exports, private
-
-
-def partition_baselined(
-    dead: list[tuple[str, int, str, str]],
-    private_hits: list[tuple[str, int, str]],
-    baseline: dict,
-    repo_root: str,
-) -> tuple[list, list, list]:
-    """Split current violations into new, known and stale baseline entries."""
-    exports, private = baseline_indexes(baseline)
-    dead_keys = {(_relpath(fp, repo_root), sym) for fp, _, sym, _ in dead}
-    private_keys = {(rel, name) for rel, _, name in private_hits}
-    new_dead = [d for d in dead if (_relpath(d[0], repo_root), d[2]) not in exports]
-    new_private = [h for h in private_hits if (h[0], h[2]) not in private]
-    stale = [("export", k) for k in exports if k not in dead_keys]
-    stale += [("private", k) for k in private if k not in private_keys]
-    return new_dead, new_private, stale
 
 
 def find_dead_exports(
@@ -1286,28 +1126,14 @@ def main() -> int:
     reference_texts = {fp: code_for_references(src) for fp, src in texts.items()}
     private_hits = find_unused_private_members(prod_files, repo_root, reference_texts)
 
-    # Temporary repos used by the unit tests have no ledger of their own; the
-    # checked-in ledger applies only to the real checkout.
-    if Path(repo_root) == BASELINE_ROOT:
-        try:
-            baseline = load_baseline()
-            new_dead, new_private, stale = partition_baselined(
-                dead, private_hits, baseline, repo_root
-            )
-        except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
-            print(f"baseline error: {exc}", file=sys.stderr)
-            return 1
-    else:
-        new_dead, new_private, stale = dead, private_hits, []
-
     marker_violations = find_marker_violations(
         marked, reference_texts, public_surface, repo_root
     )
 
-    if not new_dead and not new_private and not stale and not marker_violations:
+    if not dead and not private_hits and not marker_violations:
         return 0
 
-    for filepath, lineno, sym, _kind in new_dead:
+    for filepath, lineno, sym, _kind in dead:
         rel = _relpath(filepath, repo_root)
         loc = f"{rel}:{lineno}" if lineno else rel
         print(
@@ -1315,16 +1141,10 @@ def main() -> int:
             "no live consumer found. Remove export or the symbol."
         )
 
-    for rel, lineno, name in new_private:
+    for rel, lineno, name in private_hits:
         print(
             f"{rel}:{lineno}: private '{name}' is never used in its declaring "
             "file — delete it or wire a live-root call."
-        )
-
-    for family, key in stale:
-        print(
-            f"stale baseline entry: {family} {key[0]} {key[1]} — "
-            "the violation is gone, remove the entry."
         )
 
     for rel, decl, reason in marker_violations:
@@ -1333,9 +1153,9 @@ def main() -> int:
             "Remove it, or mark it @public and register it in the public surface."
         )
 
-    if new_dead:
+    if dead:
         print(
-            f"\n{len(new_dead)} dead export(s). "
+            f"\n{len(dead)} dead export(s). "
             "An export is alive only if reachable from a live root: a component "
             "entry, the shared runtime entry, config-schema.ts, a Python "
             "reference or the public LayerAPI registry. Test files are not roots; "
@@ -1343,14 +1163,12 @@ def main() -> int:
             "member check handles.",
             file=sys.stderr,
         )
-    if new_private:
+    if private_hits:
         print(
-            f"\n{len(new_private)} unused private member(s). "
+            f"\n{len(private_hits)} unused private member(s). "
             "A private declaration is alive only when its own file uses it.",
             file=sys.stderr,
         )
-    if stale:
-        print(f"\n{len(stale)} stale baseline entr(ies).", file=sys.stderr)
     if marker_violations:
         print(
             f"\n{len(marker_violations)} marker contract violation(s). "
