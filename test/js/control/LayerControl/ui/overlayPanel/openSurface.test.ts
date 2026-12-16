@@ -3,8 +3,9 @@
 //
 // The pairwise matrix in ../teardown.test.ts pins mutual exclusion through the
 // user-facing entry points. This file pins the machine itself: one stored
-// state, projections for readers, the close dispatch, and the extension-point
-// table every surface kind must register into.
+// state, projections for readers and the close dispatch. The extension-point
+// table (every surface kind has a closer) is pinned behaviourally by the
+// pairwise teardown matrix in ../teardown.test.ts.
 import { repoPath } from "#test/path.js";
 import { findItem, initFixture } from "../fixture.js";
 import { readFileSync, readdirSync } from "node:fs";
@@ -14,12 +15,10 @@ import { EVENTS, publish } from "#core/event/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   type OpenSurface,
-  SURFACE_KINDS,
   clearSurface,
   closeSurface,
   openSurface,
   registerSurfaceCloser,
-  surfaceCloserKinds,
 } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 describe("LayerUI openSurface state machine", () => {
@@ -115,15 +114,6 @@ describe("LayerUI openSurface state machine", () => {
 
     expect(closeSurface(ui)).toBe(true);
     expect(ui.overlayPanel.surface).toBeNull();
-  });
-
-  it("every OpenSurface kind registers a closer once the shell is imported", () => {
-    // The extension point is a two-sided contract. SURFACE_KINDS is
-    // compiler-tied to the OpenSurface union (openSurface.ts asserts the two
-    // agree in both directions), so a new kind cannot be added without listing
-    // it — and a listed kind whose owner forgot registerSurfaceCloser fails
-    // here instead of leaking an un-closable surface in the browser.
-    expect([...surfaceCloserKinds()].sort()).toEqual([...SURFACE_KINDS].sort());
   });
 
   it("a throwing closer cannot wedge the machine", () => {

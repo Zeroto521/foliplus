@@ -20,9 +20,10 @@
 // as state.
 //
 // Extension point — a sixth surface needs exactly three edits:
-//   1. one member in `OpenSurface` below (its `kind` + anchoring payload) AND
-//      the matching entry in `SURFACE_KINDS` (the compiler rejects a kind that
-//      is missing from either side),
+//   1. one member in `OpenSurface` below (its `kind` + anchoring payload); the
+//      teardown matrix in test/js/control/LayerControl/ui/teardown.test.ts
+//      carries the compile-time mirror, so a kind missing from either side
+//      fails typecheck there,
 //   2. one `registerSurfaceCloser(kind, close)` in the module that owns the
 //      surface's close function (see the bottom of menu.ts / attr.ts /
 //      filter.ts / style/index.ts / rename.ts),
@@ -57,29 +58,6 @@ type SurfaceKind = OpenSurface["kind"];
 /** How one kind tears itself down: remove its DOM, release its subscriptions
  *  and clear its state. Written once per kind by the owning module. */
 type SurfaceCloser = (ui: LayerUI) => void;
-
-/** Runtime mirror of the `OpenSurface` kind set. Both halves of the extension
- *  point are compiler-checked: `satisfies` rejects a listed kind that is not a
- *  union member, and `EVERY_SURFACE_KIND_LISTED` rejects a union member that is not
- *  listed. That is what makes the closer-table test below an assertion instead
- *  of a tautology — a new kind cannot compile until it is listed here, and the
- *  test then fails until its owner registers a closer. */
-const SURFACE_KINDS = [
-  "attrs",
-  "filter",
-  "menu",
-  "rename",
-  "style",
-] as const satisfies readonly SurfaceKind[];
-
-// Compile-time exhaustiveness assertion; void keeps it alive under noUnusedLocals.
-const EVERY_SURFACE_KIND_LISTED: Exclude<
-  SurfaceKind,
-  (typeof SURFACE_KINDS)[number]
-> extends never
-  ? true
-  : never = true;
-void EVERY_SURFACE_KIND_LISTED;
 
 /** The dispatch table. Deliberately populated by the owners rather than
  *  imported here: a table literal would make this module import the panels
@@ -148,17 +126,5 @@ const clearSurface = (ui: LayerUI, kind: SurfaceKind): void => {
   if (readSurface(ui.overlayPanel)?.kind === kind) writeSurface(ui, null);
 };
 
-/** Every kind that has a closer registered. The guard test asserts this covers
- *  the whole `OpenSurface` kind set once the shell is imported. */
-const surfaceCloserKinds = (): SurfaceKind[] => [...surfaceClosers.keys()];
-
-export {
-  SURFACE_KINDS,
-  clearSurface,
-  closeSurface,
-  openSurface,
-  readSurface,
-  registerSurfaceCloser,
-  surfaceCloserKinds,
-};
+export { clearSurface, closeSurface, openSurface, readSurface, registerSurfaceCloser };
 export type { OpenSurface };

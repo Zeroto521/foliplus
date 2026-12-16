@@ -401,22 +401,22 @@ interface LayerAPI {
  */
 interface LayerStyleSnapshot {
   /** Layer id the snapshot was read for. */
-  id: string;
+  readonly id: string;
   /** Whole-layer opacity (0-1). */
-  opacity?: number;
+  readonly opacity?: number;
   /** Zoom range in force (row endpoints resolved against map bounds). */
-  zoomRange?: { min: number; max: number };
+  readonly zoomRange?: { readonly min: number; readonly max: number };
   /** Per-dimension provenance. */
-  provenance: {
-    opacity?: StyleProvenance;
-    zoomRange?: StyleProvenance;
-    fill?: StyleProvenance;
-    border?: StyleProvenance;
-    size?: StyleProvenance;
-    icon?: StyleProvenance;
-    iconColor?: StyleProvenance;
-    markerColor?: StyleProvenance;
-    label?: StyleProvenance;
+  readonly provenance: {
+    readonly opacity?: StyleProvenance;
+    readonly zoomRange?: StyleProvenance;
+    readonly fill?: StyleProvenance;
+    readonly border?: StyleProvenance;
+    readonly size?: StyleProvenance;
+    readonly icon?: StyleProvenance;
+    readonly iconColor?: StyleProvenance;
+    readonly markerColor?: StyleProvenance;
+    readonly label?: StyleProvenance;
   };
   /** Fill paint in force. `mode` is the display mode the panel
    *  publishes (solid / value / original / followFill); for
@@ -425,49 +425,49 @@ interface LayerStyleSnapshot {
    *  the author declared per-feature paint (a geopandas explore layer) —
    *  `color` is then `undefined` (each leaf carries its own) and
    *  `note` is a locale-resolved readout for host UIs. */
-  fill?: {
-    color?: string;
-    opacity?: number | null;
-    mode?: StyleMode;
-    value?: ValueConfig;
-    perFeature?: boolean;
-    note?: string;
+  readonly fill?: {
+    readonly color?: string;
+    readonly opacity?: number | null;
+    readonly mode?: StyleMode;
+    readonly value?: Readonly<ValueConfig>;
+    readonly perFeature?: boolean;
+    readonly note?: string;
   };
   /** Stroke paint. Same shape as fill, plus `weight`. */
-  border?: {
-    color?: string;
-    weight?: number;
-    mode?: StyleMode;
-    value?: ValueConfig;
-    perFeature?: boolean;
-    note?: string;
+  readonly border?: {
+    readonly color?: string;
+    readonly weight?: number;
+    readonly mode?: StyleMode;
+    readonly value?: Readonly<ValueConfig>;
+    readonly perFeature?: boolean;
+    readonly note?: string;
   };
   /** Marker radius (CircleMarker only). */
-  size?: { radius?: number };
+  readonly size?: { readonly radius?: number };
   /** Marker glyph + its color / markerColor overrides. */
-  icon?: {
-    glyph?: string;
-    color?: string;
+  readonly icon?: {
+    readonly glyph?: string;
+    readonly color?: string;
     /** The effective icon-colour opacity (0-100). A color inherited from the
      *  author declares no glyph opacity, so it falls back to the 100% the
      *  panel row shows. */
-    colorOpacity?: number;
-    markerColor?: string;
+    readonly colorOpacity?: number;
+    readonly markerColor?: string;
     /** The effective marker-chassis opacity (0-100); 100 when the author
      *  declares no chassis opacity. */
-    markerColorOpacity?: number;
+    readonly markerColorOpacity?: number;
   };
   /** Label config. Label is the content dimension of the Label role — it
    *  carries no capability gate and always reports the effective config
    *  (built-in default ⊕ author declaration ⊕ user intent), unlike the paint
    *  dimensions whose value comes from the style reader table. */
-  label?: {
-    show?: boolean;
-    field?: string;
-    color?: string;
-    size?: number;
-    format?: NumberStyle;
-    collide?: boolean;
+  readonly label?: {
+    readonly show?: boolean;
+    readonly field?: string;
+    readonly color?: string;
+    readonly size?: number;
+    readonly format?: NumberStyle;
+    readonly collide?: boolean;
   };
 }
 

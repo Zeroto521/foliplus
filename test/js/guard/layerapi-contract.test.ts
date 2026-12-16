@@ -1098,6 +1098,7 @@ describe("G1 derived types are readonly", () => {
     ["foliplus/js/core/layer/resolve/tree.ts", ["ParentView"]],
     ["foliplus/js/core/layer/resolve/aggregate.ts", ["RoleAggregates"]],
     ["foliplus/js/core/layer/model/filterAst.ts", ["LayerFilterModel"]],
+    ["foliplus/js/core/layer/query/type.ts", ["LayerStyleSnapshot"]],
   ];
 
   it("keeps every declared member readonly (positive control)", () => {
@@ -1139,6 +1140,24 @@ describe("G1 derived types are readonly", () => {
     expect(broken).not.toBe(src);
     expect(mutableMembers(file, broken, names)).toContain(
       `${file}: ParentView.nestedProbe.inner is missing readonly`,
+    );
+  });
+
+  it("reports a mutable nested member on LayerStyleSnapshot (negative fixture)", () => {
+    // Read the pin through the list: deleting the entry must fail here instead
+    // of silently shrinking the positive control.
+    const pin = READONLY_TYPES.find(([, names]) =>
+      names.includes("LayerStyleSnapshot"),
+    );
+    expect(pin, "LayerStyleSnapshot stays pinned").toBeDefined();
+    const [file] = pin!;
+    const src = read(file);
+    const n = (s: string) => s.split("value?: Readonly<ValueConfig>").length;
+    expect([n(src), n(src.replace("Readonly<ValueConfig>", ""))]).toEqual([3, 2]);
+    const broken = src.replace("readonly min: number;", "min: number;");
+    expect(broken).not.toBe(src);
+    expect(mutableMembers(file, broken, ["LayerStyleSnapshot"])).toContain(
+      `${file}: LayerStyleSnapshot.zoomRange.min is missing readonly`,
     );
   });
 });

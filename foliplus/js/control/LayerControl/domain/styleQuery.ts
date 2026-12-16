@@ -21,6 +21,11 @@ import {
 // unreachable: guards short-circuit on layer shapes getStyle() rejects via null return.
 /* v8 ignore start */
 
+/** Construction face of a published readonly value: fields are assembled
+ *  locally and handed out readonly, so construction never mutates a value a
+ *  consumer may already hold. */
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
 /** Assemble the value shape of a LayerStyleSnapshot by walking DIM_ORDER
  *  and asking each descriptor's snapshot face. Icon partials shallow-merge on the
  *  nested icon block. Provenance is filled in separately by getStyle().
@@ -31,7 +36,7 @@ const getStyleSnapshot = (
   id: string,
   layerInfo: LayerInfo | undefined,
 ): Partial<LayerStyleSnapshot> => {
-  const out: Partial<LayerStyleSnapshot> = {};
+  const out: Partial<Mutable<LayerStyleSnapshot>> = {};
   for (const key of DIM_ORDER) {
     // The descriptor owns its snapshot face (dimTable/type.ts): this walk is
     // the only consumer, so a dimension cannot be registered without one and
@@ -93,15 +98,12 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
         if (src === STYLE_PROVENANCE.AUTHOR) return STYLE_PROVENANCE.AUTHOR;
         return STYLE_PROVENANCE.DECLARED;
       };
-      const snapshot: LayerStyleSnapshot = {
-        id,
-        ...getStyleSnapshot(ui, id, layerInfo),
-        provenance: {},
-      };
+      const style = getStyleSnapshot(ui, id, layerInfo);
       // Provenance: walk DIM_ORDER via the same prov() helper. The label
       // content dimension is not in DIM_ORDER — handled below.
+      const provenance: Mutable<LayerStyleSnapshot["provenance"]> = {};
       for (const key of DIM_ORDER) {
-        snapshot.provenance[key as keyof LayerStyleSnapshot["provenance"]] = prov(key);
+        provenance[key as keyof LayerStyleSnapshot["provenance"]] = prov(key);
       }
       // Label — content dimension, not in DIM_ORDER: the Label role's own
       // paint channel (labelManager), not a layer-role paint dimension. Its
@@ -111,15 +113,16 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
       // The gate only decides whether the provenance is reported.
       const labelRes = labelOf().resolveConfig(id);
       const labelGate = prov(DIM.LABEL);
-      snapshot.provenance.label =
+      provenance.label =
         labelGate === STYLE_PROVENANCE.NONE
           ? STYLE_PROVENANCE.NONE
           : labelRes.provenance;
-      snapshot.label = { ...labelRes.value };
+      const label = { ...labelRes.value };
       // Delegated style provider (Heatmap/Measure): merge its BORDER keys so
       // a host reads one shape regardless of who owns the paint. Its label
       // keys are deliberately not merged: the label dimension has one owner
       // above, and a provider value would be the second priority chain.
+      let border = style.border;
       const provider = layerInfo.styleProvider;
       if (typeof provider === "function") {
         try {
@@ -129,7 +132,7 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
           // table. This file maps no vendor vocabulary itself.
           const borderValues = borderPatchFromProvider(values);
           if (borderValues) {
-            snapshot.border = { ...(snapshot.border ?? {}), ...borderValues };
+            border = { ...(border ?? {}), ...borderValues };
           }
         } catch (err) {
           // Provider threw (canvas layer in a bad state) — return the
@@ -138,6 +141,15 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
           warn(`styleProvider threw for "${id}":`, err);
         }
       }
+      // One construction: every field is final before the value exists, so the
+      // readonly contract is the type's, not a cast over a later mutation.
+      const snapshot: LayerStyleSnapshot = {
+        id,
+        ...style,
+        provenance,
+        label,
+        ...(border ? { border } : {}),
+      };
       return snapshot;
     },
     /* v8 ignore stop */
