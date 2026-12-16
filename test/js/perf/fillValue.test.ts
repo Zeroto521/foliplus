@@ -44,6 +44,14 @@ const N_LEAVES = 6000;
 const TICKS = 60;
 const WARMUP = 10;
 
+/** Load ceilings, not regression budgets: jsdom timings move ~10x between an
+ *  isolated run and a full suite, so these only catch a pathological stall.
+ *  Measured isolated/loaded: 22/305 ms solid, 3.3/48 ms collect. The hard
+ *  assertions are the per-leaf write count and the value/solid ratio. Update
+ *  when the fixture or the load model changes. */
+const SOLID_AVG_CEILING_MS = 600;
+const COLLECT_AVG_CEILING_MS = 150;
+
 /** One coordinate ring. walkFillLeaves gates on the same areal probe
  *  layerCanFill uses, and a leaf with neither a ring nor a radius would fall
  *  out of the walk rather than being measured. */
@@ -193,7 +201,7 @@ describe("fillValue.perf @6k", { timeout: 300_000 }, () => {
     // 1.15x value/solid with the full 197-worker suite running alongside,
     // 22ms and 1.15x in isolation.
     expect(valueAvg / solidAvg).toBeLessThan(2);
-    expect(solidAvg).toBeLessThan(600);
+    expect(solidAvg).toBeLessThan(SOLID_AVG_CEILING_MS);
   });
 
   it("collect-pass alone: reads 6k properties without a setStyle", () => {
@@ -221,6 +229,6 @@ describe("fillValue.perf @6k", { timeout: 300_000 }, () => {
     );
     // Contention-tolerant ceiling, same reasoning: 3.3ms in isolation,
     // 48ms with the full suite running alongside.
-    expect(avgMs).toBeLessThan(150);
+    expect(avgMs).toBeLessThan(COLLECT_AVG_CEILING_MS);
   });
 });

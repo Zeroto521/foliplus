@@ -37,6 +37,11 @@ const ROOT_BASES = 300;
 const WAKEUP_ROUNDS = 3;
 const SAMPLE_ROUNDS = 7;
 
+/** Hang detector for the 2000-node resolve median, not a slowdown bar:
+ *  measured 120 ms idle and 550 ms under load. Update when the fixture or the
+ *  resolve pipeline changes. */
+const RESOLVE_2000_MEDIAN_CEILING_MS = 5000;
+
 /** Fractional-rank stand-in: any strictly increasing per-parent rank string is
  *  equivalent for the walk, and the padded index keeps the sort stable. */
 const rank = (index: number): string => `a${String(index).padStart(4, "0")}`;
@@ -170,7 +175,7 @@ describe("perf/view resolve @2000 nodes", () => {
       // live in the PR body, not in a machine-speed bar.
       // This box is shared with other agents and the same call measured 120ms
       // idle vs 550ms under load, so the bar catches a hang, not a slowdown.
-      expect(median).toBeLessThan(5_000);
+      expect(median).toBeLessThan(RESOLVE_2000_MEDIAN_CEILING_MS);
     },
   );
 });

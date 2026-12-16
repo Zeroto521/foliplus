@@ -18,6 +18,12 @@ import type { HexFeature } from "#control/HeatmapControl/type.js";
 
 const baseFeature = loadFeature("common", "hexagon_fuzhou") as unknown as HexFeature;
 
+/** Pathological ceiling for the 5k-hex stub-context draw, not the 16 ms jank
+ *  target: measured ~7 ms warm isolated and ~320 ms under the full suite, so it
+ *  only catches a hang or a catastrophic regression (load ceiling). Update when
+ *  the fixture or the draw loop changes. */
+const DRAW_5000_CEILING_MS = 2000;
+
 const makeFeat = (i: number): HexFeature => {
   const feature = structuredClone(baseFeature);
   feature.geometry.coordinates[0] = feature.geometry.coordinates[0].map(
@@ -78,7 +84,7 @@ describe("heatmap redraw benchmark @5k", () => {
     // suite). The assertion is a pathological ceiling, not a 16ms gate —
     // the decision rule and the quoted numbers live in the PR body.
     console.log(`[R11 bench] drawHexagon × 5000 (stub ctx): ${ms.toFixed(1)}ms`);
-    expect(ms).toBeLessThan(2000); // pathological ceiling only
+    expect(ms).toBeLessThan(DRAW_5000_CEILING_MS);
   });
 
   it("CSS slider commit is O(1) vs bake redraw of 5000 hexes", () => {
