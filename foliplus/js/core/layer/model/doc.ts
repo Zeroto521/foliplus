@@ -17,6 +17,7 @@ import {
   type OrderKind,
   isBranchKind,
   isFolderKind,
+  isLeafKind,
   kindOfKey,
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
@@ -316,7 +317,7 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
       const node = doc.nodes[k];
       if (node === undefined) continue;
       const legalParent = deepestLegalAncestor(doc, k);
-      if (node.kind === ORDER_KIND.LAYER) {
+      if (isLeafKind(node.kind)) {
         // A leaf past the cap: reparent to the deepest legal container.
         doc.nodes[k] = {
           ...node,

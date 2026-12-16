@@ -106,11 +106,6 @@ describe("layer kind vocabulary", () => {
     // asks the descriptor faces (isLeafKind / isBranchKind). These rows are the
     // legal closed-set discriminants that remain, one row per file with the
     // exact count; converting a site must update this table.
-    "foliplus/js/control/HeatmapControl/scan/extract.ts": {
-      count: 1,
-      reason:
-        "the heatmap row scan discriminates the View row union; the public point read has no kind face",
-    },
     "foliplus/js/control/LayerControl/ui/listPanel/list.ts": {
       count: 2,
       reason:
@@ -121,20 +116,15 @@ describe("layer kind vocabulary", () => {
       reason:
         "the descriptor module itself: groupBodyOf dispatches on the parsed key kind",
     },
-    "foliplus/js/core/layer/command/present.ts": {
-      count: 1,
-      reason:
-        "the leaf arm reads the registry role while the branch arm has its own stored role",
-    },
     "foliplus/js/core/layer/resolve/aggregate.ts": {
       count: 2,
       reason:
         "role table separates layer rows from branch members by the union discriminant",
     },
     "foliplus/js/core/layer/model/doc.ts": {
-      count: 2,
+      count: 1,
       reason:
-        "sanitize reparents an over-depth leaf while a branch keeps its children; folderRoleOf dispatches on a key prefix (kindOfKey), not a live node kind",
+        "folderRoleOf dispatches on a key prefix (kindOfKey), not a live node kind",
     },
     "foliplus/js/control/LayerControl/ui/listPanel/rowFrame.ts": {
       count: 1,
