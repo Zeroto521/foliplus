@@ -297,6 +297,34 @@ describe("section 8 invariant registry", () => {
       ),
     ).toContain(`#${waived.id}: review card must be a real GitHub id`);
   });
+
+  it("rejects row shape drift: id, empty text, duplicate guard, missing row", () => {
+    const check = (rows: InvariantEntry[]): string[] =>
+      validateInvariantRegistry(rows, stem => guardStems.has(stem));
+    expect(check([...INVARIANTS, { ...INVARIANTS[0], id: 14 }])).toContain(
+      "#14: not a section 8 invariant",
+    );
+    expect(check(withRow(1, { invariant: "  " }))).toContain("#1: empty invariant text");
+    expect(check(withRow(1, { guards: ["order-source", "order-source"] }))).toContain(
+      "#1: duplicate guard in its own list",
+    );
+    expect(check(INVARIANTS.filter(entry => entry.id !== 13))).toContain(
+      "#13: expected exactly one row, found 0",
+    );
+  });
+
+  it("rejects probe fields on a non-guarded row (negative fixtures)", () => {
+    const testOnly = INVARIANTS.find(entry => entry.status === "test-only");
+    if (!testOnly) throw new Error("no test-only invariant to corrupt");
+    const check = (rows: InvariantEntry[]): string[] =>
+      validateInvariantRegistry(rows, stem => guardStems.has(stem));
+    expect(check([{ ...testOnly, probe: "some:probe" }])).toContain(
+      `#${testOnly.id}: probe on a non-guarded row`,
+    );
+    expect(check([{ ...testOnly, probeWaived: "why" }])).toContain(
+      `#${testOnly.id}: probeWaived on a non-guarded row`,
+    );
+  });
 });
 
 describe("#5 priority chain scan", () => {
