@@ -279,7 +279,7 @@ class BaseControl(JSCSSMixin, MacroElement):
                 index += 1
             shared = Element(
                 _build_shared_header(
-                    self._figure_components(figure), self._locale_code or None
+                    self._figure_components(figure), self._shared_locale_code(figure)
                 )
             )
             setattr(shared, _SHARED_ASSETS_MARKER, True)
@@ -288,7 +288,28 @@ class BaseControl(JSCSSMixin, MacroElement):
         return html
 
     @staticmethod
-    def _figure_components(figure: Figure) -> tuple[str, ...]:
+    def _figure_controls(figure: Figure) -> tuple[BaseControl, ...]:
+        """Every BaseControl anywhere under a figure, nested children included.
+
+        One walk serves the component set and the locale decision, so the two
+        can never disagree about which controls a page has.
+        """
+        # figure._children is folium's private child container. The walk is
+        # read-only and tolerates non-control children through getattr, and it
+        # is the same private-API dependency as figure.header._children in
+        # render(); test/python/BaseControl/test_rendering.py fails loudly if
+        # folium changes the shape, so no second version guard is kept here.
+        controls: list[BaseControl] = []
+        stack: list[object] = list(figure._children.values())
+        while stack:
+            child = stack.pop()
+            if isinstance(child, BaseControl):
+                controls.append(child)
+            stack.extend(getattr(child, "_children", {}).values())
+        return tuple(controls)
+
+    @classmethod
+    def _figure_components(cls, figure: Figure) -> tuple[str, ...]:
         """The foliplus component names present anywhere under a figure.
 
         The shared header injects each component's locale tables once per map;
@@ -296,19 +317,25 @@ class BaseControl(JSCSSMixin, MacroElement):
         shipping every other control's tables. Nested children are walked
         because a control can be wrapped in a group.
         """
-        # figure._children is folium's private child container. The walk is
-        # read-only and tolerates non-control children through getattr, and it
-        # is the same private-API dependency as figure.header._children in
-        # render(); test/python/BaseControl/test_rendering.py fails loudly if
-        # folium changes the shape, so no second version guard is kept here.
-        names: set[str] = set()
-        stack: list[object] = list(figure._children.values())
-        while stack:
-            child = stack.pop()
-            if isinstance(child, BaseControl):
-                names.add(child._name)
-            stack.extend(getattr(child, "_children", {}).values())
-        return tuple(sorted(names))
+        return tuple(
+            sorted({control._name for control in cls._figure_controls(figure)})
+        )
+
+    @classmethod
+    def _shared_locale_code(cls, figure: Figure) -> str | None:
+        """The locale code every control on the figure agrees on, else ``None``.
+
+        task-156 C2 ruling: trim the injected component tables only when every
+        BaseControl under the figure - nested ones included - resolved a
+        non-empty code and they are all equal. One auto-detect control (``""``)
+        or two different explicit codes keeps every language, because the
+        browser may pick any of them at runtime. ``None`` therefore means "do
+        not trim", never "no locale".
+        """
+        codes = [control._locale_code for control in cls._figure_controls(figure)]
+        if codes and all(codes) and len(set(codes)) == 1:
+            return codes[0]
+        return None
 
     @property
     def _template(self) -> Template:

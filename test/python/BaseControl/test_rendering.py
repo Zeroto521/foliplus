@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import io
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import folium
 from conftest import (
@@ -18,6 +20,7 @@ from conftest import (
 from PIL import Image
 
 from foliplus import FullscreenControl, HeatmapControl, LayerControl, SearchControl
+from foliplus.BaseControl import BaseControl
 
 
 class TestBaseControlRendering:
@@ -499,3 +502,80 @@ class TestButtonRadiusBrowser:
                     "border-radius lost to the host button reset"
                 )
             assert not errors, f"JS errors: {errors}"
+
+
+class TestSharedLocaleTrim:
+    """The task-156 C2 ruling: trim only when every control on the figure agrees.
+
+    ``None`` means "keep every language" (one auto-detect control, or two
+    different explicit codes); a code means every control resolved that same
+    non-empty code.
+    """
+
+    @staticmethod
+    def _tables(html: str) -> dict[str, dict[str, dict[str, str]]]:
+        marker = "window.foliplus.componentTables = "
+        start = html.index(marker) + len(marker)
+        end = html.index(";\n", start)
+        return json.loads(html[start:end])
+
+    def _langs(self, html: str, component: str = "SearchControl") -> set[str]:
+        return set(self._tables(html).get(component, {}))
+
+    def test_one_control_trims_to_its_code(self, base_map: folium.Map):
+        SearchControl(locale="zh").add_to(base_map)
+        assert self._langs(render(base_map)) == {"zh"}
+
+    def test_all_controls_agreeing_trim_to_that_code(self, base_map: folium.Map):
+        SearchControl(locale="zh").add_to(base_map)
+        FullscreenControl(locale="zh").add_to(base_map)
+        html = render(base_map)
+        assert self._langs(html) == {"zh"}
+        assert self._langs(html, "FullscreenControl") == {"zh"}
+
+    def test_different_codes_keep_every_language(self, base_map: folium.Map):
+        SearchControl(locale="zh").add_to(base_map)
+        FullscreenControl(locale="en").add_to(base_map)
+        html = render(base_map)
+        assert {"en", "zh"} <= self._langs(html)
+        assert {"en", "zh"} <= self._langs(html, "FullscreenControl")
+
+    def test_an_auto_detect_control_keeps_every_language(self, base_map: folium.Map):
+        SearchControl(locale="zh").add_to(base_map)
+        FullscreenControl().add_to(base_map)  # _locale_code == ""
+        assert {"en", "zh"} <= self._langs(render(base_map))
+
+    def test_nested_controls_are_counted(self):
+        parent = SearchControl(locale="zh")
+        parent.add_child(FullscreenControl(locale="zh"))
+        assert (
+            BaseControl._shared_locale_code(
+                SimpleNamespace(_children={"parent": parent})
+            )
+            == "zh"
+        )
+
+        mixed = SearchControl(locale="zh")
+        mixed.add_child(FullscreenControl(locale="en"))
+        assert (
+            BaseControl._shared_locale_code(SimpleNamespace(_children={"p": mixed}))
+            is None
+        )
+
+    def test_the_cache_does_not_cross_locale_decisions(self, base_map: folium.Map):
+        # Same process, three decisions in a row: each figure keeps its own.
+        SearchControl(locale="zh").add_to(base_map)
+        html_zh = render(base_map)
+
+        other = folium.Map(location=[26.08, 119.30], zoom_start=12)
+        SearchControl(locale="en").add_to(other)
+        html_en = render(other)
+
+        mixed = folium.Map(location=[26.08, 119.30], zoom_start=12)
+        SearchControl(locale="zh").add_to(mixed)
+        FullscreenControl(locale="en").add_to(mixed)
+        html_mixed = render(mixed)
+
+        assert self._langs(html_zh) == {"zh"}
+        assert self._langs(html_en) == {"en"}
+        assert {"en", "zh"} <= self._langs(html_mixed)
