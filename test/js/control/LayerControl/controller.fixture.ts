@@ -276,6 +276,7 @@ export const createLayerControllerFixture = (
     _container: document.createElement("div"),
     _layers: {},
     _paneRenderers: {},
+    getPanes: vi.fn(() => ({})),
     options: { maxZoom: 18 },
     attributionControl: { _attributions: {}, _update: vi.fn() },
   };

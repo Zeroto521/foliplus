@@ -48,20 +48,46 @@ export function makeTileLayer(overrides: Partial<any> = {}) {
 export function makeRenderer(crs: any = makeEPSG3857Mock()): ExportRenderer {
   const container = document.createElement("div");
   container.id = "test";
-  const map = {
+  const panes = new Map<string, HTMLElement>();
+  const map: any = {
     options: { crs },
     getContainer: () => container,
+    // The renderer resolves a canvas (and any other pane content) through
+    // the map's pane DOM, exactly like a real map. A test that needs a
+    // missing pane overrides this.
+    getPane: (name: string) => {
+      const known = panes.get(name);
+      if (known) return known;
+      const entry = map.foliplus?.LayerAPI?.layers?.find(
+        (e: { id?: string; canvas?: HTMLElement }) =>
+          e.canvas && name === `${e.id}-canvas`,
+      );
+      if (!entry?.canvas) return null;
+      const holder = document.createElement("div");
+      holder.appendChild(entry.canvas);
+      panes.set(name, holder);
+      return holder;
+    },
     foliplus: {
       LayerAPI: {
         layers: [],
         getLayerPanes: () => [],
         intentVisible: () => true,
         exportLayerIds: () => [],
-        exportSnapshot: () => null,
+        getExportFacts: () => null,
       },
     },
   };
-  return new ExportRenderer(map as any);
+  // findLayer's internal handle: a real map indexes layers by stamp, so the
+  // fixture answers by the id the export passes, from the same registry list.
+  map._layers = new Proxy({} as Record<string, unknown>, {
+    get: (target: Record<string, unknown>, id: string) =>
+      target[id] ??
+      map.foliplus?.LayerAPI?.layers?.find(
+        (e: { id?: string; layer?: unknown }) => e.id === id,
+      )?.layer,
+  });
+  return new ExportRenderer(map);
 }
 
 export function makeMockCtx() {
@@ -218,17 +244,31 @@ export const withApi = (
     return entry?.visible ?? true;
   },
   exportLayerIds: () => layers.map(entry => entry.id),
-  exportSnapshot: (id: string) => {
+  getExportFacts: (id: string) => {
     const entry = layers.find(l => l.id === id);
     if (!entry) return null;
-    // One read of the live entry per snapshot: the carrier is cached before any
-    // other field touches it.
-    const carrier = entry.layer;
+    // One read of the live entry per facts call: the carrier is cached before
+    // any other field touches it.
+    const carrier = entry.layer as any;
+    const urlTemplate: string = carrier?._url ?? "";
+    const options = carrier?.options ?? {};
     return {
       id,
-      carrier: carrier ?? null,
-      canvas: entry.canvas ?? null,
       panes: getLayerPanes(carrier),
+      kind: urlTemplate ? "tile" : "dom",
+      shadowPanes: [],
+      canvasPane: entry.canvas ? `${id}-canvas` : null,
+      tile: urlTemplate
+        ? {
+            urlTemplate,
+            subdomains: options.subdomains,
+            tileSize: options.tileSize,
+            zoomOffset: options.zoomOffset,
+            opacity: options.opacity,
+            minZoom: options.minZoom ?? null,
+            maxZoom: options.maxZoom ?? null,
+          }
+        : undefined,
     };
   },
 });

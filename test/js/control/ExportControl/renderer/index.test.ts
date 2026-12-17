@@ -201,11 +201,18 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
     intentVisible: () => true,
     getLayerPanes: () => apiPanes,
     exportLayerIds: () => ["markers"],
-    exportSnapshot: () => ({
+    getExportFacts: () => ({
       id: "markers",
-      carrier: layer,
-      canvas: null,
+      kind: "dom",
       panes: apiPanes,
+      // The pane the shadow really rides in, from the leaf - not the declared
+      // options.shadowPane name (which the misnamed case sets to a content pane).
+      shadowPanes: [
+        noPerLayerPane || opts.shadowInSharedPane
+          ? "shadowPane"
+          : "layer-content-shadow",
+      ],
+      canvasPane: null,
     }),
   };
   if (!opts.withoutPaneHost) api.panes = { defaultPanes: new Set<string>() };
@@ -219,6 +226,8 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
     getPanes: () => panes,
     foliplus: opts.withoutLayerApi ? {} : { LayerAPI: api },
   };
+  // The internal shadow walk resolves the layer by the exported id.
+  map._layers = { markers: layer };
 
   return {
     map,
@@ -557,17 +566,30 @@ describe("render — marker shadows", () => {
             { id: "b", visible: true, layer: layerB },
           ],
           intentVisible: () => true,
-          getLayerPanes: (id: any) => (id === "a" ? ["a", "shared-shadow"] : ["b"]),
+          getLayerPanes: (carrier: any) =>
+            carrier === layerA ? ["a", "shared-shadow"] : ["b"],
           exportLayerIds: () => ["a", "b"],
-          exportSnapshot: (id: string) => ({
-            id,
-            carrier: id === "a" ? layerA : layerB,
-            canvas: null,
-            panes: id === "a" ? ["a", "shared-shadow"] : ["b"],
-          }),
+          getExportFacts: (id: string) =>
+            id === "a"
+              ? {
+                  id,
+                  kind: "dom",
+                  panes: ["a", "shared-shadow"],
+                  shadowPanes: ["shared-shadow"],
+                  canvasPane: null,
+                }
+              : {
+                  id,
+                  kind: "dom",
+                  panes: ["b"],
+                  shadowPanes: ["shared-shadow"],
+                  canvasPane: null,
+                },
         },
       },
     };
+    // The internal shadow walk resolves each exported id to its layer.
+    map._layers = { a: layerA, b: layerB };
     const ctx = makeExportCtx();
     const loads: string[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as any);
@@ -730,7 +752,10 @@ describe("export panes over a real LayerController", () => {
   });
 
   it("paints the marker's shadow before its icon", async () => {
-    const { map, loads } = mountStack();
+    const { map, group, loads } = mountStack();
+    // folium's generated script exposes each layer under its id; the internal
+    // shadow walk resolves the exported id through that handle.
+    (window as any).markers = group;
     try {
       await new ExportRenderer(map as any).render(
         { left: 0, top: 0, width: 1000, height: 1000 },
@@ -745,6 +770,7 @@ describe("export panes over a real LayerController", () => {
       expect(iconIdx).toBeGreaterThanOrEqual(0);
       expect(shadowIdx).toBeLessThan(iconIdx);
     } finally {
+      delete (window as any).markers;
       map.remove();
     }
   });

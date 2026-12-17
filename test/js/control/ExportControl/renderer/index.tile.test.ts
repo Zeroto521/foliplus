@@ -80,7 +80,7 @@ describe("ExportRenderer — render passes", () => {
   beforeEach(installTileGlobals);
 
   describe("ExportRenderer.renderTileLayer — onProgress", () => {
-    const mockLayer = { options: { opacity: 1 } } as L.TileLayer;
+    const mockOpacity = 1;
 
     it("reports the cumulative tiles drawn after each batch", async () => {
       const total = CONST.TILE_CONCURRENCY * 2;
@@ -91,7 +91,7 @@ describe("ExportRenderer — render passes", () => {
       await makeRenderer().renderTileLayer(
         rc,
         rcTiles(rc, total),
-        mockLayer,
+        mockOpacity,
         onProgress,
       );
 
@@ -107,7 +107,12 @@ describe("ExportRenderer — render passes", () => {
       // render() does the clipping before calling, so an empty list is the only
       // way this pass starts.  The early return must not report anything.
       const onProgress = vi.fn();
-      await makeRenderer().renderTileLayer(makeRC(100, 100), [], mockLayer, onProgress);
+      await makeRenderer().renderTileLayer(
+        makeRC(100, 100),
+        [],
+        mockOpacity,
+        onProgress,
+      );
       expect(onProgress).not.toHaveBeenCalled();
     });
 
@@ -121,7 +126,7 @@ describe("ExportRenderer — render passes", () => {
       await makeRenderer().renderTileLayer(
         makeRC(1536, 512),
         survivors,
-        mockLayer,
+        mockOpacity,
         onProgress,
       );
       expect(onProgress.mock.calls.map(c => c[0])).toEqual([
@@ -150,7 +155,7 @@ describe("ExportRenderer — render passes", () => {
       await makeRenderer().renderTileLayer(
         makeRC(4096, 4096, ctx),
         rcTiles(makeRC(4096, 4096, ctx), 2),
-        mockLayer,
+        mockOpacity,
         onProgress,
       );
 
@@ -166,7 +171,7 @@ describe("ExportRenderer — render passes", () => {
       await makeRenderer().renderTileLayer(
         makeRC(4096, 4096),
         rcTiles(makeRC(4096, 4096), total),
-        mockLayer,
+        mockOpacity,
         onProgress,
       );
       // Two batches: a full one, then the single leftover tile — the last report
@@ -184,7 +189,7 @@ describe("ExportRenderer — render passes", () => {
       await makeRenderer().renderTileLayer(
         makeRC(4096, 4096),
         rcTiles(makeRC(4096, 4096), CONST.TILE_CONCURRENCY),
-        mockLayer,
+        mockOpacity,
         onProgress,
       );
       // The tile was fetched and enumerated but nothing reached the canvas, so it
@@ -216,7 +221,7 @@ describe("ExportRenderer — render passes", () => {
         },
       ]);
 
-      await renderer.renderTileLayer(rc, tiles, mockLayer);
+      await renderer.renderTileLayer(rc, tiles, mockOpacity);
 
       expect(UTIL.loadImageBitmap).toHaveBeenNthCalledWith(1, "tile@2x");
       expect(UTIL.loadImageBitmap).toHaveBeenNthCalledWith(2, "tile");
@@ -233,7 +238,7 @@ describe("ExportRenderer — render passes", () => {
       await makeRenderer().renderTileLayer(
         makeRC(4096, 4096, ctx),
         rcTiles(makeRC(4096, 4096, ctx), CONST.TILE_CONCURRENCY),
-        mockLayer,
+        mockOpacity,
       );
 
       expect(ctx.drawImage).toHaveBeenCalledTimes(CONST.TILE_CONCURRENCY);
@@ -248,7 +253,7 @@ describe("ExportRenderer — render passes", () => {
   //===========================================================================
 
   describe("ExportRenderer.tileFailures", () => {
-    const mockLayer = { options: { opacity: 1 } } as L.TileLayer;
+    const mockOpacity = 1;
 
     it("records one entry per rendered layer, split into drawn and failed", async () => {
       stubBitmaps();
@@ -257,7 +262,7 @@ describe("ExportRenderer — render passes", () => {
       await renderer.renderTileLayer(
         rc,
         rcTiles(rc, CONST.TILE_CONCURRENCY),
-        mockLayer,
+        mockOpacity,
       );
       expect(renderer.tileFailures).toEqual([
         { total: CONST.TILE_CONCURRENCY, failed: 0 },
@@ -272,7 +277,7 @@ describe("ExportRenderer — render passes", () => {
       await renderer.renderTileLayer(
         rc,
         rcTiles(rc, CONST.TILE_CONCURRENCY),
-        mockLayer,
+        mockOpacity,
       );
       expect(renderer.tileFailures).toEqual([
         { total: CONST.TILE_CONCURRENCY, failed: CONST.TILE_CONCURRENCY },
@@ -282,7 +287,7 @@ describe("ExportRenderer — render passes", () => {
 
     it("does not record a layer with no tiles to draw", async () => {
       const renderer = makeRenderer();
-      await renderer.renderTileLayer(makeRC(100, 100), [], mockLayer);
+      await renderer.renderTileLayer(makeRC(100, 100), [], mockOpacity);
       expect(renderer.tileFailures).toEqual([]);
     });
   });
@@ -420,7 +425,7 @@ describe("ExportRenderer — render passes", () => {
       // the extent is enumerated once per export and threaded into the draw
       // pass, which is what keeps numerator and denominator in agreement.
       expect(calcTiles).toHaveBeenCalledTimes(1);
-      expect(calcTiles.mock.calls[0][0]).toBe(visible);
+      expect(calcTiles.mock.calls[0][0].urlTemplate).toBe(visible._url);
 
       const got = onProgress.mock.calls.map(call => call[0]);
       // Tiles take the tile range, then the non-tile entries take the layer
@@ -476,10 +481,10 @@ describe("ExportRenderer — render passes", () => {
       bigCenter();
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
       stubCanvas();
-      const emptyLayer = makeTileLayer();
-      const realLayer = makeTileLayer();
-      vi.spyOn(renderer, "calcTiles").mockImplementation((tileLayer: unknown) =>
-        tileLayer === emptyLayer ? [] : tilesNearCenter(CONST.TILE_CONCURRENCY),
+      const emptyLayer = makeTileLayer({ _url: "empty" });
+      const realLayer = makeTileLayer({ _url: "real" });
+      vi.spyOn(renderer, "calcTiles").mockImplementation((tile: any) =>
+        tile.urlTemplate === "empty" ? [] : tilesNearCenter(CONST.TILE_CONCURRENCY),
       );
       stubBitmaps();
       const renderTileLayer = vi.spyOn(renderer, "renderTileLayer");
@@ -591,33 +596,36 @@ describe("ExportRenderer — render passes", () => {
           layers: [{ id: "tile", layer }],
           getLayerPanes: () => [],
           exportLayerIds: () => ["tile"],
-          exportSnapshot: () => ({
+          getExportFacts: () => ({
             id: "tile",
-            carrier: layer,
-            canvas: null,
+            kind: "tile",
             panes: [],
+            shadowPanes: [],
+            canvasPane: null,
+            tile: { urlTemplate: layer._url, tileSize: 256, subdomains: "abc" },
           }),
         },
       };
       const renderTileLayer = vi.spyOn(renderer, "renderTileLayer");
       await runRender(vi.fn());
       expect(calcTiles).toHaveBeenCalledTimes(1);
-      expect(calcTiles.mock.calls[0][0]).toBe(layer);
+      expect(calcTiles.mock.calls[0][0].urlTemplate).toBe(layer._url);
       expect(renderTileLayer).toHaveBeenCalled();
     });
   });
 
   describe("tile fallbacks", () => {
-    it("calcTiles returns empty URLs when a tile layer carries no _url", async () => {
-      // MockTileLayer always sets _url, but a registry entry may hold a layer
-      // whose URL was never populated (late-binding basemap, canvas-only entry
-      // reused as a tile, etc). The renderer must not choke and must produce
-      // the empty-string URL the tile build documents as its fallback.
-      const layer = {
-        options: { tileSize: 256, subdomains: "abc" },
-      } as any;
+    it("calcTiles returns empty URLs when a tile fact carries no urlTemplate", async () => {
+      // The facts producer only emits a tile fact with a URL, but calcTiles is a
+      // pure expansion and must not choke on an empty template: it produces the
+      // empty-string URL the tile build documents as its fallback.
+      const tile = {
+        urlTemplate: "",
+        tileSize: 256,
+        subdomains: "abc",
+      };
       const tiles = makeRenderer().calcTiles(
-        layer,
+        tile,
         { nw: { lat: 26.1, lng: 119.2 }, se: { lat: 26.0, lng: 119.4 } },
         2,
         1,

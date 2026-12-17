@@ -1,9 +1,15 @@
 // core/layer/runtime/capabilityQuery — map/Leaflet lookups and layer-kind derivation.
 import * as CONST from "../const.js";
 import type { LayerKind } from "../model/layer.js";
+import { layerLookupOf } from "./layerLookup.js";
 import { internalLayers } from "#core/leafletAdapter.js";
 
 const findLayer = (map: L.Map, id: string): L.Layer | null => {
+  // The registry's answer is authoritative: a layer registered through
+  // createLayers has an id but no discoverable Leaflet stamp. The stamp and
+  // window fallbacks stay for registration-time and global lookups.
+  const looked = layerLookupOf(map)?.(id);
+  if (looked) return looked;
   if (typeof window === "undefined") return null;
   return (internalLayers(map)?.[id] ??
     Reflect.get(window, id) ??
