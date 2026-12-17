@@ -114,11 +114,16 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // intentVisible(id): that is the stored panel intent, whose own fallback
     // is true for an id this stub does not know.
     visibilityOf: () => null,
+    // No registry and no panel: there is no verdict to merge, and a fabricated
+    // one would be worse than the documented null.
+    getVisibility: () => null,
     layers: Object.freeze([]),
+    layerIds: Object.freeze([]),
     unregisterLayer: () => false,
     deleteLayer: () => false,
     forgetSavedOrder: () => false,
     dropPersistedLayerState: () => false,
+    dropPersisted: () => false,
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no registry to reorder
     bringLayerToFront: () => {},
     setVisible: () => false,
@@ -136,6 +141,11 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     getLayerPanes: () => [],
     exportSnapshot: () => null,
     exportLayerIds: () => [],
+    // No registry: there is no export fact to report, and a placeholder
+    // object would claim a layer that does not exist.
+    getExportFacts: () => null,
+    moveLayer: () => false,
+    getFeatureCount: () => null,
     registerHost: () => null,
     setFilterDeclaration: () => undefined,
     forEachPoint: (id, fn) => query.forEachPoint(id, fn),

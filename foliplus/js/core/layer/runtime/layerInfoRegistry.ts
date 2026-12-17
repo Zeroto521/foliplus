@@ -140,6 +140,9 @@ class LayerInfoRegistry {
    *  drag hot path resolves a row without an O(N) scan per event. */
   private positionById: Map<string, number>;
   private baseIndex: number;
+  /** Frozen id projection, dropped by every structural mutation: one identity
+   *  per revision, so a repeat read does not allocate a second array. */
+  private idsView: readonly string[] | null = null;
   view: LayerInfo[];
 
   constructor(data: LayerInfo[] = [], map?: L.Map) {
@@ -323,6 +326,16 @@ class LayerInfoRegistry {
     return this.items.length;
   }
 
+  private mutated(): void {
+    this.idsView = null;
+  }
+
+  /** The ordered ids as one frozen array per revision. Callers must re-read it
+   *  after a mutation; a held array is the previous revision's answer. */
+  get layerIds(): readonly string[] {
+    return (this.idsView ??= Object.freeze(this.items.map(l => l.id)));
+  }
+
   at(i: number) {
     return this.items[i];
   }
@@ -443,6 +456,7 @@ class LayerInfoRegistry {
     // above), so neither the position nor `firstBaseIdx` can move.
     this.items[idx] = layerInfo;
     this.byId.set(layerInfo.id, layerInfo);
+    this.mutated();
     return layerInfo;
   }
 
@@ -462,6 +476,7 @@ class LayerInfoRegistry {
     this.byId.set(layerInfo.id, layerInfo);
     this.reindex();
     this.refreshFirstBaseIdx();
+    this.mutated();
     return layerInfo;
   }
 
@@ -477,6 +492,7 @@ class LayerInfoRegistry {
     this.byId.set(layerInfo.id, layerInfo);
     this.reindex();
     this.refreshFirstBaseIdx();
+    this.mutated();
     return layerInfo;
   }
 
@@ -488,6 +504,7 @@ class LayerInfoRegistry {
     this.byId.delete(id);
     this.reindex();
     this.refreshFirstBaseIdx();
+    this.mutated();
     return layerInfo;
   }
 
@@ -509,6 +526,7 @@ class LayerInfoRegistry {
     this.items.splice(idx, 1);
     this.items.unshift(layerInfo);
     this.reindex();
+    this.mutated();
     return layerInfo;
   }
 
@@ -518,6 +536,7 @@ class LayerInfoRegistry {
     this.byId = new Map(this.items.map(l => [l.id, l]));
     this.reindex();
     this.refreshFirstBaseIdx();
+    this.mutated();
   }
 
   clear() {
@@ -525,6 +544,7 @@ class LayerInfoRegistry {
     this.byId.clear();
     this.positionById.clear();
     this.refreshFirstBaseIdx();
+    this.mutated();
   }
 
   /** Reorder so the registry's z axis is the flat role ladder (`z`, overlays
@@ -542,6 +562,7 @@ class LayerInfoRegistry {
     this.byId = new Map(this.items.map(l => [l.id, l]));
     this.reindex();
     this.refreshFirstBaseIdx();
+    this.mutated();
   }
 
   /**

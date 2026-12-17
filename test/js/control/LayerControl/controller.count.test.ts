@@ -216,7 +216,7 @@ describe("LayerController", () => {
         layer: { options: {} },
         role: "base",
       });
-      expect(manager.getFeatureCount("b1")).toBe(undefined);
+      expect(manager.getFeatureCount("b1")).toBe(null);
     });
 
     it("returns null for an unknown layer id (not found)", () => {
@@ -225,7 +225,7 @@ describe("LayerController", () => {
 
     it("returns undefined for a canvas/unknown layer without a provider", () => {
       manager.registerLayer({ id: "c1", name: "Canvas", layer: { options: {} } });
-      expect(manager.getFeatureCount("c1")).toBe(undefined);
+      expect(manager.getFeatureCount("c1")).toBe(null);
     });
 
     it("prefers the third-party featureCountProvider over forEachLeaf", () => {
@@ -264,7 +264,7 @@ describe("LayerController", () => {
         layer: { options: {} },
         featureCountProvider: provider,
       });
-      expect(manager.getFeatureCount("boom")).toBe(undefined);
+      expect(manager.getFeatureCount("boom")).toBe(null);
       expect(logSpy).toHaveBeenCalled();
       expect(logSpy.mock.calls[0][0]).toContain("featureCountProvider threw");
       logSpy.mockRestore();
@@ -287,7 +287,7 @@ describe("LayerController", () => {
 
     it("returns undefined for a registered layer whose findLayer resolves to nothing", () => {
       manager.registerLayer({ id: "absent", name: "Absent" });
-      expect(manager.getFeatureCount("absent")).toBe(undefined);
+      expect(manager.getFeatureCount("absent")).toBe(null);
     });
 
     it("recomputes an uncached undefined count when the content arrives later", () => {
@@ -303,7 +303,7 @@ describe("LayerController", () => {
         layer: { options: {} },
         featureCountProvider: () => count as number,
       });
-      expect(manager.getFeatureCount("late")).toBe(undefined);
+      expect(manager.getFeatureCount("late")).toBe(null);
       count = 3;
       expect(manager.getFeatureCount("late")).toBe(3);
     });

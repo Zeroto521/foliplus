@@ -25,8 +25,12 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     if (layer) walkLeaf(layer, fn);
   };
 
-  /** Lazy twin of extractPoints: same filter, no per-point allocation. */
-  const forEachPoint = (
+  /** The one marker walk: label-aware leaves skipped, Marker/CircleMarker only,
+   *  a feature required, each leaf stamped once. The coordinate read and the
+   *  plain-data read both consume it instead of copying the filter - and the
+   *  `l.feature` test lives here, so a feature-bearing marker is picked the
+   *  same way whichever shape the caller asks for. */
+  const forEachMarker = (
     id: string,
     fn: (marker: L.Marker | L.CircleMarker) => void,
   ): void => {
@@ -42,30 +46,39 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     });
   };
 
+  /** Lazy twin of extractPoints: same filter, no per-point allocation. */
+  const forEachPoint = forEachMarker;
+
   const extractPoints = (
     id: string,
   ): Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> => {
     const pts: Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> =
       [];
-    forEachPoint(id, marker => {
+    forEachMarker(id, marker => {
       const ll = marker.getLatLng();
       pts.push({ lat: ll.lat, lng: ll.lng, marker });
     });
     return pts;
   };
 
+  /** One shared frozen empty record: a marker with no numeric fields must not
+   *  allocate a fresh object per point on a large layer. */
+  const EMPTY_PROPERTIES: Readonly<Record<string, number>> = Object.freeze({});
+
   /** Normalised numeric fields: GeoJSON properties first, then the explicit
    *  marker contract, so an explicit field wins a same-named GeoJSON property. */
   const propertiesOf = (
     marker: L.Marker | L.CircleMarker,
-  ): Record<string, number> => {
+  ): Readonly<Record<string, number>> => {
     const properties: Record<string, number> = {};
+    let count = 0;
     const declared = marker.feature?.properties;
     if (declared) {
       for (const name in declared) {
         const value = (declared as Record<string, unknown>)[name];
         if (typeof value === "number" && !isInternalProperty(name)) {
           properties[name] = value;
+          count += 1;
         }
       }
     }
@@ -73,11 +86,15 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
       value?: unknown;
       options?: { value?: unknown };
     };
-    if (typeof extended.value === "number") properties.value = extended.value;
+    if (typeof extended.value === "number") {
+      properties.value = extended.value;
+      count += 1;
+    }
     if (typeof extended.options?.value === "number") {
       properties["options.value"] = extended.options.value;
+      count += 1;
     }
-    return properties;
+    return count === 0 ? EMPTY_PROPERTIES : properties;
   };
 
   const forEachFeature = (
@@ -85,7 +102,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     fn: (feature: LayerFeatureData) => void,
   ): void => {
     let index = 0;
-    forEachPoint(id, marker => {
+    forEachMarker(id, marker => {
       const ll = marker.getLatLng();
       fn({
         id: `${id}:${index}`,
