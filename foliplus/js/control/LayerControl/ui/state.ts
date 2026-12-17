@@ -250,7 +250,7 @@ const dropPersistedLayerState = (ui: LayerUI, id: string): boolean => {
   const dropped = writeIntent(ui.intentStore, { op: "drop", id }) === true;
   // A dropped row may have cleared `visible`, which is an aggregate input.
   // The bump belongs to the write: a direct UI drop (no order slot, hence no
-  // applyDoc) must not leave a cached count stale (Copilot P2 / review P3-2).
+  // applyOrder) must not leave a cached count stale (Copilot P2 / review P3-2).
   if (dropped) ui.bumpPanelVersion();
   return dropped;
 };

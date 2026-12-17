@@ -195,6 +195,16 @@ const PRIMITIVES: Primitive[] = [
       },
     ],
   },
+  {
+    name: "PATH_LANG_RE",
+    owner: "platform/locale.ts",
+    shapes: [
+      {
+        pattern: "\\(en\\|zh\\)",
+        why: "a second path-language alternation drifts from the one marker reader (parent path / referrer / pathname)",
+      },
+    ],
+  },
 ];
 
 const patternOf = (name: string, index: number): string => {

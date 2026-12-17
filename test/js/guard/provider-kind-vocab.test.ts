@@ -37,6 +37,27 @@ const ALLOWED_RAW_KINDS: Record<string, string> = {
 
 const RAW_KIND = /(["'])(nominatim|photon|pelias)\1/g;
 
+/** A literal registry entry keyed through the vocabulary. */
+const REGISTRY_KEY = /\[PROVIDER_KIND\.([A-Z]+)\]:/g;
+
+const keysOf = (src: string): string[] =>
+  [...src.matchAll(REGISTRY_KEY)].map(m => m[1]).sort();
+
+/** One keyed entry per declared kind: a second table or a missing factory shows
+ *  up as a duplicate or a gap, independent of the file's wording. */
+const keyProblems = (src: string, kinds: readonly string[]): string[] => {
+  const keys = keysOf(src);
+  const problems: string[] = [];
+  if (keys.length !== kinds.length) {
+    problems.push(`${keys.length} keyed entries for ${kinds.length} kinds`);
+  }
+  for (const kind of kinds) {
+    const count = keys.filter(key => key === kind).length;
+    if (count !== 1) problems.push(`${kind}: ${count} keyed entries, expected 1`);
+  }
+  return problems;
+};
+
 const productionFiles = (): string[] =>
   globSync({ cwd: ROOT, patterns: ["foliplus/js/**/*.ts"], absolute: false }).sort();
 
@@ -92,8 +113,24 @@ describe("provider kind vocabulary", () => {
     expect(src).toContain(
       "const BUILTIN_PROVIDERS: Record<ProviderKind, GeocodeProvider>",
     );
-    // Three factories + three instances, all keyed through the table.
-    expect(src.match(/\[PROVIDER_KIND\.[A-Z]+\]:/g) ?? []).toHaveLength(6);
+    // The factories are the one literal table; the instances derive from them.
+    const vocab = readFileSync(resolve(ROOT, VOCAB), "utf8");
+    const kinds = [
+      ...(
+        vocab.match(/const PROVIDER_KIND = \{([\s\S]*?)\} as const/)?.[1] ?? ""
+      ).matchAll(/^\s*([A-Z]+):/gm),
+    ].map(m => m[1]);
+    expect(kinds).toEqual(["NOMINATIM", "PHOTON", "PELIAS"]);
+    expect(keyProblems(src, kinds)).toEqual([]);
+    // A second keyed table is RED: the same kind would appear twice.
+    expect(
+      keyProblems(`${src}\n  [PROVIDER_KIND.NOMINATIM]: createNominatim(),`, kinds),
+    ).toEqual([
+      "4 keyed entries for 3 kinds",
+      "NOMINATIM: 2 keyed entries, expected 1",
+    ]);
+    expect(src).toContain("Object.fromEntries(");
+    expect(src).toContain("BUILTIN_FACTORIES[kind]()");
     // The no-argument fallback names the kind through the table too.
     expect(src).toContain("return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];");
   });

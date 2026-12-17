@@ -56,6 +56,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "every skipped or todo test is a reviewed baseline entry; a new skip or a removed one must update the baseline",
   "presence-command":
     "registration, retirement and delete docs are built by core presence commands; the controller only sends runtime facts through one apply funnel",
+  "platform-teardown":
+    "platform teardown runs through finalize instead of a hand-written cleanup loop, so one throwing step cannot leave the rest bound",
   "option-row-a11y":
     "option role/tabindex/aria-selected paint has one owner; consumers never write the contract by hand",
   "duplicate-word":
