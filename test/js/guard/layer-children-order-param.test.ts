@@ -16,6 +16,17 @@ const TREE = "foliplus/js/core/layer/resolve/tree.ts";
 /** Files allowed to pass the dormant third argument: exact, reasoned, empty today. */
 const ALLOWED: Readonly<Record<string, string>> = {};
 
+/** The other `childrenOf` owner and its consumers: same name, different function
+ *  (walkLeaf's node/maxDepth traversal). They are outside this guard's subject,
+ *  so their calls must not feed its count; every row needs a reason and a live
+ *  call, or it is stale. */
+const OTHER_OWNERS: Readonly<Record<string, string>> = {
+  "foliplus/js/core/layer/runtime/walkLeaf.ts":
+    "defines its own childrenOf(node, maxDepth) - not resolve/tree's order arm",
+  "foliplus/js/core/layer/runtime/traverse.ts":
+    "consumes walkLeaf's childrenOf, not resolve/tree's",
+};
+
 /** One call's argument text, for every `childrenOf(` in one source text. */
 const callArgs = (src: string): string[] => {
   const text = stripComments(src);
@@ -68,6 +79,13 @@ const offenders = (sources: ReadonlyMap<string, string>): string[] => {
   return out;
 };
 
+/** Allowlist rows with no matching hit: a stale exemption must fail. */
+const staleAllowances = (
+  found: readonly string[],
+  allowed: Readonly<Record<string, string>>,
+): string[] =>
+  Object.keys(allowed).filter(file => !found.some(o => o.startsWith(`${file}:`)));
+
 describe("childrenOf's explicit-order argument stays dormant", () => {
   const sources = new Map(
     walkProductionTs(resolve(ROOT, "foliplus/js")).map(file => [
@@ -75,15 +93,34 @@ describe("childrenOf's explicit-order argument stays dormant", () => {
       readFileSync(resolve(ROOT, file), "utf8"),
     ]),
   );
+  const subjectSources = new Map(
+    [...sources].filter(([file]) => OTHER_OWNERS[file] === undefined),
+  );
+  const otherSources = new Map(
+    [...sources].filter(([file]) => OTHER_OWNERS[file] !== undefined),
+  );
 
   it("scans the production tree instead of an empty match", () => {
     expect(sources.size).toBeGreaterThan(300);
-    const calls = [...sources.values()].reduce((n, src) => n + callArgs(src).length, 0);
-    expect(calls).toBeGreaterThan(10);
+    const subjectCalls = [...subjectSources.values()].reduce(
+      (n, src) => n + callArgs(src).length,
+      0,
+    );
+    // The subject's whole call surface (tree 2 + operation 8 + present 2): a
+    // new or removed call re-opens the dormant-order decision instead of
+    // silently passing.
+    expect(subjectCalls).toBe(12);
+    for (const [file, reason] of Object.entries(OTHER_OWNERS)) {
+      expect(
+        callArgs(otherSources.get(file) ?? "").length,
+        `${file}: stale other-owner row`,
+      ).toBeGreaterThan(0);
+      expect(reason.trim().length, `${file}: empty reason`).toBeGreaterThan(0);
+    }
   });
 
   it("passes no third argument in production", () => {
-    expect(offenders(sources)).toEqual([]);
+    expect(offenders(subjectSources)).toEqual([]);
   });
 
   it("still has its subject: the dormant parameter is declared", () => {
@@ -93,12 +130,13 @@ describe("childrenOf's explicit-order argument stays dormant", () => {
   });
 
   it("keeps every allowance live and reasoned", () => {
-    const found = offenders(sources);
+    const found = offenders(subjectSources);
+    expect(staleAllowances(found, ALLOWED)).toEqual([]);
+    // The stale path must be exercised: an allowlist with no subject is RED.
+    expect(
+      staleAllowances(found, { "foliplus/js/retired.ts": "retired exemption" }),
+    ).toEqual(["foliplus/js/retired.ts"]);
     for (const [file, reason] of Object.entries(ALLOWED)) {
-      expect(
-        found.some(o => o.startsWith(`${file}:`)),
-        `${file}: stale allowance`,
-      ).toBe(true);
       expect(reason.trim().length, `${file}: empty reason`).toBeGreaterThan(0);
     }
   });
