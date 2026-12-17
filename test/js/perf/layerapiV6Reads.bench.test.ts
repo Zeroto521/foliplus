@@ -89,21 +89,17 @@ describe(
         // Warm the id projection once, then measure the round.
         exportRound(small);
         exportRound(large);
-        // One round is sub-millisecond and noisy, so each size is the median
-        // of three: the ratio must not flap on a single loaded sample, and the
-        // denominator is the real 5k time (no 1 ms floor).
-        const median = (values: number[]): number =>
-          [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
-        const t5k = median([
-          exportRound(small),
-          exportRound(small),
-          exportRound(small),
-        ]);
-        const t10k = median([
-          exportRound(large),
-          exportRound(large),
-          exportRound(large),
-        ]);
+        // One round is sub-millisecond and noisy. The samples are interleaved
+        // (so a load spike hits both sizes alike) and each size keeps its
+        // minimum: the fastest round is the closest estimate of the real cost.
+        // This does not weaken the death test - an O(n^2) round cannot produce
+        // a small minimum ratio, because the work itself is four times larger.
+        let t5k = Infinity;
+        let t10k = Infinity;
+        for (let round = 0; round < 5; round += 1) {
+          t5k = Math.min(t5k, exportRound(small));
+          t10k = Math.min(t10k, exportRound(large));
+        }
         expect(t5k).toBeGreaterThan(0);
         expect(t10k).toBeLessThan(EXPECT_FACTS_10K_MS);
         expect(t10k / t5k).toBeLessThan(EXPECT_RATIO);
