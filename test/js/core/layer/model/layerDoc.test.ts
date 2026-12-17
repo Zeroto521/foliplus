@@ -101,10 +101,16 @@ describe("layerDoc", () => {
     );
     window.localStorage.setItem(legacyKey("layer_state"), "{}");
     window.localStorage.setItem(legacyKey("control_state"), "{}");
+    window.localStorage.setItem(legacyKey("filter_store"), "{}");
+    // A key still in use must survive the cleanup: the loop only knows the
+    // retired suffixes, never the current per-control records.
+    window.localStorage.setItem(legacyKey("heatmap"), "keep");
     saveLayerDoc(map, { intent: { layers: {} } });
     expect(window.localStorage.getItem(legacyKey("layer_order"))).toBeNull();
     expect(window.localStorage.getItem(legacyKey("layer_state"))).toBeNull();
     expect(window.localStorage.getItem(legacyKey("control_state"))).toBeNull();
+    expect(window.localStorage.getItem(legacyKey("filter_store"))).toBeNull();
+    expect(window.localStorage.getItem(legacyKey("heatmap"))).toEqual("keep");
   });
 
   it("retires the legacy keys once, not on every later write", () => {

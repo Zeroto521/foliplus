@@ -20,7 +20,12 @@ const JS_ROOT = resolve(ROOT, "foliplus/js");
 /** Paths in this file are relative to foliplus/js (the walked root). */
 const LAYER_DOC = "core/layer/model/layerDoc.ts";
 const SUFFIX = "layer_doc";
-const LEGACY_SUFFIXES = ["layer_order", "layer_state", "control_state"] as const;
+const LEGACY_SUFFIXES = [
+  "layer_order",
+  "layer_state",
+  "control_state",
+  "filter_store",
+] as const;
 
 /** The one file allowed to name the pre-aggregation keys. */
 const LEGACY_CLEANUP_ALLOWLIST: Record<string, string> = {

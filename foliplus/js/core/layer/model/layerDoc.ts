@@ -27,12 +27,19 @@ type MapLike = { getContainer: () => { id: string } };
 /** The single storage-key suffix for the aggregated record. */
 const STORAGE_SUFFIX = "layer_doc" as const;
 
-/** The pre-aggregation keys, removed after the first successful write.
+/** The retired per-map keys, removed after the first successful write.
  *  **Delete-only**: they are never read, written or migrated - the record is
  *  discarded once by the version gate above - and removeLegacyKeys is the only
  *  user. The storage-key vocabulary guard pins this list to its FORBIDDEN set
- *  and to the removal loop, so a read of one is red. */
-const LEGACY_SUFFIXES = ["layer_order", "layer_state", "control_state"] as const;
+ *  and to the removal loop, so a read of one is red. `filter_store` is the
+ *  standalone filter record retired into the order doc (#1607); it was keyed by
+ *  the same `scopedStorageKey(map, suffix)`, so the same loop deletes it. */
+const LEGACY_SUFFIXES = [
+  "layer_order",
+  "layer_state",
+  "control_state",
+  "filter_store",
+] as const;
 
 /** The one shape gate: a record with any other version is discarded whole.
  *  v2 renamed the node delete marker `hidden` to `tombstone`; an old record is
