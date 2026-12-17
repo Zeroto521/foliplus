@@ -129,10 +129,8 @@ describe("provider kind vocabulary", () => {
       "4 keyed entries for 3 kinds",
       "NOMINATIM: 2 keyed entries, expected 1",
     ]);
-    // The instances derive from the factory table through the injectable
-    // builder in the vocabulary module, so a second table is visible.
-    expect(vocab).toContain("Object.fromEntries(");
-    expect(src).toContain("builtinProviders(BUILTIN_FACTORIES)");
+    expect(src).toContain("Object.fromEntries(");
+    expect(src).toContain("BUILTIN_FACTORIES[kind]()");
     // The no-argument fallback names the kind through the table too.
     expect(src).toContain("return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];");
   });

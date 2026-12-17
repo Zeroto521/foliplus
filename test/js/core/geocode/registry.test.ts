@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  PROVIDER_KIND,
-  builtinProviders,
-  resolveProvider,
-} from "#core/geocode/index.js";
+import { PROVIDER_KIND, resolveProvider } from "#core/geocode/index.js";
 
 describe("resolveProvider", () => {
   it("defaults to Nominatim when called with no arguments", () => {
@@ -31,22 +27,6 @@ describe("resolveProvider", () => {
       // vocabulary without a factory resolves to nothing and fails here.
       expect(resolveProvider(kind), kind).toBe(provider);
     }
-  });
-
-  it("rejects a factory table that drifted from the vocabulary (RED proof)", () => {
-    // Typecheck stops a missing kind in TS, but not a cast or a JS caller: the
-    // construction site refuses both directions at runtime too.
-    const kinds = Object.values(PROVIDER_KIND);
-    const full: Record<string, () => ReturnType<typeof resolveProvider>> =
-      Object.fromEntries(kinds.map(kind => [kind, () => resolveProvider(kind)]));
-    expect(Object.keys(builtinProviders(full, kinds))).toEqual(kinds);
-
-    const missing = { ...full };
-    delete missing[kinds[0]];
-    expect(() => builtinProviders(missing, kinds)).toThrow(/missing factory/);
-    expect(() =>
-      builtinProviders({ ...full, ghost: () => resolveProvider() }, kinds),
-    ).toThrow(/unknown kind: ghost/);
   });
 
   it("throws on an unknown provider id", () => {

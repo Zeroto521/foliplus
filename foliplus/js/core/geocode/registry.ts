@@ -1,12 +1,7 @@
 // core/geocode/registry — Geocode provider registry: resolves a provider spec (built-in id, built-in
 // id + overrides, or a declarative custom provider) to a concrete
 // `GeocodeProvider`. Pure lookup — no mutable global state.
-import {
-  PROVIDER_KIND,
-  type ProviderKind,
-  builtinProviders,
-  isProviderKind,
-} from "./kind.js";
+import { PROVIDER_KIND, type ProviderKind, isProviderKind } from "./kind.js";
 import { createNominatim } from "./nominatim.js";
 import { createPelias } from "./pelias.js";
 import { createPhoton } from "./photon.js";
@@ -29,10 +24,14 @@ const BUILTIN_FACTORIES: Record<ProviderKind, ProviderFactory> = {
 
 /** One instance per kind, created once from the factory table: the factories
  *  are the single truth, so a kind cannot exist in one table and not the other.
- *  Insertion order follows the vocabulary (nominatim, photon, pelias), so
+ *  Insertion order matches the old literal (nominatim, photon, pelias), so
  *  construction order and instance identity are unchanged. */
-const BUILTIN_PROVIDERS: Record<ProviderKind, GeocodeProvider> =
-  builtinProviders(BUILTIN_FACTORIES);
+const BUILTIN_PROVIDERS: Record<ProviderKind, GeocodeProvider> = Object.fromEntries(
+  (Object.keys(BUILTIN_FACTORIES) as ProviderKind[]).map(kind => [
+    kind,
+    BUILTIN_FACTORIES[kind](),
+  ]),
+) as Record<ProviderKind, GeocodeProvider>;
 
 /** Overrides a built-in provider's `base_url`/`throttle_ms`/`headers` from config. */
 const applyConfig = (
