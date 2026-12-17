@@ -313,6 +313,9 @@ describe("section 8 invariant registry", () => {
     expect(check(INVARIANTS.filter(entry => entry.id !== 13))).toContain(
       "#13: expected exactly one row, found 0",
     );
+    expect(check(withRow(7, { reason: undefined }))).toContain(
+      "#7: test-only without a reason",
+    );
   });
 
   it("rejects probe fields on a non-guarded row (negative fixtures)", () => {
