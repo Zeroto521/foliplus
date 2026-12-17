@@ -8,6 +8,7 @@ import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
 import type { LayerFilter } from "#core/layer/index.js";
+import { isInternalProperty } from "#core/value/index.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createTimers } from "#platform/timer.js";
@@ -418,9 +419,14 @@ export const watchFilterEvents = (
 
 export { makeConfig, makeCtrl, makeManager, makeManagerOn, installHeatmapGlobals };
 
-/** Install a pure-data feature walk for the point tests. */
+/** Install a pure-data feature walk for the point tests. Properties are
+ *  normalised exactly like the real walk: numeric non-internal fields only. */
 export const stubFeatures = (
-  features: Array<{ lat: number; lng: number; properties?: Record<string, number> }>,
+  features: Array<{
+    lat: number;
+    lng: number;
+    properties?: Record<string, unknown>;
+  }>,
 ): void => {
   const api = window.map.foliplus!.LayerAPI as any;
   api.forEachFeature = vi.fn((_id: string, fn: (f: any) => void) => {
@@ -429,7 +435,12 @@ export const stubFeatures = (
         id: `f${i}`,
         layerId: "layer",
         geometry: { type: "point", lat: f.lat, lng: f.lng },
-        properties: f.properties ?? {},
+        properties: Object.fromEntries(
+          Object.entries(f.properties ?? {}).filter(
+            ([name, value]) =>
+              typeof value === "number" && !isInternalProperty(name),
+          ),
+        ),
       }),
     );
   });
