@@ -84,10 +84,6 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   dims: Object.freeze(Object.values(DIM)),
   kinds: Object.freeze(Object.values(LAYER_KIND)),
   register: Object.freeze({ transient: false, layerType: false, rowAction: false }),
-  // hosts was already true in v2 (the filter host concept predates the
-  // registration methods), so a consumer must gate on version >= 3 or on the
-  // registerHost slot itself - never on this bit alone.
-  filter: Object.freeze({ hosts: true }),
 } as const);
 
 export { LAYER_API_CAPABILITIES, LAYER_API_VERSION, LAYER_REASON };

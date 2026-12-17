@@ -294,7 +294,6 @@ describe("ensureLayerAPI", () => {
     expect(api.capabilities).toBe(LAYER_API_CAPABILITIES);
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
-    expect(Object.isFrozen(api.capabilities.filter)).toBe(true);
     expect(api.capabilities.version).toBe(5);
   });
 
