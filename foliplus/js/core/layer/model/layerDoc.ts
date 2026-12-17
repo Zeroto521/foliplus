@@ -7,32 +7,18 @@
 // debounce: a caller supplies only the domains it touched, and a domain it
 // never supplies is copied through from storage.
 //
-// Migration is deliberately absent: the pre-aggregation keys are never read.
-// The record carries one version marker and no reader dispatches on it: a
-// record with any other version is discarded whole, which is the one shape
-// gate (the domain payloads carry no version of their own). The first
-// successful write of the new record removes the pre-aggregation keys
-// best-effort so a stale generation cannot be mistaken for current state
-// (user ruling: no compatibility branches, one release note).
+// Migration and cleanup are deliberately absent: an old record is treated as
+// nonexistent and left in place. The record carries one version marker and no
+// reader dispatches on it: a record with any other version is discarded whole,
+// which is the one shape gate (the domain payloads carry no version of their
+// own). User ruling: no compatibility branches, one release note.
 import { type Debounced, debounce } from "#platform/debounce.js";
-import {
-  loadRecord,
-  removeRecord,
-  saveRecord,
-  scopedStorageKey,
-} from "#platform/storage.js";
+import { loadRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";
 
 type MapLike = { getContainer: () => { id: string } };
 
 /** The single storage-key suffix for the aggregated record. */
 const STORAGE_SUFFIX = "layer_doc" as const;
-
-/** The pre-aggregation keys, removed after the first successful write.
- *  **Delete-only**: they are never read, written or migrated - the record is
- *  discarded once by the version gate above - and removeLegacyKeys is the only
- *  user. The storage-key vocabulary guard pins this list to its FORBIDDEN set
- *  and to the removal loop, so a read of one is red. */
-const LEGACY_SUFFIXES = ["layer_order", "layer_state", "control_state"] as const;
 
 /** The one shape gate: a record with any other version is discarded whole.
  *  v2 renamed the node delete marker `hidden` to `tombstone`; an old record is
@@ -86,26 +72,6 @@ const loadRaw = (map: MapLike): unknown =>
 const resolveValue = (value: LayerDocValue): unknown =>
   typeof value === "function" ? (value as () => unknown)() : value;
 
-/** Maps whose pre-aggregation keys were already retired. The cleanup is a
- *  one-shot migration, not part of every save: a sibling tab that still holds
- *  the old keys must not lose them to a timer that fires on every write. */
-const legacyCleared = new WeakSet<object>();
-
-/** Remove the pre-aggregation keys after the first successful write, once per
- *  map. Best effort: a failed removal is not worth failing the save that just
- *  succeeded. */
-const removeLegacyKeys = (map: MapLike): void => {
-  if (legacyCleared.has(map)) return;
-  legacyCleared.add(map);
-  for (const suffix of LEGACY_SUFFIXES) {
-    try {
-      removeRecord(scopedStorageKey(map, suffix), "LayerControl");
-    } catch {
-      // Ignored: the new record is already the source of truth.
-    }
-  }
-};
-
 /** Read-merge-write one patch synchronously (order persistence path, where the
  *  apply funnel must finish the write before it returns). */
 const saveLayerDoc = (map: MapLike, patch: LayerDocPatch): boolean => {
@@ -115,7 +81,6 @@ const saveLayerDoc = (map: MapLike, patch: LayerDocPatch): boolean => {
     if (patch[domain] !== undefined) next[domain] = resolveValue(patch[domain]);
   }
   const ok = saveRecord(scopedStorageKey(map, STORAGE_SUFFIX), next, "LayerControl");
-  if (ok) removeLegacyKeys(map);
   return ok;
 };
 

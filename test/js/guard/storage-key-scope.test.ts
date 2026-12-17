@@ -249,7 +249,7 @@ describe("storage keys are scoped to the map container", () => {
       writeFileSync(
         join(root, "js", "leaky", "cache.ts"),
         "// leaky/cache - scratch read-through cache.\n" +
-          'const GHOST = "foliplus_layer_order";\n' +
+          'const GHOST = "foliplus_ghost_key";\n' +
           "export const peek = (): string | null =>\n" +
           "  window.localStorage.getItem(GHOST);\n",
       );
@@ -266,9 +266,8 @@ describe("storage keys are scoped to the map container", () => {
   it("rejects a deliberate global key (synthetic RED proof)", () => {
     const chains = new Set<string>();
     const empty = new Map<string, Set<string>>();
-    expect(isScopedArg('"foliplus_layer_order"', chains, [], empty)).toBe(false);
-    expect(isScopedArg('"foliplus_filter_store"', chains, [], empty)).toBe(false);
-    expect(isScopedArg('scopedStorageKey(map, "layer_state")', chains, [], empty)).toBe(
+    expect(isScopedArg('"foliplus_ghost_key"', chains, [], empty)).toBe(false);
+    expect(isScopedArg('scopedStorageKey(map, "measure")', chains, [], empty)).toBe(
       true,
     );
     expect(isScopedArg('"foliplus_x_abc"', chains, [], empty)).toBe(false);
