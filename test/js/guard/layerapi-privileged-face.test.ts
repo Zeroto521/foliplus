@@ -1,165 +1,283 @@
-// test/js/guard/layerapi-privileged-face - the first-party read face is declared data.
+// test/js/guard/layerapi-privileged-face - the public face is classified and every read slot is pure data.
 //
-// Rule 1 of 12.2 says the public read surface returns View subtrees, never
-// internal objects. Three slots are an intentional exception for first-party
-// controls (ExportControl, HeatmapControl); the exception lives in
-// layerapi-surface.json with a reason and a card, and this guard derives the set
-// from the interface AST so a new internal face cannot slip in undeclared.
+// The LayerAPI is the one public contract. This guard checks three things on the
+// interface AST, never on a text regex:
+//   1. every member is classified (read / write / register / factory / action),
+//      with the table matching the interface both ways, and no member optional;
+//   2. a read slot's declared type, followed recursively through interfaces,
+//      aliases and imports, contains no Leaflet/DOM object, registry record,
+//      internal object or function (callback parameters included);
+//   3. the public type module exports only the declared contract types.
+// The old `privileged` exception section is gone: a leak is a failure, not a
+// declared privilege.
 import {
+  KNOWN_MERGE_BLOCKER,
   LAYER_CONTROL_CALLS,
-  type PrivilegedSlot,
-  internalFaceSlots,
+  SLOT_CLASS,
+  type SlotClass,
+  type SourceReader,
+  implementationProblems,
+  knownBlockerViolations,
+  layerApiMembers,
   layerControlCallProblems,
-  privilegedViolations,
+  mountedApiKeys,
+  optionalMemberProblems,
+  publicTypeExportProblems,
+  readFaceViolations,
+  slotClassProblems,
 } from "./shared/privilegedFace.js";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const SURFACE = "test/js/guard/layerapi-surface.json";
+const ROOT = process.cwd();
 const QTYPE = "foliplus/js/core/layer/query/type.ts";
-const read = (rel: string): string => readFileSync(rel, "utf8");
-
-type Surface = {
-  contract: string[];
-  deferred: Record<string, unknown>;
-  privileged?: Record<string, PrivilegedSlot>;
+const API = "foliplus/js/core/layer/api.ts";
+const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
+const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
+const fsReader: SourceReader = file => {
+  try {
+    return readFileSync(resolve(ROOT, file), "utf8");
+  } catch {
+    return null;
+  }
 };
 
-const readSurface = (): Surface => JSON.parse(read(SURFACE)) as Surface;
-const has = (hits: readonly string[], prefix: string): boolean =>
-  hits.some(hit => hit.startsWith(prefix));
+const readerOf =
+  (files: Readonly<Record<string, string>>): SourceReader =>
+  file =>
+    files[file] ?? null;
 
-describe("first-party read face", () => {
-  it("keeps the first-party read face declared", () => {
-    const surface = readSurface();
+const apiOf = (members: string): string => `interface LayerAPI {\n${members}\n}\n`;
+
+describe("LayerAPI slot classification", () => {
+  it("classifies every interface member exactly once", () => {
+    expect(slotClassProblems(layerApiMembers(read(QTYPE)), SLOT_CLASS)).toEqual([]);
+  });
+
+  it("turns RED on an unclassified slot", () => {
+    expect(slotClassProblems(["view", "reveal"], { view: "read" })).toContain(
+      "reveal: unclassified LayerAPI slot",
+    );
+  });
+
+  it("turns RED on a stale classification row", () => {
     expect(
-      privilegedViolations(
-        surface.privileged,
-        internalFaceSlots(read(QTYPE)),
-        surface.contract,
-        surface.deferred,
+      slotClassProblems(["view"], { view: "read", ghost: "read" } as Record<
+        string,
+        SlotClass
+      >),
+    ).toContain("ghost: classified but not a LayerAPI slot");
+  });
+
+  it("turns RED on an invalid class value", () => {
+    expect(
+      slotClassProblems(["view"], { view: "readable" as unknown as SlotClass }),
+    ).toContain("view: invalid class readable");
+  });
+
+  it("does not pass vacuously on an empty interface", () => {
+    expect(slotClassProblems([], {})).toContain(
+      "anti-vacuous: no LayerAPI member found",
+    );
+    expect(slotClassProblems(["setVisible"], { setVisible: "write" })).toContain(
+      "anti-vacuous: no read slot classified",
+    );
+  });
+});
+
+describe("LayerAPI has no optional slot", () => {
+  // EXPECTED RED at this head: the v6 all-required surface is being
+  // implemented on refactor/layerapi-v6-surface; this branch predates it.
+  it("keeps every member required (expected RED until the v6 surface lands)", () => {
+    expect(optionalMemberProblems(read(QTYPE))).toEqual([]);
+  });
+
+  it("turns RED on an injected `?` member", () => {
+    const injected = read(QTYPE).replace(
+      "  view(): LayerView;",
+      "  view?(): LayerView;",
+    );
+    expect(injected).not.toBe(read(QTYPE));
+    expect(optionalMemberProblems(injected)).toContain(
+      "view: optional LayerAPI slot (the contract is all-required)",
+    );
+  });
+});
+
+describe("implementations match the contract", () => {
+  it("exposes the same member set from the interface, the stub and the controller (expected RED until the v6 surface lands)", () => {
+    expect(
+      implementationProblems(
+        layerApiMembers(read(QTYPE)),
+        mountedApiKeys(read(API), "stub"),
+        mountedApiKeys(read(CONTROLLER), "controller"),
       ),
     ).toEqual([]);
   });
 
-  it("turns RED on an undeclared first-party read", () => {
-    const surface = readSurface();
-    const privileged = { ...surface.privileged };
-    delete privileged.forEachPoint;
+  it("turns RED on a stub member the contract does not declare", () => {
+    const stub = 'mountMapApi(map, "LayerAPI", { capabilities, ghost });';
     expect(
-      has(
-        privilegedViolations(
-          privileged,
-          internalFaceSlots(read(QTYPE)),
-          surface.contract,
-        ),
-        "R8 forEachPoint",
-      ),
-    ).toBe(true);
+      implementationProblems(["capabilities"], mountedApiKeys(stub, "stub"), [
+        "capabilities",
+      ]),
+    ).toContain("stub: extra ghost");
   });
 
-  it("turns RED on a stale privilege", () => {
-    const surface = readSurface();
-    const privileged = {
-      ...surface.privileged,
-      view: { reason: "injected", card: "#1776" },
-    };
+  it("turns RED on a contract member the controller forgot", () => {
+    const controller =
+      "const narrowLayerApi = (c) => ({ capabilities: c.capabilities });";
     expect(
-      has(
-        privilegedViolations(
-          privileged,
-          internalFaceSlots(read(QTYPE)),
-          surface.contract,
-        ),
-        "R9 view",
+      implementationProblems(
+        ["capabilities", "view"],
+        ["capabilities", "view"],
+        mountedApiKeys(controller, "controller"),
       ),
-    ).toBe(true);
+    ).toContain("controller: missing view");
   });
 
-  it("turns RED on a slot classified twice", () => {
-    const surface = readSurface();
-    const privileged = {
-      ...surface.privileged,
-      registerLayerType: { reason: "injected", card: "#1776" },
-    };
-    expect(
-      has(
-        privilegedViolations(
-          privileged,
-          internalFaceSlots(read(QTYPE)),
-          surface.contract,
-          surface.deferred,
-        ),
-        "R14 registerLayerType",
-      ),
-    ).toBe(true);
+  it("does not pass vacuously on an unreadable mount", () => {
+    expect(implementationProblems(["capabilities"], [], [])).toContain(
+      "anti-vacuous: no stub member found",
+    );
+    expect(mountedApiKeys("const unrelated = 1;", "controller")).toEqual([]);
+  });
+});
+
+describe("public type exports", () => {
+  it("exports only the declared contract types", () => {
+    expect(publicTypeExportProblems(read(QTYPE))).toEqual([]);
   });
 
-  it("turns RED when the privileged section is missing", () => {
-    expect(privilegedViolations(undefined, internalFaceSlots(read(QTYPE)), [])).toEqual(
-      ["R13 privileged section missing from the surface contract"],
+  it("turns RED on an internal snapshot type export", () => {
+    const injected = `${read(QTYPE)}\nexport type { SnapshotPoint };\n`;
+    expect(publicTypeExportProblems(injected)).toContain(
+      "SnapshotPoint: exported but not a declared public type",
     );
   });
 
-  it("turns RED on an empty privilege reason", () => {
-    const surface = readSurface();
-    const privileged = {
-      ...surface.privileged,
-      layers: { reason: "  ", card: "#1776" },
+  it("turns RED on a declared type that is not exported", () => {
+    expect(publicTypeExportProblems("export type { LayerAPI };")).toContain(
+      "LayerView: declared public type is not exported",
+    );
+  });
+
+  it("turns RED on an empty export list", () => {
+    expect(publicTypeExportProblems("interface LayerAPI {}")).toContain(
+      "anti-vacuous: no public type export found",
+    );
+  });
+});
+
+describe("read slots are a pure-data closure", () => {
+  // EXPECTED RED at this head: layers (LayerInfo), extractPoints/forEachPoint
+  // (marker objects) and exportSnapshot (L.Layer / HTMLCanvasElement) are the
+  // v6 migration's remaining leaks. The assertion is deliberately not filtered;
+  // the record below is a second pin, not an exception.
+  const violations = readFaceViolations(QTYPE, fsReader);
+
+  it("keeps every read slot pure (expected RED until the v6 pure-data slots land)", () => {
+    expect(violations).toEqual([]);
+  });
+
+  it(`KNOWN MERGE BLOCKER ${KNOWN_MERGE_BLOCKER.slot}: the leak is still reported, never exempted`, () => {
+    // Two-way record: while the leak exists this documents the blocker; once it
+    // is gone this test fails so the record must be deleted with the blocker.
+    expect(knownBlockerViolations(violations).length).toBeGreaterThan(0);
+    expect(KNOWN_MERGE_BLOCKER.card).toMatch(/^#\d+$/);
+    expect(KNOWN_MERGE_BLOCKER.reason.length).toBeGreaterThan(20);
+  });
+
+  it("turns RED on a nested alias carrying L.Layer", () => {
+    const files = {
+      [QTYPE]: `${apiOf("  view(): Carrier;")}
+type Carrier = { nested: { deeper: L.Layer } };
+`,
+    };
+    expect(readFaceViolations(QTYPE, readerOf(files), { view: "read" })).toContain(
+      "view.nested.deeper: Leaflet type L.Layer",
+    );
+  });
+
+  it("turns RED on an old LayerExportSnapshot return", () => {
+    const files = {
+      [QTYPE]: [
+        "interface LayerExportSnapshot {",
+        "  readonly carrier: L.Layer | null;",
+        "  readonly canvas: HTMLCanvasElement | null;",
+        "}",
+        apiOf("  exportSnapshot(): LayerExportSnapshot;"),
+      ].join("\n"),
+    };
+    const hits = readFaceViolations(QTYPE, readerOf(files), {
+      exportSnapshot: "read",
+    });
+    expect(hits).toContain("exportSnapshot.carrier: Leaflet type L.Layer");
+    expect(hits).toContain("exportSnapshot.canvas: DOM type HTMLCanvasElement");
+  });
+
+  it("turns RED on a callback parameter carrying L.Marker", () => {
+    const files = {
+      [QTYPE]: apiOf(
+        "  forEachPoint(id: string, fn: (marker: L.Marker) => void): void;",
+      ),
     };
     expect(
-      has(
-        privilegedViolations(
-          privileged,
-          internalFaceSlots(read(QTYPE)),
-          surface.contract,
-        ),
-        "R11 layers: empty",
-      ),
-    ).toBe(true);
+      readFaceViolations(QTYPE, readerOf(files), { forEachPoint: "read" }),
+    ).toContain("forEachPoint: Leaflet type L.Marker");
   });
 
-  it("derives the internal face from the interface AST", () => {
-    const injected =
-      "interface LayerAPI { view: () => View; ghost: L.Marker; record: readonly LayerInfo[]; }";
-    expect(internalFaceSlots(injected)).toEqual(["ghost", "record"]);
-    expect(internalFaceSlots("interface LayerAPI { view: () => View; }")).toEqual([]);
+  it("does not check a factory's handle type", () => {
+    const files = { [QTYPE]: apiOf("  createCanvas(): HTMLCanvasElement;") };
+    expect(
+      readFaceViolations(QTYPE, readerOf(files), { createCanvas: "factory" }),
+    ).toEqual([]);
   });
 
-  describe("real-control caller pin", () => {
-    const CALLERS = [
-      "core/layer/api.ts",
-      "control/LayerControl/ui/lifecycle.ts",
-    ] as const;
-    const readCallers = (): Map<string, string> =>
-      new Map(CALLERS.map(file => [file, read(`foliplus/js/${file}`)]));
+  it("turns RED on an unresolved external type instead of assuming it pure", () => {
+    const files = { [QTYPE]: apiOf("  view(): Mystery;") };
+    expect(readFaceViolations(QTYPE, readerOf(files), { view: "read" })).toContain(
+      "view: unresolved type Mystery",
+    );
+  });
 
-    it("keeps the exact first-party caller set", () => {
-      expect(LAYER_CONTROL_CALLS).toHaveLength(2);
-      // One definition, and the pin covers every caller file.
-      expect(
-        read("foliplus/js/core/layer/api.ts").match(/const hasLayerControl = /g) ?? [],
-      ).toHaveLength(1);
-      expect(layerControlCallProblems(readCallers())).toEqual([]);
-    });
+  it("turns RED on an empty read derivation", () => {
+    expect(slotClassProblems(["setVisible"], { setVisible: "write" })).toContain(
+      "anti-vacuous: no read slot classified",
+    );
+  });
+});
 
-    it("turns RED when a pinned caller is renamed away", () => {
-      const sources = readCallers();
-      sources.delete("control/LayerControl/ui/lifecycle.ts");
-      expect(
-        has(
-          layerControlCallProblems(sources),
-          "R15 control/LayerControl/ui/lifecycle.ts",
-        ),
-      ).toBe(true);
-    });
+describe("real-control caller pin", () => {
+  const CALLERS = [
+    "core/layer/api.ts",
+    "control/LayerControl/ui/lifecycle.ts",
+  ] as const;
+  const readCallers = (): Map<string, string> =>
+    new Map(CALLERS.map(file => [file, read(`foliplus/js/${file}`)]));
 
-    it("turns RED when a caller was missed", () => {
-      const sources = readCallers();
-      sources.set("control/LayerControl/ui/extra.ts", "hasLayerControl(map);");
-      expect(
-        has(layerControlCallProblems(sources), "R16 control/LayerControl/ui/extra.ts"),
-      ).toBe(true);
-    });
+  it("keeps the exact first-party caller set", () => {
+    expect(LAYER_CONTROL_CALLS).toHaveLength(2);
+    expect(
+      read("foliplus/js/core/layer/api.ts").match(/const hasLayerControl = /g) ?? [],
+    ).toHaveLength(1);
+    expect(layerControlCallProblems(readCallers())).toEqual([]);
+  });
+
+  it("turns RED when a pinned caller is renamed away", () => {
+    const sources = readCallers();
+    sources.delete("control/LayerControl/ui/lifecycle.ts");
+    expect(layerControlCallProblems(sources)).toContain(
+      "R15 control/LayerControl/ui/lifecycle.ts: pinned caller no longer calls hasLayerControl",
+    );
+  });
+
+  it("turns RED when a caller was missed", () => {
+    const sources = readCallers();
+    sources.set("control/LayerControl/ui/extra.ts", "hasLayerControl(map);");
+    expect(layerControlCallProblems(sources)).toContain(
+      "R16 control/LayerControl/ui/extra.ts: new caller - add it to LAYER_CONTROL_CALLS",
+    );
   });
 });

@@ -16,7 +16,6 @@ import {
   FILTER_OP,
   type LayerFilter,
   type LayerSnapshot,
-  type SnapshotPoint,
   compiledMatches,
   dropStaleFilter,
   filterKey,
@@ -28,6 +27,10 @@ import {
   pickFilterField,
   selectIndices,
 } from "#core/layer/index.js";
+
+/** The point shape is owned by snapshot.ts; derive it instead of re-exporting
+ *  an internal type through the public barrel. */
+type SnapshotPoint = LayerSnapshot["points"][number];
 
 const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({
   lat: 0,

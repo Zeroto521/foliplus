@@ -180,4 +180,4 @@ const snapshotFromPoints = (
 };
 
 export { snapshotFromPoints };
-export type { LayerSnapshot, SnapshotPoint };
+export type { LayerSnapshot };

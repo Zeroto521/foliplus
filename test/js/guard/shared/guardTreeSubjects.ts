@@ -83,7 +83,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "layerapi-contract":
     "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
   "layerapi-privileged-face":
-    "the first-party read face is declared data: every slot handing out a Leaflet object or the registry record is privileged with a reason and a card, and the set is derived from the interface AST",
+    "the public LayerAPI is classified slot by slot (read/write/register/factory/action) with no privileged exception, every read slot's recursive type closure is plain data (Leaflet, DOM, LayerInfo and functions are failures), no slot is optional, and the public type module exports only contract types",
   "layer-public-surface":
     "first-party controls import only the public LayerAPI surface from core/layer; internal named imports need a carded, non-stale admission",
   "layerdoc-single-record":

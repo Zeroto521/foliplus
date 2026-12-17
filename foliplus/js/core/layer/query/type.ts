@@ -12,7 +12,6 @@ import type {
   CreateLayersAPI,
   CreateLayersOpts,
 } from "../runtime/type.js";
-import type { LayerSnapshot, SnapshotPoint } from "../snapshot.js";
 import type { VisibilityQuery } from "../visibility.js";
 import type { LAYER_API_CAPABILITIES, LAYER_REASON } from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
@@ -516,7 +515,5 @@ export type {
   LayerStyleSnapshot,
   FilterHostRegistration,
   LayerExportSnapshot,
-  SnapshotPoint,
-  LayerSnapshot,
   VisibilityVerdict,
 };
