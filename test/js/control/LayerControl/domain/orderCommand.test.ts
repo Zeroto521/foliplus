@@ -287,10 +287,13 @@ describe("createOrderCommands", () => {
     const { manager } = initFixture();
     const doc = syntheticDoc(manager, () => {});
     const registry = syntheticRegistry(["overlay1", "base1"]);
-    expect(syntheticPart(manager, doc, registry).bringLayerToFront("overlay1")).toBe(
-      false,
-    );
-    expect(syntheticPart(manager, doc, registry).bringLayerToFront("base1")).toBe(
+    // A registry with a real base layer: front is a no-op for the top overlay
+    // and for a base layer.
+    const frontRegistry = syntheticRegistry(["overlay1", "base1"], "base1");
+    expect(
+      syntheticPart(manager, doc, frontRegistry).bringLayerToFront("overlay1"),
+    ).toBe(false);
+    expect(syntheticPart(manager, doc, frontRegistry).bringLayerToFront("base1")).toBe(
       false,
     );
     expect(syntheticPart(manager, doc, registry).bringLayerToFront("ghost")).toBe(
