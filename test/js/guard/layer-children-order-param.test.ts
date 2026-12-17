@@ -106,7 +106,10 @@ describe("childrenOf's explicit-order argument stays dormant", () => {
       (n, src) => n + callArgs(src).length,
       0,
     );
-    expect(subjectCalls).toBeGreaterThan(0);
+    // The subject's whole call surface (tree 2 + operation 8 + present 2): a
+    // new or removed call re-opens the dormant-order decision instead of
+    // silently passing.
+    expect(subjectCalls).toBe(12);
     for (const [file, reason] of Object.entries(OTHER_OWNERS)) {
       expect(
         callArgs(otherSources.get(file) ?? "").length,
