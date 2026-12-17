@@ -23,7 +23,7 @@
       "id": "9-4",
       "section": "9",
       "status": "decided",
-      "ref": "foliplus/js/core/layer/resolve/view.ts:92-102 - one resolve yields a frozen View; publicView is not wholly frozen (row 10-7 records the freeze depth)"
+      "ref": "foliplus/js/core/layer/resolve/view.ts:103 - one resolve yields a frozen View; publicView is not wholly frozen (row 10-7 records the freeze depth)"
     },
     {
       "id": "9-5",
