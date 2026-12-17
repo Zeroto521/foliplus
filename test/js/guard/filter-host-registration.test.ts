@@ -287,6 +287,26 @@ describe("filter host registration has one declared set", () => {
     expect(aliasProblems(aliasHits(injected), ALIASED_ALLOWED)).not.toEqual([]);
   });
 
+  it("catches a stored registerHost method, not only destructuring", () => {
+    const injected = new Map([
+      [
+        "foliplus/js/control/LayerControl/ui/fake-stored.ts",
+        "const reg = store.registerHost;",
+      ],
+    ]);
+    expect(aliasHits(injected)).toEqual([
+      "foliplus/js/control/LayerControl/ui/fake-stored.ts: aliased registerHost",
+    ]);
+  });
+
+  it("keeps a reviewed alias allowance honest (stale allowance is RED)", () => {
+    const hit = "foliplus/js/control/LayerControl/ui/fake.ts: aliased registerHost";
+    expect(aliasProblems([hit], { [hit]: "reviewed" })).toEqual([]);
+    expect(aliasProblems([], { [hit]: "reviewed" })).toEqual([
+      `${hit}: stale alias allowance`,
+    ]);
+  });
+
   it("has teeth: an undeclared registration, a count drift and a stale row are RED", () => {
     const injected = new Map(sources);
     injected.set(
