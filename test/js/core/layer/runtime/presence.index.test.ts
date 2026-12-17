@@ -9,8 +9,7 @@
 // One row per layer id is gone: each owner now holds exactly one axis, so the
 // old "one row holds every axis" assertions have no subject left.
 import { describe, expect, it } from "vitest";
-import { derivePresenceIndex } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
+import { type LayerInfo, derivePresenceIndex } from "#core/layer/index.js";
 
 /** derivePresenceIndex reads only the id, so the registry row is an id. */
 const info = (id: string): LayerInfo => ({ id }) as LayerInfo;

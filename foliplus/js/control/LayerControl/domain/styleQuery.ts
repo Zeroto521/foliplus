@@ -10,13 +10,13 @@ import type { LayerUI } from "../ui/index.js";
 import { DIM_ORDER, getDimension } from "../ui/style/registry.js";
 import {
   DIM,
+  type LayerInfo,
   type LayerInfoRegistry,
   type LayerStyleSnapshot,
   STYLE_PROVENANCE,
   type StyleProvenance,
   borderPatchFromProvider,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 
 // unreachable: guards short-circuit on layer shapes getStyle() rejects via null return.
 /* v8 ignore start */

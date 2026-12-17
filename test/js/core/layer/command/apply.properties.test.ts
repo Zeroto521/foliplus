@@ -9,11 +9,11 @@
 import { describe, expect, it } from "vitest";
 import {
   type ApplyPorts,
+  type LayerInfo,
   type OrderDoc,
   type OrderView,
   applyOrder,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 
 const layers = [
   { id: "a", role: "overlay", name: "a" },

@@ -51,6 +51,18 @@ describe("LayerAPI v6 pure reads", () => {
         expect(typeof value).not.toBe("function");
       }
     });
+
+    it("reads the first subdomain of an array tile source", () => {
+      const id = "tile_array_subdomains";
+      // The fixture TileLayer is a minimal GridLayer stand-in, so the URL and
+      // the array subdomains are set on the instance directly.
+      const layer = new window.L.TileLayer();
+      (layer as unknown as { _url: string })._url =
+        "https://{s}.example/{z}/{x}/{y}.png";
+      layer.options = { ...layer.options, subdomains: ["a", "b"] };
+      manager.registerLayer({ id, name: "Tile", layer });
+      expect(manager.getExportFacts(id)?.tile?.subdomains).toBe("a");
+    });
   });
 
   describe("layerIds", () => {

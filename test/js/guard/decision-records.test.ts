@@ -324,6 +324,13 @@ describe("decision records", () => {
     );
   });
 
+  it("RED: a missing 9-4 exact pin row is reported", () => {
+    const copy = rows().filter(row => row.id !== "9-4");
+    expect(pinProblems(copy)).toContain("9-4: pinned row is missing");
+    // Anti-vacuous: the intact table is green for the same predicate.
+    expect(pinProblems(rows())).toEqual([]);
+  });
+
   it("RED: a missing, extra or local-only _doc is reported", () => {
     expect(tableProblems({ rows: [], evidenceGap: [] })).toEqual([
       "table keys evidenceGap,rows (expected _doc,evidenceGap,rows)",

@@ -16,6 +16,7 @@ import { rolesWithHeader } from "./rolesWithHeader.js";
 import type { RowCell } from "./rowView.js";
 import {
   type FolderView,
+  type LayerInfo,
   type LayerRole,
   ORDER_KIND,
   type OrderView,
@@ -25,7 +26,6 @@ import {
   layerKeyOf,
   rootLayerEntry,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 import {
   effectiveFolderFolded,
   effectiveRoleFolded,

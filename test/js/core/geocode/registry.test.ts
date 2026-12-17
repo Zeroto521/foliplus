@@ -29,6 +29,31 @@ describe("resolveProvider", () => {
     }
   });
 
+  it("pins the rule shape: a missing or extra factory is reported", () => {
+    // Rule-shape only: the real runtime half is the resolveProvider loop above,
+    // which is the guard's production assertion. The factory table is
+    // type-pinned to ProviderKind and not exported, so this mirror documents
+    // the rule instead of being a second guard over the real table.
+    const factoryProblems = (
+      kinds: readonly string[],
+      factories: Readonly<Record<string, unknown>>,
+    ): string[] =>
+      kinds
+        .filter(kind => typeof factories[kind] !== "function")
+        .map(kind => `${kind}: no factory`);
+    const kinds = Object.values(PROVIDER_KIND);
+    const factories: Record<string, unknown> = Object.fromEntries(
+      kinds.map(kind => [kind, () => resolveProvider(kind)]),
+    );
+    expect(factoryProblems(kinds, factories)).toEqual([]);
+    expect(factoryProblems([...kinds, "ghost"], factories)).toEqual([
+      "ghost: no factory",
+    ]);
+    const missing = { ...factories };
+    delete missing[kinds[0]];
+    expect(factoryProblems(kinds, missing)).toEqual([`${kinds[0]}: no factory`]);
+  });
+
   it("throws on an unknown provider id", () => {
     expect(() => resolveProvider("bogus")).toThrow(/unknown geocode provider/);
   });

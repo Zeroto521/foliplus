@@ -9,6 +9,7 @@
 import { EVENTS, type EventBus, ORIGIN_KIND, publish } from "#core/event/index.js";
 import {
   GEOM_TYPE,
+  type LayerInfo,
   type LayerInfoRegistry,
   type LayerSurface,
   ROLE,
@@ -16,7 +17,6 @@ import {
   layerKeyOf,
   revisionStore,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 import { isGroupLike } from "#core/leafletAdapter.js";
 
 interface CountsDeps {

@@ -10,11 +10,11 @@ import {
   type ApplyPorts,
   type Command,
   LAYER_REASON,
+  type LayerInfo,
   type OrderDoc,
   type OrderView,
   dispatchCommand,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 
 const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerInfo[];
 

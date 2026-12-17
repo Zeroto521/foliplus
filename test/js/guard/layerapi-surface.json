@@ -3,7 +3,7 @@
   "version": 6,
   "contract": [
     "capabilities",
-    "panelMounted",
+    "LayerControlMounted",
     "getVisibility",
     "layerIds",
     "unregisterLayer",

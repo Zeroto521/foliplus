@@ -36,7 +36,7 @@ const CONTROLLER = resolve(
  *  Pointerizing the boundary comment to the LayerAPI contract lowers it to the
  *  measured 2045. The visibility command helper then adds +9 (the constructor
  *  and its JSDoc, plus the reveal call wrapping one line further), raising it
- *  to the measured 2086. The documented `panelMounted` slot adds one getter to the
+ *  to the measured 2086. The documented `LayerControlMounted` slot adds one getter to the
  *  narrow facade and one to the class (+9) for the measured 2095.
  *  The v6 clean-contract batch adds the new required slots (`layerIds`,
  *  `getVisibility`, `getExportFacts`, `moveLayer`, `dropPersisted`), their

@@ -13,6 +13,7 @@ import { type PatchPlan, computeRowPatch } from "./rowPatch.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
 import { roleAggregates } from "./visibility.js";
 import {
+  type LayerInfo,
   type LayerRole,
   ORDER_KIND,
   type ProjectedEntry,
@@ -23,7 +24,6 @@ import {
   layerKeyOf,
   parseGroupKey,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { applyExpandedA11y } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";

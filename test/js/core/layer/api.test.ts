@@ -75,9 +75,9 @@ describe("ensureLayerAPI", () => {
     expect(typeof api.createLayers).toBe("function");
     expect(typeof api.createCanvas).toBe("function");
     expect(api.layerIds).toEqual([]);
-    expect(api.panelMounted).toBe(false);
+    expect(api.LayerControlMounted).toBe(false);
     // Both implementations answer from the owner table through a getter.
-    expect(Object.getOwnPropertyDescriptor(api, "panelMounted")?.get).toBeTypeOf(
+    expect(Object.getOwnPropertyDescriptor(api, "LayerControlMounted")?.get).toBeTypeOf(
       "function",
     );
     const walked: unknown[] = [];
@@ -242,6 +242,8 @@ describe("ensureLayerAPI", () => {
     );
     // touchLayer returns false on the stub — no registry to mark as touched.
     expect(api.touchLayer("x")).toBe(false);
+    // getStyle has no registry to read a style from.
+    expect(api.getStyle("x")).toBeNull();
   });
 
   it("forEachFeature on the lightweight stub visits no features", () => {

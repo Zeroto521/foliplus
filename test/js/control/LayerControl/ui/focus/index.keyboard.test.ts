@@ -1,10 +1,9 @@
 // test/js/control/LayerControl/ui/style/index.keyboard — keyboard entry, auto-cancel and the bring-to-front paths.
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LayerInfo } from "#core/layer/index.js";
+import { type LayerInfo, ROLE, focusLayerZ } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { ensureInteraction } from "#foliplus/core/interaction/index.js";
-import { ROLE, focusLayerZ } from "#foliplus/core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import {

@@ -100,7 +100,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     capabilities: LAYER_API_CAPABILITIES,
     // The owner table is the one authority; behind the stub it is empty by
     // construction, so this answers false unless a real control registered.
-    get panelMounted() {
+    get LayerControlMounted() {
       return hasLayerControl(map);
     },
     // No registry and no panel: there is no verdict to merge, and a fabricated

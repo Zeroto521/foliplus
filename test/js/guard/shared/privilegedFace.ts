@@ -40,7 +40,7 @@ const layerApiMembers = (src: string): string[] =>
   Record<string, SlotClass>
 > = {
   capabilities: "read",
-  panelMounted: "read",
+  LayerControlMounted: "read",
   getVisibility: "read",
   layerIds: "read",
   view: "read",

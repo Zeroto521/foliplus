@@ -22,9 +22,9 @@ import {
   type IconIntent,
   type IconKind,
   type IntentKey,
+  type LayerInfo,
   type LayerIntent,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 
 /** Write one intent dimension (value only — no provenance mark). */
 const setIntent = <K extends IntentKey>(

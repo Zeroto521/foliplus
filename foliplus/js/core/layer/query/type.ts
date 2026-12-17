@@ -185,7 +185,7 @@ interface LayerAPI {
    *  no LayerControl is mounted. Derived from the mounted implementation's owner
    *  table, not a self-reported diagnostic flag: use it instead of probing
    *  other slots to tell the two implementations apart. */
-  readonly panelMounted: boolean;
+  readonly LayerControlMounted: boolean;
   /** One visibility answer for `id`, or null when the id is not registered (or
    *  no panel can answer). `visible` is the six-factor effective verdict,
    *  `intentVisible` is the stored intent fact (user choice, else the author's

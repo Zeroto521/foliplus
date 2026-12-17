@@ -410,8 +410,8 @@ describe("LayerController", () => {
       );
     }
     // Every contract slot consumers feature-detect must stay a getter:
-    // layerIds and panelMounted are reads, capabilities is the frozen table.
-    for (const key of ["layerIds", "capabilities", "panelMounted"]) {
+    // layerIds and LayerControlMounted are reads, capabilities is the frozen table.
+    for (const key of ["layerIds", "capabilities", "LayerControlMounted"]) {
       expect(
         Object.getOwnPropertyDescriptor(api, key)?.get,
         `${key} must stay a getter`,
@@ -420,7 +420,7 @@ describe("LayerController", () => {
     expect(api.view).toBeTypeOf("function");
     // The owner table says a full control is mounted, so the documented boolean
     // is true here and false on the lightweight stub (api.test.ts).
-    expect(api.panelMounted).toBe(true);
+    expect(api.LayerControlMounted).toBe(true);
   });
 
   it("forwards every LayerAPI contract member to the controller", () => {

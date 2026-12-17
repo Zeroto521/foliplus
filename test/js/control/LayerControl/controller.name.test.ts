@@ -311,7 +311,7 @@ describe("LayerController user-assigned names", () => {
     it("exposes every required LayerAPI member", () => {
       const required = [
         "capabilities",
-        "panelMounted",
+        "LayerControlMounted",
         "getVisibility",
         "layerIds",
         "unregisterLayer",

@@ -38,9 +38,9 @@ import {
   type FilterDimension,
   type LayerFilter,
   type LayerFilterModel,
+  type LayerInfo,
   layerKeyOf,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";

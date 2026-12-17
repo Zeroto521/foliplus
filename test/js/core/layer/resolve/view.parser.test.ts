@@ -6,13 +6,13 @@
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,
+  type LayerInfo,
   ORDER_KIND,
   type OrderDoc,
   defaultDoc,
   isOrderDoc,
   resolveOrderView,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 
 const decl = (
   id: string,

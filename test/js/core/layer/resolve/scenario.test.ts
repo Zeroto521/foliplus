@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,
+  type LayerInfo,
   type OrderDoc,
   type Present,
   defaultDoc,
@@ -14,7 +15,6 @@ import {
   resolveOrderView,
   resolveView,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 
 type Role = "overlay" | "base";
 

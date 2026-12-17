@@ -22,6 +22,7 @@ import {
   FILTER_SOURCE,
   type FilterStore,
   type FolderView,
+  type LayerInfo,
   type LayerInfoRegistry,
   type LayerKind,
   type OrderDoc,
@@ -33,7 +34,6 @@ import {
   layerIdOf,
   layerKeyOf,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
 import { finalize } from "#platform/finalize.js";
 import type { Logger } from "#platform/type.js";
 import { finishSlidersIn } from "#ui/index.js";
