@@ -23,10 +23,7 @@ import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import {
-  LAYER_API_CAPABILITIES,
-  LAYER_REASON,
-} from "#core/layer/index.js";
+import { LAYER_API_CAPABILITIES, LAYER_REASON } from "#core/layer/index.js";
 
 const ROOT = resolve(".");
 const PUBLIC = "foliplus/js/core/layer/query/public.ts";

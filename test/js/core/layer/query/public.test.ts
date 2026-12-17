@@ -1,11 +1,7 @@
 // test/js/core/layer/query/public.test.ts — the public LayerAPI type face is one frozen record.
 import { describe, expect, it } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import {
-  DIM,
-  LAYER_API_CAPABILITIES,
-  LAYER_KIND,
-} from "#core/layer/index.js";
+import { DIM, LAYER_API_CAPABILITIES, LAYER_KIND } from "#core/layer/index.js";
 
 describe("public LayerAPI type face", () => {
   it("pins the contract version", () => {
