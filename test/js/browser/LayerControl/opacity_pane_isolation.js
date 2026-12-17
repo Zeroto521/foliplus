@@ -2,6 +2,7 @@ fixtures => {
   const ctrl = window.__layerCtrl;
   const map = ctrl.mgr.map;
   const api = map.foliplus.LayerAPI;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   const ui = ctrl.mgr.ui;
 
   const pointLayer = (id, name, lng) => {
@@ -111,7 +112,7 @@ fixtures => {
   const plainPane = paneOf(plain);
   const plainPaneBefore = plainPane ? plainPane.style.opacity : null;
   const plainOpened = setOpacityViaSlider("op_plain");
-  const plainLi = api.layers.find(l => l.id === "op_plain");
+  const plainLi = layerList().find(l => l.id === "op_plain");
   const plainNeighbourPane = paneOf(plainNeighbour);
 
   // ── Case B: a managed layer with its own panes (createLayers) ───────
@@ -216,7 +217,7 @@ fixtures => {
     plainPaneBefore,
     plainPaneAfter: plainPane ? plainPane.style.opacity : null,
     plainOpened,
-    plainRegistryOpacity: plainLi ? plainLi.opacity : null,
+    plainRegistryOpacity: plainLi ? api.getStyle(plainLi.id)?.opacity ?? null : null,
     plainLeafOpacity: leafOpacity(plain),
     // Its neighbor is a different layer in a different pane, untouched.
     plainNeighbourSamePane: plainNeighbourPane === plainPane,

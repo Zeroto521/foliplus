@@ -12,9 +12,10 @@
 // derived stroke can be asserted against a KNOWN fill colour.
 ([layerName, fillColor] = []) => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   const byName =
-    api && Array.isArray(api.layers)
-      ? api.layers.find(l => l.name === layerName)
+    api && Array.isArray(layerList())
+      ? layerList().find(l => l.name === layerName)
       : undefined;
 
   let row = document.querySelector(
@@ -31,7 +32,7 @@
     );
     row = Array.from(rows).find(r => r.textContent.includes(layerName));
   }
-  if (!row) return { row: false, layers: api ? api.layers.map(l => l.id) : null };
+  if (!row) return { row: false, layers: api ? layerList().map(l => l.id) : null };
 
   let panel = row.querySelector(".foliplus-layer-style-panel");
   if (!panel) {

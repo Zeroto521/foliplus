@@ -22,6 +22,7 @@
   const globalMap = el ? window[el.id] : undefined;
   const map = globalMap || window.map;
   const api = map && map.foliplus ? map.foliplus.LayerAPI : null;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   // Registry entries carry no .layer for folium's TileLayer/FeatureGroup, so
   // the registry view alone cannot answer "is it on the map" -- the manager's
   // own resolver has to. A null here means the row's layer was never
@@ -43,7 +44,7 @@
   rows.forEach(row => {
     const id = row.getAttribute("data-layer-id");
     const cb = row.querySelector('input[type="checkbox"]');
-    const info = api && api.layers ? api.layers.find(l => l.id === id) : null;
+    const info = api ? layerList().find(l => l.id === id) : null;
     out.push({
       id,
       checked: cb ? cb.checked : null,
@@ -67,7 +68,7 @@
     // How many layers the registry thinks exist -- one per rendered row, and
     // the count column and row list must never disagree.
     registry:
-      api && api.layers ? api.layers.map(l => ({ id: l.id, name: l.name })) : null,
+      api ? layerList().map(l => ({ id: l.id, name: l.name })) : null,
     // Layers the map thinks it holds, by stamp -- the registry id never appears
     // in here, so this is what decides whether a "hidden" layer is actually off
     // the map.

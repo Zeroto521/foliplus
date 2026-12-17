@@ -1,18 +1,22 @@
 () => {
   // Diagnostic for the two-basemap composite test. Reports each LayerControl
-  // entry's paneName / URL / opacity so a failure tells you which basemap
+  // entry's panes / kind / opacity so a failure tells you which basemap
   // was missing from the export.
   const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layers = (api && api.layers ? api.layers : []).map(li => ({
-    id: li.id,
-    name: li.name,
-    role: li.role,
-    visible: api && api.intentVisible ? api.intentVisible(li.id) : null,
-    paneName: li.paneName,
-    layerType: li.layer ? li.layer.constructor.name : null,
-    url: li.layer && li.layer._url ? li.layer._url.slice(0, 50) : null,
-    opacity: li.layer && li.layer.options ? li.layer.options.opacity : null,
-  }));
+  const ids = api && api.exportLayerIds ? api.exportLayerIds() : [];
+  const layers = ids.map(id => {
+    const li = api.getLayer(id);
+    const style = api.getStyle(id);
+    return {
+      id,
+      name: li ? li.name : null,
+      role: li ? li.role : null,
+      visible: api.intentVisible ? api.intentVisible(id) : null,
+      paneName: api.getLayerPanes(id)[0] ?? null,
+      layerType: li ? li.kind : null,
+      opacity: style && style.opacity !== undefined ? style.opacity : null,
+    };
+  });
   const tileImgs = document.querySelectorAll("img.tile");
   const panes = Array.from(
     document.querySelectorAll(

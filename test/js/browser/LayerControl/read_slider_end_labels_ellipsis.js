@@ -9,12 +9,13 @@
   if (!ctrl) return { error: "no __layerCtrl" };
   const ui = ctrl.mgr.ui;
   const api = ctrl.mgr.map.foliplus.LayerAPI;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   const boxOf = el => {
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return { left: r.left, right: r.right, width: r.width };
   };
-  const realBases = api.layers.filter(
+  const realBases = layerList().filter(
     l => l.role === "base" && l.id !== "foliplus_color_map",
   );
   if (realBases.length !== 1) return { error: "expected 1 real base" };

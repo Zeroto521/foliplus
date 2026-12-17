@@ -22,12 +22,13 @@
   // {x:600,y:270} covers it.
 
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "no LayerAPI" };
 
   // Hide tile layers so the export shows the marker over the plain
   // background, not over opaque OSM tiles (which would mask the red icon).
-  for (const li of [...api.layers]) {
-    if (li.layer instanceof L.TileLayer) api.setVisible(li.id, false);
+  for (const li of [...layerList()]) {
+    if (li.kind === "tile") api.setVisible(li.id, false);
   }
 
   // A 16x16 solid-red PNG data URI (RGB 230,30,30).

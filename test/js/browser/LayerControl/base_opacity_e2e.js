@@ -14,6 +14,7 @@
   if (!ctrl) return { error: "no __layerCtrl" };
   const map = ctrl.mgr.map;
   const api = map.foliplus.LayerAPI;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   const ui = ctrl.mgr.ui;
   const container = map.getContainer();
   const COLOR_ID = "foliplus_color_map";
@@ -43,7 +44,7 @@
   // basemap; the color starts hidden (authorVisible=false) so hiding it is
   // the same visual state as not having it. Real tile basemaps are the
   // ones the user drags the opacity slider on.
-  const realBases = api.layers.filter(l => l.role === "base" && l.id !== COLOR_ID);
+  const realBases = layerList().filter(l => l.role === "base" && l.id !== COLOR_ID);
   if (realBases.length !== 1) {
     return { error: `expected exactly 1 real tile base, got ${realBases.length}` };
   }
@@ -69,7 +70,7 @@
   dragOpacity(r, 0);
   const atZero = {
     noBaseMap: classAt(),
-    liOpacity: api.layers.find(l => l.id === baseId)?.opacity,
+    liOpacity: api.getStyle(baseId)?.opacity,
   };
   ui.closeStylePanel(false);
 
@@ -88,7 +89,7 @@
   const overlayZero = {
     noBaseMap: classAt(),
     sliderFound: !!r,
-    liOpacity: api.layers.find(l => l.id === "__e2e_ov__")?.opacity,
+    liOpacity: api.getStyle("__e2e_ov__")?.opacity,
   };
   ui.closeStylePanel(false);
   api.unregisterLayer("__e2e_ov__");
@@ -98,7 +99,7 @@
   if (r) dragOpacity(r, 100);
   const atHundred = {
     noBaseMap: classAt(),
-    liOpacity: api.layers.find(l => l.id === baseId)?.opacity,
+    liOpacity: api.getStyle(baseId)?.opacity,
   };
   ui.closeStylePanel(false);
 

@@ -13,6 +13,7 @@ async () => {
   // (styleApply present) only gets a LAYER_DELETED event and keeps its
   // stored state, while a user layer is retired and its record is pruned.
   const api = window.map?.foliplus?.LayerAPI;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "no LayerAPI" };
   // Writes are debounced (SAVE_DEBOUNCE_MS), so every read waits past the flush.
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -28,7 +29,7 @@ async () => {
     const entry = record?.intent?.layers ? record.intent.layers[id] : null;
     return entry ? { opacity: entry.opacity, overrides: entry.overrides } : null;
   };
-  const registered = () => api.layers.some(l => l.id === id);
+  const registered = () => layerList().some(l => l.id === id);
 
   // A plain GeoJSON leaf is user-owned and still gets the Layer section's
   // opacity row (its surface capability is "pane", not "none"). It must be a

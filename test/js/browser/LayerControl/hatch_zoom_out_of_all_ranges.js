@@ -15,12 +15,13 @@ async () => {
   const map = ctrl.mgr.map;
   const ui = ctrl.mgr.ui;
   const api = map.foliplus.LayerAPI;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   const container = map.getContainer();
   const COLOR_ID = "foliplus_color_map";
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const hasHatch = () => container.classList.contains("foliplus-no-base-map");
 
-  const bases = api.layers.filter(l => l.role === "base" && l.id !== COLOR_ID);
+  const bases = layerList().filter(l => l.role === "base" && l.id !== COLOR_ID);
   if (bases.length !== 2) {
     return { error: `expected 2 real tile bases, got ${bases.length}` };
   }

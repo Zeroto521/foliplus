@@ -7,9 +7,10 @@
   // pass only painted the ROOT's background-color, so such a marker
   // exported nothing at all. The child's background must reach the canvas.
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "no LayerAPI" };
-  for (const li of [...api.layers]) {
-    if (li.layer instanceof L.TileLayer) api.setVisible(li.id, false);
+  for (const li of [...layerList()]) {
+    if (li.kind === "tile") api.setVisible(li.id, false);
   }
 
   const id = "__export_divicon_child_bg__";

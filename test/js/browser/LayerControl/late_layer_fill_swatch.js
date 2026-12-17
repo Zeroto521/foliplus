@@ -7,7 +7,7 @@
 // `#3388ff`.
 //
 // This probe runs the whole chain end-to-end: open the row's style panel,
-// read the fill color input, then cross-check `LayerAPI.layers` for any
+// read the fill color input, then cross-check the public LayerAPI reads for any
 // entry still at `layer: null`. Both halves must be green, otherwise the
 // fix is silent in one and broken in the other.
 () => {
@@ -16,10 +16,9 @@
     ctrl.querySelector(".foliplus-toggle-btn").click();
   }
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const byName =
-    api && Array.isArray(api.layers)
-      ? api.layers.find(l => l.name === "Zone")
-      : undefined;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const snapshotOf = id => (api.exportSnapshot ? api.exportSnapshot(id) : null);
+  const byName = api ? layerList().find(l => l.name === "Zone") : undefined;
   let row = document.querySelector(
     `[data-layer-id="${CSS.escape("Zone")}"][data-layer-type]`,
   );
@@ -31,7 +30,7 @@
   if (!row) {
     return {
       row: false,
-      layers: api ? api.layers.map(l => l.id) : null,
+      layers: api ? layerList().map(l => l.id) : null,
     };
   }
   row.querySelector(".foliplus-layer-more-btn").click();
@@ -62,7 +61,7 @@
   // payload) and are not "unresolved" in the sense that matters here.
   const noCarrierKinds = new Set(["canvas", "solid", "custom"]);
   const unresolved = api
-    ? api.layers.filter(l => !l.layer && !noCarrierKinds.has(l.kind)).map(l => l.id)
+    ? layerList().filter(l => !snapshotOf(l.id)?.carrier && !noCarrierKinds.has(l.kind)).map(l => l.id)
     : null;
   return {
     row: true,

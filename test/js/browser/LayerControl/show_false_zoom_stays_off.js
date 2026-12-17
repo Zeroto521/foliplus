@@ -14,18 +14,19 @@ async () => {
   const map = (el && window[el.id]) || window.map;
   if (!map) return { error: "map not found" };
   const api = map.foliplus && map.foliplus.LayerAPI;
+  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "LayerAPI not found" };
 
   const mgr = window.__layerCtrl && window.__layerCtrl.mgr;
   // Debug: inspect what's available.
   const debug = {
     hasFindLayer: mgr ? typeof mgr.findLayer : undefined,
-    layersCount: api.layers ? api.layers.length : null,
-    layersIds: api.layers ? api.layers.map(l => l.id) : null,
+    layersCount: layerList().length,
+    layersIds: layerList().map(l => l.id),
     mapLayers: map._layers ? Object.keys(map._layers) : null,
   };
 
-  // api.layers is the mounted facade's getter; findLayer is controller-internal
+  // layerList() reads only the public LayerAPI; findLayer is controller-internal
   // test support reached through window.__layerCtrl, never the public LayerAPI.
   let layer = null;
   if (mgr) {
