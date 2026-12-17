@@ -3,7 +3,13 @@
 // Pure relocation from controller.ts (G7). The resolver is injected so the
 // orchestration's findLayer stays the single source of id resolution; this
 // module only walks the resolved leaf tree and builds point projections.
-import { type LabelAwareLayer, type LayerInfo, walkLeaf } from "#core/layer/index.js";
+import {
+  type LabelAwareLayer,
+  type LayerFeatureData,
+  type LayerInfo,
+  walkLeaf,
+} from "#core/layer/index.js";
+import { isInternalProperty } from "#core/value/index.js";
 
 interface QueryWalkDeps {
   resolveLayer: (idOrInfo: string | LayerInfo) => L.Layer | null;
@@ -48,7 +54,56 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     return pts;
   };
 
-  return { extractPoints, findLayer, forEachLeaf, forEachPoint };
+  /** Normalised numeric fields: GeoJSON properties first, then the explicit
+   *  marker contract, so an explicit field wins a same-named GeoJSON property. */
+  const propertiesOf = (
+    marker: L.Marker | L.CircleMarker,
+  ): Record<string, number> => {
+    const properties: Record<string, number> = {};
+    const declared = marker.feature?.properties;
+    if (declared) {
+      for (const name in declared) {
+        const value = (declared as Record<string, unknown>)[name];
+        if (typeof value === "number" && !isInternalProperty(name)) {
+          properties[name] = value;
+        }
+      }
+    }
+    const extended = marker as {
+      value?: unknown;
+      options?: { value?: unknown };
+    };
+    if (typeof extended.value === "number") properties.value = extended.value;
+    if (typeof extended.options?.value === "number") {
+      properties["options.value"] = extended.options.value;
+    }
+    return properties;
+  };
+
+  const forEachFeature = (
+    id: string,
+    fn: (feature: LayerFeatureData) => void,
+  ): void => {
+    let index = 0;
+    forEachPoint(id, marker => {
+      const ll = marker.getLatLng();
+      fn({
+        id: `${id}:${index}`,
+        layerId: id,
+        geometry: { type: "point", lat: ll.lat, lng: ll.lng },
+        properties: propertiesOf(marker),
+      });
+      index += 1;
+    });
+  };
+
+  return {
+    extractPoints,
+    findLayer,
+    forEachFeature,
+    forEachLeaf,
+    forEachPoint,
+  };
 };
 
 export { createQueryWalk };

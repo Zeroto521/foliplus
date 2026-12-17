@@ -15,6 +15,7 @@ type LayerQueryFacade = Pick<
   | "intentVisible"
   | "extractPoints"
   | "forEachPoint"
+  | "forEachFeature"
   | "getFeatureCount"
   | "getLayerPanes"
   | "getStyle"
@@ -39,6 +40,7 @@ const layerQueryOf = (source: LayerQuerySource): Required<LayerQueryFacade> => (
   intentVisible: id => source.intentVisible?.(id) ?? true,
   extractPoints: id => source.extractPoints?.(id) ?? [],
   forEachPoint: (id, fn) => source.forEachPoint?.(id, fn),
+  forEachFeature: (id, fn) => source.forEachFeature?.(id, fn),
   getFeatureCount: id => source.getFeatureCount?.(id),
   getLayerPanes: id => source.getLayerPanes?.(id) ?? [],
   getStyle: id => source.getStyle?.(id) ?? null,

@@ -24,6 +24,7 @@
     "createLayers",
     "extractPoints",
     "forEachPoint",
+    "forEachFeature",
     "getLayerPanes",
     "exportSnapshot",
     "exportLayerIds",

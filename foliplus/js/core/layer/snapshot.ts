@@ -35,8 +35,6 @@ import type { Logger } from "#platform/type.js";
 interface SnapshotPoint {
   readonly lat: number;
   readonly lng: number;
-  /** The marker, for consumers that need to reuse Leaflet identity. */
-  readonly marker: L.Marker | L.CircleMarker;
   /** Normalised numeric fields, key → value. Only `typeof v === "number" &&
    *  Number.isFinite(v)` — NaN / ±Infinity / numeric strings are excluded,
    *  so a predicate that reads the record never sees a sentinel value. */
@@ -176,7 +174,6 @@ const snapshotFromPoints = (
   const points: SnapshotPoint[] = rawPts.map(p => ({
     lat: p.lat,
     lng: p.lng,
-    marker: p.marker,
     fields: extractMarkerFields(p.marker as ExtendedMarker, log),
   }));
   return { points, ...summarizePoints(points) };

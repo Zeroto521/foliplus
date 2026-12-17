@@ -310,6 +310,7 @@ export type {
   LayerView,
   LayerViewLayer,
   LayerViewRow,
+  LayerFeatureData,
   LayerVisibilityCommand,
   FilterHostRegistration,
   LayerExportSnapshot,

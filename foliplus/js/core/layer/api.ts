@@ -132,6 +132,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
     extractPoints: id => query.extractPoints(id),
+    forEachFeature: (id, fn) => query.forEachFeature(id, fn),
     getLayerPanes: () => [],
     exportSnapshot: () => null,
     exportLayerIds: () => [],

@@ -78,6 +78,7 @@ import {
   type LayerView,
   type LayerViewLayer,
   type LayerViewRow,
+  type LayerFeatureData,
   type LayerVisibilityCommand,
   type OrderDoc,
   type OrderView,
@@ -205,6 +206,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   createLayers: opts => ctrl.createLayers(opts),
   extractPoints: id => ctrl.extractPoints(id),
   forEachPoint: (id, fn) => ctrl.forEachPoint(id, fn),
+  forEachFeature: (id, fn) => ctrl.forEachFeature(id, fn),
   getLayerPanes: id => ctrl.getLayerPanes(id),
   exportSnapshot: id => ctrl.exportSnapshot(id),
   exportLayerIds: () => ctrl.exportLayerIds(),
@@ -1388,6 +1390,12 @@ class LayerController implements LayerAPI {
     id: string,
   ): Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> {
     return this.queryWalk.extractPoints(id);
+  }
+
+  /** Plain-data twin of {@link forEachPoint}: the callback never sees a
+   *  Leaflet marker, only serializable fields. */
+  forEachFeature(id: string, fn: (feature: LayerFeatureData) => void): void {
+    this.queryWalk.forEachFeature(id, fn);
   }
 
   /** Host-visible LayerAPI read surface; the query itself lives in domain/styleQuery.

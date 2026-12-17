@@ -303,6 +303,11 @@ interface LayerAPI {
    *  independently), and the lightweight API stub may skip it. Callers fall
    *  back to `extractPoints` when it is absent. */
   forEachPoint?: (id: string, fn: (marker: L.Marker | L.CircleMarker) => void) => void;
+  /** Plain-data twin of `forEachPoint`: the same marker filter, but the callback
+   *  receives one `LayerFeatureData` (geometry + normalised numeric properties),
+   *  never a Leaflet object. Optional for older common runtimes; callers fall
+   *  back to `forEachPoint`/`extractPoints`. */
+  forEachFeature?: (id: string, fn: (feature: LayerFeatureData) => void) => void;
   /** Pane names a registered layer's content lives in (the surface's
    *  synthesized panes included). Unknown id → empty list. */
   getLayerPanes: (id: string) => string[];
@@ -393,6 +398,26 @@ interface LayerAPI {
    *  call this instead of bumping any cache or emitting a legacy count event. */
   dataChanged: (id: string) => void;
 }
+
+/** One feature of a registered layer as plain data: no Leaflet handle, no DOM
+ *  node, no function. */
+interface LayerFeatureData {
+  /** `<layerId>:<index>`, transient within one walk - never persisted. */
+  readonly id: string;
+  readonly layerId: string;
+  readonly geometry: LayerFeatureGeometry;
+  /** Normalised numeric fields: `"value"` (marker value), `"options.value"`
+   *  (Leaflet options), and GeoJSON numeric properties by their own name.
+   *  An explicit contract field wins over a same-named GeoJSON property. */
+  readonly properties: Readonly<Record<string, number>>;
+}
+
+/** Plain-number geometry; one reviewed member per shape. */
+type LayerFeatureGeometry = {
+  readonly type: "point";
+  readonly lat: number;
+  readonly lng: number;
+};
 
 /** A layer's current effective style, read once through
  *  {@link LayerAPI.getStyle}. Aggregates the per-dimension `value()`
@@ -485,6 +510,7 @@ export type {
   LayerView,
   LayerViewLayer,
   LayerViewRow,
+  LayerFeatureData,
   LayerVisibilityCommand,
   StyleProvenance,
   LayerStyleSnapshot,

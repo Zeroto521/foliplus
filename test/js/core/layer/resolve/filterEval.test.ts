@@ -32,7 +32,6 @@ import {
 const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({
   lat: 0,
   lng: 0,
-  marker: {} as L.Marker,
   fields,
 });
 
