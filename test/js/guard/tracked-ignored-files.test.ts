@@ -1,31 +1,52 @@
-// test/js/guard/tracked-ignored-files - the index never holds a file an ignore rule covers.
+// test/js/guard/tracked-ignored-files - the index never holds a file the repository's .gitignore covers.
 //
 // `git add -f` (or .gitignore drift) can put ignored content into the repository,
-// where it hides from `git status` and gets edited as if it were source. The
-// tracked set is the authority: `git ls-files -ci --exclude-standard` lists
-// cached files that an ignore rule matches, and it must stay empty.
+// where it hides from `git status` and gets edited as if it were source. The scan
+// reads only the repository's own .gitignore files: a global excludes file or
+// .git/info/exclude belongs to one developer's machine and must not turn this red.
+import { ROOT } from "#test/path.js";
 import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const ROOT = resolve(".");
+/** The repository's own ignore files, in git's per-directory form. Not
+ *  `--exclude-standard`: that also reads the machine-global excludes file and
+ *  `.git/info/exclude`, which are not part of the repository. */
+const REPO_EXCLUDES = [
+  "--exclude-from=.gitignore",
+  "--exclude-per-directory=.gitignore",
+] as const;
+const LIST_ARGS = ["ls-files", "-ci", "-z", ...REPO_EXCLUDES] as const;
 
 type ScanResult =
   | { readonly ok: true; readonly files: readonly string[] }
   | { readonly ok: false; readonly error: string };
 
-/** `git ls-files` output as paths; a blank line is not an entry. */
+/** `git ls-files` output as paths; blank entries are not files. `-z` keeps names
+ *  with spaces or quotes exact, and the newline split covers non `-z` probes. */
 const parseListing = (stdout: string): string[] =>
   stdout
-    .split(/\r?\n/)
+    .split(/\0|\r?\n/)
     .map(line => line.trim())
     .filter(Boolean);
 
-/** Run one git listing. A non-zero exit is data, not an empty result: the
+/** Run one git command. A non-zero exit is data, not an empty result: the
  *  caller reports it instead of treating it as "nothing found". */
-const runGit = (args: readonly string[]): ScanResult => {
+const runGit = (
+  args: readonly string[],
+  config: readonly string[] = [],
+): ScanResult => {
   try {
-    const stdout = execFileSync("git", [...args], { cwd: ROOT, encoding: "utf8" });
+    const stdout = execFileSync(
+      "git",
+      [...config.flatMap(entry => ["-c", entry]), ...args],
+      {
+        cwd: ROOT,
+        encoding: "utf8",
+      },
+    );
     return { ok: true, files: parseListing(stdout) };
   } catch (error) {
     return {
@@ -43,7 +64,7 @@ const scanProblems = (result: ScanResult): string[] =>
 
 describe("tracked files are never ignored", () => {
   it("scans the real index and the real ignore rules", () => {
-    const tracked = runGit(["ls-files"]);
+    const tracked = runGit(["ls-files", "-z"]);
     expect(tracked.ok).toBe(true);
     if (!tracked.ok) return;
     expect(tracked.files.length).toBeGreaterThan(1000);
@@ -53,8 +74,30 @@ describe("tracked files are never ignored", () => {
     );
   });
 
-  it("has no tracked file matching an ignore rule", () => {
-    expect(scanProblems(runGit(["ls-files", "-ci", "--exclude-standard"]))).toEqual([]);
+  it("has no tracked file matching the repository's ignore rules", () => {
+    expect(scanProblems(runGit(LIST_ARGS))).toEqual([]);
+  });
+
+  it("isolates the scan from a machine-global excludes file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "foliplus-ignore-"));
+    try {
+      const excludes = join(dir, "excludes");
+      writeFileSync(excludes, "package.json\n");
+      const config = [`core.excludesFile=${excludes}`];
+      // Positive control: without isolation git honours the machine-global file.
+      const loose = runGit(["ls-files", "-ci", "-z", "--exclude-standard"], config);
+      expect(loose.ok).toBe(true);
+      if (!loose.ok) return;
+      expect(loose.files).toContain("package.json");
+      // The guard reads the repository's .gitignore only.
+      expect(runGit(LIST_ARGS, config)).toEqual({ ok: true, files: [] });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("passes a clean scan", () => {
+    expect(scanProblems({ ok: true, files: [] })).toEqual([]);
   });
 
   it("RED: an injected ignored tracked file is reported", () => {
