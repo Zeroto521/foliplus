@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveProvider } from "#core/geocode/index.js";
+import { PROVIDER_KIND, resolveProvider } from "#core/geocode/index.js";
 
 describe("resolveProvider", () => {
   it("defaults to Nominatim when called with no arguments", () => {
@@ -14,6 +14,19 @@ describe("resolveProvider", () => {
     expect(resolveProvider("photon").id).toBe("photon@https://photon.komoot.io");
     expect(resolveProvider("pelias").kind).toBe("pelias");
     expect(resolveProvider("pelias").id).toBe("pelias@https://api.demo.pelias.io");
+  });
+
+  it("has one live built-in instance for every declared kind", () => {
+    const kinds = Object.values(PROVIDER_KIND);
+    expect(kinds.length).toBeGreaterThan(0);
+    for (const kind of kinds) {
+      const provider = resolveProvider(kind);
+      expect(provider, kind).toBeDefined();
+      expect(provider.kind, kind).toBe(kind);
+      // The factory table is the single construction site: a kind added to the
+      // vocabulary without a factory resolves to nothing and fails here.
+      expect(resolveProvider(kind), kind).toBe(provider);
+    }
   });
 
   it("throws on an unknown provider id", () => {

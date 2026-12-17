@@ -12,7 +12,9 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("foliplus");
 
-type ProviderFactory = (baseUrl: string) => GeocodeProvider;
+/** The create functions default `baseUrl`, so a factory call with no argument is
+ *  the built-in instance and a call with one is a configured override. */
+type ProviderFactory = (baseUrl?: string) => GeocodeProvider;
 
 const BUILTIN_FACTORIES: Record<ProviderKind, ProviderFactory> = {
   [PROVIDER_KIND.NOMINATIM]: createNominatim,
@@ -20,11 +22,16 @@ const BUILTIN_FACTORIES: Record<ProviderKind, ProviderFactory> = {
   [PROVIDER_KIND.PELIAS]: createPelias,
 };
 
-const BUILTIN_PROVIDERS: Record<ProviderKind, GeocodeProvider> = {
-  [PROVIDER_KIND.NOMINATIM]: createNominatim(),
-  [PROVIDER_KIND.PHOTON]: createPhoton(),
-  [PROVIDER_KIND.PELIAS]: createPelias(),
-};
+/** One instance per kind, created once from the factory table: the factories
+ *  are the single truth, so a kind cannot exist in one table and not the other.
+ *  Insertion order matches the old literal (nominatim, photon, pelias), so
+ *  construction order and instance identity are unchanged. */
+const BUILTIN_PROVIDERS: Record<ProviderKind, GeocodeProvider> = Object.fromEntries(
+  (Object.keys(BUILTIN_FACTORIES) as ProviderKind[]).map(kind => [
+    kind,
+    BUILTIN_FACTORIES[kind](),
+  ]),
+) as Record<ProviderKind, GeocodeProvider>;
 
 /** Overrides a built-in provider's `base_url`/`throttle_ms`/`headers` from config. */
 const applyConfig = (
