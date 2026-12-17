@@ -306,7 +306,9 @@ export type {
 export type {
   LayerAPI,
   LayerApiCapabilities,
+  LayerCommand,
   LayerDispatchResult,
+  LayerExportFacts,
   LayerView,
   LayerViewLayer,
   LayerViewRow,

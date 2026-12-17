@@ -25,8 +25,12 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     if (layer) walkLeaf(layer, fn);
   };
 
-  /** Lazy twin of extractPoints: same filter, no per-point allocation. */
-  const forEachPoint = (
+  /** The one marker walk: label-aware leaves skipped, Marker/CircleMarker only,
+   *  a feature required, each leaf stamped once. The coordinate read and the
+   *  plain-data read both consume it instead of copying the filter - and the
+   *  `l.feature` test lives here, so a feature-bearing marker is picked the
+   *  same way whichever shape the caller asks for. */
+  const forEachMarker = (
     id: string,
     fn: (marker: L.Marker | L.CircleMarker) => void,
   ): void => {
@@ -42,12 +46,15 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     });
   };
 
+  /** Lazy twin of extractPoints: same filter, no per-point allocation. */
+  const forEachPoint = forEachMarker;
+
   const extractPoints = (
     id: string,
   ): Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> => {
     const pts: Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> =
       [];
-    forEachPoint(id, marker => {
+    forEachMarker(id, marker => {
       const ll = marker.getLatLng();
       pts.push({ lat: ll.lat, lng: ll.lng, marker });
     });
@@ -56,9 +63,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
 
   /** Normalised numeric fields: GeoJSON properties first, then the explicit
    *  marker contract, so an explicit field wins a same-named GeoJSON property. */
-  const propertiesOf = (
-    marker: L.Marker | L.CircleMarker,
-  ): Record<string, number> => {
+  const propertiesOf = (marker: L.Marker | L.CircleMarker): Record<string, number> => {
     const properties: Record<string, number> = {};
     const declared = marker.feature?.properties;
     if (declared) {
@@ -85,7 +90,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     fn: (feature: LayerFeatureData) => void,
   ): void => {
     let index = 0;
-    forEachPoint(id, marker => {
+    forEachMarker(id, marker => {
       const ll = marker.getLatLng();
       fn({
         id: `${id}:${index}`,

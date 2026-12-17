@@ -63,10 +63,13 @@ import {
   type LabelConfig,
   type LayerAPI,
   type LayerApiCapabilities,
+  type LayerCommand,
   type LayerDeclaration,
   type LayerDispatchResult,
+  type LayerExportFacts,
   type LayerExportSnapshot,
   LayerFactory,
+  type LayerFeatureData,
   type LayerFilter,
   type LayerFilterFeatures,
   type LayerFilterModel,
@@ -78,7 +81,6 @@ import {
   type LayerView,
   type LayerViewLayer,
   type LayerViewRow,
-  type LayerFeatureData,
   type LayerVisibilityCommand,
   type OrderDoc,
   type OrderView,
@@ -188,11 +190,16 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   get layers() {
     return ctrl.layers;
   },
+  get layerIds() {
+    return ctrl.layerIds;
+  },
   visibilityOf: id => ctrl.visibilityOf(id),
+  getVisibility: id => ctrl.getVisibility(id),
   unregisterLayer: id => ctrl.unregisterLayer(id),
   deleteLayer: id => ctrl.deleteLayer(id),
   forgetSavedOrder: id => ctrl.forgetSavedOrder(id),
   dropPersistedLayerState: id => ctrl.dropPersistedLayerState(id),
+  dropPersisted: (id, scope) => ctrl.dropPersisted(id, scope),
   bringLayerToFront: id => ctrl.bringLayerToFront(id),
   setVisible: (id, visible) => ctrl.setVisible(id, visible),
   setLabel: (id, patch) => ctrl.setLabel(id, patch),
@@ -210,6 +217,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   getLayerPanes: id => ctrl.getLayerPanes(id),
   exportSnapshot: id => ctrl.exportSnapshot(id),
   exportLayerIds: () => ctrl.exportLayerIds(),
+  getExportFacts: id => ctrl.getExportFacts(id),
   registerHost: registration => ctrl.registerHost(registration),
   setFilterDeclaration: (layerId, source, declared) =>
     ctrl.setFilterDeclaration(layerId, source, declared),
@@ -217,6 +225,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   touchLayer: id => ctrl.touchLayer(id),
   moveLayerUp: id => ctrl.moveLayerUp(id),
   moveLayerDown: id => ctrl.moveLayerDown(id),
+  moveLayer: (id, to) => ctrl.moveLayer(id, to),
   getStyle: id => ctrl.getStyle(id),
   dataChanged: id => ctrl.dataChanged(id),
 });
@@ -431,6 +440,19 @@ class LayerController implements LayerAPI {
       carrier: info.layer ?? null,
       canvas: info.canvas ?? null,
       panes: Object.freeze(this.getLayerPanes(id)),
+    });
+  }
+
+  /** The pure export facts: pane names and the canvas pane, with no carrier or
+   *  canvas element. ExportControl resolves the DOM from `map` by name. */
+  getExportFacts(id: string): LayerExportFacts | null {
+    const info = this.layerRegistry.get(id);
+    if (!info) return null;
+    return Object.freeze({
+      id,
+      kind: info.kind,
+      panes: Object.freeze(this.getLayerPanes(id)),
+      canvasPane: info.canvas ? info.paneName : null,
     });
   }
 
@@ -887,6 +909,21 @@ class LayerController implements LayerAPI {
   get layers(): readonly LayerInfo[] {
     return this.layerRegistry.layers;
   }
+  /** Last frozen id projection, tagged with the registry revision it came
+   *  from: one identity per revision, so a repeat read does not allocate. */
+  private layerIdsView: { revision: number; ids: readonly string[] } | null = null;
+  /** Registered ids in registry order, frozen (transient layers included: a
+   *  layer on the map stays out of the View by design but is still an id). */
+  get layerIds(): readonly string[] {
+    const revision = this.layerRegistry.revision;
+    if (this.layerIdsView?.revision !== revision) {
+      this.layerIdsView = {
+        revision,
+        ids: Object.freeze(this.layerRegistry.layers.map(info => info.id)),
+      };
+    }
+    return this.layerIdsView.ids;
+  }
   /** The folder layout read view (read-only; derived from the order doc). */
   get folderView(): FolderView {
     return this.folderViewValue;
@@ -1129,7 +1166,14 @@ class LayerController implements LayerAPI {
   }
 
   /** The single public visibility write: omitted `visible` toggles the stored intent. */
-  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {
+  dispatch(command: LayerCommand): LayerDispatchResult {
+    if (command.kind === "uiIntent") {
+      if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
+      if (command.intent !== UI_INTENT.REVEAL) return reject(DISPATCH.UNSUPPORTED);
+      return this.reveal(command.id) ? { ok: true } : reject(DISPATCH.NOT_ATTACHED);
+    }
+    // Runtime value may still be outside the union (a JS caller, a stale
+    // bundle): the visibility arm is the only remaining accepted kind.
     if (command.kind !== "visibility") return reject(DISPATCH.UNSUPPORTED);
     if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
     if (command.uiIntent === UI_INTENT.REVEAL) {
@@ -1662,6 +1706,16 @@ class LayerController implements LayerAPI {
     return this.visibility.visibilityOf(id);
   }
 
+  /** The merged visibility read: effective verdict plus the stored intent
+   *  fact. Null follows visibilityOf's convention (unknown id or no panel). */
+  getVisibility(
+    id: string,
+  ): (VisibilityVerdict & { readonly intentVisible: boolean }) | null {
+    const verdict = this.visibility.visibilityOf(id);
+    if (!verdict) return null;
+    return Object.freeze({ ...verdict, intentVisible: this.intentVisible(id) });
+  }
+
   /**
    * Unregister and remove a layer from the map and panel.
    *
@@ -1793,6 +1847,16 @@ class LayerController implements LayerAPI {
       this.ui.saveState();
     }
     return orderDropped || intentDropped;
+  }
+
+  /** One persisted-state drop with an explicit scope. The two arms keep the
+   *  exact permissions of the named methods they front: `"order"` only the
+   *  stored order slot, `"all"` the full user state, which only an explicit
+   *  user action reaches. */
+  dropPersisted(id: string, scope: "order" | "all"): boolean {
+    return scope === "order"
+      ? this.forgetSavedOrder(id)
+      : this.dropPersistedLayerState(id);
   }
 
   /** Recursively clear every child of a layer. Kept as a hand-written recursion
@@ -2089,6 +2153,14 @@ class LayerController implements LayerAPI {
 
   moveLayerDown(id: string): boolean {
     return this.orderCommand.moveLayerDown(id);
+  }
+
+  /** One move entry for the three directions; the role boundary and the
+   *  already-at-the-edge answer stay with the per-direction commands. */
+  moveLayer(id: string, to: "up" | "down" | "front"): boolean {
+    if (to === "up") return this.moveLayerUp(id);
+    if (to === "down") return this.moveLayerDown(id);
+    return this.orderCommand.bringLayerToFront(id);
   }
 
   destroy() {
