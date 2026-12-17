@@ -112,8 +112,8 @@ describe("ExportRenderer.render paint order", () => {
     (UTIL.loadImageBitmap as any).mockImplementation((url: string) =>
       Promise.resolve({ name: url, width: W, height: W, close: () => {} }),
     );
-    vi.spyOn(renderer, "calcTiles").mockImplementation((tileLayer: unknown) => {
-      const name = tileLayer === topLayer ? "top" : "bottom";
+    vi.spyOn(renderer, "calcTiles").mockImplementation((tile: any) => {
+      const name = tile.urlTemplate;
       return [{ x: 0, y: 0, z: 0, url: name, left: 0, top: 0, size: W }];
     });
     vi.spyOn(renderer, "tilePositions").mockImplementation((_rc, tiles) =>
@@ -128,11 +128,18 @@ describe("ExportRenderer.render paint order", () => {
         getLayerPanes: () => [],
         intentVisible: () => true,
         exportLayerIds: () => ["top", "bottom"],
-        exportSnapshot: (id: string) => ({
+        getExportFacts: (id: string) => ({
           id,
-          carrier: id === "top" ? topLayer : id === "bottom" ? bottomLayer : null,
-          canvas: null,
+          kind: "tile",
           panes: [],
+          shadowPanes: [],
+          canvasPane: null,
+          tile: {
+            urlTemplate: id,
+            subdomains: "abc",
+            tileSize: W,
+            opacity: id === "top" ? topOpacity : 1,
+          },
         }),
       },
     } as any;
@@ -194,14 +201,29 @@ describe("ExportRenderer.render paint order", () => {
         getLayerPanes: () => [],
         intentVisible: () => true,
         exportLayerIds: () => ["tile", "solid"],
-        exportSnapshot: (id: string) => ({
-          id,
-          carrier: id === "tile" ? tileLayer : null,
-          canvas: id === "solid" ? solid : null,
-          panes: [],
-        }),
+        getExportFacts: (id: string) =>
+          id === "tile"
+            ? {
+                id,
+                kind: "tile",
+                panes: [],
+                shadowPanes: [],
+                canvasPane: null,
+                tile: { urlTemplate: "tile", subdomains: "abc", tileSize: W },
+              }
+            : {
+                id,
+                kind: "dom",
+                panes: [],
+                shadowPanes: [],
+                canvasPane: "solid-pane",
+              },
       },
     } as any;
+    const solidPane = document.createElement("div");
+    solidPane.appendChild(solid);
+    (renderer.map as any).getPane = (name: string) =>
+      name === "solid-pane" ? solidPane : null;
     await renderer.render({ left: 0, top: 0, width: W, height: W }, 1, undefined, {
       nw: { lat: 10, lng: 10 },
       se: { lat: 5, lng: 15 },

@@ -176,13 +176,22 @@ describe("ExportRenderer — render passes", () => {
           right: 1000,
           bottom: 1000,
         }) as DOMRect;
-      const map = {
+      const map: any = {
         options: { crs: makeEPSG3857Mock() },
         getContainer: () => container,
         getZoom: () => 2,
         getCenter: () => ({ lat: 26.08, lng: 119.3 }),
         foliplus: { LayerAPI: withApi([]) },
       };
+      // findLayer's internal handle: resolve an exported id through the same
+      // registry list the API hands the renderer.
+      map._layers = new Proxy({} as Record<string, unknown>, {
+        get: (target: Record<string, unknown>, id: string) =>
+          target[id] ??
+          map.foliplus?.LayerAPI?.layers?.find(
+            (e: { id?: string; layer?: unknown }) => e.id === id,
+          )?.layer,
+      });
       savedMapDesc = Object.getOwnPropertyDescriptor(globalThis, "map");
       savedLDesc = Object.getOwnPropertyDescriptor(globalThis, "L");
       Object.defineProperty(globalThis, "map", {
@@ -264,7 +273,10 @@ describe("ExportRenderer — render passes", () => {
           getLayerPanes,
         ),
       };
-      map.getPane = (name: string) => (name === "vector-pane" ? roots : null);
+      const canvasPane = document.createElement("div");
+      canvasPane.appendChild(canvasLayer);
+      map.getPane = (name: string) =>
+        name === "vector-pane" ? roots : name === "canvas-canvas" ? canvasPane : null;
 
       // Prototype spies so the calls survive the instance being built per test,
       // and so the tile passes can be stubbed without re-implementing them.
@@ -385,7 +397,10 @@ describe("ExportRenderer — render passes", () => {
           () => ["vector-pane"],
         ),
       };
-      map.getPane = (name: string) => (name === "vector-pane" ? roots : null);
+      const canvasPane = document.createElement("div");
+      canvasPane.appendChild(canvasLayer);
+      map.getPane = (name: string) =>
+        name === "vector-pane" ? roots : name === "canvas-canvas" ? canvasPane : null;
       const proto = ExportRenderer.prototype as any;
       const tileLayer = vi.spyOn(proto, "renderTileLayer");
       tileLayer.mockImplementation(
@@ -727,8 +742,12 @@ describe("ExportRenderer — render passes", () => {
       const map = (globalThis as any).map;
       const previous = map.foliplus;
       const previousGetPane = map.getPane;
+      const previousLayers = map._layers;
       try {
         map.getPane = () => null;
+        // The internal shadow handle resolves the same carrier without
+        // re-reading the live entry: the entry is torn down after one read.
+        map._layers = { torn: fakeLayer };
         map.foliplus = {
           LayerAPI: withApi([
             {
@@ -762,6 +781,7 @@ describe("ExportRenderer — render passes", () => {
       } finally {
         map.foliplus = previous;
         map.getPane = previousGetPane;
+        map._layers = previousLayers;
       }
     });
 

@@ -3,23 +3,25 @@
 import * as CONST from "../const.js";
 import type { RenderCtx, TileDesc, TileLoadStats } from "../type.js";
 import { isVisible, loadImageBitmap } from "../util.js";
-import { layerUrl } from "#core/leafletAdapter.js";
 
 /** Calculate tile coordinates covering geo bounds at a given zoom. */
 const calcTiles = (
   map: L.Map,
-  tileLayer: L.TileLayer,
+  tile: {
+    readonly urlTemplate: string;
+    readonly tileSize?: number;
+    readonly subdomains?: string;
+  },
   bounds: { nw: { lat: number; lng: number }; se: { lat: number; lng: number } },
   zoom: number,
   scaleVal: number,
 ): TileDesc[] => {
   const crs = map.options.crs ?? L.CRS.EPSG3857;
-  const opts = tileLayer.options as L.TileLayerOptions;
-  const tileSize = typeof opts.tileSize === "number" ? opts.tileSize : 256;
-  const subdomains = opts.subdomains ?? "abc";
-  // Leaflet keeps the tile URL template off its public interface; the adapter
-  // probe is the one route to it.
-  const urlTemplate = layerUrl(tileLayer) ?? "";
+  // The export facts carry the source's serialized options; this pass is a
+  // pure expansion of them and never touches the Leaflet layer.
+  const tileSize = tile.tileSize ?? 256;
+  const subdomains = tile.subdomains ?? "abc";
+  const urlTemplate = tile.urlTemplate;
 
   // Get bounds in EPSG:3857
   const nw = crs.latLngToPoint(L.latLng(bounds.nw.lat, bounds.nw.lng), zoom);
@@ -39,9 +41,8 @@ const calcTiles = (
       if (tx < 0 || ty < 0 || tx >= maxTile || ty >= maxTile) continue;
       // Build URL
       let url = urlTemplate;
-      const subIdx =
-        (tx + ty) % (typeof subdomains === "string" ? subdomains.length : 1);
-      const sub = typeof subdomains === "string" ? subdomains[subIdx] : subdomains[0];
+      const subIdx = (tx + ty) % subdomains.length;
+      const sub = subdomains[subIdx];
       url = url
         .replace("{s}", sub)
         .replace("{x}", tx.toString())
@@ -118,20 +119,17 @@ const renderTileLayer = async (
   tileFailures: TileLoadStats[],
   rc: RenderCtx,
   visibleTiles: TileDesc[],
-  layer: L.TileLayer,
+  opacity: number,
   onProgress?: (tilesDrawn: number) => void,
 ): Promise<void> => {
   const { ctx } = rc;
   if (visibleTiles.length === 0) return;
 
   // Native carrier: GridLayer's `options.opacity` is not captured by
-  // `toDataURL` — it lives on the element's style, applied at compositing time.
-  // Reading the base from `nativeBase` would require a second WeakMap; instead
-  // read the effective value directly. The LayerControl slider stores the
-  // multiplier in `layerInfo.opacity`; the absolute value is what `options.opacity`
-  // holds, so this is already the composed result.
-  const alpha = typeof layer.options.opacity === "number" ? layer.options.opacity : 1;
-  ctx.globalAlpha = alpha;
+  // `toDataURL` - it lives on the element's style, applied at compositing
+  // time. The facts carry the absolute composed value (`tile.opacity`), so
+  // this pass no longer needs the layer object.
+  ctx.globalAlpha = opacity;
   let drawn = 0;
   try {
     // Load and draw tiles in concurrent batches to avoid overwhelming the
