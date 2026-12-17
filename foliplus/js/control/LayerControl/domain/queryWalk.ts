@@ -8,7 +8,7 @@ import {
   type LayerFeatureData,
   walkLeaf,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import { isInternalProperty } from "#core/value/index.js";
 
 interface QueryWalkDeps {

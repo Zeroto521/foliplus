@@ -24,7 +24,7 @@ import {
   type IntentKey,
   type LayerIntent,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 
 /** Write one intent dimension (value only — no provenance mark). */
 const setIntent = <K extends IntentKey>(

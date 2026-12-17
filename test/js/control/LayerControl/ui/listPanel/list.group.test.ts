@@ -2,7 +2,7 @@
 import { attachedPanel, initFixture } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ORDER_KIND } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
   renderInitialList,

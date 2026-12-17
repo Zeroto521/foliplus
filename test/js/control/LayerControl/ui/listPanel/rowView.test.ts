@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROLE } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import * as Icons from "#platform/icon.js";
 import { setCheckboxState, triStateOf } from "#ui/checkbox.js";
 import * as CONST from "#control/LayerControl/const.js";

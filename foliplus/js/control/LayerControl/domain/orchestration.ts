@@ -38,7 +38,7 @@ import {
   topSlotZ,
   zFor,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import { attributionEntries, refreshAttributions } from "#core/leafletAdapter.js";
 import { finalizeEach } from "#platform/finalize.js";
 

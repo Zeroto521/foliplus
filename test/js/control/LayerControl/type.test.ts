@@ -4,7 +4,7 @@ import {
   type PaneSpec,
   type RegisterLayerOpts,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 
 // Compile-time contract for the layer type model.
 //

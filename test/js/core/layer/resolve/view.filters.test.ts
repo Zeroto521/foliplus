@@ -12,7 +12,7 @@ import {
   type OrderDoc,
   resolveOrderView,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 
 const info = (id: string, role: "base" | "overlay"): LayerInfo =>
   ({

@@ -139,12 +139,6 @@ const ALLOWED: ReadonlyArray<{
   spec: string;
   reason: string;
 }> = [
-  {
-    file: "control/HeatmapControl/manager/host.ts",
-    spec: "#core/layer/snapshot.js",
-    reason:
-      "type-only LayerSnapshot read: the barrel deliberately does not export internal snapshot types, and the Heatmap branch keeps the owner module stable (it may retire the factory functions)",
-  },
   // Type-only config-schema imports: the schema is the shared contract
   // between Python and JS, and these are erased at compile time.
   {
@@ -257,6 +251,18 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     spec: "#core/layer/command/presenceState.js",
     reason:
       "presence table is deliberately kept out of the cluster barrel: its production consumers are the command modules that import it relatively, so a barrel re-export would be dead; its own test is the sole direct consumer",
+  },
+  {
+    file: "core/layer/runtime/layerLookup.test.ts",
+    spec: "#core/layer/runtime/layerLookup.js",
+    reason:
+      "per-map lookup bridge deliberately kept out of the cluster barrel: its production consumers import it relatively, so a barrel re-export would be dead; its own test is the sole direct consumer",
+  },
+  {
+    file: "core/layer/runtime/capabilityQuery.test.ts",
+    spec: "#core/layer/runtime/layerLookup.js",
+    reason:
+      "the capability query test seeds the per-map lookup exactly as the registry does, and the bridge stays out of the barrel because a re-export would be dead",
   },
   // The three helpers below are deliberately kept out of their cluster
   // barrel after the dead-export burn-down: importing the barrel would defeat

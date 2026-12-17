@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FOLDER_NAME_MAX, LayerInfoRegistry } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import { ROLE } from "#foliplus/core/layer/index.js";
 
 describe("LayerInfoRegistry", () => {

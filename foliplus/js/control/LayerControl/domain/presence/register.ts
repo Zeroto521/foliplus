@@ -33,7 +33,7 @@ import {
   type StyleApply,
   invalidateFilterLeafSet,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import type { Debounced } from "#platform/debounce.js";
 import type { Logger } from "#platform/type.js";
 import * as CONST from "#control/LayerControl/const.js";

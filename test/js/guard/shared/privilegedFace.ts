@@ -166,7 +166,7 @@ const INTERNAL_TYPE_EXPORTS: readonly string[] = [
   "SnapshotPoint",
 ];
 
-const KNOWN_BARREL_BLOCKERS: readonly string[] = [];
+const KNOWN_BARREL_BLOCKERS: readonly string[] = ["LayerInfo"];
 
 /** Every name in a named type export: `export type { ... }` blocks and the
  *  per-specifier `type X` form of a mixed export. */

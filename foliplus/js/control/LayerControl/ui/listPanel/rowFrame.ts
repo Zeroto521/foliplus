@@ -23,7 +23,7 @@ import {
   layerKeyOf,
   parseGroupKey,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { applyExpandedA11y } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";

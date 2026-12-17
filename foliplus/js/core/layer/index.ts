@@ -280,6 +280,7 @@ export type {
   AuthorZoomRange,
   LabelAwareLayer,
   LayerDimKey,
+  LayerInfo,
   LayerKind,
 } from "./model/layer.js";
 export type {

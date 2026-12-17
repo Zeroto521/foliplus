@@ -310,57 +310,60 @@ describe("LayerController user-assigned names", () => {
   describe("LayerAPI contract", () => {
     it("exposes every required LayerAPI member", () => {
       const required = [
-        "layers",
-        "registerLayer",
+        "capabilities",
+        "panelMounted",
+        "getVisibility",
+        "layerIds",
         "unregisterLayer",
         "deleteLayer",
-        "bringLayerToFront",
-        "setVisible",
+        "dropPersisted",
+        "setLabel",
+        "setBorder",
+        "view",
+        "getLayer",
+        "dispatch",
         "createCanvas",
         "createLayers",
-        "extractPoints",
+        "forEachFeature",
         "getLayerPanes",
-        "getLayersByType",
-      ] as const;
-      for (const name of required) {
-        expect(name in manager, `missing ${name}`).toBe(true);
-      }
-    });
-
-    it("exposes every optional LayerAPI member", () => {
-      const optional = [
-        "forgetSavedOrder",
-        "dropPersistedLayerState",
-        "intentVisible",
+        "getExportFacts",
+        "registerHost",
+        "setFilterDeclaration",
         "getFeatureCount",
         "touchLayer",
-        "moveLayerUp",
-        "moveLayerDown",
+        "moveLayer",
+        "getStyle",
+        "dataChanged",
       ] as const;
-      for (const name of optional) {
+      // The v6 clean contract: 24 implemented members, every one required.
+      for (const name of required) {
         expect(name in manager, `missing ${name}`).toBe(true);
       }
     });
 
     it("implements every member with its declared callable shape", () => {
       const functions: Array<[string, number]> = [
-        ["registerLayer", 1],
+        ["getVisibility", 1],
         ["unregisterLayer", 1],
         ["deleteLayer", 1],
-        ["forgetSavedOrder", 1],
-        ["dropPersistedLayerState", 1],
-        ["bringLayerToFront", 1],
-        ["setVisible", 2],
-        ["intentVisible", 1],
+        ["dropPersisted", 2],
+        ["setLabel", 2],
+        ["setBorder", 2],
+        ["view", 0],
+        ["getLayer", 1],
+        ["dispatch", 1],
         ["createCanvas", 1],
         ["createLayers", 1],
-        ["extractPoints", 1],
+        ["forEachFeature", 2],
         ["getLayerPanes", 1],
-        ["getLayersByType", 1],
+        ["getExportFacts", 1],
+        ["registerHost", 1],
+        ["setFilterDeclaration", 3],
         ["getFeatureCount", 1],
         ["touchLayer", 1],
-        ["moveLayerUp", 1],
-        ["moveLayerDown", 1],
+        ["moveLayer", 2],
+        ["getStyle", 1],
+        ["dataChanged", 1],
       ] as const;
       for (const [name, arity] of functions) {
         expect(typeof (manager as any)[name], `${name} is callable`).toBe("function");
@@ -371,7 +374,7 @@ describe("LayerController user-assigned names", () => {
       }
     });
 
-    it("exposes the registry-delegating `layers` getter (isRealLayerControl probe)", () => {
+    it("exposes the registry-delegating `layers` getter", () => {
       const own = Object.getOwnPropertyDescriptor(manager, "layers");
       const proto = Object.getOwnPropertyDescriptor(
         Object.getPrototypeOf(manager),

@@ -25,7 +25,7 @@ import {
   layerKeyOf,
   rootLayerEntry,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import {
   effectiveFolderFolded,
   effectiveRoleFolded,

@@ -25,7 +25,10 @@
 
   const item = document.querySelector(`[data-layer-id="${id}"]`);
   const hasItem = !!item;
-  const registeredPaneName = api.getLayerPanes(id)[0] ?? null;
+  // The canvas pane is the export facts' canvasPane; getLayerPanes walks the
+  // carrier's panes and a canvas-only layer carries no Leaflet object.
+  const registeredPaneName =
+    api.getExportFacts(id)?.canvasPane ?? api.getLayerPanes(id)[0] ?? null;
 
   cvs.unregister();
   const itemAfter = document.querySelector(`[data-layer-id="${id}"]`);

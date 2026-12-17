@@ -18,7 +18,7 @@ import {
   paintProjection,
   visibilityOf,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 
 /** The six visibility factors of one layer, from `visibilityQueryOf` - the only
  *  place that knows how each is read. Null when the control cannot answer (no

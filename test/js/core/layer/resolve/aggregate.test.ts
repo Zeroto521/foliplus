@@ -6,7 +6,7 @@ import {
   buildRoleAggregates,
   withAggregates,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 
 const info = (id: string): LayerInfo =>
   ({ id, opacity: 1, role: "overlay" }) as LayerInfo;

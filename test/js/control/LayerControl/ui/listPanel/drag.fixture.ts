@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/style/drag.fixture — shared stubs for the drag aspect suites.
 import { attachedPanel, initFixture } from "../fixture.js";
 import { vi } from "vitest";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import { ROLE } from "#foliplus/core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";

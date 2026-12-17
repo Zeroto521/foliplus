@@ -10,7 +10,7 @@
 // old "one row holds every axis" assertions have no subject left.
 import { describe, expect, it } from "vitest";
 import { derivePresenceIndex } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 
 /** derivePresenceIndex reads only the id, so the registry row is an id. */
 const info = (id: string): LayerInfo => ({ id }) as LayerInfo;

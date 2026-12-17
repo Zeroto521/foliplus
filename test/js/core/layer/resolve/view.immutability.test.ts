@@ -10,7 +10,7 @@ import {
   resolveOrderView,
   withAggregates,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 
 const decl = (
   id: string,

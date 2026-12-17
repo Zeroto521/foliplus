@@ -7,7 +7,7 @@ import {
   layerKeyOf,
   revisionStore,
 } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import { createCounts } from "#control/LayerControl/domain/count.js";
 
 const infoOf = (id: string, count: () => number): LayerInfo =>

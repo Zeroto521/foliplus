@@ -11,7 +11,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LabelField } from "#core/label/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { ensureInteraction } from "#foliplus/core/interaction/index.js";
 import { ROLE } from "#foliplus/core/layer/index.js";

@@ -3,7 +3,7 @@ import { repoPath } from "#test/path.js";
 import { initFixture } from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readFolderFold } from "#control/LayerControl/fold/index.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";

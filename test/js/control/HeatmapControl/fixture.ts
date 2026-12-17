@@ -148,10 +148,10 @@ export const stubPointLayers = (
         }
       : null;
   });
-  api.visibilityOf = vi.fn((id: string) => ({
-    visible: infos.find(info => info.id === id)?.visible !== false,
-    reason: null,
-  }));
+  api.getVisibility = vi.fn((id: string) => {
+    const visible = infos.find(info => info.id === id)?.visible !== false;
+    return { visible, intentVisible: visible, reason: null };
+  });
 };
 
 /** Build a real HeatmapManager with all external deps stubbed out. */

@@ -9,7 +9,7 @@
 // the facade import this instead of each other).
 import type { LayerUI } from "../surface.js";
 import { ROLE, type ValueConfig } from "#core/layer/index.js";
-import type { LayerInfo } from "#core/layer/model/layer.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
 
 type AuthorFill = NonNullable<LayerInfo["fillAuthor"]>;
