@@ -26,7 +26,7 @@ describe("layerQueryOf", () => {
     expect(q.intentVisible("x")).toBe(true);
     expect(q.extractPoints("x")).toEqual([]);
     expect(q.getLayerPanes("x")).toEqual([]);
-    expect(q.getFeatureCount("x")).toBeUndefined();
+    expect(q.getFeatureCount("x")).toBeNull();
     expect(q.getStyle("x")).toBeNull();
     expect(() => q.forEachPoint("x", () => {})).not.toThrow();
   });

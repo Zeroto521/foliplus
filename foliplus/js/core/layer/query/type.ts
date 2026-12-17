@@ -68,6 +68,19 @@ interface LayerVisibilityCommand {
   readonly uiIntent?: UIIntent;
 }
 
+/** One UI-intent command: unfold and reveal a row without changing the
+ *  layer's visibility or any layer document state. A separate arm from the
+ *  visibility write on purpose - a presentation request is not a state value. */
+interface LayerUIIntentCommand {
+  readonly kind: "uiIntent";
+  readonly id: string;
+  readonly intent: UIIntent;
+}
+
+/** Every command the public dispatch funnel accepts. The union is the
+ *  contract `capabilities.commands` is pinned to. */
+type LayerCommand = LayerVisibilityCommand | LayerUIIntentCommand;
+
 /** The published API capability table, derived from LAYER_API_CAPABILITIES
  *  (public.ts) so the advertised shape and the runtime value cannot drift. */
 type LayerApiCapabilities = typeof LAYER_API_CAPABILITIES;
@@ -142,6 +155,32 @@ interface LayerExportSnapshot {
   readonly panes: readonly string[];
 }
 
+/** One layer's export-facing facts as plain data: no Leaflet carrier, no
+ *  canvas element, no DOM node, no function. ExportControl holds `map` and
+ *  resolves the pane/canvas DOM by name from these facts. */
+interface LayerExportFacts {
+  readonly id: string;
+  /** The runtime carrier kind (tile/vector/canvas/...), not the order kind. */
+  readonly kind: LayerKind;
+  /** Pane names this layer's content lives in - the same facts
+   *  {@link LayerAPI.getLayerPanes} answers. */
+  readonly panes: readonly string[];
+  /** Extra panes whose DOM the shadow pass draws into. */
+  readonly shadowPanes?: readonly string[];
+  /** The pane holding the layer-owned canvas face, or null when it has none. */
+  readonly canvasPane?: string | null;
+  /** Tile source facts for a raster carrier; absent for a non-tile layer. */
+  readonly tile?: {
+    readonly urlTemplate: string;
+    readonly subdomains?: string;
+    readonly tileSize?: number;
+    readonly zoomOffset?: number;
+    readonly opacity?: number;
+    readonly minZoom?: number;
+    readonly maxZoom?: number;
+  };
+}
+
 interface LayerAPI {
   /**
    * Null/undefined convention for the methods below that look a layer up
@@ -166,10 +205,24 @@ interface LayerAPI {
    *  filter -> ancestor; `visible` is true only when all six hold. The six
    *  factors stay internal - do not re-derive them from this projection. */
   visibilityOf: (id: string) => VisibilityVerdict | null;
+  /** One visibility answer for `id`, or null when the id is not registered (or
+   *  no panel can answer). `visible` is the six-factor effective verdict,
+   *  `intentVisible` is the stored intent fact (user choice, else the author's
+   *  declared default) - it never re-derives `visible` - and `reason` names the
+   *  first failing factor of the effective verdict. Use `getLayer(id)` to tell
+   *  an unknown id from a detached panel. */
+  getVisibility: (
+    id: string,
+  ) => (VisibilityVerdict & { readonly intentVisible: boolean }) | null;
   /** Read-only live proxy over the registered layers (the lightweight stub
    *  returns a frozen empty array). Re-read it; do not cache across
    *  registrations. */
   layers: readonly LayerInfo[];
+  /** Every registered layer id in registry order (transient layers included:
+   *  a layer on the map stays out of the View by design but is still an id),
+   *  frozen. One frozen array per registry revision: repeated reads within a
+   *  revision return the same identity. */
+  readonly layerIds: readonly string[];
   /** Unregister and remove a layer; returns true if removed. */
   unregisterLayer: (id: string) => boolean;
   /** Delete a layer and drop every persisted value the user set for it — the
@@ -206,6 +259,15 @@ interface LayerAPI {
    *  absent slot as a no-op (`false`).
    */
   dropPersistedLayerState?: (id: string) => boolean;
+  /** Drop persisted user state for one id: `"order"` only its stored order
+   *  slot (the layer stays registerable and lands by the next declaration),
+   *  `"all"` every persisted value the user set (visibility, opacity, zoom
+   *  range with provenance, plus the order slot) without unregistering it.
+   *  `"all"` is reachable from an explicit user action only - the same
+   *  permission the two old slots carry. The tags are compile-time
+   *  discriminants: neither is persisted nor enters an event payload.
+   *  @returns true when something was dropped. */
+  dropPersisted: (id: string, scope: "order" | "all") => boolean;
   /** Bring a registered overlay layer to the front. */
   bringLayerToFront: (id: string) => void;
   /**
@@ -267,7 +329,7 @@ interface LayerAPI {
    *  unsupported commands and pre-attach calls. A REVEAL command that repeats
    *  the stored visibility returns the reveal outcome instead (false when no
    *  panel is attached or the row cannot be shown). */
-  dispatch?(command: LayerVisibilityCommand): LayerDispatchResult;
+  dispatch?(command: LayerCommand): LayerDispatchResult;
   /** Reveal a layer's panel row as a UI-only intent: unfold its role and
    *  ancestor folders, scroll its row into view and briefly highlight it.
    *  This never changes the layer's visibility or layer document state; the
@@ -319,6 +381,11 @@ interface LayerAPI {
    *  part in z and pane pricing) but stays out of the View by design (only the
    *  panel's layers are projected). */
   exportLayerIds?: () => readonly string[];
+  /** One layer's export-facing facts as plain data, or null for an unknown
+   *  id. The read never returns a Leaflet carrier, a canvas element, a DOM
+   *  node or a function: a consumer resolves those from `map` by the reported
+   *  pane names. */
+  getExportFacts: (id: string) => LayerExportFacts | null;
   /** Register a component's filter host for one of its layers; returns the
    *  idempotent unregister, or null when no store answers or the layer is
    *  unknown. Optional for older runtimes. */
@@ -331,17 +398,14 @@ interface LayerAPI {
   ) => void;
   /** Return the number of geometric features in a registered layer.
    *
-   *  Boundary:
-   *  - Unregistered id → `null` (the caller treats the id as not found).
-   *  - Registered id with no countable features → `undefined` (a BASE role,
-   *    a Canvas without a provider, an unknown non-container).
+   *  Boundary: one no-value state, never two.
+   *  - Unregistered id or no countable provider → `null` (a BASE role, a
+   *    Canvas without a provider, an unknown non-container). Callers show no
+   *    count and use `getLayer(id)` to tell "not registered" from "registered
+   *    but uncountable"; `null` never reads as zero features.
    *
-   *  Only LayerController implements this — the lightweight stub has no
-   *  registry to count from. Optional so an older foliplus-common runtime
-   *  paired with a newer component bundle keeps loading (the shared bundle is
-   *  versioned independently). Callers show no count when the method is
-   *  absent, so an absent slot never reads as "zero features". */
-  getFeatureCount?: (id: string) => number | null | undefined;
+   *  The lightweight stub has no registry to count from and answers `null`. */
+  getFeatureCount?: (id: string) => number | null;
   /** Stamp `updatedAt` to now for a runtime mutation that does not re-register.
    *
    *  Optional: an older `foliplus-common` runtime predates it; treat an
@@ -361,6 +425,13 @@ interface LayerAPI {
    *  has no registry to reorder, so the slot is omitted there and a consumer
    *  reads `undefined`, treating it as `false` (no reorder possible). */
   moveLayerDown?: (id: string) => boolean;
+  /** Move a registered layer: `"up"`/`"down"` one position within its role,
+   *  `"front"` to the head of its role. Respects the role boundary and returns
+   *  false when the layer is unknown, already at the requested edge, or a base
+   *  layer cannot cross the overlay/base boundary. The direction tag is a
+   *  compile-time discriminant: it is not persisted and never enters an event
+   *  payload. */
+  moveLayer: (id: string, to: "up" | "down" | "front") => boolean;
   /** Read one layer's current effective style. Aggregates every style
    *  dimension's `value()` reader — the single source of truth the
    *  panel already publishes, so a host page sees the same numbers.
@@ -504,7 +575,9 @@ interface LayerStyleSnapshot {
 export type {
   LayerAPI,
   LayerApiCapabilities,
+  LayerCommand,
   LayerDispatchResult,
+  LayerExportFacts,
   LayerReason,
   LayerView,
   LayerViewLayer,

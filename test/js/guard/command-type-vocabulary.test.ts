@@ -40,8 +40,8 @@ const publicCommandProblems = (publicSrc: string, guide: string): string[] => {
   const problems: string[] = [];
   const kinds = publicKindsOf(publicSrc);
   if (kinds.length === 0) problems.push("no public command kind is declared");
-  if (!/Exclude<\s*LayerVisibilityCommand\["kind"\],/.test(publicSrc)) {
-    problems.push("the exhaustiveness assertion over LayerVisibilityCommand is gone");
+  if (!/Exclude<\s*LayerCommand\["kind"\],/.test(publicSrc)) {
+    problems.push("the exhaustiveness assertion over LayerCommand is gone");
   }
   for (const kind of kinds) {
     if (!guide.includes(`\`${kind}\``)) {
@@ -138,9 +138,9 @@ describe("command type vocabulary", () => {
     const injected = `const LAYER_COMMAND_KINDS = Object.freeze([
   "visibility",
   "ghost",
-] as const satisfies readonly LayerVisibilityCommand["kind"][]);
+] as const satisfies readonly LayerCommand["kind"][]);
 const EVERY_COMMAND_KIND_LISTED: Exclude<
-  LayerVisibilityCommand["kind"],
+  LayerCommand["kind"],
   (typeof LAYER_COMMAND_KINDS)[number]
 > extends never
   ? true
@@ -208,8 +208,8 @@ const EVERY_COMMAND_KIND_LISTED: Exclude<
       src.match(
         /const LAYER_COMMAND_KINDS = Object\.freeze\(\[([\s\S]*?)\] as const/,
       )?.[1] ?? "";
-    const listed = [...block.matchAll(/"([a-z-]+)"/g)].map(m => m[1]);
-    expect(listed).toEqual(["visibility"]);
+    const listed = [...block.matchAll(/"([A-Za-z-]+)"/g)].map(m => m[1]);
+    expect(listed).toEqual(["visibility", "uiIntent"]);
     expect([...LAYER_API_CAPABILITIES.commands]).toEqual(listed);
   });
 

@@ -305,13 +305,6 @@ const structuralViolations = (src: string): string[] => {
       }
     }
   }
-  const filter = frozenObject("filter");
-  if (filter) {
-    const hosts = filter.get("hosts");
-    if (!hosts || hosts.kind !== ts.SyntaxKind.TrueKeyword) {
-      hits.push(`${PUBLIC}: filter.hosts must be true (the host is implemented)`);
-    }
-  }
   return hits;
 };
 
@@ -473,12 +466,10 @@ describe("LayerAPI capability contract", () => {
     expect(LAYER_API_CAPABILITIES.version).toBe(surface.version);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
-    expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);
     expect(
       Object.prototype.hasOwnProperty.call(LAYER_API_CAPABILITIES, "extensions"),
       "public capabilities no longer expose extensions",
     ).toBe(false);
-    expect(LAYER_API_CAPABILITIES.filter.hosts).toBe(true);
     // The version value has one source; the machine copy and the guide derive.
     expect(surface.version).toBe(Number(LAYER_API_VERSION));
     expect(documentedVersion(read(DOC))).toBe(Number(LAYER_API_VERSION));
@@ -499,18 +490,6 @@ describe("LayerAPI capability contract", () => {
       .sort();
     expect(documentedReasons).toEqual(reasonValues);
     expect(read(SURFACE)).not.toContain("LAYER_REASON");
-    // R6: the hosts capability and the slots that carry it must agree.
-    const hostsCovered = (hosts: boolean, names: ReadonlySet<string>): boolean =>
-      hosts === (names.has("registerHost") || names.has("setFilterDeclaration"));
-    expect(
-      hostsCovered(
-        LAYER_API_CAPABILITIES.filter.hosts,
-        new Set(publicInterfaceNames(read(QTYPE))),
-      ),
-    ).toBe(true);
-    // Injected RED: a true bit with no slot, and a slot with a false bit.
-    expect(hostsCovered(true, new Set())).toBe(false);
-    expect(hostsCovered(false, new Set(["registerHost"]))).toBe(false);
     expect(
       advertisedButUnimplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),
       "a true register bit needs an implementation entry",
