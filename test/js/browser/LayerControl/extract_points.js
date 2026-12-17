@@ -3,7 +3,7 @@
   if (!api) return null;
   const fg = L.featureGroup();
   // feature must be set directly on the layer instance,
-  // not as an option — extractPoints checks l.feature
+  // not as an option — forEachFeature checks l.feature
   const m1 = L.marker([26.08, 119.3]);
   m1.feature = { type: "Feature" };
   const m2 = L.circleMarker([26.09, 119.31]);
@@ -11,7 +11,8 @@
   fg.addLayer(m1);
   fg.addLayer(m2);
   window.__layerCtrl.mgr.registerLayer({ id: "__test_extract__", layer: fg });
-  const pts = api.extractPoints("__test_extract__");
+  const pts = [];
+  api.forEachFeature("__test_extract__", feature => pts.push(feature.geometry));
   api.unregisterLayer("__test_extract__");
   return {
     count: pts.length,
