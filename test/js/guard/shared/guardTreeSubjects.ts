@@ -198,6 +198,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "Arrow/Escape handling goes through the shared keyboard primitive",
   "layer-view-facade":
     "the public layer view derives from one facade resolve and is never re-resolved or re-sorted",
+  "lifecycle-verb-vocabulary":
+    "remove/delete/destroy/dispose/retire are the only lifecycle verbs, each production name is pinned, and legacy synonyms cannot grow",
   "listener-guard":
     "raw listener registrations carry an adjacent // listener-exempt: comment",
   "layer-consumer-boundary":
