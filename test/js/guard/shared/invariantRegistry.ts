@@ -208,6 +208,11 @@ const validateInvariantRegistry = (
   currentMilestone: string = CURRENT_MILESTONE,
 ): string[] => {
   const problems: string[] = [];
+  // An unknown current label makes `now = -1` below, which silently skips every
+  // waiver expiry check; the label must be one of the ordered milestones.
+  if (!(MILESTONES as readonly string[]).includes(currentMilestone)) {
+    problems.push(`CURRENT_MILESTONE ${currentMilestone} is not a MILESTONES entry`);
+  }
   const ids = entries.map(entry => entry.id);
   for (const id of INVARIANT_IDS) {
     const seen = ids.filter(candidate => candidate === id).length;

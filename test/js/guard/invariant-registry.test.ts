@@ -279,6 +279,14 @@ describe("section 8 invariant registry", () => {
     ).toContain(`#${waived.id}: unknown review milestone v9.9`);
   });
 
+  it("rejects a current milestone that is not a MILESTONES entry (negative fixture)", () => {
+    // An unknown current label makes `now = -1`, which silently skips every
+    // expiry check; it must be a member of the ordered list.
+    expect(
+      validateInvariantRegistry(INVARIANTS, stem => guardStems.has(stem), "v9.9"),
+    ).toContain("CURRENT_MILESTONE v9.9 is not a MILESTONES entry");
+  });
+
   it("rejects an internal card id as a review card (negative fixture)", () => {
     const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
     if (!waived) throw new Error("no waived invariant to corrupt");
