@@ -5,6 +5,7 @@ import {
   makeCtrl,
   makeManager,
   setupWithPoints,
+  stubFeatures,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
@@ -209,50 +210,40 @@ describe("HeatmapManager — caching & lifecycle", () => {
     expect(m.resolveLabelStyle().font).toContain("18px");
   });
 
-  /** Stub the lazy point traversal the field scan reads. `forEachPoint` is
-   *  the extractPoints twin that hands the marker to the callback without
-   *  building coordinates, so the tests feed markers directly. */
-  const mockMarkers = (...markers: Array<Record<string, unknown>>) => {
-    window.map.foliplus.LayerAPI.forEachPoint = vi.fn(
-      (_id: string, fn: (marker: unknown) => void) => {
-        markers.forEach(marker => fn(marker));
-      },
+  /** Feed the field scan through the plain-data feature walk. */
+  const stubWalk = (...features: Array<{ properties?: Record<string, unknown> }>) =>
+    stubFeatures(
+      features.map((f, i) => ({ lat: i, lng: i, properties: f.properties })),
     );
-  };
 
   it("collectFields gathers numeric properties once", () => {
     const m = makeManager();
-    mockMarkers(
-      { feature: { properties: { price: 1, name: "x" } } },
-      { feature: { properties: { price: 2 } } },
-    );
+    stubWalk({ properties: { price: 1, name: "x" } }, { properties: { price: 2 } });
     const fields = m.collectFields([{ id: "a" }, { id: "b" }]);
     expect(fields).toContain("price");
     expect(fields).not.toContain("name");
     expect(fields.filter(f => f === "price")).toHaveLength(1);
   });
 
-  it("collectFields enumerates numeric value on extended marker", () => {
+  it("collectFields enumerates the explicit value field", () => {
     const m = makeManager();
-    mockMarkers({ value: 42, feature: { properties: { price: 1 } } });
+    stubWalk({ properties: { value: 42, price: 1 } });
     const fields = m.collectFields([{ id: "a" }]);
     expect(fields).toContain("value");
     expect(fields).toContain("price");
   });
 
-  it("collectFields enumerates numeric options.value on extended marker", () => {
+  it("collectFields enumerates the explicit options.value field", () => {
     const m = makeManager();
-    mockMarkers({ options: { value: 99 }, feature: { properties: {} } });
+    stubWalk({ properties: { "options.value": 99 } });
     const fields = m.collectFields([{ id: "a" }]);
     expect(fields).toContain("options.value");
   });
 
-  it("collectFields skips non-numeric value and options.value", () => {
+  it("collectFields skips fields the walk did not normalise to a number", () => {
     const m = makeManager();
-    mockMarkers({
-      value: "not-a-number",
-      options: { value: undefined },
-      feature: { properties: { price: 1 } },
+    stubWalk({
+      properties: { value: "not-a-number", "options.value": undefined, price: 1 },
     });
     const fields = m.collectFields([{ id: "a" }]);
     expect(fields).not.toContain("value");
@@ -266,8 +257,8 @@ describe("HeatmapManager — caching & lifecycle", () => {
     // numeric one is indistinguishable from a business column and would appear in
     // the aggregation field list; the guard drops it before the number check.
     const m = makeManager();
-    mockMarkers({
-      feature: { properties: { price: 1, __id: 42, __folium_color: "#22a06b" } },
+    stubWalk({
+      properties: { price: 1, __id: 42, __folium_color: "#22a06b" },
     });
     const fields = m.collectFields([{ id: "a" }]);
     expect(fields).toContain("price");
@@ -275,38 +266,35 @@ describe("HeatmapManager — caching & lifecycle", () => {
     expect(fields).not.toContain("__folium_color");
   });
 
-  it("collectFields deduplicates value and options.value across markers", () => {
+  it("collectFields deduplicates value and options.value across features", () => {
     const m = makeManager();
-    mockMarkers(
-      { value: 1, feature: { properties: {} } },
-      { value: 2, options: { value: 3 }, feature: { properties: {} } },
+    stubWalk(
+      { properties: { value: 1 } },
+      { properties: { value: 2, "options.value": 3 } },
     );
     const fields = m.collectFields([{ id: "a" }]);
     expect(fields.filter(f => f === "value")).toHaveLength(1);
     expect(fields.filter(f => f === "options.value")).toHaveLength(1);
   });
 
-  it("collectFields falls back to extractPoints on a LayerAPI without forEachPoint", () => {
-    // A component bundle can pair with an older common runtime: the scan must
-    // stay correct (just slower) when the lazy traversal is absent.
+  it("collectFields yields no fields on a LayerAPI without forEachFeature", () => {
+    // A component bundle can pair with an older common runtime that predates
+    // the plain-data walk: the scan degrades to no fields instead of a throw.
     const m = makeManager();
-    window.map.foliplus.LayerAPI.forEachPoint = undefined;
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 0, lng: 0, marker: { feature: { properties: { price: 3 } } } },
-    ]);
-    expect(m.collectFields([{ id: "a" }])).toContain("price");
+    (window.map.foliplus.LayerAPI as any).forEachFeature = undefined;
+    expect(m.collectFields([{ id: "a" }])).toEqual([]);
   });
 
-  it("collectFields walks every listed layer through the lazy point traversal", () => {
+  it("collectFields walks every listed layer through the feature walk", () => {
     const m = makeManager();
-    mockMarkers({ feature: { properties: { price: 1 } } });
+    stubWalk({ properties: { price: 1 } });
     m.collectFields([{ id: "a" }, { id: "b" }]);
-    expect(window.map.foliplus.LayerAPI.forEachPoint).toHaveBeenCalledTimes(2);
+    expect(window.map.foliplus.LayerAPI.forEachFeature).toHaveBeenCalledTimes(2);
   });
 
-  it("collectFields still enumerates value when feature.properties is absent", () => {
+  it("collectFields still enumerates value when no GeoJSON property exists", () => {
     const m = makeManager();
-    mockMarkers({ value: 7 });
+    stubWalk({ properties: { value: 7 } });
     const fields = m.collectFields([{ id: "a" }]);
     expect(fields).toContain("value");
   });
