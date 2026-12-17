@@ -46,14 +46,16 @@ const controllerWith = (n: number): LayerController => {
 };
 
 /** One export walk: every id in registry order, reading its facts. Returns the
- *  elapsed milliseconds (and keeps a sink so the reads are not optimized away). */
+ *  elapsed milliseconds; the resolved count is asserted, so the walk cannot
+ *  shrink to a no-op and still report a time. */
 const exportRound = (manager: LayerController): number => {
   const ids = manager.layerIds;
-  let sink = 0;
+  let resolved = 0;
   const elapsed = time(() => {
-    for (const id of ids) sink += manager.getExportFacts(id)?.panes.length ?? 0;
+    for (const id of ids) if (manager.getExportFacts(id) !== null) resolved += 1;
   });
-  expect(sink).toBeGreaterThanOrEqual(0);
+  // A fact, not a tautology: the id view and the registry resolve agree.
+  expect(resolved).toBe(ids.length);
   return elapsed;
 };
 
