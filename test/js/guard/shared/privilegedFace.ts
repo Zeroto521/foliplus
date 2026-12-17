@@ -43,7 +43,9 @@ const layerApiMembers = (src: string): string[] =>
   version: "read",
   panelMounted: "read",
   visibilityOf: "read",
+  getVisibility: "read",
   layers: "read",
+  layerIds: "read",
   view: "read",
   getLayer: "read",
   intentVisible: "read",
@@ -53,6 +55,7 @@ const layerApiMembers = (src: string): string[] =>
   getLayerPanes: "read",
   exportSnapshot: "read",
   exportLayerIds: "read",
+  getExportFacts: "read",
   getFeatureCount: "read",
   getStyle: "read",
   setVisible: "write",
@@ -63,6 +66,8 @@ const layerApiMembers = (src: string): string[] =>
   touchLayer: "write",
   moveLayerUp: "write",
   moveLayerDown: "write",
+  moveLayer: "write",
+  dropPersisted: "write",
   dispatch: "write",
   registerHost: "register",
   createCanvas: "factory",
@@ -118,7 +123,9 @@ const VALID_CLASSES: readonly SlotClass[] = [
     "FilterHostRegistration",
     "LayerAPI",
     "LayerApiCapabilities",
+    "LayerCommand",
     "LayerDispatchResult",
+    "LayerExportFacts",
     "LayerExportSnapshot",
     "LayerFeatureData",
     "LayerReason",
@@ -173,11 +180,12 @@ const publicTypeExportProblems = (
  *  facts replace it); the record below flips RED when it is gone. */
 const INTERNAL_TYPE_EXPORTS: readonly string[] = [
   "LayerExportSnapshot",
+  "LayerInfo",
   "LayerSnapshot",
   "SnapshotPoint",
 ];
 
-const KNOWN_BARREL_BLOCKER = "LayerExportSnapshot";
+const KNOWN_BARREL_BLOCKERS: readonly string[] = ["LayerExportSnapshot", "LayerInfo"];
 
 /** Every name in a named type export: `export type { ... }` blocks and the
  *  per-specifier `type X` form of a mixed export. */
@@ -329,7 +337,7 @@ const knownBlockerViolations = (violations: readonly string[]): string[] =>
   };
 export {
   INTERNAL_TYPE_EXPORTS,
-  KNOWN_BARREL_BLOCKER,
+  KNOWN_BARREL_BLOCKERS,
   KNOWN_MERGE_BLOCKER,
   LAYER_CONTROL_CALLS,
   PUBLIC_TYPE_EXPORTS,

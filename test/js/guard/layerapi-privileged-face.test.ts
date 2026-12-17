@@ -11,7 +11,7 @@
 // The old `privileged` exception section is gone: a leak is a failure, not a
 // declared privilege.
 import {
-  KNOWN_BARREL_BLOCKER,
+  KNOWN_BARREL_BLOCKERS,
   KNOWN_MERGE_BLOCKER,
   LAYER_CONTROL_CALLS,
   SLOT_CLASS,
@@ -177,9 +177,9 @@ describe("the barrel exports no internal type", () => {
   it("keeps the internal snapshot types out of the tier barrel", () => {
     // The known blocker stays explicit: when it is removed this exact
     // assertion fails, so the record cannot outlive the blocker.
-    expect(internalTypeExportProblems(BARREL, read(BARREL))).toEqual([
-      `${BARREL}: internal type ${KNOWN_BARREL_BLOCKER} is exported`,
-    ]);
+    expect(internalTypeExportProblems(BARREL, read(BARREL))).toEqual(
+      KNOWN_BARREL_BLOCKERS.map(name => `${BARREL}: internal type ${name} is exported`),
+    );
   });
 
   it("turns RED when the barrel exports an internal type", () => {
