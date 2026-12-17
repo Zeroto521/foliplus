@@ -195,6 +195,22 @@ describe("tracked files are never ignored", () => {
         { ok: true, files: [] },
       ),
     ).toEqual(["nested/.gitignore: untracked ignore file"]);
+    // RED: the ignored half of the same scan is a separate input, not dead.
+    expect(
+      untrackedIgnoreProblems(
+        { ok: true, files: [".gitignore"] },
+        { ok: true, files: [] },
+        { ok: true, files: ["nested/.gitignore"] },
+      ),
+    ).toEqual(["nested/.gitignore: untracked ignore file"]);
+    // RED: a failed ignored scan is reported, not read as an empty result.
+    expect(
+      untrackedIgnoreProblems(
+        { ok: true, files: [".gitignore"] },
+        { ok: true, files: [] },
+        { ok: false, error: "boom" },
+      ),
+    ).toEqual(["the ignore-file scan failed: boom"]);
   });
 
   it("RED: an injected ignored tracked file is reported", () => {

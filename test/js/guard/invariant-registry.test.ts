@@ -863,6 +863,31 @@ describe("stage invariant refs (I1-I8)", () => {
     );
   });
 
+  it("rejects a bad unstaged waiver and a referenced unstaged id (I6 teeth)", () => {
+    const waiver = (designRef: string, reason: string) => ({
+      ...UNSTAGED_INVARIANTS,
+      "7": { designRef, reason },
+    });
+    expect(check(STAGE_REGISTRY, waiver("8.5", "0123456789012345678901234"))).toContain(
+      "#7: unstaged designRef must be design:<n>[.<n>]",
+    );
+    expect(check(STAGE_REGISTRY, waiver("design:8.5", "too short"))).toContain(
+      "#7: unstaged reason shorter than 20 characters",
+    );
+    const referencedId = STAGE_REGISTRY.flatMap(stage =>
+      stage.invariantRefs.map(ref => ref.id),
+    )[0];
+    expect(
+      check(STAGE_REGISTRY, {
+        ...UNSTAGED_INVARIANTS,
+        [referencedId]: {
+          designRef: "design:8.5",
+          reason: "0123456789012345678901234",
+        },
+      }),
+    ).toContain(`#${referencedId}: listed as unstaged but referenced by a stage`);
+  });
+
   it("rejects a done stage with no refs (I7)", () => {
     expect(check(withStage("A", { invariantRefs: [] }))).toContain(
       "A: done stage references no invariant",
