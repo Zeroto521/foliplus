@@ -478,9 +478,10 @@ class TestExportCompositeBrowser:
         per-leaf ownership still names each marker's own shadow, exactly one
         root is suppressed, and the export canvas really painted.
         """
-        with use_page(
-            _make_page, browser, tmp_path, slug="shadow_before_baseline"
-        ) as (page, errors):
+        with use_page(_make_page, browser, tmp_path, slug="shadow_before_baseline") as (
+            page,
+            errors,
+        ):
             setup = page.evaluate(_js("ExportControl/shadow_before_setup"))
             assert setup and setup.get("ok") is True, setup
 
