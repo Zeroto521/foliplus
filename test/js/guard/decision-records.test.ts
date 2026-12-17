@@ -42,6 +42,12 @@ const FILE_TOKEN =
   /([A-Za-z0-9_][A-Za-z0-9_./-]*\/[A-Za-z0-9_./-]+\.(?:ts|tsx|md|json|py|mjs|cjs))(?::(\d+(?:[,-]\d+)*))?/g;
 /** A ref with a real line pin, for the exact anti-vacuous count. */
 const FILE_LINE = /\/[^/]+\.(?:ts|tsx|md|json|py|mjs|cjs):\d/;
+/** The exact top-level keys of the register; a new key is a second source. */
+const TABLE_KEYS = ["_doc", "evidenceGap", "rows"] as const;
+/** A ref a reader can follow: a repo file (optionally line-pinned) or a PR/issue id. */
+const POINTER = /(?:\/[^/]+\.(?:ts|tsx|md|json|py|mjs|cjs)(?::\d)?|#[1-9]\d*)/i;
+/** A decided row may instead state the decision itself, dated, when no repo evidence exists. */
+const DATED_DECISION = /^decided \d{4}-\d{2}-\d{2}:/;
 
 const lineCount = (text: string): number => text.split(/\r?\n/).length;
 
@@ -64,6 +70,29 @@ const lineProblems = (spec: string, lines: number): string[] => {
       problems.push(`bad line range ${part}`);
     } else if (end > lines) {
       problems.push(`line ${end} is past the file end (${lines})`);
+    }
+  }
+  return problems;
+};
+
+/** The register's own shape: one exact key set and one non-empty tracked
+ *  `_doc`. Pure so the missing / extra / local-source cases are injected RED. */
+const tableProblems = (table: object): string[] => {
+  const problems: string[] = [];
+  const record = table as { readonly [key: string]: unknown };
+  const keys = Object.keys(record).sort();
+  const expected = [...TABLE_KEYS].sort();
+  if (keys.join(",") !== expected.join(",")) {
+    problems.push(`table keys ${keys.join(",")} (expected ${expected.join(",")})`);
+  }
+  const doc = record._doc;
+  if (typeof doc !== "string" || doc.trim().length === 0) {
+    problems.push("_doc is missing");
+  } else {
+    for (const marker of LOCAL_MARKERS) {
+      if (doc.toLowerCase().includes(marker)) {
+        problems.push(`_doc cites a local-only source (${marker})`);
+      }
     }
   }
   return problems;
@@ -103,8 +132,12 @@ const decisionProblems = (
       problems.push(`${row.id}: unknown status ${row.status}`);
     }
     if (row.ref.trim().length < 10) problems.push(`${row.id}: pointer is too short`);
-    if (row.status === "decided" && row.ref.trim().length === 0) {
-      problems.push(`${row.id}: a decided row has no pointer`);
+    if (
+      row.status === "decided" &&
+      !POINTER.test(row.ref) &&
+      !DATED_DECISION.test(row.ref.trim())
+    ) {
+      problems.push(`${row.id}: a decided row has no pointer or dated decision`);
     }
     if (row.status === "open" && row.card === undefined && row.owner === undefined) {
       problems.push(`${row.id}: an open row names its owner`);
@@ -172,8 +205,8 @@ describe("decision records", () => {
 
   it("has one machine copy of every section 9/10 row", () => {
     expect(problems()).toEqual([]);
-    // The register never points at the checkout's untracked notes.
-    expect(table._doc ?? "").not.toMatch(/\.foliplus|design-note|ledger/i);
+    // One exact key set, and the register never points at the checkout's untracked notes.
+    expect(tableProblems(table)).toEqual([]);
     // Anti-vacuous: the copy is the full 17 + 7, with every row's status kept.
     expect(table.rows.filter(row => row[PART_KEY] === "9")).toHaveLength(17);
     expect(table.rows.filter(row => row[PART_KEY] === "10")).toHaveLength(7);
@@ -183,6 +216,10 @@ describe("decision records", () => {
     expect(table.rows.filter(row => FILE_LINE.test(row.ref))).toHaveLength(21);
     expect(table.rows.filter(row => /#\d+/.test(row.ref))).toHaveLength(2);
     expect(table.evidenceGap).toBeDefined();
+    // 9-4 is the freeze row: freezeResolved is declared at view.ts:103, not the old :92-102.
+    expect(table.rows.find(row => row.id === "9-4")?.ref).toContain(
+      "foliplus/js/core/layer/resolve/view.ts:103",
+    );
   });
 
   it("RED: an unknown status, a duplicate and a bare pointer are reported", () => {
@@ -221,10 +258,31 @@ describe("decision records", () => {
     expect(problems(copy)).toContain(`${copy[0]!.id}: an open row names its owner`);
   });
 
-  it("RED: a decided row without a pointer is reported", () => {
+  it("RED: a decided row without a pointer or dated decision is reported", () => {
     const copy = rows();
-    copy[0] = { ...copy[0]!, status: "decided", ref: "" };
-    expect(problems(copy)).toContain(`${copy[0]!.id}: a decided row has no pointer`);
+    copy[0] = { ...copy[0]!, status: "decided", ref: "we decided this is fine" };
+    expect(problems(copy)).toContain(
+      `${copy[0]!.id}: a decided row has no pointer or dated decision`,
+    );
+    // The one allowed prose form is an explicit dated self-statement (row 10-4).
+    expect(
+      problems([
+        { ...copy[0]!, ref: "decided 2026-12-13: no repo evidence; keep one record" },
+      ]),
+    ).not.toContain(`${copy[0]!.id}: a decided row has no pointer or dated decision`);
+  });
+
+  it("RED: a missing, extra or local-only _doc is reported", () => {
+    expect(tableProblems({ rows: [], evidenceGap: [] })).toEqual([
+      "table keys evidenceGap,rows (expected _doc,evidenceGap,rows)",
+      "_doc is missing",
+    ]);
+    expect(tableProblems({ ...table, extra: true })).toContain(
+      "table keys _doc,evidenceGap,extra,rows (expected _doc,evidenceGap,rows)",
+    );
+    expect(tableProblems({ ...table, _doc: ".foliplus/notes/x.md" })).toContain(
+      "_doc cites a local-only source (.foliplus)",
+    );
   });
 
   it("RED: a pointer to a missing file is reported", () => {
