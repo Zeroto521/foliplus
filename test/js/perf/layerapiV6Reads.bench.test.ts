@@ -6,12 +6,15 @@
 // test/js/guard/layerapi-facts-producer.test.ts; this file is the wall-clock
 // shadow.
 //
-// Provenance: the thresholds are provisional, derived from the v6 cost audit on
-// this machine (layerInfoRegistry Map.get ~12 ns; an uncached map+freeze of 10k
-// ids ~0.145 ms per read -> ~1.45 s for 10k reads; a layers.find scan of 10k
-// entries ~129 us -> ~1.29 s for one 10k export round). The machine-relative
-// RATIO is the primary criterion; the absolute caps are a regression shadow with
-// >=4x headroom and must be refilled after the first same-machine measurement.
+// Provenance: the thresholds were refilled from the first same-machine
+// measurement of this file on 2026-12-17 (22 cores, ~15% load, median of 3
+// single-worker runs): layerIds 10k reads 0.301 ms (cap 50 ms, ~166x), one 10k
+// export round 1.295 ms (cap 100 ms, ~77x), 5k->10k ratio 1.084 (cap 3). The
+// bounds that motivate them: an uncached map+freeze of 10k ids ~0.145 ms per
+// read -> ~1.45 s for 10k reads; a layers.find scan of 10k entries ~129 us ->
+// ~1.29 s for one 10k export round. The machine-relative RATIO is the primary
+// criterion; the absolute caps are a regression shadow kept far above both the
+// measured value and the O(n^2) signal.
 import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
@@ -21,10 +24,10 @@ import type { LayerInfo } from "#core/layer/model/layer.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 
 /** 10k cached id reads: the uncached lower bound is ~1.45 s. */
-const EXPECT_10K_READS_MS = 200;
+const EXPECT_10K_READS_MS = 50;
 /** One 10k export round: the O(n^2) lower bound is ~1.29 s. */
-const EXPECT_FACTS_10K_MS = 250;
-/** O(n) should read ~2 between 5k and 10k; O(n^2) reads ~4. */
+const EXPECT_FACTS_10K_MS = 100;
+/** A cached read is ~1 at both sizes; O(n^2) reads ~4. */
 const EXPECT_RATIO = 3;
 
 const time = (run: () => void): number => {
@@ -86,10 +89,24 @@ describe(
         // Warm the id projection once, then measure the round.
         exportRound(small);
         exportRound(large);
-        const t5k = exportRound(small);
-        const t10k = exportRound(large);
+        // One round is sub-millisecond and noisy, so each size is the median
+        // of three: the ratio must not flap on a single loaded sample, and the
+        // denominator is the real 5k time (no 1 ms floor).
+        const median = (values: number[]): number =>
+          [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+        const t5k = median([
+          exportRound(small),
+          exportRound(small),
+          exportRound(small),
+        ]);
+        const t10k = median([
+          exportRound(large),
+          exportRound(large),
+          exportRound(large),
+        ]);
+        expect(t5k).toBeGreaterThan(0);
         expect(t10k).toBeLessThan(EXPECT_FACTS_10K_MS);
-        expect(t10k / Math.max(t5k, 1)).toBeLessThan(EXPECT_RATIO);
+        expect(t10k / t5k).toBeLessThan(EXPECT_RATIO);
       } finally {
         teardownLayerControllerFixture(small);
         teardownLayerControllerFixture(large);
