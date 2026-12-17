@@ -468,6 +468,47 @@ class TestExportCompositeBrowser:
             )
             assert len(errors) == 0, f"JS errors on two-basemap export: {errors}"
 
+    def test_shadow_before_baseline(self, browser, tmp_path):
+        """Record the pre-change shadow facts as the C' equivalence baseline.
+
+        The after side (whole ``shadowPanes`` admission) must diff against this
+        baseline with zero pixels. Here the baseline itself is pinned: four
+        markers carry four distinct shadow elements, a's pane also holds the
+        unregistered outsider's shadow (the only constructible shared pane),
+        per-leaf ownership still names each marker's own shadow, exactly one
+        root is suppressed, and the export canvas really painted.
+        """
+        with use_page(
+            _make_page, browser, tmp_path, slug="shadow_before_baseline"
+        ) as (page, errors):
+            setup = page.evaluate(_js("ExportControl/shadow_before_setup"))
+            assert setup and setup.get("ok") is True, setup
+
+            _install_canvas_hook(page)
+            _run_export(page)
+            _wait_export_canvas_ready(page)
+
+            facts = page.evaluate(_js("ExportControl/shadow_before_record"))
+            assert facts is not None, "shadow record returned null"
+            markers = facts["markers"]
+            # The probe's four markers: a, b, c and the unregistered outsider.
+            assert [m["name"] for m in markers] == ["a", "b", "c", "outsider"], markers
+            assert all(m["shadow"] for m in markers), markers
+            # Per-leaf ownership survives the pane move: each marker still
+            # points at its own shadow element (walkLeaf + _shadow reading).
+            assert len({m["shadow"] for m in markers}) == 4, markers
+            # The shared pane holds a's own shadow and the unregistered
+            # outsider's. b's shadow is re-pinned to b's pane by the layer
+            # machinery, so a foreign element is the only way to share a pane.
+            shared = facts["panes"][setup["sharedPane"]]
+            assert len(shared) == 2, facts["panes"]
+            # Exactly one root is suppressed (display:none) by admission.
+            assert [m["admitted"] for m in markers].count(False) == 1, markers
+            # The export really painted: the digest is a usable baseline.
+            assert facts["digest"] is not None, facts
+            assert facts["digest"]["opaque"] > 0, facts["digest"]
+            assert len(errors) == 0, f"JS errors on shadow baseline: {errors}"
+
     def test_export_opaque_top_basemap_covers_lower(self, browser, tmp_path):
         """Two opaque basemaps: the export is the upper colour, not the lower.
 
