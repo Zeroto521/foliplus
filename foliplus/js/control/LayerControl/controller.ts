@@ -1706,9 +1706,11 @@ class LayerController implements LayerAPI {
   getVisibility(
     id: string,
   ): (VisibilityVerdict & { readonly intentVisible: boolean }) | null {
+    // Unknown id: no factor gather at all (the null is the lookup answer).
+    if (!this.layerRegistry.has(id)) return null;
     // One gather: the six-factor query already reads the intent as its declared
     // factor, so a second intentVisible(id) lookup would repeat the same work.
-    const query = this.visibility.visibilityQueryOf(id);
+    const query = this.visibilityQueryOf(id);
     if (!query) return null;
     return Object.freeze({
       visible: query.visible,
