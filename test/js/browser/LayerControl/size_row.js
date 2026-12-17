@@ -34,9 +34,10 @@
 // tail stays undefined, which is what the read-only calls rely on.
 async ([layerName, size, reset] = []) => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const byName =
-    api && Array.isArray(api.layers)
-      ? api.layers.find(l => l.name === layerName)
+    api && Array.isArray(layerList())
+      ? layerList().find(l => l.name === layerName)
       : undefined;
 
   let row = document.querySelector(
@@ -53,7 +54,7 @@ async ([layerName, size, reset] = []) => {
     );
     row = Array.from(rows).find(r => r.textContent.includes(layerName));
   }
-  if (!row) return { row: false, layers: api ? api.layers.map(l => l.id) : null };
+  if (!row) return { row: false, layers: api ? layerList().map(l => l.id) : null };
 
   let panel = row.querySelector(".foliplus-layer-style-panel");
   if (!panel) {

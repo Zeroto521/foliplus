@@ -1,5 +1,6 @@
 () => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return null;
   const id = "__test_canvas_reg__";
   const paneName = `foliplus-canvas-${id}`;
@@ -17,15 +18,14 @@
   window.__layerCtrl.mgr.enforceOrder();
   const paneZ = pane ? pane.style.zIndex : null;
   // The canvas is a single base-role pane, so its pane z is the ladder's
-  // price for its own registry slot. api.layers is the read-only snapshot.
-  const idx = api.layers.findIndex(l => l.id === id);
+  // price for its own registry slot. layerList() is the read-only snapshot.
+  const idx = layerList().findIndex(l => l.id === id);
   const expectedPaneZ =
     idx >= 0 ? String(window.__layerCtrl.mgr.computeZIndex(idx, "overlay")) : null;
 
   const item = document.querySelector(`[data-layer-id="${id}"]`);
   const hasItem = !!item;
-  const info = api.layers.find(l => l.id === id);
-  const registeredPaneName = info ? info.paneName : null;
+  const registeredPaneName = api.getLayerPanes(id)[0] ?? null;
 
   cvs.unregister();
   const itemAfter = document.querySelector(`[data-layer-id="${id}"]`);

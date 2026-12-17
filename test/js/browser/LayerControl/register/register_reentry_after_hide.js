@@ -1,5 +1,6 @@
 () => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return null;
   // Register a layer
   const fg = L.featureGroup();
@@ -16,6 +17,6 @@
     name: "ReEntry",
     layer: fg,
   });
-  const found = api.layers.some(l => l.id === "__test_reentry__");
+  const found = layerList().some(l => l.id === "__test_reentry__");
   return { found };
 };

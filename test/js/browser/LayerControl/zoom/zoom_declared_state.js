@@ -9,8 +9,13 @@
   const map = ctrl.mgr.map;
   const api = map.foliplus.LayerAPI;
 
-  const layerOf = name => api.layers.find(li => li.name === name) ?? null;
-  const onMap = li => (li && li.layer ? map.hasLayer(li.layer) : null);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
+  const layerOf = name =>
+    (api ? layerList().find(li => li.name === name) : null) ?? null;
+  const onMap = li => {
+    const verdict = li ? api.getVisibility(li.id) : null;
+    return verdict ? verdict.visible : null;
+  };
   const declared = layerOf("Declared");
   const plain = layerOf("Plain");
   const row = declared

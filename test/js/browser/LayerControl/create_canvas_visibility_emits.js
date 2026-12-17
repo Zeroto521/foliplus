@@ -25,17 +25,17 @@
     hiddenBefore: cvs.canvas.classList.contains("hidden"),
   };
 
-  api.setVisible("__test_canvas_vis__", false);
+  api.dispatch({ kind: "visibility", id: "__test_canvas_vis__", visible: false });
   out.hiddenAfterFalse = cvs.canvas.classList.contains("hidden");
   out.eventsAfterFalse = our().length - baseline;
   out.lastAfterFalse = our()[our().length - 1] || null;
 
-  api.setVisible("__test_canvas_vis__", true);
+  api.dispatch({ kind: "visibility", id: "__test_canvas_vis__", visible: true });
   out.hiddenAfterTrue = cvs.canvas.classList.contains("hidden");
   out.eventsAfterTrue = our().length - baseline;
   out.lastAfterTrue = our()[our().length - 1] || null;
 
-  api.setVisible("__test_canvas_vis__", false);
+  api.dispatch({ kind: "visibility", id: "__test_canvas_vis__", visible: false });
   out.eventsAfterSecondFalse = our().length - baseline;
 
   events.off("foliplus:layer:change", handler);

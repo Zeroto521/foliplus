@@ -5,8 +5,9 @@
   const map = (el && window[el.id]) || window.map;
   if (!map) return { error: "map not found" };
   const api = map.foliplus && map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "LayerAPI not found" };
-  const layer = api.layers.find(l => l.name === "ZROffReload");
+  const layer = layerList().find(l => l.name === "ZROffReload");
   if (!layer) return { error: "ZROffReload not in registry" };
   const mgr = window.__layerCtrl && window.__layerCtrl.mgr;
   const leafletLayer = mgr ? mgr.findLayer(layer.id) : null;

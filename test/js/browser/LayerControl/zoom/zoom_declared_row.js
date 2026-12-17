@@ -5,7 +5,8 @@
   const map = ctrl.mgr.map;
   const ui = ctrl.mgr.ui;
   const api = map.foliplus.LayerAPI;
-  const declared = api.layers.find(li => li.name === "Declared");
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
+  const declared = layerList().find(li => li.name === "Declared");
   if (!declared) return { error: "declared layer not registered" };
 
   ui.openStylePanel(declared.id);
