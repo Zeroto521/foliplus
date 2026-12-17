@@ -1,3 +1,7 @@
+import {
+  type AdmissionMap,
+  admissionProblems as admissionTableProblems,
+} from "./shared/admission.js";
 import { LAYER_CONSUMERS } from "./shared/layerConsumers.js";
 import { walkFiles } from "./shared/source-scan.js";
 // Static boundary for first-party layer consumers (Search/Heatmap/Measure):
@@ -36,46 +40,24 @@ const violations = (src: string): string[] =>
  *  admission is a stable identity rather than an absolute checkout path. */
 type Hit = { consumer: string; file: string; rule: string };
 
-/** One admitted violation: why it is still there and the card that owns it.
- *  The same shape as the public-surface admissions: a burn-down entry, never a
- *  second whitelist. */
-type Admission = { reason: string; card: string };
-type AdmissionMap = Record<string, Record<string, Admission>>;
-
 const ADMISSION_FILE = resolve(
   process.cwd(),
   "test/js/guard/layer-consumer-admissions.json",
 );
-const MIN_REASON = 20;
-const CARD = /^#\d+$/;
 
 const admissionMap = (): AdmissionMap =>
   JSON.parse(readFileSync(ADMISSION_FILE, "utf8")) as AdmissionMap;
 
 /** Every disagreement between the hits and the admissions: an unadmitted hit,
- *  an admission with no hit (stale), a thin reason or a malformed card. */
-const admissionProblems = (hits: readonly Hit[], list: AdmissionMap): string[] => {
-  const problems: string[] = [];
-  const seen = new Set(hits.map(hit => `${hit.file}\u0000${hit.rule}`));
-  for (const hit of hits) {
-    if (list[hit.file]?.[hit.rule] === undefined) {
-      problems.push(`${hit.consumer}: ${hit.file}: ${hit.rule}: no admission`);
-    }
-  }
-  for (const [file, rules] of Object.entries(list)) {
-    for (const [rule, admission] of Object.entries(rules)) {
-      const id = `${file}: ${rule}`;
-      if (!seen.has(`${file}\u0000${rule}`)) problems.push(`${id}: stale admission`);
-      if (admission.reason.trim().length < MIN_REASON) {
-        problems.push(`${id}: admission reason is too short`);
-      }
-      if (!CARD.test(admission.card)) {
-        problems.push(`${id}: admission card is not #<number>`);
-      }
-    }
-  }
-  return problems;
-};
+ *  an admission with no hit (stale), a thin reason or a malformed card. The
+ *  entry checks are shared with the public-surface guard. */
+const admissionProblems = (hits: readonly Hit[], list: AdmissionMap): string[] =>
+  admissionTableProblems(
+    hits,
+    list,
+    hit => ({ file: hit.file, name: hit.rule }),
+    hit => `${hit.consumer}: ${hit.file}: ${hit.rule}`,
+  );
 
 /** Every rule hit in every consumer directory, as an admission key. */
 const consumerHits = (): Hit[] =>

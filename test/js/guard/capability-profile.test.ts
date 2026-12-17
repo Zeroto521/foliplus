@@ -6,6 +6,7 @@
 // capability that nobody registers would otherwise be silently unanswerable.
 // The table is parsed from source on purpose - it is module-private and must
 // not become an export just for a test.
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -24,10 +25,16 @@ const NON_PROFILE_SLOTS: Readonly<Record<string, string>> = {
     "answered by the surface's bounds port after the bounds convergence; no leaf probe",
 };
 
+/** The exact non-profile set. A fourth reasoned exception is a reviewed
+ *  decision, not an edit that silently widens the gap. */
+const NON_PROFILE_EXPECTED = ["bounds", "relocatable"] as const;
+
 /** Keys of the `CAPABILITY_PROFILE = { ... }` object literal. */
 const profileKeys = (src: string): string[] => {
+  // Comments first: a slot named only inside a block comment is prose, not a row.
+  const code = codeOnly(src);
   const block = /const CAPABILITY_PROFILE = \{([\s\S]*?)\n\} as const satisfies/.exec(
-    src,
+    code,
   );
   if (!block) throw new Error("CAPABILITY_PROFILE block not found");
   return [...block[1].matchAll(/^ {2}([A-Za-z_]\w*): \{/gm)].map(m => m[1]);
@@ -35,9 +42,27 @@ const profileKeys = (src: string): string[] => {
 
 /** Field names of the `LayerCapabilities` interface. */
 const capabilityKeys = (src: string): string[] => {
-  const block = /interface LayerCapabilities \{([\s\S]*?)\n\}/.exec(src);
+  const block = /interface LayerCapabilities \{([\s\S]*?)\n\}/.exec(codeOnly(src));
   if (!block) throw new Error("LayerCapabilities block not found");
   return [...block[1].matchAll(/^ {2}([A-Za-z_]\w*)\??:/gm)].map(m => m[1]);
+};
+
+/** Exact-set rule for the non-profile allowlist: no extra key, no vanished key,
+ *  no empty reason. Pure so an injected fourth row can prove it fails. */
+const nonProfileProblems = (
+  allowlist: Readonly<Record<string, string>>,
+  expected: readonly string[],
+): string[] => {
+  const problems: string[] = [];
+  const actual = Object.keys(allowlist).sort();
+  const want = [...expected].sort();
+  if (actual.join() !== want.join()) {
+    problems.push(`non-profile slots [${actual.join()}] != [${want.join()}]`);
+  }
+  for (const [slot, reason] of Object.entries(allowlist)) {
+    if (reason.trim().length === 0) problems.push(`${slot}: allowlist reason is empty`);
+  }
+  return problems;
 };
 
 /** Every disagreement between the profile, the declaration and the allowlist. */
@@ -77,6 +102,25 @@ describe("capability profile is the one answer for carrier slots", () => {
   it("scans the real sources instead of an empty match", () => {
     expect(profileKeys(probe).length).toBeGreaterThan(5);
     expect(capabilityKeys(declared).length).toBeGreaterThan(8);
+  });
+
+  it("ignores a slot named only inside a comment", () => {
+    const profileSrc =
+      "const CAPABILITY_PROFILE = {\n  real: {\n  /*\n  ghost: {\n  */\n} as const satisfies Record<string, unknown>;\n";
+    expect(profileKeys(profileSrc)).toEqual(["real"]);
+    const declaredSrc =
+      "interface LayerCapabilities {\n  real?: string;\n  /*\n  ghost?: string;\n  */\n}";
+    expect(capabilityKeys(declaredSrc)).toEqual(["real"]);
+  });
+
+  it("keeps the non-profile set exact", () => {
+    expect(nonProfileProblems(NON_PROFILE_SLOTS, NON_PROFILE_EXPECTED)).toEqual([]);
+    expect(
+      nonProfileProblems(
+        { ...NON_PROFILE_SLOTS, ghost: "a fourth reasoned exception" },
+        NON_PROFILE_EXPECTED,
+      ),
+    ).toContain("non-profile slots [bounds,ghost,relocatable] != [bounds,relocatable]");
   });
 
   it("profiles every carrier slot or gives it a reasoned exception", () => {

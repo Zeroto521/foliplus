@@ -11,6 +11,7 @@
 // second whitelist: a name that stops being imported is stale and fails here,
 // so the file cannot silently grow. A real tree scan plus injected forbidden
 // imports prove the guard is live.
+import { type AdmissionMap, admissionEntryProblems } from "./shared/admission.js";
 import { consumerDirOf } from "./shared/layerConsumers.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -42,11 +43,7 @@ const DENIED = ["buildFilterFeatures", "filterLeafSet", "normalizeFilter"];
 const FILTER_ENGINE = "foliplus/js/core/layer/resolve/filterFeature.ts";
 const CONTROL_ROOT = "foliplus/js/control/";
 const OWNER_PREFIX = `${CONTROL_ROOT}LayerControl/`;
-const MIN_REASON_LENGTH = 30;
-const CARD = /^#\d+$/;
-
-type Admission = { reason: string; card: string };
-type Allowlist = Record<string, Record<string, Admission>>;
+type Allowlist = AdmissionMap;
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 
@@ -188,18 +185,13 @@ const staleEntries = (imports: Map<string, string[]>, list: Allowlist): string[]
       .map(name => `${file}: ${name}`),
   );
 
-const thinEntries = (list: Allowlist): string[] =>
+/** Thin reasons and malformed cards, through the one admission rule the
+ *  consumer-boundary guard also uses. */
+const entryProblems = (list: Allowlist): string[] =>
   Object.entries(list).flatMap(([file, names]) =>
-    Object.entries(names)
-      .filter(([, entry]) => entry.reason.trim().length < MIN_REASON_LENGTH)
-      .map(([name]) => `${file}: ${name}`),
-  );
-
-const uncardedEntries = (list: Allowlist): string[] =>
-  Object.entries(list).flatMap(([file, names]) =>
-    Object.entries(names)
-      .filter(([, entry]) => !CARD.test(entry.card))
-      .map(([name]) => `${file}: ${name}`),
+    Object.entries(names).flatMap(([name, entry]) =>
+      admissionEntryProblems(`${file}: ${name}`, entry),
+    ),
   );
 
 /** Admissions whose name has become public: the exemption is obsolete and
@@ -292,8 +284,24 @@ describe("layer public surface (G3)", () => {
     expect(staleEntries(imports, list), "remove or re-point a stale admission").toEqual(
       [],
     );
-    expect(thinEntries(list), "each admission needs a real reason").toEqual([]);
-    expect(uncardedEntries(list), "each admission needs a card number").toEqual([]);
+    expect(entryProblems(list), "each admission needs a real reason and card").toEqual(
+      [],
+    );
+  });
+
+  it("turns RED on a thin or malformed admission", () => {
+    expect(
+      admissionEntryProblems("injected.ts: ghost", {
+        reason: "short",
+        card: "#1",
+      }),
+    ).toEqual(["injected.ts: ghost: admission reason is too short"]);
+    expect(
+      admissionEntryProblems("injected.ts: ghost", {
+        reason: "a reason that is comfortably long enough",
+        card: "1",
+      }),
+    ).toEqual(["injected.ts: ghost: admission card is not #<number>"]);
   });
 
   it("turns RED on an injected non-owner internal import", () => {

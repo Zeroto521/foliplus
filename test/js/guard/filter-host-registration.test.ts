@@ -104,6 +104,41 @@ const staleRows = (
   allowed: Readonly<Record<string, HostCalls>>,
 ): string[] => Object.keys(allowed).filter(file => !hits.has(file));
 
+/** Aliased forms of the registration entry: destructuring or a stored method.
+ *  `hostCalls` counts member calls; an alias would otherwise escape it. */
+const ALIAS_PATTERNS = [
+  /\b(?:const|let|var)\s*\{[^}\n]*\b(registerHost|unregisterHost)\b[^}\n]*\}\s*=/g,
+  // A stored method (`const reg = store.registerHost`), not a call result:
+  // `registerHost(` / `registerHost?.(` is already counted by hostCalls.
+  /\b(?:const|let|var)\s+\w+\s*=\s*[^;\n]*\.(registerHost|unregisterHost)\b(?!\s*[?.]*\s*\()/g,
+] as const;
+
+const aliasHits = (sources: ReadonlyMap<string, string>): string[] => {
+  const out: string[] = [];
+  for (const [file, src] of sources) {
+    const code = codeOnly(src);
+    for (const pattern of ALIAS_PATTERNS) {
+      for (const match of code.matchAll(pattern)) {
+        out.push(`${file}: aliased ${match[1]}`);
+      }
+    }
+  }
+  return out;
+};
+
+/** Reviewed alias rows. Empty today: no production alias exists. */
+const ALIASED_ALLOWED: Readonly<Record<string, string>> = {};
+
+const aliasProblems = (
+  hits: readonly string[],
+  allowed: Readonly<Record<string, string>>,
+): string[] => [
+  ...hits.filter(hit => !(hit in allowed)).map(hit => `${hit}: undeclared alias`),
+  ...Object.keys(allowed)
+    .filter(hit => !hits.includes(hit))
+    .map(hit => `${hit}: stale alias allowance`),
+];
+
 /** The first-party entry to the full store (`map.foliplus.filterStore` is the
  *  read-only face). Counted over production sources only: test fixtures call
  *  this freely and are not part of the shipped surface. */
@@ -162,8 +197,22 @@ const storeProblems = (
   return problems;
 };
 
-/** The sub-contract must document the store and its registration entry. */
-const docProblems = (doc: string): string[] => {
+/** Control families named by the reviewed host rows. */
+const allowedFamilies = (allowed: Readonly<Record<string, HostCalls>>): string[] =>
+  [
+    ...new Set(
+      Object.keys(allowed)
+        .map(file => /control\/([A-Za-z0-9]+)\//.exec(file)?.[1])
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ].sort();
+
+/** The sub-contract must document the store, its registration entry and every
+ *  control family that owns a reviewed direct registration. */
+const docProblems = (
+  doc: string,
+  allowed: Readonly<Record<string, HostCalls>> = ALLOWED,
+): string[] => {
   const problems: string[] = [];
   const subContract = /## Filter sub-contract([\s\S]*?)(?:\n## |$)/.exec(doc);
   if (!subContract) return ["layer-api.md: the Filter sub-contract section is gone"];
@@ -171,6 +220,17 @@ const docProblems = (doc: string): string[] => {
   for (const token of ["filterStore", "registerHost", "ensureFilterStore"]) {
     if (!body.includes(token)) {
       problems.push(`layer-api.md: the sub-contract no longer names ${token}`);
+    }
+  }
+  for (const family of allowedFamilies(allowed)) {
+    // The prose names the control by its short name ("Heatmap"), the row by its
+    // directory ("HeatmapControl"); accept either so the check is about the
+    // owner being documented, not about the suffix.
+    const short = family.endsWith("Control")
+      ? family.slice(0, -"Control".length)
+      : family;
+    if (!body.includes(family) && !body.includes(short)) {
+      problems.push(`layer-api.md: the sub-contract does not name ${family}`);
     }
   }
   return problems;
@@ -200,6 +260,31 @@ describe("filter host registration has one declared set", () => {
 
   it("documents the registration entry in the filter sub-contract", () => {
     expect(docProblems(doc)).toEqual([]);
+    const wider = {
+      ...ALLOWED,
+      "foliplus/js/control/GhostControl/fake.ts": {
+        register: 1,
+        unregister: 0,
+        reason: "a reviewed direct registration that is long enough to pass",
+      },
+    };
+    expect(docProblems(doc, wider)).toContain(
+      "layer-api.md: the sub-contract does not name GhostControl",
+    );
+  });
+
+  it("catches an aliased registration entry, not only a member call", () => {
+    expect(aliasProblems(aliasHits(sources), ALIASED_ALLOWED)).toEqual([]);
+    const injected = new Map([
+      [
+        "foliplus/js/control/LayerControl/ui/fake-alias.ts",
+        "const { registerHost } = store;\nregisterHost(1);",
+      ],
+    ]);
+    expect(aliasHits(injected)).toEqual([
+      "foliplus/js/control/LayerControl/ui/fake-alias.ts: aliased registerHost",
+    ]);
+    expect(aliasProblems(aliasHits(injected), ALIASED_ALLOWED)).not.toEqual([]);
   });
 
   it("has teeth: an undeclared registration, a count drift and a stale row are RED", () => {
