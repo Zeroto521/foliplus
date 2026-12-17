@@ -70,7 +70,7 @@ type ViewIndex = {
 };
 
 // One index per resolved View object (the controller reuses lastView until the
-// next applyDoc), not per row and not per draw. Shared by both reads, it
+// next applyOrder), not per row and not per draw. Shared by both reads, it
 // avoids a second registry projection or a linear scan of
 // View.entries on every pass.
 const viewIndexByView = new WeakMap<OrderView, ViewIndex>();
@@ -114,7 +114,7 @@ const initTypesAndVisibility = (
 ): ProjectionBatch => {
   // A fold repaint only changes which rows are visible; it must NOT re-seed
   // the color basemap default or replay the saved order doc. Both are version
-  // funnels (setAuthorVisible / applyDoc) and would invalidate the role
+  // funnels (setAuthorVisible / applyOrder) and would invalidate the role
   // aggregate cache even though a fold changes no count. The skip is opt-in:
   // the attach/init paths keep the full pass and its one replay round.
   if (opts.replay !== false) {

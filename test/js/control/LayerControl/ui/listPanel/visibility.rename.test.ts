@@ -1,5 +1,5 @@
 // The aggregate table cache is keyed by the panel version, not by the folderView
-// object identity. A rename applies a new order doc through applyDoc, so it bumps
+// object identity. A rename applies a new order doc through applyOrder, so it bumps
 // the version and rebuilds the table once even though the counts do not change:
 // the version funnel is deliberately coarse (one version for all order writes)
 // rather than a second fingerprint that would have to exclude display names.

@@ -1,7 +1,7 @@
 // core/layer/runtime/revisionStore — scoped integer revisions for derived-state invalidation.
 //
 // Only content changes (add/remove/replace features) and visibility-input changes
-// bump a scope. Valid inputs include the applyDoc order/layout change
+// bump a scope. Valid inputs include the applyOrder order/layout change
 // (control/LayerControl/controller.ts:1095-1098) and dropPersistedLayerState
 // (ui/state.ts:261); style-only changes never bump. There is exactly one scope
 // family: one layer scope per layer id. The layer scope shares the order

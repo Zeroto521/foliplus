@@ -2,7 +2,7 @@
 //
 // `roleAggregates` is read by the role header, every folder row, the
 // toggle-all sync and the checkbox handler, several times per render. The
-// cache holds one table until a versioned funnel (applyDoc / setVisibleIntent /
+// cache holds one table until a versioned funnel (applyOrder / setVisibleIntent /
 // setAuthorVisible) bumps the panel version; folds and paint intents do not.
 import { initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

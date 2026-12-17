@@ -9,7 +9,7 @@
 //
 // There is NO persistence here: the order doc is persisted (model/persist),
 // the layout mirror is never written, and a folder's create / rename / delete /
-// move now goes through the core/layer/command commands + applyDoc.
+// move now goes through the core/layer/command commands + applyOrder.
 //
 // A folder's identity is the order doc's node key, which a rename never
 // rewrites; the display name is the node's name. normalize = NFC → whitespace

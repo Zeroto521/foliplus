@@ -117,7 +117,7 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
 /** The single dispatch entry. A command that fails validation is answered with
  *  its rejection code and no port runs; a valid one is stamped, applied and
  *  answered with the apply result. The intent stamp and apply order are
- *  identical to the previous controller-side applyDoc: force skips the stamp,
+ *  identical to the pre-funnel controller path: force skips the stamp,
  *  every other command marks moved nodes intent before the one resolve. */
 const dispatchCommand = (cmd: Command, ports: ApplyPorts): CommandOutcome => {
   const reason = validateCommand(cmd);
