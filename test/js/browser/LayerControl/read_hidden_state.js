@@ -44,7 +44,6 @@
   rows.forEach(row => {
     const id = row.getAttribute("data-layer-id");
     const cb = row.querySelector('input[type="checkbox"]');
-    const info = api ? layerList().find(l => l.id === id) : null;
     out.push({
       id,
       checked: cb ? cb.checked : null,

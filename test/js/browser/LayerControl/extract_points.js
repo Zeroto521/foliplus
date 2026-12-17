@@ -12,7 +12,20 @@
   fg.addLayer(m2);
   window.__layerCtrl.mgr.registerLayer({ id: "__test_extract__", layer: fg });
   const pts = [];
-  api.forEachFeature("__test_extract__", feature => pts.push(feature.geometry));
+  const shapes = [];
+  api.forEachFeature("__test_extract__", feature => {
+    // The walk hands out plain data: no Leaflet handle, one point geometry and
+    // a numeric properties record (empty here: the markers carry no fields).
+    shapes.push({
+      keys: Object.keys(feature).sort(),
+      geometryType: feature.geometry.type,
+      latType: typeof feature.geometry.lat,
+      lngType: typeof feature.geometry.lng,
+      hasMarker: "marker" in feature,
+      propertiesType: typeof feature.properties,
+    });
+    pts.push(feature.geometry);
+  });
   api.unregisterLayer("__test_extract__");
   return {
     count: pts.length,
@@ -20,5 +33,6 @@
     lng0: pts[0]?.lng,
     lat1: pts[1]?.lat,
     lng1: pts[1]?.lng,
+    shapes,
   };
 };

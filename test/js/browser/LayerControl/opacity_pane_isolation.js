@@ -217,6 +217,7 @@ fixtures => {
     plainPaneBefore,
     plainPaneAfter: plainPane ? plainPane.style.opacity : null,
     plainOpened,
+    // The registry's raw opacity has no public read; this is the effective style value.
     plainRegistryOpacity: plainLi ? (api.getStyle(plainLi.id)?.opacity ?? null) : null,
     plainLeafOpacity: leafOpacity(plain),
     // Its neighbor is a different layer in a different pane, untouched.

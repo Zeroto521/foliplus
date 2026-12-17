@@ -140,6 +140,18 @@
     canvasMatches: factsOf(li.id)?.canvasPane
       ? window.map.getPane(factsOf(li.id).canvasPane) === pane
       : false,
+    factsPure: (() => {
+      const facts = factsOf(li.id);
+      if (!facts) return null;
+      const strings = [
+        facts.id,
+        facts.kind,
+        ...facts.panes,
+        ...(facts.shadowPanes ?? []),
+        facts.canvasPane ?? "",
+      ];
+      return strings.every(v => typeof v === "string");
+    })(),
     dispatched,
     rowOutOfRange,
     rangeAfterInput,

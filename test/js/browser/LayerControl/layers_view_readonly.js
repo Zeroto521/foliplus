@@ -1,8 +1,8 @@
 () => {
+  "use strict";
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
   if (!api) return null;
   const out = {};
-
   const rows = api.view().rows;
   const ids = api.layerIds;
 
@@ -20,7 +20,8 @@
     }
   };
 
-  // Direct mutations must throw: both public read arrays are frozen.
+  // Direct mutations must throw on both public read arrays. Strict mode makes
+  // an index assignment throw too (a frozen array in sloppy mode swallows it).
   out.pushThrew = threw(() => rows.push({}));
   out.spliceThrew = threw(() => rows.splice(0, 1));
   out.assignThrew = threw(() => {
@@ -28,6 +29,11 @@
   });
   out.shiftThrew = threw(() => rows.shift());
   out.idsPushThrew = threw(() => ids.push("nope"));
+  out.idsSpliceThrew = threw(() => ids.splice(0, 1));
+  out.idsAssignThrew = threw(() => {
+    ids[0] = "nope";
+  });
+  out.idsShiftThrew = threw(() => ids.shift());
 
   return out;
 };

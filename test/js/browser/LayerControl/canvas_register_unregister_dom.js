@@ -25,8 +25,7 @@
 
   const item = document.querySelector(`[data-layer-id="${id}"]`);
   const hasItem = !!item;
-  const info = layerList().find(l => l.id === id);
-  const registeredPaneName = info ? info.paneName : null;
+  const registeredPaneName = api.getLayerPanes(id)[0] ?? null;
 
   cvs.unregister();
   const itemAfter = document.querySelector(`[data-layer-id="${id}"]`);
