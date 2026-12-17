@@ -82,6 +82,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "fold opinions live on ListPanel; consumers read and write them only through its accessor methods, never the raw maps",
   "layerapi-contract":
     "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
+  "layerapi-facts-producer":
+    "the export-facts producer resolves a layer by key (registry.get), never by scanning the layers array",
   "layerapi-privileged-face":
     "the first-party read face is declared data: every slot handing out a Leaflet object or the registry record is privileged with a reason and a card, and the set is derived from the interface AST",
   "layer-public-surface":
