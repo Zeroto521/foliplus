@@ -13,6 +13,7 @@ import {
   SUPPORT_LIMIT,
   checkSize,
   checkSupportSize,
+  entriesWithoutCard,
   listTestFiles,
   main,
   remainingAllowlist,
@@ -106,6 +107,28 @@ describe("checkSize", () => {
       {},
     );
     expect(bad.map(b => b.file)).toEqual(["a.test.ts", "c.test.ts"]);
+  });
+});
+
+describe("entriesWithoutCard", () => {
+  it("flags a burn-down reason with no split card", () => {
+    expect(entriesWithoutCard({ "a.test.ts": "split pending" })).toEqual(["a.test.ts"]);
+  });
+
+  it("accepts a reason naming a real card", () => {
+    expect(
+      entriesWithoutCard({ "a.test.ts": "split pending - blocked by #1284" }),
+    ).toEqual([]);
+  });
+
+  it("names every cardless entry in allowlist order", () => {
+    expect(
+      entriesWithoutCard({
+        "a.test.ts": "split pending",
+        "b.test.ts": "split pending - #2325",
+        "c.test.ts": "why",
+      }),
+    ).toEqual(["a.test.ts", "c.test.ts"]);
   });
 });
 
@@ -228,6 +251,12 @@ describe("the real tree", () => {
     expect(staleAllowlist()).toEqual([]);
   });
 
+  it("names a real split card on every burn-down entry", () => {
+    // A reason without `#<number>` is an exemption nobody can audit: the
+    // burn-down row must point at the card that removes it.
+    expect(entriesWithoutCard()).toEqual([]);
+  });
+
   it("exits 0 on the current tree", () => {
     // The guard must be green on the tree it ships with; a red here means an
     // oversized file landed without an allowlist entry.
@@ -242,6 +271,32 @@ describe("the real tree", () => {
     ]);
     expect(code).toBe(1);
     expect(log.mock.calls.flat().join(" ")).toContain("ui/not-allowlisted.test.ts");
+    log.mockRestore();
+  });
+
+  it("reports a cardless allowlist reason and exits 1", () => {
+    // Injected allowlist: the real one is card-clean by the test above, and
+    // an entry cannot be added to disk just to prove the branch.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(listTestFiles(), ["node", "test-size.mjs"], undefined, {
+      "ui/ghost.test.ts": "split pending",
+    });
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain(
+      "ui/ghost.test.ts: allowlist reason names no split card",
+    );
+    log.mockRestore();
+  });
+
+  it("fails --list too when a reason names no card", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(listTestFiles(), ["node", "test-size.mjs", "--list"], undefined, {
+      "ui/ghost.test.ts": "split pending",
+    });
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain(
+      "ui/ghost.test.ts — reason names no split card",
+    );
     log.mockRestore();
   });
 

@@ -61,18 +61,33 @@ const OVERSIZED = {
   "control/LayerControl/ui/listPanel/visibility.test.ts":
     "split pending — blocked by #1284",
   "script/build/bundle-size-check.test.ts":
-    "split pending (build-gate fixture-heavy; split card TBD)",
-  "ui/scheme/schemePicker.test.ts": "split pending",
+    "split pending (build-gate fixture-heavy) — #2325",
+  "ui/scheme/schemePicker.test.ts": "split pending — #2325",
   "control/LayerControl/ui/style/icon.test.ts": "split pending — blocked by #1284",
-  "control/SearchControl/logic/search.test.ts": "split pending",
-  "control/HeatmapControl/ui/index.test.ts": "split pending",
+  "control/SearchControl/logic/search.test.ts": "split pending — #2325",
+  "control/HeatmapControl/ui/index.test.ts": "split pending — #2325",
   "control/LayerControl/ui/listPanel/keyboard.test.ts":
     "split pending — blocked by #1284",
-  "ui/listbox/dropdown.test.ts": "split pending",
+  "ui/listbox/dropdown.test.ts": "split pending — #2325",
   "script/import-boundary.test.ts":
-    "split pending (guard aspects: # alias matrix vs tier rules)",
+    "split pending (guard aspects: alias matrix vs tier rules) — #2325",
   "control/LayerControl/ui/style/styleBag.test.ts": "split pending — blocked by #1284",
 };
+
+/** A burn-down entry must name the real GitHub split card: a reason without
+ *  `#<number>` is an exemption nobody can audit. Only OVERSIZED is constrained;
+ *  the support allowlist keeps its own card in a later change. */
+const CARD_RE = /#\d+/;
+
+/**
+ * OVERSIZED entries whose reason names no real split card, in entry order.
+ * @param {Record<string, string>} [oversized]
+ * @returns {string[]}
+ */
+const entriesWithoutCard = (oversized = OVERSIZED) =>
+  Object.entries(oversized)
+    .filter(([, reason]) => !CARD_RE.test(reason))
+    .map(([stem]) => stem);
 
 /** Line count of a file (raw lines, matching how the cap is measured). */
 const lineCount = file => fs.readFileSync(file, "utf8").split(/\r?\n/).length;
@@ -235,10 +250,12 @@ const main = (
   entries = listTestFiles(),
   argv = process.argv,
   supportEntries = listSupportFiles(),
+  oversized = OVERSIZED,
 ) => {
   const stale = staleAllowlist(entries);
   const supportStale = staleSupportAllowlist(supportEntries);
   const supportBad = checkSupportSize(supportEntries);
+  const cardless = entriesWithoutCard(oversized);
   if (argv.includes("--list")) {
     // One bucket per entry: a file that is on disk but stale is NOT still owed
     // a split, so the two counts never overlap (entries = owed + stale).
@@ -248,6 +265,9 @@ const main = (
       `allowlist: ${Object.keys(OVERSIZED).length} entries, ${owed.length} still owe a split, ${stale.length} stale`,
     );
     owed.forEach(stem => console.log(`  ${stem} — ${OVERSIZED[stem]}`));
+    cardless.forEach(stem =>
+      console.log(`  ${stem} — reason names no split card (#<issue>)`),
+    );
     stale.forEach(({ stem, reason }) => console.log(`  STALE ${stem} — ${reason}`));
     const supportStaleStems = new Set(supportStale.map(({ stem }) => stem));
     const supportOwed = remainingSupportAllowlist().filter(
@@ -262,10 +282,13 @@ const main = (
     supportStale.forEach(({ stem, reason }) =>
       console.log(`STALE support ${stem} — ${reason}`),
     );
-    return stale.length > 0 || supportStale.length > 0 ? 1 : 0;
+    return stale.length > 0 || supportStale.length > 0 || cardless.length > 0 ? 1 : 0;
   }
   for (const { stem, reason } of stale) {
     console.log(`${stem}: stale allowlist entry — ${reason}`);
+  }
+  for (const stem of cardless) {
+    console.log(`${stem}: allowlist reason names no split card (#<issue>)`);
   }
   const bad = checkSize(entries);
   for (const { file, lines } of bad) {
@@ -284,7 +307,8 @@ const main = (
   return stale.length > 0 ||
     bad.length > 0 ||
     supportStale.length > 0 ||
-    supportBad.length > 0
+    supportBad.length > 0 ||
+    cardless.length > 0
     ? 1
     : 0;
 };
@@ -302,6 +326,7 @@ export {
   SUPPORT_OVERSIZED,
   checkSize,
   checkSupportSize,
+  entriesWithoutCard,
   listSupportFiles,
   listTestFiles,
   main,
