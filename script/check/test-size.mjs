@@ -76,7 +76,13 @@ const OVERSIZED = {
 
 /** A burn-down entry must name the real GitHub split card: a reason without
  *  `#<number>` is an exemption nobody can audit. Only OVERSIZED is constrained;
- *  the support allowlist keeps its own card in a later change. */
+ *  the support allowlist keeps its own card in a later change.
+ *
+ *  This checks the FORMAT only: the guard is offline, so `#0`, a merged
+ *  unrelated PR or an internal number all match. Whether the card exists and
+ *  owns the split is an owner-review boundary, not something this script can
+ *  decide. Reason prose after the number is free-form: "alias matrix" is not a
+ *  card reference and needs no `#`. */
 const CARD_RE = /#\d+/;
 
 /**
@@ -252,7 +258,7 @@ const main = (
   supportEntries = listSupportFiles(),
   oversized = OVERSIZED,
 ) => {
-  const stale = staleAllowlist(entries);
+  const stale = staleAllowlist(entries, oversized);
   const supportStale = staleSupportAllowlist(supportEntries);
   const supportBad = checkSupportSize(supportEntries);
   const cardless = entriesWithoutCard(oversized);
@@ -260,11 +266,16 @@ const main = (
     // One bucket per entry: a file that is on disk but stale is NOT still owed
     // a split, so the two counts never overlap (entries = owed + stale).
     const staleStems = new Set(stale.map(({ stem }) => stem));
-    const owed = remainingAllowlist().filter(stem => !staleStems.has(stem));
-    console.log(
-      `allowlist: ${Object.keys(OVERSIZED).length} entries, ${owed.length} still owe a split, ${stale.length} stale`,
+    // Presence comes from the injected tree, not the disk, so an injected
+    // allowlist stays internally consistent (entries = owed + stale).
+    const present = new Set(entries.map(entry => relUnderTestJs(entry.file)));
+    const owed = Object.keys(oversized).filter(
+      stem => present.has(stem) && !staleStems.has(stem),
     );
-    owed.forEach(stem => console.log(`  ${stem} — ${OVERSIZED[stem]}`));
+    console.log(
+      `allowlist: ${Object.keys(oversized).length} entries, ${owed.length} still owe a split, ${stale.length} stale`,
+    );
+    owed.forEach(stem => console.log(`  ${stem} — ${oversized[stem]}`));
     cardless.forEach(stem =>
       console.log(`  ${stem} — reason names no split card (#<issue>)`),
     );
@@ -290,7 +301,7 @@ const main = (
   for (const stem of cardless) {
     console.log(`${stem}: allowlist reason names no split card (#<issue>)`);
   }
-  const bad = checkSize(entries);
+  const bad = checkSize(entries, oversized);
   for (const { file, lines } of bad) {
     console.log(
       `${file}: ${lines} lines (limit ${LIMIT}); split by aspect or add an allowlist entry naming its split card`,
