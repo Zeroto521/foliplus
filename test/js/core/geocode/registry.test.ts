@@ -29,11 +29,11 @@ describe("resolveProvider", () => {
     }
   });
 
-  it("the kind loop has teeth: a missing or extra factory is reported", () => {
-    // The real factory table is type-pinned to ProviderKind, so a missing entry
-    // is a typecheck failure first. The runtime half is proven on a mirror of
-    // the same rule: every declared kind needs a factory, and a ghost kind or a
-    // dropped factory is reported instead of silently passing.
+  it("pins the rule shape: a missing or extra factory is reported", () => {
+    // Rule-shape only: the real runtime half is the resolveProvider loop above,
+    // which is the guard's production assertion. The factory table is
+    // type-pinned to ProviderKind and not exported, so this mirror documents
+    // the rule instead of being a second guard over the real table.
     const factoryProblems = (
       kinds: readonly string[],
       factories: Readonly<Record<string, unknown>>,
