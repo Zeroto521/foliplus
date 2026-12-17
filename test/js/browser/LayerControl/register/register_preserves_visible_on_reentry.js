@@ -9,11 +9,11 @@
   if (!api) return null;
   const fg = L.featureGroup();
   window.__layerCtrl.mgr.registerLayer({ id: "__test_vis__", layer: fg });
-  const defaultVisible = api.intentVisible ? api.intentVisible("__test_vis__") : null;
+  const defaultVisible = api.getVisibility("__test_vis__")?.intentVisible ?? null;
   api.setVisible("__test_vis__", false);
   api.unregisterLayer("__test_vis__");
   window.__layerCtrl.mgr.registerLayer({ id: "__test_vis__", layer: L.featureGroup() });
-  const newVisible = api.intentVisible ? api.intentVisible("__test_vis__") : null;
+  const newVisible = api.getVisibility("__test_vis__")?.intentVisible ?? null;
   // Cleanup
   api.unregisterLayer("__test_vis__");
   return { defaultVisible, newVisible };

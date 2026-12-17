@@ -11,7 +11,7 @@ async () => {
   const map = ctrl.mgr.map;
   const ui = ctrl.mgr.ui;
   const api = map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const container = map.getContainer();
   const COLOR_ID = "foliplus_color_map";
   const wait = ms => new Promise(r => setTimeout(r, ms));

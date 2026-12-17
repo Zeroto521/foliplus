@@ -1,7 +1,6 @@
 () => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
   if (!api) return null;
-  const snapshotOf = id => (api.exportSnapshot ? api.exportSnapshot(id) : null);
 
   const fg = L.featureGroup();
   window.__layerCtrl.mgr.registerLayer({
@@ -16,11 +15,11 @@
   const beforeCb = {
     name: before.name,
     role: before.role,
-    layerSame: snapshotOf("__keep__")?.carrier === fg,
+    layerSame: window.__layerCtrl.mgr.findLayer("__keep__") === fg,
     // The registered pane name has no public read: report the content panes.
-    paneName: api.getLayerPanes("__keep__")[0] ?? null,
+    paneName: window.__layerCtrl.mgr.layerRegistry.get("__keep__")?.paneName ?? null,
     // iconSvg has no public read (getStyle carries the glyph, not the markup).
-    iconSvg: null,
+    iconSvg: window.__layerCtrl.mgr.layerRegistry.get("__keep__")?.iconSvg ?? null,
   };
 
   // Re-register with only the id — nothing else should change.
@@ -29,9 +28,9 @@
   const afterCb = {
     name: after.name,
     role: after.role,
-    layerSame: snapshotOf("__keep__")?.carrier === fg,
-    paneName: api.getLayerPanes("__keep__")[0] ?? null,
-    iconSvg: null,
+    layerSame: window.__layerCtrl.mgr.findLayer("__keep__") === fg,
+    paneName: window.__layerCtrl.mgr.layerRegistry.get("__keep__")?.paneName ?? null,
+    iconSvg: window.__layerCtrl.mgr.layerRegistry.get("__keep__")?.iconSvg ?? null,
   };
 
   api.unregisterLayer("__keep__");

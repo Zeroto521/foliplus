@@ -15,7 +15,7 @@ async () => {
   if (!ctrl) return { error: "no __layerCtrl" };
   const ui = ctrl.mgr.ui;
   const api = ctrl.mgr.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
 
   const boxOf = el => {
     if (!el) return null;

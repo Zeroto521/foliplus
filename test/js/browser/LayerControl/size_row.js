@@ -34,7 +34,7 @@
 // tail stays undefined, which is what the read-only calls rely on.
 async ([layerName, size, reset] = []) => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const byName =
     api && Array.isArray(layerList())
       ? layerList().find(l => l.name === layerName)

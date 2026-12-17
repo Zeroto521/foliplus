@@ -9,7 +9,7 @@
 // The panel is opened synchronously by the caller's click, so no wait is needed.
 async ([layerName] = []) => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const byName =
     api && Array.isArray(layerList())
       ? layerList().find(l => l.name === layerName)

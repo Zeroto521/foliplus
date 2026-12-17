@@ -4,7 +4,7 @@
   // with LayerAPI, and the total row count.
   const m = window.__heatmapCtrl.mgr;
   const api = window.map.foliplus.LayerAPI;
-  const layers = api.exportLayerIds().map(id => api.getLayer(id)).filter(Boolean);
+  const layers = api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   return {
     selected: m.selectedLayerId,
     heatmapLayer: m.layerId,

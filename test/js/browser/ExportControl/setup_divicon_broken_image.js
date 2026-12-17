@@ -3,7 +3,7 @@
   // unreachable origin). The export must not skip it silently: the failure
   // is counted in the render stats and reported on the console with the URL.
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "no LayerAPI" };
   for (const li of [...layerList()]) {
     if (li.kind === "tile") api.setVisible(li.id, false);

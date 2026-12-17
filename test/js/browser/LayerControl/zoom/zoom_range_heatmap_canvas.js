@@ -5,8 +5,8 @@
   // user makes, then reads the canvas back to prove the write reached it.
   const map = window.map;
   const api = map && map.foliplus && map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
-  const snapshotOf = id => (api.exportSnapshot ? api.exportSnapshot(id) : null);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
+  const factsOf = id => api.getExportFacts(id);
   const li = api ? layerList().find(l => l.id.startsWith("foliplus_heatmap")) : null;
   if (!li) {
     return {
@@ -136,8 +136,10 @@
 
   return {
     id: li.id,
-    hasCanvas: Boolean(snapshotOf(li.id)?.canvas),
-    canvasMatches: (snapshotOf(li.id)?.canvas ?? null) === canvas,
+    hasCanvas: Boolean(factsOf(li.id)?.canvasPane),
+    canvasMatches: factsOf(li.id)?.canvasPane
+      ? window.map.getPane(factsOf(li.id).canvasPane) === pane
+      : false,
     dispatched,
     rowOutOfRange,
     rangeAfterInput,

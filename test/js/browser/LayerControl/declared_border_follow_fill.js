@@ -12,7 +12,7 @@
 // derived stroke can be asserted against a KNOWN fill colour.
 ([layerName, fillColor] = []) => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const byName =
     api && Array.isArray(layerList())
       ? layerList().find(l => l.name === layerName)

@@ -6,7 +6,7 @@
   // shape falls back to the default black fill. The clone must carry the
   // computed styles of the live elements.
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "no LayerAPI" };
   for (const li of [...layerList()]) {
     if (li.kind === "tile") api.setVisible(li.id, false);

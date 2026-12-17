@@ -5,13 +5,13 @@
   // as a regression guard rather than a new capability.
   const map = window.__map;
   const api = map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const li = layerList().find(l => l.id.startsWith("foliplus_measure"));
   if (!li) {
     return { error: "measure layer not registered", ids: layerList().map(l => l.id) };
   }
-  const carrier = api.exportSnapshot ? api.exportSnapshot(li.id)?.carrier ?? null : null;
-  if (!carrier) return { error: "measure layer has no Leaflet layer", id: li.id };
+  if (!api.getVisibility(li.id))
+    return { error: "measure layer has no visibility verdict", id: li.id };
 
   // ⋮ → Style, the same two clicks a user makes.
   const row = document.querySelector(`.foliplus-layer-item[data-layer-id="${li.id}"]`);
@@ -61,12 +61,12 @@
     track.dispatchEvent(new PointerEvent("pointerup", { ...base, buttons: 0 }));
   };
 
-  const onMapBefore = map.hasLayer(carrier);
+  const onMapBefore = api.getVisibility(li.id)?.visible ?? null;
   driveThumb(0, outMin);
-  const onMapOut = map.hasLayer(carrier);
+  const onMapOut = api.getVisibility(li.id)?.visible ?? null;
 
   driveThumb(0, mapMin);
-  const onMapBack = map.hasLayer(carrier);
+  const onMapBack = api.getVisibility(li.id)?.visible ?? null;
 
   return {
     id: li.id,

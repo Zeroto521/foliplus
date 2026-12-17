@@ -4,7 +4,7 @@
   const out = {};
 
   const rows = api.view().rows;
-  const ids = api.exportLayerIds ? api.exportLayerIds() : [];
+  const ids = api.layerIds;
 
   // Read operations still work
   out.length = ids.length;

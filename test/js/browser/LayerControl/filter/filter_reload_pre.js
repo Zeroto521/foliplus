@@ -9,21 +9,20 @@
   if (!ctrl) return null;
   const mgr = ctrl.mgr;
   const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
   if (!api || !mgr.ui || !mgr.filterCache) return null;
   const layerCore =
     window.foliplus && window.foliplus.core && window.foliplus.core.layer;
   const visibleDomOf =
     layerCore && layerCore.visibleDomOf ? layerCore.visibleDomOf : null;
 
-  const info = layerList().find(l => l.name === "District Landmarks");
+  const info = mgr.layers.find(l => l.name === "District Landmarks");
   if (!info)
     return {
       error: "no-district-landmarks-layer",
-      layers: layerList().map(l => ({ id: l.id, name: l.name })),
+      layers: mgr.layers.map(l => ({ id: l.id, name: l.name })),
     };
   const id = info.id;
-  const layer = api.exportSnapshot ? api.exportSnapshot(id)?.carrier ?? null : null;
+  const layer = mgr.findLayer(id);
   if (!layer) return { error: "no-layer", id };
 
   const leaves = [];

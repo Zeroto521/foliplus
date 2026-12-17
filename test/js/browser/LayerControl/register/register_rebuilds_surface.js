@@ -43,7 +43,7 @@
     secondMarkerPane: second._icon ? paneNameOf(second._icon) : null,
     firstShadowPane: first._shadow ? paneNameOf(first._shadow) : null,
     secondShadowPane: second._shadow ? paneNameOf(second._shadow) : null,
-    rowCount: window.map.foliplus.LayerAPI.exportLayerIds().filter(id => id === "__rebuild__")
+    rowCount: window.map.foliplus.LayerAPI.layerIds.filter(id => id === "__rebuild__")
       .length,
   };
 };

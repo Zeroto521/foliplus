@@ -9,11 +9,12 @@
   const map = ctrl.mgr.map;
   const api = map.foliplus.LayerAPI;
 
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
-  const layerOf = name => (api ? layerList().find(li => li.name === name) : null) ?? null;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
+  const layerOf = name =>
+    (api ? layerList().find(li => li.name === name) : null) ?? null;
   const onMap = li => {
-    const carrier = li && api.exportSnapshot ? api.exportSnapshot(li.id)?.carrier ?? null : null;
-    return carrier ? map.hasLayer(carrier) : null;
+    const verdict = li ? api.getVisibility(li.id) : null;
+    return verdict ? verdict.visible : null;
   };
   const declared = layerOf("Declared");
   const plain = layerOf("Plain");

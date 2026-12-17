@@ -17,7 +17,7 @@
     }
   }
   const api = map && map.foliplus && map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api || typeof api.createCanvas !== "function") {
     return { ok: false, why: "LayerAPI.createCanvas unavailable", hasMap: !!map };
   }

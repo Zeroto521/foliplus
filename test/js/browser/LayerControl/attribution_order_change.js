@@ -2,7 +2,7 @@
   const map = window.map;
   if (!map) return { error: "no window.map" };
   const api = map.foliplus && map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "no LayerAPI" };
 
   // Resolve the real registry id for "B" — folium names are not registry

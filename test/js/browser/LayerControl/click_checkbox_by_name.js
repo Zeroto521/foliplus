@@ -4,7 +4,7 @@
   const name = window.__test_layer_name;
   delete window.__test_layer_name;
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api || name == null) return null;
   // The display name is not a DOM attribute — resolve it through the API, then
   // click the row's checkbox by id. Base/color rows are excluded by selector.

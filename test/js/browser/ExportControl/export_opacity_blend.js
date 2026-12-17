@@ -1,7 +1,7 @@
 () => {
   // Create a marker layer with an explicit pane and set its opacity to 0.4.
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return null;
 
   // Simulate user hiding tile layers so the export canvas has only the

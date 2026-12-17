@@ -4,6 +4,6 @@
   return {
     selected: m.selectedLayerId,
     hasFeatures: m.cache.features !== null,
-    rows: window.map.foliplus.LayerAPI.exportLayerIds().length,
+    rows: window.map.foliplus.LayerAPI.layerIds.length,
   };
 };

@@ -3,7 +3,7 @@
   // entry's panes / kind / opacity so a failure tells you which basemap
   // was missing from the export.
   const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
-  const ids = api && api.exportLayerIds ? api.exportLayerIds() : [];
+  const ids = api && api.layerIds;
   const layers = ids.map(id => {
     const li = api.getLayer(id);
     const style = api.getStyle(id);
@@ -11,7 +11,7 @@
       id,
       name: li ? li.name : null,
       role: li ? li.role : null,
-      visible: api.intentVisible ? api.intentVisible(id) : null,
+      visible: api.getVisibility(id)?.intentVisible ?? null,
       paneName: api.getLayerPanes(id)[0] ?? null,
       layerType: li ? li.kind : null,
       opacity: style && style.opacity !== undefined ? style.opacity : null,

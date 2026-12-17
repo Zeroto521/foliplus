@@ -16,8 +16,8 @@
     ctrl.querySelector(".foliplus-toggle-btn").click();
   }
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const layerList = () => (api.exportLayerIds ? api.exportLayerIds() : []).map(id => api.getLayer(id)).filter(Boolean);
-  const snapshotOf = id => (api.exportSnapshot ? api.exportSnapshot(id) : null);
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
+  const factsOf = id => api.getExportFacts(id);
   const byName = api ? layerList().find(l => l.name === "Zone") : undefined;
   let row = document.querySelector(
     `[data-layer-id="${CSS.escape("Zone")}"][data-layer-type]`,
@@ -61,7 +61,9 @@
   // payload) and are not "unresolved" in the sense that matters here.
   const noCarrierKinds = new Set(["canvas", "solid", "custom"]);
   const unresolved = api
-    ? layerList().filter(l => !snapshotOf(l.id)?.carrier && !noCarrierKinds.has(l.kind)).map(l => l.id)
+    ? layerList()
+        .filter(l => !factsOf(l.id)?.panes.length && !noCarrierKinds.has(l.kind))
+        .map(l => l.id)
     : null;
   return {
     row: true,
