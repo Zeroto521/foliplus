@@ -44,10 +44,18 @@ const FILE_TOKEN =
 const FILE_LINE = /\/[^/]+\.(?:ts|tsx|md|json|py|mjs|cjs):\d/;
 /** The exact top-level keys of the register; a new key is a second source. */
 const TABLE_KEYS = ["_doc", "evidenceGap", "rows"] as const;
-/** A ref a reader can follow: a repo file (optionally line-pinned) or a PR/issue id. */
-const POINTER = /(?:\/[^/]+\.(?:ts|tsx|md|json|py|mjs|cjs)(?::\d)?|#[1-9]\d*)/i;
+/** A ref a reader can follow: a repo-rooted file (optionally line-pinned) or a
+ *  standalone PR/issue id. Both arms need a boundary, so prose that merely
+ *  names "foo.ts" or "#123abc" is not a pointer. */
+const POINTER =
+  /(?<![\w/.-])(?:foliplus|test|doc|script)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|md|json|py|mjs|cjs)(?::\d+(?:[,-]\d+)*)?|(?<![\w#])#[1-9]\d*(?!\w)/i;
 /** A decided row may instead state the decision itself, dated, when no repo evidence exists. */
 const DATED_DECISION = /^decided \d{4}-\d{2}-\d{2}:/;
+/** Rows whose ref is one reviewed exact coordinate. A changed or deleted pin is
+ *  RED in the suite, not only in the PR body. */
+const EXACT_REF: Readonly<Record<string, string>> = {
+  "9-4": "foliplus/js/core/layer/resolve/view.ts:103",
+};
 
 const lineCount = (text: string): number => text.split(/\r?\n/).length;
 
@@ -96,6 +104,17 @@ const tableProblems = (table: object): string[] => {
     }
   }
   return problems;
+};
+
+/** Exact-coordinate pins: the row must exist and its ref must name the
+ *  coordinate. Pure so a drifted copy is injected RED. */
+const pinProblems = (rows: readonly DecisionRow[]): string[] => {
+  const byId = new Map(rows.map(row => [row.id, row.ref]));
+  return Object.entries(EXACT_REF).flatMap(([id, expected]) => {
+    const actual = byId.get(id);
+    if (actual === undefined) return [`${id}: pinned row is missing`];
+    return actual.includes(expected) ? [] : [`${id}: ref does not name ${expected}`];
+  });
 };
 
 /** S1-S5 plus the evidenceGap stale rule; pure so every injected RED feeds the same rules. */
@@ -177,6 +196,8 @@ const decisionProblems = (
       }
     }
   }
+
+  problems.push(...pinProblems(rows));
 
   // evidenceGap is an allowlist, not a second status: each entry names a live row and a reason.
   const gapSeen = new Set<string>();
@@ -270,6 +291,37 @@ describe("decision records", () => {
         { ...copy[0]!, ref: "decided 2026-12-13: no repo evidence; keep one record" },
       ]),
     ).not.toContain(`${copy[0]!.id}: a decided row has no pointer or dated decision`);
+    // A bare file name or a partial issue id is prose, not a pointer.
+    for (const ref of [
+      "we looked at foo.ts and decided",
+      "we read controller.ts:12",
+      "see #123abc",
+    ]) {
+      expect(problems([{ ...copy[0]!, status: "decided", ref }])).toContain(
+        `${copy[0]!.id}: a decided row has no pointer or dated decision`,
+      );
+    }
+    // Boundary positives: a repo-rooted file and a standalone id still count.
+    for (const ref of [
+      "foliplus/js/core/layer/model/doc.ts:35-36 - the pin",
+      "#2167 tracks the rename",
+    ]) {
+      expect(problems([{ ...copy[0]!, status: "decided", ref }])).not.toContain(
+        `${copy[0]!.id}: a decided row has no pointer or dated decision`,
+      );
+    }
+  });
+
+  it("RED: a changed 9-4 exact pin is reported", () => {
+    const copy = rows();
+    const index = copy.findIndex(row => row.id === "9-4");
+    copy[index] = {
+      ...copy[index]!,
+      ref: "foliplus/js/core/layer/resolve/view.ts:92-102 - the old range",
+    };
+    expect(problems(copy)).toContain(
+      "9-4: ref does not name foliplus/js/core/layer/resolve/view.ts:103",
+    );
   });
 
   it("RED: a missing, extra or local-only _doc is reported", () => {
