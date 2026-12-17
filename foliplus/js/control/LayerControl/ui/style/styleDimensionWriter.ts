@@ -2,10 +2,11 @@
 // entry to a style dimension's write/reset slots.
 //
 // `getDimension` returns `LayerDimension | undefined` and both slots are
-// optional, so a raw `getDimension(DIM.X)!.write!(...)` turns a missing key or
-// slot into a bare TypeError with no key in it. These two functions resolve the
-// descriptor once and fail with the key and the operation named; every panel
-// writer goes through them instead of its own non-null assertion.
+// optional, so a raw lookup with a non-null assertion on each slot turns a
+// missing key or slot into a bare TypeError with no key in it. These two
+// functions resolve the descriptor once and fail with the key and the
+// operation named; every panel writer goes through them instead of its own
+// non-null assertion.
 import type { LayerUI } from "../surface.js";
 import { getDimension } from "./dimensionRegistry.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
