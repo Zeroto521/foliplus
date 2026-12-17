@@ -116,16 +116,19 @@ describe("provider kind vocabulary", () => {
     // The factories are the one literal table; the instances derive from them.
     const vocab = readFileSync(resolve(ROOT, VOCAB), "utf8");
     const kinds = [
-      ...(vocab.match(/const PROVIDER_KIND = \{([\s\S]*?)\} as const/)?.[1] ?? "").matchAll(
-        /^\s*([A-Z]+):/gm,
-      ),
+      ...(
+        vocab.match(/const PROVIDER_KIND = \{([\s\S]*?)\} as const/)?.[1] ?? ""
+      ).matchAll(/^\s*([A-Z]+):/gm),
     ].map(m => m[1]);
     expect(kinds).toEqual(["NOMINATIM", "PHOTON", "PELIAS"]);
     expect(keyProblems(src, kinds)).toEqual([]);
     // A second keyed table is RED: the same kind would appear twice.
     expect(
       keyProblems(`${src}\n  [PROVIDER_KIND.NOMINATIM]: createNominatim(),`, kinds),
-    ).toEqual(["4 keyed entries for 3 kinds", "NOMINATIM: 2 keyed entries, expected 1"]);
+    ).toEqual([
+      "4 keyed entries for 3 kinds",
+      "NOMINATIM: 2 keyed entries, expected 1",
+    ]);
     expect(src).toContain("Object.fromEntries(");
     expect(src).toContain("BUILTIN_FACTORIES[kind]()");
     // The no-argument fallback names the kind through the table too.
