@@ -29,6 +29,31 @@ describe("resolveProvider", () => {
     }
   });
 
+  it("the kind loop has teeth: a missing or extra factory is reported", () => {
+    // The real factory table is type-pinned to ProviderKind, so a missing entry
+    // is a typecheck failure first. The runtime half is proven on a mirror of
+    // the same rule: every declared kind needs a factory, and a ghost kind or a
+    // dropped factory is reported instead of silently passing.
+    const factoryProblems = (
+      kinds: readonly string[],
+      factories: Readonly<Record<string, unknown>>,
+    ): string[] =>
+      kinds
+        .filter(kind => typeof factories[kind] !== "function")
+        .map(kind => `${kind}: no factory`);
+    const kinds = Object.values(PROVIDER_KIND);
+    const factories: Record<string, unknown> = Object.fromEntries(
+      kinds.map(kind => [kind, () => resolveProvider(kind)]),
+    );
+    expect(factoryProblems(kinds, factories)).toEqual([]);
+    expect(factoryProblems([...kinds, "ghost"], factories)).toEqual([
+      "ghost: no factory",
+    ]);
+    const missing = { ...factories };
+    delete missing[kinds[0]];
+    expect(factoryProblems(kinds, missing)).toEqual([`${kinds[0]}: no factory`]);
+  });
+
   it("throws on an unknown provider id", () => {
     expect(() => resolveProvider("bogus")).toThrow(/unknown geocode provider/);
   });

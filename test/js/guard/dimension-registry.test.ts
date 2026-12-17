@@ -361,6 +361,10 @@ describe("control-side table and descriptors", () => {
       expect(lookupProblems(twice, LOOKUP)).toEqual([
         `${LOOKUP}: 2 asserted lookups (at most 1)`,
       ]);
+      // Boundary: exactly one asserted lookup inside the helper is allowed.
+      const once = new Map(sources);
+      once.set(LOOKUP, `${sources.get(LOOKUP)}\ngetDimension(a)!;`);
+      expect(lookupProblems(once, LOOKUP)).toEqual([]);
     },
   );
 });
