@@ -67,10 +67,6 @@ interface LayerVisibilityCommand {
   readonly id: string;
   readonly visible?: boolean;
   readonly uiIntent?: UIIntent;
-  /** Reserved/unimplemented: intended caller provenance for a future origin
-   *  marker, but nothing reads it today (dispatch and controller have no
-   *  consumer). Keep the field for the planned contract; do not depend on it. */
-  readonly source?: string;
 }
 
 /** The published API capability table, derived from LAYER_API_CAPABILITIES
