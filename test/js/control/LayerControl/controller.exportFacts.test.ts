@@ -4,7 +4,7 @@ import {
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { VisibilityQuery } from "#core/layer/index.js";
+import { UI_INTENT, type VisibilityQuery } from "#core/layer/index.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerAPI v6 pure reads", () => {
@@ -63,6 +63,93 @@ describe("LayerAPI v6 pure reads", () => {
       manager.registerLayer({ id, name: "Tile", layer });
       expect(manager.getExportFacts(id)?.tile?.subdomains).toBe("a");
     });
+
+    it("keeps only the tile options the carrier really declares", () => {
+      const id = "tile_options";
+      const layer = new window.L.TileLayer();
+      (layer as unknown as { _url: string })._url =
+        "https://{s}.example/{z}/{x}/{y}.png";
+      layer.options = {
+        ...layer.options,
+        subdomains: "abc",
+        tileSize: 256,
+        zoomOffset: 2,
+        opacity: 0.4,
+        minZoom: 3,
+        maxZoom: 11,
+      };
+      manager.registerLayer({ id, name: "Tile", layer });
+      expect(manager.getExportFacts(id)?.tile).toEqual({
+        urlTemplate: "https://{s}.example/{z}/{x}/{y}.png",
+        subdomains: "abc",
+        tileSize: 256,
+        zoomOffset: 2,
+        opacity: 0.4,
+        minZoom: 3,
+        maxZoom: 11,
+      });
+    });
+
+    it("omits tile options the carrier does not declare", () => {
+      const id = "tile_bare";
+      const layer = new window.L.TileLayer();
+      (layer as unknown as { _url: string })._url = "https://example/{z}/{x}/{y}";
+      layer.options = {};
+      manager.registerLayer({ id, name: "Tile", layer });
+      expect(manager.getExportFacts(id)?.tile).toEqual({
+        urlTemplate: "https://example/{z}/{x}/{y}",
+      });
+    });
+
+    it("reports the canvas pane only when the layer owns a canvas", () => {
+      const canvas = manager.createCanvas({ id: "canvas_probe", name: "Canvas" });
+      try {
+        canvas.register();
+        const info = manager.layerRegistry.get("canvas_probe")!;
+        expect(info.canvas).toBeTruthy();
+        expect(manager.getExportFacts("canvas_probe")?.canvasPane).toBe(info.paneName);
+        // No canvas on this one: the other ternary arm.
+        expect(manager.getExportFacts("overlay1")?.canvasPane).toBeNull();
+      } finally {
+        canvas.destroy();
+      }
+    });
+
+    it("reports shadow panes only when the shadow sits in a known pane", () => {
+      const pane = document.createElement("div");
+      const wrapper = document.createElement("div");
+      const inPane = document.createElement("span");
+      pane.appendChild(wrapper);
+      wrapper.appendChild(inPane);
+      const carried = new window.L.Marker();
+      (carried as unknown as { options: object }).options = {};
+      manager.registerLayer({
+        id: "shadow_in",
+        name: "Shadow in",
+        layer: carried as unknown as L.Layer,
+      });
+      // After registration: mounting the marker runs Leaflet's `_initIcon`,
+      // which rebuilds `_shadow`, so a mock installed before registerLayer
+      // would be overwritten.
+      (carried as unknown as { _shadow: HTMLElement })._shadow = inPane;
+      // The shadow's ancestors hold no registered pane: the walk ends without
+      // a name, so the facts carry no shadowPanes key.
+      const orphan = document.createElement("span");
+      const detached = new window.L.Marker();
+      (detached as unknown as { options: object }).options = {};
+      manager.registerLayer({
+        id: "shadow_out",
+        name: "Shadow out",
+        layer: detached as unknown as L.Layer,
+      });
+      (detached as unknown as { _shadow: HTMLElement })._shadow = orphan;
+
+      vi.spyOn(manager.map, "getPanes").mockReturnValue({
+        overlayPane: pane,
+      } as never);
+      expect(manager.getExportFacts("shadow_in")?.shadowPanes).toEqual(["overlayPane"]);
+      expect(manager.getExportFacts("shadow_out")?.shadowPanes).toBeUndefined();
+    });
   });
 
   describe("layerIds", () => {
@@ -112,6 +199,47 @@ describe("LayerAPI v6 pure reads", () => {
       const gather = vi.spyOn(manager, "visibilityQueryOf");
       expect(manager.getVisibility("ghost")).toBeNull();
       expect(gather).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("dispatch uiIntent", () => {
+    it("routes a reveal through the reveal outcome", () => {
+      const reveal = vi
+        .spyOn(manager, "reveal")
+        .mockReturnValueOnce(true)
+        .mockReturnValueOnce(false);
+      expect(
+        manager.dispatch({
+          kind: "uiIntent",
+          id: "overlay1",
+          intent: UI_INTENT.REVEAL,
+        }),
+      ).toEqual({ ok: true });
+      expect(
+        manager.dispatch({
+          kind: "uiIntent",
+          id: "overlay1",
+          intent: UI_INTENT.REVEAL,
+        }),
+      ).toEqual({ ok: false, reason: "dispatch.notAttached" });
+      expect(reveal).toHaveBeenCalledTimes(2);
+    });
+
+    it("rejects an unknown id and a non-reveal ui intent", () => {
+      expect(
+        manager.dispatch({
+          kind: "uiIntent",
+          id: "ghost",
+          intent: UI_INTENT.REVEAL,
+        }),
+      ).toEqual({ ok: false, reason: "dispatch.unknownId" });
+      expect(
+        manager.dispatch({
+          kind: "uiIntent",
+          id: "overlay1",
+          intent: UI_INTENT.NONE,
+        }),
+      ).toEqual({ ok: false, reason: "dispatch.unsupportedCommand" });
     });
   });
 });

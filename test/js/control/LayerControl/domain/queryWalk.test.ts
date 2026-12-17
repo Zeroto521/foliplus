@@ -68,6 +68,15 @@ describe("queryWalk marker contract", () => {
     expect(features[0].properties).toEqual({});
   });
 
+  it("reads a marker with no feature properties at all", () => {
+    const features = featuresOf([
+      markerOf(1, 2, { feature: {}, value: 5 }),
+      markerOf(3, 4, { feature: {}, value: 6 }),
+    ]);
+    expect(features[0].properties).toEqual({ value: 5 });
+    expect(features[1].properties).toEqual({ value: 6 });
+  });
+
   it("still allocates a real record when properties exist", () => {
     const features = featuresOf([
       markerOf(1, 2, { value: 7, feature: { properties: {} } }),
