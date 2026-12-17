@@ -1,5 +1,10 @@
 // Unit tests for HeatmapControl/extract — the extract mixin methods.
-import { loadGeometry, makeManager, stubPointLayers } from "../fixture.js";
+import {
+  loadGeometry,
+  makeManager,
+  stubFeatures,
+  stubPointLayers,
+} from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/HeatmapControl/const.js";
 
@@ -16,6 +21,13 @@ afterEach(() => {
   delete globalThis.chroma;
 });
 
+const feat = (properties: Record<string, number>) => ({
+  id: "p",
+  layerId: "l",
+  geometry: { type: "point" as const, lat: 0, lng: 0 },
+  properties,
+});
+
 describe("getPointValue", () => {
   let m: any;
 
@@ -25,13 +37,13 @@ describe("getPointValue", () => {
 
   it("returns 1 when agg is COUNT", () => {
     m.agg = CONST.AGG.COUNT;
-    expect(m.getPointValue({})).toBe(1);
+    expect(m.getPointValue(feat({}))).toBe(1);
   });
 
   it("returns 1 as fallback for missing field", () => {
     m.agg = CONST.AGG.SUM;
     m.field = "nonexistent";
-    expect(m.getPointValue({})).toBe(1);
+    expect(m.getPointValue(feat({}))).toBe(1);
   });
 });
 
@@ -40,14 +52,14 @@ describe("getPointValue — additional gaps", () => {
     const m = makeManager();
     m.agg = CONST.AGG.SUM;
     m.field = "";
-    expect(m.getPointValue({ value: 42 })).toBe(1);
+    expect(m.getPointValue(feat({ value: 42 }))).toBe(1);
   });
 
   it("uses field when it is set", () => {
     const m = makeManager();
     m.agg = CONST.AGG.SUM;
     m.field = "options.value";
-    expect(m.getPointValue({ options: { value: 99 } })).toBe(99);
+    expect(m.getPointValue(feat({ "options.value": 99 }))).toBe(99);
   });
 
   it("warns on value fallback (once per render)", () => {
@@ -56,9 +68,9 @@ describe("getPointValue — additional gaps", () => {
     m.field = "bad_field";
     m.valueFallbackWarned = false;
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(m.getPointValue({})).toBe(1);
+    expect(m.getPointValue(feat({}))).toBe(1);
     expect(m.valueFallbackWarned).toBe(true);
-    expect(m.getPointValue({})).toBe(1); // no additional warn
+    expect(m.getPointValue(feat({}))).toBe(1); // no additional warn
     warnSpy.mockRestore();
   });
 });
@@ -68,9 +80,7 @@ describe("scanMapLayers", () => {
     const m = makeManager();
     const info = { id: "layer1", name: "Points", extent: [] };
     stubPointLayers([info]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { id: "p1", marker: { feature: { properties: { price: 1 } } } },
-    ]);
+    stubFeatures([{ lat: 0, lng: 0, properties: { price: 1 } }]);
     m.scanMapLayers();
     expect(m.pointLayers).toHaveLength(1);
     expect(m.pointLayers[0].id).toBe("layer1");
@@ -108,9 +118,7 @@ describe("scanMapLayers", () => {
       parentKey: null,
       path: [],
     }));
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
 
     m.scanMapLayers();
 
@@ -123,7 +131,7 @@ describe("scanMapLayers", () => {
       { id: "dup", name: "A", extent: [] },
       { id: "dup", name: "B", extent: [] },
     ]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [{ marker: {} }]);
+    stubFeatures([{ lat: 0, lng: 0 }]);
     m.scanMapLayers();
     expect(m.pointLayers).toHaveLength(1);
   });
@@ -131,7 +139,7 @@ describe("scanMapLayers", () => {
   it("skips layers with no extractable points", () => {
     const m = makeManager();
     stubPointLayers([{ id: "empty", name: "Empty", extent: [] }]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => []);
+    stubFeatures([]);
     m.scanMapLayers();
     expect(m.pointLayers).toHaveLength(0);
   });
@@ -144,9 +152,7 @@ describe("scanMapLayers", () => {
       { id: "hidden", name: "Hidden", visible: false },
       { id: "shown", name: "Shown" },
     ]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
     m.scanMapLayers();
     expect(m.pointLayers.map(info => info.id)).toEqual(["hidden", "shown"]);
   });
@@ -157,9 +163,7 @@ describe("scanMapLayers", () => {
       { id: "tile", name: "Tile", kind: "tile" },
       { id: "vector", name: "Points" },
     ]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
     m.scanMapLayers();
     expect(m.pointLayers.map(info => info.id)).toEqual(["vector"]);
   });
@@ -170,9 +174,7 @@ describe("scanMapLayers", () => {
       { id: "b", name: "B" },
       { id: "a", name: "A" },
     ]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
     m.scanMapLayers();
     expect(m.pointLayers.map(info => info.id)).toEqual(["b", "a"]);
     expect(m.viewVersion).toBe(1);
@@ -181,9 +183,9 @@ describe("scanMapLayers", () => {
   it("retains point coordinates, not a Leaflet layer handle", () => {
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points" }]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 26.08, lng: 119.3, marker: {} },
-      { lat: Number.NaN, lng: 119.4, marker: {} },
+    stubFeatures([
+      { lat: 26.08, lng: 119.3 },
+      { lat: Number.NaN, lng: 119.4 },
     ]);
     m.scanMapLayers();
     expect(m.pointLayers[0].extent).toEqual([{ lat: 26.08, lng: 119.3 }]);
@@ -218,9 +220,9 @@ describe("getSelectedPoints", () => {
     m.selectedLayerId = "layer1";
     m.pointLayers = [{ id: "layer1", name: "P", extent: [], count: 2 }];
     m.agg = CONST.AGG.COUNT;
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-      { lat: 3, lng: 4, marker: {} },
+    stubFeatures([
+      { lat: 1, lng: 2 },
+      { lat: 3, lng: 4 },
     ]);
     const pts = m.getSelectedPoints();
     expect(pts).toHaveLength(2);
@@ -485,7 +487,7 @@ describe("effective aggregation field - the auto default never becomes a record"
     m.agg = CONST.AGG.SUM;
 
     // 100 per-feature reads (the real path is 20k) must all hit the cache.
-    for (let i = 0; i < 100; i++) m.getPointValue({ count: 7 });
+    for (let i = 0; i < 100; i++) m.getPointValue(feat({ count: 7 }));
     expect(resolve.mock.calls.length).toBe(afterScan);
   });
 
@@ -494,12 +496,12 @@ describe("effective aggregation field - the auto default never becomes a record"
     m.agg = CONST.AGG.SUM;
     m.setAvailableFields(["count", "options.value"]);
     expect(m.effectiveField()).toBe("count");
-    expect(m.getPointValue({ options: { value: 3 } })).toBe(1);
+    expect(m.getPointValue(feat({ "options.value": 3 }))).toBe(1);
 
     m.field = "options.value";
     m.saveConfig();
     expect(m.effectiveField()).toBe("options.value");
-    expect(m.getPointValue({ options: { value: 3 } })).toBe(3);
+    expect(m.getPointValue(feat({ "options.value": 3 }))).toBe(3);
   });
 
   it("Reset returns the field to the declaration (or empty)", () => {

@@ -91,6 +91,7 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
       getLayer: vi.fn(() => null),
       visibilityOf: vi.fn(() => null),
       extractPoints: vi.fn(() => []),
+      forEachFeature: vi.fn(() => {}),
       touchLayer: vi.fn(() => true),
       createCanvas: vi.fn(() => {
         const canvas = document.createElement("canvas");
@@ -416,3 +417,20 @@ export const watchFilterEvents = (
 };
 
 export { makeConfig, makeCtrl, makeManager, makeManagerOn, installHeatmapGlobals };
+
+/** Install a pure-data feature walk for the point tests. */
+export const stubFeatures = (
+  features: Array<{ lat: number; lng: number; properties?: Record<string, number> }>,
+): void => {
+  const api = window.map.foliplus!.LayerAPI as any;
+  api.forEachFeature = vi.fn((_id: string, fn: (f: any) => void) => {
+    features.forEach((f, i) =>
+      fn({
+        id: `f${i}`,
+        layerId: "layer",
+        geometry: { type: "point", lat: f.lat, lng: f.lng },
+        properties: f.properties ?? {},
+      }),
+    );
+  });
+};

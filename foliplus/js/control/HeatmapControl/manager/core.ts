@@ -3,6 +3,7 @@ import * as CONST from "../const.js";
 import { commitFilter } from "../scan/filter.js";
 import {
   type AggregatedData,
+  type HeatmapPoint,
   type HexFeature,
   type SavedConfig,
   type SelectedPoint,
@@ -269,8 +270,8 @@ class HeatmapManager {
   collectFields(layers: Array<{ id: string }>): string[] {
     return this.parts.extract.collectFields(layers);
   }
-  getPointValue(marker: L.Marker | L.CircleMarker): number {
-    return this.parts.extract.getPointValue(marker);
+  getPointValue(feature: HeatmapPoint): number {
+    return this.parts.extract.getPointValue(feature);
   }
   getSelectedPoints(): SelectedPoint[] {
     return this.parts.extract.getSelectedPoints();
