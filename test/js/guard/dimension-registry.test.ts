@@ -7,7 +7,9 @@
 // agree with it. This guard pins the derived projections, the persisted
 // override order (observable in storage), the table's key set, and the fact
 // that no second hand-written table reappears elsewhere.
+import { dimensionOf } from "../control/LayerControl/ui/style/dimensionLookup.js";
 import { walkFiles, walkProductionTs } from "./shared/source-scan.js";
+import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -44,6 +46,70 @@ const REGISTRY = "foliplus/js/core/layer/command/dimensionRegistry.ts";
 const DERIVATION = "foliplus/js/control/LayerControl/domain/dimensionVocabulary.ts";
 const STYLE_QUERY = "foliplus/js/control/LayerControl/domain/styleQuery.ts";
 const STYLE_UI = "foliplus/js/control/LayerControl/ui/style/index.ts";
+const LOOKUP = "test/js/control/LayerControl/ui/style/dimensionLookup.ts";
+const LOOKUP_NEEDLE = "getDimension";
+
+/** Count `getDimension(...)!` sites in one source, including a generic type argument. */
+const assertedLookups = (src: string): number => {
+  const text = codeOnlyLiterals(src);
+  let count = 0;
+  for (
+    let at = text.indexOf(LOOKUP_NEEDLE);
+    at >= 0;
+    at = text.indexOf(LOOKUP_NEEDLE, at + 1)
+  ) {
+    let i = at + LOOKUP_NEEDLE.length;
+    if (text.charAt(i) === "<") {
+      let angles = 0;
+      for (; i < text.length; i += 1) {
+        if (text.charAt(i) === "<") angles += 1;
+        else if (text.charAt(i) === ">") {
+          angles -= 1;
+          if (angles === 0) {
+            i += 1;
+            break;
+          }
+        }
+      }
+    }
+    if (text.charAt(i) !== "(") continue;
+    let depth = 0;
+    for (; i < text.length; i += 1) {
+      if (text.charAt(i) === "(") depth += 1;
+      else if (text.charAt(i) === ")") {
+        depth -= 1;
+        if (depth === 0) {
+          i += 1;
+          break;
+        }
+      }
+    }
+    while (i < text.length && /\s/.test(text.charAt(i))) i += 1;
+    if (text.charAt(i) === "!") count += 1;
+  }
+  return count;
+};
+
+/** Asserted lookups belong to the helper: at most one there, none anywhere else. */
+const lookupProblems = (
+  sources: ReadonlyMap<string, string>,
+  helper: string,
+): string[] => {
+  const problems: string[] = [];
+  for (const [file, src] of sources) {
+    const hits = assertedLookups(src);
+    if (hits === 0) continue;
+    if (file === helper) {
+      if (hits > 1) problems.push(`${file}: ${hits} asserted lookups (at most 1)`);
+    } else {
+      problems.push(`${file}: ${hits} asserted lookup(s) - use dimensionOf`);
+    }
+  }
+  if (!(sources.get(helper) ?? "").includes(LOOKUP_NEEDLE)) {
+    problems.push(`${helper}: the helper no longer looks up the registry`);
+  }
+  return problems;
+};
 
 /** The persisted override order is observable: parseLayerState pushes keys in
  *  this order, so a reorder changes the stored array. Pin the historical order
@@ -228,7 +294,7 @@ describe("control-side table and descriptors", () => {
 
   it("keeps every dimension's intentKeys equal to the table projection", () => {
     const descriptors = new Map<string, DimensionDescriptor>(
-      Object.values(DIM).map(key => [key, getDimension(key)!]),
+      Object.values(DIM).map(key => [key, dimensionOf(key)]),
     );
     expect(descriptors.size).toBe(Object.values(DIM).length);
     expect(intentMismatches(DIMENSION_REGISTRY, descriptors)).toEqual([]);
@@ -247,7 +313,7 @@ describe("control-side table and descriptors", () => {
 
   it("catches a wrong non-opacity intentKeys set that the opacity-only check misses", () => {
     const descriptors = new Map<string, DimensionDescriptor>(
-      Object.values(DIM).map(key => [key, getDimension(key)!]),
+      Object.values(DIM).map(key => [key, dimensionOf(key)]),
     );
     descriptors.set(DIM.SIZE, { ...descriptors.get(DIM.SIZE)!, intentKeys: [] });
     expect(
@@ -264,6 +330,39 @@ describe("control-side table and descriptors", () => {
     };
     expect(opacityOnly(descriptors)).toEqual([]);
   });
+
+  it("fails by key name when a dimension is not registered", () => {
+    expect(() => dimensionOf("not-a-registered-dimension")).toThrow(
+      'style dimension "not-a-registered-dimension" is not registered',
+    );
+  });
+
+  it(
+    "keeps asserted registry lookups inside the one named helper",
+    { timeout: 30_000 },
+    () => {
+      const files = [...walkFiles(resolve(ROOT, "test/js"), { extensions: [".ts"] })];
+      expect(files.length).toBeGreaterThan(300);
+      const sources = new Map(
+        files.map(file => [
+          relative(ROOT, file).replace(/\\/g, "/"),
+          readFileSync(file, "utf8"),
+        ]),
+      );
+      expect(lookupProblems(sources, LOOKUP)).toEqual([]);
+      // Teeth: one asserted lookup outside the helper, or two inside it, is RED.
+      const outside = new Map(sources);
+      outside.set("test/js/probe.test.ts", "const x = getDimension(K)!;");
+      expect(lookupProblems(outside, LOOKUP)).toEqual([
+        "test/js/probe.test.ts: 1 asserted lookup(s) - use dimensionOf",
+      ]);
+      const twice = new Map(sources);
+      twice.set(LOOKUP, "getDimension(a)!; getDimension(b)!;");
+      expect(lookupProblems(twice, LOOKUP)).toEqual([
+        `${LOOKUP}: 2 asserted lookups (at most 1)`,
+      ]);
+    },
+  );
 });
 
 const DIMENSION_DIR = "foliplus/js/core/layer/resolve/dimension";

@@ -8,6 +8,7 @@ import {
   makeLeaf,
   registerFeatureLayer,
 } from "./border.fixture.js";
+import { dimensionOf } from "./dimensionLookup.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIM, type ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES } from "#core/value/index.js";
@@ -20,7 +21,6 @@ import {
   buildBorderRowShell,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
-import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 import { resolveStrokeMode } from "#control/LayerControl/ui/style/strokeValue.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -465,7 +465,7 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
   it("T9 BORDER_DIMENSION.write writes the value config and clears the mode", () => {
     const leaves = [makeFeatureLeaf(1), makeFeatureLeaf(5), makeFeatureLeaf(9)];
     registerFeatureLayer(manager, ui, "vec1", leaves);
-    const dim = getDimension(DIM.BORDER)!;
+    const dim = dimensionOf(DIM.BORDER);
     dim.write!(ui, "vec1", { mode: "value", value: countRamp() });
     expect(getIntent(ui, "vec1", "borderStyleMode")).toBe("value");
     expect(getIntent(ui, "vec1", "borderValue")).toEqual(countRamp());

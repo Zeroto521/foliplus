@@ -1,5 +1,6 @@
 import { repoPath } from "#test/path.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
+import { dimensionOf } from "./dimensionLookup.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -903,11 +904,11 @@ const commit = (ui: LayerUI, dim: string): void => {
       flushStyleDimApply(FACE.ICON, id);
       return;
     case DIM.ICON_COLOR:
-      getDimension(DIM.ICON_COLOR)!.write!(ui, id, { value: "#123456" });
+      dimensionOf(DIM.ICON_COLOR).write!(ui, id, { value: "#123456" });
       flushStyleDimApply(FACE.ICON_COLOR, id);
       return;
     case DIM.MARKER_COLOR:
-      getDimension(DIM.MARKER_COLOR)!.write!(ui, id, { value: "#654321" });
+      dimensionOf(DIM.MARKER_COLOR).write!(ui, id, { value: "#654321" });
       flushStyleDimApply(FACE.MARKER_COLOR, id);
       break;
     default:
@@ -963,7 +964,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
       seen.push(payload as { id: string });
     });
 
-    getDimension<number>(DIM.OPACITY)!.write!(ui, "overlay1", 0.5);
+    dimensionOf<number>(DIM.OPACITY).write!(ui, "overlay1", 0.5);
 
     expect(seen).toEqual([{ id: "overlay1" }]);
   });
@@ -977,7 +978,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
       seen.push(payload as { id: string });
     });
 
-    getDimension<{ min: number; max: number }>(DIM.ZOOM_RANGE)!.write!(ui, "overlay1", {
+    dimensionOf<{ min: number; max: number }>(DIM.ZOOM_RANGE).write!(ui, "overlay1", {
       min: 3,
       max: 9,
     });
@@ -998,7 +999,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
     // Establish the stored follow-fill border mode: the fill write is the
     // single commit path, and the border replay rides here because the
     // stored mode is FOLLOW_FILL.
-    getDimension(DIM.BORDER)!.write!(ui, "overlay1", {
+    dimensionOf(DIM.BORDER).write!(ui, "overlay1", {
       mode: STYLE_MODE.FOLLOW_FILL,
     });
     flushStyleDimApply(FACE.STROKE, "overlay1");
