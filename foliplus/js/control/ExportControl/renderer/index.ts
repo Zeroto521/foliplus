@@ -247,6 +247,9 @@ class ExportRenderer {
     const ids = api?.exportLayerIds?.() ?? [];
     const entries: RenderEntry[] = ids.map(id => {
       const facts = api?.getExportFacts?.(id) ?? null;
+      // canvasPane is the layer-owned callback canvas pane, so its first
+      // canvas is the surface: a pane is mounted per canvas layer and never
+      // carries a second one.
       const canvasPane = facts?.canvasPane
         ? this.map.getPane(facts.canvasPane)
         : undefined;
