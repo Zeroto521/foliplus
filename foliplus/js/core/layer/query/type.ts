@@ -31,7 +31,7 @@ interface LayerViewRow {
   readonly authorName?: string;
 }
 
-/** One read-only view snapshot. `version` moves once per successful applyDoc. */
+/** One read-only view snapshot. `version` moves once per successful applyOrder. */
 interface LayerView {
   readonly rows: readonly LayerViewRow[];
   readonly version: number;

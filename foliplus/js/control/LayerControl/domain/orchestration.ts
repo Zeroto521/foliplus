@@ -469,7 +469,7 @@ class LayerOrchestration {
       } else {
         this.layerRegistry.insertAt(layerInfo, firstBaseIdx);
       }
-      // The doc placement (controller.presentDeclared) + applyDoc's
+      // The doc placement (controller.presentDeclared) + applyOrder's
       // normalizeGroups re-derives the registry order from the doc; the old
       // savedOrder string[] placement (placeAtSavedSlot / insertOverlayAt) is
       // superseded and does not run here.

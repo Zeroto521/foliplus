@@ -1,6 +1,6 @@
 // Drag reorder keeps the panel row order and the map z-order in lockstep.
 //
-// A reorder writes the order doc once; applyDoc derives both the panel's entry
+// A reorder writes the order doc once; applyOrder derives both the panel's entry
 // projection and the registry z ladder from that single view. This probe drags
 // the last overlay onto the first row — the same commit funnel ui.onDrop the
 // pointer uses — and checks that DOM rows, registry, orderView entries and the

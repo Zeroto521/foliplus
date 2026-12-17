@@ -1,5 +1,5 @@
 // The layer-view facade guard: the public LayerAPI view is one derived projection.
-// applyDoc resolves once; view()/getLayer()/dispatch() must never open a second
+// applyOrder resolves once; view()/getLayer()/dispatch() must never open a second
 // row model or re-sort the facade output.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
 import { walkFiles } from "./shared/source-scan.js";

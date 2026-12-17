@@ -902,7 +902,7 @@ describe("dropPersistedLayerState version funnel", () => {
 
   it("bumps from the UI funnel even when the order slot is absent", () => {
     // Controller's old caller-side compensation is gone. With dropOrderSlot
-    // forced false (no applyDoc bump), the only version writer left is the
+    // forced false (no applyOrder bump), the only version writer left is the
     // row-drop funnel in state.ts — this is its single-source kill test.
     const { manager, ui } = initFixture();
     ui.setVisibleIntent("overlay1", false, false);
