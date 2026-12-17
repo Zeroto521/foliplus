@@ -49,9 +49,9 @@ const walk = (dir, out = []) => {
 
 /**
  * A storage-key suffix is not a filterStore source name. `scopedStorageKey(map,
- * "measure")` spells the measure record's own key suffix, not the filterStore
- * source that lands inside `foliplus_filter_store_<mapId>` — the two only share
- * the word. Strip the balanced call so the scanner cannot confuse the two.
+ * "measure")` spells the measure record's own key suffix, not a filterStore
+ * source name — the two only share the word. Strip the balanced call so the
+ * scanner cannot confuse the two.
  */
 const SCOPED_KEY_CALL = /scopedStorageKey\s*\(/g;
 

@@ -224,7 +224,7 @@ class TestMeasureTypeFilterBrowser:
 
             # A persisted intent written before load is restored and applied,
             # exactly like a panel write. No stale-record concept survives the
-            # removal of the old filter_store mechanism.
+            # removal of the old standalone filter record.
             page.evaluate(_js("MeasureControl/seed_persisted_intent"))
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(

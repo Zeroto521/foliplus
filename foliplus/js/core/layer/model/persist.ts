@@ -5,8 +5,8 @@
 // and NO migrator of its own: the layer_doc record version is the one shape gate,
 // and an unknown/incomplete domain fails sanitizeOrderDoc so the caller falls back
 // to defaultDoc() (design note: an unknown/incomplete shape is discarded, not
-// migrated). The pre-aggregation records (layer_order, layer_state, control_state)
-// are not read, migrated or deleted here.
+// migrated). Older records are treated as nonexistent: not read, migrated or
+// deleted anywhere.
 // Each node carries an optional placement provenance string (~8-16 B in JSON);
 // at the 2000-node ceiling that is roughly 32 KB of extra localStorage, a bounded
 // cost with no separate quota monitor (the platform record writer already reports

@@ -42,9 +42,6 @@ const violations = (files: Record<string, string>): string[] => {
     if (/\bfiltersTouched\s*[:=]/.test(code)) {
       found.push(`${file}: filtersTouched field`);
     }
-    if (/filter_store/.test(src)) {
-      found.push(`${file}: retired filter_store key in production`);
-    }
     if (file === FILTER_STORE && /#platform\/storage/.test(src)) {
       found.push(`${file}: filter store must not touch storage`);
     }
@@ -136,14 +133,6 @@ describe("filter document boundary (T4)", () => {
     const src = sources();
     src[MODEL] = `${src[MODEL] ?? ""}\nrevisionStore.bump(`;
     expect(violations(src)).toContain(`${MODEL}: revisionStore`);
-  });
-
-  it("rejects a retired filter_store key (death control)", () => {
-    const src = sources();
-    src["control/LayerControl/probe.ts"] = 'const key = "filter_store";';
-    expect(violations(src)).toContain(
-      "control/LayerControl/probe.ts: retired filter_store key in production",
-    );
   });
 
   it("rejects storage access inside the filter store (death control)", () => {

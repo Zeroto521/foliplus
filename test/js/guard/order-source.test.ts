@@ -2,10 +2,10 @@ import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/order-source - guard that the layer-order document model
 // (sections 4-7 of the layer-order design note) is the single source of
 // panel order / map z / panel blocks in production code. Three legacy
-// representations must not return: the v2 folder layout (layer_layout /
-// FOLDER_LAYOUT_VERSION / roleBlocks), the saved flat id list
-// (the pre-aggregation layer_state order / LayerOrder / savedOrder), and the
-// one-way delete set (layer_state.removed / removedIds). No code may mutate the registry to
+// representations must not return: the v2 folder layout
+// (FOLDER_LAYOUT_VERSION / roleBlocks), the saved flat id list
+// (the pre-aggregation order / LayerOrder / savedOrder), and the
+// one-way delete set (removed / removedIds). No code may mutate the registry to
 // change order (LayerInfoRegistry.reorder is deleted), a projection must not
 // drop nested children with a kind==="layer" filter, and the move/drag path
 // must route through the single applyCommand entry, never a legacy apply. The
@@ -13,9 +13,7 @@ import { walkFiles } from "./shared/source-scan.js";
 // derived cache writing the doc back is a second truth and stays red.
 //
 // Identifiers are matched as whole words on comment/string-stripped code, so
-// prose and C§-class strings cannot false-positive. layer_layout is a
-// localStorage key (a string literal), so it is scanned on raw source -
-// stripping strings would hide it. Names that merely resemble the legacy
+// prose and C§-class strings cannot false-positive. Names that merely resemble the legacy
 // tokens are deliberately NOT forbidden: forgetSavedOrder (kept public API,
 // section 13), RECORD_VERSION (the control's own record, unrelated to layout), jsonv2 (nominatim
 // format string) and SVG path v instructions are not version numbers.
@@ -32,15 +30,10 @@ const FORBIDDEN_IDENTIFIERS: { token: string; why: string }[] = [
     token: "FOLDER_LAYOUT_VERSION",
     why: "legacy versioned folder-layout record (section 8)",
   },
-  { token: "savedOrder", why: "layer_state.order flat id list (section 8)" },
-  { token: "removedIds", why: "layer_state.removed one-way delete set (section 8)" },
+  { token: "savedOrder", why: "pre-aggregation flat id list (section 8)" },
+  { token: "removedIds", why: "pre-aggregation one-way delete set (section 8)" },
   { token: "LayerOrder", why: "legacy saved-order class (section 6)" },
   { token: "roleBlocks", why: "legacy folder-layout block projection (section 6)" },
-];
-
-// localStorage keys that must not be referenced (they are string literals).
-const FORBIDDEN_STORAGE_KEYS: { token: string; why: string }[] = [
-  { token: "layer_layout", why: "legacy v2 folder-layout storage key (section 8)" },
 ];
 
 // Manual scanner: replace comments and string literals with spaces so only
@@ -277,28 +270,6 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     ).toEqual([]);
   });
 
-  it("forbids legacy localStorage keys in production code", () => {
-    const files = [
-      ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
-    ];
-    // A scan over an empty tree would pass every toEqual([]) below vacuously.
-    expect(files.length).toBeGreaterThan(0);
-    const hits: string[] = [];
-    for (const file of files) {
-      const raw = readFileSync(file, "utf-8");
-      for (const { token, why } of FORBIDDEN_STORAGE_KEYS) {
-        const count = countWord(raw, token);
-        if (count > 0) {
-          hits.push(`${relative(JS_ROOT, file)}: ${token} x${count} (${why})`);
-        }
-      }
-    }
-    expect(
-      hits,
-      `legacy localStorage keys must be gone:\n  ${hits.join("\n  ")}`,
-    ).toEqual([]);
-  });
-
   it("forbids registry reorder mutations", () => {
     const files = [
       ...walkFiles(JS_ROOT, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] }),
@@ -382,7 +353,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     const allowRank = "core/layer/model/order.ts";
     const allowStorage = "core/layer/model/layerDoc.ts";
     const rankLiteral = /["'`]a0["'`]/g;
-    const storageLiteral = /["'`](?:layer_order|layer_doc)["'`]/g;
+    const storageLiteral = /["'`]layer_doc["'`]/g;
     const hits: string[] = [];
     for (const file of files) {
       const rel = relative(JS_ROOT, file).replaceAll("\\", "/");

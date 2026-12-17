@@ -61,7 +61,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
     ownerGuards: ["storage-key-vocabulary", "layerdoc-single-record"],
     invariantRefs: [{ id: 1 }],
     evidenceCommand:
-      "git grep LEGACY_SUFFIXES origin/main -- foliplus/js/core/layer/model/layerDoc.ts",
+      "git grep -n 'RECORD_VERSION' origin/main -- foliplus/js/core/layer/model/layerDoc.ts",
   },
   {
     id: "B",
