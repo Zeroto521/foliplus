@@ -24,14 +24,38 @@ const BUILTIN_FACTORIES: Record<ProviderKind, ProviderFactory> = {
 
 /** One instance per kind, created once from the factory table: the factories
  *  are the single truth, so a kind cannot exist in one table and not the other.
- *  Insertion order matches the old literal (nominatim, photon, pelias), so
- *  construction order and instance identity are unchanged. */
-const BUILTIN_PROVIDERS: Record<ProviderKind, GeocodeProvider> = Object.fromEntries(
-  (Object.keys(BUILTIN_FACTORIES) as ProviderKind[]).map(kind => [
-    kind,
-    BUILTIN_FACTORIES[kind](),
-  ]),
-) as Record<ProviderKind, GeocodeProvider>;
+ *  Insertion order follows the vocabulary (nominatim, photon, pelias), so
+ *  construction order and instance identity are unchanged.
+ *
+ *  The table and the vocabulary are checked together at construction: a kind
+ *  with no factory, or a factory for an unknown kind, throws instead of
+ *  building a half table. The check is a pure function of the two injected
+ *  tables so the test can prove both directions RED; typecheck alone would
+ *  stop the first case but not a cast or a JS caller. */
+const builtinProviders = (
+  factories: Readonly<Record<string, ProviderFactory>> = BUILTIN_FACTORIES,
+  kinds: readonly ProviderKind[] = Object.values(PROVIDER_KIND),
+): Record<ProviderKind, GeocodeProvider> => {
+  const keyed = new Set(Object.keys(factories));
+  const declared = new Set<string>(kinds);
+  const problems = [
+    ...[...declared]
+      .filter(kind => !keyed.has(kind))
+      .map(kind => `missing factory: ${kind}`),
+    ...[...keyed]
+      .filter(kind => !declared.has(kind))
+      .map(kind => `unknown kind: ${kind}`),
+  ];
+  if (problems.length > 0) {
+    throw new Error(log.msg(`geocode registry: ${problems.join("; ")}`));
+  }
+  return Object.fromEntries(kinds.map(kind => [kind, factories[kind]!()])) as Record<
+    ProviderKind,
+    GeocodeProvider
+  >;
+};
+
+const BUILTIN_PROVIDERS: Record<ProviderKind, GeocodeProvider> = builtinProviders();
 
 /** Overrides a built-in provider's `base_url`/`throttle_ms`/`headers` from config. */
 const applyConfig = (
@@ -91,4 +115,4 @@ const resolveProvider = (
   return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];
 };
 
-export { resolveProvider };
+export { builtinProviders, resolveProvider };
