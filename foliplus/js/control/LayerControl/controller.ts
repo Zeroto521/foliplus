@@ -112,6 +112,7 @@ import {
   walkLeaf,
 } from "#core/layer/index.js";
 import { registerIconReplay } from "#core/leaflet/index.js";
+import { layerShadow, layerUrl } from "#core/leafletAdapter.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { type Debounced, debounce } from "#platform/debounce.js";
 import {
@@ -450,11 +451,61 @@ class LayerController implements LayerAPI {
   getExportFacts(id: string): LayerExportFacts | null {
     const info = this.layerRegistry.get(id);
     if (!info) return null;
+    const layer = info.layer ?? null;
+    const shadowPanes = layer ? this.shadowPanesOf(layer) : [];
+    const tile = layer ? this.tileFactsOf(layer) : undefined;
     return Object.freeze({
       id,
       kind: info.kind,
       panes: Object.freeze(this.getLayerPanes(id)),
       canvasPane: info.canvas ? info.paneName : null,
+      ...(tile ? { tile } : {}),
+      ...(shadowPanes.length ? { shadowPanes } : {}),
+    });
+  }
+
+  /** Pane names this layer's marker shadows ride in. Facts, not admission:
+   *  ExportControl still applies `isAdmittedRoot` per element and dedupes by
+   *  element, so this set may be a superset without overdrawing. Pane
+   *  resolution mirrors Export's `paneNameOf` until the shared-owner move
+   *  (P3 ledger) lands. */
+  private shadowPanesOf(layer: L.Layer): readonly string[] {
+    const panes = this.map.getPanes() as Record<string, HTMLElement | undefined>;
+    const names = new Set<string>();
+    walkLeaf(layer, leaf => {
+      const shadow = layerShadow(leaf);
+      if (!shadow || window.getComputedStyle(shadow).display === "none") return;
+      for (let node = shadow.parentElement; node; node = node.parentElement) {
+        const name = Object.keys(panes).find(key => panes[key] === node);
+        if (name) {
+          names.add(name);
+          break;
+        }
+      }
+    });
+    return Object.freeze([...names].sort());
+  }
+
+  /** Tile source facts for a raster carrier; absent for everything else. The
+   *  shape is the one `renderer/tile.ts` reads today, so the migration is a
+   *  source swap, not a second interpretation. */
+  private tileFactsOf(layer: L.Layer): LayerExportFacts["tile"] {
+    if (!(layer instanceof L.TileLayer)) return undefined;
+    const urlTemplate = layerUrl(layer);
+    if (!urlTemplate) return undefined;
+    const opts = layer.options;
+    // An array subdomain list is only ever indexed at 0 by the tile pass.
+    const subdomains = Array.isArray(opts.subdomains)
+      ? opts.subdomains[0]
+      : opts.subdomains;
+    return Object.freeze({
+      urlTemplate,
+      ...(subdomains !== undefined ? { subdomains } : {}),
+      ...(typeof opts.tileSize === "number" ? { tileSize: opts.tileSize } : {}),
+      ...(typeof opts.zoomOffset === "number" ? { zoomOffset: opts.zoomOffset } : {}),
+      ...(typeof opts.opacity === "number" ? { opacity: opts.opacity } : {}),
+      ...(typeof opts.minZoom === "number" ? { minZoom: opts.minZoom } : {}),
+      ...(typeof opts.maxZoom === "number" ? { maxZoom: opts.maxZoom } : {}),
     });
   }
 
