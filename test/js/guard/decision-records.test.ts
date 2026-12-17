@@ -44,9 +44,8 @@ const FILE_TOKEN =
 const FILE_LINE = /\/[^/]+\.(?:ts|tsx|md|json|py|mjs|cjs):\d/;
 /** The exact top-level keys of the register; a new key is a second source. */
 const TABLE_KEYS = ["_doc", "evidenceGap", "rows"] as const;
-/** A ref a reader can follow: a repo file (optionally line-pinned), a PR/issue id, or a section pointer. */
-const POINTER =
-  /(?:\/[^/]+\.(?:ts|tsx|md|json|py|mjs|cjs)(?::\d)?|#[1-9]\d*|§\d|\bsection \d)/i;
+/** A ref a reader can follow: a repo file (optionally line-pinned), a PR/issue id, or a § pointer. */
+const POINTER = /(?:\/[^/]+\.(?:ts|tsx|md|json|py|mjs|cjs)(?::\d)?|#[1-9]\d*|§\d)/i;
 /** A decided row may instead state the decision itself, dated, when no repo evidence exists. */
 const DATED_DECISION = /^decided \d{4}-\d{2}-\d{2}:/;
 
