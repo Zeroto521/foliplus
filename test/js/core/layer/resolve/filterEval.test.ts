@@ -15,7 +15,6 @@ import { describe, expect, it } from "vitest";
 import {
   FILTER_OP,
   type LayerFilter,
-  type LayerSnapshot,
   compiledMatches,
   dropStaleFilter,
   filterKey,
@@ -26,10 +25,12 @@ import {
   parsePersistedFilter,
   pickFilterField,
   selectIndices,
+  type snapshotFromPoints,
 } from "#core/layer/index.js";
 
-/** The point shape is owned by snapshot.ts; derive it instead of re-exporting
- *  an internal type through the public barrel. */
+/** The snapshot shapes are owned by snapshot.ts; derive them from the owner's
+ *  factory instead of re-exporting internal types through the public barrel. */
+type LayerSnapshot = ReturnType<typeof snapshotFromPoints>;
 type SnapshotPoint = LayerSnapshot["points"][number];
 
 const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({

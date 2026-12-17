@@ -142,8 +142,8 @@
     }
   },
   "foliplus/js/control/HeatmapControl/manager/host.ts": {
-    "LayerSnapshot": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
+    "snapshotFromPoints": {
+      "reason": "the Heatmap host types its snapshot cache from the owner's factory return; the internal LayerSnapshot type is deliberately not exported from the barrel, so deriving through the owner's entry keeps one source without a deep import tracked in #1776",
       "card": "#1776"
     }
   }

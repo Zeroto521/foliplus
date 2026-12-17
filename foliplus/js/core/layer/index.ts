@@ -215,7 +215,6 @@ export type {
   ResolvedFilterIntent,
 } from "./model/filterIntent.js";
 export { snapshotFromPoints } from "./snapshot.js";
-export type { LayerSnapshot } from "./snapshot.js";
 export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
   booleanEnumLabel,

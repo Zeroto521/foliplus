@@ -11,12 +11,14 @@
 // The old `privileged` exception section is gone: a leak is a failure, not a
 // declared privilege.
 import {
+  KNOWN_BARREL_BLOCKER,
   KNOWN_MERGE_BLOCKER,
   LAYER_CONTROL_CALLS,
   SLOT_CLASS,
   type SlotClass,
   type SourceReader,
   implementationProblems,
+  internalTypeExportProblems,
   knownBlockerViolations,
   layerApiMembers,
   layerControlCallProblems,
@@ -34,6 +36,7 @@ const ROOT = process.cwd();
 const QTYPE = "foliplus/js/core/layer/query/type.ts";
 const API = "foliplus/js/core/layer/api.ts";
 const CONTROLLER = "foliplus/js/control/LayerControl/controller.ts";
+const BARREL = "foliplus/js/core/layer/index.ts";
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 const fsReader: SourceReader = file => {
   try {
@@ -166,6 +169,29 @@ describe("public type exports", () => {
   it("turns RED on an empty export list", () => {
     expect(publicTypeExportProblems("interface LayerAPI {}")).toContain(
       "anti-vacuous: no public type export found",
+    );
+  });
+});
+
+describe("the barrel exports no internal type", () => {
+  it("keeps the internal snapshot types out of the tier barrel", () => {
+    // The known blocker stays explicit: when it is removed this exact
+    // assertion fails, so the record cannot outlive the blocker.
+    expect(internalTypeExportProblems(BARREL, read(BARREL))).toEqual([
+      `${BARREL}: internal type ${KNOWN_BARREL_BLOCKER} is exported`,
+    ]);
+  });
+
+  it("turns RED when the barrel exports an internal type", () => {
+    const injected = `${read(BARREL)}\nexport type { LayerSnapshot } from "./snapshot.js";\n`;
+    expect(internalTypeExportProblems(BARREL, injected)).toContain(
+      `${BARREL}: internal type LayerSnapshot is exported`,
+    );
+  });
+
+  it("does not pass vacuously on an unreadable barrel", () => {
+    expect(internalTypeExportProblems(BARREL, "const x = 1;")).toContain(
+      `${BARREL}: anti-vacuous - no named type export found`,
     );
   });
 });

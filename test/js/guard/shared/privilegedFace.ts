@@ -166,6 +166,48 @@ const publicTypeExportProblems = (
   if (actual.length === 0) hits.push("anti-vacuous: no public type export found");
   return hits;
 };
+
+/** Internal type shapes that must not leave through the tier barrel. §2.4 of
+ *  the design: the public type module does not export internal snapshot types.
+ *  `LayerExportSnapshot` is the known blocker (it stays until the pure export
+ *  facts replace it); the record below flips RED when it is gone. */
+const INTERNAL_TYPE_EXPORTS: readonly string[] = [
+  "LayerExportSnapshot",
+  "LayerSnapshot",
+  "SnapshotPoint",
+];
+
+const KNOWN_BARREL_BLOCKER = "LayerExportSnapshot";
+
+/** Every name in a named type export: `export type { ... }` blocks and the
+ *  per-specifier `type X` form of a mixed export. */
+const typeExportNamesOf = (sf: ts.SourceFile): string[] => {
+  const names: string[] = [];
+  for (const statement of sf.statements) {
+    if (!ts.isExportDeclaration(statement) || !statement.exportClause) continue;
+    if (!ts.isNamedExports(statement.exportClause)) continue;
+    for (const element of statement.exportClause.elements) {
+      if (statement.isTypeOnly || element.isTypeOnly) names.push(element.name.text);
+    }
+  }
+  return names.sort();
+};
+
+/** Internal types re-exported from one module. A stale record is not possible
+ *  here (the check is a deny list), so the anti-vacuous arm asserts the parser
+ *  really saw named type exports instead.
+ */
+const internalTypeExportProblems = (file: string, src: string): string[] => {
+  const names = typeExportNamesOf(parse(file, src));
+  const hits: string[] = [];
+  if (names.length === 0) {
+    hits.push(`${file}: anti-vacuous - no named type export found`);
+  }
+  for (const name of INTERNAL_TYPE_EXPORTS) {
+    if (names.includes(name)) hits.push(`${file}: internal type ${name} is exported`);
+  }
+  return hits;
+};
 /** Keys of the object literal mounted as the map's LayerAPI: the stub passes it  *  to `mountMapApi`, the controller returns it from `narrowLayerApi`. Parsed,  *  not grepped, so a comment cannot satisfy the pin. */ const mountedApiKeys =
   (src: string, mount: "stub" | "controller"): string[] => {
     const sf = parse(mount === "stub" ? "api.ts" : "controller.ts", src);
@@ -286,10 +328,13 @@ const knownBlockerViolations = (violations: readonly string[]): string[] =>
     return problems;
   };
 export {
+  INTERNAL_TYPE_EXPORTS,
+  KNOWN_BARREL_BLOCKER,
   KNOWN_MERGE_BLOCKER,
   LAYER_CONTROL_CALLS,
   PUBLIC_TYPE_EXPORTS,
   SLOT_CLASS,
+  internalTypeExportProblems,
   knownBlockerViolations,
   layerApiMembers,
   layerControlCallProblems,
