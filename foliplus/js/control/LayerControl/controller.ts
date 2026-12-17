@@ -63,10 +63,13 @@ import {
   type LabelConfig,
   type LayerAPI,
   type LayerApiCapabilities,
+  type LayerCommand,
   type LayerDeclaration,
   type LayerDispatchResult,
+  type LayerExportFacts,
   type LayerExportSnapshot,
   LayerFactory,
+  type LayerFeatureData,
   type LayerFilter,
   type LayerFilterFeatures,
   type LayerFilterModel,
@@ -78,7 +81,6 @@ import {
   type LayerView,
   type LayerViewLayer,
   type LayerViewRow,
-  type LayerFeatureData,
   type LayerVisibilityCommand,
   type OrderDoc,
   type OrderView,
@@ -188,11 +190,16 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   get layers() {
     return ctrl.layers;
   },
+  get layerIds() {
+    return ctrl.layerIds;
+  },
   visibilityOf: id => ctrl.visibilityOf(id),
+  getVisibility: id => ctrl.getVisibility(id),
   unregisterLayer: id => ctrl.unregisterLayer(id),
   deleteLayer: id => ctrl.deleteLayer(id),
   forgetSavedOrder: id => ctrl.forgetSavedOrder(id),
   dropPersistedLayerState: id => ctrl.dropPersistedLayerState(id),
+  dropPersisted: (id, scope) => ctrl.dropPersisted(id, scope),
   bringLayerToFront: id => ctrl.bringLayerToFront(id),
   setVisible: (id, visible) => ctrl.setVisible(id, visible),
   setLabel: (id, patch) => ctrl.setLabel(id, patch),
@@ -210,6 +217,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   getLayerPanes: id => ctrl.getLayerPanes(id),
   exportSnapshot: id => ctrl.exportSnapshot(id),
   exportLayerIds: () => ctrl.exportLayerIds(),
+  getExportFacts: id => ctrl.getExportFacts(id),
   registerHost: registration => ctrl.registerHost(registration),
   setFilterDeclaration: (layerId, source, declared) =>
     ctrl.setFilterDeclaration(layerId, source, declared),
@@ -217,6 +225,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   touchLayer: id => ctrl.touchLayer(id),
   moveLayerUp: id => ctrl.moveLayerUp(id),
   moveLayerDown: id => ctrl.moveLayerDown(id),
+  moveLayer: (id, to) => ctrl.moveLayer(id, to),
   getStyle: id => ctrl.getStyle(id),
   dataChanged: id => ctrl.dataChanged(id),
 });
@@ -418,7 +427,9 @@ class LayerController implements LayerAPI {
 
   /** Pane names a registered layer's content lives in (public, id-based). */
   getLayerPanes(id: string): string[] {
-    const layer = this.layers.find(info => info.id === id)?.layer;
+    // O(1) by key: the registry owns the id index, so a public read must not
+    // scan the ordered list (one linear find per id is O(n^2) over an export).
+    const layer = this.layerRegistry.get(id)?.layer;
     return layer ? this.layerPanesOf(layer) : [];
   }
 
@@ -431,6 +442,19 @@ class LayerController implements LayerAPI {
       carrier: info.layer ?? null,
       canvas: info.canvas ?? null,
       panes: Object.freeze(this.getLayerPanes(id)),
+    });
+  }
+
+  /** The pure export facts: pane names and the canvas pane, with no carrier or
+   *  canvas element. ExportControl resolves the DOM from `map` by name. */
+  getExportFacts(id: string): LayerExportFacts | null {
+    const info = this.layerRegistry.get(id);
+    if (!info) return null;
+    return Object.freeze({
+      id,
+      kind: info.kind,
+      panes: Object.freeze(this.getLayerPanes(id)),
+      canvasPane: info.canvas ? info.paneName : null,
     });
   }
 
@@ -887,6 +911,12 @@ class LayerController implements LayerAPI {
   get layers(): readonly LayerInfo[] {
     return this.layerRegistry.layers;
   }
+  /** Registered ids in registry order, frozen (transient layers included: a
+   *  layer on the map stays out of the View by design but is still an id).
+   *  The registry owns the one cached projection per revision. */
+  get layerIds(): readonly string[] {
+    return this.layerRegistry.layerIds;
+  }
   /** The folder layout read view (read-only; derived from the order doc). */
   get folderView(): FolderView {
     return this.folderViewValue;
@@ -1129,7 +1159,14 @@ class LayerController implements LayerAPI {
   }
 
   /** The single public visibility write: omitted `visible` toggles the stored intent. */
-  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {
+  dispatch(command: LayerCommand): LayerDispatchResult {
+    if (command.kind === "uiIntent") {
+      if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
+      if (command.intent !== UI_INTENT.REVEAL) return reject(DISPATCH.UNSUPPORTED);
+      return this.reveal(command.id) ? { ok: true } : reject(DISPATCH.NOT_ATTACHED);
+    }
+    // Runtime value may still be outside the union (a JS caller, a stale
+    // bundle): the visibility arm is the only remaining accepted kind.
     if (command.kind !== "visibility") return reject(DISPATCH.UNSUPPORTED);
     if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
     if (command.uiIntent === UI_INTENT.REVEAL) {
@@ -1282,8 +1319,10 @@ class LayerController implements LayerAPI {
    *  @param {string} id - Layer id.
    *  @returns {number|null|undefined} Feature count, `null` = id not found,
    *   `undefined` = id exists but has no countable features. */
-  getFeatureCount(id: string): number | null | undefined {
-    return this.counts.getFeatureCount(id);
+  getFeatureCount(id: string): number | null {
+    // One no-value state on the public face: the registry's "no countable
+    // provider" answers null like an unknown id, and getLayer tells them apart.
+    return this.counts.getFeatureCount(id) ?? null;
   }
 
   /** Content half of the data-change boundary: invalidate the derived filter
@@ -1662,6 +1701,24 @@ class LayerController implements LayerAPI {
     return this.visibility.visibilityOf(id);
   }
 
+  /** The merged visibility read: effective verdict plus the stored intent
+   *  fact. Null follows visibilityOf's convention (unknown id or no panel). */
+  getVisibility(
+    id: string,
+  ): (VisibilityVerdict & { readonly intentVisible: boolean }) | null {
+    // Unknown id: no factor gather at all (the null is the lookup answer).
+    if (!this.layerRegistry.has(id)) return null;
+    // One gather: the six-factor query already reads the intent as its declared
+    // factor, so a second intentVisible(id) lookup would repeat the same work.
+    const query = this.visibilityQueryOf(id);
+    if (!query) return null;
+    return Object.freeze({
+      visible: query.visible,
+      reason: query.reason,
+      intentVisible: query.factors.declared,
+    });
+  }
+
   /**
    * Unregister and remove a layer from the map and panel.
    *
@@ -1793,6 +1850,16 @@ class LayerController implements LayerAPI {
       this.ui.saveState();
     }
     return orderDropped || intentDropped;
+  }
+
+  /** One persisted-state drop with an explicit scope. The two arms keep the
+   *  exact permissions of the named methods they front: `"order"` only the
+   *  stored order slot, `"all"` the full user state, which only an explicit
+   *  user action reaches. */
+  dropPersisted(id: string, scope: "order" | "all"): boolean {
+    return scope === "order"
+      ? this.forgetSavedOrder(id)
+      : this.dropPersistedLayerState(id);
   }
 
   /** Recursively clear every child of a layer. Kept as a hand-written recursion
@@ -2089,6 +2156,14 @@ class LayerController implements LayerAPI {
 
   moveLayerDown(id: string): boolean {
     return this.orderCommand.moveLayerDown(id);
+  }
+
+  /** One move entry for the three directions; the role boundary and the
+   *  already-at-the-edge answer stay with the per-direction commands. */
+  moveLayer(id: string, to: "up" | "down" | "front"): boolean {
+    if (to === "up") return this.moveLayerUp(id);
+    if (to === "down") return this.moveLayerDown(id);
+    return this.orderCommand.bringLayerToFront(id);
   }
 
   destroy() {

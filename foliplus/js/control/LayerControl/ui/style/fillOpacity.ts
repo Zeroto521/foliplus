@@ -7,7 +7,7 @@
 // modules, so importing back would close a cycle (import-x/no-cycle maxDepth 10).
 import { INTENT, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
-import { getDimension } from "./dimensionRegistry.js";
+import { writeDimension } from "./styleDimensionWriter.js";
 import { DIM } from "#core/layer/index.js";
 import { withUnit } from "#platform/format.js";
 import { numberInput } from "#ui/index.js";
@@ -27,7 +27,7 @@ const VISIBLE_FILL_OPACITY = 0.2;
 const commitFillOpacity = (ui: LayerUI, layerId: string, pct: number): void => {
   const opacity = Math.max(0, Math.min(1, pct / 100));
   if (getIntent(ui, layerId, INTENT.FILL_OPACITY) === opacity) return;
-  getDimension(DIM.FILL)!.write!(ui, layerId, { opacity });
+  writeDimension(DIM.FILL, ui, layerId, { opacity });
 };
 
 /** Build the 0-100 fill-opacity number input for one mode detail row.

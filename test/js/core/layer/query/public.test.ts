@@ -32,14 +32,7 @@ describe("public LayerAPI type face", () => {
 
   it("is frozen at every level", () => {
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
-    for (const key of [
-      "commands",
-      "events",
-      "dims",
-      "kinds",
-      "register",
-      "filter",
-    ] as const) {
+    for (const key of ["commands", "events", "dims", "kinds", "register"] as const) {
       expect(Object.isFrozen(LAYER_API_CAPABILITIES[key]), key).toBe(true);
     }
   });

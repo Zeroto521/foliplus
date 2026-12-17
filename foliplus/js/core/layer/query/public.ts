@@ -5,7 +5,7 @@
 // frozen capability record. Nothing here is wired yet; the stub and the
 // controller must share these exact references when they are (toBe).
 import { DIM, LAYER_KIND } from "../const.js";
-import type { LayerVisibilityCommand } from "./type.js";
+import type { LayerCommand } from "./type.js";
 import { EVENTS } from "#core/event/index.js";
 
 /** Human-readable structural version; the numeric capability version derives. */
@@ -20,11 +20,12 @@ const LAYER_API_VERSION = "5" as const;
  *  compile, instead of only failing at the call site. */
 const LAYER_COMMAND_KINDS = Object.freeze([
   "visibility",
-] as const satisfies readonly LayerVisibilityCommand["kind"][]);
+  "uiIntent",
+] as const satisfies readonly LayerCommand["kind"][]);
 
 // Compile-time exhaustiveness assertion; void keeps it alive under noUnusedLocals.
 const EVERY_COMMAND_KIND_LISTED: Exclude<
-  LayerVisibilityCommand["kind"],
+  LayerCommand["kind"],
   (typeof LAYER_COMMAND_KINDS)[number]
 > extends never
   ? true
@@ -84,10 +85,6 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   dims: Object.freeze(Object.values(DIM)),
   kinds: Object.freeze(Object.values(LAYER_KIND)),
   register: Object.freeze({ transient: false, layerType: false, rowAction: false }),
-  // hosts was already true in v2 (the filter host concept predates the
-  // registration methods), so a consumer must gate on version >= 3 or on the
-  // registerHost slot itself - never on this bit alone.
-  filter: Object.freeze({ hosts: true }),
 } as const);
 
 export { LAYER_API_CAPABILITIES, LAYER_API_VERSION, LAYER_REASON };

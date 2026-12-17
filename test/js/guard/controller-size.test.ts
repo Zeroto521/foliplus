@@ -37,8 +37,12 @@ const CONTROLLER = resolve(
  *  measured 2045. The visibility command helper then adds +9 (the constructor
  *  and its JSDoc, plus the reveal call wrapping one line further), raising it
  *  to the measured 2086. The documented `panelMounted` slot adds one getter to the
- *  narrow facade and one to the class (+9) for the measured 2095. */
-const BUDGET = 2095;
+ *  narrow facade and one to the class (+9) for the measured 2095.
+ *  The v6 clean-contract batch adds the new required slots (`layerIds`,
+ *  `getVisibility`, `getExportFacts`, `moveLayer`, `dropPersisted`), their
+ *  facade entries and the dispatch `uiIntent` arm (+83) for the measured 2178;
+ *  the B4 integration deletes the old slots and must lower it again. */
+const BUDGET = 2178;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

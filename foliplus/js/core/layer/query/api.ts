@@ -41,7 +41,7 @@ const layerQueryOf = (source: LayerQuerySource): Required<LayerQueryFacade> => (
   extractPoints: id => source.extractPoints?.(id) ?? [],
   forEachPoint: (id, fn) => source.forEachPoint?.(id, fn),
   forEachFeature: (id, fn) => source.forEachFeature?.(id, fn),
-  getFeatureCount: id => source.getFeatureCount?.(id),
+  getFeatureCount: id => source.getFeatureCount?.(id) ?? null,
   getLayerPanes: id => source.getLayerPanes?.(id) ?? [],
   getStyle: id => source.getStyle?.(id) ?? null,
 });
