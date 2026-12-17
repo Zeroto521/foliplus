@@ -1,10 +1,9 @@
 // control/HeatmapControl/scan/extract — arrow functions that take the manager as their first argument.
 import * as CONST from "../const.js";
 import type { HeatmapManager } from "../manager/index.js";
-import { type HeatmapPointMarker, type SelectedPoint } from "../type.js";
-import { readMarkerField } from "./data.js";
-import { LAYER_KIND, isLeafKind, snapshotFromPoints } from "#core/layer/index.js";
-import { isInternalProperty } from "#core/value/index.js";
+import { type HeatmapPoint, type SelectedPoint } from "../type.js";
+import { readFeatureField } from "./data.js";
+import { LAYER_KIND, isLeafKind, snapshotFromFeatures } from "#core/layer/index.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
@@ -36,16 +35,22 @@ const scanMapLayers = (m: HeatmapManager) => {
     if (!info) continue;
     if (info.kind !== LAYER_KIND.VECTOR) continue;
 
-    const pts = api.extractPoints(row.id);
-    if (pts.length === 0) continue;
+    const extent: Array<{ lat: number; lng: number }> = [];
+    let count = 0;
+    api.forEachFeature?.(row.id, feature => {
+      count += 1;
+      const { lat, lng } = feature.geometry;
+      if (finitePoint({ lat, lng })) extent.push({ lat, lng });
+    });
+    if (count === 0) continue;
     m.pointLayers.push({
       id: row.id,
       name: info.name ?? row.name,
-      // Coordinates come from the same public point read; no Leaflet layer
+      // Coordinates come from the same public feature walk; no Leaflet
       // handle is retained, so a source cannot be read back from its DOM/map
       // carrier later.
-      extent: pts.filter(finitePoint).map(pt => ({ lat: pt.lat, lng: pt.lng })),
-      count: pts.length,
+      extent,
+      count,
     });
   }
 };
@@ -54,37 +59,17 @@ const collectFields = (m: HeatmapManager, layers: Array<{ id: string }>) => {
   const fields: string[] = [];
   const seen = new Set<string>();
   const api = map.foliplus!.LayerAPI!;
-  // forEachPoint is the lazy twin of extractPoints: the scan only reads
-  // markers, so it must not allocate a {lat, lng, marker} per point (or
-  // call getLatLng) just to drop the coordinates again. An older common
-  // bundle (or a test stub) may not expose it yet — fall back to the
-  // extracting form there, keeping the scan correct if slower.
-  const eachPoint = (id: string, fn: (marker: L.Marker | L.CircleMarker) => void) => {
-    if (api.forEachPoint) api.forEachPoint(id, fn);
-    else api.extractPoints(id).forEach(pt => fn(pt.marker));
-  };
+  // forEachFeature is the lazy plain-data walk: the scan only reads fields,
+  // so it must not allocate a marker or call getLatLng just to drop the
+  // coordinates again. An older common bundle (or a test stub) that lacks it
+  // yields no fields, the same graceful degradation as the empty view above.
   layers.forEach(info => {
-    eachPoint(info.id, marker => {
-      const extended = marker as HeatmapPointMarker;
-      if (typeof extended.value === "number" && !seen.has("value")) {
-        seen.add("value");
-        fields.push("value");
-      }
-      if (typeof extended.options?.value === "number" && !seen.has("options.value")) {
-        seen.add("options.value");
-        fields.push("options.value");
-      }
-      const props = marker.feature?.properties;
-      if (!props) return;
-      // `feature.properties` is the JSON-deserialized GeoJSON payload: a
-      // plain object whose prototype has no enumerable keys, so `for...in`
-      // visits exactly the own keys Object.keys would allocate an array for.
-      // (A non-JSON carrier that injected enumerable prototype keys would
-      // widen this — the field scan is fed by the GeoJSON reader, not by
-      // arbitrary objects.)
-      for (const fieldName in props) {
-        if (isInternalProperty(fieldName)) continue;
-        if (typeof props[fieldName] === "number" && !seen.has(fieldName)) {
+    api.forEachFeature?.(info.id, feature => {
+      // The walk normalises numeric fields (explicit "value"/"options.value"
+      // plus GeoJSON properties, internal names excluded), so first-seen
+      // order here is exactly the picker's contents.
+      for (const fieldName in feature.properties) {
+        if (!seen.has(fieldName)) {
           seen.add(fieldName);
           fields.push(fieldName);
         }
@@ -106,33 +91,32 @@ const getSelectedPoints = (m: HeatmapManager) => {
   const info = m.pointLayers.find(i => i.id === m.selectedLayerId);
   if (!info) return pts;
 
-  const rawPts = map.foliplus!.LayerAPI!.extractPoints(info.id);
-  rawPts.forEach(p => {
-    pts.push({
-      lat: p.lat,
-      lng: p.lng,
-      value: m.getPointValue(p.marker),
-      marker: p.marker as L.Marker,
-    });
+  const rawPts: Array<{
+    lat: number;
+    lng: number;
+    fields: Readonly<Record<string, number>>;
+  }> = [];
+  map.foliplus!.LayerAPI!.forEachFeature?.(info.id, feature => {
+    const { lat, lng } = feature.geometry;
+    pts.push({ lat, lng, value: m.getPointValue(feature) });
+    rawPts.push({ lat, lng, fields: feature.properties });
   });
   m.cache.points = { key, pts };
-  // Build/cache the snapshot from the already-extracted points — same
-  // order as `pts`, so filter indices align. We do NOT walk the layer
-  // tree (that walk uses `instanceof L.Marker`, which fails under
-  // vitest's plain-object mocks). Instead we extract fields directly
-  // from each marker's folium contract.
+  // Build/cache the snapshot from the same walk — same order as `pts`, so
+  // filter indices align, and the fields are the walk's normalised numeric
+  // properties (no marker, no second normalisation).
   if (m.cache.snapshotLayerId !== m.selectedLayerId) {
-    m.cache.snapshot = snapshotFromPoints(rawPts, m.log);
+    m.cache.snapshot = snapshotFromFeatures(rawPts);
     m.cache.snapshotLayerId = m.selectedLayerId;
   }
   return pts;
 };
 
-const getPointValue = (m: HeatmapManager, marker: L.Marker | L.CircleMarker) => {
+const getPointValue = (m: HeatmapManager, feature: HeatmapPoint) => {
   if (m.agg === CONST.AGG.COUNT) return 1;
   // Memoised: this runs once per feature (20k points on a large layer).
   const key = m.effectiveField();
-  const val = readMarkerField(marker, key);
+  const val = readFeatureField(feature, key);
   if (val === undefined || isNaN(val)) {
     if (!m.valueFallbackWarned) {
       m.valueFallbackWarned = true;
