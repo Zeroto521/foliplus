@@ -279,6 +279,18 @@ describe("scan primitives", () => {
     );
     expect(new RegExp(patternOf("createPickerHolder", 0)).test(text)).toBe(true);
   });
+
+  it("counts a duplicated path-language shape as RED", () => {
+    // The primitive table pins the real tree to one hit; this proves the count
+    // path itself rejects a second copy instead of only exercising the scanner.
+    const pattern = patternOf("PATH_LANG_RE", 0);
+    const count = (text: string): number =>
+      text.match(new RegExp(pattern, "g"))?.length ?? 0;
+    const owner = SOURCES.find(source => source.file === "platform/locale.ts");
+    expect(owner, "the owner module must be in the walk").toBeDefined();
+    expect(count(owner!.normalized)).toBe(1);
+    expect(count(`${owner!.normalized}\nconst again = /(en|zh)/i;`)).toBe(2);
+  });
 });
 
 // Platform exceptions are the handful of CSS declarations that deliberately
