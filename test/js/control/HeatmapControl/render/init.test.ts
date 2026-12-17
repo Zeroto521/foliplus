@@ -116,7 +116,6 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     window.map.foliplus.LayerAPI = {
       ...window.map.foliplus.LayerAPI,
       getLayersByType: vi.fn(() => []),
-      extractPoints: vi.fn(() => []),
       createCanvas: vi.fn(() => {
         const canvas = document.createElement("canvas");
         return {

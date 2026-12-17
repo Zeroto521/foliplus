@@ -91,7 +91,6 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
       view: vi.fn(() => ({ rows: [], version: 0 })),
       getLayer: vi.fn(() => null),
       visibilityOf: vi.fn(() => null),
-      extractPoints: vi.fn(() => []),
       forEachFeature: vi.fn(() => {}),
       touchLayer: vi.fn(() => true),
       createCanvas: vi.fn(() => {
@@ -311,7 +310,7 @@ export const fsHas = (m: any, src: string) => fsGet(m, src) !== undefined;
 export const fsSize = (m: any) =>
   m.filterStore.sources(m.layerId).filter((s: string) => fsGet(m, s) !== undefined)
     .length;
-/** A Marker instance the controller's extractPoints accepts. */
+/** A real Marker instance the controller's leaf walk accepts. */
 export const makeMarker = (value: number) => {
   const marker = new (
     window.L.Marker as unknown as new () => Record<string, unknown>
@@ -389,19 +388,14 @@ export function setupWithPoints(
     hooks: { before: [], after: [] },
   } as any;
   m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
-  const markers = points.map(
-    (p, i) =>
-      ({
-        _latlng: { lat: p.lat, lng: p.lng },
-        getLatLng: () => ({ lat: p.lat, lng: p.lng }),
-        options: p.field ? { value: p.value } : {},
-        value: p.field ? undefined : p.value,
-        feature: { properties: p.field ? { [p.field]: p.value } : {} },
-        _foliplus_stamp: `m${i}`,
-      }) as any,
-  );
-  vi.spyOn(window.map.foliplus!.LayerAPI!, "extractPoints").mockReturnValue(
-    markers.map(m => ({ lat: m._latlng.lat, lng: m._latlng.lng, marker: m })),
+  // The old marker harness exposed each value through the explicit "value"
+  // contract plus its named field; the plain-data walk sees both keys.
+  stubFeatures(
+    points.map(p => ({
+      lat: p.lat,
+      lng: p.lng,
+      properties: p.field ? { value: p.value, [p.field]: p.value } : { value: p.value },
+    })),
   );
   (globalThis.h3 as any).latLngToCell = vi.fn(
     (lat: number, lng: number) => `${lat}:${lng}`,
@@ -437,8 +431,7 @@ export const stubFeatures = (
         geometry: { type: "point", lat: f.lat, lng: f.lng },
         properties: Object.fromEntries(
           Object.entries(f.properties ?? {}).filter(
-            ([name, value]) =>
-              typeof value === "number" && !isInternalProperty(name),
+            ([name, value]) => typeof value === "number" && !isInternalProperty(name),
           ),
         ),
       }),

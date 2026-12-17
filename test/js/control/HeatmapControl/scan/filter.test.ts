@@ -589,15 +589,14 @@ function setupWithPoints(
   } as any;
   m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
 
-  // The old marker harness leaked the field into options.value and the bare
-  // value into marker.value; the plain-data walk sees the same normalised
-  // property set, so keep both keys for a named field.
+  // The old marker harness exposed each value through the explicit "value"
+  // contract plus its named field; the plain-data walk sees both keys.
   stubFeatures(
     points.map(p => ({
       lat: p.lat,
       lng: p.lng,
       properties: p.field
-        ? { [p.field]: p.value, "options.value": p.value }
+        ? { value: p.value, [p.field]: p.value }
         : { value: p.value },
     })),
   );
