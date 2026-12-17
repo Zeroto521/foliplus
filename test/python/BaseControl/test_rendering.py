@@ -505,7 +505,7 @@ class TestButtonRadiusBrowser:
 
 
 class TestSharedLocaleTrim:
-    """The task-156 C2 ruling: trim only when every control on the figure agrees.
+    """The C2 ruling: trim only when every control on the figure agrees.
 
     ``None`` means "keep every language" (one auto-detect control, or two
     different explicit codes); a code means every control resolved that same
@@ -561,6 +561,17 @@ class TestSharedLocaleTrim:
             BaseControl._shared_locale_code(SimpleNamespace(_children={"p": mixed}))
             is None
         )
+
+    def test_nested_control_participates_in_the_rendered_decision(
+        self, base_map: folium.Map
+    ):
+        # The walk above is unit-tested; this drives the same nesting through
+        # render(), so a child with another locale keeps every language in the
+        # payload the page actually gets.
+        parent = SearchControl(locale="zh")
+        parent.add_to(base_map)
+        parent.add_child(FullscreenControl(locale="en"))
+        assert {"en", "zh"} <= self._langs(render(base_map))
 
     def test_the_cache_does_not_cross_locale_decisions(self, base_map: folium.Map):
         # Same process, three decisions in a row: each figure keeps its own.

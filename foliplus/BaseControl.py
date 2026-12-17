@@ -325,7 +325,7 @@ class BaseControl(JSCSSMixin, MacroElement):
     def _shared_locale_code(cls, figure: Figure) -> str | None:
         """The locale code every control on the figure agrees on, else ``None``.
 
-        task-156 C2 ruling: trim the injected component tables only when every
+        The C2 ruling: trim the injected component tables only when every
         BaseControl under the figure - nested ones included - resolved a
         non-empty code and they are all equal. One auto-detect control (``""``)
         or two different explicit codes keeps every language, because the
