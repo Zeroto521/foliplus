@@ -54,6 +54,13 @@ const removeRecord = (key: string, name = "foliplus"): boolean => {
   }
 };
 
+/** The pre-map-scope Measure record: one global key, retired when the measure
+ *  record became map-scoped. Delete-only: never read or written, and this
+ *  module is the only place allowed to spell a bare `foliplus_*` key. */
+const removeLegacyGlobalRecord = (): void => {
+  removeRecord("foliplus_measurement", "LayerControl");
+};
+
 /**
  * Serialize and write a value to localStorage.
  * @param key - localStorage key.
@@ -287,6 +294,7 @@ export {
   loadVersioned,
   loadVersionedObject,
   createPersisted,
+  removeLegacyGlobalRecord,
   removeRecord,
   saveRecord,
   saveVersioned,

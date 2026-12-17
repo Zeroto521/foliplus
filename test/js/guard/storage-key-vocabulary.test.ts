@@ -36,8 +36,10 @@ const HISTORICAL_SUFFIXES = [
 // the explicit list documents the intent for the B2 guard hand-off).
 const FORBIDDEN_SUFFIXES = [
   "layer_order",
+  "layer_layout",
   "layer_state",
   "control_state",
+  "fold_state",
   "filter_store",
 ] as const;
 

@@ -9,7 +9,6 @@ import {
   rankFirst,
   saveLayerDoc,
 } from "#core/layer/index.js";
-import { scopedStorageKey } from "#platform/storage.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 
@@ -45,9 +44,6 @@ export const orderFromRoles = (
   for (const key of keys) blocks[key] = { kind: "folder", key, name: key };
   return { blocks, roles: roleNodes };
 };
-
-export const orderStorageKey = (map: any): string =>
-  scopedStorageKey(map, "layer_arrangement");
 
 export const readOrderTreeStorage = (map: any): OrderDoc | null => {
   const raw = window.localStorage.getItem(layerDocKeyOf(map));

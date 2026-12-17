@@ -17,6 +17,7 @@
 import { type Debounced, debounce } from "#platform/debounce.js";
 import {
   loadRecord,
+  removeLegacyGlobalRecord,
   removeRecord,
   saveRecord,
   scopedStorageKey,
@@ -31,13 +32,16 @@ const STORAGE_SUFFIX = "layer_doc" as const;
  *  **Delete-only**: they are never read, written or migrated - the record is
  *  discarded once by the version gate above - and removeLegacyKeys is the only
  *  user. The storage-key vocabulary guard pins this list to its FORBIDDEN set
- *  and to the removal loop, so a read of one is red. `filter_store` is the
- *  standalone filter record retired into the order doc (#1607); it was keyed by
- *  the same `scopedStorageKey(map, suffix)`, so the same loop deletes it. */
+ *  and to the removal loop, so a read of one is red. Every entry was a
+ *  per-map record keyed by `scopedStorageKey(map, suffix)`: the aggregated
+ *  order/intent/ui records (#1733), the standalone filter record (#1607), the
+ *  v2 folder layout (#1402) and the folded-state record (#376). */
 const LEGACY_SUFFIXES = [
   "layer_order",
+  "layer_layout",
   "layer_state",
   "control_state",
+  "fold_state",
   "filter_store",
 ] as const;
 
@@ -111,6 +115,9 @@ const removeLegacyKeys = (map: MapLike): void => {
       // Ignored: the new record is already the source of truth.
     }
   }
+  // The pre-map-scope Measure record has no map id, so it cannot ride the
+  // scoped loop; platform/storage owns its literal and deletes it once here.
+  removeLegacyGlobalRecord();
 };
 
 /** Read-merge-write one patch synchronously (order persistence path, where the

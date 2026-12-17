@@ -43,6 +43,12 @@ const FORBIDDEN_STORAGE_KEYS: { token: string; why: string }[] = [
   { token: "layer_layout", why: "legacy v2 folder-layout storage key (section 8)" },
 ];
 
+// The one reviewed exception: the delete-only legacy cleanup must name each
+// retired key. Exact per token (file + count), never a file-wide exemption.
+const STORAGE_KEY_ALLOWANCE: Record<string, { file: string; count: number }> = {
+  layer_layout: { file: "core/layer/model/layerDoc.ts", count: 1 },
+};
+
 // Manual scanner: replace comments and string literals with spaces so only
 // identifiers remain. No regex, so the guard cannot be fooled by a string that
 // merely mentions a forbidden name (C§ classes, prose, format strings).
@@ -288,7 +294,10 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       const raw = readFileSync(file, "utf-8");
       for (const { token, why } of FORBIDDEN_STORAGE_KEYS) {
         const count = countWord(raw, token);
-        if (count > 0) {
+        const rel = relative(JS_ROOT, file).replace(/\\/g, "/");
+        const allowance = STORAGE_KEY_ALLOWANCE[token];
+        const allowed = allowance?.file === rel ? allowance.count : 0;
+        if (count > allowed) {
           hits.push(`${relative(JS_ROOT, file)}: ${token} x${count} (${why})`);
         }
       }
@@ -297,6 +306,15 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       hits,
       `legacy localStorage keys must be gone:\n  ${hits.join("\n  ")}`,
     ).toEqual([]);
+  });
+
+  it("keeps every storage-key allowance non-stale", () => {
+    // An allowance that no longer masks a real occurrence is a silent
+    // permission: fail loudly instead.
+    for (const [token, { file, count }] of Object.entries(STORAGE_KEY_ALLOWANCE)) {
+      const raw = readFileSync(join(JS_ROOT, file), "utf-8");
+      expect(countWord(raw, token), `${file}: ${token}`).toBe(count);
+    }
   });
 
   it("forbids registry reorder mutations", () => {

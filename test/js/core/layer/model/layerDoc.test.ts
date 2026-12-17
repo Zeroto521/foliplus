@@ -102,6 +102,10 @@ describe("layerDoc", () => {
     window.localStorage.setItem(legacyKey("layer_state"), "{}");
     window.localStorage.setItem(legacyKey("control_state"), "{}");
     window.localStorage.setItem(legacyKey("filter_store"), "{}");
+    window.localStorage.setItem(legacyKey("layer_layout"), "{}");
+    window.localStorage.setItem(legacyKey("fold_state"), "{}");
+    // The pre-map-scope Measure record has no map id.
+    window.localStorage.setItem("foliplus_measurement", "{}");
     // A key still in use must survive the cleanup: the loop only knows the
     // retired suffixes, never the current per-control records.
     window.localStorage.setItem(legacyKey("heatmap"), "keep");
@@ -110,6 +114,9 @@ describe("layerDoc", () => {
     expect(window.localStorage.getItem(legacyKey("layer_state"))).toBeNull();
     expect(window.localStorage.getItem(legacyKey("control_state"))).toBeNull();
     expect(window.localStorage.getItem(legacyKey("filter_store"))).toBeNull();
+    expect(window.localStorage.getItem(legacyKey("layer_layout"))).toBeNull();
+    expect(window.localStorage.getItem(legacyKey("fold_state"))).toBeNull();
+    expect(window.localStorage.getItem("foliplus_measurement")).toBeNull();
     expect(window.localStorage.getItem(legacyKey("heatmap"))).toEqual("keep");
   });
 
@@ -130,7 +137,8 @@ describe("layerDoc", () => {
       "foliplus/js/control/LayerControl/persistence/index.ts",
       "foliplus/js/control/LayerControl/controlState.ts",
     ];
-    const legacyLiteral = /["'`](layer_order|layer_state|control_state)["'`]/;
+    const legacyLiteral =
+      /["'`](layer_order|layer_state|control_state|layer_layout|fold_state|filter_store)["'`]/;
     for (const rel of domainFiles) {
       const text = readFileSync(`${process.cwd()}/${rel}`, "utf8");
       expect(text, rel).not.toMatch(legacyLiteral);

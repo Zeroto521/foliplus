@@ -22,8 +22,10 @@ const LAYER_DOC = "core/layer/model/layerDoc.ts";
 const SUFFIX = "layer_doc";
 const LEGACY_SUFFIXES = [
   "layer_order",
+  "layer_layout",
   "layer_state",
   "control_state",
+  "fold_state",
   "filter_store",
 ] as const;
 

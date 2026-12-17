@@ -35,10 +35,10 @@ const WHOLE_LAYER_RESET_OWNER = "control/HeatmapControl/manager/state.ts";
 
 /** The one production line allowed to name the retired filter_store key: the
  *  delete-only legacy cleanup in the layer record. The allowance is exact (one
- *  quoted literal in that file): any other file, or a second occurrence, is
+ *  occurrence in that file, any quote form): any other file, or a second, is
  *  still RED. */
 const LEGACY_KEY_OWNER = "core/layer/model/layerDoc.ts";
-const RETIRED_KEY_LITERAL = /"filter_store"/g;
+const RETIRED_KEY = /filter_store/g;
 
 const violations = (files: Record<string, string>): string[] => {
   const found: string[] = [];
@@ -49,7 +49,7 @@ const violations = (files: Record<string, string>): string[] => {
     if (/\bfiltersTouched\s*[:=]/.test(code)) {
       found.push(`${file}: filtersTouched field`);
     }
-    const retiredKeyHits = src.match(RETIRED_KEY_LITERAL)?.length ?? 0;
+    const retiredKeyHits = src.match(RETIRED_KEY)?.length ?? 0;
     if (retiredKeyHits > (file === LEGACY_KEY_OWNER ? 1 : 0)) {
       found.push(`${file}: retired filter_store key in production`);
     }
@@ -154,6 +154,18 @@ describe("filter document boundary (T4)", () => {
     );
   });
 
+  it("rejects a single-quoted or template filter_store key (death control)", () => {
+    const src = sources();
+    src["control/LayerControl/probe-single.ts"] = "const key = 'filter_store';";
+    src["control/LayerControl/probe-template.ts"] = "const key = `filter_store`;";
+    expect(violations(src)).toEqual(
+      expect.arrayContaining([
+        "control/LayerControl/probe-single.ts: retired filter_store key in production",
+        "control/LayerControl/probe-template.ts: retired filter_store key in production",
+      ]),
+    );
+  });
+
   it("rejects a second filter_store name even at the owner (death control)", () => {
     const src = sources();
     src[LEGACY_KEY_OWNER] = `${src[LEGACY_KEY_OWNER]}\nconst again = "filter_store";`;
@@ -165,7 +177,9 @@ describe("filter document boundary (T4)", () => {
   it("the filter_store cleanup still names its key (stale pin is RED)", () => {
     // The owner allowance above is not a file exemption: if the cleanup stops
     // naming the key, the allowance is stale and this fails.
-    expect(sources()[LEGACY_KEY_OWNER]?.match(/"filter_store"/g) ?? []).toHaveLength(1);
+    expect(
+      stripComments(sources()[LEGACY_KEY_OWNER] ?? "").match(/filter_store/g) ?? [],
+    ).toHaveLength(1);
   });
 
   it("rejects storage access inside the filter store (death control)", () => {
