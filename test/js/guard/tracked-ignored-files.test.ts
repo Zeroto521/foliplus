@@ -99,7 +99,12 @@ describe("tracked files are never ignored", () => {
     // the matching source is the repository's .gitignore - not a machine-global
     // excludes file (`check-ignore` has no exclude-args option; `-v` names the
     // source that won).
-    const probe = runGit(["check-ignore", "-v", "--no-index", "foliplus/dist/probe.js"]);
+    const probe = runGit([
+      "check-ignore",
+      "-v",
+      "--no-index",
+      "foliplus/dist/probe.js",
+    ]);
     expect(probe.ok).toBe(true);
     if (probe.ok) expect(probe.files[0]).toMatch(/(^|\/)\.gitignore:\d+:/);
   });
@@ -144,12 +149,21 @@ describe("tracked files are never ignored", () => {
       "trailing.ts ",
       "a\nb.ts",
     ]);
-    expect(parseListing(" padded.ts \nnext.ts\n", false)).toEqual(["padded.ts", "next.ts"]);
+    expect(parseListing(" padded.ts \nnext.ts\n", false)).toEqual([
+      "padded.ts",
+      "next.ts",
+    ]);
   });
 
   it("reads only ignore files the repository tracks", () => {
     const tracked = runGit(["ls-files", "-z", "*.gitignore"]);
-    const untracked = runGit(["ls-files", "-o", "--exclude-standard", "-z", "*.gitignore"]);
+    const untracked = runGit([
+      "ls-files",
+      "-o",
+      "--exclude-standard",
+      "-z",
+      "*.gitignore",
+    ]);
     const ignored = runGit([
       "ls-files",
       "-o",
