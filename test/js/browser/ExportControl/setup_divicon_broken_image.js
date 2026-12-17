@@ -6,7 +6,8 @@
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "no LayerAPI" };
   for (const li of [...layerList()]) {
-    if (li.kind === "tile") api.setVisible(li.id, false);
+    if (li.kind === "tile")
+      api.dispatch({ kind: "visibility", id: li.id, visible: false });
   }
 
   const id = "__export_divicon_broken_image__";

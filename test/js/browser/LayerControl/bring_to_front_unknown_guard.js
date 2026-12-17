@@ -4,7 +4,7 @@
   const out = {};
   out.unknownOk = (() => {
     try {
-      api.bringLayerToFront("nope");
+      api.moveLayer("nope", "front");
       return true;
     } catch (e) {
       return false;

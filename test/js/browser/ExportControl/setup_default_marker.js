@@ -28,7 +28,8 @@
   // Hide tile layers so the export shows the marker over the plain
   // background, not over opaque OSM tiles (which would mask the red icon).
   for (const li of [...layerList()]) {
-    if (li.kind === "tile") api.setVisible(li.id, false);
+    if (li.kind === "tile")
+      api.dispatch({ kind: "visibility", id: li.id, visible: false });
   }
 
   // A 16x16 solid-red PNG data URI (RGB 230,30,30).

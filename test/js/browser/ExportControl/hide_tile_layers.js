@@ -7,7 +7,7 @@
   let hidden = 0;
   for (const li of [...layerList()]) {
     if (li.kind === "tile") {
-      api.setVisible(li.id, false);
+      api.dispatch({ kind: "visibility", id: li.id, visible: false });
       hidden++;
     }
   }

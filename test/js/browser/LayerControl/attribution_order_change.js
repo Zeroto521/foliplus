@@ -20,11 +20,11 @@
 
   // Move B above A: B is now at registry index 0 (topmost), so B's
   // attr should win.
-  const up = api.moveLayerUp(idB);
+  const up = api.moveLayer(idB, "up");
   result.steps.push({ action: "moveUp", ok: up, state: read() });
 
   // Move B back below A: A is at index 0 again, so A's attr wins.
-  const down = api.moveLayerDown(idB);
+  const down = api.moveLayer(idB, "down");
   result.steps.push({ action: "moveDown", ok: down, state: read() });
 
   return result;

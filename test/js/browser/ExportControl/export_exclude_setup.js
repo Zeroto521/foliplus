@@ -15,7 +15,8 @@
   if (!api) return { error: "no LayerAPI" };
 
   for (const li of [...layerList()]) {
-    if (li.kind === "tile") api.setVisible(li.id, false);
+    if (li.kind === "tile")
+      api.dispatch({ kind: "visibility", id: li.id, visible: false });
   }
 
   // Positive control — registered canvas layer, special path.

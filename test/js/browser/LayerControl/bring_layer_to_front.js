@@ -6,8 +6,8 @@
   const idxB = layerList().findIndex(l => l.name === "B");
   if (idxB <= 0) return null;
   const idB = layerList()[idxB].id;
-  api.bringLayerToFront(idB);
-  // After bringLayerToFront, B should be at index 0
+  api.moveLayer(idB, "front");
+  // After moveLayer(id, "front"), B should be at index 0
   const newIdx = layerList().findIndex(l => l.name === "B");
   return { initialIdx: idxB, newIdx };
 };

@@ -1,6 +1,6 @@
 data => {
   // Reproduce the user's bug scenario: at map zoom 12 a layer whose stored
-  // zoom range is [15, 18] is policy-hidden. A `setVisible(id, true)` call
+  // zoom range is [15, 18] is policy-hidden. A visibility dispatch (`visible: true`) call
   // flips the user's stored intent from false to true, but the effective
   // visibility stays false because the policy still gates it — so
   // `LAYER_CHANGE` (which rides the effective flip) never fires.
@@ -9,8 +9,8 @@ data => {
   // (a cycling slider, an external checkbox mirror) see the user's
   // intent movement even when policy blocks the effective change.
   //
-  // The first `setVisible(false)` establishes the false-intent baseline
-  // while the range is already in effect; the second `setVisible(true)`
+  // The first visibility dispatch(false) establishes the false-intent baseline
+  // while the range is already in effect; the second dispatch(true)
   // is the assertion subject.
   const ctrl = window.__layerCtrl;
   if (!ctrl) return { error: "no __layerCtrl" };
@@ -33,10 +33,10 @@ data => {
   ui.intentStore.set(id, "zoomRange", [15, 18]);
   ui.applyProjectionAll();
 
-  // First setVisible(false): move the user's intent to false while the
+  // First dispatch(false): move the user's intent to false while the
   // layer is already policy-hidden. This establishes the false-intent
   // baseline the second call flips from.
-  api.setVisible(id, false);
+  api.dispatch({ kind: "visibility", id: id, visible: false });
   ui.applyProjectionAll();
 
   const beforeShow = {
@@ -52,7 +52,7 @@ data => {
   events.on("foliplus:layer:change", changeHandler);
 
   // The assertion subject: user checks the box while policy still gates.
-  const ok = api.setVisible(id, true);
+  const ok = api.dispatch({ kind: "visibility", id: id, visible: true }).ok;
 
   const afterShow = {
     intentVisible: api.getVisibility(id)?.intentVisible ?? null,

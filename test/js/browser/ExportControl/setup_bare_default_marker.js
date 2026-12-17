@@ -31,7 +31,8 @@
   // Hide tile layers so the export shows the marker over the plain
   // background, not over opaque OSM tiles (which would mask the blue icon).
   for (const li of [...layerList()]) {
-    if (li.kind === "tile") api.setVisible(li.id, false);
+    if (li.kind === "tile")
+      api.dispatch({ kind: "visibility", id: li.id, visible: false });
   }
 
   const id = "__export_bare_default_marker__";
