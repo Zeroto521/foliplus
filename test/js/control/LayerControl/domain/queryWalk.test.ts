@@ -7,6 +7,7 @@ import { createQueryWalk } from "#control/LayerControl/domain/queryWalk.js";
  *  identity stamp. The shared setup stub has no L.Marker class, so this file
  *  installs its own and restores the previous global afterwards. */
 class FakeMarker {}
+
 class FakeCircleMarker extends FakeMarker {}
 
 const stamps = new WeakMap<object, number>();
