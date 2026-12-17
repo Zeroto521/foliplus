@@ -19,14 +19,9 @@
 // assertion at runtime (ctx.skip), so that run contributes no timing sample.
 // The skip is deliberate (not a CI opt-out) and the functional suites still
 // cover the code; this header records it so the gap is not silently lost.
+import { buildOrderFixture } from "./fixture.js";
 import { describe, expect, it } from "vitest";
-import {
-  LAYER_KIND,
-  type LayerInfo,
-  ORDER_KIND,
-  type OrderDoc,
-  resolveOrderView,
-} from "#core/layer/index.js";
+import { resolveOrderView } from "#core/layer/index.js";
 
 const FOLDERS = 80;
 const LAYERS_PER_FOLDER = 10;
@@ -42,86 +37,6 @@ const SAMPLE_ROUNDS = 7;
  *  resolve pipeline changes. */
 const RESOLVE_2000_MEDIAN_CEILING_MS = 5000;
 
-/** Fractional-rank stand-in: any strictly increasing per-parent rank string is
- *  equivalent for the walk, and the padded index keeps the sort stable. */
-const rank = (index: number): string => `a${String(index).padStart(4, "0")}`;
-
-const info = (id: string, role: "overlay" | "base"): LayerInfo =>
-  ({
-    id,
-    name: id,
-    authorName: id,
-    layer: null,
-    kind: LAYER_KIND.TILE,
-    carrier: { layer: null },
-    role,
-    show: true,
-    paneName: null,
-    paneSpecs: [],
-    iconSvg: null,
-    type: null,
-  }) as LayerInfo;
-
-/** Build the synthetic 2,000-node doc and the matching registry. Only the
- *  registry ids are present, so the resolve projects every node (no dormant
- *  rows) and the measured work is the full walk + projection + freeze. */
-const buildFixture = (): { doc: OrderDoc; registry: LayerInfo[] } => {
-  const nodes: OrderDoc["nodes"] = {};
-  const registry: LayerInfo[] = [];
-  let rootIndex = 0;
-
-  const addLeaf = (
-    id: string,
-    role: "overlay" | "base",
-    parent: string | null,
-    index: number,
-  ): void => {
-    nodes[`layer:${id}`] = {
-      kind: ORDER_KIND.LAYER,
-      parent,
-      rank: rank(index),
-    };
-    registry.push(info(id, role));
-  };
-
-  for (let f = 0; f < FOLDERS; f += 1) {
-    const key = `folder:overlay:folders-${f}`;
-    nodes[key] = {
-      kind: ORDER_KIND.FOLDER,
-      parent: null,
-      rank: rank(rootIndex),
-      name: `Folder ${f}`,
-      role: "overlay",
-    };
-    rootIndex += 1;
-    for (let l = 0; l < LAYERS_PER_FOLDER; l += 1) {
-      addLeaf(`ov-f${f}-l${l}`, "overlay", key, l);
-    }
-  }
-  for (let g = 0; g < GROUPS; g += 1) {
-    const key = `group:groups-${g}`;
-    nodes[key] = {
-      kind: ORDER_KIND.GROUP,
-      parent: null,
-      rank: rank(rootIndex),
-      name: `Group ${g}`,
-    };
-    rootIndex += 1;
-    for (let l = 0; l < LAYERS_PER_GROUP; l += 1) {
-      addLeaf(`base-g${g}-l${l}`, "base", key, l);
-    }
-  }
-  for (let i = 0; i < ROOT_OVERLAYS; i += 1) {
-    addLeaf(`ov-root-${i}`, "overlay", null, rootIndex);
-    rootIndex += 1;
-  }
-  for (let i = 0; i < ROOT_BASES; i += 1) {
-    addLeaf(`base-root-${i}`, "base", null, rootIndex);
-    rootIndex += 1;
-  }
-  return { doc: { nodes }, registry };
-};
-
 const NODE_TOTAL =
   FOLDERS * (1 + LAYERS_PER_FOLDER) +
   GROUPS * (1 + LAYERS_PER_GROUP) +
@@ -135,7 +50,15 @@ describe("perf/view resolve @2000 nodes", () => {
     "parses the 2000-node doc in a stable median (3 warm-up + 7 rounds)",
     { timeout: 60_000 },
     ctx => {
-      const { doc, registry } = buildFixture();
+      const { doc, registry } = buildOrderFixture({
+        folders: FOLDERS,
+        layersPerFolder: LAYERS_PER_FOLDER,
+        groups: GROUPS,
+        layersPerGroup: LAYERS_PER_GROUP,
+        rootOverlays: ROOT_OVERLAYS,
+        rootBases: ROOT_BASES,
+        rankWidth: 4,
+      });
       expect(Object.keys(doc.nodes)).toHaveLength(NODE_TOTAL);
       expect(registry).toHaveLength(LEAF_TOTAL);
 
