@@ -144,6 +144,15 @@ const OWNER_REVIEW: Readonly<Record<string, string>> = {
     "Leaflet map.removeControl: DOM/control detach, not destroy - owner confirms it is not used as a lifecycle end",
 };
 
+/** The exact owner-review set: deleting one entry is RED, not silent. */
+const OWNER_REVIEW_NAMES = [
+  "destroyControl",
+  "destroyLayer",
+  "destroyOwnPane",
+  "destroyPane",
+  "removeControl",
+] as const;
+
 const productionSources = (): Map<string, string> => {
   const out = new Map<string, string>();
   for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
@@ -271,6 +280,10 @@ describe("lifecycle verb vocabulary", () => {
 
   it("keeps one bucket per name and every owner-review entry", () => {
     expect(structureProblems(scanned)).toEqual([]);
+  });
+
+  it("pins the owner-review set exactly", () => {
+    expect(Object.keys(OWNER_REVIEW).sort()).toEqual([...OWNER_REVIEW_NAMES].sort());
   });
 
   it("RED: a vanished owner-review name or a short reason is reported", () => {
