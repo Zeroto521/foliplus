@@ -117,13 +117,27 @@ describe("tracked files are never ignored", () => {
     const dir = mkdtempSync(join(tmpdir(), "foliplus-ignore-"));
     try {
       const excludes = join(dir, "excludes");
-      writeFileSync(excludes, "package.json\n");
+      // Both a global-only path and the probe path: the probe assertion below
+      // is only meaningful if the same global file also matches the probe.
+      writeFileSync(excludes, "package.json\nfoliplus/dist/probe.js\n");
       const config = [`core.excludesFile=${excludes}`];
       // Positive control: without isolation git honours the machine-global file.
       const loose = runGit(["ls-files", "-ci", "-z", "--exclude-standard"], config);
       expect(loose.ok).toBe(true);
       if (!loose.ok) return;
       expect(loose.files).toContain("package.json");
+      // Global-only positive control: package.json is matched by the global
+      // file alone, so -v must name that file - proving the attribution below
+      // can distinguish a global match from a repository one.
+      const globalOnly = runGit(
+        ["check-ignore", "-v", "--no-index", "package.json"],
+        config,
+      );
+      expect(globalOnly.ok).toBe(true);
+      if (globalOnly.ok) {
+        expect(globalOnly.files[0]).toContain("excludes");
+        expect(globalOnly.files[0]).not.toMatch(/(^|\/)\.gitignore:\d+:/);
+      }
       // The probe stays attributed to .gitignore even with the global file set:
       // repository rules outrank core.excludesFile.
       const probe = runGit(
