@@ -34,7 +34,12 @@ const HISTORICAL_SUFFIXES = [
 // Pre-aggregation layer suffixes: the single layer_doc record replaced them,
 // and no module may reclaim one (the closed-set check above enforces this,
 // the explicit list documents the intent for the B2 guard hand-off).
-const FORBIDDEN_SUFFIXES = ["layer_order", "layer_state", "control_state"] as const;
+const FORBIDDEN_SUFFIXES = [
+  "layer_order",
+  "layer_state",
+  "control_state",
+  "filter_store",
+] as const;
 
 /** Find a scopedStorageKey call whose suffix arg is a bare string literal. */
 const findBareSuffixCalls = (src: string): { line: number; suffix: string }[] => {
@@ -190,7 +195,16 @@ describe("storage-key suffixes stay local to their module", () => {
       expect.stringContaining("const LEGACY_SUFFIXES = ["),
       "for (const suffix of LEGACY_SUFFIXES) {",
     ]);
-    const declared = [...uses[0].text.matchAll(/"([^"]+)"/g)].map(m => m[1]);
+    // The declaration may wrap (prettier); read it through its closing bracket.
+    const declEnd = lines.findIndex(
+      (text, i) => i >= uses[0].line - 1 && text.includes("] as const;"),
+    );
+    const declared = [
+      ...lines
+        .slice(uses[0].line - 1, declEnd + 1)
+        .join("\n")
+        .matchAll(/"([^"]+)"/g),
+    ].map(m => m[1]);
     expect(declared.sort()).toEqual([...FORBIDDEN_SUFFIXES].sort());
     // Delete-only: the loop removes the key and never reads it.
     const body = lines.slice(uses[1].line - 1, uses[1].line + 8).join("\n");
