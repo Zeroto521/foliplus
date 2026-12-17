@@ -61,8 +61,8 @@ carry their family prefix. Branch on the value, never on a message.
 | `unregisterLayer`      | write   | Remove a layer from the registry without erasing its stored user state.                                                                                                                                                                                                                                                                                                                                                                                     |
 | `deleteLayer`          | write   | Remove a layer and drop every persisted value the user set for it. The single destructive deletion path.                                                                                                                                                                                                                                                                                                                                                    |
 | `dropPersisted`        | write   | Drop persisted state for one id with an explicit scope: `order` drops only the stored order slot, `all` drops every persisted user value without unregistering. `all` is reachable from an explicit user action only. Returns true when something was dropped.                                                                                                                                                                                              |
-| `setLabel`             | write   | Write a label patch through the core label seam; false when no owned surface accepts it. Style-intent write, not an order-document write: it assembles a style command for the apply funnel or hands a delegated layer's patch to its `styleApply` hook (the delegated branch does not touch `LayerDoc`). Not a second command semantics; the only public style read is `getStyle(id)`. Exception owner: the same-named controller method; card `task-172`. |
-| `setBorder`            | write   | The single public border write; a delegated layer receives the validated patch from its style hook. Same style-intent exception as `setLabel` (card `task-172`): the delegated branch does not write `LayerDoc`. Read back with `getStyle(id)`.                                                                                                                                                                                                             |
+| `setLabel`             | write   | Write a label patch through the core label seam; false when no owned surface accepts it. Style-intent write, not an order-document write: it assembles a style command for the apply funnel or hands a delegated layer's patch to its `styleApply` hook (the delegated branch does not touch `LayerDoc`). Not a second command semantics; the only public style read is `getStyle(id)`. Exception owner: the same-named controller method; card `#2347`. |
+| `setBorder`            | write   | The single public border write; a delegated layer receives the validated patch from its style hook. Same style-intent exception as `setLabel` (card `#2347`): the delegated branch does not write `LayerDoc`. Read back with `getStyle(id)`.                                                                                                                                                                                                             |
 | `view`                 | read    | The ordered, read-only layer view derived from the same resolve facade as the panel rows. Both implementations provide it.                                                                                                                                                                                                                                                                                                                                  |
 | `getLayer`             | read    | One layer's view row by id, or `null` when unregistered. Both implementations provide it.                                                                                                                                                                                                                                                                                                                                                                   |
 | `dispatch`             | write   | Submit a command through the one apply funnel (`capabilities.commands` lists the accepted kinds: `visibility` and `uiIntent`); returns `{ ok: true }` or `{ ok: false, reason }` with a `LAYER_REASON.dispatch` code for unknown commands, ids or pre-attach calls. The `uiIntent` arm reveals a row without touching visibility or document state.                                                                                                         |
@@ -125,7 +125,7 @@ Rules:
 
 These slots are part of the v1 contract but are not implemented yet. They are
 declared in the machine copy of the contract and tracked by the card named
-there; feature-detect with `capabilities` / `version`, never by calling the
+there; feature-detect with `capabilities.version`, never by calling the
 slot and catching the error.
 
 | Slot                | Status   | What it will do                                     | Tracking |
@@ -196,8 +196,10 @@ reason and a tracking card.
 
 ## Reading and writing
 
-Read effective state from `view()`, `getLayer(id)`, `visibilityOf(id)` and
-`getStyle(id)`; read user intent from `intentVisible(id)`. Never reconstruct
+Read effective state from `view()`, `getLayer(id)`, `getVisibility(id)` and
+`getStyle(id)`; `getVisibility(id)` answers
+`VisibilityVerdict & { intentVisible } | null` - the six-factor verdict, the
+stored user intent and the first failing reason in one read. Never reconstruct
 state from panel DOM, row order or class names.
 
 `getStyle(id)` returns the resolved declared / intent values, not a read-back
@@ -219,11 +221,12 @@ instead of repeating it.
    without a real LayerControl panel, and `ensureLayerAPI(map)` when the
    lightweight stub is enough (see Accessor helpers).
 2. **Read.** Read effective state from `view()`, `getLayer(id)`,
-   `visibilityOf(id)` and `getStyle(id)`; read the user's choice from
-   `intentVisible(id)` (see Reading and writing). Never rebuild state from the
-   panel DOM, row order or class names.
-3. **Write.** Use the named LayerAPI methods. `dispatch(command)` is the
-   visibility command only today (`capabilities.commands`); it answers
+   `getVisibility(id)` and `getStyle(id)`; `getVisibility(id)` also carries the
+   user's stored choice as `intentVisible` (see Reading and writing). Never
+   rebuild state from the panel DOM, row order or class names.
+3. **Write.** Use the named LayerAPI methods. `dispatch(command)` is the one
+   command funnel (`capabilities.commands`): a `visibility` command changes
+   state, a `uiIntent` command (such as `reveal`) is UI-only; it answers
    `{ ok: true }` or `{ ok: false, reason }`, so branch on `reason`
    (`LAYER_REASON.dispatch`, see Reason codes) instead of treating `false` as
    "unknown id". Never write the order document, the registry or a runtime
