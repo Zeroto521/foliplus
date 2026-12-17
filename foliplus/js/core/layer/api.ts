@@ -145,6 +145,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // object would claim a layer that does not exist.
     getExportFacts: () => null,
     moveLayer: () => false,
+    getFeatureCount: () => null,
     registerHost: () => null,
     setFilterDeclaration: () => undefined,
     forEachPoint: (id, fn) => query.forEachPoint(id, fn),

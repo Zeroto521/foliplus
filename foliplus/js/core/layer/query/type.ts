@@ -399,17 +399,14 @@ interface LayerAPI {
   ) => void;
   /** Return the number of geometric features in a registered layer.
    *
-   *  Boundary:
-   *  - Unregistered id → `null` (the caller treats the id as not found).
-   *  - Registered id with no countable features → `undefined` (a BASE role,
-   *    a Canvas without a provider, an unknown non-container).
+   *  Boundary: one no-value state, never two.
+   *  - Unregistered id or no countable provider → `null` (a BASE role, a
+   *    Canvas without a provider, an unknown non-container). Callers show no
+   *    count and use `getLayer(id)` to tell "not registered" from "registered
+   *    but uncountable"; `null` never reads as zero features.
    *
-   *  Only LayerController implements this — the lightweight stub has no
-   *  registry to count from. Optional so an older foliplus-common runtime
-   *  paired with a newer component bundle keeps loading (the shared bundle is
-   *  versioned independently). Callers show no count when the method is
-   *  absent, so an absent slot never reads as "zero features". */
-  getFeatureCount?: (id: string) => number | null | undefined;
+   *  The lightweight stub has no registry to count from and answers `null`. */
+  getFeatureCount?: (id: string) => number | null;
   /** Stamp `updatedAt` to now for a runtime mutation that does not re-register.
    *
    *  Optional: an older `foliplus-common` runtime predates it; treat an

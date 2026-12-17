@@ -427,7 +427,9 @@ class LayerController implements LayerAPI {
 
   /** Pane names a registered layer's content lives in (public, id-based). */
   getLayerPanes(id: string): string[] {
-    const layer = this.layers.find(info => info.id === id)?.layer;
+    // O(1) by key: the registry owns the id index, so a public read must not
+    // scan the ordered list (one linear find per id is O(n^2) over an export).
+    const layer = this.layerRegistry.get(id)?.layer;
     return layer ? this.layerPanesOf(layer) : [];
   }
 
@@ -909,20 +911,11 @@ class LayerController implements LayerAPI {
   get layers(): readonly LayerInfo[] {
     return this.layerRegistry.layers;
   }
-  /** Last frozen id projection, tagged with the registry revision it came
-   *  from: one identity per revision, so a repeat read does not allocate. */
-  private layerIdsView: { revision: number; ids: readonly string[] } | null = null;
   /** Registered ids in registry order, frozen (transient layers included: a
-   *  layer on the map stays out of the View by design but is still an id). */
+   *  layer on the map stays out of the View by design but is still an id).
+   *  The registry owns the one cached projection per revision. */
   get layerIds(): readonly string[] {
-    const revision = this.layerRegistry.revision;
-    if (this.layerIdsView?.revision !== revision) {
-      this.layerIdsView = {
-        revision,
-        ids: Object.freeze(this.layerRegistry.layers.map(info => info.id)),
-      };
-    }
-    return this.layerIdsView.ids;
+    return this.layerRegistry.layerIds;
   }
   /** The folder layout read view (read-only; derived from the order doc). */
   get folderView(): FolderView {
@@ -1326,8 +1319,10 @@ class LayerController implements LayerAPI {
    *  @param {string} id - Layer id.
    *  @returns {number|null|undefined} Feature count, `null` = id not found,
    *   `undefined` = id exists but has no countable features. */
-  getFeatureCount(id: string): number | null | undefined {
-    return this.counts.getFeatureCount(id);
+  getFeatureCount(id: string): number | null {
+    // One no-value state on the public face: the registry's "no countable
+    // provider" answers null like an unknown id, and getLayer tells them apart.
+    return this.counts.getFeatureCount(id) ?? null;
   }
 
   /** Content half of the data-change boundary: invalidate the derived filter
@@ -1711,9 +1706,15 @@ class LayerController implements LayerAPI {
   getVisibility(
     id: string,
   ): (VisibilityVerdict & { readonly intentVisible: boolean }) | null {
-    const verdict = this.visibility.visibilityOf(id);
-    if (!verdict) return null;
-    return Object.freeze({ ...verdict, intentVisible: this.intentVisible(id) });
+    // One gather: the six-factor query already reads the intent as its declared
+    // factor, so a second intentVisible(id) lookup would repeat the same work.
+    const query = this.visibility.visibilityQueryOf(id);
+    if (!query) return null;
+    return Object.freeze({
+      visible: query.visible,
+      reason: query.reason,
+      intentVisible: query.factors.declared,
+    });
   }
 
   /**

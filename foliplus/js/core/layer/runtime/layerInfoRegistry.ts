@@ -140,10 +140,9 @@ class LayerInfoRegistry {
    *  drag hot path resolves a row without an O(N) scan per event. */
   private positionById: Map<string, number>;
   private baseIndex: number;
-  /** Monotone revision of the ordered list: every structural mutation bumps
-   *  it, so a derived frozen projection can keep one identity per revision
-   *  instead of re-allocating on every read. */
-  private listRevision = 0;
+  /** Frozen id projection, dropped by every structural mutation: one identity
+   *  per revision, so a repeat read does not allocate a second array. */
+  private idsView: readonly string[] | null = null;
   view: LayerInfo[];
 
   constructor(data: LayerInfo[] = [], map?: L.Map) {
@@ -327,13 +326,14 @@ class LayerInfoRegistry {
     return this.items.length;
   }
 
-  /** Monotone revision of the ordered list (see listRevision). */
-  get revision(): number {
-    return this.listRevision;
+  private mutated(): void {
+    this.idsView = null;
   }
 
-  private mutated(): void {
-    this.listRevision += 1;
+  /** The ordered ids as one frozen array per revision. Callers must re-read it
+   *  after a mutation; a held array is the previous revision's answer. */
+  get layerIds(): readonly string[] {
+    return (this.idsView ??= Object.freeze(this.items.map(l => l.id)));
   }
 
   at(i: number) {

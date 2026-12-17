@@ -784,3 +784,57 @@ describe("LayerInfoRegistry", () => {
     });
   });
 });
+
+describe("LayerInfoRegistry layerIds", () => {
+  const info = (id: string) =>
+    ({ id, name: id, role: "overlay" }) as unknown as LayerInfo;
+
+  it("is one frozen array per revision", () => {
+    const reg = new LayerInfoRegistry([info("a"), info("b")]);
+    const ids = reg.layerIds;
+    expect(reg.layerIds).toBe(ids);
+    expect(ids).toEqual(["a", "b"]);
+    expect(Object.isFrozen(ids)).toBe(true);
+    // A consumer cannot mutate the shared view into a second source.
+    expect(() => (ids as string[]).push("c")).toThrow(TypeError);
+    expect(() => (ids as string[]).splice(0, 1)).toThrow(TypeError);
+  });
+
+  it("invalidates on every structural mutator", () => {
+    // No source patch needed for the RED proof: delete any mutated() call and
+    // the matching identity assertion below fails.
+    const expectInvalidated = (
+      setup: () => LayerInfoRegistry,
+      mutate: (reg: LayerInfoRegistry) => void,
+    ) => {
+      const reg = setup();
+      const before = reg.layerIds;
+      expect(reg.layerIds).toBe(before);
+      mutate(reg);
+      expect(reg.layerIds).not.toBe(before);
+    };
+    const one = () => new LayerInfoRegistry([info("a")]);
+    expectInvalidated(one, reg => void reg.upsert(info("b")));
+    expectInvalidated(one, reg => void reg.upsert(info("a")));
+    expectInvalidated(one, reg => void reg.prepend(info("b")));
+    expectInvalidated(one, reg => void reg.insertAt(info("b"), 1));
+    expectInvalidated(one, reg => void reg.remove("a"));
+    expectInvalidated(
+      () => new LayerInfoRegistry([info("a"), info("b")]),
+      reg => void reg.moveToFront("b"),
+    );
+    expectInvalidated(one, reg => reg.replace([info("b")]));
+    expectInvalidated(
+      () => new LayerInfoRegistry([info("a"), info("b")]),
+      reg => reg.normalizeGroups(["b"]),
+    );
+    expectInvalidated(one, reg => reg.clear());
+  });
+
+  it("keeps the id view on a metadata-only touch", () => {
+    const reg = new LayerInfoRegistry([info("a")]);
+    const before = reg.layerIds;
+    expect(reg.touch("a")).toBe(true);
+    expect(reg.layerIds).toBe(before);
+  });
+});
