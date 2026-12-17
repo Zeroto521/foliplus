@@ -114,8 +114,8 @@
       "reason": "the leaf predicate is a read-only descriptor face; admitted until a public point snapshot covers it tracked in #1776",
       "card": "#1776"
     },
-    "snapshotFromPoints": {
-      "reason": "order-kind and snapshot constructors are scan internals; admitted until a public point snapshot covers them tracked in #1776",
+    "snapshotFromFeatures": {
+      "reason": "the plain-data snapshot constructor is a scan internal; admitted until a public point snapshot covers it tracked in #1776",
       "card": "#1776"
     }
   },
@@ -126,6 +126,12 @@
     },
     "pickFilterField": {
       "reason": "pickFilterField picks the panel field from the owner's snapshot; the store holds no snapshot, so the owner must choose its own field. Internalizing it would move owner-specific field choice into the store.",
+      "card": "#1776"
+    }
+  },
+  "foliplus/js/control/HeatmapControl/type.ts": {
+    "LayerFeatureData": {
+      "reason": "the heatmap's point type is the plain-data record the public feature walk hands out; admitted until that walk shape is on the public doc table tracked in #1776",
       "card": "#1776"
     }
   },

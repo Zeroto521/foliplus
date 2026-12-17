@@ -28,7 +28,7 @@
  *  downstream consumers (aggregation, filtering) never re-branch the
  *  three cases. When the same key appears in both an explicit contract
  *  and `feature.properties`, the explicit contract wins; the collision
- *  is not silent (see `snapshotFromPoints`).
+ *  is not silent (see `snapshotFromFeatures`).
  */
 interface SnapshotPoint {
   readonly lat: number;
