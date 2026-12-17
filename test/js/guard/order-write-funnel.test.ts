@@ -9,7 +9,7 @@ const ROOT = process.cwd();
 const JS = resolve(ROOT, "foliplus/js");
 // setOrderDoc is the controller's one storage-seed port: the persistence parts
 // never hold the doc, they replace it through that port.
-const DOC_FUNNELS = new Set(["init", "applyCommand", "setOrderDoc"]);
+const DOC_FUNNELS = new Set(["applyCommand", "setOrderDoc"]);
 const REGISTRY_FUNNELS = new Set(["registerEntry"]);
 
 // Known blind spots (accepted P3): this AST scan recognizes plain `=` writes
@@ -96,12 +96,39 @@ const sources = (): Record<string, string> => {
   return out;
 };
 
+/** The enclosing functions that really own a direct order-doc write. */
+const orderWriteOwners = (files: Record<string, string>): Set<string> => {
+  const out = new Set<string>();
+  for (const [file, src] of Object.entries(files)) {
+    const sf = sourceFile(file, src);
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        (isOrderDoc(node.left) || isNodeWriteTarget(node.left))
+      ) {
+        out.add(enclosing(node, sf));
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return out;
+};
+
 const ORDER_COMMANDS = "foliplus/js/control/LayerControl/domain/orderCommand.ts";
 const ANCHOR = "  commitFolderMove(next: OrderDoc, persist = true): void {";
 
 describe("order write funnel", () => {
   it("keeps every order doc write inside the funnel", () => {
     expect(violations(sources())).toEqual([]);
+  });
+
+  it("keeps every funnel name live (a stale name is RED)", () => {
+    // A funnel name that no longer encloses a write is a silent permission for
+    // the next write inside a function that happens to carry that name.
+    const owners = orderWriteOwners(sources());
+    expect([...DOC_FUNNELS].filter(name => !owners.has(name))).toEqual([]);
   });
 
   it("a direct doc write outside the funnel is RED (negative control)", () => {

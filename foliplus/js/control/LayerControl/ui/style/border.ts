@@ -68,6 +68,7 @@ import {
   walkStyleLeaves,
 } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
+import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
 import {
   DIM,
   GEOM_TYPE,
@@ -385,13 +386,13 @@ const writeBorderMode = (ui: LayerUI, layerId: string, mode: StyleMode): boolean
   if (mode === STYLE_MODE.VALUE) {
     if (!hasValueField(ui, layerId)) return false;
     const fields = valueFields(ui, layerId);
-    getDimension(DIM.BORDER)!.write!(ui, layerId, {
+    writeDimension(DIM.BORDER, ui, layerId, {
       mode,
       value: persistedBorderValue(borderValueForUi(ui, layerId, fields)),
     });
     return true;
   }
-  getDimension(DIM.BORDER)!.write!(ui, layerId, { mode });
+  writeDimension(DIM.BORDER, ui, layerId, { mode });
   return true;
 };
 
@@ -424,7 +425,7 @@ const writeBorderValue = (
     }
   }
   const next: ValueConfig = persistedBorderValue(merged);
-  getDimension(DIM.BORDER)!.write!(ui, layerId, {
+  writeDimension(DIM.BORDER, ui, layerId, {
     mode: STYLE_MODE.VALUE,
     value: next,
   });
@@ -659,14 +660,14 @@ const scheduleBorderApply = (ui: LayerUI, layerId: string): void => {
 const commitBorderColor = (ui: LayerUI, layerId: string, rawColor: string): void => {
   const color = normalizeHexColor(rawColor);
   if (getIntent(ui, layerId, INTENT.BORDER_COLOR) === color) return;
-  getDimension(DIM.BORDER)!.write!(ui, layerId, { color });
+  writeDimension(DIM.BORDER, ui, layerId, { color });
 };
 
 /** Commit the border width to the layer. Called from `bindLiveNumber` on the
  *  width input, which already clamps into the shared bounds. */
 const commitBorderWeight = (ui: LayerUI, layerId: string, weight: number): void => {
   if (getIntent(ui, layerId, INTENT.BORDER_WEIGHT) === weight) return;
-  getDimension(DIM.BORDER)!.write!(ui, layerId, { weight });
+  writeDimension(DIM.BORDER, ui, layerId, { weight });
 };
 
 /** Reset one layer's border to its authored value and drop its persisted
@@ -680,7 +681,7 @@ const commitBorderWeight = (ui: LayerUI, layerId: string, weight: number): void 
 const resetLayerBorder = (ui: LayerUI, layerId: string): void => {
   if (!ui.c.layerRegistry.has(layerId)) return;
   // Descriptor reset owns cancel + intent clear + styleBag restore walk.
-  getDimension(DIM.BORDER)!.reset!(ui, layerId);
+  resetDimension(DIM.BORDER, ui, layerId);
 };
 
 /** Resolve an authored color to the `#rrggbb` form the color input's

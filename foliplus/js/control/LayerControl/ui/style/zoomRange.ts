@@ -25,6 +25,7 @@ import {
 } from "./dimensionRegistry.js";
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { capabilityGate } from "./styleCapability.js";
+import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
 import { type AuthorZoomRange, DIM } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
@@ -249,7 +250,7 @@ const applyZoomRangeLive = (
  *  map state are already updated by applyZoomRangeLive; this records the
  *  override through the descriptor write (cohesive set + save). */
 const commitZoomRange = (ui: LayerUI, layerId: string): void => {
-  getDimension(DIM.ZOOM_RANGE)!.write!(ui, layerId, {});
+  writeDimension(DIM.ZOOM_RANGE, ui, layerId, {});
 };
 
 /** Reset one layer's zoom range to the full map range and drop its override.
@@ -266,7 +267,7 @@ const resetLayerZoomRange = (
 ): ProjectionDelta | void => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
-  const delta = getDimension(DIM.ZOOM_RANGE)!.reset!(ui, layerId) ?? NO_DELTA;
+  const delta = resetDimension(DIM.ZOOM_RANGE, ui, layerId) ?? NO_DELTA;
   // Refresh the row's visual state (fill, values, out-of-range) before the
   // notify below. A reset can still land after a competing teardown took the
   // panel — a scheduled reset, or a panel whose control was destroyed — so the
