@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/style/index.zoom — zoom-range rows and live capability refresh.
 import { GridLayer, findItem, initFixture } from "../fixture.js";
+import { dimensionOf } from "./dimensionLookup.js";
 import { fillPct, keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIM } from "#core/layer/index.js";
@@ -11,7 +12,6 @@ import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { renderDelegatedStylePanel } from "#control/LayerControl/ui/style/delegated.js";
 import { resetLayerOpacity } from "#control/LayerControl/ui/style/opacity.js";
-import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 import { resetLayerZoomRange } from "#control/LayerControl/ui/style/zoomRange.js";
 
 describe("LayerUI style panel — zoom range", () => {
@@ -771,7 +771,7 @@ describe("reset whose dimension reports no delta", () => {
 
   it("resetLayerOpacity returns the empty delta", () => {
     const { ui } = initFixture({});
-    const descriptor = getDimension(DIM.OPACITY)!;
+    const descriptor = dimensionOf(DIM.OPACITY);
     const resetSpy = vi.spyOn(descriptor, "reset").mockReturnValue(undefined);
 
     expect(resetLayerOpacity(ui, "overlay1")).toEqual({
@@ -783,7 +783,7 @@ describe("reset whose dimension reports no delta", () => {
 
   it("resetLayerZoomRange returns the empty delta", () => {
     const { ui } = initFixture({});
-    const descriptor = getDimension(DIM.ZOOM_RANGE)!;
+    const descriptor = dimensionOf(DIM.ZOOM_RANGE);
     const resetSpy = vi.spyOn(descriptor, "reset").mockReturnValue(undefined);
 
     expect(resetLayerZoomRange(ui, "overlay1")).toEqual({

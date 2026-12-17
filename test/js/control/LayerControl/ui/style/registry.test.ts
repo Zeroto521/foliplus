@@ -12,6 +12,7 @@
 // is at file scope below; every test after it can rely on the test dim
 // being present.
 import { initFixture, installLeafletGlobals } from "../fixture.js";
+import { dimensionOf } from "./dimensionLookup.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
@@ -1035,7 +1036,7 @@ describe("dimension bind contract", () => {
     // panel-delegated — none of them ever had a panel re-lookup, so they do
     // NOT require a bind slot (the optional ?. call is a no-op for them).
     for (const key of ["fill", "size", "border"]) {
-      expect(typeof getDimension(key)!.bind, `dimension ${key} must declare bind`).toBe(
+      expect(typeof dimensionOf(key).bind, `dimension ${key} must declare bind`).toBe(
         "function",
       );
     }
@@ -1048,7 +1049,7 @@ describe("dimension bind contract", () => {
       "label",
     ]) {
       expect(
-        getDimension(key)!.bind,
+        dimensionOf(key).bind,
         `dimension ${key} must NOT declare bind`,
       ).toBeUndefined();
     }
@@ -1074,7 +1075,7 @@ describe("dimension bind contract", () => {
       geometryType: () => "polygon",
     } as never);
     for (const key of [...DIM_ORDER, ...LABEL_DIM_ORDER]) {
-      const dim = getDimension(key)!;
+      const dim = dimensionOf(key);
       const row = dim.row(ui, "overlay1") as HTMLElement;
       expect(row, `row for ${key} must build`).not.toBeNull();
       expect(

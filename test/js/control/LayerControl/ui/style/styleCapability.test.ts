@@ -9,6 +9,7 @@
 // test goes red, so the two cannot drift.
 import { repoPath } from "#test/path.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
+import { dimensionOf } from "./dimensionLookup.js";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CAP_TIER, DIM } from "#core/layer/index.js";
@@ -212,7 +213,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
     for (const id of registerSet()) {
       const cap = styleCapability(ui, id);
       for (const [key, dim] of Object.entries(DIM_TO_DIM)) {
-        const gate = getDimension(key)!.gate(ui, id);
+        const gate = dimensionOf(key).gate(ui, id);
         expect(
           cap.dims[dim as keyof typeof cap.dims],
           `${id}.${dim}: reader bit != ${key} gate`,
@@ -419,7 +420,7 @@ describe("menu canConfigure equivalence", () => {
     const caps = layerInfo ? ui.c.surfaceFor(layerInfo).capabilities : null;
     return (
       (caps && (caps.opacity !== CAP_TIER.NONE || caps.zoomRange !== CAP_TIER.NONE)) ||
-      getDimension(DIM.LABEL)!.gate(ui, id) ||
+      dimensionOf(DIM.LABEL).gate(ui, id) ||
       (!!layerInfo?.styleApply && Object.keys(layerInfo.styleApply).length > 0)
     );
   };
