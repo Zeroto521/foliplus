@@ -68,7 +68,7 @@
       "card": "#1776"
     },
     "layers": {
-      "reason": "first-party read face: ExportControl needs painter order and the Leaflet carrier; the View subtree has no carrier",
+      "reason": "public read of the live LayerInfo list (each entry carries its Leaflet layer). No production consumer outside LayerControl itself: ExportControl reads exportSnapshot/exportLayerIds instead, and only its browser probes still spread api.layers. Kept privileged while the slot hands out runtime objects",
       "card": "#1776"
     }
   },
