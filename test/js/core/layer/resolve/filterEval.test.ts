@@ -25,12 +25,11 @@ import {
   parsePersistedFilter,
   pickFilterField,
   selectIndices,
-  type snapshotFromPoints,
 } from "#core/layer/index.js";
+import { type LayerSnapshot } from "#core/layer/snapshot.js";
 
-/** The snapshot shapes are owned by snapshot.ts; derive them from the owner's
- *  factory instead of re-exporting internal types through the public barrel. */
-type LayerSnapshot = ReturnType<typeof snapshotFromPoints>;
+/** The owner keeps the point shape internal; derive it from the snapshot type
+ *  (never from a factory function, which the Heatmap branch may retire). */
 type SnapshotPoint = LayerSnapshot["points"][number];
 
 const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({

@@ -139,6 +139,12 @@ const ALLOWED: ReadonlyArray<{
   spec: string;
   reason: string;
 }> = [
+  {
+    file: "control/HeatmapControl/manager/host.ts",
+    spec: "#core/layer/snapshot.js",
+    reason:
+      "type-only LayerSnapshot read: the barrel deliberately does not export internal snapshot types, and the Heatmap branch keeps the owner module stable (it may retire the factory functions)",
+  },
   // Type-only config-schema imports: the schema is the shared contract
   // between Python and JS, and these are erased at compile time.
   {
@@ -234,6 +240,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   spec: string;
   reason: string;
 }> = [
+  {
+    file: "core/layer/resolve/filterEval.test.ts",
+    spec: "#core/layer/snapshot.js",
+    reason:
+      "type-only fixtures for the pure filter evaluator; internal snapshot types stay off the public barrel, and the owner module is stable across the Heatmap migration",
+  },
   {
     file: "core/layer/command/effect.test.ts",
     spec: "#core/layer/command/effect.js",

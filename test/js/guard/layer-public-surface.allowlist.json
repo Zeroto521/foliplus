@@ -142,8 +142,8 @@
     }
   },
   "foliplus/js/control/HeatmapControl/manager/host.ts": {
-    "snapshotFromPoints": {
-      "reason": "the Heatmap host types its snapshot cache from the owner's factory return; the internal LayerSnapshot type is deliberately not exported from the barrel, so deriving through the owner's entry keeps one source without a deep import tracked in #1776",
+    "LayerSnapshot": {
+      "reason": "the Heatmap host types its snapshot cache with the owner's internal type; the barrel deliberately does not export it, so the consumer imports the owner module directly tracked in #1776",
       "card": "#1776"
     }
   }

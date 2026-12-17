@@ -24,7 +24,8 @@
 // The manager implements this structurally; factories import these types only,
 // never the manager class, so there is no import cycle.
 import { type AggregatedData, type HexFeature, type SelectedPoint } from "../type.js";
-import { type LayerFilter, type snapshotFromPoints } from "#core/layer/index.js";
+import { type LayerFilter } from "#core/layer/index.js";
+import { type LayerSnapshot } from "#core/layer/snapshot.js";
 import { type CanvasLabelStyle } from "#ui/index.js";
 
 /** Values at least two collaborators read or write. The holder widens as each
@@ -43,10 +44,6 @@ interface HeatmapSharedState {
 
 /** Memo hubs whose invalidation points cross scan/filter/render. Every field is
  *  nullable and starts null; a collaborator takes only what it needs. */
-/** The snapshot owner's return shape: the internal type is not exported
- *  through the barrel, so the consumer derives it from the owner's factory. */
-type LayerSnapshot = ReturnType<typeof snapshotFromPoints>;
-
 interface HeatmapCache {
   labelStyle: CanvasLabelStyle | null;
   points: { key: string; pts: SelectedPoint[] } | null;
