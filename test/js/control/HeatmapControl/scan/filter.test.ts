@@ -595,9 +595,7 @@ function setupWithPoints(
     points.map(p => ({
       lat: p.lat,
       lng: p.lng,
-      properties: p.field
-        ? { value: p.value, [p.field]: p.value }
-        : { value: p.value },
+      properties: p.field ? { value: p.value, [p.field]: p.value } : { value: p.value },
     })),
   );
   // One distinct hex cell per marker: the model counts cells, and these

@@ -1,12 +1,7 @@
 // control/HeatmapControl/ui/scan — the empty-state hint must not outlive the
 // state it describes (a source that appears later clears it), and layer
 // visibility must not make a point layer look absent.
-import {
-  makeCtrl,
-  makeManager,
-  stubFeatures,
-  stubPointLayers,
-} from "../fixture.js";
+import { makeCtrl, makeManager, stubFeatures, stubPointLayers } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   layerControlOf,
