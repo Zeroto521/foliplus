@@ -3,7 +3,7 @@
 // engine (the shared by-value mode) lives in valuePaint.ts.
 import { INTENT, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
-import { getDimension, resolveIntent } from "./dimensionRegistry.js";
+import { resolveIntent } from "./dimensionRegistry.js";
 import { authorFill, methodLabel } from "./fillAuthor.js";
 import {
   VISIBLE_FILL_OPACITY,
@@ -13,6 +13,7 @@ import {
 import { layerFields } from "./label.js";
 import { createPickerHolder } from "./pickerHolder.js";
 import { FACE, walkFillLeaves } from "./styleBag.js";
+import { writeDimension } from "./styleDimensionWriter.js";
 import { type ValueFaceDecl, paintByValue } from "./valuePaint.js";
 import {
   DIM,
@@ -483,12 +484,12 @@ const valueForUi = (
  *  a mode alone — so a switch back to either mode restores its own state. */
 const writeFillMode = (ui: LayerUI, layerId: string, mode: StyleMode): boolean => {
   if (mode !== STYLE_MODE.VALUE) {
-    getDimension(DIM.FILL)!.write!(ui, layerId, { mode });
+    writeDimension(DIM.FILL, ui, layerId, { mode });
     return true;
   }
   if (!hasValueField(ui, layerId)) return false;
   const fields = valueFields(ui, layerId);
-  getDimension(DIM.FILL)!.write!(ui, layerId, {
+  writeDimension(DIM.FILL, ui, layerId, {
     mode,
     value: persistedValue(valueForUi(ui, layerId, fields)),
   });
@@ -532,7 +533,7 @@ const writeFillValue = (
     }
   }
   const next: ValueConfig = persistedValue(merged);
-  getDimension(DIM.FILL)!.write!(ui, layerId, { mode: STYLE_MODE.VALUE, value: next });
+  writeDimension(DIM.FILL, ui, layerId, { mode: STYLE_MODE.VALUE, value: next });
   return next;
 };
 

@@ -88,6 +88,7 @@ import {
   walkFillLeaves,
 } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
+import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
 import {
   DIM,
   STYLE_MODE,
@@ -336,7 +337,7 @@ const scheduleFillApply = (ui: LayerUI, layerId: string): void => {
 const commitFillColor = (ui: LayerUI, layerId: string, rawColor: string): void => {
   const color = normalizeHexColor(rawColor);
   if (getIntent(ui, layerId, INTENT.FILL_COLOR) === color) return;
-  getDimension(DIM.FILL)!.write!(ui, layerId, { color });
+  writeDimension(DIM.FILL, ui, layerId, { color });
 };
 
 /** Reset one layer's fill to its authored value and drop its persisted
@@ -364,7 +365,7 @@ const resetLayerFill = (ui: LayerUI, layerId: string): void => {
   }
   // Vector / other fillable carriers: descriptor reset owns intent+persist
   // and the styleBag restore walk.
-  getDimension(DIM.FILL)!.reset!(ui, layerId);
+  resetDimension(DIM.FILL, ui, layerId);
 };
 
 /** What the fill row's mode select shows: the three modes of {@link StyleMode}.

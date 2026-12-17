@@ -26,6 +26,7 @@ import {
 } from "./dimensionRegistry.js";
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { capabilityGate } from "./styleCapability.js";
+import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
 import { EVENTS, publish } from "#core/event/index.js";
 import { DIM, ROLE } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
@@ -66,7 +67,7 @@ const commitOpacityPct = (
   // (and the commit re-sends the live value), and for a plain layer each pass
   // is a sweep over every feature.
   if (layerInfo.opacity !== opacity) {
-    getDimension(DIM.OPACITY)!.write!(ui, layerId, opacity);
+    writeDimension(DIM.OPACITY, ui, layerId, opacity);
   }
   // A clamped value has to reach the thumb even when the layer did not move:
   // an out-of-range write must not leave the control showing the old number.
@@ -122,7 +123,7 @@ const resetLayerOpacity = (
 ): ProjectionDelta | void => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
-  const delta = getDimension(DIM.OPACITY)!.reset!(ui, layerId) ?? NO_DELTA;
+  const delta = resetDimension(DIM.OPACITY, ui, layerId) ?? NO_DELTA;
   if (shouldPublish) notifyDelta(ui, layerInfo, delta);
   return delta;
 };
