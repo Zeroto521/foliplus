@@ -92,7 +92,10 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
       eachLayer: vi.fn(),
       foliplus: {
         hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
-        LayerAPI: { createLayers: vi.fn(() => layers) },
+        LayerAPI: {
+          createLayers: vi.fn(() => layers),
+          dropPersisted: vi.fn(() => true),
+        },
       },
     };
     configureTestFilterStore(map);

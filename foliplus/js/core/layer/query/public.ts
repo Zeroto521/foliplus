@@ -9,7 +9,7 @@ import type { LayerCommand } from "./type.js";
 import { EVENTS } from "#core/event/index.js";
 
 /** Human-readable structural version; the numeric capability version derives. */
-const LAYER_API_VERSION = "5" as const;
+const LAYER_API_VERSION = "6" as const;
 
 /** Command kinds a caller may dispatch through the public surface.
  *
@@ -87,4 +87,4 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   register: Object.freeze({ transient: false, layerType: false, rowAction: false }),
 } as const);
 
-export { LAYER_API_CAPABILITIES, LAYER_API_VERSION, LAYER_REASON };
+export { LAYER_API_CAPABILITIES, LAYER_REASON };

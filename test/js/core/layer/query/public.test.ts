@@ -4,14 +4,12 @@ import { EVENTS } from "#core/event/index.js";
 import {
   DIM,
   LAYER_API_CAPABILITIES,
-  LAYER_API_VERSION,
   LAYER_KIND,
 } from "#core/layer/index.js";
 
 describe("public LayerAPI type face", () => {
-  it("pins the version and its one numeric derivation", () => {
-    expect(LAYER_API_VERSION).toBe("5");
-    expect(LAYER_API_CAPABILITIES.version).toBe(Number(LAYER_API_VERSION));
+  it("pins the contract version", () => {
+    expect(LAYER_API_CAPABILITIES.version).toBe(6);
   });
 
   it("advertises the visibility command kind", () => {

@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/style/list.guard — row-order and tree-connector guards.
 import { initFixture } from "../fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import { type LayerInfo } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import {

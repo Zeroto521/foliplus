@@ -20,6 +20,7 @@ const ALLOWED_WORDS = new Set([
   "STYLE_LABEL_SECTION", // style panel label section header CSS class
   "SECTION_DIVIDER", // panelClassName section-divider CSS class
   "sections", // legacy persisted v1 shape (legacy pre-rename shape)
+  "isIntersectionTypeNode", // TypeScript compiler API name, not a foliplus identifier
 ]);
 
 // Files/dirs exempt from the scan (documentation, history, locale).

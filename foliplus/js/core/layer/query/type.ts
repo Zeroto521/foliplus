@@ -4,7 +4,7 @@ import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
 import type { LayerFilter } from "../model/filterAst.js";
 import type { FilterSourceHost } from "../model/filterSource.js";
-import type { LayerInfo, LayerKind } from "../model/layer.js";
+import type { LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 import type {
   CreateCanvasAPI,
@@ -145,16 +145,6 @@ interface FilterHostRegistration {
   readonly host: FilterSourceHost;
 }
 
-/** One layer's export-facing physical facts: the carrier Leaflet object, the
- *  layer-owned canvas face and the panes its content lives in. A snapshot, not
- *  a live handle - Export reads it once before its first await. */
-interface LayerExportSnapshot {
-  readonly id: string;
-  readonly carrier: L.Layer | null;
-  readonly canvas: HTMLCanvasElement | null;
-  readonly panes: readonly string[];
-}
-
 /** One layer's export-facing facts as plain data: no Leaflet carrier, no
  *  canvas element, no DOM node, no function. ExportControl holds `map` and
  *  resolves the pane/canvas DOM by name from these facts. */
@@ -185,26 +175,17 @@ interface LayerAPI {
   /**
    * Null/undefined convention for the methods below that look a layer up
    * by id: `null` = the id is not registered (not found); `undefined` = the
-   * id exists but the value is unset. An optional slot reads `undefined`
-   * when the feature is unimplemented — see each method's own note.
+   * id exists but the value is unset.
    */
   /** API shape capabilities: structural version plus unimplemented-bit flags.
    *  The stub and LayerController hand out the SAME frozen object by reference,
    *  so feature detection cannot depend on which implementation is mounted. */
   readonly capabilities: LayerApiCapabilities;
-  /** Human-readable structural version: the same constant capabilities.version derives from. */
-  readonly version: string;
   /** True when the full LayerControl panel is mounted on this map, false while
    *  no LayerControl is mounted. Derived from the mounted implementation's owner
    *  table, not a self-reported diagnostic flag: use it instead of probing
-   *  `layers` or other slots to tell the two implementations apart. */
+   *  other slots to tell the two implementations apart. */
   readonly panelMounted: boolean;
-  /** One effective visibility verdict for `id`: null when the id is not
-   *  registered (or no panel can answer). `reason` names the first failing
-   *  factor in the fixed order declared -> container -> zoom -> opacity ->
-   *  filter -> ancestor; `visible` is true only when all six hold. The six
-   *  factors stay internal - do not re-derive them from this projection. */
-  visibilityOf: (id: string) => VisibilityVerdict | null;
   /** One visibility answer for `id`, or null when the id is not registered (or
    *  no panel can answer). `visible` is the six-factor effective verdict,
    *  `intentVisible` is the stored intent fact (user choice, else the author's
@@ -214,10 +195,6 @@ interface LayerAPI {
   getVisibility: (
     id: string,
   ) => (VisibilityVerdict & { readonly intentVisible: boolean }) | null;
-  /** Read-only live proxy over the registered layers (the lightweight stub
-   *  returns a frozen empty array). Re-read it; do not cache across
-   *  registrations. */
-  layers: readonly LayerInfo[];
   /** Every registered layer id in registry order (transient layers included:
    *  a layer on the map stays out of the View by design but is still an id),
    *  frozen. One frozen array per registry revision: repeated reads within a
@@ -230,35 +207,6 @@ interface LayerAPI {
    *  because a component that unregisters itself may simply be temporarily
    *  empty. */
   deleteLayer: (id: string) => boolean;
-  /** Drop one id from the stored order so its next registration lands at the
-   *  top of the overlay stack instead of returning to the slot the user
-   *  arranged. The counterpart to deleteLayer's saved-order prune, but without
-   *  the `removedIds` recording — the layer stays registerable. Called by
-   *  component clear paths (Heatmap, Measure) after they unregister, so a
-   *  clear-and-redraw cycle resets the position rather than preserving it.
-   *
-   *  Optional: an older `foliplus-common` runtime predates it; treat an
-   *  absent slot as a no-op (`false`). */
-  forgetSavedOrder?: (id: string) => boolean;
-  /** Drop every persisted user value for one id — visibility, opacity, zoom
-   *  range with their provenance markers, plus the stored order slot — so the
-   *  next registration of that id starts from the author's defaults instead of
-   *  inheriting the tuning the user arranged for the previous draw.
-   *
-   *  Unlike deleteLayer this does not unregister the layer, record it in
-   *  `removedIds`, or destroy its label config: the id stays
-   *  registerable, so a component that cleared its own data can draw again.
-   *  Reachable from an explicit user action alone — the component clear paths
-   *  (Heatmap's panel Clear button and LayerControl's overflow Clear Data) —
-   *  which is what keeps the two entries erasing the same thing.
-   *
-   *  @returns true if persisted state was dropped, false when nothing was
-   *   stored for this id.
-   *
-   *  Optional: an older `foliplus-common` runtime predates it; treat an
-   *  absent slot as a no-op (`false`).
-   */
-  dropPersistedLayerState?: (id: string) => boolean;
   /** Drop persisted user state for one id: `"order"` only its stored order
    *  slot (the layer stays registerable and lands by the next declaration),
    *  `"all"` every persisted value the user set (visibility, opacity, zoom
@@ -268,25 +216,6 @@ interface LayerAPI {
    *  discriminants: neither is persisted nor enters an event payload.
    *  @returns true when something was dropped. */
   dropPersisted: (id: string, scope: "order" | "all") => boolean;
-  /** Bring a registered overlay layer to the front. */
-  bringLayerToFront: (id: string) => void;
-  /**
-   * Programmatically set a layer's visibility — the same transition the panel
-   * checkbox performs: the Leaflet layer is added to or removed from the map
-   * (`visibility: "native"`), the canvas/face `HIDDEN` class is toggled
-   * (`visibility: "pane"`), the panel row's checkbox and toggle-all control
-   * follow, and the persisted hidden set is updated so the choice survives a
-   * reload.
-   *
-   * This closes the write side of the visibility contract. The intent
-   * (persisted hidden set + `intentProvenance`) is the only stored source;
-   * `LayerInfo` itself carries no visibility — so a host page that wanted to
-   * hide layers by id never had to synthesize a DOM event against a row it
-   * does not own.
-   *
-   * @returns true if the layer was found and its visibility was set.
-   */
-  setVisible: (id: string, visible: boolean) => boolean;
   /**
    * Programmatically set a layer's label config — the same write the panel's
    * Label rows perform: the patch is merged in the core label seam over the
@@ -314,10 +243,7 @@ interface LayerAPI {
    *
    * @returns true if a border field was written.
    */
-  setBorder?: (
-    id: string,
-    patch: Partial<{ color: string; weight: number }>,
-  ) => boolean;
+  setBorder: (id: string, patch: Partial<{ color: string; weight: number }>) => boolean;
   /** One read-only projection derived from the same resolveOrderViewOf facade
    *  as the panel rows. Both implementations provide it; the lightweight stub
    *  returns an empty view, so a consumer never has to guard the slot. */
@@ -329,58 +255,16 @@ interface LayerAPI {
    *  unsupported commands and pre-attach calls. A REVEAL command that repeats
    *  the stored visibility returns the reveal outcome instead (false when no
    *  panel is attached or the row cannot be shown). */
-  dispatch?(command: LayerCommand): LayerDispatchResult;
-  /** Reveal a layer's panel row as a UI-only intent: unfold its role and
-   *  ancestor folders, scroll its row into view and briefly highlight it.
-   *  This never changes the layer's visibility or layer document state; the
-   *  unfolded panel state is persisted like a manual unfold. Returns false for
-   *  unknown ids, when no LayerControl panel is attached, and when the row
-   *  cannot be shown. The lightweight stub also returns false. */
-  reveal: (id: string) => boolean;
-  /** The user's stored visibility choice (persisted intent) for a layer id,
-   *  or the author's declared default when the user never touched it.
-   *  This is the panel checkbox's fact, not the map's membership — a layer
-   *  marked visible here may still be off the map because policy (focus,
-   *  zoom range) is suppressing it. Callers that need "is it drawn right
-   *  now" read the map directly; callers that need "did the user hide it"
-   *  read this. Only LayerController implements this; the lightweight stub
-   *  has no intent storage, so the slot is unimplemented there and a
-   *  consumer sees `undefined`, falling back to `true`.
-   */
-  intentVisible?: (id: string) => boolean;
+  dispatch(command: LayerCommand): LayerDispatchResult;
 
   createCanvas: (opts: CreateCanvasOpts) => CreateCanvasAPI;
   createLayers: (opts: CreateLayersOpts) => CreateLayersAPI;
-  extractPoints: (
-    id: string,
-  ) => Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }>;
-  /** Read-only traversal of a layer's point markers — the lazy twin of
-   *  `extractPoints`: same marker filter, but no coordinate extraction and no
-   *  per-point allocation, so a field scan over a 10k-leaf layer does not pay
-   *  for objects it never reads. `extractPoints` keeps its contract.
-   *
-   *  Optional: a component bundle can pair with an older `foliplus-common`
-   *  runtime that predates this method (the shared bundle is versioned
-   *  independently), and the lightweight API stub may skip it. Callers fall
-   *  back to `extractPoints` when it is absent. */
-  forEachPoint?: (id: string, fn: (marker: L.Marker | L.CircleMarker) => void) => void;
-  /** Plain-data twin of `forEachPoint`: the same marker filter, but the callback
-   *  receives one `LayerFeatureData` (geometry + normalised numeric properties),
-   *  never a Leaflet object. Optional for older common runtimes; callers fall
-   *  back to `forEachPoint`/`extractPoints`. */
-  forEachFeature?: (id: string, fn: (feature: LayerFeatureData) => void) => void;
+  /** The one generic feature read: the callback receives one `LayerFeatureData`
+   *  (geometry + normalised numeric properties), never a Leaflet object. */
+  forEachFeature: (id: string, fn: (feature: LayerFeatureData) => void) => void;
   /** Pane names a registered layer's content lives in (the surface's
    *  synthesized panes included). Unknown id → empty list. */
   getLayerPanes: (id: string) => string[];
-  /** Export-facing facts for one registered layer, or null for an unknown id.
-   *  Optional: an older common runtime lacks it - consumers check
-   *  capabilities.version >= 3 (or the slot) and degrade. */
-  exportSnapshot?: (id: string) => LayerExportSnapshot | null;
-  /** Ordered registered layer ids: the id source for an export walk.
-   *  Deliberately NOT `view().rows` - a transient layer is on the map (it takes
-   *  part in z and pane pricing) but stays out of the View by design (only the
-   *  panel's layers are projected). */
-  exportLayerIds?: () => readonly string[];
   /** One layer's export-facing facts as plain data, or null for an unknown
    *  id. The read never returns a Leaflet carrier, a canvas element, a DOM
    *  node or a function: a consumer resolves those from `map` by the reported
@@ -388,10 +272,10 @@ interface LayerAPI {
   getExportFacts: (id: string) => LayerExportFacts | null;
   /** Register a component's filter host for one of its layers; returns the
    *  idempotent unregister, or null when no store answers or the layer is
-   *  unknown. Optional for older runtimes. */
-  registerHost?: (registration: FilterHostRegistration) => (() => void) | null;
+   *  unknown. */
+  registerHost: (registration: FilterHostRegistration) => (() => void) | null;
   /** Write the author declaration of one (layer, source) slot. */
-  setFilterDeclaration?: (
+  setFilterDeclaration: (
     layerId: string,
     source: string,
     declared: LayerFilter,
@@ -405,26 +289,9 @@ interface LayerAPI {
    *    but uncountable"; `null` never reads as zero features.
    *
    *  The lightweight stub has no registry to count from and answers `null`. */
-  getFeatureCount?: (id: string) => number | null;
-  /** Stamp `updatedAt` to now for a runtime mutation that does not re-register.
-   *
-   *  Optional: an older `foliplus-common` runtime predates it; treat an
-   *  absent slot as a no-op (`false`). */
-  touchLayer?: (id: string) => boolean;
-  /** Move a layer one position toward index 0, respecting role boundaries.
-   *  False if already at the top, at a role boundary, or unknown.
-   *
-   *  Optional: only LayerController implements this — the lightweight stub
-   *  has no registry to reorder, so the slot is omitted there and a consumer
-   *  reads `undefined`, treating it as `false` (no reorder possible). */
-  moveLayerUp?: (id: string) => boolean;
-  /** Move a layer one position away from index 0, respecting role boundaries.
-   *  False if already at the bottom of its role or unknown.
-   *
-   *  Optional: only LayerController implements this — the lightweight stub
-   *  has no registry to reorder, so the slot is omitted there and a consumer
-   *  reads `undefined`, treating it as `false` (no reorder possible). */
-  moveLayerDown?: (id: string) => boolean;
+  getFeatureCount: (id: string) => number | null;
+  /** Stamp `updatedAt` to now for a runtime mutation that does not re-register. */
+  touchLayer: (id: string) => boolean;
   /** Move a registered layer: `"up"`/`"down"` one position within its role,
    *  `"front"` to the head of its role. Respects the role boundary and returns
    *  false when the layer is unknown, already at the requested edge, or a base
@@ -457,12 +324,8 @@ interface LayerAPI {
    *  {@link RegisterLayerOpts.styleProvider}), not a read surface — a host
    *  that reads it directly sees nothing for a GeoJson layer.
    *
-   *  Only LayerController implements this — the lightweight stub
-   *  returns `null`. Optional so an older foliplus-common runtime
-   *  paired with a newer component bundle keeps loading (the shared
-   *  bundle is versioned independently). Callers fall back to the
-   *  panel when the method is absent. */
-  getStyle?: (id: string) => LayerStyleSnapshot | null;
+   *  The lightweight stub returns `null`. */
+  getStyle: (id: string) => LayerStyleSnapshot | null;
   /** The single write funnel for a layer's content change: bumps that layer's
    *  derived-state revision and publishes LAYER_ITEM_CONTENT_CHANGE. Providers
    *  call this instead of bumping any cache or emitting a legacy count event. */
@@ -587,6 +450,5 @@ export type {
   StyleProvenance,
   LayerStyleSnapshot,
   FilterHostRegistration,
-  LayerExportSnapshot,
   VisibilityVerdict,
 };

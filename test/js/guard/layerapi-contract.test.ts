@@ -25,7 +25,6 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import {
   LAYER_API_CAPABILITIES,
-  LAYER_API_VERSION,
   LAYER_REASON,
 } from "#core/layer/index.js";
 
@@ -403,7 +402,6 @@ const optionalDocViolations = (
     byName.set(name, row);
   }
   if (rows.length <= 20) hits.push(`anti-vacuous: documented rows=${rows.length}`);
-  if (optional.length === 0) hits.push("anti-vacuous: no optional interface member");
   for (const name of optional) {
     const row = byName.get(name);
     if (row === undefined) {
@@ -471,8 +469,8 @@ describe("LayerAPI capability contract", () => {
       "public capabilities no longer expose extensions",
     ).toBe(false);
     // The version value has one source; the machine copy and the guide derive.
-    expect(surface.version).toBe(Number(LAYER_API_VERSION));
-    expect(documentedVersion(read(DOC))).toBe(Number(LAYER_API_VERSION));
+    expect(surface.version).toBe(LAYER_API_CAPABILITIES.version);
+    expect(documentedVersion(read(DOC))).toBe(LAYER_API_CAPABILITIES.version);
     // The reason vocabulary is published in the guide, family by family, and
     // is not a LayerAPI member (the contract count must not move).
     const guide = read(DOC);
@@ -609,26 +607,21 @@ describe("LayerAPI capability contract", () => {
     expect(rows).toEqual(names);
   });
 
-  it("marks exactly the optional interface slots Optional in the guide", () => {
-    const optional = optionalInterfaceNames(read(QTYPE));
-    // Anti-vacuous: the AST really saw the optional half of the contract.
-    expect(optional.length).toBeGreaterThan(10);
-    expect(
-      optionalDocViolations(optional, documentedSurfaceEntries(read(DOC))),
-    ).toEqual([]);
+  it("marks no interface slot Optional in the guide", () => {
+    // v6 is all-required: the AST is the proof of the zero, and the guide must
+    // not keep an "Optional slot" note for a slot that no longer is one.
+    expect(optionalInterfaceNames(read(QTYPE))).toEqual([]);
+    const rows = documentedSurfaceEntries(read(DOC));
+    expect(rows.length).toBeGreaterThan(20);
+    expect(rows.filter(([, row]) => row.includes("Optional"))).toEqual([]);
   });
 
-  it("turns RED when an optional slot loses its Optional marker", () => {
-    const marker =
-      "Optional slot: absent on older runtimes; show no count (never zero).";
-    const injected = read(DOC).replace(marker, "");
-    expect(injected).not.toBe(read(DOC));
+  it("turns RED when an optional slot loses its Optional marker (injected)", () => {
+    // The mechanism keeps its teeth for a future optional slot: the real rows
+    // are fed a synthetic optional member.
     expect(
-      optionalDocViolations(
-        optionalInterfaceNames(read(QTYPE)),
-        documentedSurfaceEntries(injected),
-      ),
-    ).toContain("getFeatureCount: optional interface member is not marked Optional");
+      optionalDocViolations(["getStyle"], documentedSurfaceEntries(read(DOC))),
+    ).toContain("getStyle: optional interface member is not marked Optional");
   });
 
   it("turns RED when a required slot gains an Optional marker", () => {
@@ -646,11 +639,7 @@ describe("LayerAPI capability contract", () => {
   });
 
   it("turns RED on an empty or truncated documentation table", () => {
-    const removed = read(DOC).replace(DOC_START, "gone").replace(DOC_END, "gone");
-    const hits = optionalDocViolations(
-      optionalInterfaceNames(read(QTYPE)),
-      documentedSurfaceEntries(removed),
-    );
+    const hits = optionalDocViolations(["getStyle"], []);
     expect(hits).toContain("anti-vacuous: documented rows=0");
     expect(hits).toContain("getStyle: optional interface member has no documented row");
   });
@@ -801,8 +790,8 @@ describe("LayerAPI mounted facade", () => {
 
   it("turns RED on an extra member", () => {
     const injected = read(CONTROLLER).replace(
-      "  visibilityOf: id => ctrl.visibilityOf(id),",
-      "  visibilityOf: id => ctrl.visibilityOf(id),\n  ui: ctrl.ui,",
+      "  getVisibility: id => ctrl.getVisibility(id),",
+      "  getVisibility: id => ctrl.getVisibility(id),\n  ui: ctrl.ui,",
     );
     expect(injected).not.toBe(read(CONTROLLER));
     const contract = new Set(publicInterfaceNames(read(QTYPE)));

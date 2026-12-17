@@ -240,13 +240,13 @@ class ExportRenderer {
     // point does not join (or leave) the image — that is the contract, not an
     // oversight.
     const api = this.map.foliplus!.LayerAPI;
-    // The id source is the registry order (exportLayerIds), not view().rows: a
+    // The id source is the registry order (layerIds), not view().rows: a
     // transient layer is on the map but stays out of the View by design. Each id
     // resolves to one frozen snapshot, so the export answers one question: the
     // map the user saw when they pressed Export.
-    const ids = api?.exportLayerIds?.() ?? [];
+    const ids = api.layerIds;
     const entries: RenderEntry[] = ids.map(id => {
-      const facts = api?.getExportFacts?.(id) ?? null;
+      const facts = api.getExportFacts(id);
       // canvasPane is the layer-owned callback canvas pane, so its first
       // canvas is the surface: a pane is mounted per canvas layer and never
       // carries a second one.
@@ -260,7 +260,7 @@ class ExportRenderer {
         surface: canvasPane?.querySelector("canvas") ?? undefined,
         tile: facts?.tile,
         shadowPanes: facts?.shadowPanes ?? [],
-        visible: api?.intentVisible?.(id) ?? true,
+        visible: api.getVisibility(id)?.intentVisible ?? true,
       };
     });
     // One painter's order for every draw pass. Reversing once here (not per

@@ -561,7 +561,7 @@ describe("ExportRenderer — render passes", () => {
     });
 
     it("skips a layer when LayerControl's intent says hidden", async () => {
-      // intentVisible (from LayerControl) returns false even though the layer
+      // getVisibility().intentVisible returns false even though the layer
       // is still on the map — the layer should be skipped, no tiles drawn.
       bigCenter();
       stubCanvas();
@@ -570,8 +570,10 @@ describe("ExportRenderer — render passes", () => {
       renderer.map.foliplus = {
         LayerAPI: {
           layers: [{ id: "hidden", layer: hidden }],
+          layerIds: ["hidden"],
           getLayerPanes: () => [],
-          intentVisible: () => false,
+          getExportFacts: () => null,
+          getVisibility: () => ({ visible: true, intentVisible: false, reason: null }),
         },
       };
       const renderTileLayer = vi.spyOn(renderer, "renderTileLayer");
@@ -581,7 +583,7 @@ describe("ExportRenderer — render passes", () => {
     });
 
     it("renders a tile layer when no LayerControl is present (fallback to true)", async () => {
-      // No LayerControl on the map → api.intentVisible is undefined → the
+      // No LayerControl on the map → getVisibility answers null → the
       // `?? true` fallback applies, so a tile layer with a URL is sized and
       // handed to renderTileLayer.
       bigCenter();
@@ -595,7 +597,8 @@ describe("ExportRenderer — render passes", () => {
         LayerAPI: {
           layers: [{ id: "tile", layer }],
           getLayerPanes: () => [],
-          exportLayerIds: () => ["tile"],
+          getVisibility: () => null,
+          layerIds: ["tile"],
           getExportFacts: () => ({
             id: "tile",
             kind: "tile",

@@ -8,11 +8,11 @@
 import { describe, expect, it } from "vitest";
 import {
   LAYER_KIND,
-  type LayerInfo,
   ORDER_KIND,
   type OrderDoc,
   resolveOrderView,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 
 const info = (id: string, role: "base" | "overlay"): LayerInfo =>
   ({

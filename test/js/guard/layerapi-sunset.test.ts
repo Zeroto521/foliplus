@@ -76,6 +76,10 @@ const G5_NEW_SUNSET = "v2.0";
 /** The horizons this policy knows, declared and never derived: a derived set
  *  would make the unknown-horizon check unreachable. */
 const G5_SUNSETS = [G5_SUNSET, G5_NEW_SUNSET] as const;
+/** Horizons whose allowances have been removed: v6 replaced the export
+ *  snapshot with pure facts, so the v2.0 DOM allowance is gone. The horizon
+ *  stays declared as history - a future allowance must still use a known one. */
+const G5_RETIRED_HORIZONS = [G5_NEW_SUNSET] as const;
 
 /** A horizon is a tag: v<major>.<minor>. */
 const G5_HORIZON_TAG = /^v\d+\.\d+$/;
@@ -152,7 +156,7 @@ const sunsetProblems = (
   const problems = [
     ...horizonProblems(
       G5_SUNSETS,
-      [...allowlist, ...retired].map(e => e.sunset),
+      [...allowlist, ...retired].map(e => e.sunset).concat(G5_RETIRED_HORIZONS),
     ),
   ];
   for (const entry of allowlist) {
@@ -172,26 +176,9 @@ const sunsetProblems = (
 
 type G5Allowance = { context: string; token: string; sunset: string; reason?: string };
 
-/** Live exemptions. The two historical entries (`registerLayer` returned
- *  `HTMLElement`, `getLayerPanes` took `L.Layer`) were removed by #2080. The
- *  export snapshot deliberately exposes the carrier and canvas it reports, so
- *  those two tokens are the only live ones; a stale exemption is a failure. */
-const G5_ALLOWLIST: readonly G5Allowance[] = [
-  {
-    context: "LayerExportSnapshot.carrier",
-    token: "L.Layer",
-    sunset: "v2.0",
-    reason:
-      "the v3 export snapshot is the supported public shape; v1.1 would remove the API just added (#1776)",
-  },
-  {
-    context: "LayerExportSnapshot.canvas",
-    token: "HTMLCanvasElement",
-    sunset: "v2.0",
-    reason:
-      "the v3 export snapshot is the supported public shape; v1.1 would remove the API just added (#1776)",
-  },
-];
+/** Live exemptions. Empty in v6: the export snapshot's carrier/canvas were the
+ *  last ones and are now pure facts. A stale exemption is a failure. */
+const G5_ALLOWLIST: readonly G5Allowance[] = [];
 
 /** The two pre-#2080 entries, kept as retirement proof: re-adding either to the
  *  live list must be rejected as stale. */
@@ -224,7 +211,14 @@ describe("G5 public DOM surface", () => {
     expect(hits.map(hit => `${hit.context}:${hit.token}`).sort()).toEqual(
       G5_ALLOWLIST.map(entry => `${entry.context}:${entry.token}`).sort(),
     );
-    const live = G5_ALLOWLIST[0];
+    // No live allowance remains; exercise the horizon/reason mechanism with a
+    // synthetic entry so its teeth stay proven.
+    const live: G5Allowance = {
+      context: "LayerAPI.view",
+      token: "LayerView",
+      sunset: G5_NEW_SUNSET,
+      reason: "synthetic live allowance for the horizon checks (#1776)",
+    };
     const where = `${live.context}:${live.token}`;
     const one = (patch: Partial<G5Allowance>): G5Allowance[] => [{ ...live, ...patch }];
 

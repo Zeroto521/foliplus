@@ -48,10 +48,6 @@
     }
   },
   "foliplus/js/control/HeatmapControl/manager/type.ts": {
-    "LayerAPI": {
-      "reason": "the public LayerAPI type names the filter-host registration field; admitted until the interface name itself is a documented public name tracked in #1776",
-      "card": "#1776"
-    },
     "DelegatedStylePatch": {
       "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
@@ -129,12 +125,6 @@
       "card": "#1776"
     }
   },
-  "foliplus/js/control/HeatmapControl/type.ts": {
-    "LayerFeatureData": {
-      "reason": "the heatmap's point type is the plain-data record the public feature walk hands out; admitted until that walk shape is on the public doc table tracked in #1776",
-      "card": "#1776"
-    }
-  },
   "foliplus/js/control/MeasureControl/index.ts": {
     "ensureLayerAPI": {
       "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
@@ -148,8 +138,8 @@
     }
   },
   "foliplus/js/control/HeatmapControl/manager/host.ts": {
-    "LayerSnapshot": {
-      "reason": "the Heatmap host types its snapshot cache with the owner's internal type; the barrel deliberately does not export it, so the consumer imports the owner module directly tracked in #1776",
+    "snapshotFromFeatures": {
+      "reason": "the Heatmap host types its snapshot cache as the return of the public barrel read; LayerSnapshot itself stays internal and is never imported, tracked in #1776",
       "card": "#1776"
     }
   }

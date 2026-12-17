@@ -70,10 +70,9 @@ export function makeRenderer(crs: any = makeEPSG3857Mock()): ExportRenderer {
     },
     foliplus: {
       LayerAPI: {
-        layers: [],
+        layerIds: [],
         getLayerPanes: () => [],
-        intentVisible: () => true,
-        exportLayerIds: () => [],
+        getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
         getExportFacts: () => null,
       },
     },
@@ -182,8 +181,8 @@ export const withLayerPanes = (pane: string, roots: any) => {
       foliplus: {
         LayerAPI: {
           getLayerPanes: () => [pane],
-          exportLayerIds: () => ["L1"],
-          exportSnapshot: () => null,
+          layerIds: ["L1"],
+          getExportFacts: () => null,
         },
       },
       getPane: () => roots,
@@ -231,19 +230,20 @@ export const stubFonts = () => {
   });
 };
 
-/** A LayerAPI mock whose intentVisible derives from each entry's `visible`
+/** A LayerAPI mock whose getVisibility derives from each entry's `visible`
  *  field (defaulting to true) and whose pane answer is the caller's function. */
 export const withApi = (
   layers: Array<{ id: string; visible?: boolean; layer?: unknown; canvas?: unknown }>,
   getLayerPanes: (layer: unknown) => string[] = () => [],
 ) => ({
   layers,
+  layerIds: layers.map(entry => entry.id),
   getLayerPanes,
-  intentVisible: (id: string) => {
+  getVisibility: (id: string) => {
     const entry = layers.find(l => l.id === id);
-    return entry?.visible ?? true;
+    const visible = entry?.visible ?? true;
+    return { visible, intentVisible: visible, reason: null };
   },
-  exportLayerIds: () => layers.map(entry => entry.id),
   getExportFacts: (id: string) => {
     const entry = layers.find(l => l.id === id);
     if (!entry) return null;

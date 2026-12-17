@@ -2,12 +2,12 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   type FolderView,
-  type LayerInfo,
   type LayerRole,
   ORDER_KIND,
   type ProjectedEntry,
   ROLE,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
 type RowsModelInput = Parameters<typeof buildRowsModel>[0];

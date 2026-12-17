@@ -280,7 +280,6 @@ export type {
   AuthorZoomRange,
   LabelAwareLayer,
   LayerDimKey,
-  LayerInfo,
   LayerKind,
 } from "./model/layer.js";
 export type {
@@ -309,13 +308,13 @@ export type {
   LayerCommand,
   LayerDispatchResult,
   LayerExportFacts,
+  LayerFeatureData,
+  LayerReason,
   LayerView,
   LayerViewLayer,
   LayerViewRow,
-  LayerFeatureData,
   LayerVisibilityCommand,
   FilterHostRegistration,
-  LayerExportSnapshot,
   LayerStyleSnapshot,
   StyleProvenance,
   VisibilityVerdict,
@@ -328,7 +327,6 @@ export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command, CommandOutcome } from "./command/dispatch.js";
 export {
   LAYER_API_CAPABILITIES,
-  LAYER_API_VERSION,
   LAYER_REASON,
 } from "./query/public.js";
 export {

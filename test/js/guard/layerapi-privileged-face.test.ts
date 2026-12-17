@@ -12,14 +12,12 @@
 // declared privilege.
 import {
   KNOWN_BARREL_BLOCKERS,
-  KNOWN_MERGE_BLOCKER,
   LAYER_CONTROL_CALLS,
   SLOT_CLASS,
   type SlotClass,
   type SourceReader,
   implementationProblems,
   internalTypeExportProblems,
-  knownBlockerViolations,
   layerApiMembers,
   layerControlCallProblems,
   mountedApiKeys,
@@ -197,22 +195,12 @@ describe("the barrel exports no internal type", () => {
 });
 
 describe("read slots are a pure-data closure", () => {
-  // EXPECTED RED at this head: layers (LayerInfo), extractPoints/forEachPoint
-  // (marker objects) and exportSnapshot (L.Layer / HTMLCanvasElement) are the
-  // v6 migration's remaining leaks. The assertion is deliberately not filtered;
-  // the record below is a second pin, not an exception.
+  // v6 clean contract: every read slot's recursive type closure is plain data.
+  // A leak is a failure, never a declared privilege.
   const violations = readFaceViolations(QTYPE, fsReader);
 
-  it("keeps every read slot pure (expected RED until the v6 pure-data slots land)", () => {
+  it("keeps every read slot pure", () => {
     expect(violations).toEqual([]);
-  });
-
-  it(`KNOWN MERGE BLOCKER ${KNOWN_MERGE_BLOCKER.slot}: the leak is still reported, never exempted`, () => {
-    // Two-way record: while the leak exists this documents the blocker; once it
-    // is gone this test fails so the record must be deleted with the blocker.
-    expect(knownBlockerViolations(violations).length).toBeGreaterThan(0);
-    expect(KNOWN_MERGE_BLOCKER.card).toMatch(/^#\d+$/);
-    expect(KNOWN_MERGE_BLOCKER.reason.length).toBeGreaterThan(20);
   });
 
   it("turns RED on a nested alias carrying L.Layer", () => {

@@ -7,12 +7,8 @@
 // ids, so the resolve projects every node (no dormant rows) and the measured
 // work is the full walk + projection + freeze. One builder means the two
 // benchmarks cannot drift into measuring different work.
-import {
-  LAYER_KIND,
-  type LayerInfo,
-  ORDER_KIND,
-  type OrderDoc,
-} from "#core/layer/index.js";
+import { LAYER_KIND, ORDER_KIND, type OrderDoc } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 
 /** Fractional-rank stand-in: any strictly increasing per-parent rank string is
  *  equivalent for the walk, and the padded index keeps the sort stable. */

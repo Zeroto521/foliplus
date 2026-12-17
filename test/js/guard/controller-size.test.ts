@@ -41,8 +41,10 @@ const CONTROLLER = resolve(
  *  The v6 clean-contract batch adds the new required slots (`layerIds`,
  *  `getVisibility`, `getExportFacts`, `moveLayer`, `dropPersisted`), their
  *  facade entries and the dispatch `uiIntent` arm (+83) for the measured 2178;
- *  the B4 integration deletes the old slots and must lower it again. */
-const BUDGET = 2178;
+ *  the B4 integration deletes the old slots, but the pure export facts
+ *  producer and the merged branches net to the measured 2188; every following
+ *  slice must lower it again. */
+const BUDGET = 2188;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

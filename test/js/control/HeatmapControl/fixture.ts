@@ -90,8 +90,9 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
       // registry/DOM read-back. Stub defaults mirror the lightweight API.
       view: vi.fn(() => ({ rows: [], version: 0 })),
       getLayer: vi.fn(() => null),
-      visibilityOf: vi.fn(() => null),
+      getVisibility: vi.fn(() => null),
       forEachFeature: vi.fn(() => {}),
+      dropPersisted: vi.fn(() => true),
       touchLayer: vi.fn(() => true),
       createCanvas: vi.fn(() => {
         const canvas = document.createElement("canvas");

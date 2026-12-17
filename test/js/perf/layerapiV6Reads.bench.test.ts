@@ -17,7 +17,7 @@ import {
   teardownLayerControllerFixture,
 } from "../control/LayerControl/controller.fixture.js";
 import { describe, expect, it } from "vitest";
-import type { LayerInfo } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 
 /** 10k cached id reads: the uncached lower bound is ~1.45 s. */

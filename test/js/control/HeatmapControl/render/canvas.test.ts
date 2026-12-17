@@ -125,22 +125,14 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("clearHeatmapCanvas drops the layer id from the stored order so a redraw lands on top", () => {
     const m = makeManager();
-    const forgetSavedOrder = vi.fn(() => true);
+    const dropPersisted = vi.fn(() => true);
     (
       m.map as unknown as { foliplus?: { LayerAPI?: Record<string, unknown> } }
     ).foliplus = {
-      LayerAPI: { forgetSavedOrder },
+      LayerAPI: { dropPersisted },
     };
     m.clearHeatmapCanvas();
-    expect(forgetSavedOrder).toHaveBeenCalledWith(m.layerId);
-  });
-
-  it("clearHeatmapCanvas tolerates a LayerAPI without forgetSavedOrder", () => {
-    // An older / lightweight LayerAPI stub won't have forgetSavedOrder; the
-    // optional call chain should be a silent no-op so clear never throws.
-    const m = makeManager();
-    (m.map as unknown as { foliplus?: unknown }).foliplus = { LayerAPI: {} };
-    expect(() => m.clearHeatmapCanvas()).not.toThrow();
+    expect(dropPersisted).toHaveBeenCalledWith(m.layerId, "order");
   });
 
   it("clearHeatmapCanvas tolerates a map without any LayerAPI", () => {
@@ -154,21 +146,14 @@ describe("HeatmapManager — caching & lifecycle", () => {
     // The intent row (visibility / opacity) lives under LayerControl's own
     // storage key, so clearSavedConfig alone never reached it.
     const m = makeManager();
-    const dropPersistedLayerState = vi.fn(() => true);
+    const dropPersisted = vi.fn(() => true);
     (
       m.map as unknown as { foliplus?: { LayerAPI?: Record<string, unknown> } }
     ).foliplus = {
-      LayerAPI: { dropPersistedLayerState },
+      LayerAPI: { dropPersisted },
     };
     m.clearLayerState();
-    expect(dropPersistedLayerState).toHaveBeenCalledWith(m.layerId);
-  });
-
-  it("clearLayerState tolerates a LayerAPI without dropPersistedLayerState", () => {
-    // A LayerControl that predates this method must not break a panel Clear.
-    const m = makeManager();
-    (m.map as unknown as { foliplus?: unknown }).foliplus = { LayerAPI: {} };
-    expect(() => m.clearLayerState()).not.toThrow();
+    expect(dropPersisted).toHaveBeenCalledWith(m.layerId, "all");
   });
 
   it("clearLayerState tolerates a map without any LayerAPI", () => {

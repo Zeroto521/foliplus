@@ -98,7 +98,7 @@ const flush = (m: HeatmapManager) => {
  * run it — a reload is not a clear.
  */
 const clearLayerState = (m: HeatmapManager) => {
-  m.map.foliplus?.LayerAPI?.dropPersistedLayerState?.(m.layerId);
+  m.map.foliplus?.LayerAPI?.dropPersisted(m.layerId, "all");
 };
 
 /**

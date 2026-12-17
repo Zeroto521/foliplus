@@ -14,11 +14,11 @@
 // read, and a second copy here is exactly the drift this file removes.
 import type { LayerUI } from "./surface.js";
 import {
-  type LayerInfo,
   type VisibilityFactors,
   paintProjection,
   visibilityOf,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 
 /** The six visibility factors of one layer, from `visibilityQueryOf` - the only
  *  place that knows how each is read. Null when the control cannot answer (no

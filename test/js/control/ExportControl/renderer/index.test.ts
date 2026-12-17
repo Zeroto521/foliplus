@@ -198,9 +198,9 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
 
   const api: any = {
     layers: [{ id: "markers", visible: true, layer }],
-    intentVisible: () => true,
+    getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
     getLayerPanes: () => apiPanes,
-    exportLayerIds: () => ["markers"],
+    layerIds: ["markers"],
     getExportFacts: () => ({
       id: "markers",
       kind: "dom",
@@ -565,10 +565,10 @@ describe("render — marker shadows", () => {
             { id: "a", visible: true, layer: layerA },
             { id: "b", visible: true, layer: layerB },
           ],
-          intentVisible: () => true,
+          getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
           getLayerPanes: (carrier: any) =>
             carrier === layerA ? ["a", "shared-shadow"] : ["b"],
-          exportLayerIds: () => ["a", "b"],
+          layerIds: ["a", "b"],
           getExportFacts: (id: string) =>
             id === "a"
               ? {

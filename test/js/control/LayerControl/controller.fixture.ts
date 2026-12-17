@@ -3,13 +3,13 @@ import { makeDerivedUI } from "./ui/fixture.js";
 import { vi } from "vitest";
 import {
   type LayerFilterFeatures,
-  type LayerInfo,
   type OrderDoc,
   layerDocKeyOf,
   rankBetween,
   rankFirst,
   saveLayerDoc,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 

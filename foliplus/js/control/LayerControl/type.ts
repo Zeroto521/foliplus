@@ -15,12 +15,12 @@ import type { LayerUI } from "./ui/surface.js";
 import type {
   IntentKey,
   LayerDimKey,
-  LayerInfo,
   LayerStyleSnapshot,
   PersistedLayerState,
   STYLE_PROVENANCE,
   StyleProvenance,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 
 export type {
   LabelConfig,

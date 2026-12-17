@@ -24,8 +24,7 @@
 // The manager implements this structurally; factories import these types only,
 // never the manager class, so there is no import cycle.
 import { type AggregatedData, type HexFeature, type SelectedPoint } from "../type.js";
-import { type LayerFilter } from "#core/layer/index.js";
-import { type LayerSnapshot } from "#core/layer/snapshot.js";
+import { type LayerFilter, type snapshotFromFeatures } from "#core/layer/index.js";
 import { type CanvasLabelStyle } from "#ui/index.js";
 
 /** Values at least two collaborators read or write. The holder widens as each
@@ -51,7 +50,7 @@ interface HeatmapCache {
   bins: { key: string; bins: Map<string, number[]> } | null;
   agg: { key: string; data: AggregatedData } | null;
   effectiveField: string | null;
-  snapshot: LayerSnapshot | null;
+  snapshot: ReturnType<typeof snapshotFromFeatures> | null;
   snapshotLayerId: string | null;
 }
 

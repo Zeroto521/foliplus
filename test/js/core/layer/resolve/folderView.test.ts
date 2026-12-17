@@ -10,7 +10,6 @@
 import { describe, expect, it } from "vitest";
 import {
   type FolderView,
-  type LayerInfo,
   type LayerRole,
   folderEntries,
   folderKeysOfRole,
@@ -18,6 +17,7 @@ import {
   nextFolderDefaultName,
   rootLayerEntry,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 
 const layout = (partial?: Partial<FolderView>): FolderView => ({
   folders: [],

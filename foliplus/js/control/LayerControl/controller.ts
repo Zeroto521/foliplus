@@ -58,7 +58,6 @@ import {
   HIDDEN_BIT,
   type HiddenBit,
   LAYER_API_CAPABILITIES,
-  LAYER_API_VERSION,
   LAYER_REASON,
   type LabelConfig,
   type LayerAPI,
@@ -67,7 +66,6 @@ import {
   type LayerDeclaration,
   type LayerDispatchResult,
   type LayerExportFacts,
-  type LayerExportSnapshot,
   LayerFactory,
   type LayerFeatureData,
   type LayerFilter,
@@ -175,57 +173,38 @@ const visibilityCommand = (
  *  members even though the type hides them. Forwarding the contract members
  *  into one narrow object makes the type and the runtime the same boundary;
  *  `test/js/guard/layerapi-contract` pins the exposed key set against the
- *  interface. Getters stay getters: `layers` and `panelMounted` are reads, so the
+ *  interface. Getters stay getters: `layerIds` and `panelMounted` are reads, so the
  *  facade keeps its descriptor shape and cannot be mistaken for the
  *  lightweight stub's plain values. */
 const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   get capabilities() {
     return ctrl.capabilities;
   },
-  get version() {
-    return ctrl.version;
-  },
   get panelMounted() {
     return ctrl.panelMounted;
-  },
-  get layers() {
-    return ctrl.layers;
   },
   get layerIds() {
     return ctrl.layerIds;
   },
-  visibilityOf: id => ctrl.visibilityOf(id),
   getVisibility: id => ctrl.getVisibility(id),
   unregisterLayer: id => ctrl.unregisterLayer(id),
   deleteLayer: id => ctrl.deleteLayer(id),
-  forgetSavedOrder: id => ctrl.forgetSavedOrder(id),
-  dropPersistedLayerState: id => ctrl.dropPersistedLayerState(id),
   dropPersisted: (id, scope) => ctrl.dropPersisted(id, scope),
-  bringLayerToFront: id => ctrl.bringLayerToFront(id),
-  setVisible: (id, visible) => ctrl.setVisible(id, visible),
   setLabel: (id, patch) => ctrl.setLabel(id, patch),
   setBorder: (id, patch) => ctrl.setBorder(id, patch),
   view: () => ctrl.view(),
   getLayer: id => ctrl.getLayer(id),
   dispatch: command => ctrl.dispatch(command),
-  reveal: id => ctrl.reveal(id),
-  intentVisible: id => ctrl.intentVisible(id),
   createCanvas: opts => ctrl.createCanvas(opts),
   createLayers: opts => ctrl.createLayers(opts),
-  extractPoints: id => ctrl.extractPoints(id),
-  forEachPoint: (id, fn) => ctrl.forEachPoint(id, fn),
   forEachFeature: (id, fn) => ctrl.forEachFeature(id, fn),
   getLayerPanes: id => ctrl.getLayerPanes(id),
-  exportSnapshot: id => ctrl.exportSnapshot(id),
-  exportLayerIds: () => ctrl.exportLayerIds(),
   getExportFacts: id => ctrl.getExportFacts(id),
   registerHost: registration => ctrl.registerHost(registration),
   setFilterDeclaration: (layerId, source, declared) =>
     ctrl.setFilterDeclaration(layerId, source, declared),
   getFeatureCount: id => ctrl.getFeatureCount(id),
   touchLayer: id => ctrl.touchLayer(id),
-  moveLayerUp: id => ctrl.moveLayerUp(id),
-  moveLayerDown: id => ctrl.moveLayerDown(id),
   moveLayer: (id, to) => ctrl.moveLayer(id, to),
   getStyle: id => ctrl.getStyle(id),
   dataChanged: id => ctrl.dataChanged(id),
@@ -236,8 +215,6 @@ class LayerController implements LayerAPI {
    *  stub hands out, by reference, so feature detection is implementation-
    *  independent. */
   readonly capabilities: LayerApiCapabilities = LAYER_API_CAPABILITIES;
-  /** Human-readable structural version: one constant, no second literal. */
-  readonly version: string = LAYER_API_VERSION;
   /** True when a full LayerControl owns this map: the owner table is the one
    *  authority, so the value cannot be self-reported by an implementation. */
   get panelMounted(): boolean {
@@ -434,18 +411,6 @@ class LayerController implements LayerAPI {
     return layer ? this.layerPanesOf(layer) : [];
   }
 
-  /** The export read: one snapshot per layer, never the registry record. */
-  exportSnapshot(id: string): LayerExportSnapshot | null {
-    const info = this.layerRegistry.get(id);
-    if (!info) return null;
-    return Object.freeze({
-      id,
-      carrier: info.layer ?? null,
-      canvas: info.canvas ?? null,
-      panes: Object.freeze(this.getLayerPanes(id)),
-    });
-  }
-
   /** The pure export facts: pane names and the canvas pane, with no carrier or
    *  canvas element. ExportControl resolves the DOM from `map` by name. */
   getExportFacts(id: string): LayerExportFacts | null {
@@ -507,12 +472,6 @@ class LayerController implements LayerAPI {
       ...(typeof opts.minZoom === "number" ? { minZoom: opts.minZoom } : {}),
       ...(typeof opts.maxZoom === "number" ? { maxZoom: opts.maxZoom } : {}),
     });
-  }
-
-  /** The ordered id list an export walks: registry order, not the panel
-   *  projection (a transient layer is on the map but stays out of the View). */
-  exportLayerIds(): readonly string[] {
-    return Object.freeze(this.layerRegistry.layers.map(info => info.id));
   }
 
   /** Register a component's filter host for one of its layers; the returned

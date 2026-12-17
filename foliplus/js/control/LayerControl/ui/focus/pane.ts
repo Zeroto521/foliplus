@@ -3,14 +3,8 @@
 import { basePaints } from "../listPanel/visibility.js";
 import { projectLayer } from "../projection.js";
 import type { LayerUI } from "../surface.js";
-import {
-  type LayerInfo,
-  PANE_ROLE,
-  ROLE,
-  focusLayerZ,
-  isGroupLayer,
-  zFor,
-} from "#core/layer/index.js";
+import { PANE_ROLE, ROLE, focusLayerZ, isGroupLayer, zFor } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import type { FinalizeStep } from "#platform/finalize.js";
 import * as CONST from "#control/LayerControl/const.js";
 

@@ -410,9 +410,8 @@ describe("LayerController", () => {
       );
     }
     // Every contract slot consumers feature-detect must stay a getter:
-    // isRealLayerControl distinguishes the facade from the lightweight stub
-    // by the `layers` descriptor, and the other two are read as capabilities.
-    for (const key of ["layers", "capabilities", "panelMounted"]) {
+    // layerIds and panelMounted are reads, capabilities is the frozen table.
+    for (const key of ["layerIds", "capabilities", "panelMounted"]) {
       expect(
         Object.getOwnPropertyDescriptor(api, key)?.get,
         `${key} must stay a getter`,
@@ -431,13 +430,11 @@ describe("LayerController", () => {
     manager.registerLayer({ id, name: "Facade", layer: tile });
     // Getters and reads.
     expect(api.capabilities).toBe(manager.capabilities);
-    expect(api.layers).toEqual(manager.layers);
-    expect(api.visibilityOf(id)).toEqual(manager.visibilityOf(id));
+    expect(api.layerIds).toEqual(manager.layerIds);
+    expect(api.getVisibility(id)).toEqual(manager.getVisibility(id));
     expect(api.view()).toEqual(manager.view());
     expect(api.getLayer(id)).toEqual(manager.getLayer(id));
-    expect(api.intentVisible(id)).toBe(manager.intentVisible(id));
-    expect(api.extractPoints(id)).toEqual(manager.extractPoints(id));
-    api.forEachPoint(id, () => {});
+    api.forEachFeature(id, () => {});
     expect(api.getFeatureCount(id)).toBe(manager.getFeatureCount(id));
     expect(api.getStyle(id)).toEqual(manager.getStyle(id));
     expect(api.getLayerPanes(id)).toEqual(manager.getLayerPanes(id));
@@ -447,22 +444,23 @@ describe("LayerController", () => {
     manager.registerLayer({ id: "facade_null", name: "Null", layer: null } as any);
     expect(api.getLayerPanes("facade_null")).toEqual([]);
     // Writes and lifecycle.
-    expect(typeof api.setVisible(id, false)).toBe("boolean");
+    expect(typeof api.dispatch({ kind: "visibility", id, visible: false })).toBe(
+      "object",
+    );
     expect(typeof api.setLabel(id, {})).toBe("boolean");
     expect(typeof api.setBorder(id, {})).toBe("boolean");
     expect(typeof api.touchLayer(id)).toBe("boolean");
-    expect(typeof api.dispatch({ kind: "visibility", id })).toBe("object");
-    expect(typeof api.reveal(id)).toBe("boolean");
-    expect(api.exportSnapshot!(id)?.id).toBe(id);
-    expect(api.exportSnapshot!("missing")).toBeNull();
-    expect(api.exportSnapshot!("facade_null")).toMatchObject({
-      id: "facade_null",
-      carrier: null,
-    });
-    expect(api.exportLayerIds!()).toEqual(
-      api.layers.map((layer: { id: string }) => layer.id),
+    expect(typeof api.dispatch({ kind: "uiIntent", id, intent: "reveal" })).toBe(
+      "object",
     );
-    const release = api.registerHost!({
+    expect(api.getExportFacts(id)?.id).toBe(id);
+    expect(api.getExportFacts("missing")).toBeNull();
+    expect(api.getExportFacts("facade_null")).toMatchObject({
+      id: "facade_null",
+      canvasPane: null,
+    });
+    expect(api.layerIds).toEqual(manager.layerIds);
+    const release = api.registerHost({
       layerId: id,
       source: "generic",
       host: { dimensions: () => [] } as never,
@@ -470,18 +468,18 @@ describe("LayerController", () => {
     expect(typeof release).toBe("function");
     release!();
     release!();
-    api.setFilterDeclaration!(id, "generic", undefined);
+    api.setFilterDeclaration(id, "generic", undefined);
     const savedFilterStore = (manager as any).filterStore;
     (manager as any).filterStore = undefined;
     expect(
-      api.registerHost!({ layerId: id, source: "generic", host: {} as never }),
+      api.registerHost({ layerId: id, source: "generic", host: {} as never }),
     ).toBeNull();
     (manager as any).filterStore = savedFilterStore;
-    expect(typeof api.forgetSavedOrder(id)).toBe("boolean");
-    expect(typeof api.dropPersistedLayerState(id)).toBe("boolean");
-    expect(api.bringLayerToFront(id)).toBeUndefined();
-    expect(typeof api.moveLayerUp(id)).toBe("boolean");
-    expect(typeof api.moveLayerDown(id)).toBe("boolean");
+    expect(typeof api.dropPersisted(id, "order")).toBe("boolean");
+    expect(typeof api.dropPersisted(id, "all")).toBe("boolean");
+    expect(typeof api.moveLayer(id, "front")).toBe("boolean");
+    expect(typeof api.moveLayer(id, "up")).toBe("boolean");
+    expect(typeof api.moveLayer(id, "down")).toBe("boolean");
     expect(api.dataChanged(id)).toBeUndefined();
     // Registered ids leave through the same contract.
     expect(typeof api.unregisterLayer(id)).toBe("boolean");
@@ -490,12 +488,12 @@ describe("LayerController", () => {
 
   it("destroy reverts to lightweight LayerAPI", () => {
     expect(map.foliplus.LayerAPI).toBeDefined();
-    expect(map.foliplus.LayerAPI.layers.length).toBe(2);
+    expect(map.foliplus.LayerAPI.layerIds.length).toBe(2);
     manager.destroy();
     // After destroy, LayerAPI is still valid (lightweight default) but
-    // layers is empty and the DOM-typed legacy members are gone.
+    // layerIds is empty and the DOM-typed legacy members are gone.
     expect(map.foliplus.LayerAPI).toBeDefined();
-    expect(map.foliplus.LayerAPI.layers).toEqual([]);
+    expect(map.foliplus.LayerAPI.layerIds).toEqual([]);
     expect(map.foliplus.LayerAPI.registerLayer).toBeUndefined();
   });
 

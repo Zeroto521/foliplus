@@ -8,7 +8,8 @@
 // split into this file to break the facade <-> mode import cycle (each mode and
 // the facade import this instead of each other).
 import type { LayerUI } from "../surface.js";
-import { type LayerInfo, ROLE, type ValueConfig } from "#core/layer/index.js";
+import { ROLE, type ValueConfig } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import { METHOD } from "#core/value/index.js";
 
 type AuthorFill = NonNullable<LayerInfo["fillAuthor"]>;

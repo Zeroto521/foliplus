@@ -40,32 +40,21 @@ const layerApiMembers = (src: string): string[] =>
   Record<string, SlotClass>
 > = {
   capabilities: "read",
-  version: "read",
   panelMounted: "read",
-  visibilityOf: "read",
   getVisibility: "read",
-  layers: "read",
   layerIds: "read",
   view: "read",
   getLayer: "read",
-  intentVisible: "read",
-  extractPoints: "read",
-  forEachPoint: "read",
   forEachFeature: "read",
   getLayerPanes: "read",
-  exportSnapshot: "read",
-  exportLayerIds: "read",
   getExportFacts: "read",
   getFeatureCount: "read",
   getStyle: "read",
-  setVisible: "write",
   setLabel: "write",
   setBorder: "write",
   setFilterDeclaration: "write",
   dataChanged: "write",
   touchLayer: "write",
-  moveLayerUp: "write",
-  moveLayerDown: "write",
   moveLayer: "write",
   dropPersisted: "write",
   dispatch: "write",
@@ -74,10 +63,6 @@ const layerApiMembers = (src: string): string[] =>
   createLayers: "factory",
   unregisterLayer: "action",
   deleteLayer: "action",
-  forgetSavedOrder: "action",
-  dropPersistedLayerState: "action",
-  bringLayerToFront: "action",
-  reveal: "action",
 };
 const VALID_CLASSES: readonly SlotClass[] = [
   "read",
@@ -126,7 +111,6 @@ const VALID_CLASSES: readonly SlotClass[] = [
     "LayerCommand",
     "LayerDispatchResult",
     "LayerExportFacts",
-    "LayerExportSnapshot",
     "LayerFeatureData",
     "LayerReason",
     "LayerStyleSnapshot",
@@ -174,18 +158,15 @@ const publicTypeExportProblems = (
   return hits;
 };
 
-/** Internal type shapes that must not leave through the tier barrel. §2.4 of
- *  the design: the public type module does not export internal snapshot types.
- *  `LayerExportSnapshot` is the known blocker (it stays until the pure export
- *  facts replace it); the record below flips RED when it is gone. */
+/** Internal type shapes that must not leave through the tier barrel: the v6
+ *  design says the public type module does not export internal snapshot types. */
 const INTERNAL_TYPE_EXPORTS: readonly string[] = [
-  "LayerExportSnapshot",
   "LayerInfo",
   "LayerSnapshot",
   "SnapshotPoint",
 ];
 
-const KNOWN_BARREL_BLOCKERS: readonly string[] = ["LayerExportSnapshot", "LayerInfo"];
+const KNOWN_BARREL_BLOCKERS: readonly string[] = [];
 
 /** Every name in a named type export: `export type { ... }` blocks and the
  *  per-specifier `type X` form of a mixed export. */
@@ -228,7 +209,15 @@ const internalTypeExportProblems = (file: string, src: string): string[] => {
         ts.isIdentifier(node.expression) &&
         node.expression.text === "mountMapApi"
       ) {
-        const arg = node.arguments[2];
+        let arg = node.arguments[2];
+        while (
+          arg &&
+          (ts.isSatisfiesExpression(arg) ||
+            ts.isAsExpression(arg) ||
+            ts.isParenthesizedExpression(arg))
+        ) {
+          arg = arg.expression;
+        }
         if (arg && ts.isObjectLiteralExpression(arg)) literal = arg;
       }
       if (
@@ -275,15 +264,6 @@ const internalTypeExportProblems = (file: string, src: string): string[] => {
     }
     return hits;
   };
-/** The one known merge blocker: `exportSnapshot` still hands out  *  `LayerExportSnapshot` (carrier `L.Layer`, canvas `HTMLCanvasElement`) until  *  the pure-data export contract lands. It is NOT an exception: the read-face  *  check still reports it, and this record flips RED when the leak is gone so  *  it cannot outlive the blocker. */ const KNOWN_MERGE_BLOCKER =
-  {
-    slot: "exportSnapshot",
-    reason:
-      "LayerExportSnapshot still exposes carrier L.Layer and canvas HTMLCanvasElement; replaced by pure LayerExportFacts + an owner-side image action",
-    card: "#1776",
-  } as const;
-const knownBlockerViolations = (violations: readonly string[]): string[] =>
-  violations.filter(hit => hit.startsWith(`${KNOWN_MERGE_BLOCKER.slot}.`));
 /** Pure-data closure of every read slot. The classification decides which  *  members are checked; non-read slots are classified, not recursively read. */ const readFaceViolations =
   (
     entryFile: string,
@@ -338,12 +318,10 @@ const knownBlockerViolations = (violations: readonly string[]): string[] =>
 export {
   INTERNAL_TYPE_EXPORTS,
   KNOWN_BARREL_BLOCKERS,
-  KNOWN_MERGE_BLOCKER,
   LAYER_CONTROL_CALLS,
   PUBLIC_TYPE_EXPORTS,
   SLOT_CLASS,
   internalTypeExportProblems,
-  knownBlockerViolations,
   layerApiMembers,
   layerControlCallProblems,
   implementationProblems,

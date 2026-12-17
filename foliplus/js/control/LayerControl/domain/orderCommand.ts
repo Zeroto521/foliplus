@@ -11,7 +11,6 @@ import {
   type Command,
   FOLDER_NAME_MAX,
   type FolderView,
-  type LayerInfo,
   type LayerInfoRegistry,
   type LayerKind,
   type LayerRole,
@@ -41,6 +40,7 @@ import {
   renameBranch as orderRenameBranch,
   stepNode as orderStepNode,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import { finalize } from "#platform/finalize.js";
 
 interface OrderCommandsDeps {

@@ -192,7 +192,7 @@ const clearHeatmapCanvas = (
   // overlay stack instead of returning to the slot the user arranged.
   // Without this, insertOverlayAt would find a stored rank and placeBeforeSavedNeighbor
   // would put the redrawn heatmap back where it was, not on top.
-  m.map.foliplus?.LayerAPI?.forgetSavedOrder?.(m.layerId);
+  m.map.foliplus?.LayerAPI?.dropPersisted(m.layerId, "order");
   m.ui?.schemePicker?.close({ restoreFocus: false });
   // Notify LayerControl to refresh the count column (now 0).
   m.publishCount(operation);

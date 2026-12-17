@@ -2,11 +2,7 @@
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
 import { layerQueryOf } from "./query/api.js";
-import {
-  LAYER_API_CAPABILITIES,
-  LAYER_API_VERSION,
-  LAYER_REASON,
-} from "./query/public.js";
+import { LAYER_API_CAPABILITIES, LAYER_REASON } from "./query/public.js";
 import type { LayerAPI } from "./query/type.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
 import { PaneManager } from "./runtime/pane.js";
@@ -102,53 +98,36 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // Same frozen object LayerController publishes, by reference: feature
     // detection must not depend on which implementation is mounted.
     capabilities: LAYER_API_CAPABILITIES,
-    version: LAYER_API_VERSION,
     // The owner table is the one authority; behind the stub it is empty by
     // construction, so this answers false unless a real control registered.
     get panelMounted() {
       return hasLayerControl(map);
     },
-    // visibilityOf is the EFFECTIVE verdict (registry + every visibility
-    // gate); with no registry there is nothing to judge, so null means
-    // unregistered - never a fabricated visible layer. This is not
-    // intentVisible(id): that is the stored panel intent, whose own fallback
-    // is true for an id this stub does not know.
-    visibilityOf: () => null,
     // No registry and no panel: there is no verdict to merge, and a fabricated
     // one would be worse than the documented null.
     getVisibility: () => null,
-    layers: Object.freeze([]),
     layerIds: Object.freeze([]),
     unregisterLayer: () => false,
     deleteLayer: () => false,
-    forgetSavedOrder: () => false,
-    dropPersistedLayerState: () => false,
     dropPersisted: () => false,
-    // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no registry to reorder
-    bringLayerToFront: () => {},
-    setVisible: () => false,
     setLabel: () => false,
     setBorder: () => false,
     view: () => query.view(),
     getLayer: id => query.getLayer(id),
     dispatch: () => ({ ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED }),
-    reveal: () => false,
     touchLayer: () => false,
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
-    extractPoints: id => query.extractPoints(id),
     forEachFeature: (id, fn) => query.forEachFeature(id, fn),
     getLayerPanes: () => [],
-    exportSnapshot: () => null,
-    exportLayerIds: () => [],
     // No registry: there is no export fact to report, and a placeholder
     // object would claim a layer that does not exist.
     getExportFacts: () => null,
     moveLayer: () => false,
     getFeatureCount: () => null,
+    getStyle: () => null,
     registerHost: () => null,
     setFilterDeclaration: () => undefined,
-    forEachPoint: (id, fn) => query.forEachPoint(id, fn),
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
     dataChanged: () => {},
   } satisfies LayerAPI);

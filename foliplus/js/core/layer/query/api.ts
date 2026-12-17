@@ -12,9 +12,6 @@ type LayerQueryFacade = Pick<
   LayerAPI,
   | "view"
   | "getLayer"
-  | "intentVisible"
-  | "extractPoints"
-  | "forEachPoint"
   | "forEachFeature"
   | "getFeatureCount"
   | "getLayerPanes"
@@ -31,15 +28,12 @@ const EMPTY_VIEW: LayerView = Object.freeze({
   version: 0,
 });
 
-/** Bind the read surface of either LayerAPI implementation. Absent slots keep
- *  the lightweight stub's documented fallbacks, so a facade read never invents
- *  a verdict, a layer or a count. */
+/** Bind the read surface of either LayerAPI implementation. A source slot the
+ *  caller does not supply keeps the lightweight stub's documented fallback, so
+ *  a facade read never invents a verdict, a layer or a count. */
 const layerQueryOf = (source: LayerQuerySource): Required<LayerQueryFacade> => ({
   view: () => source.view?.() ?? EMPTY_VIEW,
   getLayer: id => source.getLayer?.(id) ?? null,
-  intentVisible: id => source.intentVisible?.(id) ?? true,
-  extractPoints: id => source.extractPoints?.(id) ?? [],
-  forEachPoint: (id, fn) => source.forEachPoint?.(id, fn),
   forEachFeature: (id, fn) => source.forEachFeature?.(id, fn),
   getFeatureCount: id => source.getFeatureCount?.(id) ?? null,
   getLayerPanes: id => source.getLayerPanes?.(id) ?? [],

@@ -6,9 +6,9 @@
 import {
   type LabelAwareLayer,
   type LayerFeatureData,
-  type LayerInfo,
   walkLeaf,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import { isInternalProperty } from "#core/value/index.js";
 
 interface QueryWalkDeps {

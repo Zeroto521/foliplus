@@ -548,6 +548,11 @@ const inCacheScope = (file: string): boolean =>
  *  in derivedCaches.ts, so the two guards cannot name different containers. */
 const CACHE_REGISTRY: readonly CacheEntry[] = [
   {
+    cache: "foliplus/js/core/layer/runtime/layerLookup.ts|lookups",
+    owner: "layerLookup",
+    invalidate: "registerLayerLookup replaces the per-map entry (WeakMap keyed by map)",
+  },
+  {
     cache: "foliplus/js/core/layer/runtime/revisionStore.ts|revisions",
     owner: "revisionStore",
     invalidate: "the single revision funnel (bump/drop/clear)",

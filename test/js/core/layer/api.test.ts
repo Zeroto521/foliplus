@@ -13,11 +13,9 @@ import {
 } from "#core/layer/index.js";
 import typeSource from "#core/layer/query/type?raw";
 
-// The pin this file used to carry — "one `as unknown as`, in the layers field" —
-// is gone, and its own note asked for exactly that: "If a cheaper route
-// appears, take it and delete the pin." The cheaper route was already there:
-// `LayerAPI.layers` is declared `readonly LayerInfo[]`, and a bare
-// `Object.freeze([])` is a `readonly never[]`, which assigns without help.
+// v6: the public surface is the clean contract (no optional member, no top-level
+// version, no runtime-object read). The stub must implement the same complete set
+// as the controller, so the no-op expectations below are the v6 slots.
 
 const mockShowHint = vi.fn();
 
@@ -76,13 +74,15 @@ describe("ensureLayerAPI", () => {
     expect(api).toBeDefined();
     expect(typeof api.createLayers).toBe("function");
     expect(typeof api.createCanvas).toBe("function");
-    expect(api.layers).toEqual([]);
+    expect(api.layerIds).toEqual([]);
     expect(api.panelMounted).toBe(false);
     // Both implementations answer from the owner table through a getter.
     expect(Object.getOwnPropertyDescriptor(api, "panelMounted")?.get).toBeTypeOf(
       "function",
     );
-    expect(api.extractPoints("x")).toEqual([]);
+    const walked: unknown[] = [];
+    api.forEachFeature("x", feature => walked.push(feature));
+    expect(walked).toEqual([]);
     expect(api.getLayerPanes("x")).toEqual([]);
     // The stub is a value, never an owner.
     expect(hasLayerControl(map)).toBe(false);
@@ -224,52 +224,36 @@ describe("ensureLayerAPI", () => {
     // deleteLayer erases stored state, so the stub cannot claim to do it —
     // false, not undefined, like the other registry-backed no-ops.
     expect(api.deleteLayer("x")).toBe(false);
-    // Same contract: forgetSavedOrder filters savedOrder, so the stub — which
-    // has no savedOrder — returns false to signal "nothing was forgotten".
-    expect(api.forgetSavedOrder!("x")).toBe(false);
-    // And dropPersistedLayerState, which erases stored state, cannot claim to
-    // have erased anything on a stub that has no store.
-    expect(api.dropPersistedLayerState!("x")).toBe(false);
-    // Calling bringLayerToFront on the lightweight stub must not throw — it's
-    // a no-op because there's no registry to reorder.
-    expect(api.bringLayerToFront("x")).toBeUndefined();
-    // false, not undefined: the stub is a real method, so callers can tell a
-    // no-LayerControl call apart from an unknown id on a live one.
-    expect(api.setVisible("x", false)).toBe(false);
-    // reveal is UI-only; the lightweight stub has no panel to reveal into.
-    expect(api.reveal("x")).toBe(false);
-    expect(api.extractPoints("x")).toEqual([]);
+    // dropPersisted erases stored state, so the stub cannot claim to have
+    // erased anything: false for both scopes.
+    expect(api.dropPersisted("x", "order")).toBe(false);
+    expect(api.dropPersisted("x", "all")).toBe(false);
+    // moveLayer is a no-op without a registry to reorder.
+    expect(api.moveLayer("x", "up")).toBe(false);
+    expect(api.moveLayer("x", "front")).toBe(false);
+    // dispatch is the one write funnel; the stub has no panel to attach to,
+    // so both command kinds are refused with the documented reason.
+    expect(api.dispatch({ kind: "visibility", id: "x", visible: false })).toEqual({
+      ok: false,
+      reason: "dispatch.notAttached",
+    });
+    expect(api.dispatch({ kind: "uiIntent", id: "x", intent: "reveal" }).ok).toBe(
+      false,
+    );
     // touchLayer returns false on the stub — no registry to mark as touched.
-    expect(api.touchLayer!("x")).toBe(false);
+    expect(api.touchLayer("x")).toBe(false);
   });
 
-  it("forEachPoint on the lightweight stub visits no points", () => {
-    // The stub has no registry, so forEachPoint must be a true empty walk: it
+  it("forEachFeature on the lightweight stub visits no features", () => {
+    // The stub has no registry, so forEachFeature must be a true empty walk: it
     // invokes the callback zero times and returns undefined, rather than
     // inventing a layer or throwing for an unknown id.
     const api = ensureLayerAPI(map);
     const seen: unknown[] = [];
-    expect(api.forEachPoint).toBeTypeOf("function");
-    expect(api.forEachPoint!("unknown", point => seen.push(point))).toBeUndefined();
+    expect(
+      api.forEachFeature("unknown", feature => seen.push(feature)),
+    ).toBeUndefined();
     expect(seen).toEqual([]);
-  });
-
-  it("does not expose moveLayerUp / moveLayerDown — only LayerController reorders", () => {
-    // These are declared optional on LayerAPI precisely so the lightweight stub
-    // stays registry-free. A real no-op here would be a false contract: the
-    // stub has no registry to reorder, so the methods are omitted rather than
-    // returning a permanent `false`.
-    const api = ensureLayerAPI(map);
-    expect(api.moveLayerUp).toBeUndefined();
-    expect(api.moveLayerDown).toBeUndefined();
-  });
-
-  it("does not expose intentVisible — no intent store", () => {
-    // The lightweight stub carries no intent storage, so the slot is omitted
-    // rather than stubbed with a lie. A consumer reads `undefined` and falls
-    // back to `true` (visible).
-    const api = ensureLayerAPI(map);
-    expect(api.intentVisible).toBeUndefined();
   });
 
   it("answers getFeatureCount with null — no registry, so a caller sees no count, never a false 0", () => {
@@ -277,13 +261,14 @@ describe("ensureLayerAPI", () => {
     // report a registered layer with zero features, which a host renders as a
     // count; null is the one honest no-value answer (the caller shows none).
     const api = ensureLayerAPI(map);
-    expect(api.getFeatureCount?.("x")).toBeNull();
+    expect(api.getFeatureCount("x")).toBeNull();
   });
 
-  it("layers is a frozen empty array", () => {
+  it("layerIds is a frozen empty array", () => {
     const api = ensureLayerAPI(map);
-    expect(Object.isFrozen(api.layers)).toBe(true);
-    expect(Array.isArray(api.layers)).toBe(true);
+    expect(Object.isFrozen(api.layerIds)).toBe(true);
+    expect(Array.isArray(api.layerIds)).toBe(true);
+    expect(api.layerIds).toEqual([]);
   });
 
   it("exposes the shared capability table by reference, never a copy", () => {
@@ -293,40 +278,32 @@ describe("ensureLayerAPI", () => {
     expect(api.capabilities).toBe(LAYER_API_CAPABILITIES);
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
-    expect(api.capabilities.version).toBe(5);
+    expect(api.capabilities.version).toBe(6);
   });
 
-  it("answers visibilityOf with null — no registry, no verdict", () => {
+  it("answers getVisibility with null — no registry, no verdict", () => {
     // A verdict needs the six factors; the stub has no registry, so it reports
     // "unregistered" (null) instead of fabricating a visible layer.
     const api = ensureLayerAPI(map);
-    expect(api.visibilityOf("x")).toBeNull();
-    expect(api.visibilityOf("")).toBeNull();
+    expect(api.getVisibility("x")).toBeNull();
+    expect(api.getVisibility("")).toBeNull();
   });
 });
 
 describe("LayerAPI contract", () => {
-  it("moveLayerUp / moveLayerDown are declared optional, matching the no-registry stub", () => {
-    // LayerController implements the full LayerAPI (class `implements LayerAPI`),
-    // so a regression here — e.g. making either method required — would break
-    // the lightweight stub's `satisfies LayerAPI`. `tsc --noEmit` covers the
-    // implements side; this pins the optionality that keeps the stub
-    // registry-free instead of forcing two dead no-ops into it.
+  it("every LayerAPI member is required, matching the v6 clean contract", () => {
+    // No slot is optional any more: the stub and the controller implement the
+    // same complete set, so a reintroduced `?` is a contract regression.
     const layerApiBody = typeSource.slice(typeSource.indexOf("interface LayerAPI"));
-    expect(layerApiBody).toMatch(/moveLayerUp\?:\s*\(/);
-    expect(layerApiBody).toMatch(/moveLayerDown\?:\s*\(/);
+    expect(layerApiBody).not.toMatch(/^\s+\w+\?:/m);
   });
 
-  it("getFeatureCount keeps one no-value state and the one-shot optional marker", () => {
+  it("getFeatureCount keeps one no-value state", () => {
     // One no-value state: null covers both an unknown id and a registered but
-    // uncountable layer; getLayer(id) tells them apart. The slot stays
-    // optional until the B4 integration deletes the v5 surface.
+    // uncountable layer; getLayer(id) tells them apart.
     const layerApiBody = typeSource.slice(typeSource.indexOf("interface LayerAPI"));
-    expect(layerApiBody).toMatch(/getFeatureCount\?:\s*\(/);
-    expect(layerApiBody).toMatch(
-      /getFeatureCount\?:\s*\(id: string\) => number \| null/,
-    );
-    expect(layerApiBody).not.toMatch(/getFeatureCount\?:[^\n]*undefined/);
+    expect(layerApiBody).toMatch(/getFeatureCount:\s*\(id: string\) => number \| null/);
+    expect(layerApiBody).not.toMatch(/getFeatureCount[^\n]*undefined/);
   });
 });
 
@@ -386,7 +363,7 @@ describe("requireLayerAPI", () => {
 
   it("accepts the registered LayerControl", () => {
     const api = {
-      get layers() {
+      get layerIds() {
         return [];
       },
     } as any;

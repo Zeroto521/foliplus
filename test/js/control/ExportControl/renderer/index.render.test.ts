@@ -82,8 +82,8 @@ describe("ExportRenderer — render passes", () => {
           LayerAPI: {
             layers: [],
             getLayerPanes: () => [],
-            exportLayerIds: () => [],
-            exportSnapshot: () => null,
+            layerIds: [],
+            getExportFacts: () => null,
           },
         },
       };
@@ -136,11 +136,17 @@ describe("ExportRenderer — render passes", () => {
       expect(canvas.height).toBe(162);
     });
 
-    it("does not iterate layers when LayerAPI is undefined", async () => {
+    it("does not iterate layers when layerIds is empty", async () => {
       const map = {
         options: { crs: makeEPSG3857Mock() },
         getContainer: () => container,
-        foliplus: {},
+        foliplus: {
+          LayerAPI: {
+            layerIds: [],
+            getLayerPanes: () => [],
+            getExportFacts: () => null,
+          },
+        },
       };
       const r = new ExportRenderer(map as any);
       const canvas = await r.render(

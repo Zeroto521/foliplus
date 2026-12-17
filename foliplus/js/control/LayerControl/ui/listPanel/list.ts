@@ -35,7 +35,6 @@ import {
   syncToggleAll,
 } from "./visibility.js";
 import {
-  type LayerInfo,
   type LayerRole,
   ORDER_KIND,
   type ProjectedEntry,
@@ -48,6 +47,7 @@ import {
   isLeafNode,
   layerKeyOf,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import { dom } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
 import {

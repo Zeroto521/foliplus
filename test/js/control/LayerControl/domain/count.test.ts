@@ -2,12 +2,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventBus } from "#core/event/index.js";
 import {
-  type LayerInfo,
   type LayerInfoRegistry,
   ROLE,
   layerKeyOf,
   revisionStore,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import { createCounts } from "#control/LayerControl/domain/count.js";
 
 const infoOf = (id: string, count: () => number): LayerInfo =>

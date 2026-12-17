@@ -15,10 +15,7 @@ const point = (lat: number, lng: number, fields: Record<string, number>) => ({
 
 describe("snapshotFromFeatures", () => {
   it("keeps walk order and one point per feature", () => {
-    const snap = snapshotFromFeatures([
-      point(1, 2, { value: 3 }),
-      point(4, 5, {}),
-    ]);
+    const snap = snapshotFromFeatures([point(1, 2, { value: 3 }), point(4, 5, {})]);
     expect(snap.points.map(p => [p.lat, p.lng])).toEqual([
       [1, 2],
       [4, 5],

@@ -10,7 +10,6 @@ import {
   HIDDEN,
   type LayerDispatchResult,
   type LayerFilterFeatures,
-  type LayerInfo,
   type LayerInfoRegistry,
   type VisibilityQuery,
   type VisibilityVerdict,
@@ -19,6 +18,7 @@ import {
   resolvePaintOpacity,
   resolveVisibility,
 } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 
 /** One closed dispatch answer: the controller owns the branch, this owns the shape. */
 const reject = (

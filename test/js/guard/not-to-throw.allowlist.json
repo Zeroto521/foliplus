@@ -56,7 +56,7 @@
   },
   {
     "file": "test/js/control/HeatmapControl/render/canvas.test.ts",
-    "count": 8,
+    "count": 6,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
@@ -366,7 +366,7 @@
   },
   {
     "file": "test/js/control/MeasureControl/manager/index.mode.test.ts",
-    "count": 8,
+    "count": 7,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
@@ -461,11 +461,6 @@
   },
   {
     "file": "test/js/core/layer/hitTarget.test.ts",
-    "count": 1,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
-    "file": "test/js/core/layer/query/api.test.ts",
     "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },

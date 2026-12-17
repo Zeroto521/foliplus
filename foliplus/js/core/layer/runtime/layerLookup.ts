@@ -1,4 +1,4 @@
-// core/layer/runtime/layerLookup - the map -> id -> Leaflet layer bridge.
+// core/layer/runtime/layerLookup — the map -> id -> Leaflet layer bridge.
 //
 // `findLayer` can only see map internals by Leaflet stamp, and a layer
 // registered through `LayerAPI.createLayers` has no stamp the caller knows.

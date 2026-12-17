@@ -71,7 +71,7 @@ describe("createOrderCommands", () => {
   it("returns false for unknown layers, self-drops and unknown rows", () => {
     const { manager } = initFixture();
     const { part, applySpy } = partFor(manager);
-    expect(part.bringLayerToFront("ghost")).toBeUndefined();
+    expect(part.bringLayerToFront("ghost")).toBe(false);
     expect(part.reorderLayer("ghost", "overlay1")).toBe(false);
     expect(part.reorderLayer("overlay1", "overlay1")).toBe(false);
     expect(part.reorderLayer("overlay1", "ghost")).toBe(false);
@@ -184,7 +184,7 @@ describe("createOrderCommands", () => {
       delete nodes["layer:base1"];
     });
     const part = syntheticPart(manager, missingLayer, registry);
-    expect(part.bringLayerToFront("base1")).toBeUndefined();
+    expect(part.bringLayerToFront("base1")).toBe(false);
     expect(part.reorderLayer("overlay1", "base1")).toBe(false);
     expect(part.moveLayerToFolder("overlay1", "")).toBe(false);
     expect(part.moveLayerToRootAt("overlay1", null)).toBe(false);
@@ -283,19 +283,19 @@ describe("createOrderCommands", () => {
     expect(part.nodeRoleOf("group:live")).toBe("overlay");
   });
 
-  it("takes the early no-op branches for front, role lookup and row steps", () => {
+  it("reports the move verdict and takes the early no-op branches", () => {
     const { manager } = initFixture();
     const doc = syntheticDoc(manager, () => {});
     const registry = syntheticRegistry(["overlay1", "base1"]);
-    expect(
-      syntheticPart(manager, doc, registry).bringLayerToFront("overlay1"),
-    ).toBeUndefined();
-    expect(
-      syntheticPart(manager, doc, registry).bringLayerToFront("base1"),
-    ).toBeUndefined();
-    expect(
-      syntheticPart(manager, doc, registry).bringLayerToFront("ghost"),
-    ).toBeUndefined();
+    expect(syntheticPart(manager, doc, registry).bringLayerToFront("overlay1")).toBe(
+      false,
+    );
+    expect(syntheticPart(manager, doc, registry).bringLayerToFront("base1")).toBe(
+      false,
+    );
+    expect(syntheticPart(manager, doc, registry).bringLayerToFront("ghost")).toBe(
+      false,
+    );
 
     const sourceMissing = syntheticDoc(manager, nodes => {
       delete nodes["layer:overlay1"];

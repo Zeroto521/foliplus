@@ -1,7 +1,8 @@
 // test/js/control/LayerControl/ui/listPanel/list.group — non-layer order entries.
 import { attachedPanel, initFixture } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type LayerInfo, ORDER_KIND } from "#core/layer/index.js";
+import { ORDER_KIND } from "#core/layer/index.js";
+import type { LayerInfo } from "#core/layer/model/layer.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
   renderInitialList,
