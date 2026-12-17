@@ -304,7 +304,9 @@ describe("section 8 invariant registry", () => {
     expect(check([...INVARIANTS, { ...INVARIANTS[0], id: 14 }])).toContain(
       "#14: not a section 8 invariant",
     );
-    expect(check(withRow(1, { invariant: "  " }))).toContain("#1: empty invariant text");
+    expect(check(withRow(1, { invariant: "  " }))).toContain(
+      "#1: empty invariant text",
+    );
     expect(check(withRow(1, { guards: ["order-source", "order-source"] }))).toContain(
       "#1: duplicate guard in its own list",
     );
@@ -770,6 +772,27 @@ describe("glossary table registry", () => {
       `${second.term}: owner ${first.owner} is defined in several families`,
     );
   });
+
+  it("turns RED on a defined row without an owner and an unknown status", () => {
+    expect(problems(withRow({ owner: undefined }))).toContain(
+      `${defined.term}: defined without an owner`,
+    );
+    expect(problems(withRow({ status: "done" as never }))).toContain(
+      `${defined.term}: unknown status done`,
+    );
+  });
+
+  it("turns RED on every anti-vacuous floor", () => {
+    const one = [GLOSSARY.find(row => row.status === "defined")!];
+    expect(problems(one)).toEqual(
+      expect.arrayContaining([
+        "table has 1 rows (< 20)",
+        "table covers 1 families (< 7)",
+        "table has 1 defined rows (< 10)",
+        "table resolves 1 owners (< 15)",
+      ]),
+    );
+  });
 });
 
 describe("test strategy registry", () => {
@@ -827,6 +850,23 @@ describe("test strategy registry", () => {
     );
     expect(validateTestStrategyRegistry(bad, () => true)).toContain(
       "parity: unknown status done",
+    );
+  });
+
+  it("rejects a duplicate id and an unknown id", () => {
+    const accept = () => true;
+    expect(
+      validateTestStrategyRegistry(
+        [...TEST_STRATEGY_REGISTRY, TEST_STRATEGY_REGISTRY[0]],
+        accept,
+      ),
+    ).toContain("a strategy id is declared twice");
+    const ghost = [
+      ...TEST_STRATEGY_REGISTRY,
+      { ...TEST_STRATEGY_REGISTRY[0], id: "ghost" as never },
+    ];
+    expect(validateTestStrategyRegistry(ghost, accept)).toContain(
+      "ghost: unknown strategy id",
     );
   });
 });
