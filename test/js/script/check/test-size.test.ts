@@ -121,6 +121,16 @@ describe("entriesWithoutCard", () => {
     ).toEqual([]);
   });
 
+  it("checks the card FORMAT only: existence is an owner-review boundary", () => {
+    // The guard is offline, so it cannot resolve a GitHub id. #0 and a huge
+    // number pass by design; prose without a number still fails.
+    expect(entriesWithoutCard({ "a.test.ts": "split - #0" })).toEqual([]);
+    expect(entriesWithoutCard({ "a.test.ts": "split - #999999" })).toEqual([]);
+    expect(entriesWithoutCard({ "a.test.ts": "split - alias matrix" })).toEqual([
+      "a.test.ts",
+    ]);
+  });
+
   it("names every cardless entry in allowlist order", () => {
     expect(
       entriesWithoutCard({
@@ -297,6 +307,25 @@ describe("the real tree", () => {
     expect(log.mock.calls.flat().join(" ")).toContain(
       "ui/ghost.test.ts — reason names no split card",
     );
+    log.mockRestore();
+  });
+
+  it("drives the --list view from the injected allowlist", () => {
+    // One injected entry is the whole view: summary, owed row and buckets.
+    // Before this the summary and owed rows read the module table and the disk.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(
+      [{ file: "test/js/ui/injected.test.ts", lines: LIMIT + 1 }],
+      ["node", "test-size.mjs", "--list"],
+      undefined,
+      { "ui/injected.test.ts": "split pending - #2325" },
+    );
+    expect(code).toBe(0);
+    const lines = log.mock.calls.flat().map(String);
+    expect(lines).toContainEqual("allowlist: 1 entries, 1 still owe a split, 0 stale");
+    expect(lines).toContain("  ui/injected.test.ts — split pending - #2325");
+    // The size check reads the same table: a covered oversized file is quiet.
+    expect(lines.join(" ")).not.toContain("lines (limit");
     log.mockRestore();
   });
 
