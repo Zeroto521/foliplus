@@ -8,6 +8,7 @@ import {
 } from "../model/folderName.js";
 import type { LayerInfo, LayerKind } from "../model/layer.js";
 import { deriveLayerKind, findLayer } from "./capabilityQuery.js";
+import { registerLayerLookup } from "./layerLookup.js";
 import type { RegisterLayerOpts } from "./type.js";
 import { safeSVG } from "#core/sanitize.js";
 import { createLogger } from "#platform/log.js";
@@ -153,6 +154,11 @@ class LayerInfoRegistry {
     this.baseIndex = -1;
     this.refreshFirstBaseIdx();
     this.view = this.createReadonlyView();
+    // The id -> layer truth lives in this registry, but `findLayer` has no way
+    // back from the map; bridge it once per registry. Registration-time
+    // lookups still miss (the entries are not in byId yet) and keep the
+    // documented findLayer fallback.
+    if (map) registerLayerLookup(map, id => this.get(id)?.layer ?? null);
   }
 
   /**
