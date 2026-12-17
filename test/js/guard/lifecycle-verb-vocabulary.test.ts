@@ -1,6 +1,6 @@
 // test/js/guard/lifecycle-verb-vocabulary - the five lifecycle verbs are the only vocabulary, and their exact production name set is pinned.
 //
-// AGENTS §2 splits lifecycle words: remove (DOM/attributes/listeners), delete
+// The lifecycle rule splits lifecycle words: remove (DOM/attributes/listeners), delete
 // (user data), destroy (control/object lifecycle end), dispose (resources,
 // rows, handles) and retire (presence/registry exit). This guard pins the exact
 // production name set for each verb, so a new lifecycle name is a reviewed
@@ -17,7 +17,7 @@ const ROOT = process.cwd();
 const JS_ROOT = resolve(ROOT, "foliplus", "js");
 
 /** The five verbs and their exact production names. A new name or a vanished
- *  one is RED; the reason is the AGENTS §2 contract for that verb. */
+ *  one is RED; the reason is the lifecycle contract for that verb. */
 const VERB_CONTRACT = {
   remove: {
     reason: "DOM, attribute or listener unbind only",
@@ -219,7 +219,12 @@ const synonymProblems = (scanned: Scanned): string[] => {
 };
 
 /** One bucket per name, and every owner-review name still exists. */
-const structureProblems = (scanned: Scanned): string[] => {
+/** One bucket per name, and every owner-review name still exists. The review
+ *  map is a parameter so a missing name and a short reason are injected RED. */
+const structureProblems = (
+  scanned: Scanned,
+  ownerReview: Readonly<Record<string, string>> = OWNER_REVIEW,
+): string[] => {
   const problems: string[] = [];
   const seen = new Map<string, Verb>();
   for (const verb of VERBS) {
@@ -229,10 +234,11 @@ const structureProblems = (scanned: Scanned): string[] => {
       seen.set(name, verb);
     }
   }
-  for (const [name, reason] of Object.entries(OWNER_REVIEW)) {
+  for (const [name, reason] of Object.entries(ownerReview)) {
     if (!seen.has(name)) problems.push(`${name}: owner-review name is gone`);
-    if (reason.trim().length < 20)
+    if (reason.trim().length < 20) {
       problems.push(`${name}: owner-review reason is too short`);
+    }
   }
   return problems;
 };
@@ -248,7 +254,11 @@ describe("lifecycle verb vocabulary", () => {
   it("scans the real production tree", () => {
     expect(sources.size).toBeGreaterThan(300);
     expect(total).toBeGreaterThan(40);
-    for (const verb of VERBS) expect(scanned.verbs.get(verb)!.size).toBeGreaterThan(0);
+    for (const verb of VERBS) {
+      expect(scanned.verbs.get(verb)!.size).toBeGreaterThan(0);
+      // Each verb carries the lifecycle contract, not an empty placeholder.
+      expect(VERB_CONTRACT[verb].reason.length).toBeGreaterThan(20);
+    }
   });
 
   it("keeps the exact five-verb inventory", () => {
@@ -261,6 +271,17 @@ describe("lifecycle verb vocabulary", () => {
 
   it("keeps one bucket per name and every owner-review entry", () => {
     expect(structureProblems(scanned)).toEqual([]);
+  });
+
+  it("RED: a vanished owner-review name or a short reason is reported", () => {
+    expect(
+      structureProblems(scanned, {
+        ghostLifecycle: "a reason long enough to pass the length gate",
+      }),
+    ).toContain("ghostLifecycle: owner-review name is gone");
+    expect(structureProblems(scanned, { destroyLayer: "short" })).toContain(
+      "destroyLayer: owner-review reason is too short",
+    );
   });
 
   it("has teeth: a new verb name, a new synonym and a vanished name are RED", () => {
