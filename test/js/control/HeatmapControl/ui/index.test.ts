@@ -547,7 +547,7 @@ describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
   it("clears the selected source through the per-source reset", () => {
     const { ctrl, m } = setup();
     m.selectedLayerId = "p1";
-    const reset = vi.spyOn(m.filterApi, "dispatch");
+    const reset = vi.spyOn(m.layerApi, "dispatch");
 
     resetPanel(ctrl);
 

@@ -19,7 +19,7 @@ interface MeasureHost {
   config: ConfigMeasure;
   layerId: string;
   store: MeasureStore;
-  filterApi: LayerAPI;
+  layerApi: LayerAPI;
   measureFilter: LayerFilter;
   itemLeaves: Map<string, L.Layer[]>;
   itemVisible: Map<string, boolean>;

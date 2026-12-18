@@ -14,14 +14,14 @@ describe("HeatmapControl standalone filter runtime (no LayerControl)", () => {
     const m: HeatmapManager = makeManager({ filter: RANGE } as any, undefined, {
       pureStub: true,
     });
-    expect(m.map.foliplus?.LayerAPI).toBe(m.filterApi);
-    expect(m.filterApi.LayerControlMounted).toBe(false);
+    expect(m.map.foliplus?.LayerAPI).toBe(m.layerApi);
+    expect(m.layerApi.LayerControlMounted).toBe(false);
     prepare(m);
 
     m.seedDeclaredFilter();
-    expect(m.filterApi.getFilter(m.layerId, "pts")).toEqual(RANGE);
-    expect(m.filterApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(false);
-    const declaredModel = m.filterApi.getFilterModel(m.layerId, "pts");
+    expect(m.layerApi.getFilter(m.layerId, "pts")).toEqual(RANGE);
+    expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(false);
+    const declaredModel = m.layerApi.getFilterModel(m.layerId, "pts");
     expect(declaredModel).not.toBeNull();
     expect(declaredModel?.dimensions[0]).toMatchObject({
       kind: "range",
@@ -30,19 +30,19 @@ describe("HeatmapControl standalone filter runtime (no LayerControl)", () => {
 
     m.renderHexagons = vi.fn() as any;
     m.setFilter(USER_RANGE);
-    expect(m.filterApi.getFilter(m.layerId, "pts")).toEqual(USER_RANGE);
-    expect(m.filterApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(true);
+    expect(m.layerApi.getFilter(m.layerId, "pts")).toEqual(USER_RANGE);
+    expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(true);
 
     // A Clear/Reset deletes intent and the declaration seeds again.
     m.setFilter(undefined);
-    expect(m.filterApi.getFilter(m.layerId, "pts")).toEqual(RANGE);
-    expect(m.filterApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(false);
+    expect(m.layerApi.getFilter(m.layerId, "pts")).toEqual(RANGE);
+    expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(false);
 
     // Revalidate clamps the stored range to the fresh snapshot extent.
     m.setFilter(USER_RANGE);
     m.cache.snapshot = snapshot({ score: [0, 25] });
     expect(m.revalidateFilter()).toBe(true);
-    expect(m.filterApi.getFilter(m.layerId, "pts")).toEqual({
+    expect(m.layerApi.getFilter(m.layerId, "pts")).toEqual({
       kind: "atom",
       field: "score",
       op: "between",
@@ -51,8 +51,8 @@ describe("HeatmapControl standalone filter runtime (no LayerControl)", () => {
 
     // Disposer unregisters only the host; the slot value remains for a re-add.
     m.unregisterFilterHosts();
-    expect(m.filterApi.getFilterModel(m.layerId, "pts")).toBeNull();
-    expect(m.filterApi.getFilterSlot(m.layerId, "pts")).not.toBeNull();
-    expect(m.filterApi.getFilter(m.layerId, "pts")).toMatchObject({ range: [20, 25] });
+    expect(m.layerApi.getFilterModel(m.layerId, "pts")).toBeNull();
+    expect(m.layerApi.getFilterSlot(m.layerId, "pts")).not.toBeNull();
+    expect(m.layerApi.getFilter(m.layerId, "pts")).toMatchObject({ range: [20, 25] });
   });
 });

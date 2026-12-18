@@ -29,7 +29,7 @@ const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
   }
   const previous = m.filterHostDisposers.get(sourceId);
   if (previous) previous();
-  const release = m.filterApi.registerFilterHost({
+  const release = m.layerApi.registerFilterHost({
     layerId: m.layerId,
     source: sourceId,
     host: m.filterHost,
@@ -59,7 +59,7 @@ const syncFilterField = (m: HeatmapManager) => {
   // (the field list changed under it). The host's revalidate callback owns
   // the transform; filterRevalidate commits the drop without applying — the
   // caller repaints and publishes LAYER_FILTER_CHANGE.
-  const result = m.filterApi.dispatch({
+  const result = m.layerApi.dispatch({
     kind: "filterRevalidate",
     id: m.layerId,
     source: sourceId,
@@ -88,7 +88,7 @@ const getFilterModel = (m: HeatmapManager) => {
   // bins cache is the unfiltered cell set, the drawn features are what the
   // committed filter kept).
   m.ensureFilterHost(sourceId);
-  return m.filterApi.getFilterModel(m.layerId, sourceId);
+  return m.layerApi.getFilterModel(m.layerId, sourceId);
 };
 
 /** Write path for the filter panel. Validates the incoming atom against
@@ -127,9 +127,9 @@ const commitFilter = (
   m.ensureFilterHost(sourceId);
   if (filter === undefined) {
     // Panel Reset deletes the source's intent; the declaration seeds again.
-    m.filterApi.dispatch({ kind: "filterReset", id: m.layerId, source: sourceId });
+    m.layerApi.dispatch({ kind: "filterReset", id: m.layerId, source: sourceId });
   } else {
-    m.filterApi.dispatch({
+    m.layerApi.dispatch({
       kind: "filter",
       id: m.layerId,
       source: sourceId,
@@ -195,7 +195,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   // A slot the user owns (a persisted record that says "cleared" or a
   // committed value) keeps the user out; a restored per-source filter
   // (owned) also wins. Only an un-owned slot takes the declaration.
-  const slot = m.filterApi.getFilterSlot(m.layerId, sourceId);
+  const slot = m.layerApi.getFilterSlot(m.layerId, sourceId);
   if (slot?.owned) return;
   if (slot?.value !== undefined) return;
   if (!m.state.declaredFilter) {
@@ -260,7 +260,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   // Undefined here means the declaration covers the whole extent: the same
   // state as "no filter", so declare nothing and stay quiet.
   if (!next) return;
-  m.filterApi.setFilterDeclaration(m.layerId, sourceId, next);
+  m.layerApi.setFilterDeclaration(m.layerId, sourceId, next);
 };
 
 /** Align the stored filter for the selected source with the freshly
@@ -278,7 +278,7 @@ const revalidateFilter = (m: HeatmapManager) => {
   // fresh snapshot (clamp a between range into the current extent, drop a
   // filter whose field disappeared) without applying or publishing — the
   // render tail owns the repaint and the notification.
-  const result = m.filterApi.dispatch({
+  const result = m.layerApi.dispatch({
     kind: "filterRevalidate",
     id: m.layerId,
     source: sourceId,

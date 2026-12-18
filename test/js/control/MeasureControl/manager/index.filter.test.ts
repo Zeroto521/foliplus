@@ -733,7 +733,7 @@ describe("MeasureManager destroy — filter host teardown", () => {
   it("unregisters its host but keeps stored filter state", () => {
     const { manager } = makeManager();
     const slotOf = () =>
-      manager.filterApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE);
+      manager.layerApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE);
     expect(slotOf()).not.toBeNull();
 
     manager.destroy();
@@ -746,7 +746,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
   it("falls back to the empty pure model when the public API has no host model", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
-    vi.spyOn(manager.filterApi, "getFilterModel").mockReturnValueOnce(null);
+    vi.spyOn(manager.layerApi, "getFilterModel").mockReturnValueOnce(null);
     const model = createLayersOpts(map).filterProvider();
     expect(model).toMatchObject({ dimensions: [], kept: 0, total: 0 });
     expect(model.filter).toBeUndefined();
@@ -758,7 +758,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
       filter: filter([CONST.MEASURE_MODE.DISTANCE]),
     };
     const { manager, map } = makeManager({ bareFilterApi: true });
-    expect(manager.filterApi).toBe((map as any).foliplus.LayerAPI);
+    expect(manager.layerApi).toBe((map as any).foliplus.LayerAPI);
     addMeasurements(manager);
     expect(manager.filterModel().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     expect(manager.filterModel()).toMatchObject({ kept: 1, total: 3 });
@@ -769,13 +769,13 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
       total: 3,
     });
     expect(
-      manager.filterApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE)?.owned,
+      manager.layerApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE)?.owned,
     ).toBe(true);
-    expect(manager.filterApi.getFilter(manager.layerId, FILTER_SOURCE.MEASURE)).toEqual(
+    expect(manager.layerApi.getFilter(manager.layerId, FILTER_SOURCE.MEASURE)).toEqual(
       filter([CONST.MEASURE_MODE.MARKER]),
     );
     expect(
-      manager.filterApi.dispatch({
+      manager.layerApi.dispatch({
         kind: "filterReset",
         id: manager.layerId,
         source: FILTER_SOURCE.MEASURE,
@@ -783,7 +783,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
     ).toEqual({ ok: true });
     expect(manager.filterModel().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     expect(
-      manager.filterApi.dispatch({
+      manager.layerApi.dispatch({
         kind: "filterRevalidate",
         id: manager.layerId,
         source: FILTER_SOURCE.MEASURE,
@@ -791,7 +791,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
     ).toEqual({ ok: true, changed: false });
     manager.destroy();
     expect(
-      manager.filterApi.getFilterModel(manager.layerId, FILTER_SOURCE.MEASURE),
+      manager.layerApi.getFilterModel(manager.layerId, FILTER_SOURCE.MEASURE),
     ).toBeNull();
   });
 
@@ -799,7 +799,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
     const replan = vi.spyOn(manager, "requestLabelPlan");
-    vi.spyOn(manager.filterApi, "dispatch").mockReturnValueOnce({
+    vi.spyOn(manager.layerApi, "dispatch").mockReturnValueOnce({
       ok: false,
       reason: "filter.hostError",
     } as never);

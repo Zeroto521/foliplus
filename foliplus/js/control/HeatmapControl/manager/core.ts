@@ -127,7 +127,7 @@ class HeatmapManager {
    *  Keyed by (this.layerId, source id), so a source switch keeps each
    *  source's filter attributed correctly (A → B → A restores A's filter).
    *  Every read/write/revalidate/drop goes through this public contract. */
-  declare filterApi: LayerAPI;
+  declare layerApi: LayerAPI;
   /** One idempotent unregister per registered source, keyed by source id. */
   declare filterHostDisposers: Map<string, () => void>;
   /** The shared host object registered under every source's (layerId,

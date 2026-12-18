@@ -34,7 +34,7 @@ const resetState = (
   const clearedFilter =
     scope === "all" &&
     [...sources].some(src => {
-      const slot = m.filterApi.getFilterSlot(m.layerId, src);
+      const slot = m.layerApi.getFilterSlot(m.layerId, src);
       return slot !== null && (slot.owned || slot.value !== undefined);
     });
   m.selectedLayerId = null;
@@ -50,11 +50,11 @@ const resetState = (
   m.scheme = config.color_scheme;
   if (scope === "all") {
     // A layer delete: the whole layer's intents and declarations go.
-    m.filterApi.dispatch({ kind: "filterReset", id: m.layerId });
+    m.layerApi.dispatch({ kind: "filterReset", id: m.layerId });
   } else if (sourceId !== null) {
     // Clear resets one source: its intent goes, its declaration survives, and
     // sibling sources are other surfaces' intents and stay untouched.
-    m.filterApi.dispatch({
+    m.layerApi.dispatch({
       kind: "filterReset",
       id: m.layerId,
       source: sourceId,

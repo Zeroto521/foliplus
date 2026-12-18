@@ -36,7 +36,7 @@ describe("heatmap filter frame batch", () => {
   it("coalesces same-source writes before the store and keeps the last value", () => {
     const { scheduler, queue } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).filterApi, "dispatch");
+    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
     manager.queueFilter(RANGE);
     manager.queueFilter(USER_RANGE);
     expect(spy).not.toHaveBeenCalled();
@@ -53,7 +53,7 @@ describe("heatmap filter frame batch", () => {
   it("keeps pending writes for two sources apart and flushes each once", () => {
     const { scheduler, queue } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).filterApi, "dispatch");
+    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
     manager.queueFilter(RANGE);
     (manager as any).selectedLayerId = "other";
     manager.queueFilter(USER_RANGE);
@@ -77,12 +77,12 @@ describe("heatmap filter frame batch", () => {
   it("public setFilter flushes pending writes then commits synchronously", () => {
     const { scheduler, queue } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).filterApi, "dispatch");
+    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
     manager.queueFilter(RANGE);
     manager.setFilter(USER_RANGE);
     expect(queue).toHaveLength(0);
     expect(spy).toHaveBeenCalledTimes(2);
-    expect((manager as any).filterApi.getFilter(manager.layerId, "pts")).toEqual(
+    expect((manager as any).layerApi.getFilter(manager.layerId, "pts")).toEqual(
       USER_RANGE,
     );
   });
@@ -90,7 +90,7 @@ describe("heatmap filter frame batch", () => {
   it("queueFilter with no selected source drops the write", () => {
     const { scheduler, queue } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).filterApi, "dispatch");
+    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
     (manager as any).selectedLayerId = null;
 
     manager.queueFilter(RANGE);
@@ -103,7 +103,7 @@ describe("heatmap filter frame batch", () => {
   it("dispose drops pending writes without touching the store", () => {
     const { scheduler } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).filterApi, "dispatch");
+    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
     manager.queueFilter(RANGE);
     manager.disposeFilterFrame();
     expect(spy).not.toHaveBeenCalled();

@@ -192,7 +192,7 @@ const initCaches = (m: HeatmapHost) => {
 };
 
 const initFilterHost = (m: HeatmapHost) => {
-  m.filterApi = m.map.foliplus!.LayerAPI!;
+  m.layerApi = m.map.foliplus!.LayerAPI!;
   m.filterHostDisposers = new Map();
   // One host for every source this heatmap touches: the variant bits
   // (normalize/apply/dimensions/counts) read the CURRENT selection at

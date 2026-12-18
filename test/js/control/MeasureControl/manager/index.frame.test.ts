@@ -31,7 +31,7 @@ describe("measure filter frame batch", () => {
     const { manager, map } = makeManager({ filterFrame: scheduler });
     addMeasurements(manager);
     const opts = createLayersOpts(map);
-    const spy = vi.spyOn((manager as any).filterApi, "dispatch");
+    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
     opts.filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
     opts.filterSetter(filter([CONST.MEASURE_MODE.DISTANCE]));
     expect(spy).not.toHaveBeenCalled();
@@ -49,7 +49,7 @@ describe("measure filter frame batch", () => {
     const { scheduler } = manualFrame();
     const { manager } = makeManager({ filterFrame: scheduler });
     addMeasurements(manager);
-    const spy = vi.spyOn((manager as any).filterApi, "dispatch");
+    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
     manager.queueFilter(filter([CONST.MEASURE_MODE.MARKER]));
     manager.setFilter(filter([CONST.MEASURE_MODE.POLYGON]));
     expect(spy).toHaveBeenCalledTimes(2);
@@ -62,7 +62,7 @@ describe("measure filter frame batch", () => {
     const { scheduler } = manualFrame();
     const { manager } = makeManager({ filterFrame: scheduler });
     addMeasurements(manager);
-    const spy = vi.spyOn((manager as any).filterApi, "dispatch");
+    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
     manager.queueFilter(filter([CONST.MEASURE_MODE.MARKER]));
     manager.disposeFilterFrame();
     expect(spy).not.toHaveBeenCalled();

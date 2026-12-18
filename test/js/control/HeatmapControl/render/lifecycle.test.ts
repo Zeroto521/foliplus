@@ -502,7 +502,7 @@ describe("HeatmapManager — EVENTS.LAYER_DELETED auto-clear", () => {
     m.scheme = "Greens";
     m.numClasses = 8;
     const clearSpy = vi.spyOn(m, "clearHeatmapCanvas");
-    const resetSpy = vi.spyOn(m.filterApi, "dispatch");
+    const resetSpy = vi.spyOn(m.layerApi, "dispatch");
     const saveSpy = vi.spyOn(m, "saveConfig");
     const clearSaved = vi.spyOn(m, "clearSavedConfig");
 

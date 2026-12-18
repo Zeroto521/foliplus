@@ -63,7 +63,7 @@ const filterCounts = (host: MeasureHost): { kept: number; total: number } => {
 };
 
 const filterModel = (host: MeasureHost): LayerFilterModel => {
-  const model = host.filterApi.getFilterModel(host.layerId, FILTER_SOURCE.MEASURE);
+  const model = host.layerApi.getFilterModel(host.layerId, FILTER_SOURCE.MEASURE);
   if (!model) {
     return {
       dimensions: [],
@@ -91,12 +91,12 @@ const setFilter = (host: MeasureHost, filter: LayerFilter): void => {
 const commitFilter = (host: MeasureHost, filter: LayerFilter): void => {
   const result =
     filter === undefined
-      ? host.filterApi.dispatch({
+      ? host.layerApi.dispatch({
           kind: "filterReset",
           id: host.layerId,
           source: FILTER_SOURCE.MEASURE,
         })
-      : host.filterApi.dispatch({
+      : host.layerApi.dispatch({
           kind: "filter",
           id: host.layerId,
           source: FILTER_SOURCE.MEASURE,
@@ -248,7 +248,7 @@ const warnDeclaredFilter = (host: MeasureHost, reason: string): void => {
 };
 
 const clearFilter = (host: MeasureHost): void => {
-  host.filterApi.dispatch({
+  host.layerApi.dispatch({
     kind: "filterReset",
     id: host.layerId,
     source: FILTER_SOURCE.MEASURE,

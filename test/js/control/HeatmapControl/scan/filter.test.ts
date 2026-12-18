@@ -1005,7 +1005,7 @@ describe("HeatmapControl filter owner", () => {
 
     // v7 host isolation: the terminal consumer failure is caught by the
     // runtime and answered as filter.hostError; it never escapes dispatch.
-    const result = (m.filterApi as any).dispatch({
+    const result = (m.layerApi as any).dispatch({
       kind: "filter",
       id: m.layerId,
       source: "layer1",

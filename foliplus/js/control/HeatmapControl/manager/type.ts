@@ -86,7 +86,7 @@ interface HeatmapHost {
   overlay: CanvasAPI;
   sourceMeta: Record<string, string | number>;
   ui: HeatmapControlUI | null;
-  filterApi: LayerAPI;
+  layerApi: LayerAPI;
   filterHost: FilterSourceHost;
   /** One idempotent unregister per registered source, keyed by source id. */
   filterHostDisposers: Map<string, () => void>;

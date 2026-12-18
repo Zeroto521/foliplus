@@ -13,12 +13,12 @@ describe("HeatmapManager — filter host teardown", () => {
   it("registers and releases through the public LayerAPI host slot", () => {
     const m = makeManager();
     const release = vi.fn();
-    (m as any).filterApi = {
+    (m as any).layerApi = {
       registerFilterHost: () => release,
     };
     m.ensureFilterHost("points");
     expect((m as any).filterHostDisposers.get("points")).toBe(release);
-    expect((m as any).filterApi.registerFilterHost).toBeDefined();
+    expect((m as any).layerApi.registerFilterHost).toBeDefined();
 
     m.unregisterFilterHosts();
 

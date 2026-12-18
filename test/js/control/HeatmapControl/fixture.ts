@@ -310,23 +310,23 @@ export const userWrite = (manager: any, filter: LayerFilter = USER_RANGE) => {
   return manager;
 };
 /** The store-backed filter value for one source (declaration or committed). */
-export const fsGet = (m: any, src: string) => m.filterApi.getFilter(m.layerId, src);
+export const fsGet = (m: any, src: string) => m.layerApi.getFilter(m.layerId, src);
 /** Whether the source carries a filter (committed value or declaration). */
 export const fsHas = (m: any, src: string) => fsGet(m, src) !== undefined;
 /** Whether the user owns the slot (public LayerAPI read). */
 export const fsOwned = (m: any, layerId: string, src: string) =>
-  m.filterApi.getFilterSlot(layerId, src)?.owned === true;
+  m.layerApi.getFilterSlot(layerId, src)?.owned === true;
 /** Seed an owned persisted value (test-only restored-state seam). */
 export const fsRestore = (m: any, layerId: string, src: string, filter: LayerFilter) =>
   restoreTestFilter(m.map, layerId, src, filter);
 /** Write an author declaration through the public LayerAPI slot. */
 export const fsDeclare = (m: any, layerId: string, src: string, filter: LayerFilter) =>
-  m.filterApi.setFilterDeclaration(layerId, src, filter);
+  m.layerApi.setFilterDeclaration(layerId, src, filter);
 /** Source names visible to the internal store (test-only probe). */
 export const fsSources = (m: any, layerId: string): readonly string[] =>
   rawFilterStoreOf(m).sources(layerId);
 const rawFilterStoreOf = (m: any) =>
-  (m.filterApi as { __testStore?: ReturnType<typeof testFilterStoreOf> }).__testStore ??
+  (m.layerApi as { __testStore?: ReturnType<typeof testFilterStoreOf> }).__testStore ??
   testFilterStoreOf(m.map);
 /** Count of sources carrying a filter value (committed or declared). */
 export const fsSize = (m: any) =>

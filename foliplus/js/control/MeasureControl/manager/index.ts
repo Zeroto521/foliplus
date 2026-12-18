@@ -88,7 +88,7 @@ class MeasureManager {
    *  (normalize → store → apply → publish) for every setFilter / reset call.
    *  The store is the single source of the committed filter and the
    *  ownership flag; the fields below are test-visible views over it. */
-  filterApi: LayerAPI;
+  layerApi: LayerAPI;
   /** Idempotent disposer returned by LayerAPI.registerFilterHost. */
   filterHostDisposer: (() => void) | null = null;
   /** One pending filter per source slot, flushed once per frame. */
@@ -97,7 +97,7 @@ class MeasureManager {
    *  measurements record so that record's shape stays unchanged. */
   get measureFilter(): LayerFilter {
     return this.normalizeMeasureFilter(
-      this.filterApi.getFilter(this.layerId, FILTER_SOURCE.MEASURE),
+      this.layerApi.getFilter(this.layerId, FILTER_SOURCE.MEASURE),
     );
   }
   /** Whether the user owns the filter slot (see the filter record's
@@ -107,7 +107,7 @@ class MeasureManager {
    *  returns with the factory defaults. */
   get filtersTouched(): boolean {
     return (
-      this.filterApi.getFilterSlot(this.layerId, FILTER_SOURCE.MEASURE)?.owned === true
+      this.layerApi.getFilterSlot(this.layerId, FILTER_SOURCE.MEASURE)?.owned === true
     );
   }
 
@@ -338,7 +338,7 @@ class MeasureManager {
       opts?.filterFrame,
     );
     const hostApi = this.map.foliplus?.LayerAPI ?? ensureLayerAPI(this.map);
-    this.filterApi = hostApi;
+    this.layerApi = hostApi;
     const filterHost = {
       normalize: (filter: LayerFilter) => this.normalizeMeasureFilter(filter),
       apply: () => this.applyFilterVisibility(),

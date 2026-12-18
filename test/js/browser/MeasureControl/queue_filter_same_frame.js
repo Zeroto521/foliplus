@@ -3,6 +3,6 @@ values => {
   const filter = v => ({ kind: "enum", field: "type", values: [v] });
   m.queueFilter(filter("marker"));
   m.queueFilter(filter("polygon"));
-  const before = m.filterApi.getFilter(m.layerId, "measure");
+  const before = m.layerApi.getFilter(m.layerId, "measure");
   return { before: before || null, pending: m.filterFrame.pending() };
 };
