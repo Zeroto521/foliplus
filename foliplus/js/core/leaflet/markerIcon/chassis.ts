@@ -10,9 +10,13 @@
 import { MARKER_CLASS } from "../markerClassName.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
-/** A captured awesome-markers chassis sprite: the URL plus the
- *  background-position offset of one preset cell. */
-type ChassisSprite = { url: string; position: string };
+/** A captured awesome-markers chassis sprite: the URL, the
+ *  background-position offset of one preset cell, and the CSS size the sheet
+ *  is painted at (empty when the stylesheet names none). The size is part of
+ *  the sprite's identity: a HiDPI stylesheet swaps in an @2x sheet and pins
+ *  `background-size` to the 1x box, so a face that copies only URL + position
+ *  paints the @2x sheet at its intrinsic (double) size. */
+type ChassisSprite = { url: string; position: string; size: string };
 
 /** One source's natural icon geometry: the box and the anchor it scales about. */
 type SpriteBase = { width: number; height: number; anchorX: number; anchorY: number };
@@ -39,10 +43,12 @@ const readChassisSprite = (
   if (cached !== undefined) return cached;
   let url = "";
   let position = "";
+  let size = "";
   const inline = fallbackDiv?.style;
   if (inline?.backgroundImage && inline.backgroundImage !== "none") {
     url = inline.backgroundImage;
     position = inline.backgroundPosition || "0 0";
+    size = inline.backgroundSize || "";
   }
   if (!url && typeof document !== "undefined" && document.body) {
     // dom-exempt: Leaflet-authorized sprite probe; pixel-identical class/style
@@ -57,11 +63,12 @@ const readChassisSprite = (
       const computed = getComputedStyle(probe);
       url = computed.backgroundImage;
       position = computed.backgroundPosition || "0 0";
+      size = computed.backgroundSize || "";
     } finally {
       probe.remove();
     }
   }
-  const sprite = /^url\(/.test(url) ? { url, position } : null;
+  const sprite = /^url\(/.test(url) ? { url, position, size } : null;
   chassisSpriteCache.set(presetName, sprite);
   return sprite;
 };
