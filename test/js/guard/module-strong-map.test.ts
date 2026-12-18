@@ -12,6 +12,11 @@
 // types must be allowlisted with a reason (proved bounded) or changed to a weak
 // container. Strong maps with value keys (string, number, literal unions) are
 // untouched.
+//
+// Scope limit (recorded, not silently weakened): the scan reads module-level
+// `new Map<T, ...>()` / `new Set<T>()` declarations only. A map typed through a
+// variable annotation, returned from a factory, held as a class static field or
+// nested in another object is out of scope; those need the same review by hand.
 import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

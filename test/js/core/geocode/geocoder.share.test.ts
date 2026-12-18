@@ -82,7 +82,31 @@ describe("page-level geocode runtime", () => {
     );
     expect(providerWarns).toHaveLength(1);
     expect(String(providerWarns[0][0])).toContain("no-such-provider");
+    // A second failing call with the same spec must not warn again: the
+    // dedupe, not just the first call, is the contract.
+    await geocode(mapA, "Fallback Address 2", "en", "no-such-provider");
+    expect(
+      warn.mock.calls.filter(call => String(call[0]).includes("geocode provider")),
+    ).toHaveLength(1);
     // Falling back is not a failure of the search: the default provider answers.
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("survives a cyclic provider spec while warning", async () => {
+    // JSON.stringify throws on a cycle; the fallback path must not turn that
+    // into a second failure.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse([{ lat: "1", lon: "2", display_name: "Fallback" }]),
+    );
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    const result = await geocode(mapA, "Cyclic Address", "en", cyclic as never);
+    expect(result).not.toBeNull();
+    const providerWarns = warn.mock.calls.filter(call =>
+      String(call[0]).includes("geocode provider"),
+    );
+    expect(providerWarns).toHaveLength(1);
+    expect(String(providerWarns[0][0])).toContain("[object Object]");
   });
 });

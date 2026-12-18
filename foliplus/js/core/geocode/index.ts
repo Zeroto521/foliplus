@@ -12,5 +12,5 @@ export { createNominatim, formatAddress } from "./nominatim.js";
 export { createPhoton } from "./photon.js";
 export { createPelias } from "./pelias.js";
 export { createThrottleQueue } from "./rateLimit.js";
-export { lastRequestAt, markRequest } from "./runtime.js";
+export { GeocodeRuntime, lastRequestAt, markRequest } from "./runtime.js";
 export { cacheSuggestion, geocode, reverseGeocode } from "./geocoder.js";

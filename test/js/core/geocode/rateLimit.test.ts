@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createThrottleQueue } from "#core/geocode/index.js";
-import { GeocodeRuntime } from "#core/geocode/runtime.js";
+import { GeocodeRuntime, createThrottleQueue } from "#core/geocode/index.js";
 
 describe("createThrottleQueue", () => {
   let runtime: GeocodeRuntime;

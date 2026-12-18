@@ -1,7 +1,6 @@
 // test/js/core/geocode/runtime.test.ts - the page-level geocode runtime contract.
 import { describe, expect, it, vi } from "vitest";
-import { GeocodeRuntime } from "#core/geocode/runtime.js";
-import type { GeocodeProvider } from "#core/geocode/type.js";
+import { type GeocodeProvider, GeocodeRuntime } from "#core/geocode/index.js";
 
 /** Only identity and throttle matter to the runtime. */
 const providerOf = (id: string, throttleMs = 1000): GeocodeProvider =>

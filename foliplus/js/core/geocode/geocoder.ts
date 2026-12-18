@@ -65,14 +65,22 @@ const reverseKey = (
 const WARN_LIMIT = 20;
 const warnedProviderSpecs = new Set<string>();
 
+/** A stable short label for a provider spec. A cyclic or hostile object must
+ *  not turn the fallback path into a second failure. */
+const describeSpec = (spec: unknown): string => {
+  if (typeof spec === "string") return spec;
+  try {
+    return (JSON.stringify(spec) ?? String(spec)).slice(0, 120);
+  } catch {
+    return Object.prototype.toString.call(spec);
+  }
+};
+
 /** Announce a provider spec that failed to resolve and is being replaced by
  *  the default. The fallback behaviour is unchanged; only its silence is. */
 const warnProviderFallback = (spec: unknown): void => {
   if (warnedProviderSpecs.size >= WARN_LIMIT) return;
-  const key =
-    typeof spec === "string"
-      ? spec
-      : (JSON.stringify(spec) ?? String(spec)).slice(0, 120);
+  const key = describeSpec(spec);
   if (warnedProviderSpecs.has(key)) return;
   warnedProviderSpecs.add(key);
   log.warn(`geocode provider could not be resolved (${key}); using Nominatim`);
