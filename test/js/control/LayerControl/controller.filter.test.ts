@@ -677,6 +677,16 @@ describe("generic data-layer filter (controller wiring)", () => {
   });
 
   describe("setLayerFilter", () => {
+    it("resolves visibility through the lazy public layer API facade", () => {
+      manager.registerLayer({ id: "flt1", name: "Flt", role: "overlay" });
+      const features = makeFeatures();
+      ui.c.filterCache.setFeatures("flt1", features);
+      manager.setLayerFilter("flt1", between("value", [9, 10]));
+      const verdict = manager.getVisibility("flt1");
+      expect(verdict).not.toBeNull();
+      expect(verdict?.visible).toBe(false);
+    });
+
     it("applies FILTER_HIDDEN to non-matching leaves and publishes the change", () => {
       const features = makeFeatures();
       ui.c.filterCache.setFeatures("flt1", features);

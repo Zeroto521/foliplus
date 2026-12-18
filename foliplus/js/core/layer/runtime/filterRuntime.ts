@@ -16,7 +16,7 @@ import {
   type LayerFilter,
   type LayerFilterModel,
 } from "../model/filterAst.js";
-import type { FilterSourceHost, FilterStoreAdapter } from "../model/filterSource.js";
+import type { FilterStoreAdapter } from "../model/filterSource.js";
 import { LAYER_REASON } from "../query/public.js";
 import type {
   FilterHostRegistration,
@@ -151,14 +151,12 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     }
     const { layerId, source } = registration;
     store.registerHost(layerId, source, host);
-    let current: FilterSourceHost | null = host;
     let disposed = false;
     return () => {
       if (disposed) return;
       disposed = true;
       // Identity-checked: an old disposer never removes a replacement host.
-      store.unregisterHost(layerId, source, current ?? undefined);
-      current = null;
+      store.unregisterHost(layerId, source, host);
     };
   };
 

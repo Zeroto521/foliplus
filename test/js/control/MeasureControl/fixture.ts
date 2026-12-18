@@ -74,6 +74,7 @@ function mockLayerAPI() {
 function makeManager(opts?: {
   id?: string;
   filterFrame?: import("#platform/frameBatch.js").FrameScheduler;
+  bareFilterApi?: boolean;
 }) {
   window.CONFIG = {
     ...window.CONFIG,
@@ -129,7 +130,11 @@ function makeManager(opts?: {
   };
 
   createdMaps.push(map as unknown as L.Map);
-  configureTestFilterStore(map);
+  if (opts?.bareFilterApi) {
+    delete (map.foliplus as { LayerAPI?: unknown }).LayerAPI;
+  } else {
+    configureTestFilterStore(map);
+  }
   const manager = new MeasureManager(map, env, {
     ...opts,
     filterFrame: opts?.filterFrame ?? {

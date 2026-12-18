@@ -370,8 +370,7 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
   // free of internal store/adapter names.
   for (const key of Object.keys(usedExports).sort()) {
     if (!isPrivateCoreModuleSpec(key)) continue;
-    const names = usedExports[key] || [];
-    if (names.length === 0) continue;
+    const names = usedExports[key];
     const segments = key.slice("core/".length).split("/");
     const sub = segments[0];
     const nested = segments.slice(1);

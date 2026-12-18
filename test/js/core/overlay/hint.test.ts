@@ -874,5 +874,9 @@ describe("hint action validation (PUBLIC_ACTION)", () => {
     );
     hint.set("valid_icon", "", "icon text", { duration: 0 });
     expect(document.querySelector(".foliplus-hint svg")).not.toBeNull();
+    hint.clear("valid_icon");
+    hint.set("plain_key", "", "plain text");
+    expect(document.querySelector(".foliplus-hint")?.textContent).toBe("plain text");
+    hint.clear("plain_key");
   });
 });

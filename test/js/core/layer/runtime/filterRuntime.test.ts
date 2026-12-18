@@ -246,6 +246,65 @@ describe("filterRuntime — dispatch filter commands", () => {
     ).toEqual({ ok: true, changed: false });
   });
 
+  it("accepts the legal undefined value as a clear on a declared slot", () => {
+    const runtime = runtimeOf(makeMap() as never);
+    runtime.registerFilterHost(registration("L1", "p", makeHost()));
+    runtime.setDeclaration("L1", "p", RANGE);
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filter", id: "L1", source: "p", value: undefined },
+        alwaysExists,
+      ),
+    ).toEqual({ ok: true, changed: true });
+    expect(runtime.getFilter("L1", "p")).toBeUndefined();
+    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(true);
+  });
+
+  it("keeps a registered host writable after its layer is no longer in the registry", () => {
+    const runtime = runtimeOf(makeMap() as never);
+    const host = makeHost();
+    runtime.registerFilterHost(registration("L1", "p", host));
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filter", id: "L1", source: "p", value: RANGE },
+        neverExists,
+      ),
+    ).toEqual({ ok: true, changed: true });
+    expect(runtime.getFilter("L1", "p")).toBe(RANGE);
+    expect(host.apply).toHaveBeenCalledWith(RANGE);
+  });
+
+  it("resets a known source after its layer has left the registry", () => {
+    const runtime = runtimeOf(makeMap() as never);
+    const host = makeHost();
+    runtime.registerFilterHost(registration("L1", "p", host));
+    runtime.dispatchFilter(
+      { kind: "filter", id: "L1", source: "p", value: RANGE },
+      alwaysExists,
+    );
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filterReset", id: "L1", source: "p" },
+        neverExists,
+      ),
+    ).toEqual({ ok: true });
+    expect(runtime.getFilter("L1", "p")).toBeUndefined();
+    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
+    expect(host.apply).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("revalidates a host without its own callback as an unchanged no-op", () => {
+    const runtime = runtimeOf(makeMap() as never);
+    runtime.registerFilterHost(registration("L1", "p", makeHost()));
+    runtime.setDeclaration("L1", "p", RANGE);
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filterRevalidate", id: "L1", source: "p" },
+        alwaysExists,
+      ),
+    ).toEqual({ ok: true, changed: false });
+  });
+
   it("rejects unknown layers and invalid values with the unified filter reasons", () => {
     const runtime = runtimeOf(makeMap() as never);
     expect(
@@ -350,6 +409,12 @@ describe("filterRuntime — dispatch filter commands", () => {
       ok: false,
       reason: "filter.unknownLayer",
     });
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filterReset", id: "ghost", source: "p" },
+        neverExists,
+      ),
+    ).toEqual({ ok: false, reason: "filter.unknownLayer" });
     expect(
       runtime.dispatchFilter({ kind: "filterReset", id: "L1" }, alwaysExists),
     ).toEqual({
@@ -704,5 +769,30 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     expect(runtime.getFilter("L1", "p")).toBe(USER_RANGE);
     // Releasing a stale adapter identity is a no-op.
     runtime.releaseAdapter({ read: () => undefined, write: () => {} });
+  });
+
+  it("restores the fixture-owned value through the internal seam without a host", () => {
+    const runtime = runtimeOf(makeMap("restore") as never);
+    runtime.restore("L1", "p", RANGE);
+    expect(runtime.getFilter("L1", "p")).toBe(RANGE);
+    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(true);
+    expect(runtime.sources("L1")).toContain("p");
+  });
+
+  it("propagates a non-host persistence failure unchanged from the adapter", () => {
+    const map = makeMap("adapter-throws");
+    const runtime = bindFilterPersistence(map as never, {
+      read: () => undefined,
+      write: () => {
+        throw new Error("adapter boom");
+      },
+    });
+    runtime.registerFilterHost(registration("L1", "p", makeHost()));
+    expect(() =>
+      runtime.dispatchFilter(
+        { kind: "filter", id: "L1", source: "p", value: RANGE },
+        alwaysExists,
+      ),
+    ).toThrow("adapter boom");
   });
 });

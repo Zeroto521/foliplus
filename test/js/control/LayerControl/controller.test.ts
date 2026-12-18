@@ -476,6 +476,7 @@ describe("LayerController", () => {
     release!();
     api.setFilterDeclaration(id, "generic", undefined);
     expect(api.getFilterSlot(id, "generic")).toBeNull();
+    expect(api.getFilterModel(id, "generic")).toBeNull();
     const invalidRelease = api.registerFilterHost({
       layerId: id,
       source: "generic",

@@ -127,6 +127,31 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     expect(entry.filter).toBeUndefined();
   });
 
+  it("bumps the panel only when a reset succeeds or a write really changed", () => {
+    const { deps, api } = makeDeps();
+    const bump = vi.fn();
+    (deps as unknown as { getUI: () => { bumpPanelVersion: () => void } }).getUI =
+      () => ({ bumpPanelVersion: bump });
+    const host = createFilterHost(deps);
+    const filter = { kind: FILTER_KIND.ENUM, field: "kind", values: ["park"] };
+
+    api.dispatch.mockReturnValueOnce({ ok: false, changed: false } as never);
+    host.commit("a", undefined);
+    expect(bump).not.toHaveBeenCalled();
+
+    api.dispatch.mockReturnValueOnce({ ok: false, changed: false } as never);
+    host.commit("a", filter as never);
+    expect(bump).not.toHaveBeenCalled();
+
+    api.dispatch.mockReturnValueOnce({ ok: true, changed: false });
+    host.commit("a", filter as never);
+    expect(bump).not.toHaveBeenCalled();
+
+    api.dispatch.mockReturnValueOnce({ ok: true, changed: true });
+    host.commit("a", filter as never);
+    expect(bump).toHaveBeenCalledTimes(1);
+  });
+
   it("projects with the injected class token, and clears before attach", () => {
     const { deps, hiddenIndex } = makeDeps({ withUI: false });
     const host = createFilterHost(deps);

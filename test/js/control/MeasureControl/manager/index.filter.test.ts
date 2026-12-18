@@ -741,3 +741,34 @@ describe("MeasureManager destroy — filter host teardown", () => {
     expect(slotOf()).toBeNull();
   });
 });
+
+describe("MeasureManager — filter model and dispatch fallbacks", () => {
+  it("falls back to the empty pure model when the public API has no host model", () => {
+    const { manager, map } = makeManager();
+    addMeasurements(manager);
+    vi.spyOn(manager.filterApi, "getFilterModel").mockReturnValueOnce(null);
+    const model = createLayersOpts(map).filterProvider();
+    expect(model).toMatchObject({ dimensions: [], kept: 0, total: 0 });
+    expect(model.filter).toBeUndefined();
+  });
+
+  it("uses ensureLayerAPI when the map has no mounted LayerAPI", () => {
+    const { manager, map } = makeManager({ bareFilterApi: true });
+    expect(manager.filterApi).toBe((map as any).foliplus.LayerAPI);
+    const model = manager.filterModel();
+    expect(model).toMatchObject({ dimensions: [], kept: 0, total: 0 });
+    expect(model.filter).toBeUndefined();
+  });
+
+  it("ignores a rejected public dispatch without scheduling a label plan", () => {
+    const { manager, map } = makeManager();
+    addMeasurements(manager);
+    const replan = vi.spyOn(manager, "requestLabelPlan");
+    vi.spyOn(manager.filterApi, "dispatch").mockReturnValueOnce({
+      ok: false,
+      reason: "filter.hostError",
+    } as never);
+    createLayersOpts(map).filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
+    expect(replan).not.toHaveBeenCalled();
+  });
+});
