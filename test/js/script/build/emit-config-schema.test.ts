@@ -515,7 +515,7 @@ describe("buildConfigSchema", () => {
       };
       const text = await buildConfigSchema(external, TEST_FP);
       expect(text).toContain(
-        'import type { NormalizerSpec } from "#core/geocode/normalizer.js";',
+        'import type { NormalizerSpec } from "#core/geocode/index.js";',
       );
       expect(text).toContain("type ProviderConfig = { normalize?: NormalizerSpec };");
     },

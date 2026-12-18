@@ -7,7 +7,7 @@
 // optional in ComponentConfig (any control may omit any field); per-
 // control interfaces are stricter and use the schema's optional flag.
 import type { ControlPosition } from "leaflet";
-import type { NormalizerSpec } from "#core/geocode/normalizer.js";
+import type { NormalizerSpec } from "#core/geocode/index.js";
 
 const SCHEMA_FINGERPRINT = "88271639da74";
 

@@ -133,10 +133,12 @@ const RENDER = {
  *  the dump instead of emitting an unimported type. `NormalizerSpec` is the
  *  recursive declarative-normalizer type owned by core/geocode/normalizer.ts;
  *  it is referenced as a shape leaf so `ProviderConfig.normalize` stays typed
- *  without the generator having to inline a recursive union grammar. */
+ *  without the generator having to inline a recursive union grammar. The
+ *  import goes through the `#core/geocode` tier barrel, as the import-boundary
+ *  guard requires for cross-tier core imports. */
 const IMPORTS = [
   { name: "ControlPosition", from: "leaflet" },
-  { name: "NormalizerSpec", from: "#core/geocode/normalizer.js" },
+  { name: "NormalizerSpec", from: "#core/geocode/index.js" },
 ];
 
 /** Shape leaf names → their TS type. Mirrors TS_PRIMITIVES on the Python

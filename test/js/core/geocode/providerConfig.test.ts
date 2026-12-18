@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { resolveProvider } from "#core/geocode/index.js";
-import type { NormalizerSpec } from "#core/geocode/normalizer.js";
+import { type NormalizerSpec, resolveProvider } from "#core/geocode/index.js";
 import { providerFromConfig } from "#core/geocode/providerConfig.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 

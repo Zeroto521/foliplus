@@ -4,7 +4,7 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
-import { type NormalizerSpec, compileNormalizer } from "#core/geocode/normalizer.js";
+import { type NormalizerSpec, compileNormalizer } from "#core/geocode/index.js";
 
 /** Treat a value as a spec without claiming it is well typed: rejection tests
  *  and the shared fixture feed deliberately malformed / dynamic input. */
