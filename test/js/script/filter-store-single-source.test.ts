@@ -44,7 +44,7 @@ describe("generic filter single-source guard (G1)", () => {
     // The clear is the delete path's, now owned by the presence retire part and
     // routed through the public whole-layer filterReset command (it clears every
     // source and declaration, not just the generic slot).
-    expect(retire).toMatch(/kind: "filterReset", id/);
+    expect(retire).toMatch(/kind: LAYER_COMMAND\.FILTER_RESET, id/);
   });
 
   it("uses FILTER_SOURCE symbols, never literal namespaces at call sites", () => {

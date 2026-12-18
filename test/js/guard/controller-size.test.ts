@@ -53,9 +53,10 @@ const CONTROLLER = resolve(
  *  LayerDoc persistence part exists (+2), and the delta-review fix makes
  *  `dropPersisted("all")` clear label and real filter state as well (+11),
  *  plus the corrected drop-all JSDoc (+1), for the measured merged 2190; the
- *  named LAYER_COMMAND import adds one more line (+1 => 2191); a following
- *  slice compresses it back. */
-const BUDGET = 2191;
+ *  named LAYER_COMMAND import adds one more line (+1 => 2191), and merging the
+ *  latest main controller changes adds three (+3 => 2194); a following slice
+ *  compresses it back. */
+const BUDGET = 2194;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
