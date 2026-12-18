@@ -17,6 +17,14 @@ const loadRuntime = async (
   schema: string = DEFAULT_SCHEMA,
 ): Promise<void> => {
   vi.resetModules();
+  // jsdom has no matchMedia; the runtime publishes a device pixel through it.
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
   vi.stubGlobal("__FOLIPLUS_VERSION__", version);
   vi.stubGlobal("__FOLIPLUS_SCHEMA__", schema);
   await import("#foliplus/runtime/index.js");
