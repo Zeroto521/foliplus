@@ -128,3 +128,101 @@ describe("queryWalk marker contract", () => {
     expect(features[0].geometry).toEqual({ type: "point", lat: 1, lng: 2 });
   });
 });
+
+/** A non-Marker point leaf: L.Circle answers getLatLng (and getBounds) without
+ *  being a Marker or a CircleMarker - the shape the old whitelist dropped. */
+const circleOf = (lat: number, lng: number, extra: Extra = {}): L.Circle => {
+  const circle = {
+    getLatLng: () => ({ lat, lng }),
+    getBounds: () => null,
+  } as unknown as L.Circle;
+  Object.assign(circle, extra);
+  return circle;
+};
+
+/** A path leaf: no getLatLng, only the path reads. */
+const pathOf = (extra: Extra = {}): L.Layer =>
+  Object.assign(
+    { getLatLngs: () => [], getBounds: () => null },
+    extra,
+  ) as unknown as L.Layer;
+
+/** A MultiPoint child: no own feature; Leaflet puts it on the parent group,
+ *  and the child only carries _eventParents. */
+const childOf = (parent: object, lat: number, lng: number): L.CircleMarker =>
+  markerOf(lat, lng, { _eventParents: { 1: parent } });
+
+describe("queryWalk point-shape coverage", () => {
+  it("walks a Circle carrying a Point feature, not only Marker/CircleMarker", () => {
+    const [feature] = featuresOf([
+      circleOf(5, 6, {
+        feature: {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [6, 5] },
+          properties: { a: 1 },
+        },
+      }),
+    ]);
+    expect(feature.geometry).toEqual({ type: "point", lat: 5, lng: 6 });
+    expect(feature.properties).toEqual({ a: 1 });
+  });
+
+  it("walks a Circle whose feature has properties but no geometry", () => {
+    // The label browser fixture builds a geometry-less feature on an L.Circle.
+    const [feature] = featuresOf([
+      circleOf(7, 8, { feature: { properties: { rank: 4 } } }),
+    ]);
+    expect(feature.properties).toEqual({ rank: 4 });
+  });
+
+  it("inherits the MultiPoint feature for every child marker", () => {
+    const parent = {
+      feature: {
+        type: "Feature",
+        geometry: { type: "MultiPoint", coordinates: [] },
+        properties: { v: 9 },
+      },
+    };
+    const features = featuresOf([
+      childOf(parent, 1, 2),
+      childOf(parent, 3, 4),
+      childOf(parent, 5, 6),
+    ]);
+    expect(features).toHaveLength(3);
+    expect(features.map(f => f.geometry)).toEqual([
+      { type: "point", lat: 1, lng: 2 },
+      { type: "point", lat: 3, lng: 4 },
+      { type: "point", lat: 5, lng: 6 },
+    ]);
+    expect(features.map(f => f.properties)).toEqual([{ v: 9 }, { v: 9 }, { v: 9 }]);
+  });
+
+  it("never walks Polyline/Polygon/Rectangle leaves", () => {
+    const features = featuresOf([
+      pathOf({ feature: { geometry: { type: "LineString" }, properties: {} } }),
+      pathOf({ feature: { geometry: { type: "Polygon" }, properties: {} } }),
+      pathOf({ feature: { geometry: { type: "Polygon" }, properties: {} } }),
+    ]);
+    expect(features).toHaveLength(0);
+  });
+
+  it("rejects a non-point geometry even on a coordinate-bearing leaf", () => {
+    const features = featuresOf([
+      circleOf(1, 2, {
+        feature: { geometry: { type: "LineString" }, properties: {} },
+      }),
+    ]);
+    expect(features).toHaveLength(0);
+  });
+
+  it("skips a label leaf even when it carries a feature and a coordinate", () => {
+    const features = featuresOf([
+      circleOf(1, 2, { isLabel: true, feature: { properties: {} } }),
+    ]);
+    expect(features).toHaveLength(0);
+  });
+
+  it("skips a plain marker with no feature at all", () => {
+    expect(featuresOf([markerOf(1, 2)])).toHaveLength(0);
+  });
+});
