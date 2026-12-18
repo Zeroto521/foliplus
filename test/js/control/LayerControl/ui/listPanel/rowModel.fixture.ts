@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/listPanel/rowModel.fixture — read-only adapters for the pure row model.
-import { type FolderView, type LayerInfo, type OrderView } from "#core/layer/index.js";
+import { type FolderView, type LayerInfo } from "#core/layer/index.js";
+import type { OrderView } from "#core/layer/resolve/view.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import type { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";

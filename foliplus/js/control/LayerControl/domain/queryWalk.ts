@@ -3,12 +3,8 @@
 // Pure relocation from controller.ts (G7). The resolver is injected so the
 // orchestration's findLayer stays the single source of id resolution; this
 // module only walks the resolved leaf tree and builds point projections.
-import {
-  type LabelAwareLayer,
-  type LayerFeatureData,
-  type LayerInfo,
-  walkLeaf,
-} from "#core/layer/index.js";
+import { type LayerFeatureData, type LayerInfo, walkLeaf } from "#core/layer/index.js";
+import type { LabelAwareLayer } from "#core/layer/model/layer.js";
 import { isInternalProperty } from "#core/value/index.js";
 
 interface QueryWalkDeps {

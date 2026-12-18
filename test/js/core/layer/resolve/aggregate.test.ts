@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   type LayerInfo,
   ORDER_KIND,
-  type OrderView,
   buildRoleAggregates,
   withAggregates,
 } from "#core/layer/index.js";
+import type { OrderView } from "#core/layer/resolve/view.js";
 
 const info = (id: string): LayerInfo =>
   ({ id, opacity: 1, role: "overlay" }) as LayerInfo;

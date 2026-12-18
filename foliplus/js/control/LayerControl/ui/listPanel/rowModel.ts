@@ -19,13 +19,12 @@ import {
   type LayerInfo,
   type LayerRole,
   ORDER_KIND,
-  type OrderView,
-  type ProjectedEntry,
   ROLE_ORDER,
   branchDocKeyOf,
   layerKeyOf,
   rootLayerEntry,
 } from "#core/layer/index.js";
+import type { OrderView, ProjectedEntry } from "#core/layer/resolve/view.js";
 import {
   effectiveFolderFolded,
   effectiveRoleFolded,

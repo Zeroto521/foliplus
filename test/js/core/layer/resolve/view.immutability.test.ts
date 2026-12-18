@@ -6,11 +6,11 @@ import {
   type LayerDeclaration,
   type LayerInfo,
   ORDER_KIND,
-  type OrderView,
   defaultDoc,
   resolveOrderView,
   withAggregates,
 } from "#core/layer/index.js";
+import type { OrderView } from "#core/layer/resolve/view.js";
 
 const decl = (
   id: string,

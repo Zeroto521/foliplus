@@ -142,7 +142,6 @@ export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export { derivePresenceIndex } from "./runtime/presence.js";
 export { resolveOrderView, withAggregates } from "./resolve/view.js";
-export type { OrderView, ProjectedEntry } from "./resolve/view.js";
 export { loadOrderDoc, saveOrderDoc } from "./model/persist.js";
 // The order command library is published from its one implementation module:
 // the old pure `order/` barrel was folded into this barrel. An explicit list,
@@ -278,7 +277,6 @@ export type {
 export { NO_FEATURE_TREE_KINDS } from "./model/layer.js";
 export type {
   AuthorZoomRange,
-  LabelAwareLayer,
   LayerDimKey,
   LayerInfo,
   LayerKind,
@@ -286,7 +284,6 @@ export type {
 export type {
   CapTier,
   LayerCapabilities,
-  LayerCarrier,
   LayerCarrierProbe,
   PaneRole,
   DelegatedStylePatch,

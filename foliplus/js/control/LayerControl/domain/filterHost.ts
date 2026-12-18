@@ -18,7 +18,6 @@ import {
   FILTER_SOURCE,
   type FilterDimension,
   type FilterStore,
-  type LabelAwareLayer,
   type LayerFilter,
   type LayerFilterFeatures,
   type LayerInfoRegistry,
@@ -30,6 +29,7 @@ import {
   invalidateFilterLeafSet,
   isFilterableValue,
 } from "#core/layer/index.js";
+import type { LabelAwareLayer } from "#core/layer/model/layer.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import type { FrameBatch } from "#platform/frameBatch.js";
 
