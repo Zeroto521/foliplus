@@ -10,7 +10,7 @@ import { type LayerUI } from "../ui/index.js";
 import {
   COMMAND_TYPES,
   type Command,
-  type LayerInfoRegistry,
+  type LayerRegistry,
   type OrderDoc,
 } from "#core/layer/index.js";
 
@@ -19,7 +19,7 @@ interface PersistenceSavedOrderDeps {
   apply: (cmd: Command) => void;
   uiOf: () => LayerUI | null;
   filterHostOf: () => ReturnType<typeof createFilterHost>;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
 }
 
 /** Zero-state part: the controller's saved-order and stored-state replay. */

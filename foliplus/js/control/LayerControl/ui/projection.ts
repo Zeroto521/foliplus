@@ -12,7 +12,11 @@ import type { Projection } from "../type.js";
 import { INTENT, getIntent } from "./intent.js";
 import { createReplayGate } from "./style/replay.js";
 import type { LayerUI } from "./surface.js";
-import { type AuthorZoomRange, opacityOf } from "#core/layer/index.js";
+import {
+  type AuthorZoomRange,
+  type LayerRecord,
+  opacityOf,
+} from "#core/layer/index.js";
 import {
   intersectsMapZoom,
   isZoomRange,
@@ -62,7 +66,7 @@ const warnZoomOnce = (
  *  (never as "hide the layer"). */
 const authorZoomRangeOf = (
   ui: LayerUI,
-  layerInfo: LayerInfo | null | undefined,
+  layerInfo: LayerRecord | null | undefined,
 ): AuthorZoomRange | undefined => {
   const zoomRange = layerInfo?.zoomRange;
   if (!zoomRange) return undefined;
@@ -97,7 +101,7 @@ const clampZoomRangeToMap = (ui: LayerUI, range: AuthorZoomRange): AuthorZoomRan
  *  later honours the declaration again. */
 const authorZoomPolicyRange = (
   ui: LayerUI,
-  layerInfo: LayerInfo,
+  layerInfo: LayerRecord,
 ): AuthorZoomRange | undefined => {
   const declared = authorZoomRangeOf(ui, layerInfo);
   if (!declared) return undefined;
@@ -116,7 +120,7 @@ const authorZoomPolicyRange = (
  *  degradation, so this path is silent. */
 const authorZoomRowRange = (
   ui: LayerUI,
-  layerInfo: LayerInfo | null | undefined,
+  layerInfo: LayerRecord | null | undefined,
 ): AuthorZoomRange | undefined => {
   if (!layerInfo) return undefined;
   const declared = authorZoomRangeOf(ui, layerInfo);
@@ -150,7 +154,7 @@ const authorZoomRowRange = (
  *  layer the panel cannot show a row for — the exact "declared but ignored"
  *  gap this dimension exists to close.
  */
-const inZoomRange = (ui: LayerUI, layerInfo: LayerInfo): boolean => {
+const inZoomRange = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
   const stored = getIntent(ui, layerInfo.id, INTENT.ZOOM_RANGE);
   if (stored) {
     const min = Math.max(stored[0], ui.c.map.getMinZoom());
@@ -200,14 +204,14 @@ const intentVisibleOf = (ui: LayerUI, id: string): boolean => {
  *  "no layer" as "no value". The overload for a known layer drops the
  *  undefined branch so callers with a registry-guaranteed layer (`basePaints`)
  *  read a plain number. */
-function currentOpacity(ui: LayerUI, layerInfo: LayerInfo): number;
+function currentOpacity(ui: LayerUI, layerInfo: LayerRecord): number;
 function currentOpacity(
   ui: LayerUI,
-  layerInfo: LayerInfo | undefined,
+  layerInfo: LayerRecord | undefined,
 ): number | undefined;
 function currentOpacity(
   ui: LayerUI,
-  layerInfo: LayerInfo | undefined,
+  layerInfo: LayerRecord | undefined,
 ): number | undefined {
   if (!layerInfo) return undefined;
   const focused = ui.focusController.focusingLayerId === layerInfo.id;
@@ -225,7 +229,7 @@ function currentOpacity(
 
 /** Build one layer's projection from the persisted intent and the current
  *  policy inputs (focus, map zoom). Read-only. */
-const projectLayer = (ui: LayerUI, layerInfo: LayerInfo): Projection => {
+const projectLayer = (ui: LayerUI, layerInfo: LayerRecord): Projection => {
   const id = layerInfo.id;
   // The author's default is the CONFIG `data[].show` fact, seeded into
   // author-default overrides at attach time (initial layers) or

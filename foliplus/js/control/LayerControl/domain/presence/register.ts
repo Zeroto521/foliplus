@@ -26,9 +26,9 @@ import {
   type LayerFactory,
   type LayerFilter,
   type LayerFilterModel,
-  type LayerInfo,
-  type LayerInfoRegistry,
   type LayerKind,
+  type LayerRecord,
+  type LayerRegistry,
   type LayerRole,
   type RegisterLayerOpts,
   type StyleApply,
@@ -45,11 +45,11 @@ interface PresenceRegisterDeps {
   log: Logger;
   T: (key: string) => string;
   domain: LayerOrchestration;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   uiOf: () => LayerUI | null;
   mapOf: () => L.Map;
   uiContainerOf: () => HTMLElement | null;
-  pendingRegistrationsOf: () => LayerInfo[];
+  pendingRegistrationsOf: () => LayerRecord[];
   /** The shared per-layer derived filter cache; registration invalidates it. */
   filterCache: FilterCache;
   injectGenericFilterCapability: (
@@ -75,7 +75,7 @@ interface PresenceRegisterDeps {
   invalidateDerived: () => void;
   emitLayerChange: (id: string, kind: LayerKind, operation: SettledOperation) => void;
   apply: (cmd: Command) => void;
-  isRetired: (id: string, entry: LayerInfo) => boolean;
+  isRetired: (id: string, entry: LayerRecord) => boolean;
 }
 
 /** Zero-state part: the controller's registration methods over injected ports. */

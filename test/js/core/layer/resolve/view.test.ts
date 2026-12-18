@@ -4,7 +4,7 @@ import {
   FILTER_SOURCE,
   LAYER_KIND,
   type LayerDeclaration,
-  type LayerInfo,
+  type LayerRecord,
   ORDER_KIND,
   type OrderDoc,
   defaultDoc,
@@ -113,7 +113,7 @@ describe("mergeOrderDocs", () => {
   });
 });
 
-const info = (id: string, role: "base" | "overlay"): LayerInfo =>
+const info = (id: string, role: "base" | "overlay"): LayerRecord =>
   ({
     id,
     name: id,
@@ -127,7 +127,7 @@ const info = (id: string, role: "base" | "overlay"): LayerInfo =>
     paneSpecs: [],
     iconSvg: null,
     type: null,
-  }) as LayerInfo;
+  }) as LayerRecord;
 
 describe("project", () => {
   const registry = [
@@ -172,7 +172,7 @@ describe("project", () => {
   });
 
   it("produces presence once per resolve from the registry, not a caller set", () => {
-    // Count LayerInfo.id reads: presence (a Set) and the id map share the
+    // Count LayerRecord.id reads: presence (a Set) and the id map share the
     // registry, while the folder mirror reuses the map instead of rebuilding
     // a third index. Two walks per resolve, not three.
     let idReads = 0;
@@ -295,7 +295,7 @@ describe("persist", () => {
 
 describe("projection edges", () => {
   const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
-  const info = (id: string, role: "overlay" | "base"): LayerInfo =>
+  const info = (id: string, role: "overlay" | "base"): LayerRecord =>
     ({
       id,
       name: id,
@@ -303,7 +303,7 @@ describe("projection edges", () => {
       kind: LAYER_KIND.TILE,
       carrier: {},
       role,
-    }) as unknown as LayerInfo;
+    }) as unknown as LayerRecord;
 
   it("resolveOrderView skips unknown ids and keeps empty folders in their role", () => {
     const d = doc({
@@ -378,7 +378,7 @@ describe("golden projection", () => {
    *  depend on insertion order. */
   const normalizeOrderView = (
     view: ReturnType<typeof resolveOrderView>,
-    layers: LayerInfo[],
+    layers: LayerRecord[],
   ) => {
     const entries = (role: "overlay" | "base") =>
       view.entries[role].map(entry =>
@@ -463,7 +463,7 @@ describe("resolveOrderView freezing", () => {
       id,
       role: id === "b" ? "base" : "overlay",
       members: { overlay1: [] },
-    })) as unknown as LayerInfo[];
+    })) as unknown as LayerRecord[];
     return resolveOrderView(d, infos);
   };
 

@@ -10,7 +10,12 @@ import {
 } from "./list.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { type LayerInfo, ORDER_KIND, ROLE, layerDocKeyOf } from "#core/layer/index.js";
+import {
+  type LayerRecord,
+  ORDER_KIND,
+  ROLE,
+  layerDocKeyOf,
+} from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
@@ -45,7 +50,7 @@ const orderDocRoots = (map: any): string[] => {
 /** Test-only View: entries are supplied explicitly by the test rather than
  *  derived from registry order in production. The production reconcile reads
  *  ONLY this View for row order. */
-const viewOf = (registry: { layers: LayerInfo[] }) => ({
+const viewOf = (registry: { layers: LayerRecord[] }) => ({
   rows: {},
   z: [],
   entries: {
@@ -361,7 +366,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
       anchorEl(),
       anchorEl(),
     );
-    const registry = { layers: [] as LayerInfo[] };
+    const registry = { layers: [] as LayerRecord[] };
     const warn = vi.fn();
     const ui = {
       uiContainer: container,
@@ -386,10 +391,10 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
       log: { warn },
     } as unknown as LayerUI;
     registry.layers = [
-      { id: "A", role: ROLE.OVERLAY } as LayerInfo,
-      { id: "B", role: ROLE.OVERLAY } as LayerInfo,
-      { id: "ghost", role: ROLE.OVERLAY } as LayerInfo,
-      { id: "base1", role: ROLE.BASE } as LayerInfo,
+      { id: "A", role: ROLE.OVERLAY } as LayerRecord,
+      { id: "B", role: ROLE.OVERLAY } as LayerRecord,
+      { id: "ghost", role: ROLE.OVERLAY } as LayerRecord,
+      { id: "base1", role: ROLE.BASE } as LayerRecord,
     ];
 
     syncRowOrder(ui);
@@ -433,8 +438,8 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     container.append(rowB, rowA); // deliberately reverse of registry order
     const registry = {
       layers: [
-        { id: "A", role: ROLE.OVERLAY } as LayerInfo,
-        { id: "B", role: ROLE.OVERLAY } as LayerInfo,
+        { id: "A", role: ROLE.OVERLAY } as LayerRecord,
+        { id: "B", role: ROLE.OVERLAY } as LayerRecord,
       ],
     };
     const ui = {
@@ -467,8 +472,8 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     container.append(rowA, rowB); // registry order: A, B
     const registry = {
       layers: [
-        { id: "A", role: ROLE.OVERLAY } as LayerInfo,
-        { id: "B", role: ROLE.OVERLAY } as LayerInfo,
+        { id: "A", role: ROLE.OVERLAY } as LayerRecord,
+        { id: "B", role: ROLE.OVERLAY } as LayerRecord,
       ],
     };
     const view = {
@@ -526,7 +531,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     const row = document.createElement("div");
     row.setAttribute(CONST.DATA.LAYER_ID, "base1");
     container.appendChild(row);
-    const registry = { layers: [{ id: "base1", role: ROLE.BASE } as LayerInfo] };
+    const registry = { layers: [{ id: "base1", role: ROLE.BASE } as LayerRecord] };
     const ui = {
       uiContainer: container,
       c: {

@@ -6,7 +6,7 @@ import { walkFiles } from "./shared/source-scan.js";
 // (FOLDER_LAYOUT_VERSION / roleBlocks), the saved flat id list
 // (the pre-aggregation order / LayerOrder / savedOrder), and the
 // one-way delete set (removed / removedIds). No code may mutate the registry to
-// change order (LayerInfoRegistry.reorder is deleted), a projection must not
+// change order (LayerRegistry.reorder is deleted), a projection must not
 // drop nested children with a kind==="layer" filter, and the move/drag path
 // must route through the single applyCommand entry, never a legacy apply. The
 // order doc itself has exactly two write sites (init seed + applyCommand); a
@@ -293,7 +293,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
         hits.push(
           `${relative(JS_ROOT, file)}: reorder() x${
             count
-          } (section 6: LayerInfoRegistry.reorder is deleted)`,
+          } (section 6: LayerRegistry.reorder is deleted)`,
         );
       }
     }

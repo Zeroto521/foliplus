@@ -7,7 +7,7 @@ import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LayerAPI, LayerDetail } from "#core/layer/index.js";
+import type { LayerAPI, LayerDetail, LayerRecord } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const CONTROL_DIR = resolve(ROOT, "foliplus", "js", "control", "LayerControl");
@@ -101,3 +101,36 @@ const narrow = (api: LayerAPI): void => {
   }
 };
 void narrow;
+
+// ── the three row names stay distinct ──────────────────────────────────────
+// LayerRecord is the internal registry row, LayerDetail the public single
+// layer projection and LayerViewRow the public row. getLayer synthesises
+// LayerDetail from LayerRecord + the row index + the label seam, so the shared
+// fields must stay type-identical and the derived fields must never move back
+// onto the registry row.
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+type SharedKey = "id" | "kind" | "name" | "role";
+const sharedSame: Same<
+  Pick<LayerDetail, SharedKey>,
+  Pick<LayerRecord, SharedKey>
+> = true;
+const authorNameSame: Same<
+  NonNullable<LayerDetail["authorName"]>,
+  LayerRecord["authorName"]
+> = true;
+type AuthorOptional = undefined extends LayerDetail["authorName"] ? true : never;
+const authorNameStaysOptional: AuthorOptional = true;
+// Never called: the body is a compile-time assertion only, so a cast to the
+// row type cannot throw at runtime.
+const recordHasNoDerivedFields = (row: LayerRecord): void => {
+  // @ts-expect-error LayerRecord carries no derived row fields
+  void row.parentKey;
+  // @ts-expect-error LayerRecord carries no derived row fields
+  void row.path;
+  // @ts-expect-error LayerRecord carries no derived row fields
+  void row.label;
+};
+void recordHasNoDerivedFields;
+void sharedSame;
+void authorNameSame;
+void authorNameStaysOptional;

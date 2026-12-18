@@ -35,10 +35,9 @@ import {
   syncToggleAll,
 } from "./visibility.js";
 import {
-  type LayerInfo,
+  type LayerRecord,
   type LayerRole,
   ORDER_KIND,
-  type ProjectedEntry,
   ROLE,
   ROLE_ORDER,
   folderDocKey,
@@ -48,6 +47,7 @@ import {
   isLeafNode,
   layerKeyOf,
 } from "#core/layer/index.js";
+import type { ProjectedEntry } from "#core/layer/resolve/view.js";
 import { dom } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
 import {
@@ -61,7 +61,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 
-type BranchEntry = Extract<ProjectedEntry, { members: LayerInfo[] }>;
+type BranchEntry = Extract<ProjectedEntry, { members: LayerRecord[] }>;
 type OrderView = ReturnType<LayerUI["c"]["orderView"]>;
 type MemberSlot = { branchKey: string; isLast: boolean };
 type ViewIndex = {
@@ -723,7 +723,7 @@ const createRowNode = (
   return null;
 };
 
-const insertLateRow = (ui: LayerUI, layerInfo: LayerInfo) => {
+const insertLateRow = (ui: LayerUI, layerInfo: LayerRecord) => {
   // Identity, not position: the registry owns id → entry, and a late row must
   // never be inserted for a layer that is no longer registered.
   if (!ui.c.layerRegistry.has(layerInfo.id)) return;
@@ -1018,7 +1018,7 @@ const renderFolderRow = (
  *  is not re-projected from the registry. */
 const memberInfo = (
   ui: LayerUI,
-  layerInfo: LayerInfo,
+  layerInfo: LayerRecord,
   view?: OrderView,
 ): { isMember: boolean; isLast: boolean; branchKey: string } => {
   const slot = indexOfView(view ?? ui.c.orderView())
@@ -1035,9 +1035,9 @@ const memberInfo = (
  *  the two right-side decorations stay visually grouped.  The count value
  *  is populated lazily by initLayerItem (layer may not be resolved yet at
  *  render time) and refreshed by onLayerItemCountChange.
- *  @param {LayerInfo} layerInfo - Layer metadata.
+ *  @param {LayerRecord} layerInfo - Layer metadata.
  *  @returns {HTMLElement} The row element. */
-const renderLayerItem = (ui: LayerUI, layerInfo: LayerInfo, view?: OrderView) => {
+const renderLayerItem = (ui: LayerUI, layerInfo: LayerRecord, view?: OrderView) => {
   const name = displayName(ui, layerInfo.id);
 
   const typeIconEl = dom.el("div", { class: CONST.CLASSES.TYPE_ICON_COL });

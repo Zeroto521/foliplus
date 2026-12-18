@@ -15,7 +15,7 @@ import type { LayerUI } from "./ui/surface.js";
 import {
   type IntentKey,
   type LayerDimKey,
-  type LayerInfo,
+  type LayerRecord,
   type LayerStyleSnapshot,
   type PersistedLayerState,
   type STYLE_PROVENANCE,
@@ -164,7 +164,7 @@ type LayerDimension<D = unknown> = {
   snapshot?: (
     ui: LayerUI,
     layerId: string,
-    layerInfo: LayerInfo | undefined,
+    layerInfo: LayerRecord | undefined,
   ) => Partial<LayerStyleSnapshot> | undefined;
   /** Three-state source of the effective value. Gate rejects → `"none"`;
    *  store provenance → `"intent"`; otherwise `"author"`. Style-value dimensions

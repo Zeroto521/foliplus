@@ -91,18 +91,29 @@ const resolveProvider = (
   return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];
 };
 
+/** Bound on the fallback warnings kept for value specs: a broken CONFIG cannot
+ *  flood the console, and each distinct spec warns once. */
+const WARN_LIMIT = 20;
+
 /** Invalid provider specs already reported by the fallback paths: object specs
  *  are tracked by identity (a WeakSet lets discarded CONFIGs be collected) and
- *  string ids by value, so a misconfigured provider warns once per spec. */
+ *  string ids by value (bounded by WARN_LIMIT), so a misconfigured provider
+ *  warns once per spec. */
 const warnedInvalidSpecs = new WeakSet<object>();
 const warnedInvalidIds = new Set<string>();
 
-/** Human-readable label for a provider spec in a warning. */
+/** Human-readable label for a provider spec in a warning. A cyclic or hostile
+ *  object must not turn the fallback path into a second failure. */
 const providerSpecLabel = (spec: unknown): string => {
   if (typeof spec === "string") return spec;
   if (spec && typeof spec === "object") {
-    const id = (spec as { id?: unknown }).id;
-    if (typeof id === "string" && id !== "") return id;
+    try {
+      const id = (spec as { id?: unknown }).id;
+      if (typeof id === "string" && id !== "") return id;
+      return (JSON.stringify(spec) ?? String(spec)).slice(0, 120);
+    } catch {
+      return Object.prototype.toString.call(spec);
+    }
   }
   return "default";
 };
@@ -115,6 +126,7 @@ const warnInvalidProvider = (spec: unknown, error: unknown): void => {
     if (warnedInvalidSpecs.has(spec)) return;
     warnedInvalidSpecs.add(spec);
   } else {
+    if (warnedInvalidIds.size >= WARN_LIMIT) return;
     const key = `${typeof spec}:${String(spec)}`;
     if (warnedInvalidIds.has(key)) return;
     warnedInvalidIds.add(key);

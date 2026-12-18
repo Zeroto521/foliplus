@@ -141,11 +141,18 @@ describe("warnInvalidProvider", () => {
       const anonymous = { base_url: "https://anonymous.example.com" };
       warnInvalidProvider(anonymous, "plain reason");
       expect(warn).toHaveBeenLastCalledWith(
-        '[foliplus] geocode provider "default" is invalid (plain reason); falling back to nominatim',
+        `[foliplus] geocode provider "${JSON.stringify(anonymous)}" is invalid (plain reason); falling back to nominatim`,
       );
-      warnInvalidProvider({ id: "" }, new Error("empty id"));
+      const emptyId = { id: "" };
+      warnInvalidProvider(emptyId, new Error("empty id"));
       expect(warn).toHaveBeenLastCalledWith(
-        '[foliplus] geocode provider "default" is invalid (empty id); falling back to nominatim',
+        `[foliplus] geocode provider "${JSON.stringify(emptyId)}" is invalid (empty id); falling back to nominatim`,
+      );
+      const cyclic: Record<string, unknown> = {};
+      cyclic.self = cyclic;
+      warnInvalidProvider(cyclic, new Error("cycle"));
+      expect(warn).toHaveBeenLastCalledWith(
+        '[foliplus] geocode provider "[object Object]" is invalid (cycle); falling back to nominatim',
       );
     } finally {
       warn.mockRestore();

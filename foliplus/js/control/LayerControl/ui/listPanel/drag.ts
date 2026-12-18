@@ -11,6 +11,7 @@ import { frameRows, rowAt, rowNode } from "./rowFrame.js";
 import type { RowModel } from "./rowModel.js";
 import {
   HIDDEN_BIT,
+  type LayerRecord,
   type LayerRole,
   ORDER_KIND,
   isFolderKind,
@@ -112,7 +113,7 @@ const registryIdx = (ui: LayerUI, id: string | null): number =>
  *  same-id replacement makes `indexOf` miss, because the registry now holds
  *  a different object under the same id. The entry comes in already gated by
  *  the caller (`dragEntry` checked non-null); no assertion lives here. */
-const dragIdx = (ui: LayerUI, entry: LayerInfo): number => {
+const dragIdx = (ui: LayerUI, entry: LayerRecord): number => {
   const registry = ui.c.layerRegistry;
   const idx = registry.indexOfId(entry.id);
   // The id alone is not the lease: a same-id replacement makes the id

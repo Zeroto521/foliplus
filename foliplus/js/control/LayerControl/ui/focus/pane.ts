@@ -4,7 +4,7 @@ import { basePaints } from "../listPanel/visibility.js";
 import { projectLayer } from "../projection.js";
 import type { LayerUI } from "../surface.js";
 import {
-  type LayerInfo,
+  type LayerRecord,
   PANE_ROLE,
   ROLE,
   focusLayerZ,
@@ -86,7 +86,7 @@ const hideOtherLayers = (ui: LayerUI): void => {
  * dense layer (e.g. thousands of CircleMarkers) stays cheap. Restored on
  * cancel via focusedPaneRestores.
  */
-const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerInfo): void => {
+const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerRecord): void => {
   const restores: FinalizeStep[] = [];
   const focusedZ = focusLayerZ();
   const lift = (name: string, el: HTMLElement, z = focusedZ): void => {

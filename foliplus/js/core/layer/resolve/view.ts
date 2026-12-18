@@ -1,7 +1,7 @@
 // core/layer/resolve/view — adapt the generic resolution to the panel/registry.
 //
 // The engine (core/layer/resolve/tree) knows only node keys; here the leaf key
-// "layer:<id>" is resolved to a LayerInfo and rows/entries are partitioned by role.
+// "layer:<id>" is resolved to a LayerRecord and rows/entries are partitioned by role.
 // `z` is the DFS leaf flatten of a role (branch does not change z semantics).
 import { ROLE } from "../const.js";
 import { layerKeyOf } from "../model/default.js";
@@ -15,7 +15,7 @@ import {
   isLeafKind,
   layerIdOf,
 } from "../model/kind.js";
-import type { LayerInfo } from "../model/layer.js";
+import type { LayerRecord } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 import { derivePresenceIndex } from "../runtime/presence.js";
 import { type RoleAggregates, buildRoleAggregates } from "./aggregate.js";
@@ -35,13 +35,13 @@ import {
  *  re-keys the row. */
 const panelFolderKey = (key: string): string => folderBareOf(key);
 
-/** The role that owns a layer (its LayerInfo.role); unknown ids are not present. */
+/** The role that owns a layer (its LayerRecord.role); unknown ids are not present. */
 type RoleOf = (id: string) => LayerRole | null;
 
 /** One projected entry (a folder/group branch with its live members, or a root layer row).
  *
  *  `members` is DERIVED from the engine BranchRow.children leaf order (present-
- *  filtered, then looked up to LayerInfo) — never a separate registry sort, so
+ *  filtered, then looked up to LayerRecord) — never a separate registry sort, so
  *  rows and z stay the same source (design note: one single source). */
 type ProjectedEntry =
   | {
@@ -49,9 +49,9 @@ type ProjectedEntry =
       readonly key: string;
       readonly name: string;
       readonly depth: number;
-      readonly members: LayerInfo[];
+      readonly members: LayerRecord[];
     }
-  | { readonly kind: typeof ORDER_KIND.LAYER; readonly layer: LayerInfo };
+  | { readonly kind: typeof ORDER_KIND.LAYER; readonly layer: LayerRecord };
 
 /** Re-export the engine projection types so the adapter contract is one import. */
 
@@ -61,7 +61,7 @@ const ROLE_ORDER: readonly LayerRole[] = [ROLE.OVERLAY, ROLE.BASE];
 /** The single controller-facing projection: one resolve, three derived views.
  *
  *  `rows` is typed per role (OrderRow[]); `entries` carries BranchRow.kind/depth
- *  with live LayerInfo `members`; `z` is the flat role ladder (overlays before
+ *  with live LayerRecord `members`; `z` is the flat role ladder (overlays before
  *  base) that feeds registry.normalizeGroups. All three come from ONE resolveView
  *  call, so rows and z can never disagree (design note: one single source). */
 interface OrderView {
@@ -91,7 +91,7 @@ interface OrderView {
  *  same predicate shape the list panel uses). */
 const isBranchEntry = (
   entry: ProjectedEntry,
-): entry is Extract<ProjectedEntry, { members: LayerInfo[] }> =>
+): entry is Extract<ProjectedEntry, { members: LayerRecord[] }> =>
   isBranchKind(entry.kind);
 
 /** Freeze the immutable half of one resolve: every projection array, each
@@ -102,7 +102,7 @@ const isBranchEntry = (
  *  call site, so the frozen set cannot drift per reader. */
 const freezeResolved = (view: OrderView): OrderView => {
   // Element objects too, not only the arrays: a frozen array still hands out
-  // mutable row/branch objects. LayerInfo members stay unfrozen - they belong to
+  // mutable row/branch objects. LayerRecord members stay unfrozen - they belong to
   // the registry, not to this projection.
   for (const branch of view.resolved.branches) {
     Object.freeze(branch.children);
@@ -119,7 +119,7 @@ const freezeResolved = (view: OrderView): OrderView => {
     for (const entry of view.entries[role]) {
       Object.freeze(entry);
       // A branch entry's member list is this projection's too: a frozen entry
-      // still hands out a mutable array. Its LayerInfo elements stay unfrozen -
+      // still hands out a mutable array. Its LayerRecord elements stay unfrozen -
       // they belong to the registry.
       if (isBranchEntry(entry)) Object.freeze(entry.members);
     }
@@ -153,9 +153,9 @@ const freezeResolved = (view: OrderView): OrderView => {
  *  refreshed on the returned View afterwards (withAggregates). */
 class ViewParser {
   private readonly doc: OrderDoc;
-  private readonly registry: readonly LayerInfo[];
+  private readonly registry: readonly LayerRecord[];
 
-  constructor(doc: OrderDoc, registry: readonly LayerInfo[]) {
+  constructor(doc: OrderDoc, registry: readonly LayerRecord[]) {
     this.doc = doc;
     this.registry = registry;
   }
@@ -205,8 +205,8 @@ class ViewParser {
       const branch = v.branches.find(b => b.key === r.key)!;
       const members = branch.children
         .map(c => byId.get(layerIdOf(c)!))
-        .filter((i): i is LayerInfo => i !== undefined);
-      const byRole = new Map<LayerRole, LayerInfo[]>();
+        .filter((i): i is LayerRecord => i !== undefined);
+      const byRole = new Map<LayerRole, LayerRecord[]>();
       for (const m of members) {
         let list = byRole.get(m.role);
         if (!list) {
@@ -264,7 +264,7 @@ class ViewParser {
   }
 }
 
-const resolveOrderView = (doc: OrderDoc, registry: readonly LayerInfo[]): OrderView =>
+const resolveOrderView = (doc: OrderDoc, registry: readonly LayerRecord[]): OrderView =>
   new ViewParser(doc, registry).parse();
 
 /** Refresh the View's role tables in place from one visibility predicate.
@@ -287,7 +287,7 @@ const withAggregates = (
 const projectFolderViewFrom = (
   v: ResolvedView,
   doc: OrderDoc,
-  byId: ReadonlyMap<string, LayerInfo>,
+  byId: ReadonlyMap<string, LayerRecord>,
 ): FolderView => {
   // The mirror is the panel-facing view of the doc: folder keys are the bare
   // normalized name (the old array-model convention), never the doc's

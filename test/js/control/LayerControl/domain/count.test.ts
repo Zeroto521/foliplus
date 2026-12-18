@@ -2,21 +2,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventBus } from "#core/event/index.js";
 import {
-  type LayerInfo,
-  type LayerInfoRegistry,
+  type LayerRecord,
+  type LayerRegistry,
   ROLE,
   layerKeyOf,
   revisionStore,
 } from "#core/layer/index.js";
 import { createCounts } from "#control/LayerControl/domain/count.js";
 
-const infoOf = (id: string, count: () => number): LayerInfo =>
-  ({ id, role: ROLE.OVERLAY, featureCountProvider: count }) as unknown as LayerInfo;
+const infoOf = (id: string, count: () => number): LayerRecord =>
+  ({ id, role: ROLE.OVERLAY, featureCountProvider: count }) as unknown as LayerRecord;
 
-const registryOf = (infos: Map<string, LayerInfo>): LayerInfoRegistry =>
-  ({ get: (id: string) => infos.get(id) }) as unknown as LayerInfoRegistry;
+const registryOf = (infos: Map<string, LayerRecord>): LayerRegistry =>
+  ({ get: (id: string) => infos.get(id) }) as unknown as LayerRegistry;
 
-const depsOf = (registry: LayerInfoRegistry) => ({
+const depsOf = (registry: LayerRegistry) => ({
   eventsOf: () =>
     ({ publish: vi.fn(), on: vi.fn(() => () => {}) }) as unknown as EventBus,
   registryOf: () => registry,

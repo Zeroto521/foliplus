@@ -18,6 +18,7 @@ import { inZoomRange, intentVisibleOf, projectLayer } from "../projection.js";
 import { ROW_NOUN, withNoun } from "../rowNoun.js";
 import type { LayerUI } from "../surface.js";
 import {
+  type LayerRecord,
   ROLE,
   countChildLayersOf,
   countVisibleChildLayers,
@@ -147,7 +148,7 @@ const displayName = (ui: LayerUI, id: string): string => {
  */
 const rowType = (
   ui: LayerUI,
-  layerInfo: LayerInfo,
+  layerInfo: LayerRecord,
   layer: L.Layer | null,
 ): { svg: string; key: string } => {
   if (layerInfo.role === ROLE.BASE) {
@@ -221,7 +222,7 @@ const countTooltip = (ui: LayerUI, key: string, on: number, total: number): stri
  *  Everything the row shows is read here and nothing is written, so the row
  *  cannot read a stale decoration and looking at a layer cannot move the map.
  */
-const buildRowCell = (ui: LayerUI, layerInfo: LayerInfo): RowCell => {
+const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
   const layer = ui.c.findLayer(layerInfo);
   const checked = intentVisibleOf(ui, layerInfo.id);
   const type = rowType(ui, layerInfo, layer);

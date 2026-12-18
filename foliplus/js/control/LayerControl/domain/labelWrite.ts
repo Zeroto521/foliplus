@@ -7,13 +7,13 @@ import { getDimension } from "../ui/style/registry.js";
 import {
   DIM,
   type LabelConfig,
-  type LayerInfoRegistry,
+  type LayerRegistry,
   labelPatch,
 } from "#core/layer/index.js";
 
 interface LabelWriteDeps {
   uiOf: () => LayerUI | null;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   labelOf: () => LabelManager;
   warn: (message: string, ...args: unknown[]) => void;
 }

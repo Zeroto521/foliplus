@@ -4,20 +4,28 @@
 // orchestration's findLayer stays the single source of id resolution; this
 // module only walks the resolved leaf tree and builds point projections.
 import {
-  type LabelAwareLayer,
   type LayerFeatureData,
-  type LayerInfo,
+  type LayerRecord,
   walkLeaf,
 } from "#core/layer/index.js";
+import type { LabelAwareLayer } from "#core/layer/model/layer.js";
 import { isInternalProperty } from "#core/value/index.js";
 
 interface QueryWalkDeps {
-  resolveLayer: (idOrInfo: string | LayerInfo) => L.Layer | null;
+  resolveLayer: (idOrInfo: string | LayerRecord) => L.Layer | null;
 }
+
+/** A point-bearing leaf: any Leaflet layer that can answer a coordinate.
+ *  The old shape whitelist (Marker/CircleMarker) happened to admit the real
+ *  `L.Circle` - it extends `L.CircleMarker` - but it encoded "point" as a
+ *  class list while the data contract is feature + coordinate. The capability
+ *  shape keeps a future non-subclass point carrier (a plugin's pointToLayer
+ *  result) admissible without editing the walk. */
+type PointLeaf = L.Layer & { getLatLng: () => L.LatLng };
 
 const createQueryWalk = (deps: QueryWalkDeps) => {
   const { resolveLayer } = deps;
-  const findLayer = (idOrInfo: string | LayerInfo): L.Layer | null =>
+  const findLayer = (idOrInfo: string | LayerRecord): L.Layer | null =>
     resolveLayer(idOrInfo);
 
   const forEachLeaf = (id: string, fn: (layer: L.Layer) => void): void => {
@@ -25,20 +33,54 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     if (layer) walkLeaf(layer, fn);
   };
 
-  /** The one marker walk: label-aware leaves skipped, Marker/CircleMarker only,
-   *  a feature required, each leaf stamped once. The coordinate read and the
-   *  plain-data read both consume it instead of copying the filter - and the
-   *  `l.feature` test lives here, so a feature-bearing marker is picked the
-   *  same way whichever shape the caller asks for. */
-  const forEachPoint = (
-    id: string,
-    fn: (marker: L.Marker | L.CircleMarker) => void,
-  ): void => {
+  /** The feature attached to the leaf, or inherited from the FeatureGroup
+   *  Leaflet builds for a MultiPoint/GeometryCollection: that group owns the
+   *  feature, while its child markers only carry `_eventParents`. */
+  const featureOf = (leaf: L.Layer): GeoJSON.Feature | undefined => {
+    const own = (leaf as L.Layer & { feature?: GeoJSON.Feature }).feature;
+    if (own) return own;
+    const parents = (leaf as L.Layer & { _eventParents?: Record<number, L.Layer> })
+      ._eventParents;
+    if (!parents) return undefined;
+    for (const parent of Object.values(parents)) {
+      const inherited = (parent as L.Layer & { feature?: GeoJSON.Feature }).feature;
+      if (inherited) return inherited;
+    }
+    return undefined;
+  };
+
+  /** Only a point geometry is a point feature; a feature without any geometry
+   *  is legal (a hand-built marker), so it stays acceptable. A
+   *  GeometryCollection is allowed because its leaf members are judged one by
+   *  one: the point members are markers with `getLatLng`, while the line and
+   *  polygon members are paths without it. */
+  const isPointGeometry = (feature: GeoJSON.Feature): boolean => {
+    const type = feature.geometry?.type;
+    return (
+      type === undefined ||
+      type === "Point" ||
+      type === "MultiPoint" ||
+      type === "GeometryCollection"
+    );
+  };
+
+  /** The one point predicate: label-aware leaves skipped, a point feature
+   *  required, a coordinate read required. It replaces the marker whitelist so
+   *  the data contract - not the Leaflet class - decides, and it matches the
+   *  rule the label anchor already uses for the same leaves. */
+  const isPointLeaf = (leaf: L.Layer): leaf is PointLeaf => {
+    if ((leaf as LabelAwareLayer).isLabel) return false;
+    const feature = featureOf(leaf);
+    if (!feature || !isPointGeometry(feature)) return false;
+    return typeof (leaf as { getLatLng?: unknown }).getLatLng === "function";
+  };
+
+  /** The one point walk: each accepted leaf stamped once. The coordinate read
+   *  and the plain-data read both consume it instead of copying the filter. */
+  const forEachPoint = (id: string, fn: (marker: PointLeaf) => void): void => {
     const seen = new Set<number>();
     forEachLeaf(id, (l: L.Layer) => {
-      if ((l as LabelAwareLayer).isLabel) return;
-      if (!(l instanceof L.Marker || l instanceof L.CircleMarker)) return;
-      if (!l.feature) return;
+      if (!isPointLeaf(l)) return;
       const stamp = L.stamp(l);
       if (seen.has(stamp)) return;
       seen.add(stamp);
@@ -48,9 +90,8 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
 
   const extractPoints = (
     id: string,
-  ): Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> => {
-    const pts: Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> =
-      [];
+  ): Array<{ lat: number; lng: number; marker: PointLeaf }> => {
+    const pts: Array<{ lat: number; lng: number; marker: PointLeaf }> = [];
     forEachPoint(id, marker => {
       const ll = marker.getLatLng();
       pts.push({ lat: ll.lat, lng: ll.lng, marker });
@@ -63,13 +104,12 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
   const EMPTY_PROPERTIES: Readonly<Record<string, number>> = Object.freeze({});
 
   /** Normalised numeric fields: GeoJSON properties first, then the explicit
-   *  marker contract, so an explicit field wins a same-named GeoJSON property. */
-  const propertiesOf = (
-    marker: L.Marker | L.CircleMarker,
-  ): Readonly<Record<string, number>> => {
+   *  marker contract, so an explicit field wins a same-named GeoJSON property.
+   *  Reads the same feature the walk admitted (own or inherited). */
+  const propertiesOf = (marker: PointLeaf): Readonly<Record<string, number>> => {
     const properties: Record<string, number> = {};
     let count = 0;
-    const declared = marker.feature?.properties;
+    const declared = featureOf(marker)?.properties;
     if (declared) {
       for (const name in declared) {
         const value = (declared as Record<string, unknown>)[name];
@@ -121,3 +161,4 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
 };
 
 export { createQueryWalk };
+export type { PointLeaf };

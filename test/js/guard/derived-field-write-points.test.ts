@@ -1,4 +1,4 @@
-// test/js/guard/derived-field-write-points - the derived type mirror on LayerInfo keeps exactly one funnel, and the retired filter slot has no writer.
+// test/js/guard/derived-field-write-points - the derived type mirror on LayerRecord keeps exactly one funnel, and the retired filter slot has no writer.
 //
 // `layerInfo.type` is a committed-value mirror of surface geometry. A second
 // write site is a silent divergence: a type-filter read then sees a value no
@@ -12,7 +12,7 @@
 // The filter slot is retired as a mirror: the committed filter lives in
 // filterStore (which falls back to the declaration channel), and the registry
 // row keeps only the author's read-only `declaredFilter`. Both names are
-// therefore scanned for writes with an empty allowlist, and LayerInfo must not
+// therefore scanned for writes with an empty allowlist, and LayerRecord must not
 // declare `filter` again.
 //
 // Allowed funnels:
@@ -97,7 +97,7 @@ const collect = (
   for (const file of walkFiles(join(root, dir), { extensions: [".ts"] })) {
     const rel = relative(root, file).replace(/\\/g, "/");
     const sf = sourceFile(readFileSync(file, "utf8"), rel);
-    // Track local aliases of a LayerInfo-shaped value (e.g. `const li =
+    // Track local aliases of a LayerRecord-shaped value (e.g. `const li =
     // layerInfo`) so a write through the alias is still attributed to the
     // mirror rather than silently skipped.
     const aliases = new Set(["layerInfo", "li"]);
@@ -184,12 +184,12 @@ describe("derived type write funnels", () => {
   }
 });
 
-/** LayerInfo's declared member names, parsed from the one model file. */
+/** LayerRecord's declared member names, parsed from the one model file. */
 const layerInfoMembers = (source: string): string[] => {
   const sf = sourceFile(source, MODEL_LAYER);
   const names: string[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerInfo") {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerRecord") {
       for (const member of node.members) {
         if (
           ts.isPropertySignature(member) &&
@@ -206,7 +206,7 @@ const layerInfoMembers = (source: string): string[] => {
   return names;
 };
 
-describe("LayerInfo filter slot", () => {
+describe("LayerRecord filter slot", () => {
   const members = layerInfoMembers(readFileSync(join(REPO, MODEL_LAYER), "utf8"));
   it("keeps no committed filter mirror", () => {
     expect(members).not.toContain("filter");
@@ -215,7 +215,9 @@ describe("LayerInfo filter slot", () => {
     expect(members).toContain("declaredFilter");
   });
   it("reports an injected filter member (RED control)", () => {
-    const injected = layerInfoMembers("interface LayerInfo {\n  filter?: unknown;\n}");
+    const injected = layerInfoMembers(
+      "interface LayerRecord {\n  filter?: unknown;\n}",
+    );
     expect(injected).toContain("filter");
   });
 });

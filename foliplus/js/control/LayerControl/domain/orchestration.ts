@@ -18,9 +18,9 @@ import {
   INTENT,
   LAYER_KIND,
   type LayerFactory,
-  type LayerInfo,
-  type LayerInfoRegistry,
   type LayerMutation,
+  type LayerRecord,
+  type LayerRegistry,
   type LayerRole,
   LayerSurface,
   NATIVE_PANE_Z_OFFSET,
@@ -55,7 +55,7 @@ import { finalizeEach } from "#platform/finalize.js";
  *  results), and a re-registration re-derives it fresh. A spec someone else
  *  already declared is theirs — the probe only appends what is absent and
  *  never removes a foreign declaration. */
-const withLabelSpec = (layerInfo: LayerInfo, layer: L.Layer | null): PaneSpec[] => {
+const withLabelSpec = (layerInfo: LayerRecord, layer: L.Layer | null): PaneSpec[] => {
   const paneSpecs = layerInfo.paneSpecs ?? [];
   if (paneSpecs.some(spec => spec.role === PANE_ROLE.LABEL)) return paneSpecs;
   if (!layer || !hasLabelField(layer)) return paneSpecs;
@@ -71,7 +71,7 @@ const withLabelSpec = (layerInfo: LayerInfo, layer: L.Layer | null): PaneSpec[] 
 
 class LayerOrchestration {
   private map: L.Map;
-  private layerRegistry: LayerInfoRegistry;
+  private layerRegistry: LayerRegistry;
   private panes: PaneManager;
   private surfaceIndex: SurfaceIndex;
   /** Per-layer intent store — the single source for every user-chosen
@@ -94,7 +94,7 @@ class LayerOrchestration {
   };
   constructor(deps: {
     map: L.Map;
-    layerRegistry: LayerInfoRegistry;
+    layerRegistry: LayerRegistry;
     panes: PaneManager;
     factory: LayerFactory;
     persistence: LayerPersistence;
@@ -112,11 +112,11 @@ class LayerOrchestration {
   }
 
   /** Ordered layers (read-only view; always reflects the registry). */
-  get layers(): readonly LayerInfo[] {
+  get layers(): readonly LayerRecord[] {
     return this.layerRegistry.layers;
   }
 
-  findLayer(idOrInfo: string | LayerInfo): L.Layer | null {
+  findLayer(idOrInfo: string | LayerRecord): L.Layer | null {
     const layerInfo =
       typeof idOrInfo === "string" ? this.layerRegistry.get(idOrInfo) : idOrInfo;
     if (layerInfo?.layer) return layerInfo.layer;
@@ -188,7 +188,7 @@ class LayerOrchestration {
    *  still paints at full strength, so the attribution follows its stored
    *  opacity.
    */
-  private paintFactors(layerInfo: LayerInfo, layer: L.Layer): VisibilityFactors {
+  private paintFactors(layerInfo: LayerRecord, layer: L.Layer): VisibilityFactors {
     const intent = this.intentStore.get(layerInfo.id, INTENT.OPACITY);
     const opacity = resolvePaintOpacity({
       focused: false,
@@ -263,7 +263,7 @@ class LayerOrchestration {
    *  never go through `registerLayer` — folium adds its own layers, so the
    *  registry knows them only as unresolved ids and the ordering pass is where
    *  they first get a rendering face. */
-  surfaceFor(layerInfo: LayerInfo): LayerSurface {
+  surfaceFor(layerInfo: LayerRecord): LayerSurface {
     const layer = this.findLayer(layerInfo);
     const surfaceFace = {
       id: layerInfo.id,
@@ -368,7 +368,7 @@ class LayerOrchestration {
   }
 
   /** Slot of a registry entry for the ordering pass. */
-  slotOf(layerInfo: LayerInfo) {
+  slotOf(layerInfo: LayerRecord) {
     return this.slotAt(this.layerRegistry.indexOf(layerInfo), layerInfo.role);
   }
 
@@ -381,7 +381,7 @@ class LayerOrchestration {
   /** Price one layer: resolve (or build) its surface, materialize the face and
    *  write its slot's z. Split out so a throw is attributable to exactly one
    *  layer. */
-  private priceLayer(layerInfo: LayerInfo, index: number): void {
+  private priceLayer(layerInfo: LayerRecord, index: number): void {
     const layer = this.findLayer(layerInfo);
     // Base-role layers (tile basemaps + the solid-color basemap) share
     // the 200 ladder, so a color pane interleaves with tile basemaps
@@ -430,7 +430,7 @@ class LayerOrchestration {
     opts: RegisterLayerOpts,
     hasUi: boolean,
   ): {
-    layerInfo: LayerInfo;
+    layerInfo: LayerRecord;
     hidden: boolean;
     mutation: Extract<LayerMutation, { kind: "insert" | "replace-content" }>;
   } {
@@ -532,7 +532,7 @@ class LayerOrchestration {
    *  domain decision. The registry / surface / pane teardown here is the
    *  bookkeeping half that a re-registration must not have to redo. */
   unregisterEntry(id: string): {
-    layerInfo: LayerInfo | null;
+    layerInfo: LayerRecord | null;
     layer: L.Layer | null;
     layerStamp: number | null;
   } {
