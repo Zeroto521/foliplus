@@ -107,4 +107,37 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
     expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
   });
+
+  it('dropPersisted("all") returns true and saves when only a label config exists', () => {
+    const { manager, map } = initFixture({
+      beforeController: (m: any) => {
+        (window as unknown as { map: unknown }).map = m;
+      },
+    });
+    manager.label.setConfig("base1", {
+      show: true,
+      field: "score",
+      color: "#445566",
+    } as never);
+    expect(manager.dropPersisted("base1", "all")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+    expect(storedLayer(map)).toBeUndefined();
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
+  });
+
+  it('dropPersisted("all") clears a hostless filter-only record and returns true', () => {
+    const { manager, map } = initFixture({
+      beforeController: seedStale({
+        overrides: [],
+        filter: { generic: { value: RANGE, owned: true } },
+      }),
+    });
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.dropPersisted("base1", "all")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+    expect(storedLayer(map)).toBeUndefined();
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+  });
 });
