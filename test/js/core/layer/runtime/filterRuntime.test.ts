@@ -1,17 +1,19 @@
 // Unit tests for core/layer/runtime/filterRuntime — the public LayerAPI filter
 // slot implementation over the internal per-map store.
 import { describe, expect, it, vi } from "vitest";
-import type {
-  FilterRecord,
-  FilterSourceHost,
-  LayerFilter,
-  LayerFilterModel,
-  LayerFilterSlot,
+import {
+  type FilterRecord,
+  type FilterSourceHost,
+  type LayerFilter,
+  type LayerFilterModel,
+  type LayerFilterSlot,
+  ensureLayerAPI,
 } from "#core/layer/index.js";
 import { type FilterRuntime, bindFilterPersistence } from "#core/layer/internal.js";
 
 type TestMap = {
   getContainer: () => { id: string };
+  on: () => void;
   foliplus: Record<string, unknown> & {
     onError?: (event: string, error: unknown) => void;
   };
@@ -32,6 +34,7 @@ const runtimeOf = (map: TestMap): FilterRuntime =>
 
 const makeMap = (id = "runtime-map"): TestMap => ({
   getContainer: () => ({ id }),
+  on: () => undefined,
   foliplus: {},
 });
 
@@ -214,6 +217,22 @@ describe("filterRuntime — host lifecycle", () => {
     const slot = runtime.getFilterSlot("L1", "p");
     expect(slot?.value).toBe(declared);
     expect(Object.isFrozen(slot?.value)).toBe(true);
+  });
+
+  it("deep-freezes nested nodes even when the normalized root was already shallow-frozen", () => {
+    const runtime = runtimeOf(makeMap("shallow-frozen") as never);
+    const children = [{ kind: "atom", field: "score", op: "eq", value: 2 }];
+    const shallow = Object.freeze({ kind: "or", children }) as never;
+    runtime.registerFilterHost(
+      registration("L1", "p", makeHost({ normalize: () => shallow })),
+    );
+    runtime.dispatchFilter(
+      { kind: "filter", id: "L1", source: "p", value: RANGE },
+      alwaysExists,
+    );
+    expect(runtime.getFilter("L1", "p")).toBe(shallow);
+    expect(Object.isFrozen(children)).toBe(true);
+    expect(Object.isFrozen(children[0])).toBe(true);
   });
 
   it("ignores malformed registrations and unsupported contract versions with a no-op disposer", () => {
@@ -983,5 +1002,52 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         alwaysExists,
       ),
     ).toThrow("adapter boom");
+  });
+
+  it("overwrites an existing controller doc when standalone wrote and then cleared all filters", () => {
+    const map = makeMap("standalone-reset-bind");
+    let persisted: FilterRecord | undefined = {
+      L1: { generic: { touched: true, value: USER_RANGE } },
+    };
+    const controllerAdapter = {
+      read: () => persisted,
+      write: (next: FilterRecord | undefined) => {
+        persisted = next;
+      },
+    };
+    const api = ensureLayerAPI(map as never);
+    api.registerFilterHost(registration("L1", "generic", makeHost()));
+    expect(
+      api.dispatch({
+        kind: "filter",
+        id: "L1",
+        source: "generic",
+        value: USER_RANGE,
+      }),
+    ).toEqual({ ok: true, changed: true });
+    expect(api.dispatch({ kind: "filterReset", id: "L1" })).toEqual({ ok: true });
+    expect(api.getFilter("L1", "generic")).toBeUndefined();
+    bindFilterPersistence(map as never, controllerAdapter);
+    expect(persisted).toBeUndefined();
+    expect(api.getFilter("L1", "generic")).toBeUndefined();
+  });
+
+  it("loads an existing controller doc when a cold standalone runtime bound without mutations", () => {
+    const map = makeMap("cold-bind");
+    const old: FilterRecord = {
+      L1: { generic: { touched: true, value: RANGE } },
+    };
+    let persisted: FilterRecord | undefined = old;
+    const controllerAdapter = {
+      read: () => persisted,
+      write: (next: FilterRecord | undefined) => {
+        persisted = next;
+      },
+    };
+    const api = ensureLayerAPI(map as never);
+    api.registerFilterHost(registration("L1", "generic", makeHost()));
+    bindFilterPersistence(map as never, controllerAdapter);
+    expect(api.getFilter("L1", "generic")).toEqual(RANGE);
+    expect(persisted).toBe(old);
   });
 });

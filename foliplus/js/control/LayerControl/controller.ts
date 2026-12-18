@@ -1870,15 +1870,26 @@ class LayerController implements LayerAPI {
    */
   dropPersistedLayerState(id: string): boolean {
     const orderDropped = this.dropOrderSlot(id);
+    const hadLabel = this.label.configEntries().some(([layerId]) => layerId === id);
+    if (hadLabel) this.label.destroyLayer(id);
     const intentDropped = this.ui ? this.ui.dropPersistedLayerState(id) : false;
-    if (this.ui && (orderDropped || intentDropped)) {
+    // "all" also drops the filter slots (including declarations) that live in
+    // the same LayerDoc record. The internal owner clears every source; the
+    // whole-layer reset is repaint-free, and its persisted record write is
+    // authoritative so the old filter cannot be re-merged by an ordinary save.
+    const hadFilter = this.filterRuntime
+      .sources(id)
+      .some(source => this.filterRuntime.getFilterSlot(id, source) !== null);
+    this.filterRuntime.dispatchFilter({ kind: "filterReset", id }, () => true);
+    const filterDropped = hadFilter;
+    if (this.ui && (orderDropped || intentDropped || hadLabel || filterDropped)) {
       // The two funnels each bump exactly when they write: applyCommand for the
       // order slot, the UI row-drop funnel for the visibility intent. No
       // caller-side extra bump — a double bump would just force an extra
       // aggregate rebuild when both paths land in one operation.
       this.ui.saveState();
     }
-    return orderDropped || intentDropped;
+    return orderDropped || intentDropped || hadLabel || filterDropped;
   }
 
   /** One persisted-state drop with an explicit scope. The two arms keep the

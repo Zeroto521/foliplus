@@ -604,6 +604,12 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
       "per-adapter identity: weak membership marks the transient in-memory seam; the adapter is released with its runtime",
   },
   {
+    cache: "foliplus/js/core/layer/model/filterAst.ts|deeplyFrozenFilters",
+    owner: "deepFreezeFilter",
+    invalidate:
+      "per-AST identity: weak membership records roots already deep-frozen; the AST lifetime bounds the entry",
+  },
+  {
     cache: "foliplus/js/core/layer/api.ts|layerControls",
     owner: "registerLayerControl / unregisterLayerControl",
     invalidate: "per-map owner: cleared only by the owner that registered it",

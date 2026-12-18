@@ -48,8 +48,9 @@ const CONTROLLER = resolve(
 // filter-slot implementation into the per-map filter runtime and contracted
 // the controller-side fields to `filterRuntime` (measured 2175). The review
 // follow-up binds the adapter after the LayerDoc persistence part exists (+2
-// net lines), so the measured count is 2177.
-const BUDGET = 2177;
+// net lines), then the delta-review fix makes dropPersisted("all") clear label
+// and filter state as well (+11), so the measured count is 2188.
+const BUDGET = 2188;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

@@ -154,7 +154,11 @@ const mergeFields = (
       if (stored.filter === undefined) continue;
       const next = merged[id];
       if (next === undefined) {
-        merged[id] = stored;
+        // The id disappeared from the live intent/label projection (deleted,
+        // dropped or its last override was reset). Only the filter slot is
+        // still owned by the filter runtime; never resurrect the old visible/
+        // opacity/zoom/name/label fields by copying the stored row wholesale.
+        merged[id] = { overrides: [], filter: stored.filter };
       } else if (next.filter === undefined) {
         merged[id] = { ...next, filter: stored.filter };
       }

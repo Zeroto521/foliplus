@@ -229,9 +229,22 @@ controller, the lightweight `LayerAPI` stub delegates its filter members to the
 same `FilterRuntime` with an in-memory adapter: Heatmap or Measure mounted alone
 can declare, write, read, reset, drop and revalidate filters normally. Mounting
 LayerController later binds the LayerDoc persistence adapter to that runtime and
-flushes the standalone in-memory record into it; a controller teardown returns
-the runtime to memory with the latest state. Binding a second controller while
-one is still active does not copy the first controller's document into it.
+flushes the standalone in-memory record into it (including a standalone clear,
+which overwrites stale LayerDoc filter slots); a cold runtime that only mounted
+a host/declaration without mutating filters still loads the controller's
+existing persisted filters. A controller teardown returns the runtime to memory
+with the latest state. Binding a second controller while one is still active
+does not copy the first controller's document into it.
+
+The persisted `filter` slots share each layer's LayerDoc record with visibility,
+opacity, zoom and label intents. An ordinary visibility/name/label save rewrites
+the live intent/label projection but preserves only the stored **filter** slots
+for ids it omits (never the old overrides/visible/opacity/zoom/label fields);
+resetting the last non-filter intent therefore leaves only a filter-only row
+`{ overrides: [], filter }` until the filter writer clears it. Deleting a layer
+or calling `dropPersisted(id, "all")` clears the complete persisted user state
+for that id — style intents/provenance, label config, and filter slots including
+declarations — so a re-add or reload cannot revive the old tuning.
 
 Permission rules, all answered with `LAYER_REASON.filter.*`:
 

@@ -134,12 +134,19 @@ interface LayerFilterModel {
   readonly fields?: readonly { value: string; label: string; numeric: boolean }[];
 }
 
+/** Roots already deep-frozen by `deepFreezeFilter`: repeated getFilter/slot/
+ *  model reads hit this O(1) path instead of walking the tree again. */
+const deeplyFrozenFilters = new WeakSet<object>();
+
 /** Deep-freeze a filter AST in place and return the same reference. The write
  *  and read boundaries call this once per AST: hosts hand off ownership of a
  *  normalized tree, declarations and persisted values are frozen before they
- *  escape, and repeated reads reuse the same frozen reference (no copy). */
+ *  escape, and repeated reads reuse the same frozen reference (no copy). Only
+ *  roots this function has already frozen deeply take the cache shortcut, so a
+ *  merely shallow-frozen input still has its nested nodes/arrays frozen. */
 const deepFreezeFilter = (filter: LayerFilter): LayerFilter => {
   if (filter === undefined) return undefined;
+  if (deeplyFrozenFilters.has(filter)) return filter;
   const seen = new WeakSet<object>();
   const visit = (value: unknown): void => {
     if (value === null || typeof value !== "object" || seen.has(value)) return;
@@ -152,6 +159,7 @@ const deepFreezeFilter = (filter: LayerFilter): LayerFilter => {
     Object.freeze(value);
   };
   visit(filter);
+  deeplyFrozenFilters.add(filter);
   return filter;
 };
 

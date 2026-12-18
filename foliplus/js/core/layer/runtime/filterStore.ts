@@ -129,9 +129,20 @@ const createFilterStore = (
    *  later bind/release cycle instead of starting from a fresh adapter. */
   const memorySeam = memoryAdapter();
   let persistence = adapter;
+  /** A standalone in-memory session mutated its filter record (including a
+   *  clear) before any controller bound; the next controller adapter must
+   *  receive that record even when it is now empty. A cold runtime that only
+   *  mounted a host/declaration has not dirtied the record and must load the
+   *  controller's existing LayerDoc filters instead. */
+  let transientDirty = false;
 
   const readFilters = (): FilterRecord | undefined => persistence.read();
   const namespaceOf = (name: string): FilterNamespace => filterNamespaceOf(name);
+
+  const writeFilters = (next: FilterRecord | undefined, layerId: string): void => {
+    if (transientAdapters.has(persistence)) transientDirty = true;
+    persistence.write(next, layerId);
+  };
 
   /** Coerce a tombstone to the carrier's "no filter" value. Ownership stays
    *  with the intent entry, so a declaration cannot re-seed a cleared slot. */
@@ -143,10 +154,7 @@ const createFilterStore = (
    *  write-side concern. */
   const commit = (layerId: string, name: string, next: LayerFilter): void => {
     const frozen = deepFreezeFilter(next);
-    persistence.write(
-      writeFilterCondition(readFilters(), layerId, name, frozen),
-      layerId,
-    );
+    writeFilters(writeFilterCondition(readFilters(), layerId, name, frozen), layerId);
   };
 
   /** Remove one source's persisted value from the record (no apply, no
@@ -155,7 +163,7 @@ const createFilterStore = (
   const dropSource = (layerId: string, source: string): boolean => {
     const filters = readFilters();
     if (!isFilterConditionOwned(filters, layerId, source)) return false;
-    persistence.write(clearFilterCondition(filters, layerId, source), layerId);
+    writeFilters(clearFilterCondition(filters, layerId, source), layerId);
     return true;
   };
 
@@ -172,14 +180,19 @@ const createFilterStore = (
       // A controller binding over a standalone in-memory session inherits that
       // session's pending writes; a second controller binding over another
       // controller keeps its own document (no cross-controller carry-over).
-      const carried = transientAdapters.has(persistence) ? readFilters() : undefined;
+      const fromTransient = transientAdapters.has(persistence);
+      const carried = fromTransient ? readFilters() : undefined;
       adapterStack.push(next);
       persistence = next;
-      const hasCarried = carried !== undefined && Object.keys(carried).length > 0;
-      if (hasCarried) {
+      if (carried !== undefined && Object.keys(carried).length > 0) {
         const merged = mergeRecords(next.read(), carried);
         next.write(merged, "");
+      } else if (fromTransient && transientDirty) {
+        // Standalone wrote and then cleared the record: the empty state is
+        // authoritative and must overwrite old LayerDoc filters too.
+        next.write(undefined, "");
       }
+      if (fromTransient) transientDirty = false;
     },
     releaseAdapter(released) {
       // Identity, not a boolean flag: remove exactly the released binding and
@@ -199,6 +212,7 @@ const createFilterStore = (
         // standalone fallback: copy it as-is (including a cleared record, so
         // a previous transient value cannot resurrect over a Reset/Clear).
         persistence.write(currentRecord, "");
+        transientDirty = true;
       }
     },
     registerHost(layerId, name, host) {
@@ -310,7 +324,7 @@ const createFilterStore = (
         // caller owns the repaint/notification (see guide filterReset).
         declarations.delete(layerId);
         if (!filters?.[layerId]) return;
-        persistence.write(clearFilterConditions(filters, layerId), layerId);
+        writeFilters(clearFilterConditions(filters, layerId), layerId);
         return;
       }
       if (!isFilterConditionOwned(filters, layerId, source)) return;
@@ -335,7 +349,7 @@ const createFilterStore = (
       // filter) stays in the map forever and answers probes for a layer that
       // no longer exists. No apply, no publish (the caller owns the repaint).
       if (isFilterConditionOwned(filters, layerId, source)) {
-        persistence.write(clearFilterCondition(filters, layerId, source), layerId);
+        writeFilters(clearFilterCondition(filters, layerId, source), layerId);
       }
       declarations.get(layerId)?.delete(source);
       hosts.delete(keyOf(layerId, source));

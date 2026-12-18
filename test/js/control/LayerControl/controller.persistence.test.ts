@@ -1,0 +1,110 @@
+// test/js/control/LayerControl/controller.persistence — deleting, dropping or
+// resetting the last live intent never resurrects old persisted fields, while
+// a filter-only layer survives an ordinary save until the filter writer clears it.
+import { initFixture } from "./ui/fixture.js";
+import { describe, expect, it } from "vitest";
+import {
+  FILTER_SOURCE,
+  type LayerFilter,
+  flushLayerDoc,
+  readLayerDoc,
+  saveLayerDoc,
+} from "#core/layer/index.js";
+import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
+import { getIntent } from "#control/LayerControl/ui/intent.js";
+
+const RANGE: LayerFilter = {
+  kind: "atom",
+  field: "score",
+  op: "between",
+  range: [10, 50],
+};
+
+const staleLayer = {
+  overrides: ["visible", "opacity"],
+  visible: false,
+  opacity: 0.4,
+  label: { show: true, field: "score", color: "#445566" },
+  filter: { generic: { value: RANGE, owned: true } },
+};
+
+const seedStale =
+  (layerState: unknown) =>
+  (m: any): void => {
+    (window as unknown as { map: unknown }).map = m;
+    saveLayerDoc(m, {
+      intent: { renamedNames: {}, layers: { base1: layerState } },
+    } as never);
+  };
+
+const storedLayer = (map: any): unknown =>
+  (readLayerDoc(map as never)?.intent as any)?.layers?.base1;
+
+describe("LayerControl persistence — absent live rows never revive stale fields", () => {
+  it("deleteLayer removes a layer that has overrides, label and a persisted filter", () => {
+    const { manager, map } = initFixture({ beforeController: seedStale(staleLayer) });
+    manager.label.setConfig("base1", {
+      show: true,
+      field: "score",
+      color: "#445566",
+    } as never);
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
+
+    expect(manager.deleteLayer("base1")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+
+    expect(storedLayer(map)).toBeUndefined();
+    // Same id re-add (or a reload reading the cleared record) gets no old state.
+    manager.registerLayer({ id: "base1", name: "Again", role: "overlay" });
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "opacity")).toBeUndefined();
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
+  });
+
+  it('dropPersisted("all") clears overrides, label, visible and filters from storage', () => {
+    const { manager, map } = initFixture({ beforeController: seedStale(staleLayer) });
+    manager.label.setConfig("base1", {
+      show: true,
+      field: "score",
+      color: "#445566",
+    } as never);
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
+
+    expect(manager.dropPersisted("base1", "all")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+
+    expect(storedLayer(map)).toBeUndefined();
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "opacity")).toBeUndefined();
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
+  });
+
+  it("resetting the last visible override removes it while keeping only the stored filter", () => {
+    const { manager, map } = initFixture({
+      beforeController: seedStale({
+        overrides: ["visible"],
+        visible: false,
+        filter: { generic: { value: RANGE, owned: true } },
+      }),
+    });
+    expect(getIntent(manager.ui!, "base1", "visible")).toBe(false);
+
+    writeIntent(manager.ui!.intentStore, { op: "clear", id: "base1", key: "visible" });
+    manager.ui!.saveState();
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+
+    expect(storedLayer(map)).toEqual({
+      overrides: [],
+      filter: { generic: { value: RANGE, owned: true } },
+    });
+    expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+  });
+});

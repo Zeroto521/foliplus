@@ -28,10 +28,15 @@ const strip = (src: string): string =>
 
 const MODEL = "core/layer/model/filterIntent.ts";
 const FILTER_STORE = "core/layer/runtime/filterStore.ts";
-/** The one module allowed to call the whole-layer reset (no source argument):
- *  Heatmap's reset-scope owner, where the call is gated to a layer delete. A
- *  panel Clear must name its source. */
-const WHOLE_LAYER_RESET_OWNER = "control/HeatmapControl/manager/state.ts";
+/** Modules allowed to issue the whole-layer reset (no source argument):
+ *  - Heatmap's reset-scope owner, gated to a layer delete;
+ *  - the LayerAPI implementation owner, where `dropPersisted(id, "all")` is
+ *    the explicit user action that erases every persisted layer value.
+ *  A panel Clear must always name its source. */
+const WHOLE_LAYER_RESET_OWNERS = new Map([
+  ["control/HeatmapControl/manager/state.ts", "Heatmap reset-scope layer delete"],
+  ["control/LayerControl/controller.ts", "LayerAPI dropPersisted(all) explicit clear"],
+]);
 /** A filterReset command without a `source` clears the whole layer. */
 const FILTER_RESET_COMMAND = /kind:\s*["']filterReset["'][^}]*\}/g;
 const wholeLayerResets = (src: string): number =>
@@ -70,9 +75,9 @@ const violations = (files: Record<string, string>): string[] => {
     ) {
       found.push(`${file}: literal filter namespace at a call site`);
     }
-    if (file !== WHOLE_LAYER_RESET_OWNER && wholeLayerResets(src) > 0) {
+    if (!WHOLE_LAYER_RESET_OWNERS.has(file) && wholeLayerResets(src) > 0) {
       found.push(
-        `${file}: whole-layer filter reset outside ${WHOLE_LAYER_RESET_OWNER}`,
+        `${file}: whole-layer filter reset outside ${[...WHOLE_LAYER_RESET_OWNERS.keys()].join(" / ")}`,
       );
     }
   }
@@ -146,16 +151,18 @@ describe("filter document boundary (T4)", () => {
     );
   });
 
-  it("the whole-layer reset owner still owns one (stale pin is RED)", () => {
+  it("every whole-layer reset owner still owns one (stale pin is RED)", () => {
     const files = sources();
-    expect(wholeLayerResets(files[WHOLE_LAYER_RESET_OWNER] ?? "")).toBe(1);
+    for (const owner of WHOLE_LAYER_RESET_OWNERS.keys()) {
+      expect(wholeLayerResets(files[owner] ?? ""), owner).toBe(1);
+    }
   });
 
   it("rejects a whole-layer reset outside the Heatmap reset-scope owner (death control)", () => {
     const src = sources();
     src["control/LayerControl/probe.ts"] = 'api.dispatch({ kind: "filterReset", id });';
     expect(violations(src)).toContain(
-      `control/LayerControl/probe.ts: whole-layer filter reset outside ${WHOLE_LAYER_RESET_OWNER}`,
+      `control/LayerControl/probe.ts: whole-layer filter reset outside ${[...WHOLE_LAYER_RESET_OWNERS.keys()].join(" / ")}`,
     );
   });
 
