@@ -8,7 +8,7 @@ import {
   binPoints,
   buildFeatures,
   getH3Res,
-  readMarkerField,
+  readFeatureField,
 } from "#control/HeatmapControl/scan/data.js";
 import type { SelectedPoint } from "#control/HeatmapControl/type.js";
 
@@ -18,7 +18,6 @@ const makePt = (overrides: Partial<SelectedPoint> = {}): SelectedPoint => ({
   lat: 26.08,
   lng: 119.3,
   value: 5,
-  marker: {} as L.Marker,
   ...overrides,
 });
 
@@ -69,40 +68,37 @@ describe("getH3Res", () => {
   });
 });
 
-describe("readMarkerField", () => {
+describe("readFeatureField", () => {
   it("reads the value / options.value contract and bare property keys", () => {
-    expect(readMarkerField({ value: 1 } as never, "value")).toBe(1);
-    expect(readMarkerField({ options: { value: 2 } } as never, "options.value")).toBe(
-      2,
-    );
+    expect(readFeatureField({ properties: { value: 1 } } as never, "value")).toBe(1);
     expect(
-      readMarkerField({ feature: { properties: { price: 3 } } } as never, "price"),
-    ).toBe(3);
+      readFeatureField(
+        { properties: { "options.value": 2 } } as never,
+        "options.value",
+      ),
+    ).toBe(2);
+    expect(readFeatureField({ properties: { price: 3 } } as never, "price")).toBe(3);
   });
 
   it("does not resolve a legacy properties.-prefixed id (old configs dropped)", () => {
     // A stored "properties.price" id now resolves as the literal property key
     // "properties.price", which no feature carries — the old config is dropped.
     expect(
-      readMarkerField(
-        { feature: { properties: { price: 100 } } } as never,
-        "properties.price",
-      ),
+      readFeatureField({ properties: { price: 100 } } as never, "properties.price"),
     ).toBeUndefined();
   });
 
   it("returns undefined for null or unknown fields", () => {
-    expect(readMarkerField({} as never, null)).toBeUndefined();
-    expect(readMarkerField({} as never, "missing")).toBeUndefined();
+    expect(readFeatureField({ properties: {} } as never, null)).toBeUndefined();
+    expect(readFeatureField({ properties: {} } as never, "missing")).toBeUndefined();
   });
 
   it("returns undefined for an unknown deep path or a missing property key", () => {
-    expect(readMarkerField({} as never, "some.random.path")).toBeUndefined();
     expect(
-      readMarkerField(
-        { feature: { properties: { foo: 1 } } } as never,
-        "properties.bar",
-      ),
+      readFeatureField({ properties: {} } as never, "some.random.path"),
+    ).toBeUndefined();
+    expect(
+      readFeatureField({ properties: { foo: 1 } } as never, "properties.bar"),
     ).toBeUndefined();
   });
 });

@@ -1,8 +1,8 @@
 import { readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as adapter from "#core/leafletAdapter.js";
 import adapterSource from "#core/leafletAdapter?raw";
-import * as adapter from "#foliplus/core/leafletAdapter.js";
 
 // `getRendererFor` builds an SVG renderer; the shared Leaflet mock carries no
 // `svg` factory because no other module in this file needs one.

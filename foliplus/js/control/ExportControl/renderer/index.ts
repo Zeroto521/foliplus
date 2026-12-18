@@ -24,12 +24,12 @@ import { renderPaneSVG } from "./svg.js";
 import { calcTiles, renderTileLayer, tilePositions } from "./tile.js";
 import { isCorsBlocked, pooledEach } from "./util.js";
 import {
+  type LayerExportFacts,
   contentPanesOf,
   findLayer,
   labelPaneNameOf,
   layerPaneNamesOf,
 } from "#core/layer/index.js";
-import { layerUrl } from "#core/leafletAdapter.js";
 import type { ConfigExport } from "#foliplus/config-schema.js";
 import { dom } from "#platform/dom.js";
 import { createScopedTranslator } from "#platform/locale.js";
@@ -69,17 +69,23 @@ const nextFrame = (): Promise<void> =>
 //   1. tiles → 2. SVG → 3. canvas → 4. markers (sprites) → 5. FontAwesome →
 //   6. text labels → 7. remaining (img, inline SVG, bg-color)
 
-/** One layer as the export saw it when it started: the resolved carrier, its
- *  callback canvas, and the visibility intent. Every pass below reads this
- *  record, never the live registry. */
+/** One layer as the export saw it when it started: the pure export facts, the
+ *  internal rendering handle the shadow walk needs, and the visibility intent.
+ *  Every pass below reads this record, never the live registry. */
 type RenderEntry = {
   id: string;
   /** Pane names the layer's content lives in, from the one snapshot read. */
   panes: readonly string[];
+  /** The runtime layer, resolved internally for the shadow element walk only. */
   layer: L.Layer | null;
   /** The layer's callback canvas (HeatmapControl, solid basemap) when it has
-   *  one. Named `surface` so it cannot be confused with the output canvas. */
+   *  one, resolved from `canvasPane` through the map's pane DOM. Named
+   *  `surface` so it cannot be confused with the output canvas. */
   surface: HTMLCanvasElement | undefined;
+  /** Serialized tile-source facts; present only for a tile carrier. */
+  tile: LayerExportFacts["tile"];
+  /** Pane names this layer's admitted shadows ride in (pure strings). */
+  shadowPanes: readonly string[];
   visible: boolean;
 };
 
@@ -115,12 +121,12 @@ class ExportRenderer {
 
   /** Calculate tile coordinates covering geo bounds at a given zoom. */
   calcTiles(
-    tileLayer: L.TileLayer,
+    tile: NonNullable<LayerExportFacts["tile"]>,
     bounds: { nw: { lat: number; lng: number }; se: { lat: number; lng: number } },
     zoom: number,
     scaleVal: number,
   ): TileDesc[] {
-    return calcTiles(this.map, tileLayer, bounds, zoom, scaleVal);
+    return calcTiles(this.map, tile, bounds, zoom, scaleVal);
   }
 
   /** Share of the progress range each pass may move, in percent.
@@ -234,19 +240,27 @@ class ExportRenderer {
     // point does not join (or leave) the image — that is the contract, not an
     // oversight.
     const api = this.map.foliplus!.LayerAPI;
-    // The id source is the registry order (exportLayerIds), not view().rows: a
+    // The id source is the registry order (layerIds), not view().rows: a
     // transient layer is on the map but stays out of the View by design. Each id
     // resolves to one frozen snapshot, so the export answers one question: the
     // map the user saw when they pressed Export.
-    const ids = api?.exportLayerIds?.() ?? [];
+    const ids = api.layerIds;
     const entries: RenderEntry[] = ids.map(id => {
-      const snap = api?.exportSnapshot?.(id);
+      const facts = api.getExportFacts(id);
+      // canvasPane is the layer-owned callback canvas pane, so its first
+      // canvas is the surface: a pane is mounted per canvas layer and never
+      // carries a second one.
+      const canvasPane = facts?.canvasPane
+        ? this.map.getPane(facts.canvasPane)
+        : undefined;
       return {
         id,
-        panes: snap?.panes ?? [],
-        layer: snap?.carrier ?? findLayer(this.map, id),
-        surface: snap?.canvas ?? undefined,
-        visible: api?.intentVisible?.(id) ?? true,
+        panes: facts?.panes ?? [],
+        layer: findLayer(this.map, id),
+        surface: canvasPane?.querySelector("canvas") ?? undefined,
+        tile: facts?.tile,
+        shadowPanes: facts?.shadowPanes ?? [],
+        visible: api.getVisibility(id)?.intentVisible ?? true,
       };
     });
     // One painter's order for every draw pass. Reversing once here (not per
@@ -258,10 +272,8 @@ class ExportRenderer {
     // reason: an entry with no carrier and no callback canvas contributes
     // nothing, and counting it would leave the layer range short of its top.
     const passable = paintOrder.filter(
-      ({ layer, surface, visible }) =>
-        visible &&
-        (surface != null ||
-          (layer != null && !(layer instanceof L.TileLayer && layerUrl(layer)))),
+      ({ layer, surface, tile, visible }) =>
+        visible && (surface != null || (layer != null && tile == null)),
     );
     // Task-22: freeze each layer's label canvas pixels synchronously, before the
     // first await. The label pass used to read the live canvas via toDataURL at
@@ -307,21 +319,22 @@ class ExportRenderer {
       // whatever the row order says.
       const tileBuckets = new Map<
         string,
-        { tiles: import("../type.js").TileDesc[]; layer: L.TileLayer }
+        {
+          tiles: import("../type.js").TileDesc[];
+          tile: NonNullable<LayerExportFacts["tile"]>;
+        }
       >();
       let grandTotal = 0;
       if (geoBounds?.nw) {
         const zoom = this.map.getZoom();
-        for (const { id, layer, visible } of paintOrder) {
-          if (!visible || !(layer instanceof L.TileLayer) || !layerUrl(layer)) {
-            continue;
-          }
+        for (const { id, tile, visible } of paintOrder) {
+          if (!visible || !tile) continue;
           const tiles = this.tilePositions(
             rc,
-            this.calcTiles(layer, geoBounds, zoom, scale),
+            this.calcTiles(tile, geoBounds, zoom, scale),
           );
           if (tiles.length === 0) continue;
-          tileBuckets.set(id, { tiles, layer });
+          tileBuckets.set(id, { tiles, tile });
           grandTotal += tiles.length;
         }
         if (grandTotal === 0) {
@@ -353,6 +366,9 @@ class ExportRenderer {
       await nextFrame();
 
       const shadowPaneNames = new Set<string>();
+      for (const { shadowPanes } of entries) {
+        for (const name of shadowPanes) shadowPaneNames.add(name);
+      }
       const shadowRootsByLayer = new Map<string, HTMLElement[]>();
       for (const { id, layer } of entries) {
         // Every entry gets an answer — [] when the layer cannot be resolved —
@@ -380,13 +396,18 @@ class ExportRenderer {
                 passable.length > 0 ? drawn / passable.length : 0,
               ),
             );
-          await this.renderTileLayer(rc, bucket.tiles, bucket.layer, handled => {
-            // `handled` is cumulative within the layer: add the delta, or a
-            // multi-batch layer counts its early batches twice.
-            tilesDone += handled - layerDrawn;
-            layerDrawn = handled;
-            reportTiles();
-          });
+          await this.renderTileLayer(
+            rc,
+            bucket.tiles,
+            bucket.tile.opacity ?? 1,
+            handled => {
+              // `handled` is cumulative within the layer: add the delta, or a
+              // multi-batch layer counts its early batches twice.
+              tilesDone += handled - layerDrawn;
+              layerDrawn = handled;
+              reportTiles();
+            },
+          );
           // A tile that permanently fails never reaches the draw pass, so its
           // share would stay open and pin the bar in the tile range even though
           // the pass is over. The failure is already recorded in tileFailures
@@ -547,10 +568,10 @@ class ExportRenderer {
   async renderTileLayer(
     rc: RenderCtx,
     visibleTiles: import("../type.js").TileDesc[],
-    layer: L.TileLayer,
+    opacity: number,
     onProgress?: (tilesDrawn: number) => void,
   ) {
-    return renderTileLayer(this.tileFailures, rc, visibleTiles, layer, onProgress);
+    return renderTileLayer(this.tileFailures, rc, visibleTiles, opacity, onProgress);
   }
 
   /** Render SVG content from a single pane. */

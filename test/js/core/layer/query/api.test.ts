@@ -5,8 +5,6 @@ import { type Command, forwardDispatch, layerQueryOf } from "#core/layer/index.j
 const source = {
   view: () => ({ rows: [], version: 7 }),
   getLayer: () => ({ id: "a" }),
-  intentVisible: () => false,
-  extractPoints: () => [],
   getLayerPanes: () => ["overlayPane"],
 } as never;
 
@@ -15,7 +13,6 @@ describe("layerQueryOf", () => {
     const q = layerQueryOf(source);
     expect(q.view().version).toBe(7);
     expect(q.getLayer("a")).toEqual({ id: "a" });
-    expect(q.intentVisible("a")).toBe(false);
     expect(q.getLayerPanes("a")).toEqual(["overlayPane"]);
   });
 
@@ -23,12 +20,12 @@ describe("layerQueryOf", () => {
     const q = layerQueryOf({} as never);
     expect(q.view()).toEqual({ rows: [], version: 0 });
     expect(q.getLayer("x")).toBeNull();
-    expect(q.intentVisible("x")).toBe(true);
-    expect(q.extractPoints("x")).toEqual([]);
     expect(q.getLayerPanes("x")).toEqual([]);
-    expect(q.getFeatureCount("x")).toBeUndefined();
+    expect(q.getFeatureCount("x")).toBeNull();
     expect(q.getStyle("x")).toBeNull();
-    expect(() => q.forEachPoint("x", () => {})).not.toThrow();
+    const walked: unknown[] = [];
+    q.forEachFeature("x", feature => walked.push(feature));
+    expect(walked).toEqual([]);
   });
 });
 

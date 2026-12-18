@@ -58,7 +58,7 @@ class MockMap {
           return stub;
         }),
         createLayers: vi.fn(),
-        extractPoints: vi.fn(() => []),
+        forEachFeature: vi.fn(() => {}),
         getLayersByType: vi.fn(() => []),
         getLayerPanes: vi.fn(() => []),
         registerLayer: vi.fn(() => null),

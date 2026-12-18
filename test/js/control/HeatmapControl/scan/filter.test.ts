@@ -12,6 +12,7 @@ import {
   reload,
   seedable,
   snapshot,
+  stubFeatures,
   stubPointLayers,
   userWrite,
 } from "../fixture.js";
@@ -256,9 +257,9 @@ describe("HeatmapManager — declared filter guards", () => {
       { id: "first", name: "First", extent: [] },
       { id: "second", name: "Second", extent: [] },
     ]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 1, marker: { feature: { properties: { val: 1 } } } },
-      { lat: 2, lng: 2, marker: { feature: { properties: { val: 3 } } } },
+    stubFeatures([
+      { lat: 1, lng: 1, properties: { val: 1 } },
+      { lat: 2, lng: 2, properties: { val: 3 } },
     ]);
     const ctrl = makeCtrl(manager);
     initScan(ctrl);
@@ -588,25 +589,13 @@ function setupWithPoints(
   } as any;
   m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
 
-  const markers = points.map((p, i) => {
-    const marker = {
-      _latlng: { lat: p.lat, lng: p.lng },
-      getLatLng: () => ({ lat: p.lat, lng: p.lng }),
-      options: p.field ? { value: p.value } : {},
-      value: p.field ? undefined : p.value,
-      feature: {
-        properties: p.field ? { [p.field]: p.value } : {},
-      },
-      _foliplus_stamp: `m${i}`,
-    } as any;
-    return marker;
-  });
-
-  vi.spyOn(window.map.foliplus!.LayerAPI!, "extractPoints").mockReturnValue(
-    markers.map(m => ({
-      lat: m._latlng.lat,
-      lng: m._latlng.lng,
-      marker: m,
+  // The old marker harness exposed each value through the explicit "value"
+  // contract plus its named field; the plain-data walk sees both keys.
+  stubFeatures(
+    points.map(p => ({
+      lat: p.lat,
+      lng: p.lng,
+      properties: p.field ? { value: p.value, [p.field]: p.value } : { value: p.value },
     })),
   );
   // One distinct hex cell per marker: the model counts cells, and these
@@ -720,35 +709,12 @@ describe("HeatmapControl filter owner", () => {
       { lat: 26.08, lng: 119.3, value: 10 },
       { lat: 26.09, lng: 119.31, value: 30 },
     ]);
-    // Third point carries no numeric data at all (the harness's field
-    // variant leaks value into options.value, so hand-build this one).
-    const extract = window.map.foliplus!.LayerAPI!
-      .extractPoints as unknown as ReturnType<typeof vi.fn>;
-    extract.mockImplementation(() =>
-      [
-        { lat: 26.08, lng: 119.3, value: 10 },
-        { lat: 26.09, lng: 119.31, value: 30 },
-      ]
-        .map(p => ({
-          lat: p.lat,
-          lng: p.lng,
-          marker: {
-            getLatLng: () => ({ lat: p.lat, lng: p.lng }),
-            value: p.value,
-            feature: { properties: {} },
-          },
-        }))
-        .concat([
-          {
-            lat: 26.1,
-            lng: 119.32,
-            marker: {
-              getLatLng: () => ({ lat: 26.1, lng: 119.32 }),
-              feature: { properties: {} },
-            },
-          },
-        ] as any),
-    );
+    // Third point carries no numeric data at all.
+    stubFeatures([
+      { lat: 26.08, lng: 119.3, properties: { value: 10 } },
+      { lat: 26.09, lng: 119.31, properties: { value: 30 } },
+      { lat: 26.1, lng: 119.32 },
+    ]);
     (m as any).cache.points = null;
     (m as any).cache.snapshot = null;
     (m as any).cache.snapshotLayerId = null;
@@ -850,14 +816,8 @@ describe("HeatmapControl filter owner", () => {
     expect(m.getFilterModel()).toBeNull();
 
     m.selectedLayerId = "layer1";
-    // A marker that carries no numeric data at all.
-    vi.spyOn(window.map.foliplus!.LayerAPI!, "extractPoints").mockReturnValue([
-      {
-        lat: 26.08,
-        lng: 119.3,
-        marker: { getLatLng: () => ({ lat: 26.08, lng: 119.3 }) } as any,
-      },
-    ]);
+    // A feature that carries no numeric data at all.
+    stubFeatures([{ lat: 26.08, lng: 119.3 }]);
     expect(m.getFilterModel()).toBeNull();
   });
 
@@ -872,8 +832,6 @@ describe("HeatmapControl filter owner", () => {
       { lat: 26.1, lng: 119.32, value: 300 },
     ];
     setupWithPoints(m, ptsA);
-    const extract = window.map.foliplus!.LayerAPI!
-      .extractPoints as unknown as ReturnType<typeof vi.fn>;
 
     // Source A: commit a filter.
     m.renderHexagons();
@@ -884,15 +842,11 @@ describe("HeatmapControl filter owner", () => {
     // infos stay registered — a switch changes the selection, not the list.
     m.pointLayers.push({ id: "layer2", name: "Q", extent: [], count: ptsB.length });
     m.selectedLayerId = "layer2";
-    extract.mockImplementation(() =>
+    stubFeatures(
       ptsB.map(p => ({
         lat: p.lat,
         lng: p.lng,
-        marker: {
-          getLatLng: () => ({ lat: p.lat, lng: p.lng }),
-          value: p.value,
-          feature: { properties: {} },
-        },
+        properties: { value: p.value },
       })),
     );
     m.renderHexagons();
@@ -902,15 +856,11 @@ describe("HeatmapControl filter owner", () => {
     expect(modelB.total).toBe(3);
 
     // …and back to A: A's filter is exactly what the user left there.
-    extract.mockImplementation(() =>
+    stubFeatures(
       ptsA.map(p => ({
         lat: p.lat,
         lng: p.lng,
-        marker: {
-          getLatLng: () => ({ lat: p.lat, lng: p.lng }),
-          value: p.value,
-          feature: { properties: {} },
-        },
+        properties: { value: p.value },
       })),
     );
     m.selectedLayerId = "layer1";
@@ -937,20 +887,14 @@ describe("HeatmapControl filter owner", () => {
 
     // Data update: the same source now only carries values 1..5 — the
     // stored band [10, 20] no longer intersects the extent.
-    const extract = window.map.foliplus!.LayerAPI!
-      .extractPoints as unknown as ReturnType<typeof vi.fn>;
-    extract.mockImplementation(() =>
+    stubFeatures(
       [
         { lat: 26.08, lng: 119.3, value: 1 },
         { lat: 26.09, lng: 119.31, value: 5 },
       ].map(p => ({
         lat: p.lat,
         lng: p.lng,
-        marker: {
-          getLatLng: () => ({ lat: p.lat, lng: p.lng }),
-          value: p.value,
-          feature: { properties: {} },
-        },
+        properties: { value: p.value },
       })),
     );
     // Invalidate the extraction caches the way onLayerChange does.
@@ -980,19 +924,13 @@ describe("HeatmapControl filter owner", () => {
     m.setFilter({ kind: "atom", field: "value", op: "between", range: [10, 20] });
 
     // Content update: same layer, but the numeric field is gone.
-    const extract = window.map.foliplus!.LayerAPI!
-      .extractPoints as unknown as ReturnType<typeof vi.fn>;
-    extract.mockImplementation(() =>
+    stubFeatures(
       [
         { lat: 26.08, lng: 119.3 },
         { lat: 26.09, lng: 119.31 },
       ].map(p => ({
         lat: p.lat,
         lng: p.lng,
-        marker: {
-          getLatLng: () => ({ lat: p.lat, lng: p.lng }),
-          feature: { properties: { label: "x" } },
-        },
       })),
     );
     (m as any).cache.points = null;

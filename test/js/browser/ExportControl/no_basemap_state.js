@@ -23,6 +23,7 @@
   const manual = read();
   c.classList.remove("foliplus-no-base-map");
   const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const panel = document.querySelector(".foliplus-panel-content");
   const baseLabel = document.querySelector(
     '.foliplus-layer-toggle-all[data-role="base"] .foliplus-layer-sep-label',
@@ -33,11 +34,11 @@
     manual,
     baseLabelText: baseLabel ? baseLabel.textContent : null,
     layers:
-      api && api.layers
-        ? api.layers.map(li => ({
+      api && layerList()
+        ? layerList().map(li => ({
             id: li.id,
             role: li.role,
-            visible: api.intentVisible ? api.intentVisible(li.id) : null,
+            visible: api.getVisibility(li.id)?.intentVisible ?? null,
           }))
         : null,
     layerItems: document.querySelectorAll(".foliplus-layer-item").length,

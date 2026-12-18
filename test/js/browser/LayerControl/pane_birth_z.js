@@ -1,5 +1,6 @@
 () => {
   const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api || typeof api.createCanvas !== "function") {
     return { ok: false, why: "LayerAPI.createCanvas unavailable" };
   }
@@ -30,7 +31,7 @@
     zAtRegister,
     inlineAtRegister,
     zAfterOrder,
-    layerCount: api.layers.length,
-    layers: api.layers.map(l => ({ id: l.id, role: l.role })),
+    layerCount: layerList().length,
+    layers: layerList().map(l => ({ id: l.id, role: l.role })),
   };
 };

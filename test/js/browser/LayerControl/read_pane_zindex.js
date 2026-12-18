@@ -1,5 +1,6 @@
 () => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return null;
   const z = sel => {
     const el = document.querySelector(sel);
@@ -14,7 +15,7 @@
   return {
     overlayZ: overlayPane ? getComputedStyle(overlayPane).zIndex : null,
     markerZ: markerPane ? getComputedStyle(markerPane).zIndex : null,
-    layerCount: api.layers.length,
+    layerCount: layerList().length,
     dataZ: dataPanes.length ? Math.max(...dataPanes) : null,
     markerZNum: markerPane ? z(".leaflet-marker-pane") : null,
     tooltipZ: z(".leaflet-tooltip-pane"),

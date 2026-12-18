@@ -2,7 +2,7 @@
 import * as CONST from "../const.js";
 import {
   type AggregatedData,
-  type HeatmapPointMarker,
+  type HeatmapPoint,
   type HexCell,
   type HexFeature,
   type SelectedPoint,
@@ -29,15 +29,15 @@ const getH3Res = (zoom: number): number => {
  *  Supported field syntax: "value", "options.value", and a bare
  *  `feature.properties` key. A stored `"properties.<key>"` id is no
  *  longer special-cased: it resolves as a literal property key (dropped). */
-const readMarkerField = (
-  marker: L.Marker | L.CircleMarker,
+const readFeatureField = (
+  feature: HeatmapPoint,
   field: string | null,
 ): number | undefined => {
   if (!field) return undefined;
-  const extended = marker as HeatmapPointMarker;
-  if (field === "value") return extended.value;
-  if (field === "options.value") return extended.options?.value;
-  return marker.feature?.properties?.[field];
+  // `properties` already flattens the supported spellings: "value",
+  // "options.value" and a bare GeoJSON property key (an explicit contract
+  // field wins over a same-named GeoJSON property in the core walk).
+  return feature.properties[field];
 };
 
 /** Bin points by H3 resolution. Geometry only — the h3 call lives here and
@@ -213,4 +213,4 @@ const buildFeatures = (
   return features;
 };
 
-export { aggregateData, binPoints, buildFeatures, getH3Res, readMarkerField };
+export { aggregateData, binPoints, buildFeatures, getH3Res, readFeatureField };

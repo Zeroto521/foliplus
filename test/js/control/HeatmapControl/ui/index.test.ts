@@ -3,7 +3,7 @@
 // (set by the fixture), never from the ambient window.CONFIG — these tests
 // therefore prove both the behavior and the per-instance CONFIG injection.
 import { repoPath } from "#test/path.js";
-import { makeConfig, makeCtrl, makeManager } from "../fixture.js";
+import { makeConfig, makeCtrl, makeManager, stubFeatures } from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -133,9 +133,7 @@ describe("bindControls — template render and initial values", () => {
     expect(m.agg).toBe(CONST.AGG.SUM);
 
     m.pointLayers = [{ id: "p1", name: "Points 1", extent: [], count: 1 }];
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: { feature: { properties: { score: 5 } } } },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { score: 5 } }]);
     rebuildLayerDropdown(ctrl);
 
     expect(m.selectedLayerId).toBe("p1");
@@ -224,9 +222,7 @@ describe("bindControls — change handlers", () => {
     // The row only exists while there is a field to pick.
     m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 2 }];
     m.selectedLayerId = "p1";
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: { feature: { properties: { sales: 5 } } } },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { sales: 5 } }]);
     const save = vi.spyOn(m, "saveConfig");
     const render = vi.spyOn(m, "renderHexagons");
     ctrl.aggSelect.value = CONST.AGG.SUM;
@@ -245,13 +241,7 @@ describe("bindControls — change handlers", () => {
     const { ctrl, m } = setup();
     m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 2 }];
     m.selectedLayerId = "p1";
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      {
-        lat: 1,
-        lng: 2,
-        marker: { feature: { properties: { sales: 5, price: 10 } } },
-      },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { sales: 5, price: 10 } }]);
     ctrl.aggSelect.value = CONST.AGG.SUM;
     fire(ctrl.aggSelect, "change");
     // A fresh layer resolves the first numeric field for DISPLAY only: the
@@ -273,13 +263,7 @@ describe("bindControls — change handlers", () => {
     const { ctrl, m } = setup();
     m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
     m.selectedLayerId = "p1";
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      {
-        lat: 1,
-        lng: 2,
-        marker: { feature: { properties: { sales: 5, price: 10 } } },
-      },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { sales: 5, price: 10 } }]);
     ctrl.aggSelect.value = CONST.AGG.SUM;
     fire(ctrl.aggSelect, "change");
     expect(m.cache.points?.pts[0]?.value).toBe(5);
@@ -828,13 +812,7 @@ describe("layer dropdown — source meta publish", () => {
     bindControls(ctrl, panel);
     rebuildLayerDropdown(ctrl);
 
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      {
-        lat: 1,
-        lng: 2,
-        marker: { feature: { properties: { sales: 5 } } },
-      },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { sales: 5 } }]);
     ctrl.aggSelect.value = CONST.AGG.SUM;
     fire(ctrl.aggSelect, "change");
     ctrl.layerSelect.value = "p1";
@@ -876,13 +854,7 @@ describe("layer dropdown — source meta publish", () => {
     m.selectedLayerId = "p1";
     m.agg = "avg";
     m.field = "";
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      {
-        lat: 1,
-        lng: 2,
-        marker: { feature: { properties: { dwell: 12 } } },
-      },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { dwell: 12 } }]);
 
     const ctrl = makeCtrl(m, makeConfig());
     rebuildLayerDropdown(ctrl);
@@ -903,13 +875,7 @@ describe("layer dropdown — source meta publish", () => {
     m.selectedLayerId = "p1";
     m.agg = "sum";
     m.field = "old_field";
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      {
-        lat: 1,
-        lng: 2,
-        marker: { feature: { properties: { sales: 5 } } },
-      },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { sales: 5 } }]);
 
     const ctrl = makeCtrl(m, makeConfig());
     rebuildLayerDropdown(ctrl);
@@ -927,13 +893,7 @@ describe("layer dropdown — source meta publish", () => {
     m.selectedLayerId = "p1";
     m.agg = "sum";
     m.field = "sales";
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      {
-        lat: 1,
-        lng: 2,
-        marker: { feature: { properties: { sales: 5, price: 10 } } },
-      },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { sales: 5, price: 10 } }]);
 
     const ctrl = makeCtrl(m, makeConfig());
     rebuildLayerDropdown(ctrl);
@@ -970,7 +930,7 @@ describe("initScan — hints keyed by the injected config", () => {
     const ctrl = makeCtrl(m, makeConfig());
     const showHint = vi.fn();
     (m.map as unknown as { foliplus: unknown }).foliplus = {
-      LayerAPI: { layers: [], panelMounted: false },
+      LayerAPI: { layers: [], LayerControlMounted: false },
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };
 
@@ -992,7 +952,7 @@ describe("initScan — hints keyed by the injected config", () => {
     const ctrl = makeCtrl(m, makeConfig());
     const showHint = vi.fn();
     const api = {
-      panelMounted: true,
+      LayerControlMounted: true,
       get layers() {
         return [];
       },
@@ -1175,9 +1135,7 @@ describe("updateFieldSelector — concrete field resolution", () => {
     const { ctrl, m } = setup();
     m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
     m.selectedLayerId = "p1";
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: { feature: { properties: { ...fields } } } },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { ...fields } }]);
     ctrl.aggSelect.value = CONST.AGG.SUM;
     fire(ctrl.aggSelect, "change");
     return { ctrl, m };
@@ -1224,9 +1182,7 @@ describe("updateFieldSelector — concrete field resolution", () => {
     const { ctrl, m } = seed({ sales: 5 });
     expect(ctrl.fieldSelect.value).toBe("sales");
 
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: { feature: { properties: { cost: 3, sales: 5 } } } },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { cost: 3, sales: 5 } }]);
     fire(ctrl.aggSelect, "change");
 
     // Nothing was stored, so the display tracks the new first field.
@@ -1281,7 +1237,7 @@ describe("updateFieldSelector — concrete field resolution", () => {
     fire(ctrl.fieldSelect, "change");
     expect(m.field).toBe("sales");
 
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => []);
+    stubFeatures([]);
     fire(ctrl.aggSelect, "change");
 
     // The empty scan cannot prove the column is gone, so the pick survives.
@@ -1305,9 +1261,7 @@ describe("updateFieldSelector — concrete field resolution", () => {
     expect(m.agg).toBe(CONST.AGG.COUNT);
     expect(ctrl.aggSelect.value).toBe(CONST.AGG.COUNT);
 
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: { feature: { properties: { sales: 5 } } } },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { sales: 5 } }]);
     fire(ctrl.aggSelect, "change");
 
     // The options become available again, but the value stays count until the
@@ -1381,9 +1335,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
       m,
       makeConfig({ layer: "Points 1", field: "score", agg: "sum" }),
     );
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: { feature: { properties: { score: 5 } } } },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { score: 5 } }]);
     rebuildLayerDropdown(ctrl);
 
     // A declaration is a read-time default, not a pick: it is what the row
@@ -1404,16 +1356,12 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
       m,
       makeConfig({ layer: "Points 1", field: "score", agg: "sum" }),
     );
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: { feature: { properties: { cost: 1 } } } },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { cost: 1 } }]);
     rebuildLayerDropdown(ctrl);
     // No column named score: the first numeric field is the fallback.
     expect(ctrl.fieldSelect.value).toBe("cost");
 
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: { feature: { properties: { cost: 1, score: 5 } } } },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { cost: 1, score: 5 } }]);
     // A fresh scan (this fixture has no bound agg handler): the rebuild is the
     // path that re-reads the fields.
     rebuildLayerDropdown(ctrl);

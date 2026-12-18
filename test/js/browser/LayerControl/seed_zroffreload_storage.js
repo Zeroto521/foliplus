@@ -6,7 +6,8 @@
   const el = document.querySelector(".leaflet-container");
   const map = (el && window[el.id]) || window.map;
   const api = map.foliplus && map.foliplus.LayerAPI;
-  const layer = api.layers.find(l => l.name === "ZROffReload");
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
+  const layer = layerList().find(l => l.name === "ZROffReload");
   const id = layer ? layer.id : null;
   if (!id) throw new Error("ZROffReload not found in registry");
   const key = `foliplus_layer_doc_${el.id}`;

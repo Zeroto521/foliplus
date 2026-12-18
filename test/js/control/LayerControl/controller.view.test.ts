@@ -34,19 +34,21 @@ describe("LayerAPI view contract", () => {
 
   it("lightweight stub exposes an empty view, null lookup and no dispatch", () => {
     const api = ensureLayerAPI(stubMap());
-    expect(api.view?.()).toEqual({ rows: [], version: 0 });
-    expect(api.getLayer?.("missing")).toBeNull();
-    expect(api.dispatch?.({ kind: "visibility", id: "missing" })).toEqual({
+    expect(api.view()).toEqual({ rows: [], version: 0 });
+    expect(api.getLayer("missing")).toBeNull();
+    expect(api.dispatch({ kind: "visibility", id: "missing" })).toEqual({
       ok: false,
       reason: "dispatch.notAttached",
     });
-    expect(api.exportSnapshot?.("missing")).toBeNull();
-    expect(api.exportLayerIds?.()).toEqual([]);
+    expect(api.getExportFacts("missing")).toBeNull();
+    expect(api.layerIds).toEqual([]);
     expect(
-      api.registerHost?.({ layerId: "missing", source: "generic", host: {} as never }),
+      api.registerHost({ layerId: "missing", source: "generic", host: {} as never }),
     ).toBeNull();
-    expect(api.setFilterDeclaration?.("missing", "generic", undefined)).toBeUndefined();
-    expect(api.setVisible("missing", true)).toBe(false);
+    expect(api.setFilterDeclaration("missing", "generic", undefined)).toBeUndefined();
+    expect(api.dispatch({ kind: "visibility", id: "missing", visible: true }).ok).toBe(
+      false,
+    );
   });
 
   it("real controller caches the projection and returns a narrow layer lookup", () => {

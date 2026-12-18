@@ -2,11 +2,13 @@
   // Hide every TileLayer through the LayerAPI intent (the export must not
   // paint opaque basemap tiles over the marker being asserted on).
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
+  const TILE = window.foliplus?.core?.layer?.LAYER_KIND?.TILE ?? "tile";
   if (!api) return { error: "no LayerAPI" };
   let hidden = 0;
-  for (const li of [...api.layers]) {
-    if (li.layer instanceof L.TileLayer) {
-      api.setVisible(li.id, false);
+  for (const li of [...layerList()]) {
+    if (li.kind === TILE) {
+      api.dispatch({ kind: "visibility", id: li.id, visible: false });
       hidden++;
     }
   }

@@ -10,6 +10,7 @@ import { extractMethods } from "../scan/extract.js";
 import { filterMethods } from "../scan/filter.js";
 import {
   type AggregatedData,
+  type HeatmapPoint,
   type HexFeature,
   type SavedConfig,
   type SelectedPoint,
@@ -71,8 +72,7 @@ const createHeatmapExtract = (host: HeatmapManager) => ({
   collectFields: (layers: Array<{ id: string }>) =>
     extractMethods.collectFields(host, layers),
   getSelectedPoints: () => extractMethods.getSelectedPoints(host),
-  getPointValue: (marker: L.Marker | L.CircleMarker) =>
-    extractMethods.getPointValue(host, marker),
+  getPointValue: (feature: HeatmapPoint) => extractMethods.getPointValue(host, feature),
   computeBounds: () => extractMethods.computeBounds(host),
   resolveDeclaredLayer: () => extractMethods.resolveDeclaredLayer(host),
   resolveEffectiveField: (fields: readonly string[]) =>

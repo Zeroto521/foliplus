@@ -214,7 +214,7 @@ export type {
   LayerFilterState,
   ResolvedFilterIntent,
 } from "./model/filterIntent.js";
-export { snapshotFromPoints } from "./snapshot.js";
+export { snapshotFromFeatures } from "./snapshot.js";
 export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
   booleanEnumLabel,
@@ -306,16 +306,17 @@ export type {
 export type {
   LayerAPI,
   LayerApiCapabilities,
+  LayerCommand,
   LayerDispatchResult,
+  LayerExportFacts,
+  LayerFeatureData,
+  LayerReason,
   LayerView,
-  LayerViewLayer,
+  LayerDetail,
   LayerViewRow,
   LayerVisibilityCommand,
   FilterHostRegistration,
-  LayerExportSnapshot,
-  LayerSnapshot,
   LayerStyleSnapshot,
-  SnapshotPoint,
   StyleProvenance,
   VisibilityVerdict,
 } from "./query/type.js";
@@ -325,11 +326,7 @@ export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command, CommandOutcome } from "./command/dispatch.js";
-export {
-  LAYER_API_CAPABILITIES,
-  LAYER_API_VERSION,
-  LAYER_REASON,
-} from "./query/public.js";
+export { LAYER_API_CAPABILITIES, LAYER_REASON } from "./query/public.js";
 export {
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,

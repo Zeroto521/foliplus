@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { EVENTS, EventBus } from "#core/event/index.js";
 import { ModeManager, ensureModes, guardBlocked } from "#core/lifecycle/index.js";
-import { EVENTS, EventBus } from "#foliplus/core/event/index.js";
 
 // Shared mocks for the ModeManager constructor (bus + map).
 const makeBus = (): any => ({

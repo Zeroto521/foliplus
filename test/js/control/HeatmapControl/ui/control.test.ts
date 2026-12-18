@@ -1,7 +1,13 @@
 // control/HeatmapControl/ui/clearSelection — Clear is a user decision: it
 // must not be undone by the one-shot starting selection (single-layer
 // auto-select or the Python-declared layer) in the same session.
-import { makeConfig, makeCtrl, makeManager, stubPointLayers } from "../fixture.js";
+import {
+  makeConfig,
+  makeCtrl,
+  makeManager,
+  stubFeatures,
+  stubPointLayers,
+} from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/HeatmapControl/const.js";
 import {
@@ -28,9 +34,7 @@ const clearBtn = (panel: HTMLElement): HTMLButtonElement =>
 
 const stubOnePointLayer = (id = "only", name = "Only") => {
   stubPointLayers([{ id, name }]);
-  window.map.foliplus!.LayerAPI!.extractPoints = vi.fn(() => [
-    { lat: 1, lng: 2, marker: {} },
-  ]) as never;
+  stubFeatures([{ lat: 1, lng: 2 }]);
 };
 
 afterEach(() => {

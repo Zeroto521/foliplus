@@ -1,41 +1,39 @@
 () => {
+  "use strict";
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
   if (!api) return null;
   const out = {};
+  const rows = api.view().rows;
+  const ids = api.layerIds;
 
   // Read operations still work
-  out.length = api.layers.length;
-  out.firstId = api.layers[0] ? api.layers[0].id : null;
-  out.mapped = api.layers.map(l => l.id).length;
+  out.length = ids.length;
+  out.firstId = ids[0] ?? null;
+  out.mapped = ids.map(id => id).length;
 
-  // Direct mutations must throw
-  out.pushThrew = false;
-  try {
-    api.layers.push({ id: "nope" });
-  } catch (e) {
-    out.pushThrew = true;
-  }
+  const threw = fn => {
+    try {
+      fn();
+      return false;
+    } catch (e) {
+      return true;
+    }
+  };
 
-  out.spliceThrew = false;
-  try {
-    api.layers.splice(0, 1);
-  } catch (e) {
-    out.spliceThrew = true;
-  }
-
-  out.assignThrew = false;
-  try {
-    api.layers[0] = { id: "nope" };
-  } catch (e) {
-    out.assignThrew = true;
-  }
-
-  out.shiftThrew = false;
-  try {
-    api.layers.shift();
-  } catch (e) {
-    out.shiftThrew = true;
-  }
+  // Direct mutations must throw on both public read arrays. Strict mode makes
+  // an index assignment throw too (a frozen array in sloppy mode swallows it).
+  out.pushThrew = threw(() => rows.push({}));
+  out.spliceThrew = threw(() => rows.splice(0, 1));
+  out.assignThrew = threw(() => {
+    rows[0] = {};
+  });
+  out.shiftThrew = threw(() => rows.shift());
+  out.idsPushThrew = threw(() => ids.push("nope"));
+  out.idsSpliceThrew = threw(() => ids.splice(0, 1));
+  out.idsAssignThrew = threw(() => {
+    ids[0] = "nope";
+  });
+  out.idsShiftThrew = threw(() => ids.shift());
 
   return out;
 };

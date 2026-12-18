@@ -10,10 +10,10 @@ import {
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureInteraction } from "#core/interaction/index.js";
 import type { LabelField } from "#core/label/index.js";
+import { type LayerInfo, ROLE } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
-import { ensureInteraction } from "#foliplus/core/interaction/index.js";
-import { type LayerInfo, ROLE } from "#foliplus/core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
@@ -87,8 +87,7 @@ const modeMocks = vi.hoisted(() => {
   };
 });
 
-// Match the exact specifier LayerControl/ui.ts uses; both "#core/lifecycle/mode.js" and
-// "#foliplus/core/lifecycle/mode.js" resolve to the same file, but mocking the alias
+// Match the exact specifier LayerControl/ui.ts uses: mocking the alias
 // specifier prevents future alias changes from silently breaking this test.
 vi.mock("#core/lifecycle/mode.js", () => ({
   ensureModes: modeMocks.ensureModes,

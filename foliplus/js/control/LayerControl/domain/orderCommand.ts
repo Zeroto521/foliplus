@@ -149,16 +149,16 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      * Bring a registered layer to the front (top of z-order).
      * @param {string} id - Layer ID previously passed to registerLayer().
      */
-    bringLayerToFront(id: string) {
+    bringLayerToFront(id: string): boolean {
       const item = registryOf().get(id);
-      if (!item) return;
+      if (!item) return false;
       const idx = registryOf().indexOf(item);
-      if (idx <= 0) return;
-      if (item?.role === ROLE.BASE) return;
+      if (idx <= 0) return false;
+      if (item?.role === ROLE.BASE) return false;
       // The doc is the single source: root index 0 is the top of the overlay
       // section (overlay rows precede base rows in the root ladder).
       const next = orderMoveToIndex(docOf(), layerKeyOf(id), null, 0);
-      if (next === docOf()) return;
+      if (next === docOf()) return false;
       this.commitReorder(id, item, () =>
         apply({
           type: COMMAND_TYPES.MOVE,
@@ -166,6 +166,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
           opts: { persist: true },
         }),
       );
+      return true;
     },
 
     /**

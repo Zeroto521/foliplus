@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
-import { Cache } from "#foliplus/platform/cache.js";
+import { Cache } from "#platform/cache.js";
 import { createTimers } from "#platform/timer.js";
 import { MODE } from "#control/SearchControl/const.js";
 import { destroyControl } from "#control/SearchControl/logic/lifecycle.js";

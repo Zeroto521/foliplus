@@ -8,11 +8,12 @@ async () => {
   if (!ctrl) return { error: "no __layerCtrl" };
   const map = ctrl.mgr.map;
   const api = map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const container = map.getContainer();
   const COLOR_ID = "foliplus_color_map";
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  const bases = api.layers.filter(l => l.role === "base" && l.id !== COLOR_ID);
+  const bases = layerList().filter(l => l.role === "base" && l.id !== COLOR_ID);
   if (bases.length !== 2) {
     return { error: `expected 2 real tile bases, got ${bases.length}` };
   }
@@ -40,7 +41,7 @@ async () => {
   const after = {
     delReturn,
     hatch: hasHatch(),
-    basesOnMap: api.layers.filter(l => l.role === "base" && l.id !== COLOR_ID),
+    basesOnMap: layerList().filter(l => l.role === "base" && l.id !== COLOR_ID),
   };
 
   return { before, after };

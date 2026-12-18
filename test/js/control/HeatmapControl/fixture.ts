@@ -8,6 +8,7 @@ import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
 import type { LayerFilter } from "#core/layer/index.js";
+import { isInternalProperty } from "#core/value/index.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createTimers } from "#platform/timer.js";
@@ -89,8 +90,9 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
       // registry/DOM read-back. Stub defaults mirror the lightweight API.
       view: vi.fn(() => ({ rows: [], version: 0 })),
       getLayer: vi.fn(() => null),
-      visibilityOf: vi.fn(() => null),
-      extractPoints: vi.fn(() => []),
+      getVisibility: vi.fn(() => null),
+      forEachFeature: vi.fn(() => {}),
+      dropPersisted: vi.fn(() => true),
       touchLayer: vi.fn(() => true),
       createCanvas: vi.fn(() => {
         const canvas = document.createElement("canvas");
@@ -146,10 +148,10 @@ export const stubPointLayers = (
         }
       : null;
   });
-  api.visibilityOf = vi.fn((id: string) => ({
-    visible: infos.find(info => info.id === id)?.visible !== false,
-    reason: null,
-  }));
+  api.getVisibility = vi.fn((id: string) => {
+    const visible = infos.find(info => info.id === id)?.visible !== false;
+    return { visible, intentVisible: visible, reason: null };
+  });
 };
 
 /** Build a real HeatmapManager with all external deps stubbed out. */
@@ -309,7 +311,7 @@ export const fsHas = (m: any, src: string) => fsGet(m, src) !== undefined;
 export const fsSize = (m: any) =>
   m.filterStore.sources(m.layerId).filter((s: string) => fsGet(m, s) !== undefined)
     .length;
-/** A Marker instance the controller's extractPoints accepts. */
+/** A real Marker instance the controller's leaf walk accepts. */
 export const makeMarker = (value: number) => {
   const marker = new (
     window.L.Marker as unknown as new () => Record<string, unknown>
@@ -387,19 +389,14 @@ export function setupWithPoints(
     hooks: { before: [], after: [] },
   } as any;
   m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
-  const markers = points.map(
-    (p, i) =>
-      ({
-        _latlng: { lat: p.lat, lng: p.lng },
-        getLatLng: () => ({ lat: p.lat, lng: p.lng }),
-        options: p.field ? { value: p.value } : {},
-        value: p.field ? undefined : p.value,
-        feature: { properties: p.field ? { [p.field]: p.value } : {} },
-        _foliplus_stamp: `m${i}`,
-      }) as any,
-  );
-  vi.spyOn(window.map.foliplus!.LayerAPI!, "extractPoints").mockReturnValue(
-    markers.map(m => ({ lat: m._latlng.lat, lng: m._latlng.lng, marker: m })),
+  // The old marker harness exposed each value through the explicit "value"
+  // contract plus its named field; the plain-data walk sees both keys.
+  stubFeatures(
+    points.map(p => ({
+      lat: p.lat,
+      lng: p.lng,
+      properties: p.field ? { value: p.value, [p.field]: p.value } : { value: p.value },
+    })),
   );
   (globalThis.h3 as any).latLngToCell = vi.fn(
     (lat: number, lng: number) => `${lat}:${lng}`,
@@ -416,3 +413,29 @@ export const watchFilterEvents = (
 };
 
 export { makeConfig, makeCtrl, makeManager, makeManagerOn, installHeatmapGlobals };
+
+/** Install a pure-data feature walk for the point tests. Properties are
+ *  normalised exactly like the real walk: numeric non-internal fields only. */
+export const stubFeatures = (
+  features: Array<{
+    lat: number;
+    lng: number;
+    properties?: Record<string, unknown>;
+  }>,
+): void => {
+  const api = window.map.foliplus!.LayerAPI as any;
+  api.forEachFeature = vi.fn((_id: string, fn: (f: any) => void) => {
+    features.forEach((f, i) =>
+      fn({
+        id: `f${i}`,
+        layerId: "layer",
+        geometry: { type: "point", lat: f.lat, lng: f.lng },
+        properties: Object.fromEntries(
+          Object.entries(f.properties ?? {}).filter(
+            ([name, value]) => typeof value === "number" && !isInternalProperty(name),
+          ),
+        ),
+      }),
+    );
+  });
+};

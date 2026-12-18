@@ -5,11 +5,13 @@
   // user makes, then reads the canvas back to prove the write reached it.
   const map = window.map;
   const api = map && map.foliplus && map.foliplus.LayerAPI;
-  const li = api && api.layers.find(l => l.id.startsWith("foliplus_heatmap"));
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
+  const factsOf = id => api.getExportFacts(id);
+  const li = api ? layerList().find(l => l.id.startsWith("foliplus_heatmap")) : null;
   if (!li) {
     return {
       error: "heatmap layer not registered",
-      ids: api ? api.layers.map(l => l.id) : null,
+      ids: api ? layerList().map(l => l.id) : null,
     };
   }
 
@@ -134,8 +136,22 @@
 
   return {
     id: li.id,
-    hasCanvas: Boolean(li.canvas),
-    canvasMatches: li.canvas === canvas,
+    hasCanvas: Boolean(factsOf(li.id)?.canvasPane),
+    canvasMatches: factsOf(li.id)?.canvasPane
+      ? window.map.getPane(factsOf(li.id).canvasPane) === pane
+      : false,
+    factsPure: (() => {
+      const facts = factsOf(li.id);
+      if (!facts) return null;
+      const strings = [
+        facts.id,
+        facts.kind,
+        ...facts.panes,
+        ...(facts.shadowPanes ?? []),
+        facts.canvasPane ?? "",
+      ];
+      return strings.every(v => typeof v === "string");
+    })(),
     dispatched,
     rowOutOfRange,
     rangeAfterInput,

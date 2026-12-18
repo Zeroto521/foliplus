@@ -3,10 +3,19 @@ import {
   makeEPSG3857Mock,
   makeMockCtx,
   makeRenderer,
-  makeTileLayer,
 } from "./fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { calcTiles, tilePositions } from "#control/ExportControl/renderer/tile.js";
+
+/** The export facts calcTiles expands; defaults match the reviewed tile source. */
+const tileFacts = (
+  over: Partial<{ urlTemplate: string; tileSize: number; subdomains: string }> = {},
+) => ({
+  urlTemplate: "https://{s}.tile.example.com/{z}/{x}/{y}.png",
+  tileSize: 256,
+  subdomains: "abc",
+  ...over,
+});
 
 vi.mock("#control/ExportControl/util.js", async () => {
   const actual = await vi.importActual<any>("#control/ExportControl/util.js");
@@ -24,7 +33,7 @@ describe("calcTiles", () => {
     expect(() =>
       calcTiles(
         renderer.map,
-        makeTileLayer(),
+        tileFacts(),
         {
           nw: { lat: 10, lng: 10 },
           se: { lat: 5, lng: 15 },
@@ -45,7 +54,7 @@ describe("calcTiles", () => {
     };
     const tiles = calcTiles(
       map as any,
-      makeTileLayer(),
+      tileFacts(),
       {
         nw: { lat: 10, lng: 10 },
         se: { lat: 5, lng: 15 },
@@ -60,7 +69,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer(),
+      tileFacts(),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -76,7 +85,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer(),
+      tileFacts(),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -91,7 +100,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer(),
+      tileFacts(),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -113,7 +122,7 @@ describe("calcTiles", () => {
     // coords should leak through the filter.
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer(),
+      tileFacts(),
       {
         nw: { lat: 45, lng: -180 },
         se: { lat: 44, lng: -179 },
@@ -131,7 +140,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ subdomains: "abc" }),
+      tileFacts({ subdomains: "abc" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -147,7 +156,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ subdomains: ["a", "b", "c"] }),
+      tileFacts({ subdomains: "a" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -163,7 +172,7 @@ describe("calcTiles", () => {
     // TileLayer with options but no tileSize → defaults to 256
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ subdomains: "abc" }),
+      tileFacts({ subdomains: "abc" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -178,7 +187,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ tileSize: 512 }),
+      tileFacts({ tileSize: 512 }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -193,7 +202,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ _url: "" }),
+      tileFacts({ urlTemplate: "" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -208,7 +217,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ _url: "https://tile.example.com/{z}/{x}/{y}.png" }),
+      tileFacts({ urlTemplate: "https://tile.example.com/{z}/{x}/{y}.png" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -223,7 +232,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ _url: "https://tile.example.com/{z}/{x}/{y}{r}.png" }),
+      tileFacts({ urlTemplate: "https://tile.example.com/{z}/{x}/{y}{r}.png" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -238,7 +247,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ _url: "https://tile.example.com/{z}/{x}/{y}{r}.png" }),
+      tileFacts({ urlTemplate: "https://tile.example.com/{z}/{x}/{y}{r}.png" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -254,7 +263,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ _url: "https://tile.example.com/{z}/{x}/{y}{r}.png" }),
+      tileFacts({ urlTemplate: "https://tile.example.com/{z}/{x}/{y}{r}.png" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -270,7 +279,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const retina = calcTiles(
       renderer.map,
-      makeTileLayer({ _url: "https://tile.example.com/{z}/{x}/{y}{r}.png" }),
+      tileFacts({ urlTemplate: "https://tile.example.com/{z}/{x}/{y}{r}.png" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -281,7 +290,7 @@ describe("calcTiles", () => {
     expect(retina[0].fallback).toBeUndefined();
     const plain = calcTiles(
       renderer.map,
-      makeTileLayer({ _url: "https://tile.example.com/{z}/{x}/{y}.png" }),
+      tileFacts({ urlTemplate: "https://tile.example.com/{z}/{x}/{y}.png" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -296,7 +305,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ tileSize: 256 }),
+      tileFacts({ tileSize: 256 }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -312,7 +321,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer(),
+      tileFacts(),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -327,7 +336,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ subdomains: ["x"] }),
+      tileFacts({ subdomains: "x" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -342,7 +351,7 @@ describe("calcTiles", () => {
     const renderer = makeRenderer();
     const tiles = calcTiles(
       renderer.map,
-      makeTileLayer({ subdomains: "ab" }),
+      tileFacts({ subdomains: "ab" }),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },
@@ -615,9 +624,7 @@ describe("tilePositions", () => {
 
 describe("calcTiles — branch edges", () => {
   it("falls back to tileSize 256 when options.tileSize is missing", () => {
-    const layer = makeTileLayer({ tileSize: undefined });
-    // makeTileLayer always sets tileSize:256 in defaults, so clear it after.
-    (layer.options as any).tileSize = undefined;
+    const layer = tileFacts({ tileSize: undefined });
     const tiles = calcTiles(
       makeRenderer().map,
       layer,
@@ -632,8 +639,7 @@ describe("calcTiles — branch edges", () => {
   });
 
   it("falls back to subdomains 'abc' when options.subdomains is missing", () => {
-    const layer = makeTileLayer({ subdomains: undefined });
-    (layer.options as any).subdomains = undefined;
+    const layer = tileFacts({ subdomains: undefined });
     const tiles = calcTiles(
       makeRenderer().map,
       layer,
@@ -652,7 +658,7 @@ describe("calcTiles — branch edges", () => {
     (crs as any).infinite = true;
     const tiles = calcTiles(
       makeRenderer(crs).map,
-      makeTileLayer(),
+      tileFacts(),
       {
         nw: { lat: 85.051129, lng: -180 },
         se: { lat: -85.051129, lng: 180 },

@@ -1,7 +1,8 @@
 () => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return null;
-  const layers = api.layers;
+  const layers = layerList();
   if (layers.length < 2) return null;
   const panel = document.querySelector(".foliplus-panel-content");
   if (!panel) return null;
@@ -13,6 +14,6 @@
   item.dispatchEvent(
     new KeyboardEvent("keydown", { key: "ArrowDown", ctrlKey: true, bubbles: true }),
   );
-  const newIdx = api.layers.findIndex(l => l.id === targetId);
+  const newIdx = layerList().findIndex(l => l.id === targetId);
   return { initialIdx: 0, newIdx, moved: newIdx === 1 };
 };

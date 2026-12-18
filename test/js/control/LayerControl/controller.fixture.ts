@@ -3,6 +3,7 @@ import { makeDerivedUI } from "./ui/fixture.js";
 import { vi } from "vitest";
 import {
   type LayerFilterFeatures,
+  type LayerInfo,
   type OrderDoc,
   layerDocKeyOf,
   rankBetween,
@@ -178,7 +179,11 @@ export const between = (field: string, range: readonly [number, number]) => ({
   range,
 });
 
-export const createLayerControllerFixture = (): {
+/** `data` overrides the default two-layer registry (a perf bench builds a
+ *  large one in a single constructor pass instead of n applies). */
+export const createLayerControllerFixture = (
+  data?: LayerInfo[],
+): {
   manager: LayerController;
   map: any;
 } => {
@@ -271,20 +276,24 @@ export const createLayerControllerFixture = (): {
     _container: document.createElement("div"),
     _layers: {},
     _paneRenderers: {},
+    getPanes: vi.fn(() => ({})),
     options: { maxZoom: 18 },
     attributionControl: { _attributions: {}, _update: vi.fn() },
   };
 
-  const manager: LayerController = new LayerController(map, [
-    { id: "overlay1", name: "Points", role: "overlay" },
-    {
-      id: "base1",
-      name: "OSM",
-      role: "base",
-      layer: new TileLayer(),
-      paneName: "tilePane",
-    },
-  ]);
+  const manager: LayerController = new LayerController(
+    map,
+    data ?? [
+      { id: "overlay1", name: "Points", role: "overlay" },
+      {
+        id: "base1",
+        name: "OSM",
+        role: "base",
+        layer: new TileLayer(),
+        paneName: "tilePane",
+      },
+    ],
+  );
   return { manager, map };
 };
 

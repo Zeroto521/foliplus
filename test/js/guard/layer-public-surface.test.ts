@@ -50,7 +50,8 @@ const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 const parse = (rel: string, src: string): ts.SourceFile =>
   ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 
-/** The public surface is the LayerAPI interface itself, not a copied list. */
+/** The public surface is the LayerAPI interface plus its exported contract
+ *  types, read from the source, not a copied list. */
 const publicNames = (src: string): string[] => {
   const sf = parse(TYPES, src);
   const names: string[] = [];
@@ -64,6 +65,17 @@ const publicNames = (src: string): string[] => {
     ts.forEachChild(node, visit);
   };
   visit(sf);
+  for (const statement of sf.statements) {
+    if (
+      ts.isExportDeclaration(statement) &&
+      statement.exportClause &&
+      ts.isNamedExports(statement.exportClause)
+    ) {
+      for (const element of statement.exportClause.elements) {
+        names.push(element.name.text);
+      }
+    }
+  }
   return names.sort();
 };
 

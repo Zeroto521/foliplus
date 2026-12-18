@@ -49,7 +49,9 @@ LAYER_READY_JS = (
     "() => { const c = window.__layerCtrl; if (!c) return false;"
     "  const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;"
     "  if (!api) return false;"
-    "  return api.layers.some(l => l.name === " + repr(DISTRICT_LAYER_NAME) + "); }"
+    "  return api.view().rows.some(r => r.name === "
+    + repr(DISTRICT_LAYER_NAME)
+    + "); }"
 )
 
 

@@ -13,14 +13,14 @@
   const visibleDomOf =
     layerCore && layerCore.visibleDomOf ? layerCore.visibleDomOf : null;
 
-  const info = api.layers.find(l => l.name === "District Landmarks");
+  const info = mgr.layers.find(l => l.name === "District Landmarks");
   if (!info)
     return {
       error: "no-district-landmarks-layer",
-      layers: api.layers.map(l => ({ id: l.id, name: l.name })),
+      layers: mgr.layers.map(l => ({ id: l.id, name: l.name })),
     };
   const id = info.id;
-  const layer = info.layer;
+  const layer = mgr.findLayer(id);
   if (!layer) return { error: "no-layer", id };
 
   const leaves = [];

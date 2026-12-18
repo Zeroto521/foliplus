@@ -1,136 +1,334 @@
-// test/js/guard/shared/privilegedFace - the first-party read face of the public LayerAPI.
+// test/js/guard/shared/privilegedFace - the public LayerAPI is classified, and every read slot is a pure-data closure.
 //
-// The public read surface returns View subtrees only, but three slots deliberately
-// hand out runtime objects to first-party controls instead. That decision is
-// declared data in layerapi-surface.json. This module derives which slots do it
-// from the interface AST and checks the declaration, so the rule and its exception
-// have one home and the contract guard stays under its size limit.
+// The slots are not all reads: writes, host registration, factories and actions are
+// explicitly classified, and the classification must match the LayerAPI members both
+// ways. There is no `privileged` exception any more: a slot that hands out a runtime
+// object is a read-face violation, not a declared privilege. The recursive type
+// check itself lives in layerTypeGraph.ts.
+import {
+  type CheckContext,
+  type SourceReader,
+  parse,
+  signatureViolations,
+  sourceOf,
+  typeViolations,
+} from "./layerTypeGraph.js";
 import ts from "typescript";
 
-type PrivilegedSlot = { reason: string; card: string };
-
-const parse = (src: string): ts.SourceFile =>
-  ts.createSourceFile(
-    "query/type.ts",
-    src,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
-
-/** Slots whose declared face hands out a runtime object rather than a View
- *  subtree: Leaflet objects (\`L.\` tokens, in a return or in a callback
- *  parameter) or the registry record (\`LayerInfo\`). Derived from the interface
- *  AST, never from a copied list. */
-const internalFaceSlots = (src: string): string[] => {
-  const sf = parse(src);
-  const slots: string[] = [];
-  const visit = (node: ts.Node): void => {
-    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerAPI") {
-      for (const member of node.members) {
-        const name = member.name?.getText(sf);
-        if (!name) {
-          continue;
-        }
-        if (!ts.isMethodSignature(member) && !ts.isPropertySignature(member)) {
-          continue;
-        }
-        const face = member.getText(sf);
-        if (/(^|[^A-Za-z0-9_.])L\.[A-Z]|\bLayerInfo\b/.test(face)) {
-          slots.push(name);
-        }
+type SlotClass = "read" | "write" | "register" | "factory" | "action";
+interface SlotMember {
+  readonly name: string;
+  readonly node: ts.PropertySignature | ts.MethodSignature;
+}
+const layerApiSlotsOf = (sf: ts.SourceFile): SlotMember[] => {
+  const slots: SlotMember[] = [];
+  for (const statement of sf.statements) {
+    if (!ts.isInterfaceDeclaration(statement) || statement.name.text !== "LayerAPI") {
+      continue;
+    }
+    for (const member of statement.members) {
+      if (!ts.isPropertySignature(member) && !ts.isMethodSignature(member)) continue;
+      const name = member.name.getText(sf);
+      slots.push({ name, node: member });
+    }
+  }
+  return slots.sort((a, b) => a.name.localeCompare(b.name));
+};
+const layerApiMembers = (src: string): string[] =>
+  layerApiSlotsOf(parse("query/type.ts", src)).map(slot => slot.name);
+/** The real classification. Keys must equal the LayerAPI members both ways. */ const SLOT_CLASS: Readonly<
+  Record<string, SlotClass>
+> = {
+  capabilities: "read",
+  LayerControlMounted: "read",
+  getVisibility: "read",
+  layerIds: "read",
+  view: "read",
+  getLayer: "read",
+  forEachFeature: "read",
+  getLayerPanes: "read",
+  getExportFacts: "read",
+  getFeatureCount: "read",
+  getStyle: "read",
+  setLabel: "write",
+  setBorder: "write",
+  setFilterDeclaration: "write",
+  dataChanged: "write",
+  touchLayer: "write",
+  moveLayer: "write",
+  dropPersisted: "write",
+  dispatch: "write",
+  registerHost: "register",
+  createCanvas: "factory",
+  createLayers: "factory",
+  unregisterLayer: "action",
+  deleteLayer: "action",
+};
+const VALID_CLASSES: readonly SlotClass[] = [
+  "read",
+  "write",
+  "register",
+  "factory",
+  "action",
+];
+/** Bidirectional classification: an unclassified member and a stale class row  *  are both failures; the read class must not be empty (anti-vacuous). */ const slotClassProblems =
+  (
+    members: readonly string[],
+    classes: Readonly<Record<string, SlotClass>>,
+  ): string[] => {
+    const hits: string[] = [];
+    const memberSet = new Set(members);
+    for (const name of members) {
+      const slot = classes[name];
+      if (slot === undefined) hits.push(`${name}: unclassified LayerAPI slot`);
+      else if (!VALID_CLASSES.includes(slot)) {
+        hits.push(`${name}: invalid class ${slot}`);
       }
     }
-    ts.forEachChild(node, visit);
+    for (const name of Object.keys(classes)) {
+      if (!memberSet.has(name)) {
+        hits.push(`${name}: classified but not a LayerAPI slot`);
+      }
+    }
+    if (members.length === 0) hits.push("anti-vacuous: no LayerAPI member found");
+    if (members.filter(name => classes[name] === "read").length === 0) {
+      hits.push("anti-vacuous: no read slot classified");
+    }
+    return hits;
   };
-  visit(sf);
-  return slots.sort();
-};
-
-/** R8-R14: the first-party read face is declared data. Every internal-face slot
- *  is privileged, every privilege is live, in the contract, and reasoned with a
- *  real card; a missing section or an empty derivation is a failure, not a pass. */
-const privilegedViolations = (
-  privileged: Readonly<Record<string, PrivilegedSlot>> | undefined,
-  derived: readonly string[],
-  slots: readonly string[],
-  deferred: Readonly<Record<string, unknown>> = {},
+/** The contract has no optional/fallback slots: every member is required, so a  *  `?` is a failure (the runtime either provides it or the contract is wrong). */ const optionalMemberProblems =
+  (src: string): string[] =>
+    layerApiSlotsOf(parse("query/type.ts", src))
+      .filter(slot => slot.node.questionToken !== undefined)
+      .map(
+        slot => `${slot.name}: optional LayerAPI slot (the contract is all-required)`,
+      );
+/** The public type module exports only the contract's own types. Internal  *  snapshot shapes live in their owner modules and are not re-exported here. */ const PUBLIC_TYPE_EXPORTS: readonly string[] =
+  [
+    "FilterHostRegistration",
+    "LayerAPI",
+    "LayerApiCapabilities",
+    "LayerCommand",
+    "LayerDispatchResult",
+    "LayerExportFacts",
+    "LayerFeatureData",
+    "LayerReason",
+    "LayerStyleSnapshot",
+    "LayerView",
+    "LayerDetail",
+    "LayerViewRow",
+    "LayerVisibilityCommand",
+    "StyleProvenance",
+    "VisibilityVerdict",
+  ];
+/** Names in the `export type { ... }` list of the public type module. */ const publicTypeExportsOf =
+  (sf: ts.SourceFile): string[] => {
+    const names: string[] = [];
+    for (const statement of sf.statements) {
+      if (!ts.isExportDeclaration(statement) || statement.exportClause === undefined) {
+        continue;
+      }
+      if (!ts.isNamedExports(statement.exportClause)) continue;
+      if (statement.isTypeOnly !== true) continue;
+      for (const element of statement.exportClause.elements) {
+        names.push(element.name.text);
+      }
+    }
+    return names.sort();
+  };
+const publicTypeExportProblems = (
+  src: string,
+  expected: readonly string[] = PUBLIC_TYPE_EXPORTS,
 ): string[] => {
+  const actual = publicTypeExportsOf(parse("query/type.ts", src));
   const hits: string[] = [];
-  if (privileged === undefined) {
-    // Fail closed: a missing section must never read as "no privileges".
-    return ["R13 privileged section missing from the surface contract"];
-  }
-  const pinned = new Set(Object.keys(privileged));
-  for (const name of pinned) {
-    if (name in deferred) {
-      hits.push(`R14 ${name}: both deferred and privileged`);
+  const expectedSet = new Set(expected);
+  const actualSet = new Set(actual);
+  for (const name of expected) {
+    if (!actualSet.has(name)) {
+      hits.push(`${name}: declared public type is not exported`);
     }
   }
-  for (const name of derived) {
-    if (!pinned.has(name)) {
-      hits.push(`R8 ${name}: internal face not privileged`);
+  for (const name of actual) {
+    if (!expectedSet.has(name)) {
+      hits.push(`${name}: exported but not a declared public type`);
     }
   }
-  for (const name of pinned) {
-    if (!derived.includes(name)) {
-      hits.push(`R9 ${name}: privileged but no internal face`);
-    }
-  }
-  for (const name of pinned) {
-    if (!slots.includes(name)) {
-      hits.push(`R10 ${name}: privileged entry is not a contract slot`);
-    }
-  }
-  for (const [name, entry] of Object.entries(privileged)) {
-    if (entry.reason.trim() === "") {
-      hits.push(`R11 ${name}: empty reason`);
-    }
-    if (!/^#\d+$/.test(entry.card)) {
-      hits.push(`R11 ${name}: card must be a real GitHub id`);
-    }
-  }
-  if (derived.length === 0) {
-    hits.push("R12 anti-vacuous: no internal face slot derived");
-  }
+  if (actual.length === 0) hits.push("anti-vacuous: no public type export found");
   return hits;
 };
 
-/** The owner-table probe replaced the public flag: these are its only
- *  first-party callers. Exact set - a new caller is a reviewed change. */
-const LAYER_CONTROL_CALLS = [
-  "core/layer/api.ts",
-  "control/LayerControl/ui/lifecycle.ts",
-] as const;
+/** Internal type shapes that must not leave through the tier barrel: the v6
+ *  design says the public type module does not export internal snapshot types. */
+const INTERNAL_TYPE_EXPORTS: readonly string[] = [
+  "LayerInfo",
+  "LayerSnapshot",
+  "SnapshotPoint",
+];
 
-/** R15/R16: the real-control owner read is defined once and called only where
- *  declared. A pinned caller that stopped calling (a renamed read) and a new
- *  caller (a missed migration) are both reported by name. */
-const layerControlCallProblems = (sources: ReadonlyMap<string, string>): string[] => {
-  const problems: string[] = [];
-  const calls = (src: string | undefined): boolean =>
-    /hasLayerControl\(/.test(src ?? "");
-  if (!/const hasLayerControl =/.test(sources.get("core/layer/api.ts") ?? "")) {
-    problems.push("the hasLayerControl definition is missing");
-  }
-  const pinned: readonly string[] = [...LAYER_CONTROL_CALLS].sort();
-  for (const file of pinned) {
-    if (!calls(sources.get(file))) {
-      problems.push(`R15 ${file}: pinned caller no longer calls hasLayerControl`);
+const KNOWN_BARREL_BLOCKERS: readonly string[] = ["LayerInfo"];
+
+/** Every name in a named type export: `export type { ... }` blocks and the
+ *  per-specifier `type X` form of a mixed export. */
+const typeExportNamesOf = (sf: ts.SourceFile): string[] => {
+  const names: string[] = [];
+  for (const statement of sf.statements) {
+    if (!ts.isExportDeclaration(statement) || !statement.exportClause) continue;
+    if (!ts.isNamedExports(statement.exportClause)) continue;
+    for (const element of statement.exportClause.elements) {
+      if (statement.isTypeOnly || element.isTypeOnly) names.push(element.name.text);
     }
   }
-  for (const [file, src] of [...sources].sort(([a], [b]) => a.localeCompare(b))) {
-    if (calls(src) && !pinned.includes(file)) {
-      problems.push(`R16 ${file}: new caller - add it to LAYER_CONTROL_CALLS`);
-    }
-  }
-  return problems;
+  return names.sort();
 };
 
+/** Internal types re-exported from one module. A stale record is not possible
+ *  here (the check is a deny list), so the anti-vacuous arm asserts the parser
+ *  really saw named type exports instead.
+ */
+const internalTypeExportProblems = (file: string, src: string): string[] => {
+  const names = typeExportNamesOf(parse(file, src));
+  const hits: string[] = [];
+  if (names.length === 0) {
+    hits.push(`${file}: anti-vacuous - no named type export found`);
+  }
+  for (const name of INTERNAL_TYPE_EXPORTS) {
+    if (names.includes(name)) hits.push(`${file}: internal type ${name} is exported`);
+  }
+  return hits;
+};
+/** Keys of the object literal mounted as the map's LayerAPI: the stub passes it  *  to `mountMapApi`, the controller returns it from `narrowLayerApi`. Parsed,  *  not grepped, so a comment cannot satisfy the pin. */ const mountedApiKeys =
+  (src: string, mount: "stub" | "controller"): string[] => {
+    const sf = parse(mount === "stub" ? "api.ts" : "controller.ts", src);
+    let literal: ts.ObjectLiteralExpression | null = null;
+    const visit = (node: ts.Node): void => {
+      if (literal) return;
+      if (
+        mount === "stub" &&
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "mountMapApi"
+      ) {
+        let arg = node.arguments[2];
+        while (
+          arg &&
+          (ts.isSatisfiesExpression(arg) ||
+            ts.isAsExpression(arg) ||
+            ts.isParenthesizedExpression(arg))
+        ) {
+          arg = arg.expression;
+        }
+        if (arg && ts.isObjectLiteralExpression(arg)) literal = arg;
+      }
+      if (
+        mount === "controller" &&
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.name.text === "narrowLayerApi" &&
+        node.initializer &&
+        ts.isArrowFunction(node.initializer)
+      ) {
+        let body: ts.ConciseBody = node.initializer.body;
+        if (ts.isParenthesizedExpression(body)) body = body.expression;
+        if (ts.isObjectLiteralExpression(body)) literal = body;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+    if (!literal) return [];
+    const keys: string[] = [];
+    for (const prop of (literal as ts.ObjectLiteralExpression).properties) {
+      if (prop.name) keys.push(prop.name.getText(sf).replace(/^["']|["']$/g, ""));
+    }
+    return keys.sort();
+  };
+/** The interface, the stub and the controller expose the same member set: the  *  two implementations cannot drift from the contract in either direction. */ const implementationProblems =
+  (
+    members: readonly string[],
+    stubKeys: readonly string[],
+    controllerKeys: readonly string[],
+  ): string[] => {
+    const hits: string[] = [];
+    const expected = [...members].sort();
+    for (const [label, keys] of [
+      ["stub", stubKeys],
+      ["controller", controllerKeys],
+    ] as const) {
+      if (keys.length === 0) hits.push(`anti-vacuous: no ${label} member found`);
+      for (const name of expected) {
+        if (!keys.includes(name)) hits.push(`${label}: missing ${name}`);
+      }
+      for (const name of keys) {
+        if (!expected.includes(name)) hits.push(`${label}: extra ${name}`);
+      }
+    }
+    return hits;
+  };
+/** Pure-data closure of every read slot. The classification decides which  *  members are checked; non-read slots are classified, not recursively read. */ const readFaceViolations =
+  (
+    entryFile: string,
+    read: SourceReader,
+    classes: Readonly<Record<string, SlotClass>> = SLOT_CLASS,
+  ): string[] => {
+    const ctx: CheckContext = { read, cache: new Map(), seen: new Set() };
+    const sf = sourceOf(entryFile, ctx);
+    if (sf === null) return [`${entryFile}: entry source is unreadable`];
+    const hits: string[] = [];
+    for (const slot of layerApiSlotsOf(sf)) {
+      if (classes[slot.name] !== "read") continue;
+      if (ts.isPropertySignature(slot.node)) {
+        hits.push(...typeViolations(slot.node.type, entryFile, ctx, slot.name, "slot"));
+      } else {
+        hits.push(
+          ...signatureViolations(
+            slot.node.parameters,
+            slot.node.type,
+            entryFile,
+            ctx,
+            slot.name,
+          ),
+        );
+      }
+    }
+    return hits;
+  };
+/** The owner-table probe replaced the public flag: these are its only  *  first-party callers. Exact set - a new caller is a reviewed change. */ const LAYER_CONTROL_CALLS =
+  ["core/layer/api.ts", "control/LayerControl/ui/lifecycle.ts"] as const;
+/** The real-control owner read is defined once and called only where declared.  *  A pinned caller that stopped calling (a renamed read) and a new caller (a  *  missed migration) are both reported by name. */ const layerControlCallProblems =
+  (sources: ReadonlyMap<string, string>): string[] => {
+    const problems: string[] = [];
+    const calls = (src: string | undefined): boolean =>
+      /hasLayerControl\(/.test(src ?? "");
+    if (!/const hasLayerControl =/.test(sources.get("core/layer/api.ts") ?? "")) {
+      problems.push("the hasLayerControl definition is missing");
+    }
+    const pinned: readonly string[] = [...LAYER_CONTROL_CALLS].sort();
+    for (const file of pinned) {
+      if (!calls(sources.get(file))) {
+        problems.push(`R15 ${file}: pinned caller no longer calls hasLayerControl`);
+      }
+    }
+    for (const [file, src] of [...sources].sort(([a], [b]) => a.localeCompare(b))) {
+      if (calls(src) && !pinned.includes(file)) {
+        problems.push(`R16 ${file}: new caller - add it to LAYER_CONTROL_CALLS`);
+      }
+    }
+    return problems;
+  };
 export {
+  INTERNAL_TYPE_EXPORTS,
+  KNOWN_BARREL_BLOCKERS,
   LAYER_CONTROL_CALLS,
-  internalFaceSlots,
-  privilegedViolations,
+  PUBLIC_TYPE_EXPORTS,
+  SLOT_CLASS,
+  internalTypeExportProblems,
+  layerApiMembers,
   layerControlCallProblems,
+  implementationProblems,
+  mountedApiKeys,
+  optionalMemberProblems,
+  publicTypeExportProblems,
+  readFaceViolations,
+  slotClassProblems,
 };
-export type { PrivilegedSlot };
+export type { SlotClass, SourceReader };

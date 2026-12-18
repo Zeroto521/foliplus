@@ -124,6 +124,7 @@ function makeManager(opts?: {
       events: { emit: vi.fn(), publish: vi.fn() },
       LayerAPI: {
         createLayers: vi.fn(() => layers),
+        dropPersisted: vi.fn(() => true),
         registerHost: vi.fn(
           (registration: {
             layerId: string;

@@ -12,14 +12,14 @@
 import type { ProjectionDelta } from "./ui/apply.js";
 import type { SchedulerFace } from "./ui/style/styleBag.js";
 import type { LayerUI } from "./ui/surface.js";
-import type {
-  IntentKey,
-  LayerDimKey,
-  LayerInfo,
-  LayerStyleSnapshot,
-  PersistedLayerState,
-  STYLE_PROVENANCE,
-  StyleProvenance,
+import {
+  type IntentKey,
+  type LayerDimKey,
+  type LayerInfo,
+  type LayerStyleSnapshot,
+  type PersistedLayerState,
+  type STYLE_PROVENANCE,
+  type StyleProvenance,
 } from "#core/layer/index.js";
 
 export type {

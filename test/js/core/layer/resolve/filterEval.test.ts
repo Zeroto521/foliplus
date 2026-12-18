@@ -15,8 +15,6 @@ import { describe, expect, it } from "vitest";
 import {
   FILTER_OP,
   type LayerFilter,
-  type LayerSnapshot,
-  type SnapshotPoint,
   compiledMatches,
   dropStaleFilter,
   filterKey,
@@ -28,11 +26,15 @@ import {
   pickFilterField,
   selectIndices,
 } from "#core/layer/index.js";
+import { type LayerSnapshot } from "#core/layer/snapshot.js";
+
+/** The owner keeps the point shape internal; derive it from the snapshot type
+ *  (never from a factory function, which the Heatmap branch may retire). */
+type SnapshotPoint = LayerSnapshot["points"][number];
 
 const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({
   lat: 0,
   lng: 0,
-  marker: {} as L.Marker,
   fields,
 });
 

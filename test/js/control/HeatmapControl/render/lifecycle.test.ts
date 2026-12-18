@@ -1,5 +1,11 @@
 // Unit tests for HeatmapControl/lifecycle — the lifecycle mixin methods.
-import { makeConfig, makeCtrl, makeManager, stubPointLayers } from "../fixture.js";
+import {
+  makeConfig,
+  makeCtrl,
+  makeManager,
+  stubFeatures,
+  stubPointLayers,
+} from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
@@ -320,9 +326,9 @@ describe("event-bus bindings", () => {
     const m = makeManager();
     m.ui = makeCtrl(m);
     stubPointLayers([{ id: "pts", name: "Points", extent: [], count: 2 }]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 26, lng: 119, marker: {} },
-      { lat: 26.1, lng: 119.1, marker: {} },
+    stubFeatures([
+      { lat: 26, lng: 119 },
+      { lat: 26.1, lng: 119.1 },
     ]);
     m.scanMapLayers();
     m.selectedLayerId = "pts";
@@ -344,9 +350,7 @@ describe("event-bus bindings", () => {
     // without) a panel. The clear must not sit behind `if (this.ui)`.
     const m = makeManager();
     stubPointLayers([{ id: "pts", name: "Points", extent: [], count: 1 }]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 26, lng: 119, marker: {} },
-    ]);
+    stubFeatures([{ lat: 26, lng: 119 }]);
     m.scanMapLayers();
     m.selectedLayerId = "pts";
     const clearSpy = vi.spyOn(m, "clearHeatmapCanvas");
@@ -371,9 +375,7 @@ describe("event-bus bindings", () => {
       { id: "pts", name: "Points", extent: [], count: 1 },
       { id: "other", name: "Other", extent: [], count: 1 },
     ]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 26, lng: 119, marker: {} },
-    ]);
+    stubFeatures([{ lat: 26, lng: 119 }]);
     m.scanMapLayers();
     m.selectedLayerId = "pts";
     const clearSpy = vi.spyOn(m, "clearHeatmapCanvas");

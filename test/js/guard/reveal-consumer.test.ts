@@ -9,14 +9,16 @@ import { codeOnly } from "./shared/vocabulary-scan.js";
 // are equivalent writes that a regex on `uiIntent: UI_INTENT.X` never sees.
 // This guard therefore works from the property name, which every one of those
 // forms must spell:
-//   1. `uiIntent` may appear in only two files (the command type and
-//      LayerControl's controller), and not one line anywhere else;
+//   1. `uiIntent` may appear in only three files (the command type, the public
+//      command-kind list and LayerControl's controller), and not one line
+//      anywhere else;
 //   2. in the controller every `uiIntent` line must be one of the three
 //      sanctioned shapes (dispatch read, reveal write, setVisible NONE write),
 //      so an equivalent write form is a failure wherever it is added;
-//   3. `UI_INTENT.REVEAL` appears exactly twice in the controller — one read in
-//      `dispatch()`, one write in the public `reveal()` — and the shared
-//      `revealLayer(` primitive has exactly one call site, inside `dispatch()`;
+//   3. `UI_INTENT.REVEAL` appears exactly three times in the controller - two
+//      reads in `dispatch()` (the visibility and uiIntent arms), one write in
+//      the public `reveal()` - and the shared `revealLayer(` primitive has
+//      exactly one call site, inside `dispatch()`;
 //      a second component assembling its own reveal command bypasses the
 //      public LayerAPI entry and is RED.
 // Adding a `uiIntent` use or restructuring `reveal()` must update this guard
@@ -33,6 +35,7 @@ const JS_ROOT = join(ROOT, "foliplus/js");
 const REVEAL_REL = "control/LayerControl/ui/reveal.ts";
 const CONTROLLER_REL = "control/LayerControl/controller.ts";
 const QUERY_TYPE_REL = "core/layer/query/type.ts";
+const QUERY_PUBLIC_REL = "core/layer/query/public.ts";
 const CONST_REL = "core/layer/const.ts";
 const source = (rel: string): string => readFileSync(join(JS_ROOT, rel), "utf8");
 
@@ -76,12 +79,17 @@ const SANCTIONED_LINES: Readonly<Record<string, readonly string[]>> = {
   [CONTROLLER_REL]: [
     // dispatch(): the one read that routes to the shared reveal primitive.
     "command.uiIntent === UI_INTENT.REVEAL",
+    // dispatch(): the uiIntent command arm is a presentation request, not a
+    // visibility value.
+    'if (command.kind === "uiIntent")',
     // reveal(): the one construction of a REVEAL command.
     "uiIntent: UI_INTENT.REVEAL",
     // setVisible(): the explicit "no UI work" write.
     "uiIntent: UI_INTENT.NONE",
   ],
-  [QUERY_TYPE_REL]: ["readonly uiIntent?: UIIntent;"],
+  [QUERY_TYPE_REL]: ["readonly uiIntent?: UIIntent;", 'readonly kind: "uiIntent";'],
+  // The public kind list must spell the command kind it advertises.
+  [QUERY_PUBLIC_REL]: ['"uiIntent",'],
 };
 
 /** Every TypeScript source in the shipped runtime (not tests). */
@@ -129,7 +137,7 @@ const assertUiIntentSurface = (sources: readonly Source[]): void => {
   expect(
     [...new Set(lines.map(hit => hit.file))].sort(),
     "uiIntent may only appear in the command type and LayerControl's controller",
-  ).toEqual([QUERY_TYPE_REL, CONTROLLER_REL].sort());
+  ).toEqual([QUERY_PUBLIC_REL, QUERY_TYPE_REL, CONTROLLER_REL].sort());
 
   // 2. Every line is one of the sanctioned shapes. Shorthand / bracket /
   //    assignment forms have no sanctioned spelling and land here.
@@ -152,8 +160,8 @@ const assertUiIntentSurface = (sources: readonly Source[]): void => {
   const controllerCode = codeOnly(controller.text);
   expect(
     countMatches(controllerCode, /UI_INTENT\.REVEAL\b/g),
-    "controller constructs/reads UI_INTENT.REVEAL exactly twice (1 read + 1 write)",
-  ).toBe(2);
+    "controller reads the REVEAL intent twice (visibility and uiIntent arms) and writes it once",
+  ).toBe(3);
   expect(
     countMatches(controllerCode, /UI_INTENT\.NONE\b/g),
     "controller writes UI_INTENT.NONE exactly once (setVisible's explicit no-op)",
@@ -161,7 +169,7 @@ const assertUiIntentSurface = (sources: readonly Source[]): void => {
 
   const dispatch = controllerBody(
     sources,
-    "  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {",
+    "  dispatch(command: LayerCommand): LayerDispatchResult {",
   );
   const reveal = controllerBody(sources, "  reveal(id: string): boolean {");
   expect(
@@ -288,7 +296,7 @@ describe("uiIntent vocabulary is single-sourced", () => {
     expect(codeOnly(source(QUERY_TYPE_REL))).toContain("readonly uiIntent?: UIIntent;");
   });
 
-  it("keeps uiIntent on two files, three sanctioned shapes and one reveal write", () => {
+  it("keeps uiIntent on three files, the sanctioned shapes and one reveal write", () => {
     assertUiIntentSurface(runtimeSources());
   });
 
@@ -466,7 +474,7 @@ describe("reveal consumer uses the shared UI primitives", () => {
   it("keeps dispatch confined to id validation and the UI intent call", () => {
     const body = controllerBody(
       runtimeSources(),
-      "  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {",
+      "  dispatch(command: LayerCommand): LayerDispatchResult {",
     );
     expect(body).toContain("command.uiIntent === UI_INTENT.REVEAL");
     expect(body).toContain("revealLayer(this.ui, command.id)");
@@ -498,7 +506,7 @@ describe("reveal consumer uses the shared UI primitives", () => {
   it("removing the reveal branch from dispatch fails the guard", () => {
     const body = controllerBody(
       runtimeSources(),
-      "  dispatch(command: LayerVisibilityCommand): LayerDispatchResult {",
+      "  dispatch(command: LayerCommand): LayerDispatchResult {",
     );
     const broken = body.replace(
       /\s*if \(command\.uiIntent === UI_INTENT\.REVEAL[\s\S]*?\n    \}/,

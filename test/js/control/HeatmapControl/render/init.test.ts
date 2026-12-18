@@ -3,6 +3,7 @@ import {
   installHeatmapGlobals,
   makeCtrl,
   makeManager,
+  stubFeatures,
   stubPointLayers,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -115,7 +116,6 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     window.map.foliplus.LayerAPI = {
       ...window.map.foliplus.LayerAPI,
       getLayersByType: vi.fn(() => []),
-      extractPoints: vi.fn(() => []),
       createCanvas: vi.fn(() => {
         const canvas = document.createElement("canvas");
         return {
@@ -134,9 +134,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
     stubPointLayers([{ id: "lonely", name: "Lonely", extent: [] }]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
     const ctrl = makeCtrl(m);
     const renderSpy = vi.spyOn(m, "renderHexagons");
 
@@ -151,9 +149,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
     stubPointLayers([{ id: "lonely", name: "Lonely", extent: [] }]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
     const ctrl = makeCtrl(m);
     // Auto-select picks the single layer during rebuild; stubbing the redraw
     // keeps cachedFeatures null (it is normally set by renderHexagons), so the
@@ -211,9 +207,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
       parentKey: null,
       path: [],
     }));
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
     const ctrl = makeCtrl(m);
 
     initScan(ctrl);
@@ -293,9 +287,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
     stubPointLayers([{ id: "p1", name: "P1", extent: [] }]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
     m.selectedLayerId = "p1";
     // A non-count agg exercises the full field-selector refresh path.
     m.agg = CONST.AGG.SUM;
@@ -319,9 +311,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   // wholesale, so LayerAPI mocks must be re-applied after each call.
   const seedLonely = () => {
     stubPointLayers([{ id: "lonely", name: "Lonely", extent: [] }]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
   };
 
   it("suppresses auto-select across a reload after the user cleared it explicitly", async () => {
@@ -371,9 +361,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
       { id: "a", name: "A", extent: [] },
       { id: "b", name: "B", extent: [] },
     ]);
-    window.map.foliplus.LayerAPI.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]);
+    stubFeatures([{ lat: 1, lng: 2 }]);
     expect(m.loadSavedConfig()).toBeNull();
     const ctrl = makeCtrl(m);
     const renderSpy = vi.spyOn(m, "renderHexagons");

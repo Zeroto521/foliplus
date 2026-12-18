@@ -90,7 +90,7 @@
       "id": "9-15",
       "section": "9",
       "status": "decided",
-      "ref": "foliplus/js/core/layer/query/type.ts:189 - keep the LayerAPI.forgetSavedOrder name"
+      "ref": "foliplus/js/core/layer/query/type.ts:218 - dropPersisted(id, scope) is the one persisted-state drop name (forgetSavedOrder/dropPersistedLayerState merged)"
     },
     {
       "id": "9-16",

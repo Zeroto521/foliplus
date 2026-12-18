@@ -136,7 +136,7 @@ const bindMapEvents = (m: HeatmapHost) => {
     // Membership is read from the published View, never from the registry.
     const api = map.foliplus!.LayerAPI!;
     const stillRegistered =
-      !api.panelMounted ||
+      !api.LayerControlMounted ||
       api.view?.().rows.some(row => row.id === m.selectedLayerId) === true;
     if (!stillRegistered) return;
     const operation = new SettledOperation(m.events);

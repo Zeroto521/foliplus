@@ -1,10 +1,24 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  LayerInfoRegistry,
   deriveLayerKind,
   findLayer,
   isLayerInPanes,
   paintsAtZoom,
 } from "#core/layer/index.js";
+import { layerLookupOf, registerLayerLookup } from "#core/layer/runtime/layerLookup.js";
+
+const globals: string[] = [];
+const setGlobal = (id: string, layer: L.Layer): void => {
+  (window as unknown as Record<string, unknown>)[id] = layer;
+  globals.push(id);
+};
+
+afterEach(() => {
+  for (const id of globals.splice(0)) {
+    delete (window as unknown as Record<string, unknown>)[id];
+  }
+});
 
 describe("findLayer", () => {
   it("resolves a layer from map._layers", () => {
@@ -35,6 +49,49 @@ describe("findLayer", () => {
       vi.unstubAllGlobals();
     }
     expect(found).toBeNull();
+  });
+
+  it("resolves a createLayers-registered id through the registry bridge", () => {
+    // The bridge is the only path that knows this id: no Leaflet stamp is
+    // keyed by it and no window global exists.
+    const map = { _layers: {} } as unknown as L.Map;
+    const layer = { options: {} } as L.Layer;
+    registerLayerLookup(map, id => (id === "created" ? layer : null));
+    expect(findLayer(map, "created")).toBe(layer);
+  });
+
+  it("registers the bridge when a LayerInfoRegistry is constructed with a map", () => {
+    const map = { _layers: {} } as unknown as L.Map;
+    new LayerInfoRegistry([], map);
+    expect(layerLookupOf(map)).toBeTypeOf("function");
+    expect(layerLookupOf(map)?.("unknown")).toBeNull();
+  });
+
+  it("falls back to window when the lookup returns null", () => {
+    const map = { _layers: {} } as unknown as L.Map;
+    registerLayerLookup(map, () => null);
+    const layer = { options: {} } as L.Layer;
+    setGlobal("global-two", layer);
+    expect(findLayer(map, "global-two")).toBe(layer);
+  });
+
+  it("prefers the registry over a window global of the same id", () => {
+    // New semantics: the registry is more authoritative than a page global.
+    const map = { _layers: {} } as unknown as L.Map;
+    const registered = { options: {} } as L.Layer;
+    const global = { options: {} } as L.Layer;
+    registerLayerLookup(map, id => (id === "both" ? registered : null));
+    setGlobal("both", global);
+    expect(findLayer(map, "both")).toBe(registered);
+  });
+
+  it("keeps two maps isolated", () => {
+    const first = { _layers: {} } as unknown as L.Map;
+    const second = { _layers: {} } as unknown as L.Map;
+    const layer = { options: {} } as L.Layer;
+    registerLayerLookup(first, () => layer);
+    expect(findLayer(first, "x")).toBe(layer);
+    expect(findLayer(second, "x")).toBeNull();
   });
 });
 

@@ -5,11 +5,13 @@
   // as a regression guard rather than a new capability.
   const map = window.__map;
   const api = map.foliplus.LayerAPI;
-  const li = api.layers.find(l => l.id.startsWith("foliplus_measure"));
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
+  const li = layerList().find(l => l.id.startsWith("foliplus_measure"));
   if (!li) {
-    return { error: "measure layer not registered", ids: api.layers.map(l => l.id) };
+    return { error: "measure layer not registered", ids: layerList().map(l => l.id) };
   }
-  if (!li.layer) return { error: "measure layer has no Leaflet layer", id: li.id };
+  if (!api.getVisibility(li.id))
+    return { error: "measure layer has no visibility verdict", id: li.id };
 
   // ⋮ → Style, the same two clicks a user makes.
   const row = document.querySelector(`.foliplus-layer-item[data-layer-id="${li.id}"]`);
@@ -59,12 +61,12 @@
     track.dispatchEvent(new PointerEvent("pointerup", { ...base, buttons: 0 }));
   };
 
-  const onMapBefore = map.hasLayer(li.layer);
+  const onMapBefore = api.getVisibility(li.id)?.visible ?? null;
   driveThumb(0, outMin);
-  const onMapOut = map.hasLayer(li.layer);
+  const onMapOut = api.getVisibility(li.id)?.visible ?? null;
 
   driveThumb(0, mapMin);
-  const onMapBack = map.hasLayer(li.layer);
+  const onMapBack = api.getVisibility(li.id)?.visible ?? null;
 
   return {
     id: li.id,

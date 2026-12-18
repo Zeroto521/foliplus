@@ -8,8 +8,8 @@
   const isStub = () => {
     const api = window.map.foliplus.LayerAPI;
     const probe =
-      Object.getOwnPropertyDescriptor(api, "layers") ??
-      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(api), "layers");
+      Object.getOwnPropertyDescriptor(api, "layerIds") ??
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(api), "layerIds");
     return !probe?.get;
   };
   const afterRemoveStub = isStub();

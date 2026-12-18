@@ -1,13 +1,11 @@
 // HeatmapControl type definitions — shared data shapes consumed by manager,
 // data aggregation, canvas rendering, and persistence modules.
+import type { LayerFeatureData } from "#core/layer/index.js";
 import type { ClassifyMethod } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
-/** A point marker carrying an optional numeric value (foliplus data contract). */
-type HeatmapPointMarker = (L.Marker | L.CircleMarker) & {
-  value?: number;
-  options?: { value?: number };
-};
+/** One source point as plain data (the core feature walk's shape). */
+type HeatmapPoint = LayerFeatureData;
 
 /** A hexagon feature drawn on the heatmap canvas. */
 interface HexFeature {
@@ -43,7 +41,6 @@ interface SelectedPoint {
   lat: number;
   lng: number;
   value: number;
-  marker: L.Marker;
 }
 
 /** The Python CONFIG style defaults snapshotted at init, so Reset restores
@@ -81,7 +78,7 @@ export type {
   AggregatedData,
   HexCell,
   HexFeature,
-  HeatmapPointMarker,
+  HeatmapPoint,
   SavedConfig,
   SelectedPoint,
   StyleDefaults,

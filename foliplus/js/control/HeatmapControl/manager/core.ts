@@ -3,6 +3,7 @@ import * as CONST from "../const.js";
 import { commitFilter } from "../scan/filter.js";
 import {
   type AggregatedData,
+  type HeatmapPoint,
   type HexFeature,
   type SavedConfig,
   type SelectedPoint,
@@ -120,7 +121,7 @@ class HeatmapManager {
    *  `aggregateBins` arithmetic. Invalidation: `onLayerChange` /
    *  `clearHeatmapCanvas`. */
   /** Snapshot cache — built once per source layer, reused across filter
-   *  changes. `snapshotFromPoints` normalises the extracted points; the
+   *  changes. `snapshotFromFeatures` normalises the walked features; the
    *  filter evaluator (`matches`) reads `fields` directly.
    *  Invalidation: `onLayerChange` / `clearHeatmapCanvas`. */
   /** The shared filter store — one per-map singleton, this manager is the
@@ -269,8 +270,8 @@ class HeatmapManager {
   collectFields(layers: Array<{ id: string }>): string[] {
     return this.parts.extract.collectFields(layers);
   }
-  getPointValue(marker: L.Marker | L.CircleMarker): number {
-    return this.parts.extract.getPointValue(marker);
+  getPointValue(feature: HeatmapPoint): number {
+    return this.parts.extract.getPointValue(feature);
   }
   getSelectedPoints(): SelectedPoint[] {
     return this.parts.extract.getSelectedPoints();

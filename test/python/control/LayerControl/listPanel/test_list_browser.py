@@ -43,7 +43,7 @@ class TestListBrowser(LayerControlBrowserBase):
             assert result["after"] is False
 
     def test_layers_view_is_readonly(self, browser, tmp_path):
-        """api.layers is a read-only view — direct mutation is blocked.
+        """api.view().rows and api.layerIds are read-only views - direct mutation is blocked.
 
         External callers must go through LayerAPI (registerLayer/unregisterLayer
         etc.) so the registry index can never be bypassed or drift from the list.
@@ -58,6 +58,10 @@ class TestListBrowser(LayerControlBrowserBase):
             assert result["spliceThrew"] is True, "splice should throw"
             assert result["assignThrew"] is True, "index assign should throw"
             assert result["shiftThrew"] is True, "shift should throw"
+            assert result["idsPushThrew"] is True, "layerIds push should throw"
+            assert result["idsSpliceThrew"] is True, "layerIds splice should throw"
+            assert result["idsAssignThrew"] is True, "layerIds assign should throw"
+            assert result["idsShiftThrew"] is True, "layerIds shift should throw"
 
 
 class TestListPerformanceBrowser(LayerControlBrowserBase):

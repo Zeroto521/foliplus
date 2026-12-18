@@ -235,6 +235,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   reason: string;
 }> = [
   {
+    file: "core/layer/resolve/filterEval.test.ts",
+    spec: "#core/layer/snapshot.js",
+    reason:
+      "type-only fixtures for the pure filter evaluator; internal snapshot types stay off the public barrel, and the owner module is stable across the Heatmap migration",
+  },
+  {
     file: "core/layer/command/effect.test.ts",
     spec: "#core/layer/command/effect.js",
     reason:
@@ -245,6 +251,18 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     spec: "#core/layer/command/presenceState.js",
     reason:
       "presence table is deliberately kept out of the cluster barrel: its production consumers are the command modules that import it relatively, so a barrel re-export would be dead; its own test is the sole direct consumer",
+  },
+  {
+    file: "core/layer/runtime/layerLookup.test.ts",
+    spec: "#core/layer/runtime/layerLookup.js",
+    reason:
+      "per-map lookup bridge deliberately kept out of the cluster barrel: its production consumers import it relatively, so a barrel re-export would be dead; its own test is the sole direct consumer",
+  },
+  {
+    file: "core/layer/runtime/capabilityQuery.test.ts",
+    spec: "#core/layer/runtime/layerLookup.js",
+    reason:
+      "the capability query test seeds the per-map lookup exactly as the registry does, and the bridge stays out of the barrel because a re-export would be dead",
   },
   // The three helpers below are deliberately kept out of their cluster
   // barrel after the dead-export burn-down: importing the barrel would defeat

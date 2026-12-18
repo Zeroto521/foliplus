@@ -1,7 +1,7 @@
 // control/HeatmapControl/ui/scan — the empty-state hint must not outlive the
 // state it describes (a source that appears later clears it), and layer
 // visibility must not make a point layer look absent.
-import { makeCtrl, makeManager, stubPointLayers } from "../fixture.js";
+import { makeCtrl, makeManager, stubFeatures, stubPointLayers } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   layerControlOf,
@@ -23,7 +23,7 @@ const mountHint = () => {
  *  foliplus stub onto it, so the owner must be registered on that map. */
 const mountOwner = (map: L.Map) => {
   // This fixture writes a bare LayerAPI stub; mirror the owner table's verdict.
-  Object.defineProperty(map.foliplus!.LayerAPI!, "panelMounted", {
+  Object.defineProperty(map.foliplus!.LayerAPI!, "LayerControlMounted", {
     value: true,
     configurable: true,
   });
@@ -60,9 +60,7 @@ describe("HeatmapControl empty-source hint", () => {
       configurable: true,
     });
     stubPointLayers([{ id: "hidden", name: "Hidden", visible: false }]);
-    window.map.foliplus!.LayerAPI!.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]) as never;
+    stubFeatures([{ lat: 1, lng: 2 }]);
     const hint = mountHint();
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
@@ -97,7 +95,7 @@ describe("HeatmapControl empty-source hint", () => {
     );
   });
 
-  it("reads panelMounted from the handle even when an owner is registered", async () => {
+  it("reads LayerControlMounted from the handle even when an owner is registered", async () => {
     // The death RED for the documented slot: a regression back to the owner
     // table would see hasLayerControl=true here and show no_layer instead.
     const m = makeManager();
@@ -106,7 +104,7 @@ describe("HeatmapControl empty-source hint", () => {
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
     mountOwner(ctrl.mgr.map);
-    Object.defineProperty(ctrl.mgr.map.foliplus!.LayerAPI!, "panelMounted", {
+    Object.defineProperty(ctrl.mgr.map.foliplus!.LayerAPI!, "LayerControlMounted", {
       value: false,
       configurable: true,
     });
@@ -136,9 +134,7 @@ describe("HeatmapControl empty-source hint", () => {
     expect(hint.set).toHaveBeenCalledTimes(1);
 
     stubPointLayers([{ id: "late", name: "Late" }]);
-    window.map.foliplus!.LayerAPI!.extractPoints = vi.fn(() => [
-      { lat: 1, lng: 2, marker: {} },
-    ]) as never;
+    stubFeatures([{ lat: 1, lng: 2 }]);
     rebuildLayerDropdown(ctrl);
 
     expect(hint.clear).toHaveBeenCalledWith("HeatmapControl");

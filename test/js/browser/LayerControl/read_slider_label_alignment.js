@@ -15,6 +15,7 @@ async () => {
   if (!ctrl) return { error: "no __layerCtrl" };
   const ui = ctrl.mgr.ui;
   const api = ctrl.mgr.map.foliplus.LayerAPI;
+  const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
 
   const boxOf = el => {
     if (!el) return null;
@@ -72,7 +73,7 @@ async () => {
     };
   };
 
-  const realBases = api.layers.filter(
+  const realBases = layerList().filter(
     layer => layer.role === "base" && layer.id !== "foliplus_color_map",
   );
   if (realBases.length !== 1) {

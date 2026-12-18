@@ -3,7 +3,8 @@
   // heatmap's layer id, cache status, whether the canvas is still registered
   // with LayerAPI, and the total row count.
   const m = window.__heatmapCtrl.mgr;
-  const layers = window.map.foliplus.LayerAPI.layers;
+  const api = window.map.foliplus.LayerAPI;
+  const layers = api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   return {
     selected: m.selectedLayerId,
     heatmapLayer: m.layerId,

@@ -12,8 +12,8 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LayerSurface } from "#core/layer/index.js";
 import * as CONST from "#core/layer/index.js";
-import * as capabilityModule from "#foliplus/core/layer/runtime/capabilityProbe.js";
-import * as carrierModule from "#foliplus/core/layer/runtime/carrier.js";
+import * as capabilityModule from "#core/layer/runtime/capabilityProbe.js";
+import * as carrierModule from "#core/layer/runtime/carrier.js";
 
 beforeEach(resetSurfaceMocks);
 
