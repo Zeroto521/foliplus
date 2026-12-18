@@ -288,10 +288,22 @@ describe("custom provider (declarative dict)", () => {
     search: { url: "/search?q={q}" },
     reverse: { url: "/reverse?lon={lon}&lat={lat}" },
     normalize: {
-      search:
-        "d => d.results && d.results[0] ? { lng: String(d.results[0].lon), lat: String(d.results[0].lat), display_name: d.results[0].label } : null",
-      reverse: "d => (d && d.label) || ''",
-    },
+      search: {
+        $first: {
+          $map: {
+            from: { $default: [{ $get: "$.results" }, { $array: [] }] },
+            to: {
+              $object: {
+                lng: { $toString: { $get: "$.lon" } },
+                lat: { $toString: { $get: "$.lat" } },
+                display_name: { $get: "$.label" },
+              },
+            },
+          },
+        },
+      },
+      reverse: { $default: [{ $get: "$.label" }, ""] },
+    } as any,
   };
 
   it("geocode resolves a declarative custom provider", async () => {

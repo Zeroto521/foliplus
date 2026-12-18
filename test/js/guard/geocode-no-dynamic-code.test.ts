@@ -2,9 +2,9 @@
 //
 // The extension contract says declarations are data:
 // no eval, no new Function, no string timers, no dynamic import of declared
-// content. A structural arrow-function check is not a security boundary, so
-// this guard scans core/geocode for the spellings and keeps exactly one
-// reviewed legacy exception. A new site and a vanished exception both fail.
+// content. A structural check of a string is not a security boundary, so this
+// guard scans core/geocode for the spellings and keeps no exception at all. A
+// new site and a stale allowlist entry both fail.
 import { walkFiles } from "./shared/source-scan.js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -12,15 +12,11 @@ import { describe, expect, it } from "vitest";
 
 const GEOCODE_DIR = "foliplus/js/core/geocode";
 
-/** The one legacy dynamic-code site, exact and reviewed. */
-const LEGACY_DYNAMIC_CODE = [
-  {
-    file: "util.ts",
-    match: "fn = (0, eval)(source);",
-    reason:
-      "normalizer source strings are the documented legacy contract; a closed schema replaces them in the next version",
-  },
-] as const;
+/** One reviewed exception shape. The table is empty: declarations are data. */
+type LegacyEntry = { file: string; match: string; reason: string };
+
+/** No dynamic-code site is legal in this surface. */
+const LEGACY_DYNAMIC_CODE: readonly LegacyEntry[] = [];
 
 /** Spellings that execute a string as code in the extension surface. */
 const DYNAMIC_CODE_RX: readonly RegExp[] = [
@@ -47,17 +43,20 @@ const dynamicCodeSites = (sources: Record<string, string>): Site[] => {
 };
 
 /** Unreviewed dynamic-code sites and allowlist entries that no longer match. */
-const allowlistProblems = (sites: Site[]): string[] => {
+const allowlistProblems = (
+  sites: Site[],
+  allowlist: readonly LegacyEntry[] = LEGACY_DYNAMIC_CODE,
+): string[] => {
   const problems: string[] = [];
   for (const site of sites) {
-    const reviewed = LEGACY_DYNAMIC_CODE.some(
+    const reviewed = allowlist.some(
       entry => entry.file === site.file && site.text.includes(entry.match),
     );
     if (!reviewed) {
       problems.push(`${site.file}:${site.line}: dynamic code ${site.text}`);
     }
   }
-  for (const entry of LEGACY_DYNAMIC_CODE) {
+  for (const entry of allowlist) {
     const hits = sites.filter(
       site => site.file === entry.file && site.text.includes(entry.match),
     );
@@ -87,8 +86,12 @@ describe("geocode extension surface executes no strings", () => {
     expect(real["geocoder.ts"]).toBeDefined();
   });
 
-  it("finds only the reviewed legacy site", () => {
+  it("finds no dynamic code in the real tree", () => {
     expect(allowlistProblems(dynamicCodeSites(real))).toEqual([]);
+  });
+
+  it("keeps zero reviewed exceptions", () => {
+    expect(LEGACY_DYNAMIC_CODE).toEqual([]);
   });
 
   it("turns RED on a new eval", () => {
@@ -108,10 +111,9 @@ describe("geocode extension surface executes no strings", () => {
     expect(allowlistProblems(dynamicCodeSites(injected))).not.toEqual([]);
   });
 
-  it("turns RED when the legacy site disappears (stale allowlist)", () => {
-    const without = { ...real };
-    delete without["util.ts"];
-    expect(allowlistProblems(dynamicCodeSites(without))).toContainEqual(
+  it("turns RED when a reviewed exception disappears (stale allowlist)", () => {
+    const entry = { file: "util.ts", match: "never-there", reason: "teeth" };
+    expect(allowlistProblems(dynamicCodeSites(real), [entry])).toContainEqual(
       expect.stringContaining("stale allowlist"),
     );
   });
