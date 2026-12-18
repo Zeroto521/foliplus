@@ -87,6 +87,9 @@ describe("importCandidates", () => {
       "#core/layer/index.js",
       "#core/layer.js",
     ]);
+    expect(importCandidates("core/layer/internal")).toEqual([
+      "#core/layer/internal.js",
+    ]);
     expect(importCandidates("platform/dom")).toEqual([
       "#platform/dom.js",
       "#platform/dom/index.js",

@@ -17,7 +17,11 @@
 // are never declared, so they cannot appear in the bundle. The scan itself
 // lives in script/build/import-scan.mjs — the same engine
 // script/build/scan-registry.mjs uses, so publishing and reading cannot drift.
-import { SHARED_SPEC_REGEX_SOURCE, namespacePrefixRules } from "./build-path.mjs";
+import {
+  SHARED_SPEC_REGEX_SOURCE,
+  isPrivateCoreModuleSpec,
+  namespacePrefixRules,
+} from "./build-path.mjs";
 import {
   collectSources,
   scanSharedImports as scanSharedImportsEngine,
@@ -80,6 +84,11 @@ const collectExports = (filePath, seen = new Set(), depth = 0) => {
  *  rule and lands on `core.<sub>` — the same namespace scan-registry folds
  *  the sub's used exports into (the barrel-backed `foliplus.core.<sub>`),
  *  so a shim never reads a flattened `core.<last>` that nobody publishes.
+ *  The one exception is an exact private core module
+ *  (`isPrivateCoreModuleSpec`, today `core/layer/internal`): its exports are
+ *  published under the nested `core.<sub>.<file>` namespace by scan-registry
+ *  instead of the cluster barrel, so the shim reads that private namespace and
+ *  the module stays out of public barrel exports.
  *  `platform.<sub>` follows the same rule; `BaseControl` (i.e.
  *  `#foliplus/BaseControl.js`) is a bare top-level export.
  *
@@ -103,6 +112,9 @@ const runtimeTarget = spec => {
     return last === "index" ? "ui" : `ui.${last}`;
   }
   if (spec.startsWith("core/")) {
+    if (isPrivateCoreModuleSpec(spec)) {
+      return `core.${spec.slice("core/".length).replaceAll("/", ".")}`;
+    }
     const sub = spec.split("/")[1];
     return sub === "index" ? `#${spec}` : `core.${sub}`;
   }
