@@ -1,5 +1,5 @@
 // test/js/core/geocode/runtime.test.ts - the page-level geocode runtime contract.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GeocodeRuntime } from "#core/geocode/runtime.js";
 import type { GeocodeProvider } from "#core/geocode/type.js";
 
@@ -47,6 +47,23 @@ describe("GeocodeRuntime", () => {
     now = 42;
     runtime.markRequest("p");
     expect(runtime.lastRequestAt("p")).toBe(42);
+  });
+
+  it("follows a replaced Date.now instead of a captured reference", () => {
+    // Fake timers replace Date.now after module load; a runtime that captured
+    // the function at construction would keep reading the wall clock and
+    // silently break every throttle-window test.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    try {
+      const runtime = new GeocodeRuntime();
+      runtime.markRequest("p");
+      expect(runtime.lastRequestAt("p")).toBe(
+        new Date("2024-01-01T00:00:00.000Z").getTime(),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("dispose drops the cache and every provider bucket", () => {

@@ -45,8 +45,10 @@ class GeocodeRuntime implements RateLimitState {
   private readonly minIntervals = new Map<string, number>();
   private readonly clock: () => number;
 
-  constructor(clock: () => number = Date.now) {
-    this.clock = clock;
+  constructor(clock?: () => number) {
+    // Resolve Date.now lazily: fake timers replace it after module load, and a
+    // captured reference would keep reading the wall clock.
+    this.clock = clock ?? (() => Date.now());
   }
 
   now(): number {
