@@ -461,6 +461,8 @@ describe("LayerAPI capability contract", () => {
     expect(LAYER_API_CAPABILITIES.version).toBe(surface.version);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
     expect(Object.isFrozen(LAYER_API_CAPABILITIES.register)).toBe(true);
+    expect(Object.isFrozen(LAYER_API_CAPABILITIES.filter)).toBe(true);
+    expect(LAYER_API_CAPABILITIES.filter).toEqual({ hostContract: 1 });
     expect(
       Object.prototype.hasOwnProperty.call(LAYER_API_CAPABILITIES, "extensions"),
       "public capabilities no longer expose extensions",
@@ -832,6 +834,7 @@ type SurfaceContract = {
   deferred: Record<string, DeferredSlot>;
   commands: string[];
   events: string[];
+  filter: { hostContract: number };
 };
 
 /** The guide's one version statement, or null when it is absent (fail closed). */
@@ -899,9 +902,10 @@ const capabilityViolations = (
     readonly events: readonly string[];
     readonly register: Readonly<Record<string, boolean>>;
     readonly extensions?: unknown;
+    readonly filter?: { readonly hostContract: number };
   },
   interfaceNames: readonly string[],
-  pinned: Pick<SurfaceContract, "commands" | "events">,
+  pinned: Pick<SurfaceContract, "commands" | "events" | "filter">,
 ): string[] => {
   const hits: string[] = [];
   const names = new Set(interfaceNames);
@@ -919,6 +923,9 @@ const capabilityViolations = (
     hits.push("R6 commands");
   }
   if (capabilities.events.join(",") !== pinned.events.join(",")) hits.push("R6 events");
+  if (capabilities.filter?.hostContract !== pinned.filter.hostContract) {
+    hits.push("R6 filter.hostContract");
+  }
   return hits;
 };
 

@@ -9,7 +9,7 @@ import type { LayerCommand } from "./type.js";
 import { EVENTS } from "#core/event/index.js";
 
 /** Human-readable structural version; the numeric capability version derives. */
-const LAYER_API_VERSION = "6" as const;
+const LAYER_API_VERSION = "7" as const;
 
 /** Command kinds a caller may dispatch through the public surface.
  *
@@ -21,6 +21,10 @@ const LAYER_API_VERSION = "6" as const;
 const LAYER_COMMAND_KINDS = Object.freeze([
   "visibility",
   "uiIntent",
+  "filter",
+  "filterReset",
+  "filterDrop",
+  "filterRevalidate",
 ] as const satisfies readonly LayerCommand["kind"][]);
 
 // Compile-time exhaustiveness assertion; void keeps it alive under noUnusedLocals.
@@ -72,6 +76,13 @@ const LAYER_REASON = Object.freeze({
     UNKNOWN_ID: "dispatch.unknownId",
     NOT_ATTACHED: "dispatch.notAttached",
   }),
+  filter: Object.freeze({
+    UNKNOWN_LAYER: "filter.unknownLayer",
+    UNKNOWN_SOURCE: "filter.unknownSource",
+    NOT_HOST_OWNER: "filter.notHostOwner",
+    INVALID_VALUE: "filter.invalidValue",
+    HOST_ERROR: "filter.hostError",
+  }),
 });
 
 /** One frozen capability record: the stub and the controller read the same
@@ -85,6 +96,7 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   dims: Object.freeze(Object.values(DIM)),
   kinds: Object.freeze(Object.values(LAYER_KIND)),
   register: Object.freeze({ transient: false, layerType: false, rowAction: false }),
+  filter: Object.freeze({ hostContract: 1 }),
 } as const);
 
 export { LAYER_API_CAPABILITIES, LAYER_REASON };

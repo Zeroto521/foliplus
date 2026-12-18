@@ -9,7 +9,7 @@ empty/false/null on the stub, and there is no optional fallback to branch on.
 
 ## Version and capabilities
 
-`api.capabilities.version` is the API contract version (currently `6`), independent of
+`api.capabilities.version` is the API contract version (currently `7`), independent of
 the foliplus package version. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
 instead of sniffing the implementation or trying the slot and catching errors.
@@ -26,7 +26,20 @@ are merged into `getVisibility`, `exportSnapshot` is `getExportFacts`,
 `getFeatureCount` answers `number | null`, `setVisible`/`reveal` go through
 `dispatch`, the three move slots are `moveLayer(id, to)`, and the two drop slots are
 `dropPersisted(id, scope)`. `capabilities` keeps `version`, `commands`, `events`,
-`dims`, `kinds` and `register`.
+`dims`, `kinds`, `register` and `filter` (`{ hostContract: 1 }`).
+
+**Version 7 is the clean filter contract**, a breaking change under the pre-v0.5.0
+policy. The public `map.foliplus.filterStore` object, the `FilterStoreReader` type
+and the `ensureFilterStore` / `FilterStore` barrel exports are removed: plugins —
+first-party and third-party alike — reach filters only through the LayerAPI filter
+slots (`registerFilterHost`, `setFilterDeclaration`, `getFilter`, `getFilterSlot`,
+`getFilterModel` and the `filter*` dispatch commands). `registerHost` is renamed
+`registerFilterHost` (no alias) and takes the `contractVersion` it targets.
+`getFilterModel` is pure frozen data: the `onField` write callback is gone, and a
+panel switches fields through a `filterReset` command. `map.foliplus.events` is a
+read-only subscription façade (subscriptions and diagnostics only; emit/publish
+stay internal), `modes`/`interaction` are first-party internal, and `hint` is a
+documented, validated action API.
 
 ## When the API version bumps
 
@@ -34,7 +47,7 @@ are merged into `getVisibility`, `exportSnapshot` is `getExportFacts`,
 - Changing or removing an existing slot, its parameters, or its return shape: bump and mark the CHANGELOG entry **Breaking** (under the pre-v0.5.0 exception, implement directly without a deprecation window).
 - Internal-only changes (no LayerAPI member and no published capability): no bump.
 - Consumers gate on `capabilities.version >= N` or on the slot itself, never on a capability bit that predates the slot.
-- v6 has no optional slots: a slot is either implemented by both the controller and the stub, or it is not part of the contract.
+- v6 and v7 have no optional slots: a slot is either implemented by both the controller and the stub, or it is not part of the contract.
 
 ## Reason codes
 
@@ -47,6 +60,7 @@ carry their family prefix. Branch on the value, never on a message.
 | `commandRejection` | `commandRejection.unknownType`, `commandRejection.invalidDoc`, `commandRejection.invalidPersist`, `commandRejection.reentrant`     |
 | `visibility`       | `visibility.declared`, `visibility.container`, `visibility.zoom`, `visibility.opacity`, `visibility.filter`, `visibility.ancestor` |
 | `dispatch`         | `dispatch.unsupportedCommand`, `dispatch.unknownId`, `dispatch.notAttached`                                                        |
+| `filter`           | `filter.unknownLayer`, `filter.unknownSource`, `filter.notHostOwner`, `filter.invalidValue`, `filter.hostError`                    |
 
 ## Public surface
 
@@ -54,7 +68,7 @@ carry their family prefix. Branch on the value, never on a message.
 
 | Slot                   | Kind    | Contract                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `capabilities`         | read    | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`). Feature-detect here instead of inferring from mounted controls or map contents.                                                                                                                                                                                                                                                                                 |
+| `capabilities`         | read    | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter` with hostContract = 1). Feature-detect here instead of inferring from mounted controls or map contents.                                                                                                                                                                                                                                             |
 | `LayerControlMounted`         | read    | True when the full LayerControl panel is mounted on this map, false while no LayerControl is mounted. Derived from the mounted implementation's owner table, not self-reported.                                                                                                                                                                                                                                                                             |
 | `getVisibility`        | read    | One merged visibility answer `{ visible, intentVisible, reason }`, or `null` for an unknown id or a detached panel. `visible`/`reason` are the effective six-factor verdict; `intentVisible` is the stored intent fact (user choice, else the author's default) and never re-derives `visible`.                                                                                                                                                             |
 | `layerIds`             | read    | Every registered layer id in registry order, frozen (transient layers included: they are on the map without being in the View). One frozen array per registry revision: repeated reads return the same identity.                                                                                                                                                                                                                                            |
@@ -65,14 +79,17 @@ carry their family prefix. Branch on the value, never on a message.
 | `setBorder`            | write   | The single public border write; a delegated layer receives the validated patch from its style hook. Same style-intent exception as `setLabel` (card `#2347`): the delegated branch does not write `LayerDoc`. Read back with `getStyle(id)`.                                                                                                                                                                                                             |
 | `view`                 | read    | The ordered, read-only layer view derived from the same resolve facade as the panel rows. Both implementations provide it.                                                                                                                                                                                                                                                                                                                                  |
 | `getLayer`             | read    | One layer's view row by id, or `null` when unregistered. Both implementations provide it.                                                                                                                                                                                                                                                                                                                                                                   |
-| `dispatch`             | write   | Submit a command through the one apply funnel (`capabilities.commands` lists the accepted kinds: `visibility` and `uiIntent`); returns `{ ok: true }` or `{ ok: false, reason }` with a `LAYER_REASON.dispatch` code for unknown commands, ids or pre-attach calls. The `uiIntent` arm reveals a row without touching visibility or document state.                                                                                                         |
+| `dispatch`             | write   | Submit a command through the one apply funnel (`capabilities.commands` lists `visibility`, `uiIntent`, `filter`, `filterReset`, `filterDrop`, `filterRevalidate`); returns `{ ok: true, changed? }` or `{ ok: false, reason }`. `visibility`/`uiIntent` reject with `LAYER_REASON.dispatch.*`; filter commands reject with `LAYER_REASON.filter.*` (`unknownLayer`, `unknownSource`, `notHostOwner`, `invalidValue`, `hostError`). `changed` is reported for filter writes and revalidation. The `uiIntent` arm reveals a row without touching visibility or document state. |
 | `createCanvas`         | factory | Create a canvas-owned layer from the shared canvas seam.                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `createLayers`         | factory | Create the standard layer set owned by a component.                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `forEachFeature`       | read    | The one generic feature read: one `LayerFeatureData` (plain-number geometry + normalised numeric properties) per callback, never a Leaflet marker or DOM node.                                                                                                                                                                                                                                                                                              |
 | `getLayerPanes`        | read    | Pane names a registered layer's content lives in, including panes the surface synthesized; unknown id returns an empty list.                                                                                                                                                                                                                                                                                                                                |
 | `getExportFacts`       | read    | One layer's export-facing facts as plain data (`id`, carrier `kind`, `panes`, optional `shadowPanes`/`canvasPane`/`tile`), or `null` for an unknown id. Never a Leaflet carrier, canvas element, DOM node or function: ExportControl resolves the DOM from `map` by pane name.                                                                                                                                                                              |
-| `registerHost`         | write   | Register a component's filter host for one of its layers; returns an idempotent unregister, or `null` when no store answers.                                                                                                                                                                                                                                                                                                                                |
-| `setFilterDeclaration` | write   | Write the author declaration of one (layer, source) filter slot.                                                                                                                                                                                                                                                                                                                                                                                            |
+| `registerFilterHost`   | write   | Register/replace one component filter host for `(layerId, source)`. The registration carries `contractVersion: 1` (the `capabilities.filter.hostContract` value); an unsupported version or malformed registration is ignored with a no-op disposer. Replacing a host keeps its stored value; the returned disposer is idempotent and removes only its own registration (an old disposer never removes a replacement). Every host callback is error-isolated by core (`filter.hostError`, reported through `map.foliplus.onError`). |
+| `setFilterDeclaration` | write   | Write the author declaration of one `(layerId, source)` filter slot; `undefined` clears it. Declarations are in-memory only and never persisted.                                                                                                                                                                                                                                                                                                           |
+| `getFilter`            | read    | The committed filter for one slot (`undefined` = none), returning the stored frozen AST reference. Never copies a tree and never exposes a store handle or `onField` callback.                                                                                                                                                                                                                                                                             |
+| `getFilterSlot`        | read    | One frozen pure-data snapshot `LayerFilterSlot` (`layerId`, `source`, `declared`, `owned`, `value`, `resolved`), or `null` when the slot has no host, declaration or owned intent.                                                                                                                                                                                                                                                                         |
+| `getFilterModel`       | read    | One frozen `LayerFilterModel` (dimensions, committed filter, kept/total counts, optional fields) for the slot's registered host, or `null` when no host answers. Pure data: no callbacks.                                                                                                                                                                                                                                                                   |
 | `getFeatureCount`      | read    | Number of countable features, or `null` when the id is unknown or the layer has no countable provider; `getLayer(id)` distinguishes the two.                                                                                                                                                                                                                                                                                                                |
 | `touchLayer`           | write   | Stamp a runtime mutation that did not re-register the layer.                                                                                                                                                                                                                                                                                                                                                                                                |
 | `moveLayer`            | write   | One move entry: `up`/`down` step one slot within the role, `front` moves to the head of the role. Respects the role boundary; false for an unknown id or when already at the requested edge. The direction tag is a compile-time discriminant (not persisted, not in events).                                                                                                                                                                               |
@@ -89,11 +106,17 @@ without a version bump.
 
 ## Events
 
-`map.foliplus.events` is the per-map semantic event bus: `on(name, handler)`
-returns an unsubscribe function. First-party code can coalesce deliveries into
-one animation frame with `subscribe(map, selector, handler, opts)` from
-`core/event`; it is a view over the same bus, not a second subscription
-mechanism. Handlers receive `(payload, meta)`: `meta.origin` says who initiated
+`map.foliplus.events` is the per-map **read-only subscription façade**:
+`on(name, handler)` returns an unsubscribe function, `off(name, handler)`
+removes one handler, and `hasListeners(name)` / `revision` / `eventCount` /
+`listenerCount` are diagnostics. `emit`, `publish` and the rest of the internal
+bus are not on the public face: producers (first-party included) obtain the
+internal bus with `ensureEvents(map)` from `core/event`; plugins broadcast
+content changes through `dataChanged(id)` rather than emitting. First-party
+code can coalesce deliveries into one animation frame with
+`subscribe(map, selector, handler, opts)` from `core/event`; it is a view over
+the same bus, not a second subscription mechanism. Handlers receive
+`(payload, meta)`: `meta.origin` says who initiated
 the change and `meta.revision` is the bus delivery stamp.
 
 The event catalog is documented once, in `doc/source/guide/event-bus.md`: its
@@ -118,6 +141,25 @@ Rules:
 - Public event names only grow: adding one is a minor change; removing one or
   changing its meaning needs a major version. Internal events may change or
   disappear without a version bump.
+
+## Hint actions
+
+`map.foliplus.hint` is a documented PUBLIC_ACTION API callable by any plugin
+through the public face only; there is no separate first-party write channel.
+Inputs are validated before they reach the hint manager, and invalid input is
+logged and ignored rather than thrown into a caller's render pass:
+
+- `set(key, slot, text, opts?)` — `key` must be a non-empty string, `slot` and
+  `text` strings; `opts.duration` (when present) a finite non-negative number;
+  `opts.icon` a string or `null`. Identical text + icon is a no-op.
+- `clear(key, slot?)` — `key` non-empty string; `slot` optional string; omitting
+  `slot` clears every slot of the key.
+- `registerIcon(key, iconSvg)` — both strings; the SVG is sanitised through the
+  shared allowlist parser before it can reach any hint element, and the icon
+  propagates to every live map.
+
+After a map unloads, the mounted actions are inert replacements (post-unload
+`set` logs a warning; `clear`/`registerIcon` are harmless no-ops).
 
 <!-- layer-api-deferred-start -->
 
@@ -156,23 +198,54 @@ reads `map.foliplus.LayerAPI` and does not need them.
 
 ## Filter sub-contract
 
-`map.foliplus.filterStore` is the per-map filter store shared by every
-filter-capable control (Heatmap, Measure, LayerControl). A surface registers a
-host for one `(layerId, source)` pair; reads, writes and resets all go through
-the store, and the store is the only writer of `LayerDoc.layers[id].filter[source]`. Obtain it
-with `ensureFilterStore(map)` (the same ensure-style accessor as the event bus
-and the mode manager).
+Every filter-capable control — Heatmap, Measure, LayerControl's generic layer
+filter, and any third-party plugin — uses the same public LayerAPI filter
+slots. A surface registers one host for its `(layerId, source)` slot with
+`registerFilterHost({ layerId, source, contractVersion: 1, host })`; it writes
+the author declaration with `setFilterDeclaration`, observes state with
+`getFilter` / `getFilterSlot` / `getFilterModel`, and writes user intent,
+reset, drop and revalidation only through
+`dispatch({ kind: "filter" | "filterReset" | "filterDrop" | "filterRevalidate", ... })`.
+Core owns normalization, ownership, the `LayerDoc.layers[id].filter[source]`
+record and host-callback error isolation. There is **no** public
+`map.foliplus.filterStore` object, no `FilterStoreReader`, and no
+`ensureFilterStore` / `FilterStore` export from the `#core/layer` barrel; the
+internal store and runtime are not importable by plugins (the static guard
+`map-api-mount-registry` / `filter-host-registration` fails on any such import;
+the only internal-entry allowance is the LayerAPI implementation owner binding
+the persistence adapter).
+
+Permission rules, all answered with `LAYER_REASON.filter.*`:
+
+- `filter` commits `value` to the slot's user intent (normalized by the host).
+  The layer must exist or the slot must already have a host/declaration; an
+  invalid AST is `filter.invalidValue`, a missing slot is `filter.unknownSource`.
+  `{ ok: true, changed }` reports whether anything was committed.
+- `filterReset` with `source` clears that source's intent (the declaration
+  re-seeds); without `source` it clears the whole layer's intents and
+  declarations.
+- `filterDrop` requires a live host for the slot (`filter.notHostOwner`
+  otherwise); it removes the value, declaration and host registration without
+  repainting.
+- `filterRevalidate` requires a live host and runs the host's `revalidate`
+  transform (reported as `changed`); a host without one is a no-op success.
+
+`FilterSourceHost` is a REGISTER-class contract: core wraps every host callback
+in try/catch and reports a throw through `map.foliplus.onError("filter.hostError", error)`,
+returning `{ ok: false, reason: "filter.hostError" }` for commands (reads fall
+back to `null`/empty). A throwing callback never escapes into another plugin,
+and the previously stored value is kept. Callbacks: required `normalize`,
+`apply`, `invalidate`; optional `publish`, `dimensions`, `counts`, `hasFields`,
+`fields`, and `revalidate(current)` (the surface-owned alignment transform).
 
 <!-- layer-filter-surface-start -->
 
 | Symbol                  | Kind       | Contract                                                                                                                                                                                                                                             |
 | ----------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ensureFilterStore`     | accessor   | Return the per-map store, creating and mounting it on first use; every control on a map shares the instance.                                                                                                                                         |
-| `FilterStore`           | type       | The store facade: host registry, read/write/reset, filter model and revalidation.                                                                                                                                                                    |
-| `FilterSourceHost`      | type       | The variant bits one surface supplies: normalize, apply, optional publish, dimensions, counts and hasFields.                                                                                                                                         |
+| `FilterSourceHost`      | type       | The variant bits one surface supplies through `registerFilterHost`: required `normalize`/`apply`/`invalidate`; optional `publish`, `dimensions`, `counts`, `hasFields`, `fields`, `revalidate(current)`.                                           |
 | `FilterRecord`          | type       | The runtime filter record the store hands around: layer id -> namespace -> `{ touched, value }`. Its persisted home is `LayerDoc.layers[id].filter[source]`, stored per namespace as `{ value, owned }` (`FilterSlot`), never as this runtime shape. |
 | `LayerFilter`           | type       | The filter AST (and/or/atom/enum) or `undefined` for no filter.                                                                                                                                                                                      |
-| `LayerFilterModel`      | type       | What a filter panel renders for one source: dimensions, committed filter, kept and total counts, plus the `onField` write callback and each dimension's optional `format` callback; it is not pure data.                                                                                                                                                     |
+| `LayerFilterModel`      | type       | What a filter panel renders for one source: dimensions, committed filter, kept and total counts and optional field-picker options. Pure data: the v7 `onField` write callback is gone; selecting a field is a `filterReset` command.                  |
 | `FilterEnumDimension`   | type       | One enum dimension a host exposes: field, options, truncation and multi-select flags.                                                                                                                                                                |
 | `FILTER_KIND`           | vocabulary | The three leaf/dimension kinds persisted in filters (`enum` / `range` / `atom`).                                                                                                                                                                     |
 | `FILTER_SOURCE`         | vocabulary | The two built-in source slots (`measure` / `generic`); dynamic sources are namespaced by the store.                                                                                                                                                  |
@@ -184,11 +257,10 @@ and the mode manager).
 
 <!-- layer-filter-surface-end -->
 
-These names are exported from the `#core/layer` barrel for first-party
-controls (the tier-barrel rule). A third party obtains the store from
-`map.foliplus.filterStore` (its type is `FilterStoreReader`: a read-only face; host
-registration goes through `LayerAPI.registerHost`); the `window.foliplus.core.*`
-namespace is not a contract and may disappear with a build. The store's engine internals
+These names are exported from the `#core/layer` barrel for filter-capable
+controls (the tier-barrel rule). Both first-party and third-party plugins obtain
+filter state and writes only through the `LayerAPI` rows above;
+`window.foliplus.core.*` is not a contract and may disappear with a build. The store's engine internals
 (`buildFilterFeatures`, `filterLeafSet`, `normalizeFilter`, `pickFilterField`, ...)
 are not part of this sub-contract: a first-party control that still needs one is
 admitted explicitly in `test/js/guard/layer-public-surface.allowlist.json` with a
@@ -226,7 +298,8 @@ instead of repeating it.
    rebuild state from the panel DOM, row order or class names.
 3. **Write.** Use the named LayerAPI methods. `dispatch(command)` is the one
    command funnel (`capabilities.commands`): a `visibility` command changes
-   state, a `uiIntent` command (such as `reveal`) is UI-only; it answers
+   state, a `uiIntent` command (such as `reveal`) is UI-only, and the four
+   `filter*` commands are the only filter writes; it answers
    `{ ok: true }` or `{ ok: false, reason }`, so branch on `reason`
    (`LAYER_REASON.dispatch`, see Reason codes) instead of treating `false` as
    "unknown id". Never write the order document, the registry or a runtime
@@ -239,8 +312,9 @@ instead of repeating it.
 5. **Register.** Create your own layers with `createLayers(...)` or
    `createCanvas(...)`, and feature-detect a new slot through
    `api.capabilities` - a `false` bit is honest until its implementation lands
-   (see Deferred v1 slots). Register a filter host only through `registerHost`
-   when the control owns filter state (see Filter sub-contract).
+   (see Deferred v1 slots). Register a filter host only through
+   `registerFilterHost` when the control owns filter state (see Filter
+   sub-contract).
 6. **Imports.** Import from `#core/layer` only through its barrel. An internal
    name needs an entry in
    `test/js/guard/layer-public-surface.allowlist.json` with a reason and a

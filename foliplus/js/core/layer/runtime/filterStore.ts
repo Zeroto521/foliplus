@@ -1,4 +1,4 @@
-// core/layer/runtime/filterStore — per-layer, multi-source filter host orchestration.
+// core/layer/runtime/filterStore — internal per-layer, multi-source filter host orchestration.
 //
 // A map hosts several filter-capable surfaces (a data-layer's feature filter,
 // a measurement type filter, an aggregation include set). Each used to own its
@@ -28,25 +28,49 @@ import {
 // The barrel is the live-root seam: the build registry folds deep #core/layer
 // imports back into the barrel, so importing the helpers from there is what
 // keeps their re-exports alive.
-// eslint-disable-next-line import-x/no-cycle
 import {
-  FILTER_SOURCE,
   type FilterNamespace,
   type FilterRecord,
   type FilterSourceHost,
-  type FilterStore,
   type ResolvedFilterIntent,
   filterNamespaceOf,
   projectFilterSlots,
   resolveFilterIntent,
 } from "../index.js";
 import type { LayerFilter } from "../model/filterAst.js";
-import type { FilterStoreAdapter } from "../model/filterSource.js";
+import type { FilterStore, FilterStoreAdapter } from "../model/filterSource.js";
 import { filtersEqual } from "../resolve/filterEval.js";
-import { mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("filterStore");
+
+/** A throwing host callback, wrapped so the public LayerAPI can isolate it
+ *  without leaking the callback exception into another plugin. Never escapes
+ *  the core runtime boundary. */
+class FilterHostFailure extends Error {
+  constructor(
+    readonly layerId: string,
+    readonly source: string,
+    readonly operation: string,
+    readonly cause: unknown,
+  ) {
+    super(`filter host ${operation} failed for ${layerId}/${source}`);
+    this.name = "FilterHostFailure";
+  }
+}
+
+const invokeHost = <T>(
+  layerId: string,
+  source: string,
+  operation: string,
+  run: () => T,
+): T => {
+  try {
+    return run();
+  } catch (error) {
+    throw new FilterHostFailure(layerId, source, operation, error);
+  }
+};
 
 /** Composite host key. Two heatmap controls on the same map can each register
  *  a source named "points" against different layer ids; NUL cannot appear in
@@ -139,10 +163,19 @@ const createFilterStore = (
       }
       hosts.set(hostKey, host);
     },
-    unregisterHost(layerId, name) {
+    unregisterHost(layerId, name, host) {
       // Teardown of a control, not of the source: keep the record and the
       // declaration so a re-add re-registers against the same saved filter.
-      hosts.delete(keyOf(layerId, name));
+      const hostKey = keyOf(layerId, name);
+      // A replaced host's old disposer must not remove its replacement.
+      if (host !== undefined && hosts.get(hostKey) !== host) return;
+      hosts.delete(hostKey);
+    },
+    hasHost(layerId, name) {
+      return hosts.has(keyOf(layerId, name));
+    },
+    getDeclaration(layerId, name) {
+      return declarations.get(layerId)?.get(name);
     },
     sources: layerId => {
       const names: string[] = [];
@@ -159,19 +192,28 @@ const createFilterStore = (
     },
     setFilter(layerId, name, filter) {
       const host = hosts.get(keyOf(layerId, name));
-      if (!host) return false;
+      const hasDeclaration = declarations.get(layerId)?.has(name) ?? false;
+      if (!host && !hasDeclaration) return false;
       const current = store.getFilter(layerId, name);
       const owned = store.isOwned(layerId, name);
-      const next = host.normalize(filter);
+      // A declaration-only slot has no host to clamp the value: accept the
+      // caller's pure value verbatim and persist it as user intent.
+      const next = host
+        ? invokeHost(layerId, name, "normalize", () => host.normalize(filter))
+        : filter;
       // A write that changes nothing is a no-op once the user owns the slot.
       // Clearing a slot that already holds nothing is also not a choice to
       // remember — the declaration may still seed. Every other write is the
       // user taking the slot, including re-affirming a seeded filter.
       if (filtersEqual(next, current) && (owned || next === undefined)) return false;
       commit(layerId, name, next);
-      host.invalidate();
-      host.apply(next);
-      host.publish?.(next);
+      if (host) {
+        invokeHost(layerId, name, "invalidate", () => host.invalidate());
+        invokeHost(layerId, name, "apply", () => host.apply(next));
+        if (host.publish) {
+          invokeHost(layerId, name, "publish", () => host.publish!(next));
+        }
+      }
       return true;
     },
     getFilter(layerId, name) {
@@ -199,6 +241,11 @@ const createFilterStore = (
     },
     setDeclaration(layerId, name, declared) {
       let bySource = declarations.get(layerId);
+      if (declared === undefined) {
+        bySource?.delete(name);
+        if (bySource?.size === 0) declarations.delete(layerId);
+        return;
+      }
       if (!bySource) {
         bySource = new Map();
         declarations.set(layerId, bySource);
@@ -220,9 +267,13 @@ const createFilterStore = (
       dropSource(layerId, source);
       const host = hosts.get(keyOf(layerId, source));
       const declared = declarations.get(layerId)?.get(source);
-      host?.invalidate();
-      host?.apply(declared);
-      host?.publish?.(declared);
+      if (host) {
+        invokeHost(layerId, source, "invalidate", () => host.invalidate());
+        invokeHost(layerId, source, "apply", () => host.apply(declared));
+        if (host.publish) {
+          invokeHost(layerId, source, "publish", () => host.publish!(declared));
+        }
+      }
     },
     drop(layerId, source) {
       const filters = readFilters();
@@ -240,9 +291,22 @@ const createFilterStore = (
     filterModel(layerId, name) {
       const host = hosts.get(keyOf(layerId, name));
       const filter = store.getFilter(layerId, name);
-      const dimensions = host?.dimensions?.() ?? [];
-      const counts = host?.counts?.() ?? { kept: 0, total: 0 };
-      return { dimensions, filter, ...counts };
+      if (!host) return { dimensions: [], filter, kept: 0, total: 0 };
+      const dimensions = host.dimensions
+        ? invokeHost(layerId, name, "dimensions", () => host.dimensions!())
+        : [];
+      const counts = host.counts
+        ? invokeHost(layerId, name, "counts", () => host.counts!())
+        : { kept: 0, total: 0 };
+      const fields = host.fields
+        ? invokeHost(layerId, name, "fields", () => host.fields!())
+        : undefined;
+      return {
+        dimensions,
+        filter,
+        ...counts,
+        ...(fields !== undefined ? { fields } : {}),
+      };
     },
     revalidate(layerId, name, transform) {
       const filters = readFilters();
@@ -254,7 +318,12 @@ const createFilterStore = (
       );
       // Nothing to re-validate: no committed value and no declaration.
       if (current === undefined) return false;
-      const next = transform(current);
+      const host = hosts.get(keyOf(layerId, name));
+      const next = transform
+        ? transform(current)
+        : host?.revalidate
+          ? invokeHost(layerId, name, "revalidate", () => host.revalidate!(current))
+          : current;
       if (filtersEqual(next, current)) return false;
       if (owned) {
         // An owned slot stays owned (a cleared-owned slot remains owned — the
@@ -276,40 +345,7 @@ const createFilterStore = (
 
 /** Per-map singleton: one filter store per map. Every control shares it; the
  *  adapter is rebound to the owning controller's layer document on each
- *  construction so multi-instance pages stay isolated. The mounted global is
- *  only its read face, so first-party code recovers the write face here. */
-const fullStores = new WeakMap<L.Map, FilterStore>();
-
-/** The third-party face: the same store narrowed to reads, so a consumer
- *  cannot register a host or write a filter through map.foliplus. */
-type FilterStoreReadFace = Pick<
-  FilterStore,
-  "sources" | "getFilter" | "isOwned" | "resolve" | "filterModel"
->;
-
-const readerOf = (store: FilterStore): FilterStoreReadFace => ({
-  sources: layerId => store.sources(layerId),
-  getFilter: (layerId, name) => store.getFilter(layerId, name),
-  isOwned: (layerId, name) => store.isOwned(layerId, name),
-  resolve: (layerId, name, declared) => store.resolve(layerId, name, declared),
-  filterModel: (layerId, name) => store.filterModel(layerId, name),
-});
-
-const ensureFilterStore = (map: L.Map, adapter?: FilterStoreAdapter): FilterStore => {
-  const current = fullStores.get(map);
-  if (current) {
-    // A second controller instance on the same map owns a different doc.
-    if (adapter) current.setAdapter(adapter);
-    return current;
-  }
-  // Standalone control fixtures construct a manager without LayerControl.
-  // Until the owning control supplies its order-doc adapter, this in-memory
-  // seam is not persistence and never writes storage.
-  const store = createFilterStore(map, adapter ?? memoryAdapter());
-  fullStores.set(map, store);
-  mountMapApi(map, "filterStore", readerOf(store));
-  return store;
-};
-
-export { ensureFilterStore, FILTER_SOURCE };
+ *  construction so multi-instance pages stay isolated. Per-map ownership and
+ *  the public LayerAPI filter face live in filterRuntime.ts. */
+export { createFilterStore, FilterHostFailure, memoryAdapter };
 export type { FilterSourceHost, FilterStore };

@@ -874,12 +874,14 @@ describe("delivery revision", () => {
   });
 });
 describe("ensureEvents", () => {
-  it("attaches an EventBus to map.foliplus.events and is idempotent", () => {
+  it("attaches a read-only facade to map.foliplus.events and is idempotent", () => {
     const map = {} as any;
     const e1 = ensureEvents(map);
+    const f1 = map.foliplus.events;
+    expect(f1).not.toBe(e1);
     const e2 = ensureEvents(map);
     expect(e2).toBe(e1);
-    expect(map.foliplus.events).toBe(e1);
+    expect(map.foliplus.events).toBe(f1);
   });
 
   it("is per-map — separate maps get separate buses", () => {
@@ -891,8 +893,10 @@ describe("ensureEvents", () => {
   it("keeps the original bus across repeat calls", () => {
     const map = { on: vi.fn() } as any;
     const a = ensureEvents(map);
+    const facade = map.foliplus.events;
     ensureEvents(map);
-    expect(map.foliplus.events).toBe(a);
+    expect(ensureEvents(map)).toBe(a);
+    expect(map.foliplus.events).toBe(facade);
   });
 
   it("preserves sibling namespace members already installed by other factories", () => {
@@ -918,18 +922,31 @@ describe("ensureEvents", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it("emits through the namespace handle components actually read", () => {
+  it("mounts a read-only subscription facade separately from the internal bus", () => {
     const map = { on: vi.fn() } as any;
-    // Subscribe on the locally held bus, emit through the namespace. The
-    // assertion only means something if the two are the same object — which is
-    // what the callers actually rely on.
+    // The mounted namespace is the public subscription face: subscribe/remove
+    // and diagnostics only. Producers reach the internal bus via ensureEvents.
     const bus = ensureEvents(map);
+    const facade = map.foliplus.events;
+    expect(facade).not.toBe(bus);
+    expect(Object.isFrozen(facade)).toBe(true);
+    for (const write of ["emit", "publish", "clear", "consumeByPolicy"]) {
+      expect(write in facade, `facade must not expose ${write}`).toBe(false);
+    }
     const seen: unknown[] = [];
-    bus.on(EVENTS.MODE_CHANGE, (p: unknown) => seen.push(p));
-    map.foliplus.events.publish(EVENTS.MODE_CHANGE, {
+    const off = facade.on(EVENTS.MODE_CHANGE, (p: unknown) => seen.push(p));
+    bus.publish(EVENTS.MODE_CHANGE, {
       component: "MeasureControl",
       mode: "distance",
     });
     expect(seen).toEqual([{ component: "MeasureControl", mode: "distance" }]);
+    expect(facade.hasListeners(EVENTS.MODE_CHANGE)).toBe(true);
+    expect(facade.off(EVENTS.MODE_CHANGE, () => {})).toBe(false);
+    expect(typeof facade.revision).toBe("number");
+    expect(facade.eventCount).toBeGreaterThan(0);
+    expect(facade.listenerCount).toBeGreaterThan(0);
+    expect(facade.off(EVENTS.MODE_CHANGE, () => {})).toBe(false);
+    off();
+    expect(facade.hasListeners(EVENTS.MODE_CHANGE)).toBe(false);
   });
 });

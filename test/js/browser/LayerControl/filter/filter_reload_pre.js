@@ -47,7 +47,7 @@
   mgr.setLayerFilter(id, filter);
   const afterFilter = leaves.map(leaf => readDisplay(leaf));
 
-  const filterState = mgr.filterStore.getFilter(id, "generic");
+  const filterState = api.getFilter(id, "generic");
   // The record is scoped to its map container: find the one key this map wrote
   // rather than assuming a global name.
   const persistedKey = Object.keys(localStorage).find(key =>

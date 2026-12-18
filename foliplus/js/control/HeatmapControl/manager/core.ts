@@ -30,7 +30,6 @@ import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
   type FilterSourceHost,
-  type FilterStore,
   type LayerFilter,
   type LayerFilterModel,
   parsePersistedFilter,
@@ -124,16 +123,11 @@ class HeatmapManager {
    *  changes. `snapshotFromFeatures` normalises the walked features; the
    *  filter evaluator (`matches`) reads `fields` directly.
    *  Invalidation: `onLayerChange` / `clearHeatmapCanvas`. */
-  /** The shared filter store — one per-map singleton, this manager is the
-   *  Heatmap's single filter owner. Keyed by (this.layerId, source id), so a
-   *  source switch keeps each source's filter attributed correctly (A → B →
-   *  A restores A's filter) and the render path reads
-   *  `getFilter(this.layerId, selectedLayerId)`. Absent = no filter. The
-   *  LayerControl panel writes through the `filterSetter` capability;
-   *  LAYER_FILTER_CHANGE is published *after* the state here is settled. */
-  declare filterStore: FilterStore;
-  /** The public host registration face; null on an older runtime. */
-  declare filterHostApi: LayerAPI | null;
+  /** The public LayerAPI filter slot — the Heatmap's single filter owner.
+   *  Keyed by (this.layerId, source id), so a source switch keeps each
+   *  source's filter attributed correctly (A → B → A restores A's filter).
+   *  Every read/write/revalidate/drop goes through this public contract. */
+  declare filterApi: LayerAPI;
   /** One idempotent unregister per registered source, keyed by source id. */
   declare filterHostDisposers: Map<string, () => void>;
   /** The shared host object registered under every source's (layerId,

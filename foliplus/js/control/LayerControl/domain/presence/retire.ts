@@ -20,8 +20,8 @@ import {
   COMMAND_TYPES,
   type Command,
   FILTER_SOURCE,
-  type FilterStore,
   type FolderView,
+  type LayerAPI,
   type LayerInfo,
   type LayerInfoRegistry,
   type LayerKind,
@@ -63,7 +63,7 @@ interface PresenceRetireDeps {
   leafClassCache: ReturnType<typeof createLeafElementCache>;
   filterProbe: Map<string, { revision: number; has: boolean }>;
   filterCache: FilterCache;
-  filterStore: FilterStore;
+  layerApiOf: () => LayerAPI;
   counts: ReturnType<typeof createCounts>;
   persistence: LayerPersistence;
   label: LabelManager;
@@ -97,7 +97,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     leafClassCache,
     filterProbe,
     filterCache,
-    filterStore,
+    layerApiOf,
     counts,
     persistence,
     label,
@@ -509,9 +509,9 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
 
     // Drop the layer's generic filter record: a departed layer must not
     // leave a persisted filter that a later re-add of the same id would
-    // resurrect. filterStore.drop clears the value AND the declaration
+    // resurrect. The filterDrop command clears the value AND the declaration
     // without applying or publishing (the layer's DOM is already gone).
-    filterStore.drop(id, FILTER_SOURCE.GENERIC);
+    layerApiOf().dispatch({ kind: "filterDrop", id, source: FILTER_SOURCE.GENERIC });
     // Drop the controller-side filter caches with the layer: a departed id
     // must not leave a probe/features-revision entry behind, or a later
     // re-add of the same id would hit the stale cached answer (P2 leak:

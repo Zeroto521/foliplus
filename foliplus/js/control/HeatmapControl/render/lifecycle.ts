@@ -72,11 +72,14 @@ const bindMapEvents = (m: HeatmapHost) => {
       // store drops it: the notification below must still fire after the
       // local cleanup has run. A departed source must not re-render the
       // heatmap, so the store's drop removes the record without applying.
-      const hadFilter =
-        m.filterStore.isOwned(m.layerId, departed) ||
-        m.filterStore.getFilter(m.layerId, departed) !== undefined;
+      const slot = m.filterApi.getFilterSlot(m.layerId, departed);
+      const hadFilter = slot !== null && (slot.owned || slot.value !== undefined);
       m.selectedLayerId = null;
-      m.filterStore.drop(m.layerId, departed);
+      m.filterApi.dispatch({
+        kind: "filterDrop",
+        id: m.layerId,
+        source: departed,
+      });
       if (hadFilter) m.saveConfig();
       // published through one operation so a throwing terminal count
       // consumer cannot cut the filter signal off.

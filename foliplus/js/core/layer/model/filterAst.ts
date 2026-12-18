@@ -83,8 +83,6 @@ type FilterRangeDimension = {
   readonly field: string;
   readonly range: readonly [number, number];
   readonly step: number;
-  /** Formats a number for the rail and the readout; raw numbers when absent. */
-  readonly format?: (value: number) => string;
 };
 
 /** One option of an enum dimension — `value` is what the AST stores and
@@ -112,7 +110,9 @@ type FilterDimension = FilterRangeDimension | FilterEnumDimension;
 /** Everything a filter panel renders, computed by the filter's owner
  *  (the component that declared `filterProvider`) so exactly one reader
  *  of the filter state exists. The panel is a view over this model —
- *  it never touches the owner's internal maps or caches. */
+ *  it never touches the owner's internal maps or caches. The model is pure
+ *  data (v7 removed the old `onField` write callback): selecting a field is a
+ *  `filterReset` command through LayerAPI.dispatch. */
 interface LayerFilterModel {
   /** The owner's filterable dimensions, in display order. The v2 panel
    *  renders the first one and ignores the rest; a multi-dimension UI is a
@@ -132,10 +132,6 @@ interface LayerFilterModel {
   /** Field picker options (owner-provided). Absent = the current read-only
    *  field row, as Heatmap and Measure keep today (zero change). */
   readonly fields?: readonly { value: string; label: string; numeric: boolean }[];
-  /** Field-switch write channel. Switching clears the old atom so the
-   *  panel re-derives from the new dimension; the owner is the single
-   *  write-through (applies the hidden class + publishes the change). */
-  readonly onField?: (field: string) => void;
 }
 
 export { FILTER_KIND, FILTER_OP };

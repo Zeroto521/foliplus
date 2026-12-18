@@ -209,7 +209,14 @@ const EVERY_COMMAND_KIND_LISTED: Exclude<
         /const LAYER_COMMAND_KINDS = Object\.freeze\(\[([\s\S]*?)\] as const/,
       )?.[1] ?? "";
     const listed = [...block.matchAll(/"([A-Za-z-]+)"/g)].map(m => m[1]);
-    expect(listed).toEqual(["visibility", "uiIntent"]);
+    expect(listed).toEqual([
+      "visibility",
+      "uiIntent",
+      "filter",
+      "filterReset",
+      "filterDrop",
+      "filterRevalidate",
+    ]);
     expect([...LAYER_API_CAPABILITIES.commands]).toEqual(listed);
   });
 

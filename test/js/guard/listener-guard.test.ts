@@ -89,8 +89,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
-    line: 355,
-    lines: [355],
+    line: 411,
+    lines: [411],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
@@ -175,8 +175,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/index.ts",
-    line: 365,
-    lines: [365, 366],
+    line: 360,
+    lines: [360, 361],
     reason: "focus controller owns map moveend/zoomend teardown",
   },
   {
@@ -196,7 +196,7 @@ const FILE_WHITELIST: readonly {
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/filter.ts",
     line: 238,
-    lines: [238, 547],
+    lines: [238, 550],
     reason: "filter panel owns its events.on subscription",
   },
   {
@@ -231,8 +231,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 492,
-    lines: [492, 523],
+    line: 483,
+    lines: [483, 514],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {

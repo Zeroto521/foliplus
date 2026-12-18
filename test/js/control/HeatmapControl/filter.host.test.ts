@@ -1,23 +1,24 @@
 // test/js/control/HeatmapControl/filter.host — the filter host registry's teardown contract
-import { makeManager } from "./fixture.js";
+import { fsSources, makeManager } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
 
 describe("HeatmapManager — filter host teardown", () => {
-  it("is a no-op before the filter store exists", () => {
+  it("is a no-op with no registered hosts and stays idempotent", () => {
     const m = makeManager();
-    (m as any).filterStore = undefined;
+    m.unregisterFilterHosts();
+    expect((m as any).filterHostDisposers.size).toBe(0);
     expect(() => m.unregisterFilterHosts()).not.toThrow();
   });
 
-  it("registers and releases through the host API when it is present", () => {
+  it("registers and releases through the public LayerAPI host slot", () => {
     const m = makeManager();
     const release = vi.fn();
-    (m as any).filterHostApi = {
-      registerHost: () => release,
-      setFilterDeclaration: vi.fn(),
+    (m as any).filterApi = {
+      registerFilterHost: () => release,
     };
     m.ensureFilterHost("points");
     expect((m as any).filterHostDisposers.get("points")).toBe(release);
+    expect((m as any).filterApi.registerFilterHost).toBeDefined();
 
     m.unregisterFilterHosts();
 
@@ -29,14 +30,11 @@ describe("HeatmapManager — filter host teardown", () => {
     const m = makeManager();
     m.ensureFilterHost("points");
     m.ensureFilterHost("other");
-    const store = (m as any).filterStore as {
-      sources: (id: string) => readonly string[];
-    };
-    expect(store.sources(m.layerId)).toEqual(["points", "other"]);
+    expect(fsSources(m, m.layerId)).toEqual(["points", "other"]);
 
     m.unregisterFilterHosts();
 
-    expect(store.sources(m.layerId)).toEqual([]);
+    expect(fsSources(m, m.layerId)).toEqual([]);
     expect(() => m.unregisterFilterHosts()).not.toThrow();
   });
 });

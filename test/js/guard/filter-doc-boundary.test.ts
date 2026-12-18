@@ -32,6 +32,12 @@ const FILTER_STORE = "core/layer/runtime/filterStore.ts";
  *  Heatmap's reset-scope owner, where the call is gated to a layer delete. A
  *  panel Clear must name its source. */
 const WHOLE_LAYER_RESET_OWNER = "control/HeatmapControl/manager/state.ts";
+/** A filterReset command without a `source` clears the whole layer. */
+const FILTER_RESET_COMMAND = /kind:\s*["']filterReset["'][^}]*\}/g;
+const wholeLayerResets = (src: string): number =>
+  [...src.matchAll(FILTER_RESET_COMMAND)].filter(
+    match => !/\bsource\??\s*:/.test(match[0]),
+  ).length;
 
 const violations = (files: Record<string, string>): string[] => {
   const found: string[] = [];
@@ -54,7 +60,7 @@ const violations = (files: Record<string, string>): string[] => {
         file === "control/MeasureControl/manager/filter.ts" ||
         file === "control/HeatmapControl/scan/filter.ts") &&
       /filter\s*===\s*undefined/.test(code) &&
-      !/filterStore\.reset\(/.test(code)
+      !/filterReset/.test(src)
     ) {
       found.push(`${file}: clear must delete the intent via reset`);
     }
@@ -64,10 +70,7 @@ const violations = (files: Record<string, string>): string[] => {
     ) {
       found.push(`${file}: literal filter namespace at a call site`);
     }
-    if (
-      file !== WHOLE_LAYER_RESET_OWNER &&
-      /filterStore\.reset\(\s*[^,()]+\)/.test(code)
-    ) {
+    if (file !== WHOLE_LAYER_RESET_OWNER && wholeLayerResets(src) > 0) {
       found.push(
         `${file}: whole-layer filter reset outside ${WHOLE_LAYER_RESET_OWNER}`,
       );
@@ -145,14 +148,12 @@ describe("filter document boundary (T4)", () => {
 
   it("the whole-layer reset owner still owns one (stale pin is RED)", () => {
     const files = sources();
-    expect(files[WHOLE_LAYER_RESET_OWNER], WHOLE_LAYER_RESET_OWNER).toMatch(
-      /filterStore\.reset\(\s*[^,()]+\)/,
-    );
+    expect(wholeLayerResets(files[WHOLE_LAYER_RESET_OWNER] ?? "")).toBe(1);
   });
 
   it("rejects a whole-layer reset outside the Heatmap reset-scope owner (death control)", () => {
     const src = sources();
-    src["control/LayerControl/probe.ts"] = "this.filterStore.reset(id);";
+    src["control/LayerControl/probe.ts"] = 'api.dispatch({ kind: "filterReset", id });';
     expect(violations(src)).toContain(
       `control/LayerControl/probe.ts: whole-layer filter reset outside ${WHOLE_LAYER_RESET_OWNER}`,
     );
@@ -161,11 +162,8 @@ describe("filter document boundary (T4)", () => {
   it("rejects a clear path that writes a tombstone instead of resetting (death control)", () => {
     const src = sources();
     const hostFile = "control/LayerControl/domain/filterHost.ts";
-    const host = (src[hostFile] ?? "").replace(
-      /filterStore\.reset\(/g,
-      "filterStore.__probeReset(",
-    );
-    expect(host).not.toBe(src[hostFile]); // the injection actually changed the source
+    const host = (src[hostFile] ?? "").replace(/"filterReset"/g, '"filterTombstone"');
+    expect(host).not.toBe(src[hostFile]);
     src[hostFile] = `${host}
 const probe = (filter: LayerFilter | undefined) => { if (filter === undefined) this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter); };`;
     expect(violations(src)).toContain(
@@ -197,40 +195,50 @@ describe("one value predicate for the probe and the full builder", () => {
   });
 });
 
-describe("the mounted filter store face is the read-only reader", () => {
+describe("no public filter store face remains (v7)", () => {
   const GLOBAL_DTS = "type/global.d.ts";
   const FILTER_SOURCE = "core/layer/model/filterSource.ts";
-  const WRITE_MEMBERS = [
-    "setAdapter",
-    "releaseAdapter",
-    "setFilter",
-    "restore",
-    "setDeclaration",
-    "reset",
-    "drop",
-    "revalidate",
-    "registerHost",
-    "unregisterHost",
-  ];
-  const readerProblems = (face: string): string[] => {
-    const body = face.match(/interface FilterStoreReader \{([\s\S]*?)\n\}/)?.[1];
-    if (body === undefined) return ["FilterStoreReader not found"];
-    return WRITE_MEMBERS.filter(name => new RegExp(`\\b${name}\\(`).test(body)).map(
-      name => `FilterStoreReader must not declare ${name}`,
-    );
+  const publicStoreProblems = (files: Record<string, string>): string[] => {
+    const out: string[] = [];
+    if (files[GLOBAL_DTS]?.includes("filterStore: FilterStoreReader;")) {
+      out.push(`${GLOBAL_DTS}: public filterStore mount is back`);
+    }
+    if (/interface FilterStoreReader\b/.test(files[FILTER_SOURCE] ?? "")) {
+      out.push(`${FILTER_SOURCE}: FilterStoreReader is back`);
+    }
+    if (
+      /mountMapApi\([^)]*["']filterStore["']/.test(
+        files["core/layer/runtime/filterStore.ts"] ?? "",
+      ) ||
+      /mountMapApi\([^)]*["']filterStore["']/.test(
+        files["core/layer/runtime/filterRuntime.ts"] ?? "",
+      )
+    ) {
+      out.push("the filter runtime must not mount map.foliplus.filterStore");
+    }
+    return out;
   };
 
-  it("mounts only the reader and keeps every write member off it", () => {
+  it("keeps map.foliplus.filterStore and FilterStoreReader removed", () => {
     const files = sources();
-    expect(files[GLOBAL_DTS], GLOBAL_DTS).toContain("filterStore: FilterStoreReader;");
-    expect(readerProblems(files[FILTER_SOURCE] ?? "")).toEqual([]);
+    expect(publicStoreProblems(files)).toEqual([]);
   });
 
-  it("RED: a write member on the reader face is reported", () => {
-    const face =
-      "interface FilterStoreReader {\n  sources(layerId: string): readonly string[];\n  registerHost(layerId: string, name: string, host: unknown): void;\n}";
-    expect(readerProblems(face)).toEqual([
-      "FilterStoreReader must not declare registerHost",
+  it("RED: a returning public store mount or reader type is reported", () => {
+    const files = sources();
+    const withGlobal = {
+      ...files,
+      [GLOBAL_DTS]: `${files[GLOBAL_DTS]}\n// probe\ninterface X { filterStore: FilterStoreReader; }`,
+    };
+    expect(publicStoreProblems(withGlobal)).toEqual([
+      `${GLOBAL_DTS}: public filterStore mount is back`,
+    ]);
+    const withReader = {
+      ...files,
+      [FILTER_SOURCE]: `${files[FILTER_SOURCE]}\ninterface FilterStoreReader {}`,
+    };
+    expect(publicStoreProblems(withReader)).toEqual([
+      `${FILTER_SOURCE}: FilterStoreReader is back`,
     ]);
   });
 });

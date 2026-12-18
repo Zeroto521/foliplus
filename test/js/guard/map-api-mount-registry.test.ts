@@ -1,29 +1,367 @@
+// test/js/guard/map-api-mount-registry — every `map.foliplus` mount is a
+// classified, single-owner face.
+//
+// R1: MAP_API_MOUNTS is the exact, reviewed table (field + owners + face +
+//     reason + optional doc pointer), parsed with the TypeScript AST.
+// R2: PUBLIC_READ faces expose only pure reads/subscriptions — no mutating
+//     verb member and no void-returning member — resolved through imports.
+// R3: PUBLIC_ACTION faces point at a real guide heading anchor.
+// R4: FIRST_PARTY_INTERNAL fields are never reached from control/plugin code.
+// R5: every registered owner really mounts its field through mountMapApi.
+// R6: direct writes to a registered field only exist behind the helper.
 import { walkFiles } from "./shared/source-scan.js";
-import { readFileSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join, posix, relative, resolve, sep } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 const MAP_API_REL = "foliplus/js/core/mapApi.ts";
+const GLOBAL_TYPES = "foliplus/js/type/global.d.ts";
 
 const relOf = (file: string) => relative(REPO_ROOT, file).split(sep).join("/");
 const read = (rel: string) => readFileSync(join(REPO_ROOT, rel), "utf8");
 
-type Entry = { field: string; owners: string[]; face: string; reason: string };
+type Entry = {
+  field: string;
+  owners: string[];
+  face: string;
+  reason: string;
+  doc?: string;
+};
+
+const parse = (file: string, src: string): ts.SourceFile =>
+  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+/** R1 parser: read MAP_API_MOUNTS structurally (layout/formatting independent). */
 const parseRegistry = (src: string): Entry[] => {
-  const table = src.match(/const MAP_API_MOUNTS =\s*\[([\s\S]*?)\] as const/);
-  if (!table) return [];
-  return [
-    ...table[1].matchAll(
-      /\{\s*field:\s*"([^"]+)",\s*owners:\s*\[([^\]]*)\],\s*face:\s*"([^"]+)",\s*reason:\s*"([^"]*)"\s*,?\s*\}/g,
-    ),
-  ].map(m => ({
-    field: m[1],
-    owners: [...m[2].matchAll(/"([^"]+)"/g)].map(o => o[1]),
-    face: m[3],
-    reason: m[4],
-  }));
+  const sf = parse(MAP_API_REL, src);
+  let array: ts.ArrayLiteralExpression | null = null;
+  const visit = (node: ts.Node): void => {
+    if (array) return;
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "MAP_API_MOUNTS" &&
+      node.initializer
+    ) {
+      let init: ts.Expression = node.initializer;
+      while (ts.isAsExpression(init) || ts.isSatisfiesExpression(init)) {
+        init = init.expression;
+      }
+      if (ts.isArrayLiteralExpression(init)) array = init;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  if (!array) return [];
+  const entries: Entry[] = [];
+  for (const element of (array as ts.ArrayLiteralExpression).elements) {
+    if (!ts.isObjectLiteralExpression(element)) continue;
+    const entry: Partial<Entry> = {};
+    for (const prop of element.properties) {
+      if (!ts.isPropertyAssignment(prop) || !prop.name) continue;
+      const key =
+        ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)
+          ? prop.name.text
+          : prop.name.getText(sf);
+      if (key === "field" || key === "face" || key === "reason" || key === "doc") {
+        if (
+          ts.isStringLiteral(prop.initializer) ||
+          ts.isNoSubstitutionTemplateLiteral(prop.initializer)
+        ) {
+          entry[key] = prop.initializer.text;
+        }
+      } else if (key === "owners" && ts.isArrayLiteralExpression(prop.initializer)) {
+        entry.owners = prop.initializer.elements
+          .filter(ts.isStringLiteral)
+          .map(lit => lit.text);
+      }
+    }
+    if (typeof entry.field === "string") entries.push(entry as Entry);
+  }
+  return entries;
+};
+
+const FACE_VALUES = new Set([
+  "CONTRACT",
+  "PUBLIC_READ",
+  "PUBLIC_ACTION",
+  "FIRST_PARTY_INTERNAL",
+  "DATA",
+]);
+
+/** R1 face rules. */
+const faceProblems = (entries: ReadonlyArray<Entry>): string[] => {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    if (!FACE_VALUES.has(entry.face)) {
+      problems.push(`${entry.field}: unknown face ${entry.face}`);
+    }
+    if (seen.has(entry.field)) problems.push(`${entry.field}: duplicate mount`);
+    seen.add(entry.field);
+    if (!entry.reason.trim()) problems.push(`${entry.field}: face without a reason`);
+    if (entry.owners.length === 0) {
+      problems.push(`${entry.field}: face without an owner`);
+    }
+    if (entry.face === "PUBLIC_ACTION" && !entry.doc) {
+      problems.push(`${entry.field}: PUBLIC_ACTION without a doc pointer`);
+    }
+  }
+  return problems;
+};
+
+type Member = { name: string; returnType: string };
+
+const MUTATING_MEMBER =
+  /^(?:set|register|unregister|reset|clear|emit|publish|drop|restore|revalidate|release|destroy|handle|update|add|remove|delete|toggle|mount|unmount)(?:[A-Z_]|$)/;
+
+/** R2 read-face closure rules over the resolved member list. */
+const readFaceProblems = (field: string, members: readonly Member[]): string[] => {
+  if (members.length === 0) {
+    return [`${field}: PUBLIC_READ face resolved to no members`];
+  }
+  const problems: string[] = [];
+  for (const member of members) {
+    if (MUTATING_MEMBER.test(member.name)) {
+      problems.push(`${field}.${member.name}: mutating member on a PUBLIC_READ face`);
+    }
+    if (/^\s*void\s*$/.test(member.returnType)) {
+      problems.push(
+        `${field}.${member.name}: void-returning member on a PUBLIC_READ face`,
+      );
+    }
+  }
+  return problems;
+};
+
+/** R4: FIRST_PARTY_INTERNAL fields must not be reached from control/plugin code.
+ *  AST walk catches optional chains, bracket access and destructuring; the
+ *  text form is kept only for diagnostics. */
+const internalRefProblems = (
+  entries: ReadonlyArray<Entry>,
+  sources: Readonly<Record<string, string>>,
+): string[] => {
+  const problems: string[] = [];
+  const fields = entries
+    .filter(e => e.face === "FIRST_PARTY_INTERNAL")
+    .map(e => e.field);
+  if (fields.length === 0) return problems;
+  const fieldSet = new Set(fields);
+  for (const [rel, src] of Object.entries(sources)) {
+    const sf = parse(rel, src);
+    const hits = new Map<string, number>();
+    const bump = (field: string): void => {
+      hits.set(field, (hits.get(field) ?? 0) + 1);
+    };
+    const visit = (node: ts.Node): void => {
+      if (ts.isPropertyAccessExpression(node)) {
+        const name = node.name.text;
+        if (fieldSet.has(name) && /\bfoliplus\b/.test(node.expression.getText(sf))) {
+          bump(name);
+        }
+      } else if (ts.isElementAccessExpression(node)) {
+        const arg = node.argumentExpression;
+        if (
+          ts.isStringLiteral(arg) &&
+          fieldSet.has(arg.text) &&
+          /\bfoliplus\b/.test(node.expression.getText(sf))
+        ) {
+          bump(arg.text);
+        }
+      } else if (
+        ts.isVariableDeclaration(node) &&
+        ts.isObjectBindingPattern(node.name)
+      ) {
+        if (node.initializer && /\bfoliplus\b/.test(node.initializer.getText(sf))) {
+          for (const el of node.name.elements) {
+            const name = el.propertyName ?? el.name;
+            const text =
+              ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : "";
+            if (fieldSet.has(text)) bump(text);
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+    for (const [field, count] of hits) {
+      problems.push(`${rel}: ${count} use(s) of internal field ${field}`);
+    }
+  }
+  return problems;
+};
+
+/** Resolve the public type closure for one MapFoliplus field. */
+const typeResolver = (allSources: ReadonlyMap<string, string>) => {
+  const cache = new Map<string, ts.SourceFile>();
+  const sourceOf = (rel: string): ts.SourceFile => {
+    let sf = cache.get(rel);
+    if (!sf) {
+      const text =
+        allSources.get(rel) ?? (existsSync(join(REPO_ROOT, rel)) ? read(rel) : "");
+      sf = parse(rel, text);
+      cache.set(rel, sf);
+    }
+    return sf;
+  };
+  const moduleFile = (fromRel: string, spec: string): string | null => {
+    let base: string;
+    if (spec.startsWith("#core/")) {
+      base = `foliplus/js/core/${spec.slice("#core/".length)}`;
+    } else if (spec.startsWith(".")) {
+      base = posix.normalize(posix.join(posix.dirname(fromRel), spec));
+    } else return null;
+    const tsRel = base.replace(/\.js$/, ".ts");
+    return allSources.has(tsRel) ? tsRel : null;
+  };
+  const importBinding = (
+    rel: string,
+    localName: string,
+  ): { file: string; name: string } | null => {
+    const sf = sourceOf(rel);
+    for (const stmt of sf.statements) {
+      if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteral(stmt.moduleSpecifier)) {
+        continue;
+      }
+      const clause = stmt.importClause;
+      if (!clause) continue;
+      const moduleFileRel = moduleFile(rel, stmt.moduleSpecifier.text);
+      if (!moduleFileRel) continue;
+      if (clause.name?.text === localName) {
+        return { file: moduleFileRel, name: "default" };
+      }
+      if (clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        for (const el of clause.namedBindings.elements) {
+          if (el.name.text === localName) {
+            return { file: moduleFileRel, name: (el.propertyName ?? el.name).text };
+          }
+        }
+      }
+    }
+    return null;
+  };
+  const exportBinding = (
+    rel: string,
+    exportedName: string,
+  ): { file: string; name: string } | null => {
+    const sf = sourceOf(rel);
+    for (const stmt of sf.statements) {
+      if (
+        ts.isExportDeclaration(stmt) &&
+        stmt.moduleSpecifier &&
+        ts.isStringLiteral(stmt.moduleSpecifier)
+      ) {
+        const target = moduleFile(rel, stmt.moduleSpecifier.text);
+        if (!target) continue;
+        if (!stmt.exportClause) {
+          return { file: target, name: exportedName };
+        }
+        if (ts.isNamedExports(stmt.exportClause)) {
+          for (const el of stmt.exportClause.elements) {
+            if (el.name.text === exportedName) {
+              return { file: target, name: (el.propertyName ?? el.name).text };
+            }
+          }
+        }
+      }
+    }
+    return null;
+  };
+  const membersFrom = (
+    members: ts.NodeArray<ts.TypeElement>,
+    sf: ts.SourceFile,
+  ): Member[] => {
+    const out: Member[] = [];
+    for (const member of members) {
+      if (ts.isPropertySignature(member) || ts.isMethodSignature(member)) {
+        const name =
+          ts.isIdentifier(member.name) || ts.isStringLiteral(member.name)
+            ? member.name.text
+            : member.name.getText(sf);
+        let returnType = "unknown";
+        if (member.type) returnType = member.type.getText(sf);
+        else if (ts.isMethodSignature(member)) returnType = "void";
+        out.push({ name, returnType });
+      }
+    }
+    return out;
+  };
+  const membersOf = (rel: string, typeName: string, depth = 0): Member[] | null => {
+    if (depth > 12) return null;
+    const sf = sourceOf(rel);
+    for (const stmt of sf.statements) {
+      if (ts.isInterfaceDeclaration(stmt) && stmt.name.text === typeName) {
+        return membersFrom(stmt.members, sf);
+      }
+      if (ts.isTypeAliasDeclaration(stmt) && stmt.name.text === typeName) {
+        if (ts.isTypeLiteralNode(stmt.type)) return membersFrom(stmt.type.members, sf);
+        if (ts.isTypeReferenceNode(stmt.type)) {
+          return resolveType(rel, stmt.type.typeName.getText(sf), depth + 1);
+        }
+        return null;
+      }
+    }
+    const imported = importBinding(rel, typeName);
+    if (imported) return membersOf(imported.file, imported.name, depth + 1);
+    const exported = exportBinding(rel, typeName);
+    if (exported) return membersOf(exported.file, exported.name, depth + 1);
+    return null;
+  };
+  const resolveType = (rel: string, typeText: string, depth = 0): Member[] | null => {
+    const trimmed = typeText.trim();
+    const ident = /^([A-Za-z_$][\w$]*)$/.exec(trimmed);
+    if (ident) return membersOf(rel, ident[1], depth + 1);
+    const qualified = trimmed.match(/^([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)$/);
+    if (qualified) {
+      // Namespace-qualified type: follow the import of the namespace owner.
+      const imported = importBinding(rel, qualified[1]);
+      if (imported) return membersOf(imported.file, qualified[2], depth + 1);
+    }
+    const sf = sourceOf(rel);
+    void sf;
+    return null;
+  };
+  return { resolveType, sourceOf };
+};
+
+/** R3: a PUBLIC_ACTION doc pointer must exist and its anchor must be a heading. */
+const docProblems = (entries: ReadonlyArray<Entry>): string[] => {
+  const problems: string[] = [];
+  const slug = (heading: string): string =>
+    heading
+      .trim()
+      .toLowerCase()
+      .replace(/[`*_~]/g, "")
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-");
+  for (const entry of entries) {
+    if (entry.face !== "PUBLIC_ACTION") continue;
+    if (!entry.doc) {
+      problems.push(`${entry.field}: PUBLIC_ACTION without a doc pointer`);
+      continue;
+    }
+    const match = /^(doc\/source\/guide\/[a-z0-9-]+\.md)#([a-z0-9-]+)$/.exec(entry.doc);
+    if (!match) {
+      problems.push(`${entry.field}: malformed doc pointer ${entry.doc}`);
+      continue;
+    }
+    const file = join(REPO_ROOT, match[1]);
+    if (!existsSync(file) || !statSync(file).isFile()) {
+      problems.push(`${entry.field}: doc file missing ${match[1]}`);
+      continue;
+    }
+    const headings = [...read(match[1]).matchAll(/^#{1,6}\s+(.+)$/gm)].map(m =>
+      slug(m[1]),
+    );
+    if (!headings.includes(match[2])) {
+      problems.push(`${entry.field}: doc anchor #${match[2]} not found in ${match[1]}`);
+    }
+  }
+  return problems;
 };
 
 const DIRECT_WRITE =
@@ -39,50 +377,19 @@ const unregisteredIn = (src: string, fields: Set<string>): string[] =>
 const callsIn = (src: string, field: string): number =>
   [...src.matchAll(HELPER_CALL)].filter(m => m[1] === field).length;
 
-const FACE_VALUES = new Set([
-  "CONTRACT",
-  "PUBLIC_READ",
-  "PUBLIC_ACTION",
-  "FIRST_PARTY_INTERNAL",
-  "DATA",
-]);
-
-/** Every mount classifies its public face exactly once, with a reason. */
-const faceProblems = (entries: ReadonlyArray<Entry>): string[] => {
-  const problems: string[] = [];
-  const seen = new Set<string>();
-  for (const entry of entries) {
-    if (!FACE_VALUES.has(entry.face))
-      problems.push(`${entry.field}: unknown face ${entry.face}`);
-    if (seen.has(entry.field)) problems.push(`${entry.field}: duplicate mount`);
-    seen.add(entry.field);
-    if (!entry.reason.trim()) problems.push(`${entry.field}: face without a reason`);
+const productionSources = (): Map<string, string> => {
+  const out = new Map<string, string>();
+  for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
+    out.set(relOf(file), readFileSync(file, "utf8"));
   }
-  return problems;
-};
-
-/** A FIRST_PARTY_INTERNAL field must not be reached from control/plugin code. */
-const internalRefProblems = (
-  entries: ReadonlyArray<Entry>,
-  sources: Readonly<Record<string, string>>,
-): string[] => {
-  const problems: string[] = [];
-  for (const entry of entries.filter(e => e.face === "FIRST_PARTY_INTERNAL")) {
-    const re = new RegExp(`foliplus!?\\.${entry.field}\\b`, "g");
-    for (const [rel, src] of Object.entries(sources)) {
-      const hits = [...src.matchAll(re)].length;
-      if (hits > 0)
-        problems.push(`${rel}: ${hits} use(s) of internal field ${entry.field}`);
-    }
-  }
-  return problems;
+  return out;
 };
 
 describe("mapApi mount registry", () => {
   const registry = parseRegistry(read(MAP_API_REL));
   const fields = new Set(registry.map(e => e.field));
 
-  it("declares every namespace field with its owning modules", () => {
+  it("declares every namespace field with its owning modules (R1/R5)", () => {
     expect(registry.map(e => ({ field: e.field, owners: e.owners }))).toEqual([
       {
         field: "LayerAPI",
@@ -92,56 +399,181 @@ describe("mapApi mount registry", () => {
       { field: "events", owners: ["core/event/eventBus.ts"] },
       { field: "modes", owners: ["core/lifecycle/mode.ts"] },
       { field: "interaction", owners: ["core/interaction/interactionManager.ts"] },
-      { field: "filterStore", owners: ["core/layer/runtime/filterStore.ts"] },
       { field: "geocodeProvider", owners: ["control/SearchControl/index.ts"] },
     ]);
+    // v7 removed the public store object entirely.
+    expect(fields.has("filterStore")).toBe(false);
   });
 
-  it("classifies every mount's public face", () => {
+  it("classifies every mount's public face (R1)", () => {
     expect(registry.length, "the mount table must not be empty").toBeGreaterThan(0);
     expect(faceProblems(registry)).toEqual([]);
     // The classification is a decision, not a default: pin the reviewed faces.
     expect(registry.map(e => [e.field, e.face])).toEqual([
       ["LayerAPI", "CONTRACT"],
       ["hint", "PUBLIC_ACTION"],
-      ["events", "PUBLIC_ACTION"],
+      ["events", "PUBLIC_READ"],
       ["modes", "FIRST_PARTY_INTERNAL"],
       ["interaction", "FIRST_PARTY_INTERNAL"],
-      ["filterStore", "PUBLIC_READ"],
       ["geocodeProvider", "DATA"],
     ]);
   });
 
-  it("keeps FIRST_PARTY_INTERNAL fields out of control code", () => {
+  it("keeps every PUBLIC_READ declaration free of mutating or void members (R2)", () => {
+    const sources = productionSources();
+    const resolver = typeResolver(sources);
+    const globalSf = resolver.sourceOf(GLOBAL_TYPES);
+    let mapFoliplus: ts.InterfaceDeclaration | undefined;
+    const findMapFoliplus = (node: ts.Node): void => {
+      if (ts.isInterfaceDeclaration(node) && node.name.text === "MapFoliplus") {
+        mapFoliplus = node;
+      }
+      ts.forEachChild(node, findMapFoliplus);
+    };
+    findMapFoliplus(globalSf);
+    expect(mapFoliplus, "MapFoliplus declaration exists").toBeDefined();
+    const problems: string[] = [];
+    for (const entry of registry.filter(e => e.face === "PUBLIC_READ")) {
+      const field = mapFoliplus!.members.find(
+        (m): m is ts.PropertySignature =>
+          ts.isPropertySignature(m) &&
+          ts.isIdentifier(m.name) &&
+          m.name.text === entry.field,
+      );
+      expect(field, `${entry.field} is declared on MapFoliplus`).toBeDefined();
+      const typeText = field!.type?.getText(globalSf) ?? "";
+      const members = resolver.resolveType(GLOBAL_TYPES, typeText);
+      if (!members) {
+        problems.push(`${entry.field}: cannot resolve PUBLIC_READ type ${typeText}`);
+        continue;
+      }
+      problems.push(...readFaceProblems(entry.field, members));
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("turns RED on a PUBLIC_READ façade that grows emit/setMode or a void member (R2)", () => {
+    expect(
+      readFaceProblems("events", [
+        { name: "on", returnType: 'EventBus["on"]' },
+        { name: "emit", returnType: "void" },
+        { name: "setMode", returnType: "boolean" },
+      ]),
+    ).toEqual([
+      "events.emit: mutating member on a PUBLIC_READ face",
+      "events.emit: void-returning member on a PUBLIC_READ face",
+      "events.setMode: mutating member on a PUBLIC_READ face",
+    ]);
+    expect(readFaceProblems("events", [])).toEqual([
+      "events: PUBLIC_READ face resolved to no members",
+    ]);
+  });
+
+  it("documents every PUBLIC_ACTION at a real guide heading (R3)", () => {
+    expect(docProblems(registry)).toEqual([]);
+    expect(
+      docProblems([{ field: "probe", owners: [], face: "PUBLIC_ACTION", reason: "x" }]),
+    ).toEqual(["probe: PUBLIC_ACTION without a doc pointer"]);
+    expect(
+      docProblems([
+        {
+          field: "probe",
+          owners: [],
+          face: "PUBLIC_ACTION",
+          reason: "x",
+          doc: "doc/source/guide/layer-api.md#no-such-heading",
+        },
+      ]),
+    ).toEqual([
+      "probe: doc anchor #no-such-heading not found in doc/source/guide/layer-api.md",
+    ]);
+    expect(
+      docProblems([
+        {
+          field: "probe",
+          owners: [],
+          face: "PUBLIC_ACTION",
+          reason: "x",
+          doc: "doc/source/guide/missing-guide.md#hint-actions",
+        },
+      ]),
+    ).toEqual(["probe: doc file missing doc/source/guide/missing-guide.md"]);
+  });
+
+  it("keeps FIRST_PARTY_INTERNAL fields out of control code (R4)", () => {
     const sources: Record<string, string> = {};
     for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
       const rel = relOf(file);
-      if (rel.startsWith("foliplus/js/control/"))
+      if (rel.startsWith("foliplus/js/control/")) {
         sources[rel] = readFileSync(file, "utf8");
+      }
     }
     expect(
       Object.keys(sources).length,
       "the control scan must not be empty",
+    ).toBeGreaterThan(0);
+    expect(
+      registry.filter(e => e.face === "FIRST_PARTY_INTERNAL").length,
+      "at least one internal field is scanned",
     ).toBeGreaterThan(0);
     expect(internalRefProblems(registry, sources)).toEqual([]);
   });
 
   it("goes RED for an unclassified mount and for a plugin reaching an internal one", () => {
     expect(
-      faceProblems([{ field: "rogue", owners: [], face: "UNKNOWN", reason: "x" }]),
+      faceProblems([{ field: "rogue", owners: ["a"], face: "UNKNOWN", reason: "x" }]),
     ).toContain("rogue: unknown face UNKNOWN");
     expect(
-      faceProblems([{ field: "rogue", owners: [], face: "PUBLIC_READ", reason: " " }]),
+      faceProblems([
+        { field: "rogue", owners: ["a"], face: "PUBLIC_READ", reason: " " },
+      ]),
     ).toContain("rogue: face without a reason");
     expect(
-      internalRefProblems(
-        [{ field: "modes", owners: [], face: "FIRST_PARTY_INTERNAL", reason: "x" }],
-        { "control/probe.ts": "map.foliplus!.modes.setMode('a', 'b');" },
-      ),
-    ).toContain("control/probe.ts: 1 use(s) of internal field modes");
+      faceProblems([{ field: "rogue", owners: [], face: "DATA", reason: "x" }]),
+    ).toContain("rogue: face without an owner");
+    const internal: Entry[] = [
+      { field: "modes", owners: ["a"], face: "FIRST_PARTY_INTERNAL", reason: "x" },
+    ];
+    expect(
+      internalRefProblems(internal, {
+        "control/probe.ts": "map.foliplus!.modes.setMode('a', 'b');",
+      }),
+    ).toEqual(["control/probe.ts: 1 use(s) of internal field modes"]);
+    expect(
+      internalRefProblems(internal, {
+        "control/probe.ts": "const { modes: m } = map.foliplus!;",
+      }),
+    ).toEqual(["control/probe.ts: 1 use(s) of internal field modes"]);
+    expect(
+      internalRefProblems(internal, {
+        "control/probe.ts": "map.foliplus!['modes']?.setMode('a', 'b');",
+      }),
+    ).toEqual(["control/probe.ts: 1 use(s) of internal field modes"]);
   });
 
-  it("routes every production write through a registered helper", () => {
+  it("parses the registry structurally, independent of layout (R1)", () => {
+    const reformatted = `
+      const MAP_API_MOUNTS = [
+        {
+          field: "events",
+          owners: ["core/event/eventBus.ts"],
+          face: "PUBLIC_READ",
+          reason: "only subscriptions",
+        },
+      ] as const satisfies ReadonlyArray<unknown>;
+    `;
+    expect(parseRegistry(reformatted)).toEqual([
+      {
+        field: "events",
+        owners: ["core/event/eventBus.ts"],
+        face: "PUBLIC_READ",
+        reason: "only subscriptions",
+      },
+    ]);
+    expect(parseRegistry("const MAP_API_MOUNTS = [];")).toEqual([]);
+  });
+
+  it("routes every production write through a registered helper (R6)", () => {
     const violations: string[] = [];
     for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
       const rel = relOf(file);
@@ -156,7 +588,7 @@ describe("mapApi mount registry", () => {
     expect(violations).toEqual([]);
   });
 
-  it("every registered field has a helper call in its owning module", () => {
+  it("every registered field has a helper call in its owning module (R5)", () => {
     for (const entry of registry) {
       const owners = entry.owners.map(owner => ({
         rel: `foliplus/js/${owner}`,
@@ -175,7 +607,7 @@ describe("mapApi mount registry", () => {
     }
   });
 
-  it("goes RED for an unregistered factory write", () => {
+  it("goes RED for an unregistered factory write (R5/R6)", () => {
     expect(unregisteredIn("const api = {}; api.rogue = 1;", fields)).toEqual(["rogue"]);
     expect(unregisteredIn('mountMapApi(map, "rogue", value);', fields)).toEqual([
       "rogue",

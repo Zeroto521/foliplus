@@ -327,15 +327,18 @@ describe("LayerController user-assigned names", () => {
         "forEachFeature",
         "getLayerPanes",
         "getExportFacts",
-        "registerHost",
+        "registerFilterHost",
         "setFilterDeclaration",
+        "getFilter",
+        "getFilterSlot",
+        "getFilterModel",
         "getFeatureCount",
         "touchLayer",
         "moveLayer",
         "getStyle",
         "dataChanged",
       ] as const;
-      // The v6 clean contract: 24 implemented members, every one required.
+      // The v7 clean contract: every implemented member is required.
       for (const name of required) {
         expect(name in manager, `missing ${name}`).toBe(true);
       }
@@ -357,8 +360,11 @@ describe("LayerController user-assigned names", () => {
         ["forEachFeature", 2],
         ["getLayerPanes", 1],
         ["getExportFacts", 1],
-        ["registerHost", 1],
+        ["registerFilterHost", 1],
         ["setFilterDeclaration", 3],
+        ["getFilter", 2],
+        ["getFilterSlot", 2],
+        ["getFilterModel", 2],
         ["getFeatureCount", 1],
         ["touchLayer", 1],
         ["moveLayer", 2],

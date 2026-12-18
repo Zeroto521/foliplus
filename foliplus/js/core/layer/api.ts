@@ -114,7 +114,13 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     setBorder: () => false,
     view: () => query.view(),
     getLayer: id => query.getLayer(id),
-    dispatch: () => ({ ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED }),
+    dispatch: command =>
+      command.kind === "filter" ||
+      command.kind === "filterReset" ||
+      command.kind === "filterDrop" ||
+      command.kind === "filterRevalidate"
+        ? { ok: false, reason: LAYER_REASON.filter.UNKNOWN_LAYER }
+        : { ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED },
     touchLayer: () => false,
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
@@ -126,8 +132,14 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     moveLayer: () => false,
     getFeatureCount: () => null,
     getStyle: () => null,
-    registerHost: () => null,
+    // The lightweight stub owns no layer registry and therefore no filter
+    // runtime state: registration is an inert disposer and reads answer the
+    // documented empty values.
+    registerFilterHost: () => () => undefined,
     setFilterDeclaration: () => undefined,
+    getFilter: () => undefined,
+    getFilterSlot: () => null,
+    getFilterModel: () => null,
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
     dataChanged: () => {},
   } satisfies LayerAPI);

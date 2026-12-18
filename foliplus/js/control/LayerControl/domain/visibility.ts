@@ -1,13 +1,13 @@
 // control/LayerControl/domain/visibility — the visibility core: intent read, six-factor query and public verdict.
 //
-// Pure relocation of the controller's visibility block. The part owns no state: the panel, registry, map, resolved-layer walk, filter cache and store are explicit dependencies, so the public LayerAPI methods stay thin forwarders.
+// Pure relocation of the controller's visibility block. The part owns no state: the panel, registry, map, resolved-layer walk, filter cache and public LayerAPI are explicit dependencies, so the public LayerAPI methods stay thin forwarders.
 import { readDeclaredOpacity } from "../declared/index.js";
 import type { LayerUI } from "../ui/index.js";
 import { INTENT, getIntent } from "../ui/intent.js";
 import {
   FILTER_SOURCE,
-  type FilterStore,
   HIDDEN,
+  type LayerAPI,
   type LayerDispatchResult,
   type LayerFilterFeatures,
   type LayerInfo,
@@ -31,7 +31,7 @@ interface VisibilityDeps {
   mapOf: () => L.Map;
   resolveLayer: (info: LayerInfo) => L.Layer | null;
   ensureFilterFeatures: (id: string) => LayerFilterFeatures | null;
-  filterStoreOf: () => FilterStore;
+  layerApiOf: () => LayerAPI;
   warn: (message: string, ...args: unknown[]) => void;
 }
 
@@ -43,7 +43,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     mapOf,
     resolveLayer,
     ensureFilterFeatures,
-    filterStoreOf,
+    layerApiOf,
     warn,
   } = deps;
 
@@ -109,7 +109,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     let filterOk = true;
     const features = ensureFilterFeatures(id);
     if (features && features.features.length > 0) {
-      const filter = filterStoreOf().getFilter(id, FILTER_SOURCE.GENERIC);
+      const filter = layerApiOf().getFilter(id, FILTER_SOURCE.GENERIC);
       if (filter) {
         const hidden = filterLeafSet(features.features, filter, {
           revision: ui.c.filterCache.getRevision(id),

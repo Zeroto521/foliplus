@@ -1,0 +1,306 @@
+// core/layer/runtime/filterRuntime — per-map owner of the internal filter store
+// and the LayerAPI filter slot implementation.
+//
+// One runtime per map (WeakMap). The internal FilterStore still owns host
+// registration, declarations, persistence through the injected adapter and the
+// normalize -> compare -> commit -> apply -> publish funnel. This module is the
+// ONLY public-facing boundary over it: every plugin (first-party included)
+// reaches filters through LayerAPI's registerFilterHost / setFilterDeclaration /
+// getFilter / getFilterSlot / getFilterModel / dispatch(filter*) members.
+// Host callbacks are isolated here: a throwing callback is reported to
+// map.foliplus.onError and answered as `filter.hostError`, never rethrown into
+// another plugin.
+import {
+  FILTER_KIND,
+  FILTER_OP,
+  type LayerFilter,
+  type LayerFilterModel,
+} from "../model/filterAst.js";
+import type { FilterSourceHost, FilterStoreAdapter } from "../model/filterSource.js";
+import { LAYER_REASON } from "../query/public.js";
+import type {
+  FilterHostRegistration,
+  LayerDispatchResult,
+  LayerFilterCommandUnion,
+  LayerFilterSlot,
+} from "../query/type.js";
+import {
+  FilterHostFailure,
+  type FilterStore,
+  createFilterStore,
+  memoryAdapter,
+} from "./filterStore.js";
+import { isFiniteNumber } from "#core/value/index.js";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("filterRuntime");
+
+const FAIL = LAYER_REASON.filter;
+
+const fail = (
+  reason: (typeof LAYER_REASON.filter)[keyof typeof LAYER_REASON.filter],
+): LayerDispatchResult => ({ ok: false, reason });
+
+/** Structural validation of a caller-supplied filter value (JS callers are
+ *  outside the type system). `undefined` is the legal "no filter". */
+const isFilterInput = (value: unknown, depth = 0): boolean => {
+  if (value === undefined) return true;
+  if (depth > 64 || typeof value !== "object" || value === null) return false;
+  const node = value as Record<string, unknown>;
+  const kind = node.kind;
+  if (kind === FILTER_KIND.ATOM) {
+    if (typeof node.field !== "string" || node.field.length === 0) return false;
+    const op = node.op;
+    if (op === FILTER_OP.BETWEEN) {
+      const range = node.range;
+      return (
+        Array.isArray(range) &&
+        range.length === 2 &&
+        range.every(bound => isFiniteNumber(bound))
+      );
+    }
+    if (op === FILTER_OP.EQ || op === FILTER_OP.NE) {
+      return isFiniteNumber(node.value);
+    }
+    if (op === FILTER_OP.IN) {
+      return Array.isArray(node.values) && node.values.every(v => isFiniteNumber(v));
+    }
+    return false;
+  }
+  if (kind === FILTER_KIND.ENUM) {
+    return (
+      typeof node.field === "string" &&
+      node.field.length > 0 &&
+      Array.isArray(node.values) &&
+      node.values.every(v => typeof v === "string")
+    );
+  }
+  if (kind === "and" || kind === "or") {
+    return (
+      Array.isArray(node.children) &&
+      node.children.every(child => isFilterInput(child, depth + 1))
+    );
+  }
+  return false;
+};
+
+/** The public LayerAPI filter face over one map's internal store. */
+interface FilterRuntime {
+  bindAdapter(adapter: FilterStoreAdapter): void;
+  releaseAdapter(adapter: FilterStoreAdapter): void;
+  registerFilterHost(registration: FilterHostRegistration): () => void;
+  setDeclaration(layerId: string, source: string, declared: LayerFilter): void;
+  getFilter(layerId: string, source: string): LayerFilter | undefined;
+  getFilterSlot(layerId: string, source: string): LayerFilterSlot | null;
+  getFilterModel(layerId: string, source: string): LayerFilterModel | null;
+  /** Internal fixture seam: registered source names for one layer. */
+  sources(layerId: string): readonly string[];
+  /** Internal fixture seam: seed an owned persisted value without callbacks. */
+  restore(layerId: string, source: string, filter: LayerFilter): void;
+  dispatchFilter(
+    command: LayerFilterCommandUnion,
+    layerExists: (id: string) => boolean,
+  ): LayerDispatchResult;
+}
+
+const nonEmpty = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0;
+
+const createRuntime = (map: L.Map): FilterRuntime => {
+  const store: FilterStore = createFilterStore(map, memoryAdapter());
+
+  const reportHostFailure = (failure: FilterHostFailure): void => {
+    log.warn(
+      `filter host ${failure.operation} failed for ${failure.layerId}/${failure.source} — isolated`,
+      failure.cause,
+    );
+    try {
+      map.foliplus?.onError?.("filter.hostError", failure.cause);
+    } catch {
+      // A broken diagnostic hook is worse than none.
+    }
+  };
+
+  const guarded = <T>(run: () => T, fallback: T): T => {
+    try {
+      return run();
+    } catch (error) {
+      if (error instanceof FilterHostFailure) {
+        reportHostFailure(error);
+        return fallback;
+      }
+      throw error;
+    }
+  };
+
+  const registerFilterHost = (registration: FilterHostRegistration): (() => void) => {
+    const host = registration?.host;
+    if (
+      registration?.contractVersion !== 1 ||
+      !nonEmpty(registration?.layerId) ||
+      !nonEmpty(registration?.source) ||
+      !host ||
+      typeof host.normalize !== "function" ||
+      typeof host.apply !== "function" ||
+      typeof host.invalidate !== "function"
+    ) {
+      log.warn(
+        `ignored invalid filter host registration for ${String(registration?.layerId)}/${String(registration?.source)}`,
+      );
+      return () => undefined;
+    }
+    const { layerId, source } = registration;
+    store.registerHost(layerId, source, host);
+    let current: FilterSourceHost | null = host;
+    let disposed = false;
+    return () => {
+      if (disposed) return;
+      disposed = true;
+      // Identity-checked: an old disposer never removes a replacement host.
+      store.unregisterHost(layerId, source, current ?? undefined);
+      current = null;
+    };
+  };
+
+  const dispatchFilter = (
+    command: LayerFilterCommandUnion,
+    layerExists: (id: string) => boolean,
+  ): LayerDispatchResult => {
+    const { id } = command;
+    switch (command.kind) {
+      case "filter": {
+        if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
+        if (!isFilterInput(command.value)) return fail(FAIL.INVALID_VALUE);
+        const sourceKnown =
+          store.hasHost(id, command.source) ||
+          store.getDeclaration(id, command.source) !== undefined;
+        if (!layerExists(id) && !sourceKnown) return fail(FAIL.UNKNOWN_LAYER);
+        if (!sourceKnown) return fail(FAIL.UNKNOWN_SOURCE);
+        return guarded(() => {
+          const changed = store.setFilter(id, command.source, command.value);
+          return { ok: true as const, changed };
+        }, fail(FAIL.HOST_ERROR));
+      }
+      case "filterReset": {
+        if (command.source === undefined) {
+          if (!layerExists(id)) return fail(FAIL.UNKNOWN_LAYER);
+          return guarded<LayerDispatchResult>(() => {
+            store.reset(id);
+            return { ok: true as const };
+          }, fail(FAIL.HOST_ERROR));
+        }
+        const source = command.source;
+        if (!nonEmpty(source)) return fail(FAIL.UNKNOWN_SOURCE);
+        const known =
+          store.hasHost(id, source) ||
+          store.isOwned(id, source) ||
+          store.getDeclaration(id, source) !== undefined ||
+          store.sources(id).includes(source);
+        if (!layerExists(id) && !known) return fail(FAIL.UNKNOWN_LAYER);
+        if (!known) return fail(FAIL.UNKNOWN_SOURCE);
+        return guarded<LayerDispatchResult>(() => {
+          store.reset(id, source);
+          return { ok: true as const };
+        }, fail(FAIL.HOST_ERROR));
+      }
+      case "filterDrop": {
+        if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
+        if (!store.hasHost(id, command.source)) {
+          return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
+        }
+        store.drop(id, command.source);
+        return { ok: true };
+      }
+      case "filterRevalidate": {
+        if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
+        if (!store.hasHost(id, command.source)) {
+          return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
+        }
+        return guarded<LayerDispatchResult>(() => {
+          const changed = store.revalidate(id, command.source);
+          return { ok: true as const, changed };
+        }, fail(FAIL.HOST_ERROR));
+      }
+      default:
+        return { ok: false, reason: LAYER_REASON.dispatch.UNSUPPORTED };
+    }
+  };
+
+  const runtime: FilterRuntime = {
+    bindAdapter(adapter) {
+      store.setAdapter(adapter);
+    },
+    releaseAdapter(adapter) {
+      store.releaseAdapter(adapter);
+    },
+    registerFilterHost,
+    setDeclaration(layerId, source, declared) {
+      if (!nonEmpty(layerId) || !nonEmpty(source)) return;
+      if (declared !== undefined && !isFilterInput(declared)) {
+        log.warn(`ignored invalid filter declaration for ${layerId}/${source}`);
+        return;
+      }
+      store.setDeclaration(layerId, source, declared);
+    },
+    getFilter(layerId, source) {
+      if (!nonEmpty(layerId) || !nonEmpty(source)) return undefined;
+      return store.getFilter(layerId, source);
+    },
+    getFilterSlot(layerId, source) {
+      if (!nonEmpty(layerId) || !nonEmpty(source)) return null;
+      const declared = store.getDeclaration(layerId, source);
+      const owned = store.isOwned(layerId, source);
+      if (!store.hasHost(layerId, source) && !owned && declared === undefined) {
+        return null;
+      }
+      const value = store.getFilter(layerId, source);
+      return Object.freeze({
+        layerId,
+        source,
+        declared,
+        owned,
+        value,
+        resolved: value,
+      });
+    },
+    getFilterModel(layerId, source) {
+      if (!nonEmpty(layerId) || !nonEmpty(source)) return null;
+      if (!store.hasHost(layerId, source)) return null;
+      return guarded(() => Object.freeze(store.filterModel(layerId, source)), null);
+    },
+    sources(layerId) {
+      return store.sources(layerId);
+    },
+    restore(layerId, source, filter) {
+      store.restore(layerId, source, filter);
+    },
+    dispatchFilter,
+  };
+  return runtime;
+};
+
+const runtimes = new WeakMap<L.Map, FilterRuntime>();
+
+/** The map's single filter runtime; created on first use (in-memory seam). */
+const ensureFilterRuntime = (map: L.Map): FilterRuntime => {
+  const existing = runtimes.get(map);
+  if (existing) return existing;
+  const runtime = createRuntime(map);
+  runtimes.set(map, runtime);
+  return runtime;
+};
+
+/** Bind one persistence adapter (LayerDoc owner) and return the runtime.
+ *  Internal entry: only the LayerAPI implementation owner reaches this through
+ *  `core/layer/internal.ts`. */
+const bindFilterPersistence = (
+  map: L.Map,
+  adapter: FilterStoreAdapter,
+): FilterRuntime => {
+  const runtime = ensureFilterRuntime(map);
+  runtime.bindAdapter(adapter);
+  return runtime;
+};
+
+export { bindFilterPersistence };
+export type { FilterRuntime };

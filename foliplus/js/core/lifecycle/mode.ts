@@ -185,6 +185,12 @@ const ensureModes = (map: L.Map): ModeManager => {
   return manager;
 };
 
+/** Read one component's active mode without creating a ModeManager (and its
+ *  unload listener). Core owns the per-map instances; controls never reach the
+ *  internal `map.foliplus.modes` mount directly. */
+const peekMode = (map: L.Map, component: string): string | null =>
+  instances.get(map)?.getMode(component) ?? null;
+
 /** Check whether a component is blocked by an active mode and show a hint.
  *  Caller provides the translated hint text (e.g. `T("blocked")`).
  *  Returns `true` when blocked (caller should return early). */
@@ -211,4 +217,4 @@ const guardBlocked = (
   return true;
 };
 
-export { ModeManager, ensureModes, guardBlocked };
+export { ModeManager, ensureModes, guardBlocked, peekMode };

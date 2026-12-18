@@ -7,7 +7,7 @@ import { initFixture } from "./ui/fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EVENTS } from "#core/event/index.js";
+import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { GEOM_TYPE } from "#core/layer/index.js";
 import * as layerMod from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -399,7 +399,7 @@ describe("LayerController", () => {
       const layer = wrap(makeLeaf(window.L.Polygon));
       manager.registerLayer({ id: "c5", name: "C", layer });
       expect(manager.getFeatureCount("c5")).toBe(1);
-      map.foliplus!.events.emit(EVENTS.LAYER_STYLE_CHANGE, { id: "c5" });
+      ensureEvents(map).emit(EVENTS.LAYER_STYLE_CHANGE, { id: "c5" });
       expect(manager.getFeatureCount("c5")).toBe(1);
       expect(walkSpy.mock.calls.length).toBe(1);
     });
@@ -414,7 +414,7 @@ describe("LayerController", () => {
       expect(manager.getFeatureCount("hid")).toBe(1);
       expect(walkSpy.mock.calls.length).toBe(1);
       manager.map.hasLayer.mockReturnValue(false);
-      map.foliplus!.events.emit(EVENTS.LAYER_CHANGE, {
+      ensureEvents(map).emit(EVENTS.LAYER_CHANGE, {
         id: "hid",
         kind: "vector",
       });

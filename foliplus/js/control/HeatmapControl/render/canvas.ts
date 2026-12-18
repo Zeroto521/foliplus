@@ -65,12 +65,9 @@ const renderHexagons = (
   const zoom = m.map.getZoom();
   const res = getH3Res(zoom);
   const sourceId = m.selectedLayerId;
-  const fKey = filterKey(m.filterStore.getFilter(m.layerId, sourceId!));
-  const includeSet = selectIndices(
-    m.cache.snapshot,
-    m.filterStore.getFilter(m.layerId, sourceId!),
-    allPts.length,
-  );
+  const activeFilter = m.filterApi.getFilter(m.layerId, sourceId!);
+  const fKey = filterKey(activeFilter);
+  const includeSet = selectIndices(m.cache.snapshot, activeFilter, allPts.length);
   // Bins cache: geometry only, independent of the filter. A filter
   // change reuses the bins and only reruns aggregateBins.
   const binsKey = `${m.selectedLayerId}|${res}`;

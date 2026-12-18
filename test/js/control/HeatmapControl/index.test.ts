@@ -12,7 +12,7 @@
 // own freshly mounted control — no test depends on mount order.
 import { makeConfig } from "../config-fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ensureFilterStore } from "#core/layer/index.js";
+import { bindFilterPersistence } from "#core/layer/internal.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 type CapturedControl = {
@@ -38,6 +38,7 @@ class MockMap {
   foliplus: Record<string, unknown>;
   handlers: Record<string, Array<(...args: unknown[]) => void>> = {};
   readonly canvases: CanvasStub[] = [];
+  readonly runtime: ReturnType<typeof bindFilterPersistence>;
 
   constructor() {
     this.foliplus = {
@@ -69,8 +70,32 @@ class MockMap {
         bringLayerToFront: vi.fn(),
         setVisible: vi.fn(() => false),
         touchLayer: vi.fn(() => false),
+        dropPersisted: vi.fn(() => false),
       },
     };
+    // A runtime-backed public filter face for the mock map's LayerAPI: the
+    // entry's manager registers/reads through these exactly as in production.
+    const runtime = bindFilterPersistence(this as never, {
+      read: () => undefined,
+      write: () => {},
+    });
+    this.runtime = runtime;
+    Object.assign(this.foliplus.LayerAPI as Record<string, unknown>, {
+      registerFilterHost: (registration: unknown) =>
+        runtime.registerFilterHost(registration as never),
+      setFilterDeclaration: (layerId: string, source: string, declared: unknown) =>
+        runtime.setDeclaration(layerId, source, declared as never),
+      getFilter: (layerId: string, source: string) =>
+        runtime.getFilter(layerId, source),
+      getFilterSlot: (layerId: string, source: string) =>
+        runtime.getFilterSlot(layerId, source),
+      getFilterModel: (layerId: string, source: string) =>
+        runtime.getFilterModel(layerId, source),
+      dispatch: (command: { kind: string }) =>
+        command.kind.startsWith("filter")
+          ? runtime.dispatchFilter(command as never, () => true)
+          : { ok: false, reason: "dispatch.notAttached" },
+    });
   }
 
   on(type: string, fn: (...args: unknown[]) => void): this {
@@ -198,9 +223,7 @@ describe("HeatmapControl entry — half-initialised manager", () => {
 
   it("destroy() unregisters every filter host the manager registered", () => {
     const mgr = ctrl.mgr as HeatmapManager;
-    const store = (mockMap.foliplus as any).filterStore as {
-      sources: (id: string) => readonly string[];
-    };
+    const store = mockMap.runtime;
     mgr.ensureFilterHost("points");
     mgr.ensureFilterHost("other");
     expect(store.sources(mgr.layerId)).toEqual(["points", "other"]);
@@ -215,16 +238,41 @@ describe("HeatmapControl entry — half-initialised manager", () => {
 
   it("a fresh control can re-register the same layer id without the old host", () => {
     const first = ctrl.mgr as HeatmapManager;
-    const store = ensureFilterStore(
-      mockMap as unknown as Parameters<typeof ensureFilterStore>[0],
-    );
-    const oldHost = { dimensions: () => [{ key: "old", caption: "old" }] } as any;
-    store.registerHost(first.layerId, "points", oldHost);
+    const runtime = mockMap.runtime;
+    const oldHost = {
+      normalize: (filter: unknown) => filter,
+      apply: () => {},
+      invalidate: () => {},
+      dimensions: () => [{ key: "old", caption: "old" }],
+    };
+    const staleRelease = runtime.registerFilterHost({
+      layerId: first.layerId,
+      source: "points",
+      contractVersion: 1,
+      host: oldHost as never,
+    });
     ctrl.destroy();
 
-    const freshHost = { dimensions: () => [{ key: "new", caption: "new" }] } as any;
-    store.registerHost(first.layerId, "points", freshHost);
+    const freshHost = {
+      normalize: (filter: unknown) => filter,
+      apply: () => {},
+      invalidate: () => {},
+      dimensions: () => [{ key: "new", caption: "new" }],
+    };
+    const freshRelease = runtime.registerFilterHost({
+      layerId: first.layerId,
+      source: "points",
+      contractVersion: 1,
+      host: freshHost as never,
+    });
+    // The replaced host's stale disposer must not remove the fresh host.
+    staleRelease();
 
-    expect(store.sources(first.layerId)).toEqual(["points"]);
+    expect(runtime.sources(first.layerId)).toEqual(["points"]);
+    expect(runtime.getFilterModel(first.layerId, "points")?.dimensions).toEqual([
+      { key: "new", caption: "new" },
+    ]);
+    freshRelease();
+    expect(runtime.sources(first.layerId)).toEqual([]);
   });
 });

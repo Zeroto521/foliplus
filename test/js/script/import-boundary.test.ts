@@ -191,6 +191,12 @@ const ALLOWED: ReadonlyArray<{
     spec: "#foliplus/config-schema.js",
     reason: "global type declaration reuses the config schema",
   },
+  {
+    file: "control/LayerControl/controller.ts",
+    spec: "#core/layer/internal.js",
+    reason:
+      "LayerAPI implementation owner: the single reviewed plugin-side entry that binds the LayerDoc persistence adapter to the internal filter runtime (the public barrel intentionally exports no filter store; test/js/guard/filter-host-registration pins the exact allowance and rejects every other importer)",
+  },
 ];
 
 // Test-side exemptions for the test/js barrel rule. Each entry names the
@@ -234,6 +240,42 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
   spec: string;
   reason: string;
 }> = [
+  {
+    file: "core/layer/internal.test.ts",
+    spec: "#core/layer/internal.js",
+    reason:
+      "own test of the internal entry deliberately kept out of the public barrel; it pins that the barrel exports none of the store internals",
+  },
+  {
+    file: "core/layer/runtime/filterRuntime.test.ts",
+    spec: "#core/layer/internal.js",
+    reason:
+      "own test of the internal filter runtime; the public LayerAPI has no direct handle to this module and tests reach it through the reviewed internal entry",
+  },
+  {
+    file: "core/layer/runtime/filterStore.test.ts",
+    spec: "#core/layer/runtime/filterStore.js",
+    reason:
+      "unit test of the internal store implementation; the store is deliberately absent from the public barrel after v7",
+  },
+  {
+    file: "filter-store.fixture.ts",
+    spec: "#core/layer/internal.js",
+    reason:
+      "shared test fixture binds the per-map filter runtime adapter and a runtime-backed test LayerAPI face; the internal entry is not public by design",
+  },
+  {
+    file: "control/HeatmapControl/index.test.ts",
+    spec: "#core/layer/internal.js",
+    reason:
+      "entry-level teardown test drives the manager's public LayerAPI face through a runtime-backed test map and inspects the raw per-map store for host-release assertions",
+  },
+  {
+    file: "control/MeasureControl/manager/index.persistence.test.ts",
+    spec: "#core/layer/internal.js",
+    reason:
+      "standalone in-memory boundary test wraps the test map's LayerAPI filter slot over the internal runtime without a LayerControl registry",
+  },
   {
     file: "core/layer/resolve/filterEval.test.ts",
     spec: "#core/layer/snapshot.js",

@@ -26,15 +26,17 @@ const resetState = (
   const sourceId = m.selectedLayerId;
   // A whole-layer reset drops the record without repainting, so it owns the
   // notification. A per-source reset is announced by the host's apply.
+  const sources = new Set<string>([
+    ...(sourceId ? [sourceId] : []),
+    ...m.pointLayers.map(layer => layer.id),
+    ...m.filterHostDisposers.keys(),
+  ]);
   const clearedFilter =
     scope === "all" &&
-    m.filterStore
-      .sources(m.layerId)
-      .some(
-        src =>
-          m.filterStore.isOwned(m.layerId, src) ||
-          m.filterStore.getFilter(m.layerId, src) !== undefined,
-      );
+    [...sources].some(src => {
+      const slot = m.filterApi.getFilterSlot(m.layerId, src);
+      return slot !== null && (slot.owned || slot.value !== undefined);
+    });
   m.selectedLayerId = null;
   m.agg = config.agg;
   m.field = "";
@@ -48,11 +50,15 @@ const resetState = (
   m.scheme = config.color_scheme;
   if (scope === "all") {
     // A layer delete: the whole layer's intents and declarations go.
-    m.filterStore.reset(m.layerId);
+    m.filterApi.dispatch({ kind: "filterReset", id: m.layerId });
   } else if (sourceId !== null) {
     // Clear resets one source: its intent goes, its declaration survives, and
     // sibling sources are other surfaces' intents and stay untouched.
-    m.filterStore.reset(m.layerId, sourceId);
+    m.filterApi.dispatch({
+      kind: "filterReset",
+      id: m.layerId,
+      source: sourceId,
+    });
   }
   m.cache.snapshot = null;
   m.cache.snapshotLayerId = null;

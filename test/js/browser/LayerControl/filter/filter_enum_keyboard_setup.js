@@ -3,7 +3,7 @@
 // keyboard path (Playwright key events, not synthetic DOM events).
 async () => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const bus = window.map.foliplus && window.map.foliplus.events;
+  const bus = window.__layerCtrl.mgr.events;
   if (!api || !bus) return null;
   const ID = "__filter_enum_keyboard_probe__";
   const OPTIONS = [

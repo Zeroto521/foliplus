@@ -1,3 +1,3 @@
-window.__heatmapCtrl.mgr.map.foliplus.events.publish("foliplus:export:before", {
+window.__heatmapCtrl.mgr.events.publish("foliplus:export:before", {
   component: "ExportControl",
 });

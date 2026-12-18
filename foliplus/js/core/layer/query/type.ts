@@ -2,7 +2,7 @@
 // Final ownership follows query/api; do not anchor new logic here.
 import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
-import type { LayerFilter } from "../model/filterAst.js";
+import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { FilterSourceHost } from "../model/filterSource.js";
 import type { LayerKind } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
@@ -77,9 +77,47 @@ interface LayerUIIntentCommand {
   readonly intent: UIIntent;
 }
 
+/** One public filter write: commit `value` to the slot's user intent. */
+interface LayerFilterCommand {
+  readonly kind: "filter";
+  readonly id: string;
+  readonly source: string;
+  readonly value: LayerFilter;
+}
+
+/** Clear one source's user intent (declaration re-seeds) or, without
+ *  `source`, every owned filter on the layer (a layer reset). */
+interface LayerFilterResetCommand {
+  readonly kind: "filterReset";
+  readonly id: string;
+  readonly source?: string;
+}
+
+/** Drop a departed source's stored value + declaration and release its host. */
+interface LayerFilterDropCommand {
+  readonly kind: "filterDrop";
+  readonly id: string;
+  readonly source: string;
+}
+
+/** Ask the registered host to re-validate its committed/declared value. */
+interface LayerFilterRevalidateCommand {
+  readonly kind: "filterRevalidate";
+  readonly id: string;
+  readonly source: string;
+}
+
+/** Every filter command accepted by the public dispatch funnel. */
+type LayerFilterCommandUnion =
+  | LayerFilterCommand
+  | LayerFilterResetCommand
+  | LayerFilterDropCommand
+  | LayerFilterRevalidateCommand;
+
 /** Every command the public dispatch funnel accepts. The union is the
  *  contract `capabilities.commands` is pinned to. */
-type LayerCommand = LayerVisibilityCommand | LayerUIIntentCommand;
+type LayerCommand =
+  LayerVisibilityCommand | LayerUIIntentCommand | LayerFilterCommandUnion;
 
 /** The published API capability table, derived from LAYER_API_CAPABILITIES
  *  (public.ts) so the advertised shape and the runtime value cannot drift. */
@@ -107,7 +145,8 @@ type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
  *  was not. A boolean cannot carry the reason, so callers branch here instead
  *  of guessing from false. */
 type LayerDispatchResult =
-  { readonly ok: true } | { readonly ok: false; readonly reason: LayerReason };
+  | { readonly ok: true; readonly changed?: boolean }
+  | { readonly ok: false; readonly reason: LayerReason };
 
 /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
  *
@@ -136,13 +175,30 @@ type LayerDispatchResult =
  * style-change event) - and the map paint stays authoritative for what is
  * actually drawn.
  */
-/** One component's filter-host capability for one of its layers. */
+/** One filter slot's public state: pure data, frozen, never a store handle.
+ *  `declared` is the author declaration; `owned` says the user took the slot;
+ *  `value` is the committed intent-or-declaration value; `resolved` is what a
+ *  surface draws (the same frozen AST reference, never a copied tree). */
+interface LayerFilterSlot {
+  readonly layerId: string;
+  readonly source: string;
+  readonly declared: LayerFilter;
+  readonly owned: boolean;
+  readonly value: LayerFilter;
+  readonly resolved: LayerFilter;
+}
+
+/** One component's filter-host capability for one of its layers. The
+ *  registration carries the host-contract version it was written against;
+ *  `capabilities.filter.hostContract` advertises the version core accepts. */
 interface FilterHostRegistration {
   readonly layerId: string;
   /** FILTER_SOURCE member the host answers for. */
   readonly source: string;
   /** The component-owned host callbacks; the store only routes them. */
   readonly host: FilterSourceHost;
+  /** Version of the host callback contract (currently 1). */
+  readonly contractVersion: 1;
 }
 
 /** One layer's export-facing facts as plain data: no Leaflet carrier, no
@@ -270,16 +326,25 @@ interface LayerAPI {
    *  node or a function: a consumer resolves those from `map` by the reported
    *  pane names. */
   getExportFacts: (id: string) => LayerExportFacts | null;
-  /** Register a component's filter host for one of its layers; returns the
-   *  idempotent unregister, or null when no store answers or the layer is
-   *  unknown. */
-  registerHost: (registration: FilterHostRegistration) => (() => void) | null;
-  /** Write the author declaration of one (layer, source) slot. */
+  /** Register/replace one filter host for (layerId, source). Returns an
+   *  idempotent disposer that removes only the registration it created; a
+   *  replaced host's stale disposer leaves the replacement in place. */
+  registerFilterHost: (registration: FilterHostRegistration) => () => void;
+  /** Write (or `undefined` to clear) the author declaration of one slot. */
   setFilterDeclaration: (
     layerId: string,
     source: string,
     declared: LayerFilter,
   ) => void;
+  /** The committed filter for one slot (`undefined` = none). Returns the
+   *  stored frozen AST reference; read-only, never a copy. */
+  getFilter: (layerId: string, source: string) => LayerFilter | undefined;
+  /** Pure-data snapshot of one slot, or null when the slot has no host,
+   *  declaration or owned intent. */
+  getFilterSlot: (layerId: string, source: string) => LayerFilterSlot | null;
+  /** The frozen model a filter panel renders for one source, or null when no
+   *  host answers the slot. Contains no callbacks. */
+  getFilterModel: (layerId: string, source: string) => LayerFilterModel | null;
   /** Return the number of geometric features in a registered layer.
    *
    *  Boundary: one no-value state, never two.
@@ -450,5 +515,7 @@ export type {
   StyleProvenance,
   LayerStyleSnapshot,
   FilterHostRegistration,
+  LayerFilterCommandUnion,
+  LayerFilterSlot,
   VisibilityVerdict,
 };

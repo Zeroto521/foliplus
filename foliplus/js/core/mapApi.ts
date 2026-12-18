@@ -55,12 +55,13 @@ const MAP_API_MOUNTS = [
     owners: ["core/overlay/hint.ts"],
     face: "PUBLIC_ACTION",
     reason: "UI hint actions first-party controls call",
+    doc: "doc/source/guide/layer-api.md#hint-actions",
   },
   {
     field: "events",
     owners: ["core/event/eventBus.ts"],
-    face: "PUBLIC_ACTION",
-    reason: "transitional full bus; the read-only facade is the target",
+    face: "PUBLIC_READ",
+    reason: "third parties subscribe only; emit/publish stay on the internal bus",
   },
   {
     field: "modes",
@@ -75,12 +76,6 @@ const MAP_API_MOUNTS = [
     reason: "the shortcut registry is core-internal",
   },
   {
-    field: "filterStore",
-    owners: ["core/layer/runtime/filterStore.ts"],
-    face: "PUBLIC_READ",
-    reason: "reader projection; writes stay in the first-party runtime",
-  },
-  {
     field: "geocodeProvider",
     owners: ["control/SearchControl/index.ts"],
     face: "DATA",
@@ -91,6 +86,7 @@ const MAP_API_MOUNTS = [
   owners: readonly string[];
   face: MapApiFace;
   reason: string;
+  doc?: string;
 }>;
 
 type MapApiField = (typeof MAP_API_MOUNTS)[number]["field"];

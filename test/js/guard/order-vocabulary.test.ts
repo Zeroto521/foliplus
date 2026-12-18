@@ -175,7 +175,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/filter.ts",
-    nearLine: 523,
+    nearLine: 527,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
@@ -223,7 +223,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 266,
+    nearLine: 261,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     reason:
@@ -837,7 +837,7 @@ describe("node-record membership tests use own keys", () => {
   const JS_ROOT = join(process.cwd(), "foliplus/js");
   /** Exact production module count at the pin: a silently dropped directory is
    *  a reviewed change, not a smaller floor. Update when a module is added. */
-  const PRODUCTION_FILES = 443;
+  const PRODUCTION_FILES = 445;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

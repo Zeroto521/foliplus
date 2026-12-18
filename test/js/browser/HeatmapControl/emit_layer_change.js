@@ -1,4 +1,4 @@
-window.__heatmapCtrl.mgr.map.foliplus.events.emit("foliplus:layer:change", {
+window.__heatmapCtrl.mgr.events.emit("foliplus:layer:change", {
   id: "pts",
   kind: "vector",
 });

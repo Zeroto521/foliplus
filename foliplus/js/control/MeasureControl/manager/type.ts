@@ -6,7 +6,7 @@ import type { MeasureStore } from "../store.js";
 import type { CollidableLabel } from "../type.js";
 import type { EditHandle } from "./handleEdit.js";
 import type { EventBus } from "#core/event/index.js";
-import type { FilterStore, LayerFilter } from "#core/layer/index.js";
+import type { LayerAPI, LayerFilter } from "#core/layer/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import type { Logger } from "#platform/type.js";
 
@@ -18,7 +18,7 @@ interface MeasureHost {
   config: ConfigMeasure;
   layerId: string;
   store: MeasureStore;
-  filterStore: FilterStore;
+  filterApi: LayerAPI;
   measureFilter: LayerFilter;
   itemLeaves: Map<string, L.Layer[]>;
   itemVisible: Map<string, boolean>;

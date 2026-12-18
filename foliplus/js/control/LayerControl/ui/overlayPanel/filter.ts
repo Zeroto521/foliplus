@@ -492,7 +492,10 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
       state.activeField = field;
       state.writing = true;
       try {
-        live.filterProvider()?.onField?.(field);
+        // v7: the model is pure data (no onField callback). Selecting a
+        // different field is the same public write as Clear: the formatter
+        // clear lets the owner re-derive its dimensions for the new field.
+        live.filterSetter(undefined);
       } finally {
         state.writing = false;
       }

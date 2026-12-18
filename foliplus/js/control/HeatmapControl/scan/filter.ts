@@ -4,7 +4,6 @@ import {
   FILTER_KIND,
   FILTER_SOURCE,
   type LayerFilter,
-  dropStaleFilter,
   isBuiltinFilterSource,
   normalizeFilter,
   pickFilterField,
@@ -28,13 +27,15 @@ const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
       `HeatmapControl: filter source "${sourceId}" is reserved (built-in slots: ${Object.values(FILTER_SOURCE).join(", ")})`,
     );
   }
-  const release = m.filterHostApi?.registerHost?.({
+  const previous = m.filterHostDisposers.get(sourceId);
+  if (previous) previous();
+  const release = m.filterApi.registerFilterHost({
     layerId: m.layerId,
     source: sourceId,
     host: m.filterHost,
+    contractVersion: 1,
   });
-  if (release) m.filterHostDisposers.set(sourceId, release);
-  else m.filterStore.registerHost(m.layerId, sourceId, m.filterHost);
+  m.filterHostDisposers.set(sourceId, release);
 };
 
 // --- Filter capability ---
@@ -54,14 +55,16 @@ const syncFilterField = (m: HeatmapManager) => {
   const sourceId = m.selectedLayerId;
   if (!sourceId) return;
   m.ensureFilterHost(sourceId);
-  const field = pickFilterField(m.cache.snapshot, m.effectiveField());
   // A filter whose field no longer matches the effective field is dropped
-  // (the field list changed under it). The transform maps an unmatched
-  // filter to undefined; revalidate commits the drop without applying —
-  // the caller repaints and publishes LAYER_FILTER_CHANGE.
-  const changed = m.filterStore.revalidate(m.layerId, sourceId, f =>
-    f && dropStaleFilter(f, field) === f ? f : undefined,
-  );
+  // (the field list changed under it). The host's revalidate callback owns
+  // the transform; filterRevalidate commits the drop without applying — the
+  // caller repaints and publishes LAYER_FILTER_CHANGE.
+  const result = m.filterApi.dispatch({
+    kind: "filterRevalidate",
+    id: m.layerId,
+    source: sourceId,
+  });
+  const changed = result.ok && result.changed === true;
   if (!changed) return;
   m.cache.agg = null;
   m.saveConfig();
@@ -85,7 +88,7 @@ const getFilterModel = (m: HeatmapManager) => {
   // bins cache is the unfiltered cell set, the drawn features are what the
   // committed filter kept).
   m.ensureFilterHost(sourceId);
-  return m.filterStore.filterModel(m.layerId, sourceId);
+  return m.filterApi.getFilterModel(m.layerId, sourceId);
 };
 
 /** Write path for the filter panel. Validates the incoming atom against
@@ -123,9 +126,14 @@ const commitFilter = (
   m.ensureFilterHost(sourceId);
   if (filter === undefined) {
     // Panel Reset deletes the source's intent; the declaration seeds again.
-    m.filterStore.reset(m.layerId, sourceId);
+    m.filterApi.dispatch({ kind: "filterReset", id: m.layerId, source: sourceId });
   } else {
-    m.filterStore.setFilter(m.layerId, sourceId, filter);
+    m.filterApi.dispatch({
+      kind: "filter",
+      id: m.layerId,
+      source: sourceId,
+      value: filter,
+    });
   }
 };
 
@@ -186,8 +194,9 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   // A slot the user owns (a persisted record that says "cleared" or a
   // committed value) keeps the user out; a restored per-source filter
   // (owned) also wins. Only an un-owned slot takes the declaration.
-  if (m.filterStore.isOwned(m.layerId, sourceId)) return;
-  if (m.filterStore.getFilter(m.layerId, sourceId) !== undefined) return;
+  const slot = m.filterApi.getFilterSlot(m.layerId, sourceId);
+  if (slot?.owned) return;
+  if (slot?.value !== undefined) return;
   if (!m.state.declaredFilter) {
     if (m.state.declaredFilterInvalid) {
       m.warnDeclaredFilter("unreadable declaration");
@@ -250,11 +259,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   // Undefined here means the declaration covers the whole extent: the same
   // state as "no filter", so declare nothing and stay quiet.
   if (!next) return;
-  if (m.filterHostApi?.setFilterDeclaration) {
-    m.filterHostApi.setFilterDeclaration(m.layerId, sourceId, next);
-  } else {
-    m.filterStore.setDeclaration(m.layerId, sourceId, next);
-  }
+  m.filterApi.setFilterDeclaration(m.layerId, sourceId, next);
 };
 
 /** Align the stored filter for the selected source with the freshly
@@ -272,9 +277,12 @@ const revalidateFilter = (m: HeatmapManager) => {
   // fresh snapshot (clamp a between range into the current extent, drop a
   // filter whose field disappeared) without applying or publishing — the
   // render tail owns the repaint and the notification.
-  const changed = m.filterStore.revalidate(m.layerId, sourceId, f =>
-    normalizeFilter(f, snapshot),
-  );
+  const result = m.filterApi.dispatch({
+    kind: "filterRevalidate",
+    id: m.layerId,
+    source: sourceId,
+  });
+  const changed = result.ok && result.changed === true;
   if (!changed) return false;
   m.cache.agg = null;
   m.saveConfig();
@@ -287,10 +295,6 @@ const revalidateFilter = (m: HeatmapManager) => {
 const unregisterFilterHosts = (m: HeatmapManager) => {
   for (const release of m.filterHostDisposers.values()) release();
   m.filterHostDisposers.clear();
-  if (!m.filterStore) return;
-  for (const source of m.filterStore.sources(m.layerId)) {
-    m.filterStore.unregisterHost(m.layerId, source);
-  }
 };
 
 const filterMethods = {

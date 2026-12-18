@@ -823,3 +823,56 @@ describe("map unload teardown", () => {
     b.destroy();
   });
 });
+
+describe("hint action validation (PUBLIC_ACTION)", () => {
+  it("ignores invalid set/clear/registerIcon input without touching the DOM", () => {
+    const map = makeMap();
+    ensureHint(map as never);
+    const hint = (map as { foliplus?: { hint: HintAPI } }).foliplus!.hint;
+    const setSpy = vi.spyOn(HintManager.prototype, "set");
+    const clearSpy = vi.spyOn(HintManager.prototype, "clear");
+    for (const args of [
+      ["", "slot", "text"],
+      ["key", 1, "text"],
+      ["key", "slot", 42],
+      [null, "slot", "text"],
+      ["key", "slot", "text", null],
+      ["key", "slot", "text", { duration: -1 }],
+      ["key", "slot", "text", { duration: Number.NaN }],
+      ["key", "slot", "text", { duration: "1" }],
+      ["key", "slot", "text", { icon: 42 }],
+    ]) {
+      hint.set(...(args as unknown as Parameters<HintAPI["set"]>));
+    }
+    hint.clear("");
+    hint.clear("key", 3 as never);
+    hint.registerIcon("", "<svg/>");
+    hint.registerIcon(42 as never, "<svg/>");
+    hint.registerIcon("k", null as never);
+    expect(setSpy).not.toHaveBeenCalled();
+    expect(clearSpy).not.toHaveBeenCalled();
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(0);
+    setSpy.mockRestore();
+    clearSpy.mockRestore();
+  });
+
+  it("accepts valid actions, validates null icon and clears slots", () => {
+    const map = makeMap();
+    ensureHint(map as never);
+    const hint = (map as { foliplus?: { hint: HintAPI } }).foliplus!.hint;
+    hint.set("valid_key", "", "hello", { duration: 0, icon: null });
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);
+    hint.set("valid_key", "second", "world", { duration: 0 });
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(2);
+    hint.clear("valid_key", "second");
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);
+    hint.clear("valid_key");
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(0);
+    hint.registerIcon(
+      "valid_icon",
+      '<svg viewBox="0 0 8 8"><rect width="4" height="4"/></svg>',
+    );
+    hint.set("valid_icon", "", "icon text", { duration: 0 });
+    expect(document.querySelector(".foliplus-hint svg")).not.toBeNull();
+  });
+});

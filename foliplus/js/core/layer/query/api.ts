@@ -16,6 +16,9 @@ type LayerQueryFacade = Pick<
   | "getFeatureCount"
   | "getLayerPanes"
   | "getStyle"
+  | "getFilter"
+  | "getFilterSlot"
+  | "getFilterModel"
 >;
 
 /** A caller may supply any subset of the read facade; one member list is the
@@ -38,6 +41,11 @@ const layerQueryOf = (source: LayerQuerySource): Required<LayerQueryFacade> => (
   getFeatureCount: id => source.getFeatureCount?.(id) ?? null,
   getLayerPanes: id => source.getLayerPanes?.(id) ?? [],
   getStyle: id => source.getStyle?.(id) ?? null,
+  getFilter: (layerId, sourceName) => source.getFilter?.(layerId, sourceName),
+  getFilterSlot: (layerId, sourceName) =>
+    source.getFilterSlot?.(layerId, sourceName) ?? null,
+  getFilterModel: (layerId, sourceName) =>
+    source.getFilterModel?.(layerId, sourceName) ?? null,
 });
 
 /** The write-side bridge: a command is handed to the one controller funnel

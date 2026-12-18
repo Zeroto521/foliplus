@@ -70,9 +70,13 @@ const modeMocks = vi.hoisted(() => {
     isBlocked: vi.fn(() => false),
     clear,
   }));
+  const peekMode = vi.fn(
+    (_map: unknown, component: string) => states.get(component) ?? null,
+  );
   return {
     ensureModes,
     guardBlocked,
+    peekMode,
     ModeManager: vi.fn(),
     _setMode: setMode,
     _getMode: getMode,
@@ -85,6 +89,7 @@ const modeMocks = vi.hoisted(() => {
 vi.mock("#core/lifecycle/mode.js", () => ({
   ensureModes: modeMocks.ensureModes,
   guardBlocked: modeMocks.guardBlocked,
+  peekMode: modeMocks.peekMode,
   ModeManager: modeMocks.ModeManager,
 }));
 
@@ -930,15 +935,13 @@ it("a rejected focus leaves no membership change behind", () => {
 });
 
 it("dismissFocus releases a stuck focusing mode when the focus UI state is gone", () => {
-  const { ui, map } = trackFixture(initFixture());
-  // This suite mocks core/mode, whose fake ensureModes does not wire
-  // map.foliplus.modes the way the real one does; emulate that wiring so the
-  // production recovery path can read the live mode without installing.
+  const { ui } = trackFixture(initFixture());
+  // ensureModes returns the mocked manager backed by the shared state map;
+  // peekMode reads the same state without touching the internal mount.
   const modes = ensureModes(map) as {
     setMode: (component: string, mode: string | null) => void;
     getMode: (component: string) => string | null;
   };
-  (map as any).foliplus = { ...(map as any).foliplus, modes };
   // Simulate a past half-commit: mode registered, focus UI state never landed
   // (isFocusing is driven by the focus state, not by the mode).
   modes.setMode(ui.config.name, "focusing");

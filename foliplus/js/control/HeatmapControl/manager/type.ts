@@ -6,7 +6,6 @@ import { type EventBus, type SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
   type FilterSourceHost,
-  type FilterStore,
   type LayerAPI,
   type LayerFilter,
   type LayerFilterModel,
@@ -87,10 +86,8 @@ interface HeatmapHost {
   overlay: CanvasAPI;
   sourceMeta: Record<string, string | number>;
   ui: HeatmapControlUI | null;
-  filterStore: FilterStore;
+  filterApi: LayerAPI;
   filterHost: FilterSourceHost;
-  /** The public host registration face; null on an older runtime. */
-  filterHostApi: LayerAPI | null;
   /** One idempotent unregister per registered source, keyed by source id. */
   filterHostDisposers: Map<string, () => void>;
   state: HeatmapSharedState;

@@ -63,7 +63,15 @@ const filterCounts = (host: MeasureHost): { kept: number; total: number } => {
 };
 
 const filterModel = (host: MeasureHost): LayerFilterModel => {
-  const model = host.filterStore.filterModel(host.layerId, FILTER_SOURCE.MEASURE);
+  const model = host.filterApi.getFilterModel(host.layerId, FILTER_SOURCE.MEASURE);
+  if (!model) {
+    return {
+      dimensions: [],
+      filter: host.normalizeMeasureFilter(undefined),
+      kept: 0,
+      total: 0,
+    };
+  }
   return { ...model, filter: host.normalizeMeasureFilter(model.filter) };
 };
 
@@ -81,13 +89,26 @@ const setFilter = (host: MeasureHost, filter: LayerFilter): void => {
 
 /** The committed half — the store is the single write funnel. */
 const commitFilter = (host: MeasureHost, filter: LayerFilter): void => {
+  const result =
+    filter === undefined
+      ? host.filterApi.dispatch({
+          kind: "filterReset",
+          id: host.layerId,
+          source: FILTER_SOURCE.MEASURE,
+        })
+      : host.filterApi.dispatch({
+          kind: "filter",
+          id: host.layerId,
+          source: FILTER_SOURCE.MEASURE,
+          value: filter,
+        });
+  if (!result.ok) return;
   if (filter === undefined) {
     // Panel Reset deletes the intent; the declaration seeds again.
-    host.filterStore.reset(host.layerId, FILTER_SOURCE.MEASURE);
-  } else if (!host.filterStore.setFilter(host.layerId, FILTER_SOURCE.MEASURE, filter)) {
+    host.requestLabelPlan();
     return;
   }
-  host.requestLabelPlan();
+  if (result.changed === true) host.requestLabelPlan();
 };
 
 /** Panel-originated writes are coalesced: one store write per frame.
@@ -227,7 +248,11 @@ const warnDeclaredFilter = (host: MeasureHost, reason: string): void => {
 };
 
 const clearFilter = (host: MeasureHost): void => {
-  host.filterStore.reset(host.layerId, FILTER_SOURCE.MEASURE);
+  host.filterApi.dispatch({
+    kind: "filterReset",
+    id: host.layerId,
+    source: FILTER_SOURCE.MEASURE,
+  });
 };
 
 const requestLabelPlan = (host: MeasureHost): void => {

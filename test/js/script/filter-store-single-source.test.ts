@@ -39,16 +39,17 @@ describe("generic filter single-source guard (G1)", () => {
     const src = read(CONTROLLER);
     const retire = read(PRESENCE_RETIRE);
     expect(src + retire).not.toMatch(/layerFilters\b/);
-    // The store is the read source; the registry slot is the only alias.
-    expect(src).toMatch(/filterStore\.getFilter\(id, FILTER_SOURCE\.GENERIC\)/);
-    // The drop is the delete path's, now owned by the presence retire part.
-    expect(retire).toMatch(/filterStore\.drop\(id, FILTER_SOURCE\.GENERIC\)/);
+    // The public filter slot is the read source; the registry slot is the only alias.
+    expect(src).toMatch(/this\.getFilter\(id, FILTER_SOURCE\.GENERIC\)/);
+    // The drop is the delete path's, now owned by the presence retire part and
+    // routed through the public filterDrop command.
+    expect(retire).toMatch(/kind: "filterDrop", id, source: FILTER_SOURCE\.GENERIC/);
   });
 
   it("uses FILTER_SOURCE symbols, never literal namespaces at call sites", () => {
     const src = read(CONTROLLER) + read(PRESENCE_RETIRE);
     expect(src).not.toMatch(
-      /filterStore\.(?:getFilter|setFilter|drop|reset)\([^,]+,\s*["']/,
+      /\.(?:getFilter|getFilterSlot|getFilterModel|setFilterDeclaration)\([^,]+,\s*["']/,
     );
   });
 

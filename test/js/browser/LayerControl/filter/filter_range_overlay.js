@@ -8,7 +8,7 @@
 // intersects the field row's bounding box at rest and after a gesture.
 async () => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const bus = window.map.foliplus && window.map.foliplus.events;
+  const bus = window.__layerCtrl.mgr.events;
   if (!api || !bus) return null;
   const ID = "__filter_range_overlay__";
   let filter;
@@ -18,10 +18,6 @@ async () => {
     kept: 10,
     total: 10,
     fields: [{ value: "mag", label: "mag", numeric: true }],
-    onField: () => {
-      filter = undefined;
-      notify();
-    },
   });
   const notify = () => {
     bus.publish("foliplus:layer:filter-change", { id: ID });

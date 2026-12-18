@@ -13,7 +13,7 @@ import {
 } from "#core/event/index.js";
 import {
   FILTER_KIND,
-  ensureFilterStore,
+  dropStaleFilter,
   filterStep,
   normalizeFilter,
   pickFilterField,
@@ -192,8 +192,7 @@ const initCaches = (m: HeatmapHost) => {
 };
 
 const initFilterHost = (m: HeatmapHost) => {
-  m.filterStore = ensureFilterStore(m.map);
-  m.filterHostApi = m.map.foliplus?.LayerAPI ?? null;
+  m.filterApi = m.map.foliplus!.LayerAPI!;
   m.filterHostDisposers = new Map();
   // One host for every source this heatmap touches: the variant bits
   // (normalize/apply/dimensions/counts) read the CURRENT selection at
@@ -244,6 +243,15 @@ const initFilterHost = (m: HeatmapHost) => {
       kept: m.cache.features?.length ?? 0,
       total: m.cache.bins?.bins.size ?? 0,
     }),
+    // One revalidation rule for both triggers (field change and snapshot
+    // rebuild): a filter bound to a stale effective field is dropped, and a
+    // surviving range is clamped to the fresh snapshot.
+    revalidate: current => {
+      const field = pickFilterField(m.cache.snapshot, m.effectiveField());
+      const kept = dropStaleFilter(current, field);
+      if (!kept) return undefined;
+      return normalizeFilter(kept, m.cache.snapshot);
+    },
   };
 };
 

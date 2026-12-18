@@ -19,7 +19,10 @@
 import type * as ChromaJs from "chroma-js";
 import type * as GeoJSON from "geojson";
 import type * as Leaflet from "leaflet";
-import type { EventBus as CoreEventBus } from "#core/event/index.js";
+import type {
+  EventBus as CoreEventBus,
+  EventSubscriptionAPI as CoreEventSubscriptionAPI,
+} from "#core/event/index.js";
 import type {
   CreateCanvasAPI as CoreCreateCanvasAPI,
   CreateLayersAPI as CoreCreateLayersAPI,
@@ -278,8 +281,8 @@ declare global {
     LayerAPI: LayerAPI;
     /** Per-map hint API (set/clear/registerIcon). */
     hint: CoreHintAPI;
-    /** Per-map cross-component event bus. */
-    events: CoreEventBus;
+    /** Public read-only event subscription façade (emit/publish are internal). */
+    events: CoreEventSubscriptionAPI;
     /** Optional per-map diagnostic hook: called with the event name and the
      *  error whenever a notification broadcast records a consumer failure,
      *  and when a scheduled style apply fails on a late frame — the event
@@ -291,8 +294,6 @@ declare global {
     modes: CoreModeManager;
     /** Per-map interaction shortcut manager. */
     interaction: InteractionManager;
-    /** Per-map shared filter store (Measure/Heatmap/LayerControl). */
-    filterStore: FilterStoreReader;
     /** Default geocode provider spec for this map, registered by provider-aware
      *  controls (e.g. SearchControl) so indirect geocoding follows it. */
     geocodeProvider?: string | ProviderConfig;
@@ -308,9 +309,6 @@ declare global {
 
   /** Per-map active-mode registry (`map.foliplus.modes`). */
   type ModeManager = CoreModeManager;
-
-  /** Per-map shared filter store (`map.foliplus.filterStore`). */
-  type FilterStore = CoreFilterStore;
 
   const map: Leaflet.Map;
   const foliplus: Foliplus;

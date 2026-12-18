@@ -29,7 +29,7 @@ import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBa
 
 /** The committed filter's one source: the shared store, never the registry row. */
 const committedFilterOf = (manager: unknown, id: string) =>
-  (manager as any).filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+  (manager as any).getFilter(id, FILTER_SOURCE.GENERIC);
 
 it("routes the injected generic filterSetter through setLayerFilter", () => {
   const { manager } = initFixture({
@@ -83,9 +83,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
   // The row carries only the author declaration (none here): the committed
   // value lives in the store, asserted below.
   expect(info.declaredFilter).toBeUndefined();
-  expect(
-    (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
-  ).toEqual({
+  expect((manager as any).getFilter("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
     kind: "atom",
     field: "mag",
     op: "between",
@@ -221,12 +219,11 @@ it("ensureGenericHost registers hasFields as a live probe (T4)", () => {
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
   let captured: { hasFields?: () => boolean } | undefined;
-  const spy = vi.spyOn((m as any).filterStore, "registerHost").mockImplementation(((
-    id: string,
-    name: string,
-    host: any,
-  ) => {
-    captured = host;
+  const spy = vi.spyOn(m, "registerFilterHost").mockImplementation(((registration: {
+    host: { hasFields?: () => boolean };
+  }) => {
+    captured = registration.host;
+    return () => {};
   }) as any);
   m.setLayerFilter("p1", {
     kind: "atom",
@@ -301,18 +298,10 @@ it("fresh-layer-read: a first read on an un-built id builds filterFeatures from 
 });
 
 it("genericFilterModel returns null when the cached feature row is gone (B)", () => {
-  // The dimensions read and the features read are two store calls; a host
-  // whose cached row is cleared between them (a teardown racing the panel
-  // open) must fall back to the empty state instead of throwing.
+  // One model read through the host: no cached feature row means no
+  // dimensions and therefore the documented null empty state.
   installLeafletGlobals();
   const { manager } = initFixture({ data: [] });
-  vi.spyOn((manager as any).filterStore, "filterModel").mockReturnValue({
-    dimensions: [{ kind: "range", field: "mag", range: [0, 10], step: 1 }],
-    ranges: { mag: [0, 10] },
-    enumFields: [],
-    enumValues: {},
-    total: 5,
-  } as any);
   vi.spyOn(manager.filterCache, "getFeatures").mockReturnValue(undefined);
   expect(manager.genericFilterModel("gone1")).toBeNull();
 });
