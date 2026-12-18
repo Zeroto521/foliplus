@@ -30,7 +30,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
    *  plain-data read both consume it instead of copying the filter - and the
    *  `l.feature` test lives here, so a feature-bearing marker is picked the
    *  same way whichever shape the caller asks for. */
-  const forEachMarker = (
+  const forEachPoint = (
     id: string,
     fn: (marker: L.Marker | L.CircleMarker) => void,
   ): void => {
@@ -51,7 +51,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
   ): Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> => {
     const pts: Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> =
       [];
-    forEachMarker(id, marker => {
+    forEachPoint(id, marker => {
       const ll = marker.getLatLng();
       pts.push({ lat: ll.lat, lng: ll.lng, marker });
     });
@@ -99,7 +99,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     fn: (feature: LayerFeatureData) => void,
   ): void => {
     let index = 0;
-    forEachMarker(id, marker => {
+    forEachPoint(id, marker => {
       const ll = marker.getLatLng();
       fn({
         id: `${id}:${index}`,
@@ -116,7 +116,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     findLayer,
     forEachFeature,
     forEachLeaf,
-    forEachMarker,
+    forEachPoint,
   };
 };
 
