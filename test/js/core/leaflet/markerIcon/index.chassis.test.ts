@@ -1,9 +1,14 @@
 // test/js/core/leaflet/markerIcon/index.chassis.test.ts
 // markerIcon/chassis aspect: the sprite face geometry copied onto the chassis span.
 import { makeAuthorIcon } from "#test/control/LayerControl/ui/fixture.js";
-import { setupMarkerIconDom, teardownMarkerIconDom } from "./markerIcon.fixture.js";
+import {
+  makeMarker,
+  makeMarkerGroup,
+  setupMarkerIconDom,
+  teardownMarkerIconDom,
+} from "./markerIcon.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildMarkerIcon } from "#core/leaflet/index.js";
+import { applyMarkerColorToLeaves, buildMarkerIcon } from "#core/leaflet/index.js";
 
 beforeEach(setupMarkerIconDom);
 afterEach(teardownMarkerIconDom);
@@ -69,6 +74,55 @@ describe("chassis span face geometry", () => {
         .querySelector(".foliplus-marker-chassis") as HTMLElement;
       expect(span).not.toBeNull();
       expect(span.style.maskImage).toContain("url(");
+      expect(span.style.maskSize).toBe("720px 46px");
+    } finally {
+      restore();
+    }
+  });
+
+  it("re-paints a mounted span with the sprite size", () => {
+    // The in-place repaint clears the old face and re-derives the new one: the
+    // size must be re-applied with the rest of the face geometry, or a preset
+    // span would keep painting an @2x sheet at its intrinsic size.
+    const restore = withSprite({
+      url: 'url("sprite.png")',
+      position: "-108px 0px",
+      size: "720px 46px",
+    });
+    try {
+      const marker: any = makeMarker(makeAuthorIcon({ bg: "none" }));
+      marker._icon = marker.options.icon.createIcon();
+      marker.setIcon = vi.fn((next: unknown) => {
+        marker.options.icon = next;
+        marker._icon = (next as { createIcon: () => HTMLElement }).createIcon();
+        return marker;
+      });
+      applyMarkerColorToLeaves(makeMarkerGroup(marker), "#ff9900", "circle");
+      const span = (marker._icon as HTMLElement).querySelector(
+        ".foliplus-marker-chassis",
+      ) as HTMLElement;
+      expect(span).toBeTruthy();
+      const setIconCalls = marker.setIcon.mock.calls.length;
+      applyMarkerColorToLeaves(
+        makeMarkerGroup(marker),
+        "#38aadd",
+        "circle",
+        undefined,
+        50,
+      );
+      expect(marker.setIcon).toHaveBeenCalledTimes(setIconCalls);
+      expect(
+        (marker._icon as HTMLElement).querySelector(".foliplus-marker-chassis"),
+      ).toBe(span);
+      expect(span.style.backgroundSize).toBe("720px 46px");
+      // The mask face is re-derived by the same in-place write.
+      applyMarkerColorToLeaves(
+        makeMarkerGroup(marker),
+        "#ff9900",
+        "circle",
+        undefined,
+        50,
+      );
       expect(span.style.maskSize).toBe("720px 46px");
     } finally {
       restore();
