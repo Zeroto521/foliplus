@@ -206,7 +206,7 @@ describe("warnInvalidProvider", () => {
     try {
       // A fresh module keeps the cap independent of the specs warned above.
       vi.resetModules();
-      const fresh = await import("#core/geocode/registry.js");
+      const fresh = await import("#core/geocode/index.js");
       for (let i = 0; i < WARN_LIMIT; i += 1) {
         fresh.warnInvalidProvider(`bad-${i}`, new Error("compile failed"));
       }
