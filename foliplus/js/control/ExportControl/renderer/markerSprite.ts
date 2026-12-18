@@ -130,10 +130,28 @@ type SpriteTarget = {
   mask: { url: string; color: string } | null;
 };
 
+/** The element's layout box, in CSS px, that a sprite's CSS geometry resolves
+ *  in. `getBoundingClientRect()` is the VISUAL box: an ancestor transform (the
+ *  declared icon-size scale wrapper) scales it. `background-size` /
+ *  `background-position` and their mask equivalents are resolved against the
+ *  element's own untransformed box, so slicing must use this box while the
+ *  canvas destination keeps the visual rect. `offsetWidth`/`offsetHeight` are
+ *  the layout border box (0 for inline or detached elements, where the visual
+ *  size is the only answer left). */
+const layoutBoxOf = (
+  el: HTMLElement,
+  visual: { width: number; height: number },
+): { width: number; height: number } => ({
+  width: el.offsetWidth || visual.width,
+  height: el.offsetHeight || visual.height,
+});
+
 /** The slice of the sprite sheet an element paints, from its CSS size/position.
  *  Shared by the background-image channel and the mask channel: the two differ
  *  in which CSS property carries the sprite, not in how the sheet is cropped.
- *  Null when the slice would fall outside the sheet (a stale offset). */
+ *  `w`/`h` are the element's LAYOUT box (see `layoutBoxOf`), the space the CSS
+ *  geometry is expressed in. Null when the slice would fall outside the sheet
+ *  (a stale offset). */
 const spriteGeometryOf = (
   sprite: ImageBitmap,
   w: number,
@@ -145,9 +163,12 @@ const spriteGeometryOf = (
   let cssW: number;
   let cssH: number;
   if (!size || size === "auto" || size === "auto auto") {
-    const dpr = window.devicePixelRatio || 1;
-    cssW = sprite.width / dpr;
-    cssH = sprite.height / dpr;
+    // A background image's intrinsic size is its bitmap size in CSS px;
+    // devicePixelRatio changes how the browser rasterises it, never the
+    // geometry the sheet is sliced with (the export canvas scale is
+    // CONFIG.scale, independent of dpr).
+    cssW = sprite.width;
+    cssH = sprite.height;
   } else if (size.includes("%")) {
     cssW = (w * (parseFloat(sizeParts[0]) || 100)) / 100;
     cssH = (h * (parseFloat(sizeParts[1] || sizeParts[0]) || 100)) / 100;
@@ -261,7 +282,16 @@ const renderMarkers = async (
       if (!sprite) continue;
       const size = mask ? cs.maskSize : cs.backgroundSize;
       const position = mask ? cs.maskPosition : cs.backgroundPosition;
-      const slice = spriteGeometryOf(sprite, w, h, size, position);
+      // The CSS geometry is resolved in the layout box; the destination stays
+      // the visual rect (a transform scales what is drawn, not the slice).
+      const layout = layoutBoxOf(el, r);
+      const slice = spriteGeometryOf(
+        sprite,
+        layout.width,
+        layout.height,
+        size,
+        position,
+      );
       if (!slice) continue;
       const alpha = effectiveOpacity(container, el);
       if (mask) {

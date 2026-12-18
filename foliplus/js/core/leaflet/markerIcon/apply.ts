@@ -73,9 +73,11 @@ const paintMountedChassis = (
   span.style.backgroundImage = "";
   span.style.backgroundPosition = "";
   span.style.backgroundRepeat = "";
+  span.style.backgroundSize = "";
   span.style.maskImage = "";
   span.style.maskPosition = "";
   span.style.maskRepeat = "";
+  span.style.maskSize = "";
   span.style.backgroundColor = "";
   if (chassis.preset) {
     // The preset keeps the sprite face; the offset is the preset's column.
@@ -84,6 +86,7 @@ const paintMountedChassis = (
       span.style.backgroundImage = sprite.url;
       span.style.backgroundPosition = sprite.position;
       span.style.backgroundRepeat = "no-repeat";
+      if (sprite.size) span.style.backgroundSize = sprite.size;
     }
   } else {
     // The custom hex takes the sprite as a mask (same URL, same offset) and
@@ -101,6 +104,7 @@ const paintMountedChassis = (
       span.style.maskImage = sprite.url;
       span.style.maskPosition = sprite.position;
       span.style.maskRepeat = "no-repeat";
+      if (sprite.size) span.style.maskSize = sprite.size;
     }
     /* v8 ignore stop */
     span.style.backgroundColor = chassis.hex;

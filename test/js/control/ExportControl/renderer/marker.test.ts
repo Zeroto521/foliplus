@@ -71,17 +71,56 @@ describe("renderMarkers", () => {
     expect(sh).toBeCloseTo(80);
   });
 
-  it("draws from the auto-sized source using devicePixelRatio", async () => {
+  it("slices an auto-sized sprite in the sheet's own CSS pixels, independent of devicePixelRatio", async () => {
+    // `background-size: auto` means the image's intrinsic size: its bitmap size
+    // in CSS px. devicePixelRatio changes how the browser rasterises it, never
+    // the source slice (the export canvas scale is CONFIG.scale, not dpr). A
+    // dpr-divided intrinsic size doubled the source window on a HiDPI display
+    // and ran it off the sheet, dropping the chassis entirely.
     const ctx = textCtx();
     Object.defineProperty(window, "devicePixelRatio", {
       configurable: true,
       value: 2,
     });
-    const el = markerEl('url("sprite.png")', { backgroundSize: "auto" });
-    stubBitmaps();
+    const el = markerEl('url("sprite.png")', {
+      backgroundSize: "auto",
+      backgroundPosition: "4px 2px",
+    });
+    stubBitmaps(100, 100);
     stubLoad();
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
+    const [, sx, sy, sw, sh] = (ctx as MockCtx).drawImage.mock.calls[0];
+    expect(sx).toBeCloseTo(4);
+    expect(sy).toBeCloseTo(2);
+    expect(sw).toBeCloseTo(20);
+    expect(sh).toBeCloseTo(20);
+  });
+
+  it("slices from the layout box, not the transformed visual rect", async () => {
+    // A declared icon size wraps the marker in a scaled element: the visual
+    // rect grows with the transform, but CSS background/mask geometry resolves
+    // against the untransformed layout box. A 720x46 sheet in a 35x45 layout
+    // box stays inside the sheet; slicing with the scaled 40x51 rect ran off
+    // the sheet and dropped the chassis entirely.
+    const ctx = textCtx();
+    Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
+    const el = markerEl('url("sprite.png")', {
+      backgroundSize: "auto",
+      backgroundPosition: "-108px 0px",
+    });
+    Object.defineProperty(el, "offsetWidth", { configurable: true, value: 35 });
+    Object.defineProperty(el, "offsetHeight", { configurable: true, value: 45 });
+    el.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 40, height: 51, right: 40, bottom: 51 }) as DOMRect;
+    stubBitmaps(720, 46);
+    stubLoad();
+    await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
+    expect(ctx.drawImage).toHaveBeenCalledTimes(1);
+    const [, sx, , sw, sh] = (ctx as MockCtx).drawImage.mock.calls[0];
+    expect(sx).toBeCloseTo(108);
+    expect(sw).toBeCloseTo(35);
+    expect(sh).toBeCloseTo(45);
   });
 
   it("skips a marker whose sprite window runs off the sprite", async () => {
@@ -328,7 +367,7 @@ describe("renderMarkers", () => {
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
   });
 
-  it("falls back to a 1x sheet ratio when devicePixelRatio is zero", async () => {
+  it("slices a masked chassis whose window fits the sheet", async () => {
     const ctx = textCtx();
     const root = maskedChassis('url("chassis.png")', "rgb(255, 153, 0)");
     const octx = {
@@ -338,7 +377,6 @@ describe("renderMarkers", () => {
       globalCompositeOperation: "source-over",
     };
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx as any);
-    Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 0 });
     stubBitmaps(64, 64);
     stubLoad();
 

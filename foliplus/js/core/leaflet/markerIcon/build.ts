@@ -399,10 +399,14 @@ const buildMarkerIcon = (opts: {
           span.style.backgroundImage = sprite.url;
           span.style.backgroundPosition = sprite.position;
           span.style.backgroundRepeat = "no-repeat";
+          if (sprite.size) span.style.backgroundSize = sprite.size;
         } else {
           span.style.maskImage = sprite.url;
           span.style.maskPosition = sprite.position;
           span.style.maskRepeat = "no-repeat";
+          // The span carries the face geometry whole: the sheet's CSS size is
+          // what keeps an @2x HiDPI sprite painted at the 1x box.
+          if (sprite.size) span.style.maskSize = sprite.size;
           span.style.backgroundColor = chassis.hex;
         }
         if (chassis.opacity < 100) span.style.opacity = String(chassis.opacity / 100);

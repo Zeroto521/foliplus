@@ -1045,7 +1045,12 @@ def _inject_layer_ctrl(html: str) -> str:
 
 
 def make_browser_page(
-    browser, tmp_path, html: str, name: str = "page", prelude: str | None = None
+    browser,
+    tmp_path,
+    html: str,
+    name: str = "page",
+    prelude: str | None = None,
+    page_options: dict[str, Any] | None = None,
 ):
     """Write *html* to a temp file and return a Playwright page with console
     error collection.
@@ -1057,6 +1062,10 @@ def make_browser_page(
         ``page.add_init_script``). A listener-counting probe needs this to see
         the whole page lifetime rather than only what happens after it
         installs, so its counts are absolute instead of relative to itself.
+    page_options
+        Optional Playwright context options for this page's fresh context
+        (e.g. ``device_scale_factor`` for a HiDPI run). Omitted keeps
+        Playwright's defaults.
 
     Returns
     -------
@@ -1066,7 +1075,7 @@ def make_browser_page(
     """
     html_path = tmp_path / f"{name}.html"
     html_path.write_text(_inject_layer_ctrl(_inject_window_map(html)), encoding="utf-8")
-    page = browser.new_page()
+    page = browser.new_page(**(page_options or {}))
     if prelude is not None:
         page.add_init_script(prelude)
     errors: list[str] = []

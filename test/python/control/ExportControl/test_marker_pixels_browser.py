@@ -301,3 +301,87 @@ class TestExportMarkerPixelsBrowser:
                 f"Custom chassis colour missing from the export: {result}"
             )
             assert not errors, f"JS errors on custom-chassis export: {errors}"
+
+    def test_export_marker_chassis_color_hidpi(self, browser, tmp_path):
+        """A preset chassis exports at a fractional devicePixelRatio.
+
+        On a HiDPI display (Windows 125%/150% scaling, or any
+        devicePixelRatio above 1) the sprite's intrinsic CSS size used to be
+        divided by the device pixel ratio, doubling the source window. The
+        window then ran off the sprite sheet and the chassis was dropped,
+        leaving only the glyph. The export canvas scale is CONFIG.scale,
+        independent of dpr, so the sheet must be sliced in its own CSS pixels.
+        """
+        point = folium.GeoJson(
+            json.dumps(load_geojson("LayerControl", "point_11934_2611")),
+            name="Points",
+            marker=folium.Marker(icon=folium.Icon(color="red")),
+        )
+        with use_page(
+            _make_page,
+            browser,
+            tmp_path,
+            point,
+            slug="export_hidpi",
+            page_options={"device_scale_factor": 1.25},
+        ) as (page, errors):
+            assert page.evaluate("window.devicePixelRatio") == 1.25
+            _install_canvas_hook(page)
+            _run_export(page)
+            _wait_export_canvas_ready(page)
+            page.wait_for_timeout(1500)
+            # awesome-markers red is #d63e2a; the glyph alone would be white.
+            result = _sample_pixels_in_export(page, (214, 62, 42), 30, 200)
+            assert result is not None, "Export canvas not captured"
+            assert result["hit"] > 0, (
+                f"Marker chassis missing at devicePixelRatio 1.25: {result}"
+            )
+            assert not errors, f"JS errors on HiDPI export: {errors}"
+
+    def test_export_custom_marker_chassis_color_scaled(self, browser, tmp_path):
+        """A declared icon size must not lose the chassis from the export.
+
+        A declared ``icon_size`` wraps the marker content in a scaled element.
+        The source slice of a sprite belongs to that element's LAYOUT box;
+        using the transformed visual rect made the slice taller than the
+        sprite sheet, so the chassis was dropped and only the glyph exported.
+        """
+        point = folium.GeoJson(
+            json.dumps(load_geojson("LayerControl", "point_11934_2611")),
+            name="Points",
+            marker=folium.Marker(icon=folium.Icon(color="green")),
+            foliplus={"icon_size": 40},
+        )
+        with use_page(
+            _make_page, browser, tmp_path, point, slug="export_scaled_chassis"
+        ) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            panel_ready(page)
+            opened = page.evaluate(_js("LayerControl/open_style_panel"))
+            assert opened["ok"], f"style panel did not open: {opened}"
+            page.wait_for_selector(
+                ".foliplus-layer-style-panel", state="visible", timeout=5000
+            )
+            state = page.evaluate(
+                _js("LayerControl/marker_color_custom_probe"),
+                {"hex": "#ff9900", "opacity": 100},
+            )
+            assert state is not None and state.get("ok"), state
+            span = state["span"]
+            assert span is not None, f"no chassis span after a custom hex: {state}"
+            assert "url(" in span["maskImage"], span
+            _install_canvas_hook(page)
+            _run_export(page)
+            _wait_export_canvas_ready(page)
+            page.wait_for_timeout(1500)
+            result = _sample_pixels_in_export(page, (255, 153, 0), 25, 200)
+            assert result is not None, "Export canvas not captured"
+            assert result["hit"] > 0, (
+                f"Custom chassis colour missing from the scaled export: {result}"
+            )
+            assert not errors, f"JS errors on scaled-chassis export: {errors}"
