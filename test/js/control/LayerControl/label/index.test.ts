@@ -255,6 +255,53 @@ describe("LabelManager — formatting and fields", () => {
     expect(mgr.resolveAnchor(pointLeaf)).toEqual({ lat: 40, lng: -74 });
   });
 
+  it("keeps a GeometryCollection point child as a point anchor through its inherited feature", () => {
+    // Leaflet stores the GeometryCollection feature on the parent FeatureGroup;
+    // the child marker only carries _eventParents. It must stay a point anchor
+    // (not flip to path because the inherited geometry type is not Point).
+    const child: L.Layer = {
+      getLatLng: () => ({ lat: 5, lng: 6 }),
+      _eventParents: {
+        1: { feature: { geometry: { type: "GeometryCollection", geometries: [] } } },
+      },
+    } as unknown as L.Layer;
+    expect(mgr.isPointAnchor(child)).toBe(true);
+    expect(mgr.resolveAnchor(child)).toEqual({ lat: 5, lng: 6 });
+  });
+
+  it("keeps a MultiPoint child marker as a point anchor through its inherited feature", () => {
+    const child: L.Layer = {
+      getLatLng: () => ({ lat: 7, lng: 8 }),
+      _eventParents: {
+        1: { feature: { geometry: { type: "MultiPoint", coordinates: [] } } },
+      },
+    } as unknown as L.Layer;
+    expect(mgr.isPointAnchor(child)).toBe(true);
+    expect(mgr.resolveAnchor(child)).toEqual({ lat: 7, lng: 8 });
+  });
+
+  it("keeps a GeometryCollection path member (no getLatLng) as a path anchor", () => {
+    const path: L.Layer = {
+      _eventParents: {
+        1: { feature: { geometry: { type: "GeometryCollection", geometries: [] } } },
+      },
+      getBounds: () => ({ isValid: () => true, getCenter: () => ({ lat: 3, lng: 4 }) }),
+    } as unknown as L.Layer;
+    expect(mgr.isPointAnchor(path)).toBe(false);
+    expect(mgr.resolveAnchor(path)).toEqual({ lat: 3, lng: 4 });
+  });
+
+  it("keeps a marker carrying a Polygon feature as a path anchor but anchors at getLatLng", () => {
+    // The feature geometry wins for the offset kind; getLatLng still wins for
+    // the anchor position, so the old path-offset semantics are preserved.
+    const marker: L.Layer = {
+      getLatLng: () => ({ lat: 9, lng: 10 }),
+      feature: { geometry: loadGeometry("common", "polygon_unit_square_10") },
+    } as unknown as L.Layer;
+    expect(mgr.isPointAnchor(marker)).toBe(false);
+    expect(mgr.resolveAnchor(marker)).toEqual({ lat: 9, lng: 10 });
+  });
+
   it("returns null when the leaf has neither geometry nor bounds", () => {
     expect(mgr.resolveAnchor({} as L.Layer)).toBeNull();
   });

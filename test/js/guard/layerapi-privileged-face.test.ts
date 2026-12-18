@@ -372,13 +372,13 @@ describe("real-control caller pin", () => {
 
 // ── the retired internal row name ──────────────────────────────────────────
 /** Files that may still spell the retired row type, with the reason. The
- *  public global alias is LayerDetail; `LayerInfo` survives only where it is a
- *  third-party-facing alias or a test-program convenience. */
+ *  public global alias is LayerDetail; `LayerInfo` survives only as the
+ *  third-party-facing spelling in `global.d.ts`. Test files use the explicit
+ *  `LayerRecord`/`LayerDetail` contract, so the loose test-program alias is
+ *  retired and `test/js/globals.d.ts` is no longer exempt. */
 const LEGACY_LAYER_INFO_ALLOWED: Readonly<Record<string, string>> = {
   "foliplus/js/type/global.d.ts":
     "the public global alias LayerInfo = LayerDetail (section 3.8); the spelling is the third-party name",
-  "test/js/globals.d.ts":
-    "the test program's loose global alias, unused after N3; retiring it is a separate cleanup",
 };
 
 /** The rule: no code names the retired row type outside the allowlist, and an
@@ -407,8 +407,10 @@ const legacyNameProblems = (
   return problems;
 };
 
-describe("the retired internal row name", () => {
+describe("the retired internal row name", { timeout: 60_000 }, () => {
+  let cached: Map<string, string> | undefined;
   const sources = (): Map<string, string> => {
+    if (cached) return new Map(cached);
     const out = new Map<string, string>();
     const add = (file: string): void => {
       out.set(relative(ROOT, file).replace(/\\/g, "/"), readFileSync(file, "utf8"));
@@ -420,7 +422,8 @@ describe("the retired internal row name", () => {
     for (const file of walkFiles(resolve(ROOT, "test/js"), { extensions: [".ts"] })) {
       add(file);
     }
-    return out;
+    cached = out;
+    return new Map(out);
   };
 
   it("names the old type nowhere outside its reviewed aliases", () => {
@@ -435,13 +438,24 @@ describe("the retired internal row name", () => {
     expect(legacyNameProblems(injected)).toContain(
       "foliplus/js/probe.ts: 1 legacy LayerInfo",
     );
+    // Caching is internal: mutating one returned map must not leak to the next.
+    expect(sources().has("foliplus/js/probe.ts")).toBe(false);
     const stale = sources();
     stale.delete("foliplus/js/type/global.d.ts");
     expect(legacyNameProblems(stale)).toContain(
       "foliplus/js/type/global.d.ts: stale allowlist entry",
     );
+    expect(sources().has("foliplus/js/type/global.d.ts")).toBe(true);
     expect(
       legacyNameProblems(new Map([["foliplus/js/probe.ts", "const x = 1;"]])),
     ).toContain("scanned only 1 files");
+  });
+
+  it("turns RED when the loose test alias returns without a reviewed allowance", () => {
+    const reintroduced = sources();
+    reintroduced.set("test/js/globals.d.ts", "type LayerInfo = any;");
+    expect(legacyNameProblems(reintroduced)).toContain(
+      "test/js/globals.d.ts: 1 legacy LayerInfo",
+    );
   });
 });

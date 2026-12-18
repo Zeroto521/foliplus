@@ -303,5 +303,10 @@
     "file": "test/js/guard/controller-size.test.ts",
     "reason": "Main #2351 rewrote the point-walk members around PointLeaf and lowered controller.ts to the measured 2186; main #2352's N3 row-type cleanup names the registry row explicitly in controller.ts's import list (+1 => measured 2187). The merge keeps both main changes intact. Q-FILTER-1 v7 moved filter-slot logic into the per-map filter runtime and contracted the controller fields to filterRuntime; its first-review follow-up bound the persistence adapter after the LayerDoc part exists (+2 => 2177 on its base), and the delta-review persistence fix makes dropPersisted(\"all\") also clear labels and real filter state (+11 => 2188), plus the corrected drop-all JSDoc (+1), for the measured merged 2190. The ratchet is re-pinned to that measured value with the full provenance in controller-size.test.ts; no main hunk is reverted.",
     "mainBlob": "d309d8ecebfd604b578a7655aa17e176ceb65a1e"
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/domain/queryWalk.ts",
+    "reason": "Main #2352 (V6GUARD-1) typed the resolver with LayerRecord from the barrel and added a direct LabelAwareLayer import for the local isPointLeaf. This PR (#2355) intentionally migrates the walk to the shared isPointFeatureLeaf/pointFeatureOf, so the merge keeps #2352's LayerRecord import and label-skip behavior, drops LabelAwareLayer (unused once the shared predicate owns the label check), and keeps the PR-owned helper removal. Main's point-walk behavior is preserved; the whole-file delta is the reviewed PR change, not a reverted main hunk.",
+    "mainBlob": "9f82e4ef784fa1a54713f1e274bbfb4d77dbb840"
   }
 ]

@@ -4,7 +4,7 @@
 // skip strict type checking. This file provides a LOOSE counterpart to the
 // globals in `foliplus/js/type/global.d.ts`: every runtime-injected / CDN
 // global (L/map/CONFIG/foliplus/turf, etc.) is `any` in value position, and
-// types such as `L.Map` / `LayerInfo` are `any` in type position — mocks are
+// types such as `L.Map` / `LayerAPI` are `any` in type position — mocks are
 // injected at runtime by `setup.ts`. Source modules pulled into this program
 // via test imports also see these loose globals, so mocks are naturally
 // assignable to typed parameters.
@@ -69,7 +69,10 @@ declare namespace L {
 }
 
 // Types from `global.d.ts`'s `declare global` block (loosened to `any` for tests).
-type LayerInfo = any;
+// `LayerInfo` is not redeclared here: after N3 moved the fixtures to the
+// explicit `LayerRecord` contract, nothing under test/js/ types a row with the
+// retired name, and the legacy-name guard bans it outside the public
+// `global.d.ts` alias.
 type LayerAPI = any;
 type CreateLayersAPI = any;
 type CreateCanvasAPI = any;

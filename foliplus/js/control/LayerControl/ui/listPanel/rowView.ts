@@ -141,6 +141,12 @@ const displayName = (ui: LayerUI, id: string): string => {
 /**
  * The type icon and its label for one layer.
  *
+ *  The icon is the single geometry family (point / line / polygon) or the
+ *  unknown glyph for any mix or unclassifiable data; it never encodes the
+ *  count or the consumable-feature contract. A pure point layer — even bare
+ *  Markers/CircleMarkers with no `.feature` — therefore shows the point icon,
+ *  while the count column independently shows the geometry census.
+ *
  *  Render-only: the surface is the probe authority, and `layerInfo.type` is
  *  that result's snapshot with a single writer (`LayerController.getLayerType`).
  *  Reading the surface here is not a second probe, and painting must not
