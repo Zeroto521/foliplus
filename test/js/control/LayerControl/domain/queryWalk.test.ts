@@ -197,6 +197,26 @@ describe("queryWalk point-shape coverage", () => {
     expect(features.map(f => f.properties)).toEqual([{ v: 9 }, { v: 9 }, { v: 9 }]);
   });
 
+  it("keeps looking past a feature-less parent group", () => {
+    const withFeature = {
+      feature: {
+        type: "Feature",
+        geometry: { type: "MultiPoint", coordinates: [] },
+        properties: { v: 1 },
+      },
+    };
+    const features = featuresOf([
+      // The first parent has no feature: the loop must continue, not stop.
+      markerOf(1, 2, { _eventParents: { 1: {}, 2: withFeature } }),
+    ]);
+    expect(features).toHaveLength(1);
+    expect(features[0].properties).toEqual({ v: 1 });
+  });
+
+  it("skips a child whose parent groups carry no feature", () => {
+    expect(featuresOf([markerOf(1, 2, { _eventParents: { 1: {} } })])).toHaveLength(0);
+  });
+
   it("never walks Polyline/Polygon/Rectangle leaves", () => {
     const features = featuresOf([
       pathOf({ feature: { geometry: { type: "LineString" }, properties: {} } }),
