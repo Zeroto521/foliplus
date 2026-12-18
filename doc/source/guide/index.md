@@ -9,6 +9,7 @@ declaration
 folder-layout
 layer-control
 layer-api
+geocode-provider
 layer-style-change
 event-bus
 paint

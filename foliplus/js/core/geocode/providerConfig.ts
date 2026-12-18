@@ -1,9 +1,5 @@
 // core/geocode/providerConfig — builds a custom geocode provider from JSON config.
-import {
-  type CompiledNormalizer,
-  type NormalizerSpec,
-  compileNormalizer,
-} from "./normalizer.js";
+import { type CompiledNormalizer, compileNormalizer } from "./normalizer.js";
 import type { GeocodeProvider } from "./type.js";
 import {
   interpolate,
@@ -25,11 +21,15 @@ const compiledCache = new WeakMap<ProviderConfig, CompiledNormalizer>();
 const compiledOf = (config: ProviderConfig): CompiledNormalizer => {
   const cached = compiledCache.get(config);
   if (cached) return cached;
-  const spec = (config.normalize ?? {}) as unknown as NormalizerSpec;
-  const compiled = compileNormalizer(spec);
+  const compiled = compileNormalizer(config.normalize ?? {}, config.id);
   compiledCache.set(config, compiled);
   return compiled;
 };
+
+/** One provider per config object. The provider owns the warn-once state for
+ *  bad responses, so resolving the same CONFIG again must return the same
+ *  instance instead of silently resetting the deduplication. */
+const providerCache = new WeakMap<ProviderConfig, GeocodeProvider>();
 
 /**
  * Build a `GeocodeProvider` from a declarative (JSON-serializable) config.
@@ -38,6 +38,8 @@ const compiledOf = (config: ProviderConfig): CompiledNormalizer => {
  */
 const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
   if (!config.id) throw new Error(log.msg("custom provider requires an id"));
+  const cached = providerCache.get(config);
+  if (cached) return cached;
 
   const normalizers = compiledOf(config);
   // One warning per provider and slot: a remote endpoint that keeps answering
@@ -46,9 +48,7 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
   const warnOnce = (slot: string, message: string): void => {
     if (warned.has(slot)) return;
     warned.add(slot);
-    log.warn(
-      `[foliplus] normalizer ${slot} failed for provider "${config.id}": ${message}`,
-    );
+    log.warn(`normalizer ${slot} failed for provider "${config.id}": ${message}`);
   };
 
   const buildUrl = (
@@ -64,7 +64,7 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
 
   const baseUrl = normalizeBaseUrl(config.base_url ?? "");
 
-  return {
+  const provider: GeocodeProvider = {
     kind: config.id,
     baseUrl,
     id: providerIdentity(config.id, baseUrl),
@@ -120,6 +120,8 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
       return typeof out.value === "string" ? out.value : "";
     },
   };
+  providerCache.set(config, provider);
+  return provider;
 };
 
 export { providerFromConfig };

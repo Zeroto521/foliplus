@@ -7,8 +7,9 @@
 // optional in ComponentConfig (any control may omit any field); per-
 // control interfaces are stricter and use the schema's optional flag.
 import type { ControlPosition } from "leaflet";
+import type { NormalizerSpec } from "#core/geocode/normalizer.js";
 
-const SCHEMA_FINGERPRINT = "a3b03c5ac993";
+const SCHEMA_FINGERPRINT = "88271639da74";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -56,7 +57,7 @@ type ProviderConfig = {
   suggest?: { url: string; params?: Record<string, string | number> };
   search?: { url: string; params?: Record<string, string | number> };
   reverse?: { url: string; params?: Record<string, string | number> };
-  normalize?: Record<string, string>;
+  normalize?: NormalizerSpec;
 };
 
 interface ConfigCommon {

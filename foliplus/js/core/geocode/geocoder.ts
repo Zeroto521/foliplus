@@ -23,7 +23,7 @@
 import { fromProviderCoords, toProviderCoords, withMapCRS } from "./mapProvider.js";
 import { NOMINATIM, formatAddress } from "./nominatim.js";
 import { createThrottleQueue } from "./rateLimit.js";
-import { resolveProvider } from "./registry.js";
+import { resolveProvider, warnInvalidProvider } from "./registry.js";
 import type { GeocodeProvider, GeocodeResult } from "./type.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { Cache } from "#platform/cache.js";
@@ -95,11 +95,12 @@ const safeResolve = (
   provider?: string | ProviderConfig,
   providerConfig?: Record<string, unknown> | null,
 ): ResolvedProvider => {
+  const spec = provider ?? map.foliplus?.geocodeProvider;
   try {
-    const spec = provider ?? map.foliplus?.geocodeProvider;
     const raw = resolveProvider(spec, providerConfig);
     return { raw, mapAware: withMapCRS(raw, map) };
-  } catch {
+  } catch (error) {
+    warnInvalidProvider(spec, error);
     const raw = resolveProvider();
     return { raw, mapAware: withMapCRS(raw, map) };
   }

@@ -91,4 +91,38 @@ const resolveProvider = (
   return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];
 };
 
-export { resolveProvider };
+/** Invalid provider specs already reported by the fallback paths: object specs
+ *  are tracked by identity (a WeakSet lets discarded CONFIGs be collected) and
+ *  string ids by value, so a misconfigured provider warns once per spec. */
+const warnedInvalidSpecs = new WeakSet<object>();
+const warnedInvalidIds = new Set<string>();
+
+/** Human-readable label for a provider spec in a warning. */
+const providerSpecLabel = (spec: unknown): string => {
+  if (typeof spec === "string") return spec;
+  if (spec && typeof spec === "object") {
+    const id = (spec as { id?: unknown }).id;
+    if (typeof id === "string" && id !== "") return id;
+  }
+  return "default";
+};
+
+/** Report an invalid provider spec once when a caller falls back to the
+ *  built-in Nominatim provider. The fallback stays graceful, but it is no
+ *  longer silent: the warning names the provider and the compile failure. */
+const warnInvalidProvider = (spec: unknown, error: unknown): void => {
+  if (spec !== null && typeof spec === "object") {
+    if (warnedInvalidSpecs.has(spec)) return;
+    warnedInvalidSpecs.add(spec);
+  } else {
+    const key = `${typeof spec}:${String(spec)}`;
+    if (warnedInvalidIds.has(key)) return;
+    warnedInvalidIds.add(key);
+  }
+  const reason = error instanceof Error ? error.message : String(error);
+  log.warn(
+    `geocode provider "${providerSpecLabel(spec)}" is invalid (${reason}); falling back to nominatim`,
+  );
+};
+
+export { resolveProvider, warnInvalidProvider };

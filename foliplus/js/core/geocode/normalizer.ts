@@ -13,6 +13,11 @@
 // `$map` source or a non-numeric `$toNumber` answer `undefined` instead of
 // throwing. Only a hostile non-JSON value (a throwing getter) can fail, and that
 // is caught per slot and reported as a NormalizeResult error.
+//
+// A string at a slot root is rejected as legacy source: it is indistinguishable
+// from the old arrow-function config, so the config fails loudly at compile
+// time instead of silently normalizing to a constant. String literals remain
+// legal inside an expression tree.
 
 /** One normalizer expression. JSON-serialisable by construction: literals and
  *  the fixed `$op` set below; there is deliberately no string-code form. */
@@ -39,12 +44,16 @@ type NormalizerExpr =
   | { readonly $object: Readonly<Record<string, NormalizerExpr>> }
   | { readonly $array: readonly NormalizerExpr[] };
 
+/** A slot root cannot be a bare string: that shape is the legacy arrow-source
+ *  config and is rejected at compile time instead of read as a constant. */
+type NormalizerSlot = Exclude<NormalizerExpr, string>;
+
 /** The three response normalizers a provider may declare. Each slot is one
  *  expression; an absent slot keeps the provider's default (no normalizer). */
 interface NormalizerSpec {
-  readonly suggest?: NormalizerExpr;
-  readonly search?: NormalizerExpr;
-  readonly reverse?: NormalizerExpr;
+  readonly suggest?: NormalizerSlot;
+  readonly search?: NormalizerSlot;
+  readonly reverse?: NormalizerSlot;
 }
 
 /** A compile-time or evaluation failure, located by slot/field path. */
@@ -86,26 +95,56 @@ type Segment = string | number;
 /** A compiled expression: a pure walk over one response value. */
 type EvalExpr = (data: unknown) => unknown;
 
-/** The shared node counter for one compile; the depth travels on the stack. */
-interface Budget {
+/** Shared state for one compile: the node counter across every slot, the
+ *  depth travels on the stack, and the optional provider id names the CONFIG
+ *  that failed in the message. */
+interface CompileContext {
   nodes: number;
+  readonly providerId: string | undefined;
 }
 
-const fail: (path: readonly string[], message: string) => never = (path, message) => {
+const fail: (path: readonly string[], message: string, providerId?: string) => never = (
+  path,
+  message,
+  providerId,
+) => {
+  const where = path.join(".") || "normalize";
+  if (providerId !== undefined) {
+    throw new Error(
+      `[foliplus] invalid normalizer spec for provider "${providerId}": ${where}: ${message}`,
+    );
+  }
+  throw new Error(`[foliplus] invalid normalizer at ${where}: ${message}`);
+};
+
+const rejectSource: (path: readonly string[], providerId?: string) => never = (
+  path,
+  providerId,
+) => {
+  const where = path.join(".") || "normalize";
+  if (providerId !== undefined) {
+    throw new Error(
+      `[foliplus] invalid normalizer spec for provider "${providerId}": ${where} must be a declarative expression, not source`,
+    );
+  }
   throw new Error(
-    `[foliplus] invalid normalizer at ${path.join(".") || "normalize"}: ${message}`,
+    `[foliplus] invalid normalizer at ${where}: must be a declarative expression, not source`,
   );
 };
 
 /** Parse `$.a.b[0]` into segments. Own-property reads only; the forbidden names
  *  are rejected here so the evaluator never has to re-check a key. */
-const parsePath = (path: unknown, at: readonly string[]): Segment[] => {
+const parsePath = (
+  path: unknown,
+  at: readonly string[],
+  providerId?: string,
+): Segment[] => {
   if (typeof path !== "string" || !path.startsWith("$")) {
-    fail(at, '$get path must be a string starting with "$"');
+    fail(at, '$get path must be a string starting with "$"', providerId);
   }
   const source: string = path;
   if (source.length > MAX_PATH_LENGTH) {
-    fail(at, `$get path is longer than ${MAX_PATH_LENGTH}`);
+    fail(at, `$get path is longer than ${MAX_PATH_LENGTH}`, providerId);
   }
   const segments: Segment[] = [];
   let i = 1;
@@ -116,21 +155,23 @@ const parsePath = (path: unknown, at: readonly string[]): Segment[] => {
         end += 1;
       }
       const key = source.slice(i + 1, end);
-      if (key === "") fail(at, "empty path segment");
-      if (FORBIDDEN_KEYS.has(key)) fail(at, `forbidden path segment "${key}"`);
+      if (key === "") fail(at, "empty path segment", providerId);
+      if (FORBIDDEN_KEYS.has(key)) {
+        fail(at, `forbidden path segment "${key}"`, providerId);
+      }
       segments.push(key);
       i = end;
     } else if (source[i] === "[") {
       const close = source.indexOf("]", i);
-      if (close < 0) fail(at, "unclosed index in path");
+      if (close < 0) fail(at, "unclosed index in path", providerId);
       const raw = source.slice(i + 1, close);
       if (!/^\d+$/.test(raw)) {
-        fail(at, `index must be a non-negative integer, got "${raw}"`);
+        fail(at, `index must be a non-negative integer, got "${raw}"`, providerId);
       }
       segments.push(Number(raw));
       i = close + 1;
     } else {
-      fail(at, `unexpected "${source[i]}" in path`);
+      fail(at, `unexpected "${source[i]}" in path`, providerId);
     }
   }
   return segments;
@@ -177,31 +218,42 @@ const numberOf = (value: unknown): number | undefined => {
 const compileExpr = (
   expr: unknown,
   at: readonly string[],
-  budget: Budget,
+  ctx: CompileContext,
   depth: number,
 ): EvalExpr => {
-  if (depth > MAX_DEPTH) fail(at, `expression is deeper than ${MAX_DEPTH}`);
-  budget.nodes += 1;
-  if (budget.nodes > MAX_NODES) {
-    fail(at, `expression has more than ${MAX_NODES} nodes`);
+  const { providerId } = ctx;
+  if (depth > MAX_DEPTH) {
+    fail(at, `expression is deeper than ${MAX_DEPTH}`, providerId);
+  }
+  ctx.nodes += 1;
+  if (ctx.nodes > MAX_NODES) {
+    fail(at, `expression has more than ${MAX_NODES} nodes`, providerId);
   }
   if (expr === null) return () => null;
   if (typeof expr === "string") return () => expr;
   if (typeof expr === "boolean") return () => expr;
   if (typeof expr === "number") {
-    if (!Number.isFinite(expr)) fail(at, "numbers must be finite");
+    if (!Number.isFinite(expr)) fail(at, "numbers must be finite", providerId);
     return () => expr;
   }
-  if (typeof expr === "function") fail(at, "functions are not expressions");
-  if (typeof expr !== "object") fail(at, "unsupported expression value");
-  if (Array.isArray(expr)) fail(at, "bare arrays are not expressions; use $array");
+  if (typeof expr === "function") {
+    fail(at, "functions are not expressions", providerId);
+  }
+  if (typeof expr !== "object") {
+    fail(at, "unsupported expression value", providerId);
+  }
+  if (Array.isArray(expr)) {
+    fail(at, "bare arrays are not expressions; use $array", providerId);
+  }
   const record = expr as Record<string, unknown>;
   for (const key of Object.keys(record)) {
-    if (FORBIDDEN_KEYS.has(key)) fail(at, `forbidden key "${key}"`);
+    if (FORBIDDEN_KEYS.has(key)) {
+      fail(at, `forbidden key "${key}"`, providerId);
+    }
   }
   const keys = Object.keys(record);
   if (keys.length !== 1 || !keys[0].startsWith("$")) {
-    fail(at, "an expression object must have exactly one $op key");
+    fail(at, "an expression object must have exactly one $op key", providerId);
   }
   const op = keys[0];
   const arg = record[op];
@@ -209,21 +261,21 @@ const compileExpr = (
     compileExpr(
       value,
       index === undefined ? at : [...at, String(index)],
-      budget,
+      ctx,
       depth + 1,
     );
   switch (op) {
     case "$get": {
-      const segments = parsePath(arg, at);
+      const segments = parsePath(arg, at, providerId);
       return data => readPath(data, segments);
     }
     case "$index": {
       if (!Array.isArray(arg) || arg.length !== 2) {
-        fail(at, "$index takes [expression, index]");
+        fail(at, "$index takes [expression, index]", providerId);
       }
       const index = arg[1];
       if (!Number.isInteger(index) || index < 0) {
-        fail(at, "$index index must be a non-negative integer");
+        fail(at, "$index index must be a non-negative integer", providerId);
       }
       const source = child(arg[0], 0);
       return data => {
@@ -249,7 +301,7 @@ const compileExpr = (
     }
     case "$map": {
       if (arg === null || typeof arg !== "object" || Array.isArray(arg)) {
-        fail(at, "$map takes { from, to }");
+        fail(at, "$map takes { from, to }", providerId);
       }
       const entries = arg as Record<string, unknown>;
       const mapKeys = Object.keys(entries);
@@ -258,7 +310,7 @@ const compileExpr = (
         !mapKeys.includes("from") ||
         !mapKeys.includes("to")
       ) {
-        fail(at, "$map takes exactly { from, to }");
+        fail(at, "$map takes exactly { from, to }", providerId);
       }
       const from = child(entries.from, 0);
       const to = child(entries.to, 1);
@@ -271,7 +323,9 @@ const compileExpr = (
       };
     }
     case "$coalesce": {
-      if (!Array.isArray(arg)) fail(at, "$coalesce takes an array");
+      if (!Array.isArray(arg)) {
+        fail(at, "$coalesce takes an array", providerId);
+      }
       const parts = (arg as unknown[]).map((part, i) => child(part, i));
       return data => {
         for (const part of parts) {
@@ -283,14 +337,16 @@ const compileExpr = (
     }
     case "$default": {
       if (!Array.isArray(arg) || arg.length !== 2) {
-        fail(at, "$default takes [expression, fallback]");
+        fail(at, "$default takes [expression, fallback]", providerId);
       }
       const value = child(arg[0], 0);
       const fallback = child(arg[1], 1);
       return data => value(data) ?? fallback(data);
     }
     case "$concat": {
-      if (!Array.isArray(arg)) fail(at, "$concat takes an array");
+      if (!Array.isArray(arg)) {
+        fail(at, "$concat takes an array", providerId);
+      }
       const parts = (arg as unknown[]).map((part, i) => child(part, i));
       return data => parts.map(part => stringOf(part(data))).join("");
     }
@@ -311,11 +367,13 @@ const compileExpr = (
     }
     case "$object": {
       if (arg === null || typeof arg !== "object" || Array.isArray(arg)) {
-        fail(at, "$object takes an object of expressions");
+        fail(at, "$object takes an object of expressions", providerId);
       }
       const fields = Object.entries(arg as Record<string, unknown>).map(
         ([key, value]) => {
-          if (FORBIDDEN_KEYS.has(key)) fail(at, `forbidden key "${key}"`);
+          if (FORBIDDEN_KEYS.has(key)) {
+            fail(at, `forbidden key "${key}"`, providerId);
+          }
           return [key, child(value, undefined)] as const;
         },
       );
@@ -326,12 +384,14 @@ const compileExpr = (
       };
     }
     case "$array": {
-      if (!Array.isArray(arg)) fail(at, "$array takes an array");
+      if (!Array.isArray(arg)) {
+        fail(at, "$array takes an array", providerId);
+      }
       const parts = (arg as unknown[]).map((part, i) => child(part, i));
       return data => parts.map(part => part(data));
     }
     default:
-      return fail(at, `unknown $op "${op}"`);
+      return fail(at, `unknown $op "${op}"`, providerId);
   }
 };
 
@@ -356,22 +416,31 @@ const runner =
 /** Validate one spec and compile its slots. Throws on any malformed slot: an
  *  invalid CONFIG is the map author's error and must fail at initialization,
  *  not silently at the first suggestion. */
-const compileNormalizer = (spec: NormalizerSpec): CompiledNormalizer => {
+const compileNormalizer = (
+  spec: NormalizerSpec,
+  providerId?: string,
+): CompiledNormalizer => {
   if (spec === null || typeof spec !== "object" || Array.isArray(spec)) {
-    throw new Error("[foliplus] invalid normalizer: expected an object");
+    return fail(["normalize"], "expected an object", providerId);
   }
   const record = spec as Record<string, unknown>;
   for (const key of Object.keys(record)) {
-    if (FORBIDDEN_KEYS.has(key)) fail(["normalize", key], `forbidden key "${key}"`);
+    if (FORBIDDEN_KEYS.has(key)) {
+      fail(["normalize", key], `forbidden key "${key}"`, providerId);
+    }
     if (key !== "suggest" && key !== "search" && key !== "reverse") {
-      fail(["normalize", key], `unknown normalizer slot "${key}"`);
+      fail(["normalize", key], `unknown normalizer slot "${key}"`, providerId);
     }
   }
-  const budget: Budget = { nodes: 0 };
+  const ctx: CompileContext = { nodes: 0, providerId };
   const slot = (name: "suggest" | "search" | "reverse") => {
     const value = record[name];
     if (value === undefined) return undefined;
-    return runner(compileExpr(value, ["normalize", name], budget, 0), name);
+    const at = ["normalize", name];
+    // Old configs wrote an arrow-function source string per slot. Such a value
+    // is rejected at config time, never coerced to a constant string result.
+    if (typeof value === "string") rejectSource(at, providerId);
+    return runner(compileExpr(value, at, ctx, 0), name);
   };
   return Object.freeze({
     suggest: slot("suggest"),

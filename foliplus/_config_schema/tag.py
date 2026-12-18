@@ -38,8 +38,13 @@ SUPPORTED_TAGS = set(TS_PRIMITIVES) | set(TS_OBJECTS)
 # `script/build/emit-config-schema.mjs`'s IMPORTS; verify_tags() checks that
 # every tag is either a primitive/base-object/union, an entry here, or a
 # generated named type (see :attr:`FieldSpec.name`).
+# `NormalizerSpec` is the declarative geocode normalizer owned by
+# `core/geocode/normalizer.ts`; it is a shape leaf too (see TS_PRIMITIVE_NAMES)
+# so `ProviderConfig.normalize` renders as that named type without inlining the
+# recursive expression grammar the generator cannot spell.
 IMPORTS: dict[str, str] = {
     "ControlPosition": "leaflet",
+    "NormalizerSpec": "#core/geocode/normalizer.js",
 }
 
 
@@ -94,6 +99,8 @@ TS_PRIMITIVE_NAMES = {
     "null",
     "array_string",
     "object_unknown",
+    # A named TS type imported from IMPORTS rather than an inline construct.
+    "NormalizerSpec",
 }
 
 

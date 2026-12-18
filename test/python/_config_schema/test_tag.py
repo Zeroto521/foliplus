@@ -89,6 +89,7 @@ class TestValidateShape:
         {"a": ("string", "?")},
         {"nested": {"inner": {"deep": "string"}}},
         {"matrix": [["string"]]},
+        {"normalize": ("NormalizerSpec", "?")},
         # The author scale (LayerData[].fill_author.scale): vmin/vmax are
         # optional keys, so a scale that carries them and one that omits them
         # are both legal shapes - the optional marker renders them as

@@ -1,13 +1,32 @@
 // test/js/core/geocode/normalizer.test.ts
 // The closed normalizer DSL: every op evaluates purely, malformed specs are
 // rejected at compile time, and a hostile response cannot escape as a throw.
+import { readFileSync } from "fs";
+import { resolve } from "path";
 import { describe, expect, it } from "vitest";
-import { compileNormalizer } from "#core/geocode/normalizer.js";
+import { type NormalizerSpec, compileNormalizer } from "#core/geocode/normalizer.js";
+
+/** Treat a value as a spec without claiming it is well typed: rejection tests
+ *  and the shared fixture feed deliberately malformed / dynamic input. */
+const rawSpec = (value: unknown): NormalizerSpec => value as NormalizerSpec;
+
+/** Read the Python/TS shared cases so both validators reject the same set. */
+interface NormalizerCases {
+  limits: { max_nodes: number; max_depth: number; max_path_length: number };
+  valid: { name: string; spec: unknown }[];
+  invalid: { name: string; spec: unknown; error: string }[];
+}
+const cases = JSON.parse(
+  readFileSync(
+    resolve(process.cwd(), "test/data/core/geocode/normalizer_cases.json"),
+    "utf8",
+  ),
+) as NormalizerCases;
 
 /** Evaluate one expression through the suggest slot, failing the test on a
  *  rejected expression. */
 const value = (expr: unknown, data: unknown = {}): unknown => {
-  const compiled = compileNormalizer({ suggest: expr as never });
+  const compiled = compileNormalizer(rawSpec({ suggest: expr }));
   const out = compiled.suggest!(data);
   if (!out.ok) throw new Error(out.error.message);
   return out.value;
@@ -15,12 +34,14 @@ const value = (expr: unknown, data: unknown = {}): unknown => {
 
 /** Compile one expression and expect a rejection matching `pattern`. */
 const rejects = (expr: unknown, pattern: RegExp): void => {
-  expect(() => compileNormalizer({ suggest: expr as never })).toThrow(pattern);
+  expect(() => compileNormalizer(rawSpec({ suggest: expr }))).toThrow(pattern);
 };
 
 describe("normalizer literals and $get", () => {
   it("returns literals unchanged", () => {
-    expect(value("x")).toBe("x");
+    // A string at a slot root is legacy source (rejected below); literals live
+    // inside an expression tree.
+    expect(value({ $array: ["x", 3, true, null] })).toEqual(["x", 3, true, null]);
     expect(value(3)).toBe(3);
     expect(value(true)).toBe(true);
     expect(value(null)).toBeNull();
@@ -167,10 +188,88 @@ describe("normalizer rejects anything outside the closed schema", () => {
   });
 
   it("rejects unknown spec slots and a non-object spec", () => {
-    expect(() => compileNormalizer({ suggest: 1, bogus: 2 } as never)).toThrow(
+    expect(() => compileNormalizer(rawSpec({ suggest: 1, bogus: 2 }))).toThrow(
       /unknown normalizer slot/,
     );
-    expect(() => compileNormalizer("x" as never)).toThrow(/expected an object/);
+    expect(() => compileNormalizer(rawSpec("x"))).toThrow(/expected an object/);
+  });
+
+  it("rejects legacy arrow source at a slot root with the provider-scoped message", () => {
+    expect(() =>
+      compileNormalizer(rawSpec({ suggest: "data => data" }), "legacy"),
+    ).toThrow(
+      '[foliplus] invalid normalizer spec for provider "legacy": normalize.suggest must be a declarative expression, not source',
+    );
+  });
+
+  it("names the provider in a nested compile error", () => {
+    expect(() =>
+      compileNormalizer(rawSpec({ suggest: { $frobnicate: 1 } }), "myapi"),
+    ).toThrow(
+      '[foliplus] invalid normalizer spec for provider "myapi": normalize.suggest: unknown $op "$frobnicate"',
+    );
+  });
+});
+
+describe("normalizer shared Python/TS fixtures", () => {
+  it.each(cases.valid.map(entry => [entry.name, entry.spec] as const))(
+    "accepts %s",
+    (_name, spec) => {
+      const compiled = compileNormalizer(rawSpec(spec));
+      expect(Object.keys(compiled).sort()).toEqual(["reverse", "search", "suggest"]);
+      for (const run of Object.values(compiled)) {
+        if (run) expect(run({}).ok).toBe(true);
+      }
+    },
+  );
+
+  it.each(cases.invalid.map(entry => [entry.name, entry.spec, entry.error] as const))(
+    "rejects %s",
+    (_name, spec, error) => {
+      expect(() => compileNormalizer(rawSpec(spec))).toThrow(error);
+    },
+  );
+
+  it("enforces the shared expression depth boundary", () => {
+    let expr: unknown = 1;
+    for (let i = 0; i < cases.limits.max_depth; i += 1) {
+      expr = { $first: expr };
+    }
+    expect(compileNormalizer(rawSpec({ suggest: expr })).suggest).toBeTypeOf(
+      "function",
+    );
+    expect(() => compileNormalizer(rawSpec({ suggest: { $first: expr } }))).toThrow(
+      `deeper than ${cases.limits.max_depth}`,
+    );
+  });
+
+  it("enforces the shared expression node boundary", () => {
+    const fits = {
+      suggest: {
+        $array: Array.from({ length: cases.limits.max_nodes - 1 }, () => 1),
+      },
+    };
+    expect(compileNormalizer(rawSpec(fits)).suggest).toBeTypeOf("function");
+    const over = {
+      suggest: {
+        $array: Array.from({ length: cases.limits.max_nodes }, () => 1),
+      },
+    };
+    expect(() => compileNormalizer(rawSpec(over))).toThrow(
+      `more than ${cases.limits.max_nodes} nodes`,
+    );
+  });
+
+  it("enforces the shared $get path length boundary", () => {
+    const atLimit = `$.${"a".repeat(cases.limits.max_path_length - 2)}`;
+    expect(atLimit).toHaveLength(cases.limits.max_path_length);
+    expect(
+      compileNormalizer(rawSpec({ suggest: { $get: atLimit } })).suggest,
+    ).toBeTypeOf("function");
+    const over = `$.${"a".repeat(cases.limits.max_path_length - 1)}`;
+    expect(() => compileNormalizer(rawSpec({ suggest: { $get: over } }))).toThrow(
+      `longer than ${cases.limits.max_path_length}`,
+    );
   });
 });
 

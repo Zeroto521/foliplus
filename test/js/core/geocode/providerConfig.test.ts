@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { resolveProvider } from "#core/geocode/index.js";
+import type { NormalizerSpec } from "#core/geocode/normalizer.js";
 import { providerFromConfig } from "#core/geocode/providerConfig.js";
+import type { ProviderConfig } from "#foliplus/config-schema.js";
 
 describe("providerFromConfig", () => {
-  const custom = {
+  const custom: ProviderConfig = {
     id: "myapi",
     base_url: "https://geo.example.com",
     throttle_ms: 300,
@@ -38,7 +41,7 @@ describe("providerFromConfig", () => {
         },
       },
       reverse: { $default: [{ $get: "$.label" }, ""] },
-    } as any,
+    },
   };
 
   it("derives identity from the config id and the base URL", () => {
@@ -119,7 +122,7 @@ describe("providerFromConfig", () => {
       suggest: { url: "/suggest?q={q}" },
       normalize: {
         suggest: { $object: { lng: "1", lat: "2", display_name: "A" } },
-      } as any,
+      },
     });
     expect(provider.normalizeSuggest({})).toEqual([
       { lng: "1", lat: "2", name: undefined, display_name: "A" },
@@ -149,9 +152,65 @@ describe("providerFromConfig", () => {
         id: "bad",
         base_url: "https://x.example.com",
         search: { url: "/search?q={q}" },
-        normalize: { search: { $unknownOp: 1 } } as any,
+        normalize: {
+          search: { $unknownOp: 1 },
+        } as unknown as NormalizerSpec,
       }),
     ).toThrow(/invalid normalizer/);
+  });
+
+  it("rejects legacy arrow-function source at config time, naming the provider", () => {
+    const legacy = {
+      id: "legacy",
+      base_url: "https://x.example.com",
+      normalize: { suggest: "data => data" },
+    } as unknown as ProviderConfig;
+    expect(() => providerFromConfig(legacy)).toThrow(
+      '[foliplus] invalid normalizer spec for provider "legacy": normalize.suggest must be a declarative expression, not source',
+    );
+  });
+
+  it("returns one provider per config object so compiled normalizers and warn-once state are reused", () => {
+    const first = providerFromConfig(custom);
+    const second = providerFromConfig(custom);
+    expect(second).toBe(first);
+    expect(resolveProvider(custom)).toBe(first);
+    expect(resolveProvider(custom)).toBe(first);
+  });
+
+  it("warns once per provider and slot when a response walk fails", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const config: ProviderConfig = {
+        id: "hostile",
+        base_url: "https://x.example.com",
+        normalize: {
+          suggest: { $get: "$.boom" },
+          search: { $get: "$.boom" },
+          reverse: { $get: "$.boom" },
+        },
+      };
+      const hostile = Object.defineProperty({}, "boom", {
+        get() {
+          throw new Error("getter");
+        },
+      });
+      const provider = resolveProvider(config);
+      expect(provider.normalizeSuggest(hostile)).toEqual([]);
+      expect(provider.normalizeSuggest(hostile)).toEqual([]);
+      expect(provider.normalizeSearch(hostile)).toBeNull();
+      expect(provider.normalizeSearch(hostile)).toBeNull();
+      expect(provider.normalizeReverse(hostile)).toBe("");
+      expect(provider.normalizeReverse(hostile)).toBe("");
+      expect(warn).toHaveBeenCalledTimes(3);
+      for (const slot of ["suggest", "search", "reverse"]) {
+        expect(warn).toHaveBeenCalledWith(
+          `[foliplus] normalizer ${slot} failed for provider "hostile": getter`,
+        );
+      }
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("yields an empty URL for an operation that is not configured", () => {
@@ -189,7 +248,7 @@ describe("providerFromConfig", () => {
             },
           },
         },
-      } as any,
+      },
     });
     expect(
       provider.normalizeSearch({ hits: [{ lon: 1, lat: 2, label: "A" }] }),
@@ -202,7 +261,7 @@ describe("providerFromConfig", () => {
       id: "num-rev",
       base_url: "https://x.example.com",
       reverse: { url: "/reverse?lon={lon}" },
-      normalize: { reverse: { $get: "$.code" } } as any,
+      normalize: { reverse: { $get: "$.code" } },
     });
     expect(provider.normalizeReverse({ code: 42 })).toBe("");
   });
