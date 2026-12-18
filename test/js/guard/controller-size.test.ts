@@ -44,7 +44,7 @@ const CONTROLLER = resolve(
  *  the B4 integration deletes the old slots, but the pure export facts
  *  producer and the merged branches net to the measured 2188; every following
  *  slice must lower it again. */
-const BUDGET = 2188;
+const BUDGET = 2186;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
