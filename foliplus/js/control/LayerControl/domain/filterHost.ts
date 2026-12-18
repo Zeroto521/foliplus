@@ -261,7 +261,13 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     // write. An unchanged value does not bump (the store reports the no-op).
     const api = deps.layerApiOf();
     if (filter === undefined) {
-      if (api.dispatch({ kind: LAYER_COMMAND.FILTER_RESET, id, source: FILTER_SOURCE.GENERIC }).ok) {
+      if (
+        api.dispatch({
+          kind: LAYER_COMMAND.FILTER_RESET,
+          id,
+          source: FILTER_SOURCE.GENERIC,
+        }).ok
+      ) {
         deps.getUI()?.bumpPanelVersion();
       }
     } else {

@@ -2,11 +2,7 @@
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
 import { layerQueryOf } from "./query/api.js";
-import {
-  LAYER_API_CAPABILITIES,
-  LAYER_COMMAND,
-  LAYER_REASON,
-} from "./query/public.js";
+import { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./query/public.js";
 import type { LayerAPI } from "./query/type.js";
 import { ensureFilterRuntime } from "./runtime/filterRuntime.js";
 import { LayerFactory } from "./runtime/layerFactory.js";

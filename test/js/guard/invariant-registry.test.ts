@@ -298,25 +298,44 @@ describe("section 8 invariant registry", () => {
     ).toContain(`#${waived.id}: review card must be a real GitHub id`);
   });
 
-  it("rejects row shape drift: id, empty text, duplicate guard, missing row", () => {
-    const check = (rows: InvariantEntry[]): string[] =>
-      validateInvariantRegistry(rows, stem => guardStems.has(stem));
-    expect(check([...INVARIANTS, { ...INVARIANTS[0], id: 14 }])).toContain(
+  // One case per shape rule: a failure names the rule instead of the fifth
+  // assertion inside one bundled test.
+  const rowShapeCases: ReadonlyArray<
+    readonly [name: string, rows: InvariantEntry[], expected: string]
+  > = [
+    [
+      "a row id outside the table",
+      [...INVARIANTS, { ...INVARIANTS[0], id: 14 }],
       "#14: not a section 8 invariant",
-    );
-    expect(check(withRow(1, { invariant: "  " }))).toContain(
+    ],
+    [
+      "empty invariant text",
+      withRow(1, { invariant: "  " }),
       "#1: empty invariant text",
-    );
-    expect(check(withRow(1, { guards: ["order-source", "order-source"] }))).toContain(
+    ],
+    [
+      "a guard listed twice",
+      withRow(1, { guards: ["order-source", "order-source"] }),
       "#1: duplicate guard in its own list",
-    );
-    expect(check(INVARIANTS.filter(entry => entry.id !== 13))).toContain(
+    ],
+    [
+      "a missing row",
+      INVARIANTS.filter(entry => entry.id !== 13),
       "#13: expected exactly one row, found 0",
-    );
-    expect(check(withRow(7, { reason: undefined }))).toContain(
+    ],
+    [
+      "a test-only row without a reason",
+      withRow(7, { reason: undefined }),
       "#7: test-only without a reason",
-    );
-  });
+    ],
+  ];
+  for (const [name, rows, expected] of rowShapeCases) {
+    it(`rejects row shape drift: ${name} (negative fixture)`, () => {
+      expect(validateInvariantRegistry(rows, stem => guardStems.has(stem))).toContain(
+        expected,
+      );
+    });
+  }
 
   it("rejects probe fields on a non-guarded row (negative fixtures)", () => {
     const testOnly = INVARIANTS.find(entry => entry.status === "test-only");

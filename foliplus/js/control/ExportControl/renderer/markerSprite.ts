@@ -108,19 +108,54 @@ const spriteUrlOf = (value: string | undefined): string | null => {
  *  \`background-image\` instead, so this is the second sprite channel the marker
  *  DOM can paint a pin body with (a custom hex — see core/leaflet/markerIcon/apply.ts
  *  \`paintMountedChassis\`). The export has to know both, or a custom-coloured pin
- *  exports as its glyph only. */
+ *  exports as its glyph only.
+ *
+ *  The mask URL is the first of the standard and prefixed values that really
+ *  carries a \`url(...)\`: a browser that only implements \`-webkit-mask-image\`
+ *  still computes the standard property as the truthy string \`none\`, so
+ *  \`maskImage || webkitMaskImage\` would stop on the wrong one. */
 const maskPaintOf = (
   cs: CSSStyleDeclaration,
 ): { url: string; color: string } | null => {
-  const url = spriteUrlOf(
-    cs.maskImage || (cs as { webkitMaskImage?: string }).webkitMaskImage,
-  );
+  const url =
+    spriteUrlOf(cs.maskImage) ??
+    spriteUrlOf((cs as { webkitMaskImage?: string }).webkitMaskImage);
   const color = cs.backgroundColor;
   if (!url || !color || color === "transparent" || color === "rgba(0, 0, 0, 0)") {
     return null;
   }
   return { url, color };
 };
+
+/** A mask longhand a prefixed-only browser may expose only through
+ *  \`-webkit-*\`. Keep the standard value unless it is missing or still the
+ *  initial default while the prefixed one carries a real value: a browser that
+ *  did not implement the standard property leaves it at its initial value, and
+ *  the prefixed paint is then the only truth. */
+const maskLonghandOf = (
+  standard: string | undefined,
+  prefixed: string | undefined,
+  initial: string,
+): string | undefined =>
+  !standard || (standard === initial && prefixed && prefixed !== initial)
+    ? prefixed
+    : standard;
+
+/** The mask size, with a prefixed-only fallback (see `maskLonghandOf`). */
+const maskSizeOf = (cs: CSSStyleDeclaration): string | undefined =>
+  maskLonghandOf(
+    cs.maskSize,
+    (cs as { webkitMaskSize?: string }).webkitMaskSize,
+    "auto",
+  );
+
+/** The mask position, with a prefixed-only fallback (see `maskLonghandOf`). */
+const maskPositionOf = (cs: CSSStyleDeclaration): string | undefined =>
+  maskLonghandOf(
+    cs.maskPosition,
+    (cs as { webkitMaskPosition?: string }).webkitMaskPosition,
+    "0% 0%",
+  );
 
 /** One sprite-painted element: a plain \`background-image\` sprite, or a masked
  *  colour fill (the custom chassis) when \`mask\` is set. */
@@ -156,10 +191,10 @@ const spriteGeometryOf = (
   sprite: ImageBitmap,
   w: number,
   h: number,
-  size: string,
-  position: string,
+  size: string | undefined,
+  position: string | undefined,
 ): { sx: number; sy: number; sw: number; sh: number } | null => {
-  const sizeParts = (size || "auto").trim().split(/\s+/);
+  const sizeParts = (size ?? "auto").trim().split(/\s+/);
   let cssW: number;
   let cssH: number;
   if (!size || size === "auto" || size === "auto auto") {
@@ -178,7 +213,7 @@ const spriteGeometryOf = (
   }
   const ratioX = sprite.width / cssW;
   const ratioY = sprite.height / cssH;
-  const posParts = (position || "0 0").trim().split(/\s+/);
+  const posParts = (position ?? "0 0").trim().split(/\s+/);
   const sx = Math.abs(parseFloat(posParts[0]) || 0) * ratioX;
   const sy = Math.abs(parseFloat(posParts[1]) || 0) * ratioY;
   const sw = w * ratioX;
@@ -280,8 +315,8 @@ const renderMarkers = async (
       const cs = window.getComputedStyle(el);
       const sprite = spriteMap.get(url);
       if (!sprite) continue;
-      const size = mask ? cs.maskSize : cs.backgroundSize;
-      const position = mask ? cs.maskPosition : cs.backgroundPosition;
+      const size = mask ? maskSizeOf(cs) : cs.backgroundSize;
+      const position = mask ? maskPositionOf(cs) : cs.backgroundPosition;
       // The CSS geometry is resolved in the layout box; the destination stays
       // the visual rect (a transform scales what is drawn, not the slice).
       const layout = layoutBoxOf(el, r);

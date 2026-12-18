@@ -11,6 +11,11 @@ import {
   withBringToFrontPatch,
 } from "#control/LayerControl/bringToFrontGuard.js";
 
+/** Upper bound for the release-until-rest loop. This file installs at most
+ *  three holders, so ten leaves room for a future scenario without hiding a
+ *  runaway counter. */
+const RELEASE_BOUND = 10;
+
 describe("bringToFrontGuard multi-holder lifecycle", () => {
   let proto: any;
   let base: any;
@@ -21,12 +26,20 @@ describe("bringToFrontGuard multi-holder lifecycle", () => {
   });
 
   afterEach(() => {
-    // Leave the module refcount at zero even when an assertion failed, then
-    // restore the prototype the module captured.
-    uninstallBringToFrontPatch();
-    uninstallBringToFrontPatch();
-    uninstallBringToFrontPatch();
+    // Release whatever a failed assertion left installed, until the prototype
+    // is back. The loop follows the actual state instead of a fixed holder
+    // count, so a scenario that adds holders cannot under-clean.
+    for (let i = 0; i < RELEASE_BOUND && proto.bringToFront !== base; i += 1) {
+      uninstallBringToFrontPatch();
+    }
+    const restored = proto.bringToFront === base;
+    // A test may have parked a foreign function on the prototype; restore the
+    // captured original regardless, so the next test starts clean.
     proto.bringToFront = base;
+    // Do not hide a refcount that never reached zero behind the forced restore.
+    expect(restored, "the refcount did not return the original bringToFront").toBe(
+      true,
+    );
   });
 
   it("keeps one shared wrapper across holders and restores only at the last release", () => {
@@ -116,6 +129,15 @@ describe("bringToFrontGuard multi-holder lifecycle", () => {
     uninstallBringToFrontPatch(); // duplicate release from the first holder
     expect(proto.bringToFront).toBe(base);
     // The second holder's later release is a no-op at zero.
+    uninstallBringToFrontPatch();
+    expect(proto.bringToFront).toBe(base);
+  });
+
+  it("leaves the refcount at rest, so a fresh pair still restores", () => {
+    // Runs after the matrix: if any earlier scenario leaked a reference, this
+    // install would push the count above one and the release would leave the
+    // patch installed. An ownerless refcount has no other readout.
+    withBringToFrontPatch(() => {});
     uninstallBringToFrontPatch();
     expect(proto.bringToFront).toBe(base);
   });

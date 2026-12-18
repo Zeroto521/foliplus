@@ -128,7 +128,11 @@ const commitFilter = (
   m.ensureFilterHost(sourceId);
   if (filter === undefined) {
     // Panel Reset deletes the source's intent; the declaration seeds again.
-    m.layerApi.dispatch({ kind: LAYER_COMMAND.FILTER_RESET, id: m.layerId, source: sourceId });
+    m.layerApi.dispatch({
+      kind: LAYER_COMMAND.FILTER_RESET,
+      id: m.layerId,
+      source: sourceId,
+    });
   } else {
     m.layerApi.dispatch({
       kind: LAYER_COMMAND.FILTER,

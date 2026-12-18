@@ -1883,7 +1883,10 @@ class LayerController implements LayerAPI {
     // repaint-free, and its persisted record write is authoritative so the old
     // filter cannot be re-merged by an ordinary save.
     const hadFilter = this.filterRuntime.hasFilterState(id);
-    this.filterRuntime.dispatchFilter({ kind: LAYER_COMMAND.FILTER_RESET, id }, () => true);
+    this.filterRuntime.dispatchFilter(
+      { kind: LAYER_COMMAND.FILTER_RESET, id },
+      () => true,
+    );
     const filterDropped = hadFilter;
     if (this.ui && (orderDropped || intentDropped || hadLabel || filterDropped)) {
       // The two funnels each bump exactly when they write: applyCommand for the

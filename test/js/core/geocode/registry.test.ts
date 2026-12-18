@@ -181,4 +181,44 @@ describe("warnInvalidProvider", () => {
       warn.mockRestore();
     }
   });
+
+  it("labels an object without a JSON form through String()", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      // JSON.stringify answers undefined for an object whose toJSON does; the
+      // label must still be a string instead of failing in the fallback path.
+      const spec = { toJSON: () => undefined };
+      warnInvalidProvider(spec, new Error("unserialisable"));
+      expect(warn).toHaveBeenCalledWith(
+        '[foliplus] geocode provider "[object Object]" is invalid; falling back to nominatim',
+        expect.any(Error),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("stops warning after WARN_LIMIT distinct value specs", async () => {
+    // Mirrors registry.ts WARN_LIMIT. It is not exported: a test-only import
+    // would make it a dead export, so the cap number is pinned here instead.
+    const WARN_LIMIT = 20;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      // A fresh module keeps the cap independent of the specs warned above.
+      vi.resetModules();
+      const fresh = await import("#core/geocode/index.js");
+      for (let i = 0; i < WARN_LIMIT; i += 1) {
+        fresh.warnInvalidProvider(`bad-${i}`, new Error("compile failed"));
+      }
+      expect(warn).toHaveBeenCalledTimes(WARN_LIMIT);
+      fresh.warnInvalidProvider(`bad-${WARN_LIMIT}`, new Error("compile failed"));
+      expect(warn).toHaveBeenCalledTimes(WARN_LIMIT);
+      // Object specs are tracked by identity in a WeakSet, not by value in the
+      // capped Set, so they warn once each and stay outside the cap.
+      fresh.warnInvalidProvider({ id: "object-spec" }, new Error("compile failed"));
+      expect(warn).toHaveBeenCalledTimes(WARN_LIMIT + 1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

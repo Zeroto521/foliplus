@@ -119,6 +119,13 @@ const orderWriteOwners = (files: Record<string, string>): Set<string> => {
 const ORDER_COMMANDS = "foliplus/js/control/LayerControl/domain/orderCommand.ts";
 const ANCHOR = "  commitFolderMove(next: OrderDoc, persist = true): void {";
 
+/** Funnel names no write encloses any more: a silent permission for the next
+ *  write inside a function that happens to carry that name. */
+const staleFunnels = (
+  owners: ReadonlySet<string>,
+  funnels: Iterable<string> = DOC_FUNNELS,
+): string[] => [...funnels].filter(name => !owners.has(name));
+
 describe("order write funnel", () => {
   it("keeps every order doc write inside the funnel", () => {
     expect(violations(sources())).toEqual([]);
@@ -127,8 +134,15 @@ describe("order write funnel", () => {
   it("keeps every funnel name live (a stale name is RED)", () => {
     // A funnel name that no longer encloses a write is a silent permission for
     // the next write inside a function that happens to carry that name.
+    expect(staleFunnels(orderWriteOwners(sources()))).toEqual([]);
+  });
+
+  it("reports a funnel name with no write (injected)", () => {
     const owners = orderWriteOwners(sources());
-    expect([...DOC_FUNNELS].filter(name => !owners.has(name))).toEqual([]);
+    expect(staleFunnels(owners)).toEqual([]);
+    expect(staleFunnels(owners, [...DOC_FUNNELS, "ghostFunnel"])).toEqual([
+      "ghostFunnel",
+    ]);
   });
 
   it("a direct doc write outside the funnel is RED (negative control)", () => {

@@ -111,6 +111,8 @@ const fail: (path: readonly string[], message: string, providerId?: string) => n
   message,
   providerId,
 ) => {
+  // unreachable: every caller roots the path at "normalize", so join is never empty
+  /* v8 ignore next */
   const where = path.join(".") || "normalize";
   if (providerId !== undefined) {
     throw new Error(
@@ -126,6 +128,8 @@ const rejectSource: (path: readonly string[], providerId?: string) => never = (
   path,
   providerId,
 ) => {
+  // unreachable: every caller roots the path at "normalize", so join is never empty
+  /* v8 ignore next */
   const where = path.join(".") || "normalize";
   if (providerId !== undefined) {
     throw new Error(
@@ -459,4 +463,4 @@ const compileNormalizer = (
 };
 
 export { compileNormalizer };
-export type { CompiledNormalizer, NormalizerSpec };
+export type { NormalizerSpec };

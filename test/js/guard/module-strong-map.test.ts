@@ -20,7 +20,10 @@
 //      or function declaration), resolved by its return type or returned value;
 //   4. `class C { static x = new Map<T, ...>() }` - module-level class static fields;
 //   5. nested literals - `const holder = { x: new Map<T, ...>() }` / arrays,
-//      wrapped `Object.freeze(...)`, `as`/`satisfies`/parenthesized forms.
+//      wrapped `Object.freeze(...)`, `as`/`satisfies`/parenthesized forms;
+//   6. an IIFE result held at module level - `(() => new Map<T, ...>())()` /
+//      `(function () { return ... })()`, arguments and `as` handled, while an
+//      IIFE inside a callback stays out (function boundary).
 //
 // Scope limit (recorded, not silently weakened): a map built inside a function
 // body and returned indirectly across modules, or typed only through an
@@ -88,30 +91,54 @@ type Factory = {
   readonly node: ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration;
 };
 
-/** Same-file callable declarations, keyed by name. Only module-level ones:
- *  a factory nested in another function is not a module-level source. */
-const factoriesOf = (sf: ts.SourceFile): Map<string, Factory> => {
-  const out = new Map<string, Factory>();
+/** Every same-file callable declaration, grouped by name. A list, not one entry
+ *  per name: a function declaration and a const arrow (or an overload signature
+ *  and its implementation) can share a name, and keeping only the last would
+ *  silently lose a return shape. Only module-level ones: a factory nested in
+ *  another function is not a module-level source. */
+const factoriesOf = (sf: ts.SourceFile): Map<string, Factory[]> => {
+  const out = new Map<string, Factory[]>();
+  const add = (name: string, node: Factory["node"]): void => {
+    const list = out.get(name);
+    if (list) list.push({ node });
+    else out.set(name, [{ node }]);
+  };
   for (const statement of sf.statements) {
     if (ts.isFunctionDeclaration(statement) && statement.name) {
-      out.set(statement.name.text, { node: statement });
+      add(statement.name.text, statement);
     }
     if (!ts.isVariableStatement(statement)) continue;
     for (const declaration of statement.declarationList.declarations) {
       if (!ts.isIdentifier(declaration.name) || !declaration.initializer) continue;
       const init = unwrap(declaration.initializer);
       if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
-        out.set(declaration.name.text, { node: init });
+        add(declaration.name.text, init);
       }
     }
   }
   return out;
 };
 
+/** The container a callable returns: its declared return type first, then the
+ *  body (concise arrow or block return). Shared by named factories and IIFEs. */
+const containerOfFunction = (
+  node: ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration,
+  factories: Map<string, Factory[]>,
+  depth: number,
+): Container | null => {
+  const declared = node.type;
+  const fromType = declared ? containerOfType(declared) : null;
+  if (fromType) return fromType;
+  const body = node.body;
+  if (!body) return null;
+  if (ts.isBlock(body)) return containerOfReturn(body, factories, depth + 1);
+  return containerOfValue(body, factories, depth + 1);
+};
+
 /** First container returned by a block body, staying out of nested functions. */
 const containerOfReturn = (
   body: ts.Block,
-  factories: Map<string, Factory>,
+  factories: Map<string, Factory[]>,
   depth: number,
 ): Container | null => {
   let found: Container | null = null;
@@ -131,7 +158,7 @@ const containerOfReturn = (
 /** The container a value expression constructs, if statically visible. */
 const containerOfValue = (
   expr: ts.Expression,
-  factories: Map<string, Factory>,
+  factories: Map<string, Factory[]>,
   depth = 0,
 ): Container | null => {
   if (depth > 3) return null; // a factory cycle is not an answer
@@ -151,16 +178,21 @@ const containerOfValue = (
   ) {
     return containerOfValue(node.arguments[0], factories, depth + 1);
   }
+  // IIFE: the call result is the function's return, however it is parenthesized.
+  const callee = unwrap(node.expression);
+  if (ts.isArrowFunction(callee) || ts.isFunctionExpression(callee)) {
+    return containerOfFunction(callee, factories, depth + 1);
+  }
   if (!ts.isIdentifier(node.expression)) return null;
-  const factory = factories.get(node.expression.text);
-  if (!factory) return null;
-  const declared = factory.node.type;
-  const fromType = declared ? containerOfType(declared) : null;
-  if (fromType) return fromType;
-  const body = factory.node.body;
-  if (!body) return null;
-  if (ts.isBlock(body)) return containerOfReturn(body, factories, depth + 1);
-  return containerOfValue(body, factories, depth + 1);
+  const candidates = factories.get(node.expression.text);
+  if (!candidates) return null;
+  // Every declaration with that name is tried; the first visible return shape
+  // wins (a list, so a same-name pair never overwrites one another).
+  for (const factory of candidates) {
+    const found = containerOfFunction(factory.node, factories, depth + 1);
+    if (found) return found;
+  }
+  return null;
 };
 
 /** True when a class member carries the `static` modifier. */
@@ -186,6 +218,15 @@ const scanSource = (file: string, src: string): Hit[] => {
    *  function boundary (a map built in a callback is not proven retained). */
   const collectNested = (node: ts.Node): void => {
     if (ts.isFunctionLike(node)) return;
+    if (ts.isCallExpression(node)) {
+      const callee = unwrap(node.expression);
+      if (ts.isArrowFunction(callee) || ts.isFunctionExpression(callee)) {
+        record(containerOfFunction(callee, factories, 0));
+        // The IIFE body is a function boundary: nothing inside it is
+        // module-retained by itself, and the result was just recorded.
+        return;
+      }
+    }
     if (ts.isNewExpression(node)) {
       const kind = node.expression.getText();
       const key = node.typeArguments?.[0];
@@ -343,6 +384,40 @@ describe("module-level strong maps keyed by runtime objects", () => {
        const held = create();`,
     );
     expect(strongMapProblems(weakFactory, [])).toEqual([]);
+  });
+
+  it("keeps every same-name factory declaration", () => {
+    // Overload signature + implementation: a name-keyed map keeps only the
+    // last declaration, losing the signature's Map return type.
+    const overloads = scanSource(
+      "probe.ts",
+      `function create(): Map<ProbeOwner, string>;
+       function create() { return new Map(); }
+       const held = create();`,
+    );
+    expect(overloads.map(h => h.kind)).toContain("Map");
+    // A function declaration and a const arrow with one name cannot coexist in
+    // valid TS; the overload pair above is the real same-name shape, and the
+    // list keeps the signature's answer even though the implementation follows.
+  });
+
+  it("turns RED on an IIFE result held at module level", () => {
+    const hits = scanSource(
+      "probe.ts",
+      `const arrow = (() => new Map<ProbeOwner, string>())();
+       const fn = (function () { return new Set<ProbeOwner>(); })();
+       const casted = ((() => new Map<CastOwner, string>()) as () => Map<CastOwner, string>)();
+       const withArg = ((prefix: string) => new Map<ArgOwner, string>())("x");
+       const nested = { cache: (() => new Map<NestedOwner, string>())() };`,
+    );
+    expect(hits.map(h => h.kind).sort()).toEqual(["Map", "Map", "Map", "Map", "Set"]);
+    // An IIFE inside a callback is not module-retained: the scan stops at the
+    // outer function boundary.
+    const callback = scanSource(
+      "probe.ts",
+      `const later = () => (() => new Map<LocalOwner, string>())();`,
+    );
+    expect(callback).toEqual([]);
   });
 
   it("turns RED on a class static field", () => {

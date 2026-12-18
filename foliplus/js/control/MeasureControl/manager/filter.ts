@@ -4,8 +4,8 @@ import type { MeasureHost } from "./type.js";
 import {
   FILTER_KIND,
   FILTER_SOURCE,
-  LAYER_COMMAND,
   type FilterEnumDimension,
+  LAYER_COMMAND,
   type LayerFilter,
   type LayerFilterModel,
   matchesValues,
