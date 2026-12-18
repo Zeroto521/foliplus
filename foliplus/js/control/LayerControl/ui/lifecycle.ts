@@ -89,8 +89,8 @@ import {
   type Command,
   type LayerAPI,
   type LayerFilter,
-  type LayerInfoRegistry,
   type LayerKind,
+  type LayerRegistry,
   type OrderDoc,
   type PaneManager,
   ROLE,
@@ -828,7 +828,7 @@ interface PanelHostDeps {
     invalidate: () => void;
     forget: (layer: L.Layer) => void;
   };
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   panesOf: () => PaneManager;
   countsOf: () => { listen: () => void; dispose: () => void };
   labelOf: () => LabelManager;

@@ -1,6 +1,6 @@
 // core/layer/role — the role vocabulary.
 import { describe, expect, it } from "vitest";
-import { LayerInfoRegistry, ROLE } from "#core/layer/index.js";
+import { LayerRegistry, ROLE } from "#core/layer/index.js";
 
 describe("ROLE", () => {
   it("names the two layer roles", () => {
@@ -9,7 +9,7 @@ describe("ROLE", () => {
 });
 
 describe("registration role input", () => {
-  const fresh = () => new LayerInfoRegistry([]);
+  const fresh = () => new LayerRegistry([]);
 
   it("accepts the role spelling", () => {
     const info = fresh().createLayerInfo({ id: "new", role: "base" });

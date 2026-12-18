@@ -22,9 +22,9 @@ import {
   FILTER_SOURCE,
   type FilterStore,
   type FolderView,
-  type LayerInfo,
-  type LayerInfoRegistry,
   type LayerKind,
+  type LayerRecord,
+  type LayerRegistry,
   type OrderDoc,
   ROLE,
   type createLeafElementCache,
@@ -51,7 +51,7 @@ import { clearDragState } from "#control/LayerControl/ui/listPanel/drag.js";
 interface PresenceRetireDeps {
   log: Logger;
   domain: LayerOrchestration;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   uiOf: () => LayerUI | null;
   mapOf: () => L.Map;
   uiContainerOf: () => HTMLElement | null;
@@ -201,7 +201,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
    *  same id again and mount a second row. Re-querying by id here would delete
    *  the replacement's row; the element captured before the steps is the one
    *  this retirement owns. */
-  const retireRow = (target: Element | null, layerInfo: LayerInfo): void => {
+  const retireRow = (target: Element | null, layerInfo: LayerRecord): void => {
     if (!target) return;
     // Finalise an in-flight user edit before its panel leaves the DOM: the
     // drag value is the user's, not teardown state.
@@ -236,7 +236,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
    *  the retirement events; it rethrows after ITS commits have landed. */
   const retireEntry = (
     id: string,
-  ): { layerInfo: LayerInfo; error?: unknown } | null => {
+  ): { layerInfo: LayerRecord; error?: unknown } | null => {
     const { layerInfo, layer } = domain.unregisterEntry(id);
     if (!layerInfo) return null;
 
@@ -330,7 +330,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
    *  Returns whether the full retirement was announced (used to gate the
    *  caller's post-announcement housekeeping). */
   const announceRetirement = (
-    layerInfo: LayerInfo,
+    layerInfo: LayerRecord,
     operation: SettledOperation,
   ): boolean => {
     const id = layerInfo.id;

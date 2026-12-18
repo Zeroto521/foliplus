@@ -8,10 +8,10 @@
 // split into this file to break the facade <-> mode import cycle (each mode and
 // the facade import this instead of each other).
 import type { LayerUI } from "../surface.js";
-import { type LayerInfo, ROLE, type ValueConfig } from "#core/layer/index.js";
+import { type LayerRecord, ROLE, type ValueConfig } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
 
-type AuthorFill = NonNullable<LayerInfo["fillAuthor"]>;
+type AuthorFill = NonNullable<LayerRecord["fillAuthor"]>;
 
 const authorFill = (ui: LayerUI, layerId: string): AuthorFill | null =>
   ui.c.layerRegistry.get(layerId)?.fillAuthor ?? null;
@@ -40,7 +40,7 @@ const paintsPerFeatureFill = (ui: LayerUI, layerId: string): boolean =>
  *  Used only by write paths (applyFillToLayer, resetLayerFill, buildFillRow)
  *  to route the color basemap's fill to `showSolidBasemap` instead of walking
  *  leaves. The gate (`layerCanFill`) reads the capability, not this. */
-const isColorBasemap = (layerInfo: LayerInfo | undefined): boolean => {
+const isColorBasemap = (layerInfo: LayerRecord | undefined): boolean => {
   if (!layerInfo || typeof layerInfo.styleApply === "function") return false;
   return Boolean(layerInfo.color) && layerInfo.role === ROLE.BASE;
 };

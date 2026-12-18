@@ -14,7 +14,7 @@
 // read, and a second copy here is exactly the drift this file removes.
 import type { LayerUI } from "./surface.js";
 import {
-  type LayerInfo,
+  type LayerRecord,
   type VisibilityFactors,
   paintProjection,
   visibilityOf,
@@ -23,7 +23,10 @@ import {
 /** The six visibility factors of one layer, from `visibilityQueryOf` - the only
  *  place that knows how each is read. Null when the control cannot answer (no
  *  panel yet, an unregistered id). */
-const paintFactors = (ui: LayerUI, layerInfo: LayerInfo): VisibilityFactors | null => {
+const paintFactors = (
+  ui: LayerUI,
+  layerInfo: LayerRecord,
+): VisibilityFactors | null => {
   const query =
     typeof ui.c.visibilityQueryOf === "function"
       ? ui.c.visibilityQueryOf(layerInfo.id)
@@ -39,7 +42,7 @@ const paintFactors = (ui: LayerUI, layerInfo: LayerInfo): VisibilityFactors | nu
  *  the snapshot or the leaf values. A caller asking the yes/no question (the
  *  focus pane, a layer whose surface is gone) must not pay for - or fail on - a
  *  snapshot the control cannot build for that layer. */
-const paintsNow = (ui: LayerUI, layerInfo: LayerInfo): boolean => {
+const paintsNow = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
   const factors = paintFactors(ui, layerInfo);
   return factors ? paintProjection(factors) : false;
 };

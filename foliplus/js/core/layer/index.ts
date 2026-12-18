@@ -49,7 +49,7 @@ export {
   zFor,
 } from "./runtime/z.js";
 export { LayerFactory } from "./runtime/layerFactory.js";
-export { LayerInfoRegistry } from "./runtime/layerInfoRegistry.js";
+export { LayerRegistry } from "./runtime/layerRegistry.js";
 export {
   folderEntries,
   folderKeysOfRole,
@@ -150,7 +150,6 @@ export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export { derivePresenceIndex } from "./runtime/presence.js";
 export { resolveOrderView, withAggregates } from "./resolve/view.js";
-export type { OrderView, ProjectedEntry } from "./resolve/view.js";
 export { loadOrderDoc, saveOrderDoc } from "./model/persist.js";
 // The order command library is published from its one implementation module:
 // the old pure `order/` barrel was folded into this barrel. An explicit list,
@@ -286,15 +285,13 @@ export type {
 export { NO_FEATURE_TREE_KINDS } from "./model/layer.js";
 export type {
   AuthorZoomRange,
-  LabelAwareLayer,
   LayerDimKey,
-  LayerInfo,
+  LayerRecord,
   LayerKind,
 } from "./model/layer.js";
 export type {
   CapTier,
   LayerCapabilities,
-  LayerCarrier,
   LayerCarrierProbe,
   PaneRole,
   DelegatedStylePatch,

@@ -43,8 +43,12 @@ const CONTROLLER = resolve(
  *  facade entries and the dispatch `uiIntent` arm (+83) for the measured 2178;
  *  the B4 integration deletes the old slots, but the pure export facts
  *  producer and the merged branches net to the measured 2188; every following
- *  slice must lower it again. */
-const BUDGET = 2186;
+ *  slice must lower it again.
+ *  #2351 then rewrote the point-walk members around the `PointLeaf` predicate,
+ *  measuring 2186 (-2 vs the base); the N3 row-type cleanup names the registry
+ *  row explicitly in the controller's import list (+1) on top of that, for the
+ *  measured 2187; a following slice compresses it back. */
+const BUDGET = 2187;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

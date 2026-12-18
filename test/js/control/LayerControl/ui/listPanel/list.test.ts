@@ -2,7 +2,7 @@
 import { TileLayer, attachedPanel, initFixture, polygonLayer } from "../fixture.js";
 import { makeUi, rowOf } from "./list.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type LayerInfo, ROLE, normalizeFolderName } from "#core/layer/index.js";
+import { type LayerRecord, ROLE, normalizeFolderName } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
@@ -235,7 +235,7 @@ describe("ui/list row placement", () => {
     });
     const rowsBefore = attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM);
 
-    expect(() => insertLateRow(ui, { id: "ghost" } as LayerInfo)).not.toThrow();
+    expect(() => insertLateRow(ui, { id: "ghost" } as LayerRecord)).not.toThrow();
     expect(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM)).toHaveLength(
       rowsBefore.length,
     );
@@ -766,7 +766,7 @@ describe("ui/list row placement", () => {
 
     initTypesAndVisibility(ui);
 
-    const colorLi = ui.c.layerRegistry.get(CONST.SOLID_BASEMAP_ID) as LayerInfo;
+    const colorLi = ui.c.layerRegistry.get(CONST.SOLID_BASEMAP_ID) as LayerRecord;
     expect(colorLi).toBeDefined();
 
     expect(() => applyVisibility(ui, CONST.SOLID_BASEMAP_ID, true)).not.toThrow();

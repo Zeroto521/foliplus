@@ -68,7 +68,7 @@ import {
   syncToggleAll,
   toggleAll,
 } from "./visibility.js";
-import type { LayerInfo } from "#core/layer/index.js";
+import type { LayerRecord } from "#core/layer/index.js";
 import type { ListCursor } from "#ui/index.js";
 
 /** View subsystem that owns the panel's row layout state: which groups are
@@ -115,7 +115,7 @@ class ListPanel {
    *  between would re-point a saved index at a neighbor — the entry is
    *  re-resolved through the registry at every use, which also retires the
    *  session when the entry is unregistered or replaced under its id. */
-  dragEntry: LayerInfo | null = null;
+  dragEntry: LayerRecord | null = null;
   /** The folder branch the in-flight drag started with, or null. A folder drag
    *  moves the whole branch (row + members), so it carries the branch identity
    *  (role + normalized key) instead of a registry entry. */

@@ -82,11 +82,8 @@ import {
 } from "./style/styleBag.js";
 import type { LayerUI as LayerUISurface } from "./surface.js";
 import { type EventBus, ensureEvents } from "#core/event/index.js";
-import {
-  type CreateColorAPI,
-  type OrderView,
-  withAggregates,
-} from "#core/layer/index.js";
+import { type CreateColorAPI, withAggregates } from "#core/layer/index.js";
+import type { OrderView } from "#core/layer/resolve/view.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
@@ -147,14 +144,14 @@ class LayerUI implements LayerUISurface {
   }
   /** Author-declared visibility overrides: ids whose default is not the
    *  registry declaration (the color basemap's hidden policy) or was
-   *  observed after registration. The registry's `LayerInfo.show` stays the
+   *  observed after registration. The registry's `LayerRecord.show` stays the
    *  declared source; this map only records what the panel has seen or
    *  overridden. Absent = read the registry. */
   private readonly authorDefaults = new Map<string, boolean>();
   currentColor: string;
   /** Lazy-created color basemap surface — the pane-owned canvas that carries
    *  the fill. Built on first show (via `factory.createColor`), which also
-   *  upserts the LayerInfo so the pane participates in `enforceOrder`.
+   *  upserts the LayerRecord so the pane participates in `enforceOrder`.
    *  Null until the color basemap is first displayed. */
   colorSurface: CreateColorAPI | null;
   /** Cleanup for the geometry-focus marquee (focusin/focusout). */

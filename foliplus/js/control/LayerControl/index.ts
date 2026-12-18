@@ -8,6 +8,7 @@ import * as SVGs from "./icon.js";
 import { LayerUI } from "./ui/index.js";
 import { claimLayerControlEntry } from "./ui/lifecycle.js";
 import { panelOpenOptions } from "./ui/panelOpen.js";
+import type { LayerRecord } from "#core/layer/index.js";
 import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import type { ConfigLayer, LayerData } from "#foliplus/config-schema.js";
@@ -24,14 +25,14 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
   createManager: env => {
     // The registry seed is the CONF row plus the two author-payload fields.
     // They are read through `LayerData` (the schema type) rather than trusted
-    // through the `LayerInfo` cast below: the cast erases the bridge, so a
+    // through the `LayerRecord` cast below: the cast erases the bridge, so a
     // payload Python ships but the schema does not declare arrives as
     // `undefined` with tsc silent — which is exactly what happened to
     // `fill_author` before #804 declared it. The cast stays because a CONF row
     // is a registration seed, not a full registry record: the registry derives
     // kind, carrier, panes and the rest.
     //
-    // CONF spells its JSON keys snake_case; `LayerInfo` keeps camelCase. This
+    // CONF spells its JSON keys snake_case; `LayerRecord` keeps camelCase. This
     // is the one boundary that renames them — `per_feature` becomes
     // `perFeature` here and nowhere else.
     const seed = (env.config.data ?? []).map((row: LayerData[number]) => ({
@@ -42,7 +43,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
       zoomRange: row.zoom_range ?? null,
       folder: row.folder ?? null,
     }));
-    const manager = new LayerController(map, seed as LayerInfo[], {
+    const manager = new LayerController(map, seed as LayerRecord[], {
       T: env.T,
       log: env.log,
       config: env.config,

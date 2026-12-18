@@ -10,14 +10,16 @@
 //   3. the public type module exports only the declared contract types.
 // The old `privileged` exception section is gone: a leak is a failure, not a
 // declared privilege.
+import { CURRENT_MILESTONE, MILESTONES } from "./shared/invariantRegistry.js";
+import { namedTypeViolations } from "./shared/layerTypeGraph.js";
 import {
-  KNOWN_BARREL_BLOCKERS,
+  BARREL_TYPE_EXPORTS,
   LAYER_CONTROL_CALLS,
   SLOT_CLASS,
   type SlotClass,
   type SourceReader,
+  barrelTypeProblems,
   implementationProblems,
-  internalTypeExportProblems,
   layerApiMembers,
   layerControlCallProblems,
   mountedApiKeys,
@@ -26,8 +28,10 @@ import {
   readFaceViolations,
   slotClassProblems,
 } from "./shared/privilegedFace.js";
+import { walkFiles, walkProductionTs } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
@@ -151,6 +155,22 @@ describe("public type exports", () => {
     expect(publicTypeExportProblems(read(QTYPE))).toEqual([]);
   });
 
+  it("keeps the public LayerDetail off the internal row type", () => {
+    expect(namedTypeViolations(QTYPE, "LayerDetail", fsReader)).toEqual([]);
+    // Teeth: the same closure check reports a declaration that names the
+    // internal registry row, so the pin above cannot pass vacuously.
+    const injected = read(QTYPE).replace(
+      "interface LayerDetail {",
+      'import type { LayerRecord } from "../model/layer.js";\ninterface LayerDetail { readonly leaked: LayerRecord;',
+    );
+    expect(injected).not.toBe(read(QTYPE));
+    expect(
+      namedTypeViolations(QTYPE, "LayerDetail", file =>
+        file === QTYPE ? injected : fsReader(file),
+      ),
+    ).toContainEqual(expect.stringContaining("registry record LayerRecord"));
+  });
+
   it("turns RED on an internal snapshot type export", () => {
     const injected = `${read(QTYPE)}\nexport type { SnapshotPoint };\n`;
     expect(publicTypeExportProblems(injected)).toContain(
@@ -172,24 +192,78 @@ describe("public type exports", () => {
 });
 
 describe("the barrel exports no internal type", () => {
-  it("keeps the internal snapshot types out of the tier barrel", () => {
-    // The known blocker stays explicit: when it is removed this exact
-    // assertion fails, so the record cannot outlive the blocker.
-    expect(internalTypeExportProblems(BARREL, read(BARREL))).toEqual(
-      KNOWN_BARREL_BLOCKERS.map(name => `${BARREL}: internal type ${name} is exported`),
-    );
+  const barrelProblems = (
+    src: string = read(BARREL),
+    current: string = CURRENT_MILESTONE,
+  ): string[] => barrelTypeProblems(BARREL, src, fsReader, MILESTONES, current);
+
+  it("keeps the runtime type table honest", () => {
+    expect(barrelProblems()).toEqual([]);
+    // The blocked row stays explicit: deleting it fails this exact assertion.
+    expect(
+      Object.entries(BARREL_TYPE_EXPORTS)
+        .filter(([, row]) => row.kind === "blocked")
+        .map(([name]) => name),
+    ).toEqual(["LayerRecord"]);
   });
 
-  it("turns RED when the barrel exports an internal type", () => {
+  it("turns RED when the barrel exports a forbidden type", () => {
     const injected = `${read(BARREL)}\nexport type { LayerSnapshot } from "./snapshot.js";\n`;
-    expect(internalTypeExportProblems(BARREL, injected)).toContain(
+    expect(barrelProblems(injected)).toContain(
       `${BARREL}: internal type LayerSnapshot is exported`,
     );
   });
 
+  it("turns RED on a blocked type that outlived its milestone", () => {
+    expect(barrelProblems(read(BARREL), "v1.1")).toContain(
+      "LayerRecord: blocked type export expired at v1.1",
+    );
+  });
+
+  it("turns RED on a stale blocker, a pure blocker and a star export", () => {
+    const table = {
+      Ghost: {
+        kind: "blocked" as const,
+        reason: "0123456789012345678901234",
+        card: "#1776",
+        expiresAt: "v2.0",
+      },
+    };
+    expect(
+      barrelTypeProblems(
+        BARREL,
+        read(BARREL),
+        fsReader,
+        MILESTONES,
+        CURRENT_MILESTONE,
+        table,
+      ),
+    ).toContain("Ghost: blocked type is not exported (stale row)");
+    expect(
+      barrelTypeProblems(
+        BARREL,
+        read(BARREL),
+        fsReader,
+        MILESTONES,
+        CURRENT_MILESTONE,
+        {
+          LayerView: {
+            kind: "blocked",
+            reason: "0123456789012345678901234",
+            card: "#1776",
+            expiresAt: "v2.0",
+          },
+        },
+      ),
+    ).toContain("LayerView: blocked but pure; delete the row");
+    expect(
+      barrelProblems(`${read(BARREL)}\nexport * from "./snapshot.js";\n`),
+    ).toContain(`${BARREL}: export * is not classified; name the exports`);
+  });
+
   it("does not pass vacuously on an unreadable barrel", () => {
-    expect(internalTypeExportProblems(BARREL, "const x = 1;")).toContain(
-      `${BARREL}: anti-vacuous - no named type export found`,
+    expect(barrelProblems("const x = 1;")).toContain(
+      `${BARREL}: anti-vacuous - only 0 named type exports found`,
     );
   });
 });
@@ -293,5 +367,81 @@ describe("real-control caller pin", () => {
     expect(layerControlCallProblems(sources)).toContain(
       "R16 control/LayerControl/ui/extra.ts: new caller - add it to LAYER_CONTROL_CALLS",
     );
+  });
+});
+
+// ── the retired internal row name ──────────────────────────────────────────
+/** Files that may still spell the retired row type, with the reason. The
+ *  public global alias is LayerDetail; `LayerInfo` survives only where it is a
+ *  third-party-facing alias or a test-program convenience. */
+const LEGACY_LAYER_INFO_ALLOWED: Readonly<Record<string, string>> = {
+  "foliplus/js/type/global.d.ts":
+    "the public global alias LayerInfo = LayerDetail (section 3.8); the spelling is the third-party name",
+  "test/js/globals.d.ts":
+    "the test program's loose global alias, unused after N3; retiring it is a separate cleanup",
+};
+
+/** The rule: no code names the retired row type outside the allowlist, and an
+ *  allowlist entry that stops matching is stale. Pure so a synthetic source
+ *  drives the same rule. Comments are stripped first: prose may name the old
+ *  type, code may not. */
+const legacyNameProblems = (
+  sources: ReadonlyMap<string, string>,
+  allowlist: Readonly<Record<string, string>> = LEGACY_LAYER_INFO_ALLOWED,
+): string[] => {
+  const problems: string[] = [];
+  if (sources.size < 300) problems.push(`scanned only ${sources.size} files`);
+  const hit = new Set<string>();
+  for (const [file, src] of sources) {
+    // A guard cannot police its own spelling: the pattern and the injected
+    // fixture below are the only reason this file names the retired type.
+    if (file === "test/js/guard/layerapi-privileged-face.test.ts") continue;
+    const count = codeOnly(src).match(/\bLayerInfo\b/g)?.length ?? 0;
+    if (count === 0) continue;
+    hit.add(file);
+    if (!(file in allowlist)) problems.push(`${file}: ${count} legacy LayerInfo`);
+  }
+  for (const file of Object.keys(allowlist)) {
+    if (!hit.has(file)) problems.push(`${file}: stale allowlist entry`);
+  }
+  return problems;
+};
+
+describe("the retired internal row name", () => {
+  const sources = (): Map<string, string> => {
+    const out = new Map<string, string>();
+    const add = (file: string): void => {
+      out.set(relative(ROOT, file).replace(/\\/g, "/"), readFileSync(file, "utf8"));
+    };
+    for (const file of walkProductionTs(resolve(ROOT, "foliplus/js"))) add(file);
+    // walkProductionTs skips .d.ts; the ambient declaration is exactly where
+    // the public alias lives, so it is read explicitly.
+    add(resolve(ROOT, "foliplus/js/type/global.d.ts"));
+    for (const file of walkFiles(resolve(ROOT, "test/js"), { extensions: [".ts"] })) {
+      add(file);
+    }
+    return out;
+  };
+
+  it("names the old type nowhere outside its reviewed aliases", () => {
+    const all = sources();
+    expect(all.size).toBeGreaterThanOrEqual(300);
+    expect(legacyNameProblems(all)).toEqual([]);
+  });
+
+  it("turns RED on a new bare use, a stale entry and an empty scan", () => {
+    const injected = sources();
+    injected.set("foliplus/js/probe.ts", "const row: LayerInfo = x;");
+    expect(legacyNameProblems(injected)).toContain(
+      "foliplus/js/probe.ts: 1 legacy LayerInfo",
+    );
+    const stale = sources();
+    stale.delete("foliplus/js/type/global.d.ts");
+    expect(legacyNameProblems(stale)).toContain(
+      "foliplus/js/type/global.d.ts: stale allowlist entry",
+    );
+    expect(
+      legacyNameProblems(new Map([["foliplus/js/probe.ts", "const x = 1;"]])),
+    ).toContain("scanned only 1 files");
   });
 });
