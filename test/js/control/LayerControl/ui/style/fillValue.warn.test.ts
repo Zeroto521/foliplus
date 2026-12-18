@@ -4,10 +4,10 @@ import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 
-/** A layer whose `field` column mixes number and category values, so no single
- *  fill kind can be inferred and the declaration is dropped with a warning. */
-const mixedLayer = (field: string) => {
-  const leaves = [1, "a", 3].map(value => {
+/** A layer whose `field` column holds `values`, so the inference can be driven
+ *  to one kind, a mix, or no usable value at all. */
+const featureLayer = (field: string, values: unknown[]) => {
+  const leaves = values.map(value => {
     const leaf = new L.Polygon() as L.Polygon & {
       options: Record<string, unknown>;
       feature: unknown;
@@ -30,6 +30,10 @@ const mixedLayer = (field: string) => {
     }),
   };
 };
+
+const mixedLayer = (field: string) => featureLayer(field, [1, "a", 3]);
+
+const emptyLayer = (field: string) => featureLayer(field, [null, undefined]);
 
 const declareMixed = (
   layer: { options: Record<string, unknown> },
@@ -94,6 +98,27 @@ describe("declared fill inference warning", () => {
       FILL_DIMENSION.value!(ui, "overlay1");
       FILL_DIMENSION.value!(ui, "overlay2");
       expect(warnings(warn)).toBe(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("warns for a field with no usable value and dedupes it too", () => {
+    installLeafletGlobals();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const layer = emptyLayer("blank");
+      declareMixed(layer, "blank");
+      const { ui } = initFixture({
+        data: [{ id: "overlay1", name: "A", role: "overlay", layer }],
+      });
+      FILL_DIMENSION.value!(ui, "overlay1");
+      FILL_DIMENSION.value!(ui, "overlay1");
+      expect(warnings(warn)).toBe(1);
+      const text = warn.mock.calls.map(call => call.map(String).join(" ")).join("\n");
+      expect(text).toContain(
+        'no usable value to infer the fill kind from field "blank"',
+      );
     } finally {
       warn.mockRestore();
     }
