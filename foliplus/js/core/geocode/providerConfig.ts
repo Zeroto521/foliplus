@@ -1,5 +1,5 @@
 // core/geocode/providerConfig — builds a custom geocode provider from JSON config.
-import { type CompiledNormalizer, compileNormalizer } from "./normalizer.js";
+import { compileNormalizer } from "./normalizer.js";
 import type { GeocodeProvider } from "./type.js";
 import {
   interpolate,
@@ -13,18 +13,6 @@ import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("foliplus");
-
-/** Compile the declarative normalizer once per config object: the same CONFIG
- *  object is resolved on every operation, so a WeakMap keeps both the parse and
- *  the AST off the per-suggestion path. */
-const compiledCache = new WeakMap<ProviderConfig, CompiledNormalizer>();
-const compiledOf = (config: ProviderConfig): CompiledNormalizer => {
-  const cached = compiledCache.get(config);
-  if (cached) return cached;
-  const compiled = compileNormalizer(config.normalize ?? {}, config.id);
-  compiledCache.set(config, compiled);
-  return compiled;
-};
 
 /** One provider per config object. The provider owns the warn-once state for
  *  bad responses, so resolving the same CONFIG again must return the same
@@ -41,7 +29,7 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
   const cached = providerCache.get(config);
   if (cached) return cached;
 
-  const normalizers = compiledOf(config);
+  const normalizers = compileNormalizer(config.normalize ?? {}, config.id);
   // One warning per provider and slot: a remote endpoint that keeps answering
   // a shape the spec cannot read must not flood the console on every keystroke.
   const warned = new Set<string>();
@@ -52,14 +40,12 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
   };
 
   const buildUrl = (
-    op?: ProviderConfig["suggest"],
-    vars?: Record<string, string | number>,
+    op: ProviderConfig["suggest"],
+    vars: Record<string, string | number>,
   ): string => {
     if (!op?.url) return "";
     const template = joinUrl(baseUrl, op.url);
-    // An empty vars table leaves placeholders untouched → same as the template.
-    const interpolated = interpolate(template, vars ?? {});
-    return withParams(interpolated, op.params);
+    return withParams(interpolate(template, vars), op.params);
   };
 
   const baseUrl = normalizeBaseUrl(config.base_url ?? "");
