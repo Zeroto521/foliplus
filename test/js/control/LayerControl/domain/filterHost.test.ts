@@ -52,7 +52,7 @@ const makeDeps = (opts?: {
     layerRegistry: {
       get: () => entry,
     },
-    apiOf: () => api,
+    layerApiOf: () => api,
     events: {} as HostDeps["events"],
     getUI,
     getLayer: () => featureLeaf,

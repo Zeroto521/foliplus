@@ -57,7 +57,7 @@ type FilterHostPorts = {
   /** The per-layer derived snapshot cache and its content revision. */
   readonly cache: FilterCache;
   /** The public LayerAPI face this host registers/writes through. */
-  readonly apiOf: () => LayerAPI;
+  readonly layerApiOf: () => LayerAPI;
   /** Panel class token, injected: core never learns chrome vocabulary. */
   readonly filterClass: string;
   readonly probeK: number;
@@ -177,7 +177,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   const counts = (id: string): { kept: number; total: number } => {
     const features = deps.getFeatures(id);
     if (!features) return { kept: 0, total: 0 };
-    const filter = deps.apiOf().getFilter(id, FILTER_SOURCE.GENERIC);
+    const filter = deps.layerApiOf().getFilter(id, FILTER_SOURCE.GENERIC);
     const hidden = filterLeafSet(features.features, filter, {
       revision: deps.cache.getRevision(id),
     });
@@ -227,7 +227,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   /** Register on first write; repeated registration is idempotent in the
    *  filter store. The host supplies the carrier and the publish callback. */
   const ensureHost = (id: string): void => {
-    deps.apiOf().registerFilterHost({
+    deps.layerApiOf().registerFilterHost({
       layerId: id,
       source: FILTER_SOURCE.GENERIC,
       contractVersion: 1,
@@ -258,7 +258,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     // A filter is a count input: the row's kept count and the aggregate table
     // read it, so the one version writer must run exactly once per landed
     // write. An unchanged value does not bump (the store reports the no-op).
-    const api = deps.apiOf();
+    const api = deps.layerApiOf();
     if (filter === undefined) {
       if (api.dispatch({ kind: "filterReset", id, source: FILTER_SOURCE.GENERIC }).ok) {
         deps.getUI()?.bumpPanelVersion();
@@ -280,7 +280,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
    *  skipped, a cleared filter re-applies no-hidden. */
   const replay = (id: string): void => {
     deps.frame.flushNow();
-    const filter = deps.apiOf().getFilter(id, FILTER_SOURCE.GENERIC);
+    const filter = deps.layerApiOf().getFilter(id, FILTER_SOURCE.GENERIC);
     if (filter === undefined) return;
     applyClass(id, filter, true);
   };

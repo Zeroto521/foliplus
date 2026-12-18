@@ -337,8 +337,7 @@ class MeasureManager {
       (_, filter) => commitFilter(this, filter),
       opts?.filterFrame,
     );
-    const hostApi = this.map.foliplus?.LayerAPI ?? ensureLayerAPI(this.map);
-    this.layerApi = hostApi;
+    this.layerApi = this.map.foliplus?.LayerAPI ?? ensureLayerAPI(this.map);
     const filterHost = {
       normalize: (filter: LayerFilter) => this.normalizeMeasureFilter(filter),
       apply: () => this.applyFilterVisibility(),
@@ -355,13 +354,13 @@ class MeasureManager {
       // through, so there is nothing to drop before it.
       invalidate: () => void 0,
     };
-    this.filterHostDisposer = hostApi.registerFilterHost({
+    this.filterHostDisposer = this.layerApi.registerFilterHost({
       layerId: this.layerId,
       source: FILTER_SOURCE.MEASURE,
       host: filterHost,
       contractVersion: 1,
     });
-    hostApi.setFilterDeclaration(
+    this.layerApi.setFilterDeclaration(
       this.layerId,
       FILTER_SOURCE.MEASURE,
       this.declaredMeasureFilter(),

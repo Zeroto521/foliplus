@@ -1,11 +1,13 @@
-// core/layer/model/filterSource — internal filter-store port contracts (types only).
+// core/layer/model/filterSource — filter port contracts (types only).
 //
 // One declaration seam (host variant bits), one persistence seam (the layer
 // document's filter record via injected closures) and the internal store
-// facade. The internal `FilterStore` / `FilterStoreAdapter` are not public:
-// third-party hosts implement the public `FilterSourceHost` registration type
-// and act through LayerAPI's filter slot (query/type.ts). No runtime state
-// lives here: filterStore.ts owns the per-map registry.
+// facade. The public host contract is `FilterSourceHost`: a third-party
+// surface implements it and registers through LayerAPI's filter slot
+// (query/type.ts). The `FilterStore` / `FilterStoreAdapter` facades beside it
+// are internal plumbing between the runtime and the LayerDoc persistence
+// adapter, not a plugin-facing API. No runtime state lives here:
+// filterStore.ts owns the per-map registry.
 import {
   type FilterDimension,
   type LayerFilter,
@@ -22,7 +24,8 @@ interface FilterStoreAdapter {
   write(next: FilterRecord | undefined, layerId: string): void;
 }
 
-/** The variant bits a surface supplies. The store owns the orchestration
+/** The variant bits a surface supplies (the public host contract). The store
+ *  owns the orchestration
  *  (normalize -> compare -> store -> apply -> publish); the surface owns its
  *  domain. None of these callbacks may read or write storage or perform a
  *  reset — that is the adapter's job alone, and letting a callback do it is
