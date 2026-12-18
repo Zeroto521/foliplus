@@ -16,9 +16,11 @@ interface QueryWalkDeps {
 }
 
 /** A point-bearing leaf: any Leaflet layer that can answer a coordinate.
- *  The old shape whitelist (Marker/CircleMarker) was narrower than the data
- *  contract - `L.Circle` also carries `getLatLng`, and folium's
- *  `GeoJson(marker=Circle(...))` hands it a point feature. */
+ *  The old shape whitelist (Marker/CircleMarker) happened to admit the real
+ *  `L.Circle` - it extends `L.CircleMarker` - but it encoded "point" as a
+ *  class list while the data contract is feature + coordinate. The capability
+ *  shape keeps a future non-subclass point carrier (a plugin's pointToLayer
+ *  result) admissible without editing the walk. */
 type PointLeaf = L.Layer & { getLatLng: () => L.LatLng };
 
 const createQueryWalk = (deps: QueryWalkDeps) => {
@@ -48,10 +50,18 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
   };
 
   /** Only a point geometry is a point feature; a feature without any geometry
-   *  is legal (a hand-built marker), so it stays acceptable. */
+   *  is legal (a hand-built marker), so it stays acceptable. A
+   *  GeometryCollection is allowed because its leaf members are judged one by
+   *  one: the point members are markers with `getLatLng`, while the line and
+   *  polygon members are paths without it. */
   const isPointGeometry = (feature: GeoJSON.Feature): boolean => {
     const type = feature.geometry?.type;
-    return type === undefined || type === "Point" || type === "MultiPoint";
+    return (
+      type === undefined ||
+      type === "Point" ||
+      type === "MultiPoint" ||
+      type === "GeometryCollection"
+    );
   };
 
   /** The one point predicate: label-aware leaves skipped, a point feature
