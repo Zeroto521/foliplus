@@ -1427,8 +1427,8 @@ class LayerController implements LayerAPI {
    * @param {string} id - Layer ID.
    * @param {(marker: L.Marker | L.CircleMarker) => void} fn - Per-marker callback.
    */
-  forEachPoint(id: string, fn: (marker: L.Marker | L.CircleMarker) => void): void {
-    this.queryWalk.forEachPoint(id, fn);
+  forEachMarker(id: string, fn: (marker: L.Marker | L.CircleMarker) => void): void {
+    this.queryWalk.forEachMarker(id, fn);
   }
 
   /**
@@ -1441,7 +1441,7 @@ class LayerController implements LayerAPI {
     return this.queryWalk.extractPoints(id);
   }
 
-  /** Plain-data twin of {@link forEachPoint}: the callback never sees a
+  /** Plain-data twin of {@link forEachMarker}: the callback never sees a
    *  Leaflet marker, only serializable fields. */
   forEachFeature(id: string, fn: (feature: LayerFeatureData) => void): void {
     this.queryWalk.forEachFeature(id, fn);

@@ -2,7 +2,7 @@
 import { findItem, initFixture, oneOverlay } from "../fixture.js";
 import { BASE_RULE, css, selectorOf } from "./index.fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import { EVENTS } from "#foliplus/core/event/index.js";
+import { EVENTS } from "#core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import {

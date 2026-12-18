@@ -9,7 +9,7 @@ import {
 } from "./fixture.js";
 import { makeStore } from "./state.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EVENTS } from "#foliplus/core/event/index.js";
+import { EVENTS } from "#core/event/index.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";

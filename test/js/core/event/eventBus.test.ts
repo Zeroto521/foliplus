@@ -5,7 +5,7 @@ import {
   EventBus,
   SettledOperation,
   ensureEvents,
-} from "#foliplus/core/event/index.js";
+} from "#core/event/index.js";
 
 /** Total in-flight supersede tokens across every event entry (token-leak
  *  checks). Tokens now live per event, so the leak surface is the union of

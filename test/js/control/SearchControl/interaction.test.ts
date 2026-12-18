@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
-import { Cache } from "#foliplus/platform/cache.js";
-import { dom } from "#foliplus/platform/dom.js";
+import { Cache } from "#platform/cache.js";
+import { dom } from "#platform/dom.js";
 import { createTimers } from "#platform/timer.js";
 import { bindFoldOverlay } from "#ui/index.js";
 import { HISTORY } from "#control/SearchControl/const.js";

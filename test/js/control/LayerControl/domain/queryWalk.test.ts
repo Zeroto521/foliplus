@@ -105,7 +105,7 @@ describe("queryWalk marker contract", () => {
       markerOf(3, 4, { value: 2, feature: { properties: {} } }),
     ]);
     const points: Array<L.Marker | L.CircleMarker> = [];
-    walk.forEachPoint("g", marker => points.push(marker));
+    walk.forEachMarker("g", marker => points.push(marker));
     const features: LayerFeatureData[] = [];
     walk.forEachFeature("g", feature => features.push(feature));
     expect(features.map(f => f.id)).toEqual(["g:0", "g:1"]);

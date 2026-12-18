@@ -55,7 +55,7 @@ describe("LayerController", () => {
     expect(pts).toEqual([{ lat: 1, lng: 2, marker }]);
   });
 
-  it("forEachPoint walks markers without extracting coordinates", () => {
+  it("forEachMarker walks markers without extracting coordinates", () => {
     // The lazy twin of extractPoints: field scans only read the marker, so
     // the traversal must not allocate {lat, lng, marker} or call getLatLng.
     class Marker {
@@ -87,7 +87,7 @@ describe("LayerController", () => {
     });
 
     const seen: unknown[] = [];
-    manager.forEachPoint("lazy", marker => seen.push(marker));
+    manager.forEachMarker("lazy", marker => seen.push(marker));
 
     // Both markers reached the callback, and no coordinate extraction paid.
     expect(seen).toContain(first);

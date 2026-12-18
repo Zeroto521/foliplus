@@ -46,9 +46,6 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     });
   };
 
-  /** Lazy twin of extractPoints: same filter, no per-point allocation. */
-  const forEachPoint = forEachMarker;
-
   const extractPoints = (
     id: string,
   ): Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> => {
@@ -119,7 +116,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
     findLayer,
     forEachFeature,
     forEachLeaf,
-    forEachPoint,
+    forEachMarker,
   };
 };
 

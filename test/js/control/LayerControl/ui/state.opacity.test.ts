@@ -8,9 +8,9 @@ import {
 } from "./fixture.js";
 import { specs } from "./state.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { GEOM_TYPE, getLayerAlpha } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
-import { EVENTS, ensureEvents } from "#foliplus/core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";

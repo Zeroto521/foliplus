@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EVENTS, ensureEvents, subscribe } from "#foliplus/core/event/index.js";
+import { EVENTS, ensureEvents, subscribe } from "#core/event/index.js";
 
 // subscribe is the channel-agnostic primitive: filter by ids or a predicate,
 // merge everything that lands in the same animation frame into one delivery,
