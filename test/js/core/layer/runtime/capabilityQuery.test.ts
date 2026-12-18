@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  LayerInfoRegistry,
+  LayerRegistry,
   deriveLayerKind,
   findLayer,
   isLayerInPanes,
@@ -60,9 +60,9 @@ describe("findLayer", () => {
     expect(findLayer(map, "created")).toBe(layer);
   });
 
-  it("registers the bridge when a LayerInfoRegistry is constructed with a map", () => {
+  it("registers the bridge when a LayerRegistry is constructed with a map", () => {
     const map = { _layers: {} } as unknown as L.Map;
-    new LayerInfoRegistry([], map);
+    new LayerRegistry([], map);
     expect(layerLookupOf(map)).toBeTypeOf("function");
     expect(layerLookupOf(map)?.("unknown")).toBeNull();
   });

@@ -18,9 +18,9 @@ import {
   INTENT,
   LAYER_KIND,
   type LayerFactory,
-  type LayerInfoRegistry,
   type LayerMutation,
   type LayerRecord,
+  type LayerRegistry,
   type LayerRole,
   LayerSurface,
   NATIVE_PANE_Z_OFFSET,
@@ -71,7 +71,7 @@ const withLabelSpec = (layerInfo: LayerRecord, layer: L.Layer | null): PaneSpec[
 
 class LayerOrchestration {
   private map: L.Map;
-  private layerRegistry: LayerInfoRegistry;
+  private layerRegistry: LayerRegistry;
   private panes: PaneManager;
   private surfaceIndex: SurfaceIndex;
   /** Per-layer intent store — the single source for every user-chosen
@@ -94,7 +94,7 @@ class LayerOrchestration {
   };
   constructor(deps: {
     map: L.Map;
-    layerRegistry: LayerInfoRegistry;
+    layerRegistry: LayerRegistry;
     panes: PaneManager;
     factory: LayerFactory;
     persistence: LayerPersistence;

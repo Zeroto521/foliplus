@@ -1,4 +1,4 @@
-// core/layer/const — shared by LayerInfoRegistry / PaneManager.
+// core/layer/const — shared by LayerRegistry / PaneManager.
 // Pure values, no DOM / CONFIG dependency. Re-exported by LayerControl/const.
 import { BORDER_WEIGHT } from "#platform/format.js";
 

@@ -49,7 +49,7 @@ export {
   zFor,
 } from "./runtime/z.js";
 export { LayerFactory } from "./runtime/layerFactory.js";
-export { LayerInfoRegistry } from "./runtime/layerInfoRegistry.js";
+export { LayerRegistry } from "./runtime/layerRegistry.js";
 export {
   folderEntries,
   folderKeysOfRole,

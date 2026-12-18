@@ -72,8 +72,8 @@ import {
   type LayerFilter,
   type LayerFilterFeatures,
   type LayerFilterModel,
-  LayerInfoRegistry,
   type LayerKind,
+  LayerRegistry,
   type LayerRole,
   type LayerStyleSnapshot,
   type LayerSurface,
@@ -254,7 +254,7 @@ class LayerController implements LayerAPI {
    *  collapsed event table. */
   private retirementReplacements: Set<string> | null = null;
   private layerRowById = new Map<string, LayerViewRow>();
-  declare layerRegistry: LayerInfoRegistry;
+  declare layerRegistry: LayerRegistry;
   declare pendingRegistrations: LayerInfo[];
   declare uiContainer: HTMLElement | null;
   declare isEnforcing: boolean;
@@ -672,7 +672,7 @@ class LayerController implements LayerAPI {
     // A deleted id must leave the panel *and* the map: folium emits `addTo(map)`
     // for every layer at page load, so gating the registry alone would drop the
     // row while the map kept painting it across a reload. One pass does both.
-    this.layerRegistry = new LayerInfoRegistry(
+    this.layerRegistry = new LayerRegistry(
       data.filter(layerInfo => {
         if (!this.orderDoc.nodes[layerKeyOf(layerInfo.id)]?.tombstone) return true;
         // Late-binding fallback (folium script-stream order) — same single
@@ -772,7 +772,7 @@ class LayerController implements LayerAPI {
       }
     }
 
-    // The constructor seed registers through LayerInfoRegistry directly (not
+    // The constructor seed registers through LayerRegistry directly (not
     // registerLayer), so the generic filter capability must be injected here
     // too — otherwise constructor-registered ordinary layers show no Filter
     // entry in the ⋮ menu while runtime-registered ones do. One gate serves

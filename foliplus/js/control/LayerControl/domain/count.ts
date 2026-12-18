@@ -9,8 +9,8 @@
 import { EVENTS, type EventBus, ORIGIN_KIND, publish } from "#core/event/index.js";
 import {
   GEOM_TYPE,
-  type LayerInfoRegistry,
   type LayerRecord,
+  type LayerRegistry,
   type LayerSurface,
   ROLE,
   countFeatureGeometry,
@@ -21,7 +21,7 @@ import { isGroupLike } from "#core/leafletAdapter.js";
 
 interface CountsDeps {
   eventsOf: () => EventBus;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   surfaceOf: (id: string) => LayerSurface | undefined;
   layerOf: (info: LayerRecord) => L.Layer | null;
   error: (message: string, ...args: unknown[]) => void;

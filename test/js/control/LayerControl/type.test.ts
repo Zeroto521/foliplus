@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  LayerInfoRegistry,
   type LayerRecord,
+  LayerRegistry,
   type PaneSpec,
   type RegisterLayerOpts,
 } from "#core/layer/index.js";
@@ -29,7 +29,7 @@ import {
 // produce a plausible-looking result. The compile-time barrier is the only
 // thing standing between a caller and those values.
 describe("RegisterLayerOpts", () => {
-  const make = () => new LayerInfoRegistry([], null);
+  const make = () => new LayerRegistry([], null);
 
   it("rejects a misspelled key", () => {
     // @ts-expect-error iconSVG is a typo of iconSvg and must not compile
@@ -76,7 +76,7 @@ describe("RegisterLayerOpts", () => {
     // The closure is verified at compile time by the two directives above; a
     // runtime assertion would have to construct a `LayerRecord` with the removed
     // field, which is exactly what the closure exists to prevent.
-    const li = new LayerInfoRegistry([{ id: "l1", name: "L1" } as any], null).at(0)!;
+    const li = new LayerRegistry([{ id: "l1", name: "L1" } as any], null).at(0)!;
     expect(Object.keys(li)).not.toContain("visible");
     expect(Object.keys(li)).not.toContain("onToggle");
   });
@@ -138,7 +138,7 @@ describe("RegisterLayerOpts", () => {
 // `undefined` without a diagnostic.
 describe("LayerRecord", () => {
   it("exposes only fields the registry populates", () => {
-    const li = new LayerInfoRegistry([{ id: "l1", name: "L1" } as any], null).at(0);
+    const li = new LayerRegistry([{ id: "l1", name: "L1" } as any], null).at(0);
 
     // @ts-expect-error unknown properties are not part of LayerRecord
     const unknown = li.anythingGoes;
@@ -150,7 +150,7 @@ describe("LayerRecord", () => {
   });
 
   it("cannot be widened with an unknown key", () => {
-    const li = new LayerInfoRegistry([{ id: "l1", name: "L1" } as any], null).at(0);
+    const li = new LayerRegistry([{ id: "l1", name: "L1" } as any], null).at(0);
 
     const widened: LayerRecord = {
       ...li,

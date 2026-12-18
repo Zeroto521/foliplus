@@ -20,7 +20,7 @@ import {
   type FilterStore,
   type LayerFilter,
   type LayerFilterFeatures,
-  type LayerInfoRegistry,
+  type LayerRegistry,
   RECURSION,
   type createLeafElementCache,
   type createLeafHiddenIndex,
@@ -49,7 +49,7 @@ type FilterHostState = {
 /** Cross-domain read-only services injected by the composition root; the host
  *  does not own their lifecycle. */
 type FilterHostPorts = {
-  readonly layerRegistry: LayerInfoRegistry;
+  readonly layerRegistry: LayerRegistry;
   readonly events: EventBus;
   /** The UI is attached after construction; never captured as a stale value. */
   readonly getUI: () => LayerUI | undefined;

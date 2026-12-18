@@ -22,9 +22,9 @@ import {
   FILTER_SOURCE,
   type FilterStore,
   type FolderView,
-  type LayerInfoRegistry,
   type LayerKind,
   type LayerRecord,
+  type LayerRegistry,
   type OrderDoc,
   ROLE,
   type createLeafElementCache,
@@ -51,7 +51,7 @@ import { clearDragState } from "#control/LayerControl/ui/listPanel/drag.js";
 interface PresenceRetireDeps {
   log: Logger;
   domain: LayerOrchestration;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   uiOf: () => LayerUI | null;
   mapOf: () => L.Map;
   uiContainerOf: () => HTMLElement | null;

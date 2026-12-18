@@ -10,8 +10,8 @@ import type { LayerUI } from "../ui/index.js";
 import { DIM_ORDER, getDimension } from "../ui/style/registry.js";
 import {
   DIM,
-  type LayerInfoRegistry,
   type LayerRecord,
+  type LayerRegistry,
   type LayerStyleSnapshot,
   STYLE_PROVENANCE,
   type StyleProvenance,
@@ -54,7 +54,7 @@ const getStyleSnapshot = (
 
 interface StyleQueryDeps {
   uiOf: () => LayerUI | null;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   labelOf: () => LabelManager;
   warn: (message: string, ...args: unknown[]) => void;
 }

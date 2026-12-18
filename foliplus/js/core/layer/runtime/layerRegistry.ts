@@ -1,4 +1,4 @@
-// core/layer/runtime/layerInfoRegistry — ordered layer data model (list + id index + read-only view).
+// core/layer/runtime/layerRegistry — ordered layer data model (list + id index + read-only view).
 // Pure data, no DOM / CONFIG dependency. The LayerController orchestrates mutations.
 import { ROLE } from "../const.js";
 import {
@@ -14,7 +14,7 @@ import { safeSVG } from "#core/sanitize.js";
 import { createLogger } from "#platform/log.js";
 
 // Mutating methods blocked on the read-only view.
-const log = createLogger("LayerInfoRegistry");
+const log = createLogger("LayerRegistry");
 
 /** Reject a position the array mutators cannot honour. `max` is inclusive:
  *  `insertAt` may append at `items.length`. Without this
@@ -130,7 +130,7 @@ const carrierFor = (
  *   `api.unregisterLayer(id)`    — remove
  *   `api.bringLayerToFront(id)`  — reorder
  */
-class LayerInfoRegistry {
+class LayerRegistry {
   /** Ordered entries. Direct mutation is unsupported: it desynchronizes
    *  `byId` and the id → position map. Go through the methods below; a
    *  caller that injects corruption must run a structural method (or
@@ -594,4 +594,4 @@ class LayerInfoRegistry {
   }
 }
 
-export { LayerInfoRegistry };
+export { LayerRegistry };

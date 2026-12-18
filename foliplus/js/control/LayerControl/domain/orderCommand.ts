@@ -11,9 +11,9 @@ import {
   type Command,
   FOLDER_NAME_MAX,
   type FolderView,
-  type LayerInfoRegistry,
   type LayerKind,
   type LayerRecord,
+  type LayerRegistry,
   type LayerRole,
   ORDER_KIND,
   type OrderDoc,
@@ -45,7 +45,7 @@ import { finalize } from "#platform/finalize.js";
 
 interface OrderCommandsDeps {
   docOf: () => OrderDoc;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   folderViewOf: () => FolderView;
   uiOf: () => LayerUI | null;
   uiContainerOf: () => HTMLElement | null;

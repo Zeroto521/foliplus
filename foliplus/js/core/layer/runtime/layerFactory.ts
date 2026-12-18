@@ -14,7 +14,7 @@ import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { LabelAwareLayer, LayerRecord } from "../model/layer.js";
 import { withCanvasLayerAlpha } from "../paint/canvasAlpha.js";
 import type { LayerRole } from "../role.js";
-import type { LayerInfoRegistry } from "./layerInfoRegistry.js";
+import type { LayerRegistry } from "./layerRegistry.js";
 import { type PaneManager } from "./pane.js";
 import type {
   CreateCanvasAPI,
@@ -179,7 +179,7 @@ interface LayerFactoryDeps {
    *  still the registry's owner. Optional for callers that never see a
    *  registry (tests, the lightweight stub): without it the lease answers
    *  "not owned", which keeps a failed surface from unregistering anything. */
-  registry?: () => LayerInfoRegistry;
+  registry?: () => LayerRegistry;
   /** Drop a registered layer's cached geometry type when its content changes
    *  (add/remove/clear). */
   invalidateType: (id: string) => void;

@@ -12,7 +12,7 @@ import type {
 } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 
-/** Where a layer's paint actually lives. `LayerInfoRegistry.carrierFor` builds it
+/** Where a layer's paint actually lives. `LayerRegistry.carrierFor` builds it
  *  once at the registration edge from the flat registration fields, and it is
  *  never written again — the flat `layer` / `canvas` / `color` on `LayerRecord`
  *  are read-only snapshots of this projection, kept for the many existing read

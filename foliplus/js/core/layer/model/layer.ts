@@ -127,7 +127,7 @@ interface LayerRecord {
   authorName: string;
   layer: L.Layer | null;
   /** What this entry is (tile|vector|canvas|solid|cluster|custom). Derived
-   *  once by `LayerInfoRegistry.kindFor` at the registration edge — the single
+   *  once by `LayerRegistry.kindFor` at the registration edge — the single
    *  place a kind is derived; the surface forwards this value rather than
    *  re-deriving it. */
   kind: LayerKind;

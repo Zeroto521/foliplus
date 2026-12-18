@@ -26,9 +26,9 @@ import {
   type LayerFactory,
   type LayerFilter,
   type LayerFilterModel,
-  type LayerInfoRegistry,
   type LayerKind,
   type LayerRecord,
+  type LayerRegistry,
   type LayerRole,
   type RegisterLayerOpts,
   type StyleApply,
@@ -45,7 +45,7 @@ interface PresenceRegisterDeps {
   log: Logger;
   T: (key: string) => string;
   domain: LayerOrchestration;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   uiOf: () => LayerUI | null;
   mapOf: () => L.Map;
   uiContainerOf: () => HTMLElement | null;

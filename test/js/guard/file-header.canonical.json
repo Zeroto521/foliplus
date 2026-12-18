@@ -90,7 +90,7 @@
   "core/label/labelCollision",
   "core/label/labelField",
   "core/layer/runtime/layerFactory",
-  "core/layer/runtime/layerInfoRegistry",
+  "core/layer/runtime/layerRegistry",
   "core/layer/runtime/layerLookup",
   "core/layer/runtime/layerSurface",
   "core/layer/runtime/pane",
