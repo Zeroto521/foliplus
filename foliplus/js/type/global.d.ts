@@ -24,7 +24,7 @@ import type {
   CreateCanvasAPI as CoreCreateCanvasAPI,
   CreateLayersAPI as CoreCreateLayersAPI,
   LayerAPI as CoreLayerAPI,
-  LayerInfo as CoreLayerInfo,
+  LayerRecord as CoreLayerInfo,
 } from "#core/layer/index.js";
 import { type ModeManager as CoreModeManager } from "#core/lifecycle/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";

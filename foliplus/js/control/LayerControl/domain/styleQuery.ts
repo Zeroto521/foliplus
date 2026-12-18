@@ -10,8 +10,8 @@ import type { LayerUI } from "../ui/index.js";
 import { DIM_ORDER, getDimension } from "../ui/style/registry.js";
 import {
   DIM,
-  type LayerInfo,
   type LayerInfoRegistry,
+  type LayerRecord,
   type LayerStyleSnapshot,
   STYLE_PROVENANCE,
   type StyleProvenance,
@@ -34,7 +34,7 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 const getStyleSnapshot = (
   ui: LayerUI,
   id: string,
-  layerInfo: LayerInfo | undefined,
+  layerInfo: LayerRecord | undefined,
 ): Partial<LayerStyleSnapshot> => {
   const out: Partial<Mutable<LayerStyleSnapshot>> = {};
   for (const key of DIM_ORDER) {

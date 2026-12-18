@@ -13,7 +13,7 @@ import { type PatchPlan, computeRowPatch } from "./rowPatch.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
 import { roleAggregates } from "./visibility.js";
 import {
-  type LayerInfo,
+  type LayerRecord,
   type LayerRole,
   ORDER_KIND,
   ROLE_ORDER,
@@ -87,7 +87,7 @@ interface RowFrameCallbacks {
 
 const buildRowFrame = (
   ui: LayerUI,
-  lateLayer?: LayerInfo,
+  lateLayer?: LayerRecord,
   opts: {
     content?: boolean;
     contentFor?: {
@@ -109,7 +109,7 @@ const buildRowFrame = (
         ]),
       ) as typeof view.entries)
     : view.entries;
-  /* istanbul ignore else -- a late projection is only called with a registered LayerInfo whose role bucket was already created by buildRowsModel. */
+  /* istanbul ignore else -- a late projection is only called with a registered LayerRecord whose role bucket was already created by buildRowsModel. */
   if (
     lateLayer &&
     !entries[lateLayer.role]?.some(e =>
@@ -149,7 +149,7 @@ const buildRowFrame = (
       ? {}
       : {
           contentFor: opts.contentFor,
-          contentOf: (layer: LayerInfo) => buildRowCell(ui, layer),
+          contentOf: (layer: LayerRecord) => buildRowCell(ui, layer),
           countsOf: ({
             kind,
             role,

@@ -117,7 +117,7 @@ interface AuthorZoomRange {
 }
 
 /** A layer entry in the ordered registry (read-only view). */
-interface LayerInfo {
+interface LayerRecord {
   id: string;
   name: string;
   /** The author's declared name at first registration, captured once at the
@@ -225,6 +225,6 @@ export type {
   LayerDimKey,
   FillAuthor,
   AuthorZoomRange,
-  LayerInfo,
+  LayerRecord,
   LabelAwareLayer,
 };

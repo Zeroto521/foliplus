@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FOLDER_NAME_MAX,
-  type LayerInfo,
   LayerInfoRegistry,
+  type LayerRecord,
   ROLE,
 } from "#core/layer/index.js";
 
@@ -14,7 +14,7 @@ describe("LayerInfoRegistry", () => {
       { id: "overlay1", name: "Points", role: "overlay" },
       { id: "overlay2", name: "Lines", role: "overlay" },
       { id: "base1", name: "OpenStreetMap", role: "base" },
-    ] as unknown as LayerInfo[]);
+    ] as unknown as LayerRecord[]);
   });
 
   describe("constructor", () => {
@@ -32,7 +32,7 @@ describe("LayerInfoRegistry", () => {
       const r = new LayerInfoRegistry([
         { id: "a", role: "overlay" },
         { id: "b", role: "overlay" },
-      ] as unknown as LayerInfo[]);
+      ] as unknown as LayerRecord[]);
       expect(r.firstBaseIdx).toBe(-1);
     });
   });
@@ -55,7 +55,7 @@ describe("LayerInfoRegistry", () => {
       const info = registry.createLayerInfo({ id: "test" }, {
         name: "Existing",
         opacity: 0.5,
-      } as unknown as LayerInfo);
+      } as unknown as LayerRecord);
       expect(info.name).toBe("Existing");
       expect(info.opacity).toBe(0.5);
     });
@@ -64,7 +64,7 @@ describe("LayerInfoRegistry", () => {
       const metaProvider = () => ({ count: 1 });
       const info = registry.createLayerInfo({ id: "test" }, {
         metaProvider,
-      } as unknown as LayerInfo);
+      } as unknown as LayerRecord);
       expect(info.metaProvider).toBe(metaProvider);
     });
 
@@ -351,7 +351,7 @@ describe("LayerInfoRegistry", () => {
       // replace). Appending alone would leave stale `byId` entries and
       // positions behind, so the whole registry is rebuilt from the list.
       registry.items.length = 0;
-      registry.byId.set("ghost", { id: "ghost" } as unknown as LayerInfo);
+      registry.byId.set("ghost", { id: "ghost" } as unknown as LayerRecord);
       const recovered = registry.createLayerInfo({ id: "overlay1", name: "Recovered" });
       registry.upsert(recovered);
 
@@ -471,7 +471,7 @@ describe("LayerInfoRegistry", () => {
       const r = new LayerInfoRegistry([
         { id: "a", role: "overlay" },
         { id: "b", role: "overlay" },
-      ] as unknown as LayerInfo[]);
+      ] as unknown as LayerRecord[]);
       expect(() =>
         r.insertAt(r.createLayerInfo({ id: "base1", role: ROLE.BASE }), 0),
       ).toThrow(/base role/);
@@ -558,7 +558,7 @@ describe("LayerInfoRegistry", () => {
         { id: "base1", name: "B1", role: "base" },
         { id: "overlay1", name: "O1", role: "overlay" },
         { id: "base2", name: "B2", role: "base" },
-      ] as unknown as LayerInfo[]);
+      ] as unknown as LayerRecord[]);
       r.normalizeGroups(["overlay1", "base1", "base2"]);
       expect(r.at(0).id).toBe("overlay1");
       expect(r.at(1).role === "base").toBe(true);
@@ -593,7 +593,7 @@ describe("LayerInfoRegistry", () => {
   describe("readonly view", () => {
     it("throws on mutation via list", () => {
       expect(() => {
-        registry.layers.push({ id: "x" } as unknown as LayerInfo);
+        registry.layers.push({ id: "x" } as unknown as LayerRecord);
       }).toThrow();
     });
 
@@ -616,7 +616,7 @@ describe("LayerInfoRegistry", () => {
       // Index assignment bypasses the MUTATING_METHODS list — the set trap is
       // the backstop that must throw.
       expect(() => {
-        registry.layers[0] = { id: "x" } as unknown as LayerInfo;
+        registry.layers[0] = { id: "x" } as unknown as LayerRecord;
       }).toThrow();
     });
 
@@ -656,7 +656,7 @@ describe("LayerInfoRegistry", () => {
     });
 
     it("returns -1 for an unknown layer info", () => {
-      expect(registry.indexOf({ id: "nope" } as unknown as LayerInfo)).toBe(-1);
+      expect(registry.indexOf({ id: "nope" } as unknown as LayerRecord)).toBe(-1);
     });
   });
 
@@ -787,7 +787,7 @@ describe("LayerInfoRegistry", () => {
 
 describe("LayerInfoRegistry layerIds", () => {
   const info = (id: string) =>
-    ({ id, name: id, role: "overlay" }) as unknown as LayerInfo;
+    ({ id, name: id, role: "overlay" }) as unknown as LayerRecord;
 
   it("is one frozen array per revision", () => {
     const reg = new LayerInfoRegistry([info("a"), info("b")]);

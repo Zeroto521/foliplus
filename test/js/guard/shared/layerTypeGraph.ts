@@ -280,7 +280,7 @@ const typeViolations = (
   if (ts.isTypeReferenceNode(node)) {
     const name = node.typeName.getText();
     if (qualifiedRoot(node.typeName) === "L") return hit(`Leaflet type ${name}`);
-    if (name === "LayerInfo") return hit(`registry record ${name}`);
+    if (name === "LayerRecord") return hit(`registry record ${name}`);
     if (isDomName(name)) return hit(`DOM type ${name}`);
     const args = node.typeArguments ?? [];
     if (DATA_WRAPPERS.has(name)) {

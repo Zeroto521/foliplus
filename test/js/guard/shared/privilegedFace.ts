@@ -161,12 +161,12 @@ const publicTypeExportProblems = (
 /** Internal type shapes that must not leave through the tier barrel: the v6
  *  design says the public type module does not export internal snapshot types. */
 const INTERNAL_TYPE_EXPORTS: readonly string[] = [
-  "LayerInfo",
+  "LayerRecord",
   "LayerSnapshot",
   "SnapshotPoint",
 ];
 
-const KNOWN_BARREL_BLOCKERS: readonly string[] = ["LayerInfo"];
+const KNOWN_BARREL_BLOCKERS: readonly string[] = ["LayerRecord"];
 
 /** Every name in a named type export: `export type { ... }` blocks and the
  *  per-specifier `type X` form of a mixed export. */

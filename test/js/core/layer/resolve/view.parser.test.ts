@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,
-  type LayerInfo,
+  type LayerRecord,
   ORDER_KIND,
   type OrderDoc,
   defaultDoc,
@@ -20,16 +20,16 @@ const decl = (
   folder?: string | null,
 ): LayerDeclaration => ({ id, role, folder: folder ?? null });
 
-// LayerInfo carries registry-only fields (members etc.); the view adapter only
+// LayerRecord carries registry-only fields (members etc.); the view adapter only
 // reads id/role, so the test fixture states that with the same cast the other
 // resolve tests use.
-const info = (id: string, role: "base" | "overlay"): LayerInfo =>
-  ({ id, role, members: { overlay1: [] } }) as unknown as LayerInfo;
+const info = (id: string, role: "base" | "overlay"): LayerRecord =>
+  ({ id, role, members: { overlay1: [] } }) as unknown as LayerRecord;
 
 const fixture = (): OrderDoc =>
   defaultDoc([decl("a", "overlay"), decl("b", "base"), decl("c", "overlay", "Roads")]);
 
-const registry = (ids: readonly string[]): LayerInfo[] =>
+const registry = (ids: readonly string[]): LayerRecord[] =>
   ids.map(id => info(id, id === "b" ? "base" : "overlay"));
 
 describe("ViewParser", () => {
@@ -106,7 +106,7 @@ describe("ViewParser", () => {
     // A registry snapshot is runtime input: a malformed role must be dropped by
     // the role lookup, not leak a bogus role segment into rows/z.
     const reg = [
-      { id: "a", role: undefined } as unknown as LayerInfo,
+      { id: "a", role: undefined } as unknown as LayerRecord,
       info("b", "base"),
       info("c", "overlay"),
     ];

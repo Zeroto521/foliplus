@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/listPanel/rowModel.fixture — read-only adapters for the pure row model.
-import { type FolderView, type LayerInfo } from "#core/layer/index.js";
+import { type FolderView, type LayerRecord } from "#core/layer/index.js";
 import type { OrderView } from "#core/layer/resolve/view.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -107,4 +107,4 @@ const countPanelWrites = (panel: HTMLElement) => {
 };
 
 export { countPanelWrites, domRowKeys, modelInputOf };
-export type { FolderView, LayerInfo, OrderView };
+export type { FolderView, LayerRecord, OrderView };

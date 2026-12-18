@@ -20,7 +20,7 @@ import {
   teardownLayerControllerFixture,
 } from "../control/LayerControl/controller.fixture.js";
 import { describe, expect, it } from "vitest";
-import type { LayerInfo } from "#core/layer/index.js";
+import type { LayerRecord } from "#core/layer/index.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 
 /** 10k cached id reads: the uncached lower bound is ~1.45 s. */
@@ -43,7 +43,7 @@ const controllerWith = (n: number): LayerController => {
     id: `bench-layer-${i}`,
     name: `Bench ${i}`,
     role: "overlay",
-  })) as unknown as LayerInfo[];
+  })) as unknown as LayerRecord[];
   const { manager } = createLayerControllerFixture(data);
   return manager;
 };

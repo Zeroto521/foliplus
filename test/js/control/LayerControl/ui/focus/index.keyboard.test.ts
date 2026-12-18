@@ -2,7 +2,7 @@
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
-import { type LayerInfo, ROLE, focusLayerZ } from "#core/layer/index.js";
+import { type LayerRecord, ROLE, focusLayerZ } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
@@ -473,7 +473,7 @@ describe("LayerUI focus", () => {
 
     it("returns 'no_bounds' when the surface reports capabilities.bounds false", () => {
       const item = row({ checked: true, layerId: "nob" });
-      const layerInfo = { id: "nob" } as LayerInfo;
+      const layerInfo = { id: "nob" } as LayerRecord;
       vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue(layerInfo);
       vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
         capabilities: { bounds: false } as any,
@@ -483,7 +483,7 @@ describe("LayerUI focus", () => {
 
     it("returns undefined for a row whose surface has bounds", () => {
       const item = row({ checked: true, layerId: "with" });
-      const layerInfo = { id: "with" } as LayerInfo;
+      const layerInfo = { id: "with" } as LayerRecord;
       vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue(layerInfo);
       vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
         capabilities: { bounds: true } as any,
@@ -687,7 +687,7 @@ describe("LayerUI focus", () => {
         role: "overlay",
         canvas,
         ...(paneName ? { paneName } : {}),
-      } as LayerInfo;
+      } as LayerRecord;
       return { info, canvas };
     };
 
@@ -730,7 +730,7 @@ describe("LayerUI focus", () => {
         name: "N",
         role: "overlay",
         paneName: "missing-pane",
-      } as LayerInfo);
+      } as LayerRecord);
       expect(ui.focusController.focusedPaneRestores).toHaveLength(LADDER_PANES);
     });
 
@@ -739,13 +739,13 @@ describe("LayerUI focus", () => {
         id: "none",
         name: "N",
         role: "overlay",
-      } as LayerInfo);
+      } as LayerRecord);
       expect(ui.focusController.focusedPaneRestores).toHaveLength(LADDER_PANES);
     });
   });
 
   describe("bringFocusedLayerToFront() pane-less surface discovery", () => {
-    const paneLessSurface = (layerInfo: LayerInfo) => {
+    const paneLessSurface = (layerInfo: LayerRecord) => {
       const surface = manager.surfaceFor(layerInfo);
       return vi.spyOn(manager, "surfaceFor").mockReturnValue({
         ...surface,

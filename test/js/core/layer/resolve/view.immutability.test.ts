@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,
-  type LayerInfo,
+  type LayerRecord,
   ORDER_KIND,
   defaultDoc,
   resolveOrderView,
@@ -18,8 +18,8 @@ const decl = (
   folder?: string | null,
 ): LayerDeclaration => ({ id, role, folder: folder ?? null });
 
-const info = (id: string, role: "base" | "overlay"): LayerInfo =>
-  ({ id, role, opacity: 1 }) as LayerInfo;
+const info = (id: string, role: "base" | "overlay"): LayerRecord =>
+  ({ id, role, opacity: 1 }) as LayerRecord;
 
 const fixture = (): OrderView =>
   resolveOrderView(
@@ -57,7 +57,7 @@ describe("resolved View immutability", () => {
     expect(Object.isFrozen(view.resolved.leaves)).toBe(true);
     expect(Object.isFrozen(view.resolved.branches)).toBe(true);
     // Element objects are frozen too: the arrays being frozen does not stop
-    // a reader from rewriting a row in place. LayerInfo members are NOT frozen
+    // a reader from rewriting a row in place. LayerRecord members are NOT frozen
     // (they belong to the registry, not to this projection).
     for (const row of view.resolved.rows) expect(Object.isFrozen(row)).toBe(true);
     for (const branch of view.resolved.branches) {
@@ -71,7 +71,7 @@ describe("resolved View immutability", () => {
     for (const row of view.rows.overlay) expect(Object.isFrozen(row)).toBe(true);
     for (const entry of view.entries.overlay) {
       expect(Object.isFrozen(entry)).toBe(true);
-      // LayerInfo stays registry-owned: freezing the projection never deep-freezes it.
+      // LayerRecord stays registry-owned: freezing the projection never deep-freezes it.
       if (entry.kind === ORDER_KIND.LAYER) {
         expect(Object.isFrozen(entry.layer)).toBe(false);
       }

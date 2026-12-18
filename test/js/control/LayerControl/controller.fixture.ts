@@ -3,7 +3,7 @@ import { makeDerivedUI } from "./ui/fixture.js";
 import { vi } from "vitest";
 import {
   type LayerFilterFeatures,
-  type LayerInfo,
+  type LayerRecord,
   type OrderDoc,
   layerDocKeyOf,
   rankBetween,
@@ -182,7 +182,7 @@ export const between = (field: string, range: readonly [number, number]) => ({
 /** `data` overrides the default two-layer registry (a perf bench builds a
  *  large one in a single constructor pass instead of n applies). */
 export const createLayerControllerFixture = (
-  data?: LayerInfo[],
+  data?: LayerRecord[],
 ): {
   manager: LayerController;
   map: any;

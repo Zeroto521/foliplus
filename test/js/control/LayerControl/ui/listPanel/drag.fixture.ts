@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/style/drag.fixture — shared stubs for the drag aspect suites.
 import { attachedPanel, initFixture } from "../fixture.js";
 import { vi } from "vitest";
-import { type LayerInfo, ROLE } from "#core/layer/index.js";
+import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
@@ -49,18 +49,20 @@ export const overlays = (n: number) =>
 export const rowOf = (ui: LayerUI, id: string): HTMLElement =>
   attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="${id}"]`) as HTMLElement;
 
-export const orderOf = (manager: { layers: readonly LayerInfo[] }) =>
+export const orderOf = (manager: { layers: readonly LayerRecord[] }) =>
   manager.layers.filter(l => l.role === ROLE.OVERLAY).map(l => l.id);
 
 export const makeUi = (
   opts: {
-    layers?: LayerInfo[];
+    layers?: LayerRecord[];
     containers?: string[];
   } = {},
 ): LayerUI => {
   const layers =
     opts.layers ??
-    (opts.containers ?? []).map(id => ({ id, name: id, role: "overlay" }) as LayerInfo);
+    (opts.containers ?? []).map(
+      id => ({ id, name: id, role: "overlay" }) as LayerRecord,
+    );
   const uiContainer = document.createElement("div");
   // The synthetic rows publish a committed frame too: the drag path resolves
   // rows through the model, never by re-reading the attributes below.
@@ -91,7 +93,7 @@ export const makeUi = (
         id,
         name: id,
         role: "overlay",
-      } as LayerInfo,
+      } as LayerRecord,
     };
     rows.push(model);
     rowOfElement.set(row, model);
@@ -134,7 +136,7 @@ export const makeUi = (
       reorderLayer: vi.fn(),
       layerRegistry: {
         get: (id: string) => layers.find(l => l.id === id),
-        indexOf: (entry: LayerInfo) => layers.indexOf(entry),
+        indexOf: (entry: LayerRecord) => layers.indexOf(entry),
         indexOfId: (id: string) => layers.findIndex(l => l.id === id),
         at: (idx: number) => layers[idx],
       },

@@ -11,7 +11,7 @@
 // there is nothing to clear); this module is its style-panel twin.
 import type { LayerUI } from "../surface.js";
 import { styleCapability } from "./styleCapability.js";
-import { type LayerInfo, type LayerOverride } from "#core/layer/index.js";
+import { type LayerOverride, type LayerRecord } from "#core/layer/index.js";
 import { syncPanelAction } from "#ui/index.js";
 
 /** The intent dimensions the style panel can restore. `visible` is excluded:
@@ -63,7 +63,7 @@ const hasStyleIntent = (ui: LayerUI, layerId: string): boolean =>
 /** Whether a delegated layer's component style has moved off the snapshot its
  *  Reset would restore. A missing provider or snapshot cannot answer, so it is
  *  treated as "nothing to restore" — the same no-op Reset would be. */
-const delegatedStyleMoved = (layerInfo: LayerInfo): boolean => {
+const delegatedStyleMoved = (layerInfo: LayerRecord): boolean => {
   const provider = layerInfo.styleProvider;
   const defaults = layerInfo.styleDefaultsProvider;
   if (!provider || !defaults) return false;

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  type LayerInfo,
   LayerInfoRegistry,
+  type LayerRecord,
   type PaneSpec,
   type RegisterLayerOpts,
 } from "#core/layer/index.js";
 
 // Compile-time contract for the layer type model.
 //
-// `RegisterLayerOpts` and `LayerInfo` used to close with
+// `RegisterLayerOpts` and `LayerRecord` used to close with
 // `[key: string]: unknown`, which made both open records. That masked two
 // distinct classes of caller error, and neither was recoverable at runtime
 // because `createLayerInfo` copies fields one by one:
@@ -65,16 +65,16 @@ describe("RegisterLayerOpts", () => {
   });
 
   it("rejects a removed field that used to leak intent onto the substrate", () => {
-    // `visible` used to live on RegisterLayerOpts / LayerInfo as a mirror of
+    // `visible` used to live on RegisterLayerOpts / LayerRecord as a mirror of
     // the map's membership. #498 folded it into the persisted intent, so it
     // no longer accepts a caller value at all — an index-signature hole that
-    // would let callers write a stray `visible` back onto LayerInfo is
+    // would let callers write a stray `visible` back onto LayerRecord is
     // exactly what this file exists to close.
     // @ts-expect-error visible was removed from RegisterLayerOpts
     make().createLayerInfo({ id: "l1", visible: false });
 
     // The closure is verified at compile time by the two directives above; a
-    // runtime assertion would have to construct a `LayerInfo` with the removed
+    // runtime assertion would have to construct a `LayerRecord` with the removed
     // field, which is exactly what the closure exists to prevent.
     const li = new LayerInfoRegistry([{ id: "l1", name: "L1" } as any], null).at(0)!;
     expect(Object.keys(li)).not.toContain("visible");
@@ -133,14 +133,14 @@ describe("RegisterLayerOpts", () => {
   });
 });
 
-// Read side: `LayerInfo` is the read-only registry snapshot. If it were open,
+// Read side: `LayerRecord` is the read-only registry snapshot. If it were open,
 // a component could read a field the registry never sets and receive
 // `undefined` without a diagnostic.
-describe("LayerInfo", () => {
+describe("LayerRecord", () => {
   it("exposes only fields the registry populates", () => {
     const li = new LayerInfoRegistry([{ id: "l1", name: "L1" } as any], null).at(0);
 
-    // @ts-expect-error unknown properties are not part of LayerInfo
+    // @ts-expect-error unknown properties are not part of LayerRecord
     const unknown = li.anythingGoes;
 
     expect(Object.keys(li)).toEqual(
@@ -152,9 +152,9 @@ describe("LayerInfo", () => {
   it("cannot be widened with an unknown key", () => {
     const li = new LayerInfoRegistry([{ id: "l1", name: "L1" } as any], null).at(0);
 
-    const widened: LayerInfo = {
+    const widened: LayerRecord = {
       ...li,
-      // @ts-expect-error an untyped hole in LayerInfo would let this through
+      // @ts-expect-error an untyped hole in LayerRecord would let this through
       anythingGoes: "survives",
     };
 

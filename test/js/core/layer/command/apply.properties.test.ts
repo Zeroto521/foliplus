@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type ApplyPorts,
-  type LayerInfo,
+  type LayerRecord,
   type OrderDoc,
   applyOrder,
 } from "#core/layer/index.js";
@@ -18,7 +18,7 @@ import type { OrderView } from "#core/layer/resolve/view.js";
 const layers = [
   { id: "a", role: "overlay", name: "a" },
   { id: "b", role: "overlay", name: "b" },
-] as unknown as LayerInfo[];
+] as unknown as LayerRecord[];
 
 const doc = (): OrderDoc =>
   ({

@@ -1,15 +1,15 @@
 // test/js/core/layer/resolve/aggregate.test.ts — role counts from resolved entries.
 import { describe, expect, it } from "vitest";
 import {
-  type LayerInfo,
+  type LayerRecord,
   ORDER_KIND,
   buildRoleAggregates,
   withAggregates,
 } from "#core/layer/index.js";
 import type { OrderView } from "#core/layer/resolve/view.js";
 
-const info = (id: string): LayerInfo =>
-  ({ id, opacity: 1, role: "overlay" }) as LayerInfo;
+const info = (id: string): LayerRecord =>
+  ({ id, opacity: 1, role: "overlay" }) as LayerRecord;
 
 const view = {
   entries: {

@@ -278,7 +278,7 @@ export { NO_FEATURE_TREE_KINDS } from "./model/layer.js";
 export type {
   AuthorZoomRange,
   LayerDimKey,
-  LayerInfo,
+  LayerRecord,
   LayerKind,
 } from "./model/layer.js";
 export type {

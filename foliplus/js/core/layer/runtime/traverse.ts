@@ -3,7 +3,7 @@
 // These answer "is this node a group, is this entry a group row, and how many
 // direct children does it own. The recursion itself lives in walkLeaf; this
 // module only asks structural questions of the result.
-import type { LayerInfo } from "../model/layer.js";
+import type { LayerRecord } from "../model/layer.js";
 import { childrenOf, countChildLayers } from "./walkLeaf.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 
@@ -98,12 +98,12 @@ const isGroupLayer = (layer: L.Layer): layer is GroupLike => {
  *  a group?); this answers the row question, so the provider exception lives
  *  here once instead of being re-derived at every call site.
  *
- *  @param {LayerInfo|null|undefined} layerInfo - Registry entry behind the row.
+ *  @param {LayerRecord|null|undefined} layerInfo - Registry entry behind the row.
  *  @param {L.Layer|null|undefined} layer - Leaflet layer behind the entry.
  *  @returns {boolean} Whether the row is a group row. */
 
 const isGroupRow = (
-  layerInfo: LayerInfo | null | undefined,
+  layerInfo: LayerRecord | null | undefined,
   layer: L.Layer | null | undefined,
 ): boolean =>
   Boolean(layer && layerInfo && !layerInfo.featureCountProvider && isGroupLayer(layer));
