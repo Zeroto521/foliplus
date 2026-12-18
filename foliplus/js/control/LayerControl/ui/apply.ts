@@ -41,6 +41,7 @@ import {
 import {
   CAP_TIER,
   HIDDEN,
+  type LayerRecord,
   PANE_ROLE,
   carrierTargetOf,
   getLayerAlpha,
@@ -166,7 +167,7 @@ const authorZoomBoundsForLayer = (ui: LayerUI, layerId: string): [number, number
 const OPACITY_REPAINT_DEBOUNCE_MS = 60;
 const scheduleOpacityRedraw = (
   ui: LayerUI,
-  layerInfo: LayerInfo,
+  layerInfo: LayerRecord,
   mode: "debounce" | "none" = "none",
 ): void => {
   if (mode === "none") return;
@@ -201,7 +202,7 @@ const scheduleOpacityRedraw = (
  *  The declaration shape and the token itself live in
  *  `core/layer/carrierTarget`, so the export walk derives its pane set from
  *  the same declaration this writer keys on — one carrier answer, two readers. */
-const carrierOf = (ui: LayerUI, layerInfo: LayerInfo): unknown => {
+const carrierOf = (ui: LayerUI, layerInfo: LayerRecord): unknown => {
   const surface = ui.c.surfaceFor(layerInfo);
   return carrierTargetOf({
     canvas: layerInfo.canvas,
@@ -247,7 +248,7 @@ const sameCarrier = (prev: unknown, curr: unknown): boolean =>
  */
 const dispatchStateOp = (
   ui: LayerUI,
-  layerInfo: LayerInfo,
+  layerInfo: LayerRecord,
   op: StateOp,
   repaintMode: "debounce" | "none" = "none",
 ): boolean => {
@@ -399,7 +400,7 @@ const NO_DELTA: ProjectionDelta = { wroteVisible: false, intentMoved: false };
 type ProjectionDeltaItem = {
   id: string;
   delta: ProjectionDelta;
-  entry: LayerInfo;
+  entry: LayerRecord;
 };
 
 /** The layers a pass moved, paired with what each one moved — the work a caller
@@ -479,7 +480,7 @@ const dropApplied = (ui: LayerUI, id: string): void => {
  */
 const projectEntry = (
   ui: LayerUI,
-  layerInfo: LayerInfo,
+  layerInfo: LayerRecord,
   repaintMode: "debounce" | "none" = "none",
 ): ProjectionDelta => {
   const id = layerInfo.id;
@@ -675,12 +676,12 @@ const applyProjection = (
  *  A view without a controller has no registry to retire anything against, so
  *  it cannot retire the entry either — that is the "still registered" answer,
  *  not a suppression. */
-const entryStillRegistered = (ui: LayerUI, entry: LayerInfo): boolean =>
+const entryStillRegistered = (ui: LayerUI, entry: LayerRecord): boolean =>
   !ui.c || ui.c.layerRegistry.get(entry.id) === entry;
 
 const emitDelta = (
   ui: LayerUI,
-  layerInfo: LayerInfo | undefined,
+  layerInfo: LayerRecord | undefined,
   delta: ProjectionDelta,
 ): DispatchFailure | undefined => {
   if (!layerInfo || !entryStillRegistered(ui, layerInfo)) return undefined;
@@ -745,7 +746,7 @@ const emitDelta = (
  *  last item. */
 const notifyDelta = (
   ui: LayerUI,
-  layerInfo: LayerInfo | undefined,
+  layerInfo: LayerRecord | undefined,
   delta: ProjectionDelta,
 ): void => {
   const failure = emitDelta(ui, layerInfo, delta);
@@ -763,16 +764,18 @@ const notifyDelta = (
  *  and same-id replacement need no cleanup — the retired entry loses its
  *  business reachability and the WeakMap lets it go, and a replacement under
  *  the same id starts at its own revision instead of inheriting the old one. */
-const intentRevisions = new WeakMap<LayerInfo, number>();
+const intentRevisions = new WeakMap<LayerRecord, number>();
 
-const nextIntentRevision = (entry: LayerInfo): number => {
+const nextIntentRevision = (entry: LayerRecord): number => {
   const next = (intentRevisions.get(entry) ?? 0) + 1;
   intentRevisions.set(entry, next);
   return next;
 };
 
-const isCurrentIntentRevision = (entry: LayerInfo, revision: number | null): boolean =>
-  revision !== null && intentRevisions.get(entry) === revision;
+const isCurrentIntentRevision = (
+  entry: LayerRecord,
+  revision: number | null,
+): boolean => revision !== null && intentRevisions.get(entry) === revision;
 
 /** Notify a batch of passes in the order they were swept, without
  *  interleaving. Each item's entry travels with its delta and `emitDelta`

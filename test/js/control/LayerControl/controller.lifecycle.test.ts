@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/controller.lifecycle — the announce fan-out of lifecycle operations.
 import {
+  createController,
   createLayerControllerFixture,
   makeStore,
   stableStamp,
@@ -22,7 +23,7 @@ import {
   readLayerDoc,
 } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 
 // ── Notification-contract cases, moved from the former
@@ -595,7 +596,7 @@ describe("LayerController", () => {
     });
 
     it("a throwing view subscriber does not cut off the reorder CHANGE", () => {
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "a", name: "A", role: "overlay" },
         { id: "b", name: "B", role: "overlay" },
       ]);

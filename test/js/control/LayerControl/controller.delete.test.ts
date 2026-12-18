@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/controller.delete — deleting a layer and its ownership.
 import {
+  createController,
   createLayerControllerFixture,
   makeStore,
   readOrderTreeStorage,
@@ -13,7 +14,7 @@ import { EVENTS } from "#core/event/index.js";
 import { layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import {
@@ -205,7 +206,7 @@ describe("LayerController", () => {
       renamedNames: { overlay1: "Renamed", base1: "Base" },
       layers: { overlay1: { opacity: 0.4, overrides: ["opacity"] } },
     });
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "overlay1", name: "O", role: "overlay", layer: { options: {} } },
       { id: "base1", name: "B", role: "base", layer: { options: {} } },
     ]);
@@ -264,7 +265,7 @@ describe("LayerController", () => {
     // no document to retire.
     seedOrderDoc(map, ["overlay1", "base1"]);
     const save = vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "overlay1", name: "O", role: "overlay", layer: { options: {} } },
       { id: "base1", name: "B", role: "base", layer: { options: {} } },
     ]);
@@ -353,7 +354,7 @@ describe("LayerController", () => {
         },
       }),
     );
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "gone", name: "G", role: "overlay", layer: { options: {} } },
       { id: "kept", name: "K", role: "overlay", layer: { options: {} } },
     ]);
@@ -384,7 +385,7 @@ describe("LayerController", () => {
     map.hasLayer = vi.fn(l => l === gone);
     const removeLayer = vi.fn();
     map.removeLayer = removeLayer;
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "gone", name: "G", role: "overlay" },
       { id: "kept", name: "K", role: "overlay" },
     ]);
@@ -409,7 +410,7 @@ describe("LayerController", () => {
         },
       }),
     );
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "kept", name: "K", role: "overlay", layer: { options: {} } },
     ]);
 
@@ -433,7 +434,7 @@ describe("LayerController", () => {
         },
       }),
     );
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "kept", name: "K", role: "overlay", layer: { options: {} } },
     ]);
 

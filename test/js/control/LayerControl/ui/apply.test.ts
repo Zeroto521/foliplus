@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/apply — the executor gates, idempotence and membership invariants.
+import { type LayerSeed, createController } from "../controller.fixture.js";
 import {
   makeOffMapFixture,
   makeOnMapFixture,
@@ -12,7 +13,6 @@ import {
   contentPanesOf,
   getLayerAlpha,
 } from "#core/layer/index.js";
-import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import { applyProjection, applyProjectionAll } from "#control/LayerControl/ui/apply.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -33,7 +33,7 @@ describe("executor: only intent authorises display", () => {
   it("gate 1 — the first projection must not add an author show=False layer", () => {
     const { container, layer, map } = makeOffMapFixture();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "authorHidden", name: "Hidden", role: "overlay", layer, show: false },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -56,7 +56,7 @@ describe("executor: only intent authorises display", () => {
     // `effectiveShown = false`, never move it to `true`.
     const { container, layer, map } = makeOffMapFixture();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "a", name: "A", role: "overlay", layer, show: false },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -94,7 +94,7 @@ describe("executor: intent authorises, policy only suppresses", () => {
     // restores, and neither writes back to the user's intent.
     const { container, layer, map } = makeOnMapFixture();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "r", name: "Range", role: "overlay", layer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -135,7 +135,7 @@ describe("executor: intent authorises, policy only suppresses", () => {
     // authorize, and it also cannot record.
     const { container, layer, map } = makeOnMapFixture();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "s", name: "S", role: "overlay", layer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -185,7 +185,7 @@ describe("executor: late-carrier replay", () => {
     const oldCanvas = document.createElement("canvas");
     const freshCanvas = document.createElement("canvas");
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "h", name: "Heat", role: "overlay", canvas: oldCanvas },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -240,7 +240,7 @@ describe("executor: late-carrier replay", () => {
     // the surface's pane list.
     const layer = paneCapableLayer({ feature: { properties: { name: "Depot" } } });
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "a1", name: "Labels", role: "overlay", layer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -294,7 +294,7 @@ describe("executor: late-carrier replay", () => {
     map.createPane = vi.fn((name: string) => paneFor(name));
 
     const layer = paneCapableLayer();
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "t1", name: "Token", role: "overlay", layer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -345,7 +345,7 @@ describe("executor: coalesced redraw-branch repaint", () => {
     const canvas = document.createElement("canvas");
     const onOpacity = vi.fn();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "h", name: "Heat", role: "overlay", canvas, onOpacity },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -419,7 +419,7 @@ describe("executor: coalesced redraw-branch repaint", () => {
     const canvas = document.createElement("canvas");
     const onOpacity = vi.fn();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "h", name: "Heat", role: "overlay", canvas, onOpacity },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -448,7 +448,7 @@ describe("executor: coalesced redraw-branch repaint", () => {
     const canvas = document.createElement("canvas");
     const onOpacity = vi.fn();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       {
         id: "c",
         name: "Color",
@@ -487,7 +487,7 @@ describe("executor: coalesced redraw-branch repaint", () => {
     const canvas = document.createElement("canvas");
     const onOpacity = vi.fn();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "r", name: "Replay", role: "overlay", canvas, onOpacity },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -538,7 +538,7 @@ describe("executor: idempotent writes", () => {
     // map/DOM writes; a spy-counted gate is what this refactor asks for.
     const { container, layer, map } = makeOffMapFixture();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "p", name: "P", role: "overlay", layer, show: false },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -576,7 +576,7 @@ describe("executor: idempotent writes", () => {
 
     const aCanvas = document.createElement("canvas");
     const bCanvas = document.createElement("canvas");
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "b", name: "B", role: "overlay", canvas: bCanvas },
       { id: "a", name: "A", role: "overlay", canvas: aCanvas },
     ]);
@@ -621,7 +621,7 @@ describe("applyProjectionAll: the sweep walks the registry, not the intent store
     // after the panel attaches, so their ids are unresolvable on the first
     // pass and must not be pruned from the projection.
     const { container, map } = makeOffMapFixture();
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "a", name: "A", role: "overlay", layer: { options: {} } as L.Layer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -641,7 +641,7 @@ describe("applyProjectionAll: the sweep walks the registry, not the intent store
 
   it("projectAll treats an empty LayerIntentStore as empty", () => {
     const { container, map } = makeOffMapFixture();
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "a", name: "A", role: "overlay", layer: { options: {} } as L.Layer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -667,9 +667,9 @@ describe("executor: the branches behind the gates", () => {
     vi.useRealTimers();
   });
 
-  const boot = (layers: ConstructorParameters<typeof LayerController>[1]) => {
+  const boot = (layers: LayerSeed[]) => {
     const { container, map } = makeOffMapFixture();
-    const manager = new LayerController(map, layers);
+    const manager = createController(map, layers);
     manager.ui = new LayerUI(manager, TEST_ENV);
     const ui = manager.ui as LayerUI;
     vi.useFakeTimers();
@@ -689,7 +689,7 @@ describe("executor: the branches behind the gates", () => {
     map.addLayer = vi.fn();
     map.removeLayer = vi.fn();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "on", name: "On", role: "overlay", layer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -764,7 +764,7 @@ describe("executor: the branches behind the gates", () => {
       eachLayer: (cb: (l: L.Layer) => void) => cb(paneCapableLayer()),
       getBounds: vi.fn(() => ({ isValid: () => true })),
     });
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "gone", name: "Gone", role: "overlay", layer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -865,7 +865,7 @@ describe("executor: the branches behind the gates", () => {
     map.hasLayer = vi.fn(() => true);
     map.addLayer = vi.fn();
 
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id: "up", name: "Up", role: "overlay", layer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -905,7 +905,7 @@ describe("membership invariants: only intent + author snapshot authorise members
   const bootUnobserved = (id = "x") => {
     const { container, map } = makeOffMapFixture();
     const layer = paneCapableLayer();
-    const manager = new LayerController(map, [
+    const manager = createController(map, [
       { id, name: id, role: "overlay", layer, show: false },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
