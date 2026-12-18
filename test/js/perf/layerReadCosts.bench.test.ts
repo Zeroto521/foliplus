@@ -1,4 +1,4 @@
-// test/js/perf/layerapiV6Reads.bench.test.ts - the v6 reads do not degrade with the layer count.
+// test/js/perf/layerReadCosts.bench.test.ts - the read slots do not degrade with the layer count.
 //
 // What it protects: `layerIds` must be a cached frozen identity per registry
 // revision, and `getExportFacts` must resolve by key - never scan the ordered
@@ -63,7 +63,7 @@ const exportRound = (manager: LayerController): number => {
 };
 
 describe(
-  "v6 reads keep their cost as the layer count grows",
+  "read slots keep their cost as the layer count grows",
   { timeout: 120_000 },
   () => {
     it("layerIds answers 10k reads from one cached identity", () => {
