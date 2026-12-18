@@ -206,6 +206,47 @@ const signatureViolations = (
   ...typeViolations(returnType, file, ctx, path, "strict"),
 ];
 
+/** Check one resolved declaration's members or alias body. Shared by the
+ *  TypeReference branch and `namedTypeViolations`, so the rules have one
+ *  implementation. */
+const declarationViolations = (
+  resolved: {
+    file: string;
+    node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration;
+  },
+  args: readonly ts.TypeNode[],
+  ctx: CheckContext,
+  path: string,
+): string[] => {
+  if (resolved.node.typeParameters) {
+    // Generic alias: the declaration's parameters stand for the caller's
+    // arguments, so only the arguments are checked here.
+    return args.flatMap(arg => typeViolations(arg, resolved.file, ctx, path));
+  }
+  if (ts.isInterfaceDeclaration(resolved.node)) {
+    return resolved.node.members.flatMap(member => {
+      if (ts.isPropertySignature(member)) {
+        const field = member.name?.getText() ?? "<member>";
+        return typeViolations(member.type, resolved.file, ctx, `${path}.${field}`);
+      }
+      if (ts.isMethodSignature(member)) {
+        return signatureViolations(
+          member.parameters,
+          member.type,
+          resolved.file,
+          ctx,
+          path,
+        );
+      }
+      if (ts.isIndexSignatureDeclaration(member)) {
+        return typeViolations(member.type, resolved.file, ctx, path);
+      }
+      return [];
+    });
+  }
+  return typeViolations(resolved.node.type, resolved.file, ctx, path);
+};
+
 /** Check one type expression in the pure-data closure.
  *
  *  `mode` is `slot` for a LayerAPI member's own type, `param` for a parameter of
@@ -286,7 +327,7 @@ const typeViolations = (
     if (DATA_WRAPPERS.has(name)) {
       return args.flatMap(arg => typeViolations(arg, file, ctx, path));
     }
-    const key = `${file}#${name}`;
+    const key = `${file}#${name}#${mode}`;
     // A repeated or recursive type was already checked on this run (its
     // violations would have been reported then); only cycles and repeats
     // terminate here.
@@ -296,33 +337,7 @@ const typeViolations = (
     if (sf === null) return hit(`unreadable source ${file}`);
     const resolved = resolveName(file, sf, name, ctx);
     if (resolved === null) return hit(`unresolved type ${name}`);
-    if (resolved.node.typeParameters) {
-      // Generic alias: the declaration's parameters stand for the caller's
-      // arguments, so only the arguments are checked here.
-      return args.flatMap(arg => typeViolations(arg, file, ctx, path));
-    }
-    if (ts.isInterfaceDeclaration(resolved.node)) {
-      return resolved.node.members.flatMap(member => {
-        if (ts.isPropertySignature(member)) {
-          const field = member.name?.getText() ?? "<member>";
-          return typeViolations(member.type, resolved.file, ctx, `${path}.${field}`);
-        }
-        if (ts.isMethodSignature(member)) {
-          return signatureViolations(
-            member.parameters,
-            member.type,
-            resolved.file,
-            ctx,
-            path,
-          );
-        }
-        if (ts.isIndexSignatureDeclaration(member)) {
-          return typeViolations(member.type, resolved.file, ctx, path);
-        }
-        return [];
-      });
-    }
-    return typeViolations(resolved.node.type, resolved.file, ctx, path);
+    return declarationViolations(resolved, args, ctx, path);
   }
   if (ts.isConditionalTypeNode(node)) {
     return [
@@ -344,6 +359,24 @@ const typeViolations = (
     );
   }
   return [];
+};
+
+/** Check one named declaration's whole type closure with a fresh context.
+ *  A fresh `seen` per root keeps a type visited under one root or mode from
+ *  hiding a violation under another. */
+const namedTypeViolations = (
+  file: string,
+  name: string,
+  read: SourceReader,
+  path: string = name,
+): string[] => {
+  const ctx: CheckContext = { read, cache: new Map(), seen: new Set() };
+  const sf = sourceOf(file, ctx);
+  if (sf === null) return [`${path}: unreadable source ${file}`];
+  const resolved = resolveName(file, sf, name, ctx);
+  if (resolved === null) return [`${path}: unresolved type ${name}`];
+  ctx.seen.add(`${file}#${name}#strict`);
+  return declarationViolations(resolved, [], ctx, path);
 };
 
 /** The value half of `typeof X`: a capability table is data only when every
@@ -440,5 +473,12 @@ const valueViolations = (
   return [`${path}: opaque value ${expr.getText()}`];
 };
 
-export { parse, signatureViolations, sourceOf, typeViolations, valueViolations };
+export {
+  namedTypeViolations,
+  parse,
+  signatureViolations,
+  sourceOf,
+  typeViolations,
+  valueViolations,
+};
 export type { CheckContext, SourceReader };

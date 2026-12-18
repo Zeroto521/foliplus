@@ -10,14 +10,15 @@
 //   3. the public type module exports only the declared contract types.
 // The old `privileged` exception section is gone: a leak is a failure, not a
 // declared privilege.
+import { CURRENT_MILESTONE, MILESTONES } from "./shared/invariantRegistry.js";
 import {
-  KNOWN_BARREL_BLOCKERS,
+  BARREL_TYPE_EXPORTS,
   LAYER_CONTROL_CALLS,
   SLOT_CLASS,
   type SlotClass,
   type SourceReader,
+  barrelTypeProblems,
   implementationProblems,
-  internalTypeExportProblems,
   layerApiMembers,
   layerControlCallProblems,
   mountedApiKeys,
@@ -172,24 +173,78 @@ describe("public type exports", () => {
 });
 
 describe("the barrel exports no internal type", () => {
-  it("keeps the internal snapshot types out of the tier barrel", () => {
-    // The known blocker stays explicit: when it is removed this exact
-    // assertion fails, so the record cannot outlive the blocker.
-    expect(internalTypeExportProblems(BARREL, read(BARREL))).toEqual(
-      KNOWN_BARREL_BLOCKERS.map(name => `${BARREL}: internal type ${name} is exported`),
-    );
+  const barrelProblems = (
+    src: string = read(BARREL),
+    current: string = CURRENT_MILESTONE,
+  ): string[] => barrelTypeProblems(BARREL, src, fsReader, MILESTONES, current);
+
+  it("keeps the runtime type table honest", () => {
+    expect(barrelProblems()).toEqual([]);
+    // The blocked row stays explicit: deleting it fails this exact assertion.
+    expect(
+      Object.entries(BARREL_TYPE_EXPORTS)
+        .filter(([, row]) => row.kind === "blocked")
+        .map(([name]) => name),
+    ).toEqual(["LayerRecord"]);
   });
 
-  it("turns RED when the barrel exports an internal type", () => {
+  it("turns RED when the barrel exports a forbidden type", () => {
     const injected = `${read(BARREL)}\nexport type { LayerSnapshot } from "./snapshot.js";\n`;
-    expect(internalTypeExportProblems(BARREL, injected)).toContain(
+    expect(barrelProblems(injected)).toContain(
       `${BARREL}: internal type LayerSnapshot is exported`,
     );
   });
 
+  it("turns RED on a blocked type that outlived its milestone", () => {
+    expect(barrelProblems(read(BARREL), "v1.1")).toContain(
+      "LayerRecord: blocked type export expired at v1.1",
+    );
+  });
+
+  it("turns RED on a stale blocker, a pure blocker and a star export", () => {
+    const table = {
+      Ghost: {
+        kind: "blocked" as const,
+        reason: "0123456789012345678901234",
+        card: "#1776",
+        expiresAt: "v2.0",
+      },
+    };
+    expect(
+      barrelTypeProblems(
+        BARREL,
+        read(BARREL),
+        fsReader,
+        MILESTONES,
+        CURRENT_MILESTONE,
+        table,
+      ),
+    ).toContain("Ghost: blocked type is not exported (stale row)");
+    expect(
+      barrelTypeProblems(
+        BARREL,
+        read(BARREL),
+        fsReader,
+        MILESTONES,
+        CURRENT_MILESTONE,
+        {
+          LayerView: {
+            kind: "blocked",
+            reason: "0123456789012345678901234",
+            card: "#1776",
+            expiresAt: "v2.0",
+          },
+        },
+      ),
+    ).toContain("LayerView: blocked but pure; delete the row");
+    expect(
+      barrelProblems(`${read(BARREL)}\nexport * from "./snapshot.js";\n`),
+    ).toContain(`${BARREL}: export * is not classified; name the exports`);
+  });
+
   it("does not pass vacuously on an unreadable barrel", () => {
-    expect(internalTypeExportProblems(BARREL, "const x = 1;")).toContain(
-      `${BARREL}: anti-vacuous - no named type export found`,
+    expect(barrelProblems("const x = 1;")).toContain(
+      `${BARREL}: anti-vacuous - only 0 named type exports found`,
     );
   });
 });
