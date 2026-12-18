@@ -37,7 +37,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
   const featureOf = (leaf: L.Layer): GeoJSON.Feature | undefined => {
     const own = (leaf as L.Layer & { feature?: GeoJSON.Feature }).feature;
     if (own) return own;
-    const parents = (leaf as unknown as { _eventParents?: Record<number, L.Layer> })
+    const parents = (leaf as L.Layer & { _eventParents?: Record<number, L.Layer> })
       ._eventParents;
     if (!parents) return undefined;
     for (const parent of Object.values(parents)) {
