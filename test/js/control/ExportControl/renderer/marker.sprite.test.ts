@@ -391,7 +391,7 @@ describe("mask channel", () => {
    *  tint on a scratch canvas first; jsdom's 2d context has no drawImage, so
    *  the scratch context gets the methods the compose uses. */
   const runMasked = async (
-    styles: Record<string, string>,
+    styles: Record<string, string | undefined>,
     width = 100,
     height = 50,
   ): Promise<ReturnType<typeof vi.fn>> => {
@@ -454,14 +454,45 @@ describe("mask channel", () => {
   it("keeps the standard mask position unless it is still the initial value", () => {
     // Observable through slicing: a 50x50 box with a 64x64 sprite and "auto"
     // size leaves 14px of headroom, so a prefixed 20px offset falls outside the
-    // sheet and the element is skipped, while 0px fits and draws. The standard
-    // 0% 0% is the initial value in both runs, so the prefixed one decides.
-    const run = (webkitMaskPosition: string) =>
-      runMasked({ maskSize: "auto", webkitMaskPosition }, 50, 50);
+    // sheet and the element is skipped, while 0px fits and draws.
+    const run = (styles: Record<string, string | undefined>) =>
+      runMasked({ maskSize: "auto", ...styles }, 50, 50);
     return (async () => {
-      expect(await run("0px 0px")).toHaveBeenCalled();
-      expect(await run("20px 20px")).not.toHaveBeenCalled();
+      // No standard value at all: the prefixed one is the only truth.
+      expect(
+        await run({ maskPosition: undefined, webkitMaskPosition: "0px 0px" }),
+      ).toHaveBeenCalled();
+      // The standard 0% 0% is the initial value: the prefixed one decides.
+      expect(await run({ webkitMaskPosition: "0px 0px" })).toHaveBeenCalled();
+      expect(await run({ webkitMaskPosition: "20px 20px" })).not.toHaveBeenCalled();
+      // Neither property carries a value: the position falls back to "0 0".
+      expect(
+        await run({ maskPosition: undefined, webkitMaskPosition: undefined }),
+      ).toHaveBeenCalled();
+      // A non-initial standard value wins over the prefixed one; had the
+      // prefixed 20px been preferred, nothing would be drawn.
+      expect(
+        await run({ maskPosition: "0px 0px", webkitMaskPosition: "20px 20px" }),
+      ).toHaveBeenCalled();
     })();
+  });
+
+  it("renderMarkers: skips a sprite target outside the crop", async () => {
+    // A loaded sprite still is not drawn when the element falls outside the
+    // export rect: the visibility gate, not the sprite channel, decides.
+    const ctx = textCtx();
+    const el = pinBox(document.createElement("div"), 5000, 5000, 20, 20);
+    vi.spyOn(window, "getComputedStyle").mockImplementation(() =>
+      Object.assign(Object.create(null), {
+        backgroundImage: 'url("sprite.png")',
+        backgroundSize: "auto",
+        backgroundPosition: "0 0",
+      }),
+    );
+    stubBitmaps(64, 64);
+    stubLoad();
+    await renderMarkers(makeRenderer().container, positionedRC(100, 100, ctx), [el]);
+    expect(ctx.drawImage).not.toHaveBeenCalled();
   });
 
   it("reads the mask size through the prefixed fallback", async () => {
@@ -470,12 +501,20 @@ describe("mask channel", () => {
     // 100% 100% size fits exactly, so a draw proves the fallback reached the
     // slicing code, not just the helper.
     expect(
+      await runMasked({ maskSize: undefined, webkitMaskSize: "100% 100%" }),
+    ).toHaveBeenCalled();
+    expect(
       await runMasked({ maskSize: "auto", webkitMaskSize: "100% 100%" }),
     ).toHaveBeenCalled();
     // ...and a non-initial standard size wins: had the prefixed "auto" been
     // preferred, the slice would not fit and nothing would be drawn.
     expect(
       await runMasked({ maskSize: "100% 100%", webkitMaskSize: "auto" }),
+    ).toHaveBeenCalled();
+    // Neither property carries a value: the geometry falls back to auto, which
+    // fits in a 50x50 box.
+    expect(
+      await runMasked({ maskSize: undefined, webkitMaskSize: undefined }, 50, 50),
     ).toHaveBeenCalled();
   });
 });
