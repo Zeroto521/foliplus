@@ -123,4 +123,31 @@ describe("declared fill inference warning", () => {
       warn.mockRestore();
     }
   });
+  it("keys the dedupe by declaration, so a content-change re-read warns again", () => {
+    installLeafletGlobals();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const layer = mixedLayer("mix");
+      declareMixed(layer, "mix");
+      const { ui } = initFixture({
+        data: [{ id: "overlay1", name: "A", role: "overlay", layer }],
+      });
+      FILL_DIMENSION.value!(ui, "overlay1");
+      FILL_DIMENSION.value!(ui, "overlay1");
+      expect(warnings(warn)).toBe(1);
+
+      // A content change forgets the cached declaration (declared/key.ts), so
+      // the next read parses a NEW declaration record. The warning repeats:
+      // the dedupe key is that record, not the still-alive layer object.
+      const contentChange = FILL_DIMENSION.contentChange;
+      if (contentChange.kind !== "frame") {
+        throw new Error("expected a frame content change");
+      }
+      contentChange.run(ui, "overlay1");
+      FILL_DIMENSION.value!(ui, "overlay1");
+      expect(warnings(warn)).toBe(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
