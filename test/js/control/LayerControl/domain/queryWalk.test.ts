@@ -494,4 +494,34 @@ describe("geometry census >= consumable point walk (panel count vs heatmap point
     expect(countFeatureGeometry(labelled)).toBe(0);
     expect(walkFeatures(labelled)).toEqual([]);
   });
+
+  it("walks real Circle/CircleMarker points but rejects Polygon/Polyline subclasses that add getLatLng", () => {
+    class PointLikePolygon extends RealLeaflet.Polygon {
+      getLatLng = () => ({ lat: 0, lng: 0 });
+    }
+    const polygon = withFeature(
+      new PointLikePolygon([
+        [0, 0],
+        [1, 0],
+        [0, 1],
+      ]),
+      pointFeature,
+    );
+    const circle = withFeature(
+      new RealLeaflet.Circle([26, 119], { radius: 10 }),
+      pointFeature,
+    );
+    const circleMarker = withFeature(
+      new RealLeaflet.CircleMarker([26, 119], {}),
+      pointFeature,
+    );
+    const group = groupOf(polygon, circle, circleMarker);
+    const walk = createQueryWalk({ resolveLayer: () => group });
+    const points: L.Layer[] = [];
+    walk.forEachPoint("g", leaf => points.push(leaf));
+
+    expect(points).toEqual([circle, circleMarker]);
+    expect(walkFeatures(group)).toHaveLength(2);
+    expect(countFeatureGeometry(group)).toBe(3);
+  });
 });

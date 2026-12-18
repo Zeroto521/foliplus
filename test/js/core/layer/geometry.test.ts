@@ -109,6 +109,33 @@ describe("isPointGeometryLeaf", () => {
     expect(isPointGeometryLeaf(make())).toBe(false);
   });
 
+  it("rejects a Polygon/Polyline subclass that adds getLatLng (path family wins)", () => {
+    class PointLikePolygon extends RealLeaflet.Polygon {
+      getLatLng = () => ({ lat: 0, lng: 0 });
+    }
+
+    class PointLikeLine extends RealLeaflet.Polyline {
+      getLatLng = () => ({ lat: 0, lng: 0 });
+    }
+    expect(
+      isPointGeometryLeaf(
+        new PointLikePolygon([
+          [0, 0],
+          [1, 0],
+          [0, 1],
+        ]),
+      ),
+    ).toBe(false);
+    expect(
+      isPointGeometryLeaf(
+        new PointLikeLine([
+          [0, 0],
+          [1, 1],
+        ]),
+      ),
+    ).toBe(false);
+  });
+
   it("rejects a label leaf even when it carries getLatLng", () => {
     const label = customPointLeaf({ isLabel: true });
     expect(isPointGeometryLeaf(label)).toBe(false);
@@ -453,6 +480,46 @@ describe("isPointFeatureLeaf", () => {
     expect(isPointFeatureLeaf(line)).toBe(false);
   });
 
+  it("rejects a custom Polygon/Polyline subclass carrying getLatLng + a Point feature", () => {
+    class PointLikePolygon extends RealLeaflet.Polygon {
+      getLatLng = () => ({ lat: 0, lng: 0 });
+    }
+
+    class PointLikeLine extends RealLeaflet.Polyline {
+      getLatLng = () => ({ lat: 0, lng: 0 });
+    }
+    const poly = withFeature(
+      new PointLikePolygon([
+        [0, 0],
+        [1, 0],
+        [0, 1],
+      ]),
+      pointFeature(),
+    );
+    const line = withFeature(
+      new PointLikeLine([
+        [0, 0],
+        [1, 1],
+      ]),
+      pointFeature(),
+    );
+    expect(isPointFeatureLeaf(poly)).toBe(false);
+    expect(isPointFeatureLeaf(line)).toBe(false);
+  });
+
+  it("still admits real CircleMarker and Circle with a Point feature (Path subclasses that are not Polygon/Polyline)", () => {
+    const circleMarker = withFeature(
+      new RealLeaflet.CircleMarker([1, 2], {}),
+      pointFeature(),
+    );
+    const circle = withFeature(
+      new RealLeaflet.Circle([1, 2], { radius: 10 }),
+      pointFeature(),
+    );
+    expect(isPointFeatureLeaf(circleMarker)).toBe(true);
+    expect(isPointFeatureLeaf(circle)).toBe(true);
+  });
+
   it("is safe for null/non-object input", () => {
     expect(isPointFeatureLeaf(null)).toBe(false);
     expect(isPointFeatureLeaf(undefined)).toBe(false);
@@ -623,6 +690,52 @@ describe("getGeometryType", () => {
     );
   });
 
+  it("returns unknown when an unrecognised non-label leaf sits beside a recognised family", () => {
+    const opaque = { options: {} } as never;
+    expect(getGeometryType(wrap(new RealLeaflet.Marker([1, 2]), opaque) as never)).toBe(
+      "unknown",
+    );
+    expect(
+      getGeometryType(wrap(new RealLeaflet.CircleMarker([1, 2], {}), opaque) as never),
+    ).toBe("unknown");
+    expect(
+      getGeometryType(
+        wrap(
+          new RealLeaflet.Polyline([
+            [0, 0],
+            [1, 1],
+          ]),
+          opaque,
+        ) as never,
+      ),
+    ).toBe("unknown");
+    expect(
+      getGeometryType(
+        wrap(
+          new RealLeaflet.Polygon([
+            [0, 0],
+            [1, 0],
+            [0, 1],
+          ]),
+          opaque,
+        ) as never,
+      ),
+    ).toBe("unknown");
+    expect(
+      getGeometryType(
+        wrap(
+          new RealLeaflet.Marker([1, 2]),
+          new RealLeaflet.Polygon([
+            [0, 0],
+            [1, 0],
+            [0, 1],
+          ]),
+          opaque,
+        ) as never,
+      ),
+    ).toBe("unknown");
+  });
+
   it.each([
     [
       "Point + Line",
@@ -770,6 +883,20 @@ describe("countFeatureGeometry", () => {
     );
     expect(countFeatureGeometry(group as never)).toBe(1);
     expect(getGeometryType(group as never)).toBe("polygon");
+  });
+
+  it("does not count unrecognised leaves while an unrecognised leaf still makes the type unknown", () => {
+    const group = wrap(
+      new RealLeaflet.Marker([1, 2]),
+      new RealLeaflet.Polygon([
+        [0, 0],
+        [1, 0],
+        [0, 1],
+      ]),
+      { options: {} } as never,
+    );
+    expect(countFeatureGeometry(group as never)).toBe(2);
+    expect(getGeometryType(group as never)).toBe("unknown");
   });
 
   it("excludes label layers of every geometry kind", () => {

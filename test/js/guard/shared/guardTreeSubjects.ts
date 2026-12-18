@@ -153,7 +153,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "geometry-read-points":
     "listed layout-read functions keep a fixed number of geometry reads independent of row/label/chip count",
   "geometry-predicate-single-source":
-    "point/path geometry-family membership has one home in core/layer/geometry; other instanceof L.* classifications must be reasoned carrier boundaries or fail, with stale allowlist detection and injected RED",
+    "point/path geometry-family membership has one home in core/layer/geometry; other instanceof L.* (direct, window/globalThis-qualified or direct-alias) classifications must be reasoned carrier boundaries or fail, with stale/reason-length allowlist checks and injected RED",
   "order-vocabulary":
     "the order-domain kind/key-prefix vocabulary is single-sourced in model/kind.ts + const.ts ROLE, not spelled as bare layer/folder/group/overlay/base literals",
   "rail-vocabulary":

@@ -8,9 +8,11 @@
 // exactly one owning file (U2).
 //
 // Two separate facts share this cache: the count is the geometry census of
-// every non-label geometry leaf (countFeatureGeometry), while the type icon
-// is the single geometry family (getGeometryType: point / line / polygon /
-// empty / unknown, no mixed value). Both read core/layer/geometry.
+// every recognised non-label geometry-family leaf (countFeatureGeometry),
+// while the type icon is the single geometry family only when every non-label
+// leaf belongs to it — any mix or unrecognised leaf is unknown
+// (getGeometryType: point / line / polygon / empty / unknown, no mixed value).
+// Both read core/layer/geometry.
 import { EVENTS, type EventBus, ORIGIN_KIND, publish } from "#core/event/index.js";
 import {
   GEOM_TYPE,
@@ -140,8 +142,10 @@ const createCounts = (deps: CountsDeps) => {
       }
       const layer = layerOf(layerInfo);
       if (!layer) return undefined;
-      // The geometry census, independent of the type icon: every non-label
-      // geometry leaf counts, including point leaves without `.feature`.
+      // The geometry census, independent of the type icon: every recognised
+      // non-label geometry-family leaf counts, including point leaves without
+      // `.feature`. Unrecognised/opaque leaves are not counted, but they still
+      // make getGeometryType return UNKNOWN.
       if (isGroupLike(layer)) return countFeatureGeometry(layer);
       return undefined;
     },

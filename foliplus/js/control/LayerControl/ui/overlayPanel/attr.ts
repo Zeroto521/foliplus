@@ -65,8 +65,10 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   // the snapshot sync, not a second source of truth. The type word names the
   // single geometry family the layer's data leaves belong to: EMPTY means a
   // container with no data geometry; UNKNOWN means mixed families or
-  // unrecognisable data (there is no MIXED type). The feature count beside it
-  // stays the geometry census regardless of which type word is shown.
+  // unrecognisable data — including any unrecognised leaf beside a recognised
+  // family (there is no MIXED type). The feature count beside it stays the
+  // geometry census of recognised geometry-family leaves regardless of which
+  // type word is shown.
   const rawGtype = layerInfo ? ui.c.surfaceFor(layerInfo).geometryType() : null;
   const gtype = !rawGtype ? "unknown" : rawGtype;
   // A basemap has no data geometry, so name it by what it is rather than by

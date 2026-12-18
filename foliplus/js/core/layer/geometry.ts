@@ -1,7 +1,8 @@
 // core/layer/geometry — the geometry type and the feature count of a layer tree.
 //
-// Both read the same leaf walk: the type is the single geometry family the
-// tree renders, the count is how many geometry-producing leaves it holds.
+// Both read the same leaf walk: the type is the single geometry family every
+// data leaf belongs to (any unrecognised leaf or mix of families is unknown),
+// the count is how many recognised geometry-family leaves the tree holds.
 // The family predicates below are the one place "what is a point leaf" is
 // decided. The panel icon/count, the label anchor and the point-feature walk
 // all read them instead of re-deriving a Leaflet class list or a `.feature`
@@ -38,16 +39,6 @@ const MAX_FEATURE_ANCESTOR_DEPTH = 32;
 const isObjectLike = (value: unknown): value is object =>
   value !== null && (typeof value === "object" || typeof value === "function");
 
-/** A point-family leaf: non-label and coordinate-capable (`getLatLng`).
- *  `.feature` is deliberately not consulted, and neither is `instanceof`:
- *  a bare L.Marker/CircleMarker or a custom getLatLng leaf is point geometry
- *  even when downstream cannot consume it as a point feature yet. */
-const isPointGeometryLeaf = (leaf: unknown): leaf is PointGeometryLeaf => {
-  if (!isObjectLike(leaf)) return false;
-  if ((leaf as LabelAwareLayer).isLabel) return false;
-  return typeof (leaf as { getLatLng?: unknown }).getLatLng === "function";
-};
-
 /** A polygon-family leaf: L.Polygon (and L.Rectangle, which extends it). The
  *  path half of the shared geometry-family predicates; no feature requirement. */
 const isPolygonGeometryLeaf = (leaf: unknown): boolean =>
@@ -68,6 +59,22 @@ const isLineGeometryLeaf = (leaf: unknown): boolean =>
 /** Any path-family leaf (Polygon first, then the non-polygon Polyline). */
 const isPathGeometryLeaf = (leaf: unknown): boolean =>
   isPolygonGeometryLeaf(leaf) || isLineGeometryLeaf(leaf);
+
+/** A point-family leaf: non-label, not a Polygon/Polyline path family, and
+ *  coordinate-capable (`getLatLng`). `.feature` is deliberately not consulted,
+ *  and neither is `instanceof` for the point class: a bare L.Marker/
+ *  CircleMarker or a custom getLatLng leaf is point geometry even when
+ *  downstream cannot consume it as a point feature yet. Polygon/Polyline
+ *  families are excluded even if a subclass adds getLatLng; note L.CircleMarker
+ *  and L.Circle extend L.Path but NOT L.Polygon/L.Polyline, so they remain
+ *  point family (only the polygon/polyline families are excluded, not every
+ *  Path subclass). */
+const isPointGeometryLeaf = (leaf: unknown): leaf is PointGeometryLeaf => {
+  if (!isObjectLike(leaf)) return false;
+  if (isPathGeometryLeaf(leaf)) return false;
+  if ((leaf as LabelAwareLayer).isLabel) return false;
+  return typeof (leaf as { getLatLng?: unknown }).getLatLng === "function";
+};
 
 /** The GeoJSON feature a leaf carries: its own `.feature` first, otherwise the
  *  first ancestor feature reachable through Leaflet's `_eventParents` parent
@@ -119,6 +126,7 @@ const pointFeatureOf = (leaf: unknown): GeoJSON.Feature | undefined => {
  *  is admitted because its leaf members are judged one by one - point members
  *  are coordinate-capable, line/polygon members are paths without getLatLng. */
 const isPointFeatureLeaf = (leaf: unknown): leaf is PointGeometryLeaf => {
+  if (isPathGeometryLeaf(leaf)) return false;
   if (!isPointGeometryLeaf(leaf)) return false;
   const feature = pointFeatureOf(leaf);
   if (!feature) return false;
@@ -136,6 +144,7 @@ const getGeometryType = (layer: L.Layer): string => {
   let hasPoly = false;
   let hasLine = false;
   let hasPoint = false;
+  let hasUnrecognized = false;
   walkLeaf(layer, (leaf: L.Layer) => {
     // Labels are non-geometry nodes — same rule as countFeatureGeometry.
     if ((leaf as LabelAwareLayer).isLabel) return;
@@ -145,12 +154,15 @@ const getGeometryType = (layer: L.Layer): string => {
     if (isPolygonGeometryLeaf(leaf)) hasPoly = true;
     else if (isLineGeometryLeaf(leaf)) hasLine = true;
     else if (isPointGeometryLeaf(leaf)) hasPoint = true;
+    else hasUnrecognized = true;
   });
   // Empty group or all-label layer → no data geometry.
   if (!hasData) return CONST.GEOM_TYPE.EMPTY;
-  // Data exists but no leaf is a recognised geometry family (e.g. a tile or
-  // an opaque custom leaf) → unknown, distinct from empty.
-  if (!hasPoly && !hasLine && !hasPoint) return CONST.GEOM_TYPE.UNKNOWN;
+  // Every non-label leaf must belong to the one geometry family for its icon:
+  // any unrecognised leaf (tile, opaque custom leaf, ...) makes the type
+  // unknown, even when it sits beside one recognised family. A group of only
+  // unrecognised leaves also lands here, distinct from empty.
+  if (hasUnrecognized) return CONST.GEOM_TYPE.UNKNOWN;
   const typeCount = Number(hasPoly) + Number(hasLine) + Number(hasPoint);
   // Any mix of families is unknown; there is no MIXED value and no per-pair
   // enumeration. The count column still reports the geometry census.
@@ -170,9 +182,11 @@ const countFeatureGeometry = (layer: L.Layer): number => {
   let count = 0;
   walkLeaf(layer, (leaf: L.Layer) => {
     if ((leaf as LabelAwareLayer).isLabel) return;
-    // One geometry census: paths first, then the point-family capability.
-    // `.feature` is not required — a bare Marker/CircleMarker is still data
-    // geometry, and the count never shrinks to the consumable point subset.
+    // One geometry census of RECOGNISED geometry-family leaves: paths first,
+    // then the point-family capability. `.feature` is not required — a bare
+    // Marker/CircleMarker is still data geometry, and the count never shrinks
+    // to the consumable point subset. An unrecognised/opaque leaf is not
+    // counted here, but it still makes getGeometryType return UNKNOWN.
     if (isPathGeometryLeaf(leaf) || isPointGeometryLeaf(leaf)) count++;
   });
   return count;

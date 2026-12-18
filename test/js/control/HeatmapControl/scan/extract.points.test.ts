@@ -210,10 +210,19 @@ describe("Heatmap source scan follows consumable points, not the panel type", ()
   });
 
   it("does not select pure Polygon or Polyline layers", () => {
-    const boxes = setup(["polys", "lines"]);
+    const boxes = setup(["polys", "lines", "custom-path"]);
     boxes.polys.children.push(polygonLeaf(1), polygonLeaf(2));
     boxes.lines.children.push(polylineLeaf(3), polylineLeaf(4));
-    refresh("polys", "lines");
+    // A Polygon that adds getLatLng + a Point feature is still polygon
+    // geometry: the path family is excluded before the point capability, so
+    // it is neither a census point nor a consumable heatmap point.
+    boxes["custom-path"].children.push(
+      Object.assign(new window.L.Polygon(), {
+        getLatLng: () => ({ lat: 26, lng: 119 }),
+        feature: pointFeature(9),
+      }),
+    );
+    refresh("polys", "lines", "custom-path");
 
     mgr.scanMapLayers();
 
@@ -222,6 +231,8 @@ describe("Heatmap source scan follows consumable points, not the panel type", ()
     expect(ctrl.getFeatureCount("polys")).toBe(2);
     expect(ctrl.getLayerType("lines")).toBe(GEOM_TYPE.LINE);
     expect(ctrl.getFeatureCount("lines")).toBe(2);
+    expect(ctrl.getLayerType("custom-path")).toBe(GEOM_TYPE.POLYGON);
+    expect(ctrl.getFeatureCount("custom-path")).toBe(1);
   });
 
   it("never gates the scan on the panel geometry type", () => {
