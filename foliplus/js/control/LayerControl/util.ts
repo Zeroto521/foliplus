@@ -4,7 +4,11 @@
 import * as SVGs from "./icon.js";
 import { GEOM_TYPE } from "#core/layer/index.js";
 
-/** Geometry-type SVG icon (UI concern; type detection lives in core/layer).
+/** Geometry-family SVG icon (UI concern; family detection lives in core/layer).
+ *  POINT means every geometry leaf belongs to the point family (including a
+ *  bare Marker/CircleMarker with no `.feature`); LINE / POLYGON likewise for
+ *  their single family. UNKNOWN covers any mix or an unclassifiable leaf —
+ *  there is no MIXED value and no per-combination icon.
  *  @param {string|null} type - Geometry type from GEOM_TYPE, resolved by the
  *    layer's surface. */
 const getTypeSVG = (type: string | null): string => {

@@ -472,6 +472,9 @@ class PaneManager {
         if (pathEl && pathEl.parentNode !== container) {
           groups.get(container)!.push(pathEl);
         }
+        // DOM/shadow carrier branch: only L.Marker owns icon + shadow panes.
+        // This is not geometry classification (CircleMarker is a point leaf
+        // with no marker icon/shadow); see core/layer/geometry.ts for family.
         if (l instanceof L.Marker) {
           const iconEl = l.getElement();
           if (paneEl && iconEl && iconEl.parentNode !== paneEl) {
@@ -587,6 +590,7 @@ class PaneManager {
     // the register path. One fragment is one append instead of N.
     const toMove: HTMLElement[] = [];
     walkLeaf(layer, leaf => {
+      // Shadow carrier only: CircleMarker/Circle have no shadow pane.
       if (!(leaf instanceof L.Marker)) return;
       leaf.options.shadowPane = shadowPaneName;
       const shadowEl = layerShadow(leaf as L.Layer);

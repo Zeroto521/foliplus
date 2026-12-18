@@ -7,6 +7,11 @@ import { PANEL_CLASS, dropdownOf, writeSelectValue } from "#ui/index.js";
 
 const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => {
   ctrl.mgr.scanMapLayers();
+  // The source list is the scanned layers that actually yield consumable
+  // points (m.pointLayers, each with its consumable-point count). It is not
+  // restricted to layers whose panel type icon is "point": a mixed layer with
+  // point features is selectable, while pure line/polygon layers drop out
+  // because their consumable point count is zero.
   // A source can appear after the settle pass already showed the empty-state
   // hint (a layer attaches late, or the user shows one): drop it as soon as the
   // list is non-empty so the hint cannot outlive the state it describes.

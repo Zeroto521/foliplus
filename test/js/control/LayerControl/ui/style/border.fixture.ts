@@ -221,6 +221,7 @@ export const makeLayerForGeometry = (
     kind === "line" ? "Polyline" : kind === "polygon" ? "Polygon" : "CircleMarker";
   const leaf = new (globalThis as any).L[cls]() as any;
   leaf.options = { color: "#ff0000", weight: 2, stroke: true };
+  if (kind === "point") leaf.getLatLng = () => ({ lat: 1, lng: 2 });
   leaf.feature = {
     geometry: {
       type: kind === "line" ? "LineString" : kind === "polygon" ? "Polygon" : "Point",

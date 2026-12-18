@@ -2,12 +2,13 @@
 //
 // The generic filter for ordinary data layers (GeoJSON polygons / lines /
 // circles / markers) needs a per-feature field view that the point snapshot
-// (snapshot.ts) does not carry: that builder only collects Marker /
-// CircleMarker, while the filter must reach every geometry leaf. This module
-// is the sibling builder: one pass over walkLeaf, counting every geometry
-// leaf (Polygon / Polyline / CircleMarker / Marker, skipping isLabel — the
-// exact `countFeatureGeometry` rule) for `total`, and collecting each one's
-// feature.properties into a normalised attribute bag.
+// (snapshot.ts) does not carry: that builder only collects consumable point
+// features, while the filter must reach every geometry leaf. This module is
+// the sibling builder: one pass over walkLeaf, counting every geometry leaf
+// (Polygon / Polyline / any point-capability leaf, skipping isLabel — the
+// exact `countFeatureGeometry` rule, read from the shared predicates in
+// `../geometry.js`) for `total`, and collecting each one's feature.properties
+// into a normalised attribute bag.
 //
 // The filter contract (per the generic-layer-filter design):
 //  ① Field domain: finite number → numeric; non-empty string → enum; boolean
@@ -27,6 +28,7 @@
 //
 // No DOM, no h3 — `filterLeafSet` is pure over { LayerFilterFeatures,
 // LayerFilter }, so it is unit-testable without a browser.
+import { isPathGeometryLeaf, isPointGeometryLeaf } from "../geometry.js";
 import {
   FILTER_KIND,
   type FilterDimension,
@@ -57,9 +59,9 @@ type FilterFeature = {
 };
 
 /** A layer's filterable attributes, read once and cached alongside the runtime
- *  row. `features` is every geometry leaf (Polygon / Polyline / CircleMarker
- *  / Marker, isLabel skipped); a leaf is filterable exactly when its `fields`
- *  bag is non-empty. */
+ *  row. `features` is every geometry leaf (Polygon / Polyline / point-capability
+ *  leaf, isLabel skipped); a leaf is filterable exactly when its `fields` bag
+ *  is non-empty. */
 type LayerFilterFeatures = {
   /** Every geometry leaf, deduped by L.stamp, in walk order. */
   readonly features: ReadonlyArray<FilterFeature>;
@@ -80,13 +82,11 @@ type LayerFilterFeatures = {
 type FeatureLeaf = L.Layer & { feature?: { properties?: Record<string, unknown> } };
 
 /** A geometry leaf per `countFeatureGeometry` (core/layer/geometry.ts): Polygon /
- *  Polyline / CircleMarker / Marker. A plain L.Marker without .feature still
- *  counts (it is a geometry leaf with an empty bag). */
+ *  Polyline / any point-capability leaf (`getLatLng`, regardless of `.feature`).
+ *  A plain L.Marker without .feature still counts (it is a geometry leaf with
+ *  an empty bag); a custom getLatLng leaf counts the same way. */
 const isGeometryLeaf = (leaf: L.Layer): boolean =>
-  leaf instanceof L.Polygon ||
-  leaf instanceof L.Polyline ||
-  leaf instanceof L.CircleMarker ||
-  leaf instanceof L.Marker;
+  isPathGeometryLeaf(leaf) || isPointGeometryLeaf(leaf);
 
 /** First-seen field domain type. A field's type is fixed by its first value
  *  in walk order; later values of another type are omitted from the bag (they

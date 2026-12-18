@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/domain/queryWalk.test.ts - the marker walk behind the point and feature reads.
 import RealLeaflet from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LayerFeatureData } from "#core/layer/index.js";
+import { type LayerFeatureData, countFeatureGeometry } from "#core/layer/index.js";
 import { createQueryWalk } from "#control/LayerControl/domain/queryWalk.js";
 
 /** Minimal Leaflet face the walk reads: the two marker constructors and the
@@ -336,5 +336,162 @@ describe("queryWalk against real Leaflet shapes", () => {
       properties: {},
     } as GeoJSON.Feature);
     expect(featuresOf([group])).toHaveLength(0);
+  });
+});
+
+describe("geometry census >= consumable point walk (panel count vs heatmap points)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("L", RealLeaflet);
+  });
+
+  const groupOf = (...leaves: L.Layer[]): L.Layer =>
+    ({
+      eachLayer: (fn: (layer: L.Layer) => void) => leaves.forEach(fn),
+    }) as unknown as L.Layer;
+
+  const customLeaf = (
+    lat: number,
+    lng: number,
+    featureEnvelope?: GeoJSON.Feature,
+  ): L.Layer =>
+    Object.assign(
+      { getLatLng: () => ({ lat, lng }) },
+      featureEnvelope ? { feature: featureEnvelope } : {},
+    ) as unknown as L.Layer;
+
+  const withFeature = <T extends L.Layer>(leaf: T, f: GeoJSON.Feature): T => {
+    (leaf as T & { feature?: GeoJSON.Feature }).feature = f;
+    return leaf;
+  };
+
+  const pointFeature: GeoJSON.Feature = {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [119, 26] },
+    properties: { value: 3 },
+  };
+
+  const walkFeatures = (group: L.Layer): LayerFeatureData[] => {
+    const features: LayerFeatureData[] = [];
+    createQueryWalk({ resolveLayer: () => group }).forEachFeature("g", feature =>
+      features.push(feature),
+    );
+    return features;
+  };
+
+  it("counts every geometry leaf, and walks only consumable points in a pure point layer", () => {
+    const multiPoint = RealLeaflet.geoJSON({
+      type: "Feature",
+      geometry: {
+        type: "MultiPoint",
+        coordinates: [
+          [1, 2],
+          [3, 4],
+        ],
+      },
+      properties: { value: 7 },
+    } as GeoJSON.Feature);
+    const collection = RealLeaflet.geoJSON({
+      type: "Feature",
+      geometry: {
+        type: "GeometryCollection",
+        geometries: [
+          { type: "Point", coordinates: [5, 6] },
+          {
+            type: "LineString",
+            coordinates: [
+              [0, 0],
+              [1, 1],
+            ],
+          },
+          {
+            type: "Polygon",
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [0, 1],
+                [0, 0],
+              ],
+            ],
+          },
+        ],
+      },
+      properties: { value: 9 },
+    } as GeoJSON.Feature);
+    const circle = withFeature(
+      new RealLeaflet.Circle([26, 119], { radius: 10 }),
+      pointFeature,
+    );
+    const group = groupOf(
+      new RealLeaflet.Marker([26, 119]), // bare: geometry census only
+      customLeaf(26, 119, pointFeature), // custom getLatLng + feature: both
+      customLeaf(26, 119), // custom getLatLng without feature: census only
+      multiPoint, // two inherited-feature markers
+      collection, // one point marker + line + polygon members
+      circle, // real Circle with a Point feature
+    );
+
+    const features = walkFeatures(group);
+    expect(countFeatureGeometry(group)).toBe(9);
+    expect(features).toHaveLength(5);
+    expect(countFeatureGeometry(group)).toBeGreaterThanOrEqual(features.length);
+    expect(features.map(f => f.properties)).toEqual([
+      { value: 3 },
+      { value: 7 },
+      { value: 7 },
+      { value: 9 },
+      { value: 3 },
+    ]);
+  });
+
+  it("walks zero points for pure line/polygon layers while the geometry census counts them", () => {
+    const paths = groupOf(
+      new RealLeaflet.Polygon([
+        [0, 0],
+        [1, 0],
+        [0, 1],
+      ]),
+      new RealLeaflet.Polyline([
+        [0, 0],
+        [1, 1],
+      ]),
+    );
+    expect(countFeatureGeometry(paths)).toBe(2);
+    expect(walkFeatures(paths)).toEqual([]);
+  });
+
+  it("walks only the consumable points of a Point + Polygon mixed layer", () => {
+    const mixed = groupOf(
+      withFeature(new RealLeaflet.Marker([26, 119]), pointFeature),
+      withFeature(
+        new RealLeaflet.Polygon([
+          [0, 0],
+          [1, 0],
+          [0, 1],
+        ]),
+        {
+          type: "Feature",
+          geometry: { type: "Polygon", coordinates: [] },
+          properties: {},
+        },
+      ),
+    );
+    const features = walkFeatures(mixed);
+    expect(countFeatureGeometry(mixed)).toBe(2);
+    expect(features).toHaveLength(1);
+    expect(countFeatureGeometry(mixed)).toBeGreaterThanOrEqual(features.length);
+  });
+
+  it("excludes label leaves from both the census and the walk", () => {
+    const labelMarker = withFeature(new RealLeaflet.Marker([26, 119]), pointFeature);
+    (labelMarker as unknown as { isLabel: boolean }).isLabel = true;
+    const labelCircle = withFeature(
+      new RealLeaflet.CircleMarker([26, 119], {}),
+      pointFeature,
+    );
+    (labelCircle as unknown as { isLabel: boolean }).isLabel = true;
+    const labelled = groupOf(labelMarker, labelCircle);
+    expect(countFeatureGeometry(labelled)).toBe(0);
+    expect(walkFeatures(labelled)).toEqual([]);
   });
 });

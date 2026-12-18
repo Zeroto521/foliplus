@@ -6,8 +6,8 @@
 //     → enum ("true"/"false" labels, bag holds the RAW boolean); null / object
 //     / array / NaN / ±Infinity / undefined → key omitted from the bag, the
 //     feature still counts toward total.
-//  ② total = all geometry leaf (Polygon/Polyline/CircleMarker/Marker, skip
-//     isLabel, ignore properties); filterable feature = subset (≥1 field).
+//  ② total = all geometry leaf (Polygon/Polyline/getLatLng-capability leaf,
+//     skip isLabel, ignore properties); filterable feature = subset (≥1 field).
 //  ③ no properties → in total, not filterable; has properties but only
 //     non-filterable values → in total, not filterable.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,6 +66,9 @@ const makeLeaf = (
           ? CircleMarker
           : Marker;
   const leaf = new cls() as any;
+  if (kind === "circle" || kind === "marker") {
+    leaf.getLatLng = () => ({ lat: 0, lng: 0 });
+  }
   if (props !== undefined) leaf.feature = { properties: props };
   if (isLabel) leaf.isLabel = true;
   return leaf;
@@ -96,6 +99,19 @@ describe("buildFilterFeatures — walk, geometry types, total", () => {
     const bare = makeLeaf("marker");
     const feat = buildFilterFeatures(group(bare));
     expect(feat.total).toBe(1);
+    expect(feat.features[0].fields).toEqual({});
+  });
+
+  it("counts a custom getLatLng leaf by capability, matching the panel census", () => {
+    // The shared geometry predicate is getLatLng capability, not a class list:
+    // a third-party point leaf without `.feature` is still data geometry, so
+    // the filter total agrees with countFeatureGeometry.
+    const custom = {
+      getLatLng: () => ({ lat: 1, lng: 2 }),
+    } as unknown as L.Layer;
+    const feat = buildFilterFeatures(group(custom));
+    expect(feat.total).toBe(1);
+    expect(feat.features[0].leaf).toBe(custom);
     expect(feat.features[0].fields).toEqual({});
   });
 
