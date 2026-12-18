@@ -255,8 +255,9 @@ const barrelTypeProblems = (
       problems.push(`${name}: reason shorter than 20 characters`);
     }
     if (row.kind === "forbidden") {
-      if (names.includes(name))
+      if (names.includes(name)) {
         problems.push(`${file}: internal type ${name} is exported`);
+      }
       continue;
     }
     if (!names.includes(name)) {
