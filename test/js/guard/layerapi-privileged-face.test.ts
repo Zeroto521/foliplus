@@ -408,7 +408,9 @@ const legacyNameProblems = (
 };
 
 describe("the retired internal row name", { timeout: 60_000 }, () => {
+  let cached: Map<string, string> | undefined;
   const sources = (): Map<string, string> => {
+    if (cached) return new Map(cached);
     const out = new Map<string, string>();
     const add = (file: string): void => {
       out.set(relative(ROOT, file).replace(/\\/g, "/"), readFileSync(file, "utf8"));
@@ -420,7 +422,8 @@ describe("the retired internal row name", { timeout: 60_000 }, () => {
     for (const file of walkFiles(resolve(ROOT, "test/js"), { extensions: [".ts"] })) {
       add(file);
     }
-    return out;
+    cached = out;
+    return new Map(out);
   };
 
   it("names the old type nowhere outside its reviewed aliases", () => {
@@ -435,11 +438,14 @@ describe("the retired internal row name", { timeout: 60_000 }, () => {
     expect(legacyNameProblems(injected)).toContain(
       "foliplus/js/probe.ts: 1 legacy LayerInfo",
     );
+    // Caching is internal: mutating one returned map must not leak to the next.
+    expect(sources().has("foliplus/js/probe.ts")).toBe(false);
     const stale = sources();
     stale.delete("foliplus/js/type/global.d.ts");
     expect(legacyNameProblems(stale)).toContain(
       "foliplus/js/type/global.d.ts: stale allowlist entry",
     );
+    expect(sources().has("foliplus/js/type/global.d.ts")).toBe(true);
     expect(
       legacyNameProblems(new Map([["foliplus/js/probe.ts", "const x = 1;"]])),
     ).toContain("scanned only 1 files");
