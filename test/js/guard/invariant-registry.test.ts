@@ -279,6 +279,14 @@ describe("section 8 invariant registry", () => {
     ).toContain(`#${waived.id}: unknown review milestone v9.9`);
   });
 
+  it("rejects a current milestone that is not a MILESTONES entry (negative fixture)", () => {
+    // An unknown current label makes `now = -1`, which silently skips every
+    // expiry check; it must be a member of the ordered list.
+    expect(
+      validateInvariantRegistry(INVARIANTS, stem => guardStems.has(stem), "v9.9"),
+    ).toContain("CURRENT_MILESTONE v9.9 is not a MILESTONES entry");
+  });
+
   it("rejects an internal card id as a review card (negative fixture)", () => {
     const waived = INVARIANTS.find(entry => entry.probeWaived !== undefined);
     if (!waived) throw new Error("no waived invariant to corrupt");
@@ -288,6 +296,39 @@ describe("section 8 invariant registry", () => {
         stem => guardStems.has(stem),
       ),
     ).toContain(`#${waived.id}: review card must be a real GitHub id`);
+  });
+
+  it("rejects row shape drift: id, empty text, duplicate guard, missing row", () => {
+    const check = (rows: InvariantEntry[]): string[] =>
+      validateInvariantRegistry(rows, stem => guardStems.has(stem));
+    expect(check([...INVARIANTS, { ...INVARIANTS[0], id: 14 }])).toContain(
+      "#14: not a section 8 invariant",
+    );
+    expect(check(withRow(1, { invariant: "  " }))).toContain(
+      "#1: empty invariant text",
+    );
+    expect(check(withRow(1, { guards: ["order-source", "order-source"] }))).toContain(
+      "#1: duplicate guard in its own list",
+    );
+    expect(check(INVARIANTS.filter(entry => entry.id !== 13))).toContain(
+      "#13: expected exactly one row, found 0",
+    );
+    expect(check(withRow(7, { reason: undefined }))).toContain(
+      "#7: test-only without a reason",
+    );
+  });
+
+  it("rejects probe fields on a non-guarded row (negative fixtures)", () => {
+    const testOnly = INVARIANTS.find(entry => entry.status === "test-only");
+    if (!testOnly) throw new Error("no test-only invariant to corrupt");
+    const check = (rows: InvariantEntry[]): string[] =>
+      validateInvariantRegistry(rows, stem => guardStems.has(stem));
+    expect(check([{ ...testOnly, probe: "some:probe" }])).toContain(
+      `#${testOnly.id}: probe on a non-guarded row`,
+    );
+    expect(check([{ ...testOnly, probeWaived: "why" }])).toContain(
+      `#${testOnly.id}: probeWaived on a non-guarded row`,
+    );
   });
 });
 
@@ -734,6 +775,27 @@ describe("glossary table registry", () => {
       `${second.term}: owner ${first.owner} is defined in several families`,
     );
   });
+
+  it("turns RED on a defined row without an owner and an unknown status", () => {
+    expect(problems(withRow({ owner: undefined }))).toContain(
+      `${defined.term}: defined without an owner`,
+    );
+    expect(problems(withRow({ status: "done" as never }))).toContain(
+      `${defined.term}: unknown status done`,
+    );
+  });
+
+  it("turns RED on every anti-vacuous floor", () => {
+    const one = [GLOSSARY.find(row => row.status === "defined")!];
+    expect(problems(one)).toEqual(
+      expect.arrayContaining([
+        "table has 1 rows (< 20)",
+        "table covers 1 families (< 7)",
+        "table has 1 defined rows (< 10)",
+        "table resolves 1 owners (< 15)",
+      ]),
+    );
+  });
 });
 
 describe("test strategy registry", () => {
@@ -791,6 +853,23 @@ describe("test strategy registry", () => {
     );
     expect(validateTestStrategyRegistry(bad, () => true)).toContain(
       "parity: unknown status done",
+    );
+  });
+
+  it("rejects a duplicate id and an unknown id", () => {
+    const accept = () => true;
+    expect(
+      validateTestStrategyRegistry(
+        [...TEST_STRATEGY_REGISTRY, TEST_STRATEGY_REGISTRY[0]],
+        accept,
+      ),
+    ).toContain("a strategy id is declared twice");
+    const ghost = [
+      ...TEST_STRATEGY_REGISTRY,
+      { ...TEST_STRATEGY_REGISTRY[0], id: "ghost" as never },
+    ];
+    expect(validateTestStrategyRegistry(ghost, accept)).toContain(
+      "ghost: unknown strategy id",
     );
   });
 });
