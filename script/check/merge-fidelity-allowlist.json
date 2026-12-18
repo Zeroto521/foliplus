@@ -303,5 +303,15 @@
     "file": "test/js/guard/controller-size.test.ts",
     "reason": "Main #2351 rewrote the point-walk members around PointLeaf and lowered controller.ts to the measured 2186 (BUDGET = 2186); this branch's N3 row-type cleanup names the registry row explicitly in controller.ts's import list, adding one line, so the combined controller.ts measures 2187. The merge conflict keeps #2351's point-walk code intact and re-pins the ratchet to the measured 2187 with both causes recorded in the history comment; no main hunk is reverted.",
     "mainBlob": "edf1e0fe8053b3f2122d7b34672adce39f5fcddc"
+  },
+  {
+    "file": "foliplus/js/core/geocode/geocoder.ts",
+    "reason": "Main #2353 introduced the page-level GeocodeRuntime and a local provider-fallback warning here; this branch's safeEval=B work added warnInvalidProvider in registry.ts for both safeResolve and SearchControl. The merge keeps #2353's GeocodeRuntime wiring, cache/queue ownership and safeResolve fallback intact and routes the catch through the one shared registry.warnInvalidProvider helper, with #2353's bounded WARN_LIMIT=20 and cyclic-safe spec labelling folded into that helper. The duplicate local helper is removed rather than kept beside it; warn-once per unresolved spec, cyclic-spec survival and the Nominatim fallback are preserved and covered by both geocoder.share.test.ts and geocoder.test.ts.",
+    "mainBlob": "63daf4480bdd89ecb21c46f1f8134011ee643b8c"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted.",
+    "mainBlob": "b4623fff58b5e8247d0adbbee00674abb724668e"
   }
 ]
