@@ -44,10 +44,11 @@ const CONTROLLER = resolve(
  *  the B4 integration deletes the old slots, but the pure export facts
  *  producer and the merged branches net to the measured 2188; every following
  *  slice must lower it again. */
-// Q-FILTER-1 v7: the filter-slot implementation moved into the per-map filter
-// runtime and controller-side fields were contracted to `filterRuntime`;
-// the measured count is 2177.
-const BUDGET = 2177;
+// Main #2351 raised the measured count to 2186. Q-FILTER-1 v7 then moved the
+// filter-slot implementation into the per-map filter runtime and contracted
+// the controller-side fields to `filterRuntime`; the merged measured count is
+// 2175.
+const BUDGET = 2175;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

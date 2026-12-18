@@ -151,6 +151,7 @@
 - `LocateControl` / `CSS`: the Location popup wraps a long unspaced address and caps its height at 40vh with a scroll, so the text no longer paints outside the popup box ([#2119](https://github.com/Zeroto521/foliplus/pull/2119))
 - `LayerControl`: a second full LayerControl on the same map is refused with a hint instead of mounting a second `LayerAPI` over the owner and rebinding the shared filter store ([#2146](https://github.com/Zeroto521/foliplus/pull/2146))
 - `BaseControl` / locale: the shared header trims the injected component tables to one language only when every control on the figure resolved the same non-empty locale; a mixed or auto-detect page keeps every language instead of shipping only the first control's ([#2345](https://github.com/Zeroto521/foliplus/pull/2345))
+- `LayerControl` / `HeatmapControl`: the point walk reads every point feature leaf, so the child markers of a GeoJSON `MultiPoint` or `GeometryCollection` no longer disappear from the Heatmap scan ([#2351](https://github.com/Zeroto521/foliplus/pull/2351))
 
 ## [v0.4.1] (2026-10-18)
 
