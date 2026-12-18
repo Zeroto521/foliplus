@@ -221,7 +221,7 @@ const GLOSSARY: readonly GlossaryEntry[] = [
     guard: "author-name-single-write",
     status: "drift",
     reason:
-      "a field of LayerInfo (layer.ts:127), not a symbol of its own; OrderNode has no authorName",
+      "a field of LayerRecord (layer.ts:127), not a symbol of its own; OrderNode has no authorName",
   },
   {
     term: "name",
@@ -229,7 +229,7 @@ const GLOSSARY: readonly GlossaryEntry[] = [
     guard: "author-name-single-write",
     status: "drift",
     reason:
-      "a field of LayerInfo (layer.ts:122) and OrderNode (doc.ts:33), not an exported symbol",
+      "a field of LayerRecord (layer.ts:122) and OrderNode (doc.ts:33), not an exported symbol",
   },
 ];
 
