@@ -2,7 +2,7 @@
 // resetting the last live intent never resurrects old persisted fields, while
 // a filter-only layer survives an ordinary save until the filter writer clears it.
 import { initFixture } from "./ui/fixture.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   FILTER_SOURCE,
   type LayerFilter,
@@ -139,5 +139,63 @@ describe("LayerControl persistence — absent live rows never revive stale field
     flushLayerDoc(map);
     expect(storedLayer(map)).toBeUndefined();
     expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+  });
+
+  it('dropPersisted("all") returns false without saving when only a bare live host exists', () => {
+    const { manager } = initFixture();
+    manager.registerFilterHost({
+      layerId: "ghostProbe",
+      source: "bare",
+      contractVersion: 1,
+      host: {
+        normalize: (filter: LayerFilter) => filter,
+        apply: vi.fn(),
+        invalidate: vi.fn(),
+      },
+    });
+    expect(manager.getFilterSlot("ghostProbe", "bare")).not.toBeNull();
+    const save = vi.spyOn(manager.ui!, "saveState");
+    expect(manager.dropPersisted("ghostProbe", "all")).toBe(false);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('dropPersisted("all") clears a declaration-only slot and reports true once', () => {
+    const { manager } = initFixture({
+      beforeController: (m: any) => {
+        (window as unknown as { map: unknown }).map = m;
+      },
+    });
+    const save = vi.spyOn(manager.ui!, "saveState");
+    manager.setFilterDeclaration("ghostLayer", "points", RANGE);
+    expect(manager.getFilter("ghostLayer", "points")).toEqual(RANGE);
+
+    expect(manager.dropPersisted("ghostLayer", "all")).toBe(true);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(manager.getFilter("ghostLayer", "points")).toBeUndefined();
+    expect(manager.getFilterSlot("ghostLayer", "points")).toBeNull();
+
+    expect(manager.dropPersisted("ghostLayer", "all")).toBe(false);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("deleteLayer clears non-generic persisted slots and declarations for the id", () => {
+    const { manager, map } = initFixture({
+      beforeController: seedStale({
+        overrides: [],
+        filter: { "heatmap:points": { value: RANGE, owned: true } },
+      }),
+    });
+    manager.setFilterDeclaration("base1", "measure", RANGE);
+    expect(manager.getFilter("base1", "points")).toEqual(RANGE);
+    expect(manager.getFilter("base1", "measure")).toEqual(RANGE);
+
+    expect(manager.deleteLayer("base1")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+
+    expect(storedLayer(map)).toBeUndefined();
+    expect(manager.getFilter("base1", "points")).toBeUndefined();
+    expect(manager.getFilter("base1", "measure")).toBeUndefined();
+    expect(manager.getFilterSlot("base1", "measure")).toBeNull();
   });
 });

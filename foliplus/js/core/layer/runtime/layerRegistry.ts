@@ -1,4 +1,4 @@
-// core/layer/runtime/layerInfoRegistry — ordered layer data model (list + id index + read-only view).
+// core/layer/runtime/layerRegistry — ordered layer data model (list + id index + read-only view).
 // Pure data, no DOM / CONFIG dependency. The LayerController orchestrates mutations.
 import { ROLE } from "../const.js";
 import {
@@ -6,7 +6,7 @@ import {
   folderNameLength,
   folderNameTooLong,
 } from "../model/folderName.js";
-import type { LayerInfo, LayerKind } from "../model/layer.js";
+import type { LayerKind, LayerRecord } from "../model/layer.js";
 import { deriveLayerKind, findLayer } from "./capabilityQuery.js";
 import { registerLayerLookup } from "./layerLookup.js";
 import type { RegisterLayerOpts } from "./type.js";
@@ -14,7 +14,7 @@ import { safeSVG } from "#core/sanitize.js";
 import { createLogger } from "#platform/log.js";
 
 // Mutating methods blocked on the read-only view.
-const log = createLogger("LayerInfoRegistry");
+const log = createLogger("LayerRegistry");
 
 /** Reject a position the array mutators cannot honour. `max` is inclusive:
  *  `insertAt` may append at `items.length`. Without this
@@ -47,7 +47,7 @@ const MUTATING_METHODS: ReadonlySet<string> = new Set([
  *  never saw validated. Registration is never blocked. */
 const declaredFolderOf = (
   opts: RegisterLayerOpts,
-  existingLi?: LayerInfo | null,
+  existingLi?: LayerRecord | null,
 ): string | null => {
   if (opts.folder == null) {
     return existingLi?.folder ?? null;
@@ -106,7 +106,7 @@ const carrierFor = (
   canvas: HTMLCanvasElement | null,
   color: string | null,
   custom: unknown,
-): LayerInfo["carrier"] => ({
+): LayerRecord["carrier"] => ({
   layer,
   canvas,
   element: color != null ? canvas : null,
@@ -130,13 +130,13 @@ const carrierFor = (
  *   `api.unregisterLayer(id)`    — remove
  *   `api.bringLayerToFront(id)`  — reorder
  */
-class LayerInfoRegistry {
+class LayerRegistry {
   /** Ordered entries. Direct mutation is unsupported: it desynchronizes
    *  `byId` and the id → position map. Go through the methods below; a
    *  caller that injects corruption must run a structural method (or
    *  `upsert`) before trusting `indexOfId` again. */
-  items: LayerInfo[];
-  byId: Map<string, LayerInfo>;
+  items: LayerRecord[];
+  byId: Map<string, LayerRecord>;
   /** id → live array position. Maintained by every structural mutator so the
    *  drag hot path resolves a row without an O(N) scan per event. */
   private positionById: Map<string, number>;
@@ -144,9 +144,9 @@ class LayerInfoRegistry {
   /** Frozen id projection, dropped by every structural mutation: one identity
    *  per revision, so a repeat read does not allocate a second array. */
   private idsView: readonly string[] | null = null;
-  view: LayerInfo[];
+  view: LayerRecord[];
 
-  constructor(data: LayerInfo[] = [], map?: L.Map) {
+  constructor(data: LayerRecord[] = [], map?: L.Map) {
     this.items = data.map(l => this.createLayerInfo(l, undefined, map));
     this.byId = new Map(this.items.map(l => [l.id, l]));
     this.positionById = new Map();
@@ -165,16 +165,16 @@ class LayerInfoRegistry {
    * Create a layer info object with all fields populated.
    *
    * @param {RegisterLayerOpts} opts - Raw options from registerLayer().
-   * @param {LayerInfo} [existingLi] - Existing layer info for re-registration.
+   * @param {LayerRecord} [existingLi] - Existing layer info for re-registration.
    * @param {L.Map} [map] - Leaflet map. If provided, resolves `layer` from
    *   the map/window globals when `opts.layer` is absent.
-   * @returns {LayerInfo} A complete layerInfo object.
+   * @returns {LayerRecord} A complete layerInfo object.
    */
   createLayerInfo(
     opts: RegisterLayerOpts,
-    existingLi?: LayerInfo,
+    existingLi?: LayerRecord,
     map?: L.Map,
-  ): LayerInfo {
+  ): LayerRecord {
     // Resolve-once at registration (target: no `layer: null` lazy residue on
     // this path). A later `layerInfo.layer ?? findLayer` is the documented
     // late-binding fallback for folium's script-stream order only.
@@ -363,7 +363,7 @@ class LayerInfoRegistry {
     return this.byId.has(id);
   }
 
-  indexOf(layerInfo: LayerInfo) {
+  indexOf(layerInfo: LayerRecord) {
     return this.items.indexOf(layerInfo);
   }
 
@@ -403,7 +403,7 @@ class LayerInfoRegistry {
   /** Enforce the overlay-before-base partition at the write edge. `idx` is
    *  the insertion position in `0..items.length`; a base may land at or after
    *  the base role's start, an overlay only before it. */
-  private assertPlacement(method: string, layerInfo: LayerInfo, idx: number): void {
+  private assertPlacement(method: string, layerInfo: LayerRecord, idx: number): void {
     const firstBase = this.baseBlockStart();
     const valid = layerInfo.role === ROLE.BASE ? idx >= firstBase : idx <= firstBase;
     if (!valid) {
@@ -428,7 +428,7 @@ class LayerInfoRegistry {
    *  cannot be the second structural write that bypasses the partition. The
    *  registry enforces this itself, not through its callers — the
    *  controller's friendly gate is the first line, this is the backstop. */
-  upsert(layerInfo: LayerInfo): LayerInfo {
+  upsert(layerInfo: LayerRecord): LayerRecord {
     const existing = this.byId.get(layerInfo.id);
     if (!existing) {
       // A new entry enters at its role's edge: push() would let an overlay
@@ -469,7 +469,7 @@ class LayerInfoRegistry {
   /** Insert at the front (used for new overlay layers). A base layer is
    *  refused: index 0 lives inside the overlay role, and letting one land
    *  there would break the partition this class exists to keep. */
-  prepend(layerInfo: LayerInfo): LayerInfo {
+  prepend(layerInfo: LayerRecord): LayerRecord {
     this.assertNewId("prepend", layerInfo.id);
     if (layerInfo.role === ROLE.BASE) {
       throw new Error(
@@ -490,7 +490,7 @@ class LayerInfoRegistry {
    *  `items.length` (append); anything else is refused by `assertIndex`.
    *  The placement gate keeps the overlay/base partition intact, and an id
    *  already in the registry is refused — updates belong to `upsert`. */
-  insertAt(layerInfo: LayerInfo, idx: number): LayerInfo {
+  insertAt(layerInfo: LayerRecord, idx: number): LayerRecord {
     this.assertNewId("insertAt", layerInfo.id);
     assertIndex("insertAt", idx, this.items.length);
     this.assertPlacement("insertAt", layerInfo, idx);
@@ -502,7 +502,7 @@ class LayerInfoRegistry {
     return layerInfo;
   }
 
-  remove(id: string): LayerInfo | null {
+  remove(id: string): LayerRecord | null {
     const layerInfo = this.byId.get(id);
     if (!layerInfo) return null;
     const idx = this.items.indexOf(layerInfo);
@@ -517,7 +517,7 @@ class LayerInfoRegistry {
   /** Move an existing layer to index 0 (bring to front). Refuses a base
    *  layer: index 0 lives inside the overlay role, and the partition is
    *  the registry's own invariant, not its callers' responsibility. */
-  moveToFront(id: string): LayerInfo | null {
+  moveToFront(id: string): LayerRecord | null {
     const layerInfo = this.byId.get(id);
     if (!layerInfo) return null;
     const idx = this.items.indexOf(layerInfo);
@@ -537,7 +537,7 @@ class LayerInfoRegistry {
   }
 
   /** Rebuild both list and index from a new ordered array. */
-  replace(newList: LayerInfo[]) {
+  replace(newList: LayerRecord[]) {
     this.items.splice(0, this.items.length, ...newList);
     this.byId = new Map(this.items.map(l => [l.id, l]));
     this.reindex();
@@ -562,7 +562,7 @@ class LayerInfoRegistry {
     const orderSet = new Set(z);
     const display = z
       .map(id => this.byId.get(id))
-      .filter((info): info is LayerInfo => info !== undefined)
+      .filter((info): info is LayerRecord => info !== undefined)
       .concat(this.items.filter(info => !orderSet.has(info.id)));
     this.items.splice(0, this.items.length, ...display);
     this.byId = new Map(this.items.map(l => [l.id, l]));
@@ -594,4 +594,4 @@ class LayerInfoRegistry {
   }
 }
 
-export { LayerInfoRegistry };
+export { LayerRegistry };

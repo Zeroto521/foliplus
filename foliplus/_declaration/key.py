@@ -14,7 +14,7 @@ FOLDER_KEY = "folder"
 #: A folder name is a short label read on a list row, not a data field: past
 #: this the row's ellipsis hides everything and the value is far likelier a
 #: pasted value than a name. Mirrors FOLDER_NAME_MAX in the JS reader
-#: (LayerInfoRegistry), so Python and JS cannot disagree about which names
+#: (LayerRegistry), so Python and JS cannot disagree about which names
 #: reach the panel. Measured after normalising, so whitespace padding cannot
 #: disguise a long name and a padded name is judged by what the author sees.
 FOLDER_NAME_MAX = 64

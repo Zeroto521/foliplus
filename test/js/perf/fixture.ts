@@ -9,7 +9,7 @@
 // benchmarks cannot drift into measuring different work.
 import {
   LAYER_KIND,
-  type LayerInfo,
+  type LayerRecord,
   ORDER_KIND,
   type OrderDoc,
 } from "#core/layer/index.js";
@@ -19,7 +19,7 @@ import {
 const rank = (index: number, width: number): string =>
   `a${String(index).padStart(width, "0")}`;
 
-const info = (id: string, role: "overlay" | "base"): LayerInfo =>
+const info = (id: string, role: "overlay" | "base"): LayerRecord =>
   ({
     id,
     name: id,
@@ -33,7 +33,7 @@ const info = (id: string, role: "overlay" | "base"): LayerInfo =>
     paneSpecs: [],
     iconSvg: null,
     type: null,
-  }) as LayerInfo;
+  }) as LayerRecord;
 
 /** One document's composition. Branch counts are node counts; root counts are
  *  leaves. `rankWidth` only has to fit the largest sibling index. */
@@ -49,7 +49,7 @@ type FixtureShape = {
 
 type OrderFixture = {
   readonly doc: OrderDoc;
-  readonly registry: LayerInfo[];
+  readonly registry: LayerRecord[];
   readonly leaves: number;
   /** First root overlay, `""` when the shape has none: the node a move or
    *  reorder benchmark steps. */
@@ -67,7 +67,7 @@ const buildOrderFixture = (shape: FixtureShape): OrderFixture => {
     rankWidth = 5,
   } = shape;
   const nodes: OrderDoc["nodes"] = {};
-  const registry: LayerInfo[] = [];
+  const registry: LayerRecord[] = [];
   let rootIndex = 0;
 
   const addLeaf = (

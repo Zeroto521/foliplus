@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/controller.reorder — z-order moves, bring-to-front and enforceOrder.
 import {
   TileLayer,
+  createController,
   createLayerControllerFixture,
   orderFromRoles,
   readOrderTreeStorage,
@@ -10,7 +11,7 @@ import { initFixture, polygonLayer } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { FALLBACK_PANE_PREFIX, folderDocKey, layerKeyOf } from "#core/layer/index.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 
 // ===========================================================================
 // moveLayerUp / moveLayerDown (merged from move.test.ts)
@@ -123,7 +124,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moves an overlay one position up", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
       { id: "c", name: "C", role: "overlay" },
@@ -135,7 +136,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("returns false when layer is already at top", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
@@ -143,12 +144,12 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("returns false for unknown layer id", () => {
-    manager = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
+    manager = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     expect(manager.moveLayerUp("unknown")).toBe(false);
   });
 
   it("does not move base layer past overlay boundary", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
       { id: "base1", name: "Base", role: "base" },
@@ -160,7 +161,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moves an overlay one position down", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
       { id: "c", name: "C", role: "overlay" },
@@ -172,7 +173,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("returns false when layer is already at bottom of group", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
@@ -180,7 +181,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("does not move overlay past base boundary", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "base1", name: "Base", role: "base" },
       { id: "base2", name: "Base2", role: "base" },
@@ -189,7 +190,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moves base layer down within base group", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "base1", name: "Base1", role: "base" },
       { id: "base2", name: "Base2", role: "base" },
@@ -200,7 +201,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moveLayerUp and moveLayerDown are inverse operations", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
       { id: "c", name: "C", role: "overlay" },
@@ -224,7 +225,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("maintains z-index order after move", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
@@ -241,13 +242,13 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("returns false when only one layer exists", () => {
-    manager = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
+    manager = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     expect(manager.moveLayerUp("a")).toBe(false);
     expect(manager.moveLayerDown("a")).toBe(false);
   });
 
   it("moves first overlay to the top of overlay group", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
       { id: "c", name: "C", role: "overlay" },
@@ -261,7 +262,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("does not move overlay that is the only overlay into base group", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "base1", name: "Base1", role: "base" },
     ]);
@@ -269,7 +270,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("reorder works across multiple base layers", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
       { id: "base1", name: "Base1", role: "base" },
@@ -285,7 +286,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moveLayerUp calls enforceOrder", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
@@ -295,7 +296,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moveLayerDown returns false when layer is already at bottom of base group", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "base1", name: "Base1", role: "base" },
     ]);
@@ -303,7 +304,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moveLayerUp returns false when layer is the only overlay", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "base1", name: "Base1", role: "base" },
     ]);
@@ -311,7 +312,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moveLayerUp returns false when layer is the only base map", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "base1", name: "Base1", role: "base" },
     ]);
@@ -319,7 +320,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moveLayerDown calls enforceOrder", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
@@ -333,7 +334,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     // UI's rebuildAfterLayoutChange directly; it now rides the same bus the rest of
     // the reorder paths do, so a missing emit silently breaks drag + keyboard
     // reordering. Attach a bare ui + uiContainer to reach the branch.
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
@@ -352,7 +353,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
   });
 
   it("moveLayerDown publishes an order hint on the view channel", () => {
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
@@ -382,7 +383,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     vi.useFakeTimers();
     vi.clearAllTimers();
     window.localStorage.clear();
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
       { id: "c", name: "C", role: "overlay" },
@@ -418,7 +419,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     // that all of them are inert. If a later edit adds enforcement between the
     // check and the early return, these catch it; the per-case behavior itself
     // is covered by the boundary tests above.
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "base1", name: "Base1", role: "base" },
     ]);

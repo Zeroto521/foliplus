@@ -1,14 +1,14 @@
 // test/js/control/LayerControl/domain/styleQuery — direct coverage for the one style-snapshot part moved out of controller.ts.
 import { initFixture } from "../ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LayerInfoRegistry } from "#core/layer/index.js";
+import type { LayerRegistry } from "#core/layer/index.js";
 import { createStyleQuery } from "#control/LayerControl/domain/styleQuery.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 type Internals = {
   ui: LayerUI | null;
-  layerRegistry: LayerInfoRegistry;
+  layerRegistry: LayerRegistry;
   label: LabelManager;
 };
 
@@ -34,7 +34,7 @@ describe("createStyleQuery", () => {
   it("returns null before the panel is attached", () => {
     const part = createStyleQuery({
       uiOf: () => null,
-      registryOf: () => ({}) as LayerInfoRegistry,
+      registryOf: () => ({}) as LayerRegistry,
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
     });
@@ -46,7 +46,7 @@ describe("createStyleQuery", () => {
     const i = manager as Internals;
     const part = createStyleQuery({
       uiOf: () => i.ui,
-      registryOf: () => ({ get: () => undefined }) as unknown as LayerInfoRegistry,
+      registryOf: () => ({ get: () => undefined }) as unknown as LayerRegistry,
       labelOf: () => i.label,
       warn: vi.fn(),
     });

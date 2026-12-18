@@ -4,15 +4,15 @@
 // orchestration's findLayer stays the single source of id resolution; this
 // module only walks the resolved leaf tree and builds point projections.
 import {
-  type LabelAwareLayer,
   type LayerFeatureData,
-  type LayerInfo,
+  type LayerRecord,
   walkLeaf,
 } from "#core/layer/index.js";
+import type { LabelAwareLayer } from "#core/layer/model/layer.js";
 import { isInternalProperty } from "#core/value/index.js";
 
 interface QueryWalkDeps {
-  resolveLayer: (idOrInfo: string | LayerInfo) => L.Layer | null;
+  resolveLayer: (idOrInfo: string | LayerRecord) => L.Layer | null;
 }
 
 /** A point-bearing leaf: any Leaflet layer that can answer a coordinate.
@@ -25,7 +25,7 @@ type PointLeaf = L.Layer & { getLatLng: () => L.LatLng };
 
 const createQueryWalk = (deps: QueryWalkDeps) => {
   const { resolveLayer } = deps;
-  const findLayer = (idOrInfo: string | LayerInfo): L.Layer | null =>
+  const findLayer = (idOrInfo: string | LayerRecord): L.Layer | null =>
     resolveLayer(idOrInfo);
 
   const forEachLeaf = (id: string, fn: (layer: L.Layer) => void): void => {

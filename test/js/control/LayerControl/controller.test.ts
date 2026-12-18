@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/controller — core registry, layer type probes and find/destroy.
 import {
   GridLayer,
+  createController,
   createLayerControllerFixture,
   makeStore,
   teardownLayerControllerFixture,
@@ -13,7 +14,7 @@ import {
   withBringToFrontPatch,
 } from "#control/LayerControl/bringToFrontGuard.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import { saveState } from "#control/LayerControl/ui/state.js";
 
@@ -158,7 +159,7 @@ describe("LayerController", () => {
     // re-reads `configEntries` on every flush, so dropping the config here
     // would wipe `layers[id].label` from storage the next time any
     // dimension saves — a label-only layer would lose its role for good.
-    const m = new LayerController(map, [
+    const m = createController(map, [
       {
         id: "keepcfg",
         name: "KeepCfg",
@@ -509,7 +510,7 @@ describe("LayerController", () => {
   });
 
   it("normalizes initial data into the full layerInfo field set", () => {
-    const m2 = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
+    const m2 = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     const li = m2.layers[0];
     expect(li).toMatchObject({ id: "a", name: "A", role: "overlay" });
     for (const key of ["paneName", "iconSvg", "type", "canvas"]) {

@@ -12,7 +12,7 @@ import { resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
 import type { LabelField } from "#core/label/index.js";
-import { type LayerInfo, ROLE } from "#core/layer/index.js";
+import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
@@ -896,7 +896,7 @@ describe("LayerUI focus", () => {
         // carries a `if (!surface) continue` guard against a missing one —
         // cover that defensive branch: no base may be marked, no throw.
         const realSurfaceFor = ui.c.surfaceFor.bind(ui.c);
-        vi.spyOn(ui.c, "surfaceFor").mockImplementation(((li: LayerInfo) =>
+        vi.spyOn(ui.c, "surfaceFor").mockImplementation(((li: LayerRecord) =>
           li.role === ROLE.BASE
             ? null
             : realSurfaceFor(li)) as unknown as typeof ui.c.surfaceFor);

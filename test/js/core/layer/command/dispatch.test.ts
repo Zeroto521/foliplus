@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   type ApplyPorts,
   type Command,
-  type LayerInfo,
+  type LayerRecord,
   type OrderDoc,
-  type OrderView,
   dispatchCommand,
 } from "#core/layer/index.js";
+import type { OrderView } from "#core/layer/resolve/view.js";
 
-const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerInfo[];
+const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerRecord[];
 
 const doc = (): OrderDoc =>
   ({

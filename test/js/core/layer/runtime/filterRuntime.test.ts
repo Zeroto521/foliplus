@@ -1032,6 +1032,69 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     expect(api.getFilter("L1", "generic")).toBeUndefined();
   });
 
+  it("standalone whole-layer clear removes only that layer from an existing controller doc", () => {
+    const map = makeMap("standalone-clear-preserves-other-layer");
+    const oldOther: FilterRecord = {
+      OTHER: { generic: { touched: true, value: RANGE } },
+    };
+    let persisted: FilterRecord | undefined = {
+      L1: { generic: { touched: true, value: USER_RANGE } },
+      ...oldOther,
+    };
+    const controllerAdapter = {
+      read: () => persisted,
+      write: (next: FilterRecord | undefined) => {
+        persisted = next;
+      },
+    };
+    const api = ensureLayerAPI(map as never);
+    api.registerFilterHost(registration("L1", "generic", makeHost()));
+    api.dispatch({
+      kind: "filter",
+      id: "L1",
+      source: "generic",
+      value: USER_RANGE,
+    });
+    api.dispatch({ kind: "filterReset", id: "L1" });
+    bindFilterPersistence(map as never, controllerAdapter);
+    expect(persisted).toEqual(oldOther);
+    expect(api.getFilter("L1", "generic")).toBeUndefined();
+    expect(api.getFilter("OTHER", "generic")).toEqual(RANGE);
+  });
+
+  it("standalone source-level clear removes only that namespace from an existing controller doc", () => {
+    const map = makeMap("standalone-source-clear-preserves-siblings");
+    let persisted: FilterRecord | undefined = {
+      L1: {
+        generic: { touched: true, value: USER_RANGE },
+        measure: { touched: true, value: USER_RANGE },
+      },
+      OTHER: { generic: { touched: true, value: RANGE } },
+    };
+    const controllerAdapter = {
+      read: () => persisted,
+      write: (next: FilterRecord | undefined) => {
+        persisted = next;
+      },
+    };
+    const api = ensureLayerAPI(map as never);
+    api.registerFilterHost(registration("L1", "generic", makeHost()));
+    api.dispatch({
+      kind: "filter",
+      id: "L1",
+      source: "generic",
+      value: USER_RANGE,
+    });
+    api.dispatch({ kind: "filterReset", id: "L1", source: "generic" });
+    bindFilterPersistence(map as never, controllerAdapter);
+    expect(persisted).toEqual({
+      L1: { measure: { touched: true, value: USER_RANGE } },
+      OTHER: { generic: { touched: true, value: RANGE } },
+    });
+    expect(api.getFilter("L1", "measure")).toEqual(USER_RANGE);
+    expect(api.getFilter("L1", "generic")).toBeUndefined();
+  });
+
   it("loads an existing controller doc when a cold standalone runtime bound without mutations", () => {
     const map = makeMap("cold-bind");
     const old: FilterRecord = {

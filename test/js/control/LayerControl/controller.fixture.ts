@@ -1,9 +1,12 @@
 // test/js/control/LayerControl/controller.fixture — shared map stub and controller setup for the controller aspect suites.
+// The seed boundary lives in its own module so the ui fixture can use it
+// without importing this file (which imports the ui fixture's makeDerivedUI).
+import { seeds } from "./seed.fixture.js";
 import { makeDerivedUI } from "./ui/fixture.js";
 import { vi } from "vitest";
 import {
   type LayerFilterFeatures,
-  type LayerInfo,
+  type LayerRecord,
   type OrderDoc,
   layerDocKeyOf,
   rankBetween,
@@ -12,6 +15,8 @@ import {
 } from "#core/layer/index.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
+
+export { createController, seed, seeds, type LayerSeed } from "./seed.fixture.js";
 
 /** Build a v2 folder-layout document from a v1 order shape, for tests
  *  that seed a persisted block order. Each key also gets a folder entry with a
@@ -182,7 +187,7 @@ export const between = (field: string, range: readonly [number, number]) => ({
 /** `data` overrides the default two-layer registry (a perf bench builds a
  *  large one in a single constructor pass instead of n applies). */
 export const createLayerControllerFixture = (
-  data?: LayerInfo[],
+  data?: LayerRecord[],
 ): {
   manager: LayerController;
   map: any;
@@ -283,16 +288,18 @@ export const createLayerControllerFixture = (
 
   const manager: LayerController = new LayerController(
     map,
-    data ?? [
-      { id: "overlay1", name: "Points", role: "overlay" },
-      {
-        id: "base1",
-        name: "OSM",
-        role: "base",
-        layer: new TileLayer(),
-        paneName: "tilePane",
-      },
-    ],
+    seeds(
+      data ?? [
+        { id: "overlay1", name: "Points", role: "overlay" },
+        {
+          id: "base1",
+          name: "OSM",
+          role: "base",
+          layer: new TileLayer(),
+          paneName: "tilePane",
+        },
+      ],
+    ),
   );
   return { manager, map };
 };

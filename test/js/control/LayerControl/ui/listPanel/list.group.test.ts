@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/listPanel/list.group — non-layer order entries.
 import { attachedPanel, initFixture } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type LayerInfo, ORDER_KIND } from "#core/layer/index.js";
+import { type LayerRecord, ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
   renderInitialList,
@@ -22,9 +22,9 @@ describe("ui/list group order entries", () => {
         { id: "after", name: "after", role: "overlay" },
       ],
     });
-    const before = manager.layers.find(layer => layer.id === "before") as LayerInfo;
-    const grouped = manager.layers.find(layer => layer.id === "grouped") as LayerInfo;
-    const after = manager.layers.find(layer => layer.id === "after") as LayerInfo;
+    const before = manager.layers.find(layer => layer.id === "before") as LayerRecord;
+    const grouped = manager.layers.find(layer => layer.id === "grouped") as LayerRecord;
+    const after = manager.layers.find(layer => layer.id === "after") as LayerRecord;
     const view = ui.c.orderView();
     vi.spyOn(ui.c, "orderView").mockReturnValue({
       ...view,

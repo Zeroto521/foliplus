@@ -2,12 +2,13 @@
 // deleteLayer truly removes the node, so a re-registered layer comes back at its
 // recorded slot (the delete-only-marks / re-register-restores contract).
 import {
+  createController,
   createLayerControllerFixture,
   readOrderTreeStorage,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 
 // The tree slot of a layer id within its role-root sequence. With the doc
 // as the single order source, the "tree" IS the doc: a layer's slot is its
@@ -105,7 +106,7 @@ describe("LayerController tombstone contract", () => {
 
     // A fresh controller reading that storage keeps B out of the panel —
     // the tombstoned node does not resurface until the id is re-registered.
-    const reloaded = new LayerController(manager.map as any, [
+    const reloaded = createController(manager.map as any, [
       { id: "A", name: "A", role: "overlay" },
       { id: "C", name: "C", role: "overlay" },
     ]);
@@ -132,7 +133,7 @@ describe("LayerController tombstone contract", () => {
 
     // A fresh controller reading the saved doc keeps the same identity: the
     // key did not follow the display name.
-    const reloaded = new LayerController(manager.map as any, [
+    const reloaded = createController(manager.map as any, [
       { id: "A", name: "A", role: "overlay" },
     ]);
     const reloadedDoc: any = (reloaded as any).orderDoc;

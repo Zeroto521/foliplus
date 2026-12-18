@@ -11,7 +11,12 @@ import { paintsNow } from "../paintAdapter.js";
 import { saveState, setVisibleIntent } from "../state.js";
 import type { LayerUI } from "../surface.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
-import { ROLE, type RoleAggregates, folderOf } from "#core/layer/index.js";
+import {
+  type LayerRecord,
+  ROLE,
+  type RoleAggregates,
+  folderOf,
+} from "#core/layer/index.js";
 import { setCheckboxState, triStateOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
@@ -41,7 +46,7 @@ const getLayerItems = (ui: LayerUI, role: string): Element[] => {
  *  and the focus pane must ask the same question of the same observation; the
  *  six-factor gather lives in paintAdapter/visibilityQueryOf, so this name is
  *  kept only as the local read point for those three callers. */
-const basePaints = (ui: LayerUI, layerInfo: LayerInfo): boolean =>
+const basePaints = (ui: LayerUI, layerInfo: LayerRecord): boolean =>
   paintsNow(ui, layerInfo);
 
 /** A′ no-basemap hatch: paint on the map container and swap the role label

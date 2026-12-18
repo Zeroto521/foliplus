@@ -1,6 +1,7 @@
 // LayerUI shell (ui/index.ts) — attach sequence, event subscriptions, and the
 // thin delegates to the ui/* modules. DOM interaction specifics live in the
 // per-module suites (list/keyboard/focus/...); this file pins the wiring.
+import { createController } from "../controller.fixture.js";
 import {
   TEST_ENV,
   TileLayer,
@@ -15,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import { layerFields } from "#control/LayerControl/ui/style/label.js";
@@ -151,7 +152,7 @@ describe("LayerUI shell — event subscriptions", () => {
       attributionControl: { _attributions: {}, _update: vi.fn() },
       foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
     };
-    const mgr = new LayerController(m, []);
+    const mgr = createController(m, []);
     mgr.ui = new LayerUI(mgr, TEST_ENV);
     // registerLayer's pre-attach contract: overlays prepend into the
     // registry, the pending queue only defers the UI insertion until attach.

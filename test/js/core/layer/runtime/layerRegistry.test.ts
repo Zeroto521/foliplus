@@ -1,20 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FOLDER_NAME_MAX,
-  type LayerInfo,
-  LayerInfoRegistry,
+  type LayerRecord,
+  LayerRegistry,
   ROLE,
 } from "#core/layer/index.js";
 
-describe("LayerInfoRegistry", () => {
-  let registry: LayerInfoRegistry;
+describe("LayerRegistry", () => {
+  let registry: LayerRegistry;
 
   beforeEach(() => {
-    registry = new LayerInfoRegistry([
+    registry = new LayerRegistry([
       { id: "overlay1", name: "Points", role: "overlay" },
       { id: "overlay2", name: "Lines", role: "overlay" },
       { id: "base1", name: "OpenStreetMap", role: "base" },
-    ] as unknown as LayerInfo[]);
+    ] as unknown as LayerRecord[]);
   });
 
   describe("constructor", () => {
@@ -29,10 +29,10 @@ describe("LayerInfoRegistry", () => {
     });
 
     it("returns -1 firstBaseIdx when no bases", () => {
-      const r = new LayerInfoRegistry([
+      const r = new LayerRegistry([
         { id: "a", role: "overlay" },
         { id: "b", role: "overlay" },
-      ] as unknown as LayerInfo[]);
+      ] as unknown as LayerRecord[]);
       expect(r.firstBaseIdx).toBe(-1);
     });
   });
@@ -55,7 +55,7 @@ describe("LayerInfoRegistry", () => {
       const info = registry.createLayerInfo({ id: "test" }, {
         name: "Existing",
         opacity: 0.5,
-      } as unknown as LayerInfo);
+      } as unknown as LayerRecord);
       expect(info.name).toBe("Existing");
       expect(info.opacity).toBe(0.5);
     });
@@ -64,7 +64,7 @@ describe("LayerInfoRegistry", () => {
       const metaProvider = () => ({ count: 1 });
       const info = registry.createLayerInfo({ id: "test" }, {
         metaProvider,
-      } as unknown as LayerInfo);
+      } as unknown as LayerRecord);
       expect(info.metaProvider).toBe(metaProvider);
     });
 
@@ -226,7 +226,7 @@ describe("LayerInfoRegistry", () => {
       });
       expect(info.folder).toBeNull();
       expect(warnSpy).toHaveBeenCalledOnce();
-      expect(warnSpy.mock.calls[0][0]).toContain("[LayerInfoRegistry]");
+      expect(warnSpy.mock.calls[0][0]).toContain("[LayerRegistry]");
       expect(String(warnSpy.mock.calls[0][0])).toContain(
         'layer "bad" declares folder as number',
       );
@@ -279,7 +279,7 @@ describe("LayerInfoRegistry", () => {
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       const info = registry.createLayerInfo({
         folder: 7,
-      } as unknown as Parameters<LayerInfoRegistry["createLayerInfo"]>[0]);
+      } as unknown as Parameters<LayerRegistry["createLayerInfo"]>[0]);
       expect(info.folder).toBeNull();
       expect(warnSpy).toHaveBeenCalledOnce();
       expect(String(warnSpy.mock.calls[0][0])).toContain('layer "<unknown>"');
@@ -351,7 +351,7 @@ describe("LayerInfoRegistry", () => {
       // replace). Appending alone would leave stale `byId` entries and
       // positions behind, so the whole registry is rebuilt from the list.
       registry.items.length = 0;
-      registry.byId.set("ghost", { id: "ghost" } as unknown as LayerInfo);
+      registry.byId.set("ghost", { id: "ghost" } as unknown as LayerRecord);
       const recovered = registry.createLayerInfo({ id: "overlay1", name: "Recovered" });
       registry.upsert(recovered);
 
@@ -468,10 +468,10 @@ describe("LayerInfoRegistry", () => {
     });
 
     it("only appends a base when the base role is empty", () => {
-      const r = new LayerInfoRegistry([
+      const r = new LayerRegistry([
         { id: "a", role: "overlay" },
         { id: "b", role: "overlay" },
-      ] as unknown as LayerInfo[]);
+      ] as unknown as LayerRecord[]);
       expect(() =>
         r.insertAt(r.createLayerInfo({ id: "base1", role: ROLE.BASE }), 0),
       ).toThrow(/base role/);
@@ -554,11 +554,11 @@ describe("LayerInfoRegistry", () => {
 
   describe("normalizeGroups", () => {
     it("reorders so overlays come before bases", () => {
-      const r = new LayerInfoRegistry([
+      const r = new LayerRegistry([
         { id: "base1", name: "B1", role: "base" },
         { id: "overlay1", name: "O1", role: "overlay" },
         { id: "base2", name: "B2", role: "base" },
-      ] as unknown as LayerInfo[]);
+      ] as unknown as LayerRecord[]);
       r.normalizeGroups(["overlay1", "base1", "base2"]);
       expect(r.at(0).id).toBe("overlay1");
       expect(r.at(1).role === "base").toBe(true);
@@ -593,7 +593,7 @@ describe("LayerInfoRegistry", () => {
   describe("readonly view", () => {
     it("throws on mutation via list", () => {
       expect(() => {
-        registry.layers.push({ id: "x" } as unknown as LayerInfo);
+        registry.layers.push({ id: "x" } as unknown as LayerRecord);
       }).toThrow();
     });
 
@@ -616,7 +616,7 @@ describe("LayerInfoRegistry", () => {
       // Index assignment bypasses the MUTATING_METHODS list — the set trap is
       // the backstop that must throw.
       expect(() => {
-        registry.layers[0] = { id: "x" } as unknown as LayerInfo;
+        registry.layers[0] = { id: "x" } as unknown as LayerRecord;
       }).toThrow();
     });
 
@@ -656,7 +656,7 @@ describe("LayerInfoRegistry", () => {
     });
 
     it("returns -1 for an unknown layer info", () => {
-      expect(registry.indexOf({ id: "nope" } as unknown as LayerInfo)).toBe(-1);
+      expect(registry.indexOf({ id: "nope" } as unknown as LayerRecord)).toBe(-1);
     });
   });
 
@@ -785,12 +785,12 @@ describe("LayerInfoRegistry", () => {
   });
 });
 
-describe("LayerInfoRegistry layerIds", () => {
+describe("LayerRegistry layerIds", () => {
   const info = (id: string) =>
-    ({ id, name: id, role: "overlay" }) as unknown as LayerInfo;
+    ({ id, name: id, role: "overlay" }) as unknown as LayerRecord;
 
   it("is one frozen array per revision", () => {
-    const reg = new LayerInfoRegistry([info("a"), info("b")]);
+    const reg = new LayerRegistry([info("a"), info("b")]);
     const ids = reg.layerIds;
     expect(reg.layerIds).toBe(ids);
     expect(ids).toEqual(["a", "b"]);
@@ -804,8 +804,8 @@ describe("LayerInfoRegistry layerIds", () => {
     // No source patch needed for the RED proof: delete any mutated() call and
     // the matching identity assertion below fails.
     const expectInvalidated = (
-      setup: () => LayerInfoRegistry,
-      mutate: (reg: LayerInfoRegistry) => void,
+      setup: () => LayerRegistry,
+      mutate: (reg: LayerRegistry) => void,
     ) => {
       const reg = setup();
       const before = reg.layerIds;
@@ -813,26 +813,26 @@ describe("LayerInfoRegistry layerIds", () => {
       mutate(reg);
       expect(reg.layerIds).not.toBe(before);
     };
-    const one = () => new LayerInfoRegistry([info("a")]);
+    const one = () => new LayerRegistry([info("a")]);
     expectInvalidated(one, reg => void reg.upsert(info("b")));
     expectInvalidated(one, reg => void reg.upsert(info("a")));
     expectInvalidated(one, reg => void reg.prepend(info("b")));
     expectInvalidated(one, reg => void reg.insertAt(info("b"), 1));
     expectInvalidated(one, reg => void reg.remove("a"));
     expectInvalidated(
-      () => new LayerInfoRegistry([info("a"), info("b")]),
+      () => new LayerRegistry([info("a"), info("b")]),
       reg => void reg.moveToFront("b"),
     );
     expectInvalidated(one, reg => reg.replace([info("b")]));
     expectInvalidated(
-      () => new LayerInfoRegistry([info("a"), info("b")]),
+      () => new LayerRegistry([info("a"), info("b")]),
       reg => reg.normalizeGroups(["b"]),
     );
     expectInvalidated(one, reg => reg.clear());
   });
 
   it("keeps the id view on a metadata-only touch", () => {
-    const reg = new LayerInfoRegistry([info("a")]);
+    const reg = new LayerRegistry([info("a")]);
     const before = reg.layerIds;
     expect(reg.touch("a")).toBe(true);
     expect(reg.layerIds).toBe(before);

@@ -19,7 +19,7 @@
 import { layerKeyOf } from "../model/default.js";
 import { FOLDER_NAME_MAX, normalizeFolderName } from "../model/folderName.js";
 import { NODE_KEY_PREFIX } from "../model/kind.js";
-import type { LayerInfo } from "../model/layer.js";
+import type { LayerRecord } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 
 /** One folder identity entry: stable key + the display name a rename rewrites
@@ -81,7 +81,7 @@ const folderEntries = (order: readonly string[]): string[] =>
  *  doc has a members entry for the layer, that entry wins and these cases are
  *  gone; the panel's reference resolution (folderKeyOfRef) owns the by-name
  *  question. */
-const folderOf = (layout: FolderView, layer: LayerInfo): string | null => {
+const folderOf = (layout: FolderView, layer: LayerRecord): string | null => {
   const assigned = layout.members[layer.id];
   const folder = assigned !== undefined ? assigned.folder : (layer.folder ?? "");
   // The folder's IDENTITY is its normalised key: order, folders and every

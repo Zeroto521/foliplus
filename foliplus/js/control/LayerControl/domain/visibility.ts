@@ -10,8 +10,8 @@ import {
   type LayerAPI,
   type LayerDispatchResult,
   type LayerFilterFeatures,
-  type LayerInfo,
-  type LayerInfoRegistry,
+  type LayerRecord,
+  type LayerRegistry,
   type VisibilityQuery,
   type VisibilityVerdict,
   filterLeafSet,
@@ -27,9 +27,9 @@ const reject = (
 
 interface VisibilityDeps {
   uiOf: () => LayerUI | null;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   mapOf: () => L.Map;
-  resolveLayer: (info: LayerInfo) => L.Layer | null;
+  resolveLayer: (info: LayerRecord) => L.Layer | null;
   ensureFilterFeatures: (id: string) => LayerFilterFeatures | null;
   layerApiOf: () => LayerAPI;
   warn: (message: string, ...args: unknown[]) => void;

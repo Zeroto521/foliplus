@@ -7,14 +7,14 @@ import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type {
   AuthorZoomRange,
   FillAuthor,
-  LayerInfo,
   LayerKind,
+  LayerRecord,
 } from "../model/layer.js";
 import type { LayerRole } from "../role.js";
 
-/** Where a layer's paint actually lives. `LayerInfoRegistry.carrierFor` builds it
+/** Where a layer's paint actually lives. `LayerRegistry.carrierFor` builds it
  *  once at the registration edge from the flat registration fields, and it is
- *  never written again — the flat `layer` / `canvas` / `color` on `LayerInfo`
+ *  never written again — the flat `layer` / `canvas` / `color` on `LayerRecord`
  *  are read-only snapshots of this projection, kept for the many existing read
  *  sites rather than a second, driftable source of truth. */
 interface LayerCarrier {
@@ -57,7 +57,7 @@ type PaneOrNoneTier = Exclude<CapTier, typeof CAP_TIER.NATIVE>;
  *  re-derived on every audit, because a capability is a projection of the
  *  current tree — not a fact frozen at registration.
  *
- *  Read-only on `LayerInfo` as a projection, never persisted: a caller-supplied
+ *  Read-only on `LayerRecord` as a projection, never persisted: a caller-supplied
  *  `capabilities` in `RegisterLayerOpts` would let a third party claim support
  *  it does not have, and the honest-degradation contract (never silently
  *  degrade) depends on the answer being the surface's, not the caller's. */
@@ -371,11 +371,11 @@ interface RegisterLayerOpts {
   metaProvider?: (() => Record<string, string | number>) | null;
   /** @internal One-shot commit sink installed by LayerFactory on its own
    *  registration options. The registration's registry write point reports the
-   *  exact `LayerInfo` it committed through it, before any post-commit step
+   *  exact `LayerRecord` it committed through it, before any post-commit step
    *  (materialize, pane wiring, notification fan-out) can fail, so the
    *  factory's rollback can drop that entry by identity rather than by bare
    *  id. Not part of the public registration contract. */
-  onCommitted?: ((entry: LayerInfo) => void) | null;
+  onCommitted?: ((entry: LayerRecord) => void) | null;
 }
 
 /** One layer's projection: intent (persisted) and the derived policy state

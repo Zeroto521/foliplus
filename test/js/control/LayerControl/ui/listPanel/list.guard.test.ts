@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/style/list.guard — row-order and tree-connector guards.
 import { initFixture } from "../fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import type { LayerInfo } from "#core/layer/index.js";
+import type { LayerRecord } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
 import {
@@ -140,13 +140,13 @@ describe("ui/list row-order and tree-connector guards", () => {
     });
     // The orphan is NOT in ui.c.layers (only rd1 is registered), so folderOf resolves
     // "ghost" but the View's member index has no "ghost" branch slot.
-    const orphan: LayerInfo = {
+    const orphan: LayerRecord = {
       id: "orphan",
       name: "Orphan",
       role: "overlay",
       folder: "ghost",
       layer: polygonLayer(),
-    } as LayerInfo;
+    } as LayerRecord;
     let row: HTMLElement | null = null;
     expect(() => {
       row = renderLayerItem(ui, orphan);
@@ -162,14 +162,14 @@ describe("ui/list row-order and tree-connector guards", () => {
     // explicit opts.iconSvg). The column must stay empty, not hold a stale
     // or placeholder glyph.
     const { ui } = initFixture({ data: [] });
-    const bare: LayerInfo = {
+    const bare: LayerRecord = {
       id: "bare",
       name: "Bare",
       role: "overlay",
       folder: "",
       iconSvg: null,
       layer: polygonLayer(),
-    } as LayerInfo;
+    } as LayerRecord;
     let row: HTMLElement | null = null;
     expect(() => {
       row = renderLayerItem(ui, bare);
@@ -205,7 +205,7 @@ describe("ui/list coverage gaps (#1282)", () => {
     // The direct branch: a layer carrying a custom iconSvg (from an explicit
     // opts.iconSvg) paints that SVG into the type-icon column.
     const { ui } = initFixture({ data: [] });
-    const custom: LayerInfo = {
+    const custom: LayerRecord = {
       id: "custom",
       name: "Custom",
       role: "overlay",
@@ -213,7 +213,7 @@ describe("ui/list coverage gaps (#1282)", () => {
       iconSvg:
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'><path d='M0 0h1v1H0z'/></svg>",
       layer: { options: {}, eachLayer: vi.fn() },
-    } as LayerInfo;
+    } as LayerRecord;
     let row: HTMLElement | null = null;
     expect(() => {
       row = renderLayerItem(ui, custom);

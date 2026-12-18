@@ -1,4 +1,5 @@
 import { makeConfig } from "../../config-fixture.js";
+import { type LayerSeed, createController } from "../seed.fixture.js";
 import { afterEach, beforeEach, vi } from "vitest";
 import {
   ROLE,
@@ -14,7 +15,7 @@ import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 
 // LayerControl reads its required author fields directly from CONFIG; seed the
@@ -459,7 +460,7 @@ const initFixture = (
   options: {
     initialZoom?: number;
     maxZoom?: number;
-    data?: ConstructorParameters<typeof LayerController>[1];
+    data?: LayerSeed[];
     /** The rendered CONFIG data rows — the normalised declaration facts a
      *  manager reads at construction (label today). */
     configData?: ComponentConfig["data"];
@@ -698,7 +699,7 @@ const initFixture = (
 
   options.beforeController?.(map);
 
-  const manager = new LayerController(
+  const manager = createController(
     map,
     options.data ?? [
       { id: "overlay1", name: "Polygons", role: "overlay", layer: polygonLayer },

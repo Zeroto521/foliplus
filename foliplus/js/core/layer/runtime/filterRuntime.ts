@@ -96,6 +96,9 @@ interface FilterRuntime {
   getFilterModel(layerId: string, source: string): LayerFilterModel | null;
   /** Internal layer-existence probe for the lightweight LayerAPI runtime. */
   hasLayerState(layerId: string): boolean;
+  /** Whether the layer owns or declares any actual filter value (a bare
+   *  registered host with no value/declaration is not droppable state). */
+  hasFilterState(layerId: string): boolean;
   /** Internal fixture seam: registered source names for one layer. */
   sources(layerId: string): readonly string[];
   /** Internal fixture seam: seed an owned persisted value without callbacks. */
@@ -307,6 +310,16 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     },
     hasLayerState(layerId) {
       return store.hasLayerState(layerId);
+    },
+    hasFilterState(layerId) {
+      if (!nonEmpty(layerId)) return false;
+      return store
+        .sources(layerId)
+        .some(
+          source =>
+            store.isOwned(layerId, source) ||
+            store.getDeclaration(layerId, source) !== undefined,
+        );
     },
     restore(layerId, source, filter) {
       store.restore(layerId, source, filter);

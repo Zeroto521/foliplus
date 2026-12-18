@@ -19,12 +19,11 @@ import {
 import {
   COMMAND_TYPES,
   type Command,
-  FILTER_SOURCE,
   type FolderView,
   type LayerAPI,
-  type LayerInfo,
-  type LayerInfoRegistry,
   type LayerKind,
+  type LayerRecord,
+  type LayerRegistry,
   type OrderDoc,
   ROLE,
   type createLeafElementCache,
@@ -51,7 +50,7 @@ import { clearDragState } from "#control/LayerControl/ui/listPanel/drag.js";
 interface PresenceRetireDeps {
   log: Logger;
   domain: LayerOrchestration;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   uiOf: () => LayerUI | null;
   mapOf: () => L.Map;
   uiContainerOf: () => HTMLElement | null;
@@ -201,7 +200,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
    *  same id again and mount a second row. Re-querying by id here would delete
    *  the replacement's row; the element captured before the steps is the one
    *  this retirement owns. */
-  const retireRow = (target: Element | null, layerInfo: LayerInfo): void => {
+  const retireRow = (target: Element | null, layerInfo: LayerRecord): void => {
     if (!target) return;
     // Finalise an in-flight user edit before its panel leaves the DOM: the
     // drag value is the user's, not teardown state.
@@ -236,7 +235,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
    *  the retirement events; it rethrows after ITS commits have landed. */
   const retireEntry = (
     id: string,
-  ): { layerInfo: LayerInfo; error?: unknown } | null => {
+  ): { layerInfo: LayerRecord; error?: unknown } | null => {
     const { layerInfo, layer } = domain.unregisterEntry(id);
     if (!layerInfo) return null;
 
@@ -330,7 +329,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
    *  Returns whether the full retirement was announced (used to gate the
    *  caller's post-announcement housekeeping). */
   const announceRetirement = (
-    layerInfo: LayerInfo,
+    layerInfo: LayerRecord,
     operation: SettledOperation,
   ): boolean => {
     const id = layerInfo.id;
@@ -401,6 +400,11 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
   const deleteLayer = (id: string): boolean => {
     const layerInfo = host.layerRegistry.get(id);
     if (!layerInfo) return false;
+    // A layer delete clears every filter source and declaration for this id,
+    // including hostless persisted slots and non-generic sources. The whole-
+    // layer reset is repaint-free and authoritative, and runs while the layer
+    // is still registered so the public command validates normally.
+    layerApiOf().dispatch({ kind: "filterReset", id });
 
     // Component-owned layers clear their data instead of being retired —
     // MeasureControl and HeatmapControl still own a live handle and need the
@@ -507,11 +511,6 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     }
     persistence.flushAll();
 
-    // Drop the layer's generic filter record: a departed layer must not
-    // leave a persisted filter that a later re-add of the same id would
-    // resurrect. The filterDrop command clears the value AND the declaration
-    // without applying or publishing (the layer's DOM is already gone).
-    layerApiOf().dispatch({ kind: "filterDrop", id, source: FILTER_SOURCE.GENERIC });
     // Drop the controller-side filter caches with the layer: a departed id
     // must not leave a probe/features-revision entry behind, or a later
     // re-add of the same id would hit the stale cached answer (P2 leak:

@@ -129,19 +129,28 @@ const createFilterStore = (
    *  later bind/release cycle instead of starting from a fresh adapter. */
   const memorySeam = memoryAdapter();
   let persistence = adapter;
-  /** A standalone in-memory session mutated its filter record (including a
-   *  clear) before any controller bound; the next controller adapter must
-   *  receive that record even when it is now empty. A cold runtime that only
-   *  mounted a host/declaration has not dirtied the record and must load the
-   *  controller's existing LayerDoc filters instead. */
-  let transientDirty = false;
+  /** Standalone-session differences accumulated on the transient memory seam
+   *  before the next controller binds: source namespaces touched (including
+   *  clears), layers cleared as a whole, or a released controller's complete
+   *  snapshot now stored as the memory seam's latest truth. */
+  const transientTouched: Array<{ layerId: string; namespace: FilterNamespace }> = [];
+  const transientWholeCleared: string[] = [];
+  let transientAuthoritative = false;
 
   const readFilters = (): FilterRecord | undefined => persistence.read();
   const namespaceOf = (name: string): FilterNamespace => filterNamespaceOf(name);
 
-  const writeFilters = (next: FilterRecord | undefined, layerId: string): void => {
-    if (transientAdapters.has(persistence)) transientDirty = true;
-    persistence.write(next, layerId);
+  const touchSource = (layerId: string, source: string): void => {
+    if (transientAdapters.has(persistence)) {
+      transientTouched.push({ layerId, namespace: namespaceOf(source) });
+    }
+  };
+  const touchWholeLayer = (layerId: string): void => {
+    if (transientAdapters.has(persistence)) transientWholeCleared.push(layerId);
+  };
+  const resetTransientTracking = (): void => {
+    transientTouched.length = 0;
+    transientWholeCleared.length = 0;
   };
 
   /** Coerce a tombstone to the carrier's "no filter" value. Ownership stays
@@ -154,7 +163,11 @@ const createFilterStore = (
    *  write-side concern. */
   const commit = (layerId: string, name: string, next: LayerFilter): void => {
     const frozen = deepFreezeFilter(next);
-    writeFilters(writeFilterCondition(readFilters(), layerId, name, frozen), layerId);
+    touchSource(layerId, name);
+    persistence.write(
+      writeFilterCondition(readFilters(), layerId, name, frozen),
+      layerId,
+    );
   };
 
   /** Remove one source's persisted value from the record (no apply, no
@@ -163,7 +176,8 @@ const createFilterStore = (
   const dropSource = (layerId: string, source: string): boolean => {
     const filters = readFilters();
     if (!isFilterConditionOwned(filters, layerId, source)) return false;
-    writeFilters(clearFilterCondition(filters, layerId, source), layerId);
+    touchSource(layerId, source);
+    persistence.write(clearFilterCondition(filters, layerId, source), layerId);
     return true;
   };
 
@@ -184,15 +198,58 @@ const createFilterStore = (
       const carried = fromTransient ? readFilters() : undefined;
       adapterStack.push(next);
       persistence = next;
-      if (carried !== undefined && Object.keys(carried).length > 0) {
-        const merged = mergeRecords(next.read(), carried);
-        next.write(merged, "");
-      } else if (fromTransient && transientDirty) {
-        // Standalone wrote and then cleared the record: the empty state is
-        // authoritative and must overwrite old LayerDoc filters too.
-        next.write(undefined, "");
+      if (fromTransient) {
+        const base = next.read();
+        const hasCarried = carried !== undefined && Object.keys(carried).length > 0;
+        const overlay = hasCarried ? carried : undefined;
+        if (transientAuthoritative) {
+          // A released controller's complete document is the latest truth.
+          next.write(carried, "");
+        } else if (
+          overlay !== undefined ||
+          transientTouched.length > 0 ||
+          transientWholeCleared.length > 0
+        ) {
+          let merged: FilterRecord | undefined =
+            overlay !== undefined
+              ? mergeRecords(base, overlay)
+              : base
+                ? { ...base }
+                : undefined;
+          // Whole-layer clears drop every old LayerDoc slot for that layer; a
+          // later standalone write to the same layer (present in `overlay`)
+          // replaces the old layer instead of merging with it.
+          for (const layerId of transientWholeCleared) {
+            const layerSlots = overlay?.[layerId];
+            if (layerSlots !== undefined && Object.keys(layerSlots).length > 0) {
+              merged = { ...(merged ?? {}), [layerId]: { ...layerSlots } };
+            } else if (merged !== undefined) {
+              const rest = { ...merged };
+              delete rest[layerId];
+              merged = Object.keys(rest).length > 0 ? rest : undefined;
+            }
+          }
+          // Source-level clears remove exactly the touched namespace when the
+          // standalone record no longer owns it; other layers/sources already
+          // persisted in the controller's LayerDoc stay untouched.
+          for (const { layerId, namespace } of transientTouched) {
+            if (overlay?.[layerId]?.[namespace] !== undefined) continue;
+            if (!merged?.[layerId]?.[namespace]) continue;
+            const slots = { ...merged[layerId] };
+            delete slots[namespace];
+            if (Object.keys(slots).length > 0) {
+              merged = { ...merged, [layerId]: slots };
+            } else {
+              const rest = { ...merged };
+              delete rest[layerId];
+              merged = Object.keys(rest).length > 0 ? rest : undefined;
+            }
+          }
+          next.write(merged, "");
+        }
+        resetTransientTracking();
+        transientAuthoritative = false;
       }
-      if (fromTransient) transientDirty = false;
     },
     releaseAdapter(released) {
       // Identity, not a boolean flag: remove exactly the released binding and
@@ -212,7 +269,8 @@ const createFilterStore = (
         // standalone fallback: copy it as-is (including a cleared record, so
         // a previous transient value cannot resurrect over a Reset/Clear).
         persistence.write(currentRecord, "");
-        transientDirty = true;
+        transientAuthoritative = true;
+        resetTransientTracking();
       }
     },
     registerHost(layerId, name, host) {
@@ -247,6 +305,11 @@ const createFilterStore = (
       // A restored intent carries namespace names that were never registered
       // as hosts. Union those in so the record's sources stay visible.
       for (const source of Object.keys(projectFilterSlots(readFilters()?.[layerId]))) {
+        if (!names.includes(source)) names.push(source);
+      }
+      // Declaration-only slots have no host or persisted record yet still
+      // belong to this layer's active filter state (whole-layer drop/reset).
+      for (const source of declarations.get(layerId)?.keys() ?? []) {
         if (!names.includes(source)) names.push(source);
       }
       return names;
@@ -324,7 +387,8 @@ const createFilterStore = (
         // caller owns the repaint/notification (see guide filterReset).
         declarations.delete(layerId);
         if (!filters?.[layerId]) return;
-        writeFilters(clearFilterConditions(filters, layerId), layerId);
+        touchWholeLayer(layerId);
+        persistence.write(clearFilterConditions(filters, layerId), layerId);
         return;
       }
       if (!isFilterConditionOwned(filters, layerId, source)) return;
@@ -349,7 +413,8 @@ const createFilterStore = (
       // filter) stays in the map forever and answers probes for a layer that
       // no longer exists. No apply, no publish (the caller owns the repaint).
       if (isFilterConditionOwned(filters, layerId, source)) {
-        writeFilters(clearFilterCondition(filters, layerId, source), layerId);
+        touchSource(layerId, source);
+        persistence.write(clearFilterCondition(filters, layerId, source), layerId);
       }
       declarations.get(layerId)?.delete(source);
       hosts.delete(keyOf(layerId, source));

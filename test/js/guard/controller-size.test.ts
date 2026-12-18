@@ -43,14 +43,12 @@ const CONTROLLER = resolve(
  *  facade entries and the dispatch `uiIntent` arm (+83) for the measured 2178;
  *  the B4 integration deletes the old slots, but the pure export facts
  *  producer and the merged branches net to the measured 2188; every following
- *  slice must lower it again. */
-// Main #2351 raised the measured count to 2186. Q-FILTER-1 v7 then moved the
-// filter-slot implementation into the per-map filter runtime and contracted
-// the controller-side fields to `filterRuntime` (measured 2175). The review
-// follow-up binds the adapter after the LayerDoc persistence part exists (+2
-// net lines), then the delta-review fix makes dropPersisted("all") clear label
-// and filter state as well (+11), so the measured count is 2188.
-const BUDGET = 2188;
+ *  slice must lower it again.
+ *  #2351 then rewrote the point-walk members around the `PointLeaf` predicate,
+ *  measuring 2186 (-2 vs the base); the N3 row-type cleanup names the registry
+ *  row explicitly in the controller's import list (+1) on top of that, for the
+ *  measured 2187; a following slice compresses it back. */
+const BUDGET = 2187;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

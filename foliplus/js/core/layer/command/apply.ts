@@ -4,7 +4,7 @@
 // gate, assign, one resolve, commit, normalize/persist/rebuild, publish. Every
 // side effect is an injected port; this module is pure core (no DOM/Leaflet).
 import type { OrderDoc } from "../model/doc.js";
-import type { LayerInfo } from "../model/layer.js";
+import type { LayerRecord } from "../model/layer.js";
 import {
   type OrderView,
   resolveOrderView as resolveOrderViewOf,
@@ -20,7 +20,7 @@ interface ApplyOpts {
 
 interface ApplyPorts {
   current: OrderDoc;
-  layers: readonly LayerInfo[];
+  layers: readonly LayerRecord[];
   assign(doc: OrderDoc): void;
   commit(view: OrderView): void;
   normalizeGroups(z: string[]): void;

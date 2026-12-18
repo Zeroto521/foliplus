@@ -38,7 +38,7 @@ import {
   type FilterDimension,
   type LayerFilter,
   type LayerFilterModel,
-  type LayerInfo,
+  type LayerRecord,
   layerKeyOf,
 } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
@@ -85,13 +85,13 @@ type FilterCapability = {
   filterSetter: (filter: LayerFilter) => void;
 };
 
-type FilterCapableInfo = LayerInfo & FilterCapability;
+type FilterCapableInfo = LayerRecord & FilterCapability;
 
 /** The one capability gate: the ⋮ menu and the panel both ask this, so an
  *  entry that renders an enabled menu item can never open to an empty
  *  panel (and a non-function truthy value cannot pass either). */
 const isFilterCapable = (
-  info: LayerInfo | null | undefined,
+  info: LayerRecord | null | undefined,
 ): info is FilterCapableInfo =>
   !!info &&
   typeof info.filterProvider === "function" &&
@@ -131,7 +131,7 @@ interface FilterPanelState {
   /** The registry entry the panel was opened against. Re-registration under
    *  the same id replaces the entry object; every read/write compares this
    *  identity so the panel can never write a retired owner. */
-  entry: LayerInfo;
+  entry: LayerRecord;
   content: HTMLElement;
   view: FilterView;
   /** True while a panel-originated write is in flight — the owner publishes

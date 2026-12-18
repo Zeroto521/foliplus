@@ -1,10 +1,10 @@
 // test/js/control/LayerControl/ui/style/apply.carrier — carrier dispatch.
+import { type LayerSeed, createController } from "../controller.fixture.js";
 import { makeOffMapFixture, paneCapableLayer } from "./apply.fixture.js";
 import { TEST_ENV, installLeafletGlobals } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { HIDDEN } from "#core/layer/index.js";
-import { LayerController } from "#control/LayerControl/controller.js";
 import {
   applyProjection,
   authorZoomBoundsForLayer,
@@ -27,9 +27,9 @@ describe("executor: carrier dispatch", () => {
     vi.useRealTimers();
   });
 
-  const boot = (layers: ConstructorParameters<typeof LayerController>[1]) => {
+  const boot = (layers: LayerSeed[]) => {
     const { container, map } = makeOffMapFixture();
-    const manager = new LayerController(map, layers);
+    const manager = createController(map, layers);
     manager.ui = new LayerUI(manager, TEST_ENV);
     const ui = manager.ui as LayerUI;
     vi.useFakeTimers();

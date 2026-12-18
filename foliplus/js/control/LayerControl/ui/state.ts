@@ -103,7 +103,7 @@ const saveState = (ui: LayerUI) => {
  * into the registry and the rendered rows.
  *
  * `ui.intentStore` (the visible / name dimensions) is the source of truth; the
- * registry's `LayerInfo.visible` / `LayerInfo.name` and the row checkboxes /
+ * registry's `LayerRecord.visible` / `LayerRecord.name` and the row checkboxes /
  * labels are their projections, refreshed here whenever a row or the registry
  * is rebuilt from a third-party layer's own metadata. Hidden is a same-axis
  * overwrite of `visible`, so it writes straight through; name is a

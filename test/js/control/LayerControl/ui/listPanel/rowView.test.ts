@@ -2,7 +2,7 @@ import { findItem, initFixture } from "../fixture.js";
 import { readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type LayerInfo, ROLE } from "#core/layer/index.js";
+import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import * as Icons from "#platform/icon.js";
 import { setCheckboxState, triStateOf } from "#ui/checkbox.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -206,7 +206,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     vi.restoreAllMocks();
   });
 
-  const overlay = (ui: LayerUI): LayerInfo =>
+  const overlay = (ui: LayerUI): LayerRecord =>
     ui.c.layers.find(li => li.id === "overlay1")!;
 
   const box = (item: HTMLElement): HTMLInputElement =>
@@ -495,7 +495,7 @@ describe("applyRowView (the single DOM write point)", () => {
       config: { locale_code: "en" },
     } as unknown as LayerUI;
 
-    const info = { id: "x", layer: { options: {} } } as LayerInfo;
+    const info = { id: "x", layer: { options: {} } } as LayerRecord;
     const result = buildRowCell(bare, info);
     expect(result.checked).toBe(true);
     expect(result.shown).toBe(true);

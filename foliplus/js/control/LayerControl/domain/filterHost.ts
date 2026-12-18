@@ -17,11 +17,10 @@ import {
 import {
   FILTER_SOURCE,
   type FilterDimension,
-  type LabelAwareLayer,
   type LayerAPI,
   type LayerFilter,
   type LayerFilterFeatures,
-  type LayerInfoRegistry,
+  type LayerRegistry,
   RECURSION,
   type createLeafElementCache,
   type createLeafHiddenIndex,
@@ -30,6 +29,7 @@ import {
   invalidateFilterLeafSet,
   isFilterableValue,
 } from "#core/layer/index.js";
+import type { LabelAwareLayer } from "#core/layer/model/layer.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import type { FrameBatch } from "#platform/frameBatch.js";
 
@@ -48,7 +48,7 @@ type FilterHostState = {
 /** Cross-domain read-only services injected by the composition root; the host
  *  does not own their lifecycle. */
 type FilterHostPorts = {
-  readonly layerRegistry: LayerInfoRegistry;
+  readonly layerRegistry: LayerRegistry;
   readonly events: EventBus;
   /** The UI is attached after construction; never captured as a stale value. */
   readonly getUI: () => LayerUI | undefined;

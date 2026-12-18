@@ -8,6 +8,7 @@
 import {
   type CheckContext,
   type SourceReader,
+  namedTypeViolations,
   parse,
   signatureViolations,
   sourceOf,
@@ -163,15 +164,58 @@ const publicTypeExportProblems = (
   return hits;
 };
 
-/** Internal type shapes that must not leave through the tier barrel: the v6
- *  design says the public type module does not export internal snapshot types. */
-const INTERNAL_TYPE_EXPORTS: readonly string[] = [
-  "LayerInfo",
-  "LayerSnapshot",
-  "SnapshotPoint",
-];
+/** Runtime type exports from the tier barrel, by required state.
+ *  - blocked: exported today, still a runtime type, and gone by `expiresAt`;
+ *  - forbidden: must never be exported again.
+ *  A blocked name that is absent or pure, and a forbidden name that is
+ *  exported, are both RED. Pure type exports need no row. */
+type BarrelTypeRow =
+  | {
+      readonly kind: "blocked";
+      readonly reason: string;
+      readonly card: string;
+      readonly expiresAt: string;
+    }
+  | { readonly kind: "forbidden"; readonly reason: string };
 
-const KNOWN_BARREL_BLOCKERS: readonly string[] = ["LayerInfo"];
+const BARREL_TYPE_EXPORTS: Readonly<Record<string, BarrelTypeRow>> = {
+  LayerRecord: {
+    kind: "blocked",
+    reason:
+      "the cross-tier registry row; a pure public projection is a separate design item (#1776)",
+    card: "#1776",
+    expiresAt: "v1.1",
+  },
+  LayerCarrier: {
+    kind: "forbidden",
+    reason: "internal carrier of the registry row",
+  },
+  LabelAwareLayer: {
+    kind: "forbidden",
+    reason: "internal Leaflet intersection used by the layer runtime",
+  },
+  ProjectedEntry: {
+    kind: "forbidden",
+    reason: "internal resolve row; consume the resolve seam instead",
+  },
+  OrderView: {
+    kind: "forbidden",
+    reason: "internal resolve view; the public projection is LayerView",
+  },
+  LayerSnapshot: {
+    kind: "forbidden",
+    reason: "internal point snapshot; the public face is forEachFeature",
+  },
+  SnapshotPoint: {
+    kind: "forbidden",
+    reason: "internal point snapshot row; the public face is forEachFeature",
+  },
+};
+
+/** The barrel has 76 named type exports today (80 before the four row types
+ *  left). A floor, not an exact count: it catches a parser that stopped seeing
+ *  the file, not a normal surface change. */
+const BARREL_TYPE_EXPORT_FLOOR = 70;
 
 /** Every name in a named type export: `export type { ... }` blocks and the
  *  per-specifier `type X` form of a mixed export. */
@@ -187,20 +231,57 @@ const typeExportNamesOf = (sf: ts.SourceFile): string[] => {
   return names.sort();
 };
 
-/** Internal types re-exported from one module. A stale record is not possible
- *  here (the check is a deny list), so the anti-vacuous arm asserts the parser
- *  really saw named type exports instead.
- */
-const internalTypeExportProblems = (file: string, src: string): string[] => {
-  const names = typeExportNamesOf(parse(file, src));
-  const hits: string[] = [];
-  if (names.length === 0) {
-    hits.push(`${file}: anti-vacuous - no named type export found`);
+/** Runtime type exports of one barrel, against the blocked/forbidden table.
+ *  `table` is injectable so the stale and expired arms are permanent REDs. */
+const barrelTypeProblems = (
+  file: string,
+  src: string,
+  read: SourceReader,
+  milestones: readonly string[],
+  currentMilestone: string,
+  table: Readonly<Record<string, BarrelTypeRow>> = BARREL_TYPE_EXPORTS,
+): string[] => {
+  const problems: string[] = [];
+  const sf = parse(file, src);
+  for (const statement of sf.statements) {
+    if (ts.isExportDeclaration(statement) && statement.exportClause === undefined) {
+      problems.push(`${file}: export * is not classified; name the exports`);
+    }
   }
-  for (const name of INTERNAL_TYPE_EXPORTS) {
-    if (names.includes(name)) hits.push(`${file}: internal type ${name} is exported`);
+  const names = typeExportNamesOf(sf);
+  if (names.length < BARREL_TYPE_EXPORT_FLOOR) {
+    problems.push(
+      `${file}: anti-vacuous - only ${names.length} named type exports found`,
+    );
   }
-  return hits;
+  const now = milestones.indexOf(currentMilestone);
+  for (const [name, row] of Object.entries(table)) {
+    if (row.reason.trim().length < 20) {
+      problems.push(`${name}: reason shorter than 20 characters`);
+    }
+    if (row.kind === "forbidden") {
+      if (names.includes(name)) {
+        problems.push(`${file}: internal type ${name} is exported`);
+      }
+      continue;
+    }
+    if (!names.includes(name)) {
+      problems.push(`${name}: blocked type is not exported (stale row)`);
+    }
+    if (!/^#\d+$/.test(row.card)) {
+      problems.push(`${name}: card must be #<number>`);
+    }
+    const due = milestones.indexOf(row.expiresAt);
+    if (due < 0) {
+      problems.push(`${name}: unknown expiry milestone ${row.expiresAt}`);
+    } else if (now >= 0 && due <= now) {
+      problems.push(`${name}: blocked type export expired at ${row.expiresAt}`);
+    }
+    if (namedTypeViolations(file, name, read).length === 0) {
+      problems.push(`${name}: blocked but pure; delete the row`);
+    }
+  }
+  return problems;
 };
 /** Keys of the object literal mounted as the map's LayerAPI: the stub passes it  *  to `mountMapApi`, the controller returns it from `narrowLayerApi`. Parsed,  *  not grepped, so a comment cannot satisfy the pin. */ const mountedApiKeys =
   (src: string, mount: "stub" | "controller"): string[] => {
@@ -321,12 +402,11 @@ const internalTypeExportProblems = (file: string, src: string): string[] => {
     return problems;
   };
 export {
-  INTERNAL_TYPE_EXPORTS,
-  KNOWN_BARREL_BLOCKERS,
+  BARREL_TYPE_EXPORTS,
   LAYER_CONTROL_CALLS,
   PUBLIC_TYPE_EXPORTS,
   SLOT_CLASS,
-  internalTypeExportProblems,
+  barrelTypeProblems,
   layerApiMembers,
   layerControlCallProblems,
   implementationProblems,

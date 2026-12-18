@@ -1,9 +1,9 @@
 // test/js/control/LayerControl/controller.name — user-assigned layer names.
-import { GridLayer, TileLayer } from "./controller.fixture.js";
+import { GridLayer, TileLayer, createController } from "./controller.fixture.js";
 import { TEST_ENV } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { dropPersistedLayerState } from "#control/LayerControl/ui/state.js";
@@ -111,7 +111,7 @@ describe("LayerController user-assigned names", () => {
     // provider's name, never the user's rename.
     const extLayer = { options: {} };
 
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "ext", name: "Provider Layer", role: "overlay", layer: extLayer },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
@@ -146,7 +146,7 @@ describe("LayerController user-assigned names", () => {
     // `attachUI` reads the record at call time, so the seed has to land
     // before `attachUI` — but after the LayerController constructor, which has
     // already built the registry that loadPersistedState reads against.
-    const fresh = new LayerController(map, [
+    const fresh = createController(map, [
       { id: "ext", name: "Provider Layer", role: "overlay", layer: { options: {} } },
     ]);
     fresh.ui = new LayerUI(fresh, TEST_ENV);
@@ -169,7 +169,7 @@ describe("LayerController user-assigned names", () => {
     // loaded the persisted names. loadNames filters value types only, so the
     // rename survives the attach and is projected the moment the layer
     // registers. A registry filter here would have reverted it on every reload.
-    const fresh = new LayerController(map, [
+    const fresh = createController(map, [
       { id: "ext", name: "Provider Layer", role: "overlay", layer: { options: {} } },
     ]);
     fresh.ui = new LayerUI(fresh, TEST_ENV);
@@ -193,7 +193,7 @@ describe("LayerController user-assigned names", () => {
   it("accepts a caller-supplied name for a fresh layer", () => {
     // A fresh id has no existing entry, so the caller's `opts.name` wins
     // instead of the registry defaulting to the id.
-    const fresh = new LayerController(map, [
+    const fresh = createController(map, [
       { id: "fresh", name: "Fresh Layer", role: "overlay", layer: { options: {} } },
     ]);
 

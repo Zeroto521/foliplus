@@ -229,12 +229,14 @@ controller, the lightweight `LayerAPI` stub delegates its filter members to the
 same `FilterRuntime` with an in-memory adapter: Heatmap or Measure mounted alone
 can declare, write, read, reset, drop and revalidate filters normally. Mounting
 LayerController later binds the LayerDoc persistence adapter to that runtime and
-flushes the standalone in-memory record into it (including a standalone clear,
-which overwrites stale LayerDoc filter slots); a cold runtime that only mounted
-a host/declaration without mutating filters still loads the controller's
+flushes the standalone in-memory record into it. A standalone clear is tracked
+per touched layer/source, so binding removes only those stale LayerDoc filter
+slots (a whole-layer clear removes all old slots for that layer) while
+untouched layers/sources already persisted remain. A cold runtime that only
+mounted a host/declaration without mutating filters still loads the controller's
 existing persisted filters. A controller teardown returns the runtime to memory
-with the latest state. Binding a second controller while one is still active
-does not copy the first controller's document into it.
+with its complete latest state. Binding a second controller while one is still
+active does not copy the first controller's document into it.
 
 The persisted `filter` slots share each layer's LayerDoc record with visibility,
 opacity, zoom and label intents. An ordinary visibility/name/label save rewrites

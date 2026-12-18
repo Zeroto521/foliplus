@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/controller.surface — surfaces, panes and label wiring.
 import {
   TileLayer,
+  createController,
   createLayerControllerFixture,
   stableStamp,
   teardownLayerControllerFixture,
@@ -9,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, zFor } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerController", () => {
   let manager: LayerController;
@@ -107,7 +108,7 @@ describe("LayerController", () => {
       getLatLng: () => ({ lat: 0, lng: 0 }),
       feature: { properties: { name: "hello" } },
     } as unknown as L.Layer;
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "lbl", name: "Lbl", role: "overlay", layer: leaf },
     ]);
     m.map.hasLayer.mockReturnValue(true);

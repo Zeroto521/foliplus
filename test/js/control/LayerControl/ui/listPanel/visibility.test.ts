@@ -1,3 +1,4 @@
+import { type LayerSeed, createController } from "../../controller.fixture.js";
 import {
   TEST_ENV,
   attachedPanel,
@@ -9,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { HIDDEN, ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
@@ -98,7 +99,7 @@ const fixture = () => {
   // folium would have left it in.
   for (const li of layers) map._layers.set(li.layer, li.layer);
 
-  const manager = new LayerController(map, layers);
+  const manager = createController(map, layers);
   manager.ui = new LayerUI(manager, TEST_ENV);
   manager.attachUI(document.createElement("div"));
   return { map, manager, ui: manager.ui as LayerUI };
@@ -109,11 +110,8 @@ const allToggle = (ui: LayerUI, group = ROLE.OVERLAY) =>
     `${CONST.SEL.TOGGLE_ALL}[data-role="${group}"] [data-role="toggle-all"]`,
   ) as HTMLInputElement;
 
-const makeUi = (
-  map: FixtureMap,
-  layers: ConstructorParameters<typeof LayerController>[1],
-) => {
-  const m = new LayerController(map, layers);
+const makeUi = (map: FixtureMap, layers: LayerSeed[]) => {
+  const m = createController(map, layers);
   m.ui = new LayerUI(m, TEST_ENV);
   m.attachUI(document.createElement("div"));
   return m;
@@ -274,7 +272,7 @@ describe("applyVisibility", () => {
     // The id is resolved before the panel check, so a typo does not read as a
     // missing-panel no-op.
     expect(applyVisibility(ui, "nope", false)).toBe(false);
-    const bare = new LayerController(map, []);
+    const bare = createController(map, []);
     expect(bare.setVisible("nope", false)).toBe(false);
     expect(map.addLayer).not.toHaveBeenCalled();
     expect(map.removeLayer).not.toHaveBeenCalled();
@@ -554,14 +552,14 @@ describe("LayerController.setVisible", () => {
     // The id is resolved first, so a typo reports the same with or without a
     // panel attached ?it cannot read as a missing-panel no-op.
     expect(manager.setVisible("nope", false)).toBe(false);
-    const bare = new LayerController(map, []);
+    const bare = createController(map, []);
     expect(bare.setVisible("nope", false)).toBe(false);
     expect(map.addLayer).not.toHaveBeenCalled();
     expect(map.removeLayer).not.toHaveBeenCalled();
   });
 
   it("refuses before the panel is attached rather than no-op-ing", () => {
-    const bare = new LayerController(map, [
+    const bare = createController(map, [
       { id: "overlay1", name: "Points", role: "overlay", layer: layerFixture() },
     ]);
     // No ui: nothing to sync the row with and no hidden-set funnel to write,
@@ -716,7 +714,7 @@ describe("DOM order diverges from registry order", () => {
     // show=True would have added, so snapshotAuthorVisible reads true.
     for (const li of layers) map._layers.set(li.layer, li.layer);
 
-    const manager = new LayerController(map, layers);
+    const manager = createController(map, layers);
     manager.ui = new LayerUI(manager, TEST_ENV);
     manager.attachUI(document.createElement("div"));
     return { map, manager, ui: manager.ui as LayerUI };
@@ -888,7 +886,7 @@ describe("toggleAll base group", () => {
       attributionControl: { _attributions: {}, _update: vi.fn() },
     } as unknown as FixtureMap & Record<string, unknown>;
 
-    const layers: ConstructorParameters<typeof LayerController>[1] = [
+    const layers: LayerSeed[] = [
       { id: "B1", name: "Base 1", role: "base", layer: layerFixture() },
       // Canvas-style base: a real canvas element, no Leaflet layer to add or remove.
       {
@@ -898,7 +896,7 @@ describe("toggleAll base group", () => {
         canvas: document.createElement("canvas"),
       },
     ];
-    const manager = new LayerController(map, layers);
+    const manager = createController(map, layers);
     manager.ui = new LayerUI(manager, TEST_ENV);
     manager.attachUI(document.createElement("div"));
     return { map, manager, ui: manager.ui as LayerUI };

@@ -539,7 +539,7 @@ it("the policy reports the degradation once; the row mode is silent", () => {
   // The policy warns exactly once, treating the declaration as undeclared.
   const shown = projectLayer(
     fixture.ui,
-    fixture.ui.c.layerRegistry.get("overlay-policy-warn"),
+    fixture.ui.c.layerRegistry.get("overlay-policy-warn")!,
   );
   expect(shown.effectiveShown).toBe(true);
   expect(warn).toHaveBeenCalledTimes(1);

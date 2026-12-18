@@ -7,6 +7,7 @@
 //
 // visibilityQueryOf is @internal (not on the public LayerAPI). Its only consumer is
 // this guard, until a real 4-factor consumer appears - see the follow-up card.
+import { createController } from "./controller.fixture.js";
 import { initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -14,7 +15,7 @@ import {
   labelProjection,
   paintProjection,
 } from "#core/layer/index.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { FilterCache } from "#control/LayerControl/domain/filterCache.js";
 
 // Minimal Leaflet surface - mirrors the shape controller.test.ts installs.
@@ -112,7 +113,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
       attributionControl: { _attributions: {}, _update: vi.fn() },
     };
     const layer = { getContainer: () => document.createElement("div") };
-    manager = new LayerController(map, [
+    manager = createController(map, [
       { id: "overlay1", name: "Points", role: "overlay", layer },
     ]);
     manager.ui = {

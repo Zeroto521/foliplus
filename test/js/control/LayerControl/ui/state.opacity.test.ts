@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/state.opacity — opacity restore and event-driven row refresh.
+import { createController } from "../controller.fixture.js";
 import {
   TEST_ENV,
   attachedPanel,
@@ -12,7 +13,7 @@ import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { GEOM_TYPE, getLayerAlpha } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { flushStyleDimApplies } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -86,7 +87,7 @@ describe("LayerUI opacity restore / retention", () => {
 
   it("applyIntentState restores a stored opacity onto Path layers", () => {
     const { map, layer, panes } = makeMap();
-    const m = new LayerController(map, [{ id: "overlay1", name: "Poly", layer }]);
+    const m = createController(map, [{ id: "overlay1", name: "Poly", layer }]);
     const u = new LayerUI(m, TEST_ENV);
     u.intentStore.seedValues("opacity", { overlay1: 0.45 });
 
@@ -101,7 +102,7 @@ describe("LayerUI opacity restore / retention", () => {
   it("applyIntentState(id) applies opacity for a late-registered canvas layer", () => {
     const { map } = makeMap();
     const canvas = document.createElement("canvas");
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "heat", name: "Heat", canvas, layer: null },
     ]);
     const u = new LayerUI(m, TEST_ENV);
@@ -120,7 +121,7 @@ describe("LayerUI opacity restore / retention", () => {
     // component that registers later, and the user's stored opacity must not
     // revert to the author default while it waits.
     const { map, layer, panes } = makeMap();
-    const m = new LayerController(map, [{ id: "overlay1", name: "Poly", layer }]);
+    const m = createController(map, [{ id: "overlay1", name: "Poly", layer }]);
     const u = new LayerUI(m, TEST_ENV);
     u.intentStore.seedValues("opacity", { overlay1: 0.4, ghost: 0.1 });
 
@@ -142,7 +143,7 @@ describe("LayerUI opacity restore / retention", () => {
     // ({@link markOverride} refuses it), never a value whose layer has not
     // registered yet.
     const { map, layer } = makeMap();
-    const m = new LayerController(map, [{ id: "overlay1", name: "Poly", layer }]);
+    const m = createController(map, [{ id: "overlay1", name: "Poly", layer }]);
     const u = new LayerUI(m, TEST_ENV);
     u.intentStore.seedValues("zoomRange", { overlay1: [4, 10], ghost: [2, 8] });
     u.intentStore.replaceProvenance({ ghost: ["zoomRange"] });
@@ -158,7 +159,7 @@ describe("LayerUI opacity restore / retention", () => {
 
   it("leaves a live layer alone when no opacity is stored", () => {
     const { map, layer, setStyle } = makeMap();
-    const m = new LayerController(map, [{ id: "overlay1", name: "Poly", layer }]);
+    const m = createController(map, [{ id: "overlay1", name: "Poly", layer }]);
     const u = new LayerUI(m, TEST_ENV);
     u.intentStore.seedValues("opacity", {});
 
