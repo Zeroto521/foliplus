@@ -5,39 +5,35 @@
 // `instanceof L.Marker|CircleMarker|Circle|Polyline|Polygon|Rectangle`
 // classification is a second answer that can drift (a bare marker counted by
 // one walk but not another, a polygon double-counted as a line). The scan
-// strips comments, catches direct, window/globalThis/self-qualified and
-// direct const/destructured alias forms, reports every offender outside the
-// exact allowlist, and fails on a stale entry or a too-short reason. Two
-// retained sites are carrier/DOM boundaries, not family classification, and
-// each carries its reason.
+// parses each file, follows direct, window/globalThis/self-qualified,
+// computed (`L["Marker"]`), destructured, assignment and named-function-return
+// aliases, reports every offender outside the exact allowlist, and fails on a
+// stale entry or a too-short reason. Two retained sites are carrier/DOM
+// boundaries, not family classification, and each carries its reason.
 //
-// Known limit (deliberate, documented): a class obtained indirectly (for
-// example returned from a helper or passed as a parameter under an alias that
-// was never bound directly from L.*) is outside this lexical scan. Those
-// aliases still have to be reviewed; the shared predicates remain the
+// Known limit (deliberate, documented): the alias closure is intra-file and
+// lexical. A class that arrives through an import, a function parameter, a
+// property of another object, or a helper in another module is outside it.
+// Those aliases still have to be reviewed; the shared predicates remain the
 // default and the tests pin the family behavior.
+import { GEOMETRY_CLASSES, classificationHits } from "./shared/leafletClassRefs.js";
 import { stripComments, walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const JS = resolve(process.cwd(), "foliplus", "js");
-const CLASS_NAMES = "Marker|CircleMarker|Circle|Polyline|Polygon|Rectangle";
-const L_GLOBAL = "(?:(?:window|globalThis|self)\\.)?L";
 
-/** Direct instanceof, a direct const/let/var alias of a Leaflet class, and a
- *  destructured class binding are all second answers to the family question. */
-const CLASSIFICATION_PATTERNS: readonly RegExp[] = [
-  new RegExp(`\\binstanceof\\s+${L_GLOBAL}\\s*\\.\\s*(?:${CLASS_NAMES})\\b`, "g"),
-  new RegExp(
-    `\\b(?:const|let|var)\\s+[A-Za-z_$][\\w$]*\\s*=\\s*${L_GLOBAL}\\s*\\.\\s*(?:${CLASS_NAMES})\\b`,
-    "g",
-  ),
-  new RegExp(
-    `\\b(?:const|let|var)\\s*\\{[^}]*\\b(?:${CLASS_NAMES})\\b[^}]*\\}\\s*=\\s*${L_GLOBAL}\\b`,
-    "g",
-  ),
+/** The regex scanner this guard replaced. Kept only as RED evidence that the
+ *  AST rule catches forms the old one missed; it is not part of the guard. */
+const LEGACY_PATTERNS: readonly RegExp[] = [
+  /\binstanceof\s+(?:(?:window|globalThis|self)\.)?L\s*\.\s*(?:Marker|CircleMarker|Circle|Polyline|Polygon|Rectangle)\b/g,
+  /\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*(?:(?:window|globalThis|self)\.)?L\s*\.\s*(?:Marker|CircleMarker|Circle|Polyline|Polygon|Rectangle)\b/g,
+  /\b(?:const|let|var)\s*\{[^}]*\b(?:Marker|CircleMarker|Circle|Polyline|Polygon|Rectangle)\b[^}]*\}\s*=\s*(?:(?:window|globalThis|self)\.)?L\b/g,
 ];
+
+const legacyCopiesOf = (src: string): number =>
+  LEGACY_PATTERNS.reduce((n, pattern) => n + (src.match(pattern) ?? []).length, 0);
 
 const MIN_REASON_LENGTH = 24;
 
@@ -64,16 +60,12 @@ const sources = (): Record<string, string> => {
   return out;
 };
 
-const copiesOf = (src: string): number =>
-  CLASSIFICATION_PATTERNS.reduce(
-    (n, pattern) => n + (src.match(pattern) ?? []).length,
-    0,
-  );
+const hitsOf = (src: string): string[] => classificationHits("injected.ts", src);
 
 const offendersOf = (files: Record<string, string>): string[] =>
   Object.keys(files)
     .filter(stem => !(stem in ALLOWED))
-    .filter(stem => copiesOf(files[stem]!) > 0)
+    .filter(stem => hitsOf(files[stem]!).length > 0)
     .sort();
 
 const reasonProblemsOf = (allowed: Readonly<Record<string, string>>): string[] =>
@@ -91,18 +83,19 @@ describe("geometry-family predicates have one source", () => {
   it("scans a non-vacuous production tree", () => {
     expect(Object.keys(files).length).toBeGreaterThan(400);
     expect(files["core/layer/geometry.ts"]).toBeDefined();
-    expect(copiesOf(files["core/layer/geometry.ts"]!)).toBeGreaterThanOrEqual(2);
+    expect(hitsOf(files["core/layer/geometry.ts"]!).length).toBeGreaterThanOrEqual(2);
     expect(files["core/layer/geometry.ts"]).toMatch(/const isPointGeometryLeaf\b/);
     expect(files["core/layer/geometry.ts"]).toMatch(/const isPathGeometryLeaf\b/);
+    expect(GEOMETRY_CLASSES.size).toBe(6);
   });
 
   it("keeps Leaflet class-list classification inside the shared predicates and carrier boundaries", () => {
     expect(offendersOf(files)).toEqual([]);
   });
 
-  it("keeps the allowlist exact: every exception still needs its instanceof read", () => {
+  it("keeps the allowlist exact: every exception still needs its classification read", () => {
     const stale = Object.keys(ALLOWED).filter(
-      stem => !files[stem] || copiesOf(files[stem]!) === 0,
+      stem => !files[stem] || hitsOf(files[stem]!).length === 0,
     );
     expect(stale).toEqual([]);
   });
@@ -122,27 +115,72 @@ describe("geometry-family predicates have one source", () => {
     expect(offendersOf(injected)).toEqual(["core/layer/injected.ts"]);
   });
 
-  it("catches window/globalThis-qualified and direct alias forms (RED)", () => {
-    const cases = [
-      "const bad = (leaf: L.Layer) => leaf instanceof window.L.Polygon;",
-      "const bad = (leaf: L.Layer) => leaf instanceof globalThis.L.CircleMarker;",
-      "const M = L.Marker; const bad = (leaf: L.Layer) => leaf instanceof M;",
-      "const M = window.L.Polyline; const bad = (leaf: L.Layer) => leaf instanceof M;",
-      "const { Marker: M } = L; const bad = (leaf: L.Layer) => leaf instanceof M;",
+  it("catches computed, assignment, chained and function-return aliases the old scan missed (RED)", () => {
+    // [name, source, an AST-only hit]. The legacy scan sees strictly fewer
+    // hits than the AST closure for every case; for "new on alias" it does see
+    // the alias binding, and the AST additionally reports the `new` use.
+    const cases: ReadonlyArray<readonly [string, string, string]> = [
+      [
+        "computed member",
+        'const bad = (leaf: L.Layer) => leaf instanceof L["Marker"];',
+        "instanceof L.Marker",
+      ],
+      [
+        "computed global member",
+        'const bad = (leaf: L.Layer) => leaf instanceof window.L["Polygon"];',
+        "instanceof L.Polygon",
+      ],
+      [
+        "post-assignment alias",
+        "let M; M = L.Marker; const bad = (leaf: L.Layer) => leaf instanceof M;",
+        "instanceof M (alias of Marker)",
+      ],
+      [
+        "chained alias",
+        "let M; M = L.Marker; const N = M; const bad = (leaf: L.Layer) => leaf instanceof N;",
+        "instanceof N (alias of Marker)",
+      ],
+      [
+        "new on alias",
+        "const M = L.Marker; const made = new M();",
+        "new M (alias of Marker)",
+      ],
+      [
+        "arrow return alias",
+        "const helper = () => L.Marker; const M = helper(); const bad = (leaf: L.Layer) => leaf instanceof M;",
+        "instanceof M (alias of Marker)",
+      ],
+      [
+        "declaration return alias",
+        "function helper() { return L.CircleMarker; } const M = helper(); const bad = (leaf: L.Layer) => leaf instanceof M;",
+        "instanceof M (alias of CircleMarker)",
+      ],
+      [
+        "computed destructuring",
+        'const { ["Polygon"]: P } = L; const bad = (leaf: L.Layer) => leaf instanceof P;',
+        "instanceof P (alias of Polygon)",
+      ],
     ];
-    for (const [index, src] of cases.entries()) {
-      const injected = {
-        ...files,
-        [`core/layer/injected-${index}.ts`]: src,
-      };
-      expect(offendersOf(injected)).toContain(`core/layer/injected-${index}.ts`);
+    for (const [name, src, expected] of cases) {
+      const hits = hitsOf(src);
+      expect(
+        hits.some(hit => hit.includes(expected)),
+        `${name}: ${hits}`,
+      ).toBe(true);
+      // At least one hit is beyond the legacy regex's reach.
+      expect(legacyCopiesOf(src), name).toBeLessThan(hits.length);
     }
   });
 
-  it("does not count a commented instanceof or alias as code", () => {
-    const commented = stripComments(
-      "// leaf instanceof L.Polyline\n// const M = L.Marker;\nconst x = 1;",
-    );
-    expect(copiesOf(commented)).toBe(0);
+  it("does not count factories, comments or strings as classification", () => {
+    const clean = [
+      "const marker = L.marker([1, 2]);",
+      "// leaf instanceof L.Marker",
+      'const text = "instanceof L.Marker";',
+      "const { map: M } = L;",
+    ];
+    for (const src of clean) {
+      expect(hitsOf(stripComments(src))).toEqual([]);
+    }
   });
 });
