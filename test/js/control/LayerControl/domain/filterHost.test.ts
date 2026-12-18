@@ -34,7 +34,7 @@ const makeDeps = (opts?: {
   };
   const api = {
     registerFilterHost: vi.fn((_registration: unknown) => vi.fn()),
-    getFilter: vi.fn((_id: string, _source: unknown) => opts?.filter),
+    getFilterValue: vi.fn((_id: string, _source: unknown) => opts?.filter),
     dispatch: vi.fn(() => ({ ok: true, changed: true })),
   };
   const entry = { filter: undefined as unknown } as { filter?: unknown };
@@ -111,7 +111,7 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     });
     const host = createFilterHost(deps);
     expect(host.counts("a")).toEqual({ kept: 0, total: 1 });
-    expect(api.getFilter).toHaveBeenCalledWith("a", FILTER_SOURCE.GENERIC);
+    expect(api.getFilterValue).toHaveBeenCalledWith("a", FILTER_SOURCE.GENERIC);
   });
 
   it("commits through the public dispatch slot only — reset deletes intent", () => {

@@ -71,13 +71,13 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
             value: USER_RANGE,
           }),
         ).toEqual({ ok: true, changed: true });
-        expect(standalone.getFilter("overlay1", "points")).toEqual(USER_RANGE);
+        expect(standalone.getFilterValue("overlay1", "points")).toEqual(USER_RANGE);
       },
     });
 
     // The controller reuses the same runtime and its bound LayerDoc adapter.
     expect(standalone.LayerControlMounted).toBe(true);
-    expect(manager.getFilter("overlay1", "points")).toEqual(USER_RANGE);
+    expect(manager.getFilterValue("overlay1", "points")).toEqual(USER_RANGE);
     expect(manager.getFilterSlot("overlay1", "points")?.declared).toEqual(RANGE);
     expect(manager.getFilterSlot("overlay1", "points")?.owned).toBe(true);
     expect(manager.getFilterModel("overlay1", "points")?.filter).toEqual(USER_RANGE);
@@ -98,7 +98,7 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
         value: NEXT_RANGE,
       }),
     ).toEqual({ ok: true, changed: true });
-    expect(standalone.getFilter("overlay1", "points")).toEqual(NEXT_RANGE);
+    expect(standalone.getFilterValue("overlay1", "points")).toEqual(NEXT_RANGE);
     expect(applied[applied.length - 1]).toEqual(NEXT_RANGE);
     expect(
       manager.dispatch({
@@ -107,20 +107,20 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
         source: "points",
       }),
     ).toEqual({ ok: true });
-    expect(standalone.getFilter("overlay1", "points")).toEqual(RANGE);
+    expect(standalone.getFilterValue("overlay1", "points")).toEqual(RANGE);
     expect(standalone.getFilterSlot("overlay1", "points")?.owned).toBe(false);
 
     manager.destroy();
     // Controller teardown releases only its adapter: the standalone runtime
     // still answers with the last state through the in-memory fallback.
-    expect(standalone.getFilter("overlay1", "points")).toEqual(RANGE);
+    expect(standalone.getFilterValue("overlay1", "points")).toEqual(RANGE);
     expect(standalone.getFilterModel("overlay1", "points")?.filter).toEqual(RANGE);
   });
 
   it("keeps generic controller hosts working on the same runtime as standalone slots", () => {
     const { manager } = initFixture();
     expect(
-      manager.getFilter(manager.layerIds[0], FILTER_SOURCE.GENERIC),
+      manager.getFilterValue(manager.layerIds[0], FILTER_SOURCE.GENERIC),
     ).toBeUndefined();
     expect(
       manager.getFilterSlot(manager.layerIds[0], FILTER_SOURCE.GENERIC),
@@ -146,14 +146,14 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
     });
     // base1 is a base layer: no generic host is registered for it.
     expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.owned).toBe(true);
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
 
     expect(manager.deleteLayer("base1")).toBe(true);
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
     expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)).toBeNull();
 
     manager.registerLayer({ id: "base1", name: "Again", role: "overlay" });
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
     expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.owned).toBe(false);
     flushLayerDoc(map as never);
     expect(

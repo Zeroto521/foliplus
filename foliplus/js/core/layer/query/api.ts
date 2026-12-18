@@ -16,7 +16,7 @@ type LayerQueryFacade = Pick<
   | "getFeatureCount"
   | "getLayerPanes"
   | "getStyle"
-  | "getFilter"
+  | "getFilterValue"
   | "getFilterSlot"
   | "getFilterModel"
 >;
@@ -41,7 +41,7 @@ const layerQueryOf = (source: LayerQuerySource): Required<LayerQueryFacade> => (
   getFeatureCount: id => source.getFeatureCount?.(id) ?? null,
   getLayerPanes: id => source.getLayerPanes?.(id) ?? [],
   getStyle: id => source.getStyle?.(id) ?? null,
-  getFilter: (layerId, sourceName) => source.getFilter?.(layerId, sourceName),
+  getFilterValue: (layerId, sourceName) => source.getFilterValue?.(layerId, sourceName),
   getFilterSlot: (layerId, sourceName) =>
     source.getFilterSlot?.(layerId, sourceName) ?? null,
   getFilterModel: (layerId, sourceName) =>

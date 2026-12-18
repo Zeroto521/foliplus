@@ -97,7 +97,7 @@ class MeasureManager {
    *  measurements record so that record's shape stays unchanged. */
   get measureFilter(): LayerFilter {
     return this.normalizeMeasureFilter(
-      this.layerApi.getFilter(this.layerId, FILTER_SOURCE.MEASURE),
+      this.layerApi.getFilterValue(this.layerId, FILTER_SOURCE.MEASURE),
     );
   }
   /** Whether the user owns the filter slot (see the filter record's

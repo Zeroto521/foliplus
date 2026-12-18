@@ -109,7 +109,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     let filterOk = true;
     const features = ensureFilterFeatures(id);
     if (features && features.features.length > 0) {
-      const filter = layerApiOf().getFilter(id, FILTER_SOURCE.GENERIC);
+      const filter = layerApiOf().getFilterValue(id, FILTER_SOURCE.GENERIC);
       if (filter) {
         const hidden = filterLeafSet(features.features, filter, {
           revision: ui.c.filterCache.getRevision(id),

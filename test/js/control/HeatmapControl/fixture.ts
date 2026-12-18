@@ -310,7 +310,7 @@ export const userWrite = (manager: any, filter: LayerFilter = USER_RANGE) => {
   return manager;
 };
 /** The store-backed filter value for one source (declaration or committed). */
-export const fsGet = (m: any, src: string) => m.layerApi.getFilter(m.layerId, src);
+export const fsGet = (m: any, src: string) => m.layerApi.getFilterValue(m.layerId, src);
 /** Whether the source carries a filter (committed value or declaration). */
 export const fsHas = (m: any, src: string) => fsGet(m, src) !== undefined;
 /** Whether the user owns the slot (public LayerAPI read). */

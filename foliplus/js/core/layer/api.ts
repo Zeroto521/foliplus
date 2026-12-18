@@ -144,7 +144,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     registerFilterHost: registration => filterRuntime.registerFilterHost(registration),
     setFilterDeclaration: (layerId, source, declared) =>
       filterRuntime.setDeclaration(layerId, source, declared),
-    getFilter: (layerId, source) => filterRuntime.getFilter(layerId, source),
+    getFilterValue: (layerId, source) => filterRuntime.getFilter(layerId, source),
     getFilterSlot: (layerId, source) => filterRuntime.getFilterSlot(layerId, source),
     getFilterModel: (layerId, source) => filterRuntime.getFilterModel(layerId, source),
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate

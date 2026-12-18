@@ -204,7 +204,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   registerFilterHost: registration => ctrl.registerFilterHost(registration),
   setFilterDeclaration: (layerId, source, declared) =>
     ctrl.setFilterDeclaration(layerId, source, declared),
-  getFilter: (layerId, source) => ctrl.getFilter(layerId, source),
+  getFilterValue: (layerId, source) => ctrl.getFilterValue(layerId, source),
   getFilterSlot: (layerId, source) => ctrl.getFilterSlot(layerId, source),
   getFilterModel: (layerId, source) => ctrl.getFilterModel(layerId, source),
   getFeatureCount: id => ctrl.getFeatureCount(id),
@@ -491,7 +491,7 @@ class LayerController implements LayerAPI {
     this.filterRuntime.setDeclaration(layerId, source, declared);
   }
 
-  getFilter(layerId: string, source: string): LayerFilter | undefined {
+  getFilterValue(layerId: string, source: string): LayerFilter | undefined {
     return this.filterRuntime.getFilter(layerId, source);
   }
 
@@ -762,7 +762,7 @@ class LayerController implements LayerAPI {
       if (
         declared !== undefined &&
         !this.getFilterSlot(layerInfo.id, FILTER_SOURCE.GENERIC)?.owned &&
-        this.getFilter(layerInfo.id, FILTER_SOURCE.GENERIC) === undefined
+        this.getFilterValue(layerInfo.id, FILTER_SOURCE.GENERIC) === undefined
       ) {
         // The Python declaration is a construction-time constant, not a user
         // write: capture it on the store's declaration channel (in-memory,
@@ -2061,7 +2061,7 @@ class LayerController implements LayerAPI {
     // Escape hatch: author declaration (or a user value) implies a
     // filterable field — a declared filter targets a field the author
     // knows exists, even when the probe's bounded window missed it.
-    const declared = this.getFilter(id, FILTER_SOURCE.GENERIC);
+    const declared = this.getFilterValue(id, FILTER_SOURCE.GENERIC);
     if (declared !== undefined) return true;
     return this.filterHost.hasFields(id);
   }

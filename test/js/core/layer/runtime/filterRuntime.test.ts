@@ -1026,10 +1026,10 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
       }),
     ).toEqual({ ok: true, changed: true });
     expect(api.dispatch({ kind: "filterReset", id: "L1" })).toEqual({ ok: true });
-    expect(api.getFilter("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
     bindFilterPersistence(map as never, controllerAdapter);
     expect(persisted).toBeUndefined();
-    expect(api.getFilter("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
   });
 
   it("standalone whole-layer clear removes only that layer from an existing controller doc", () => {
@@ -1058,8 +1058,8 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     api.dispatch({ kind: "filterReset", id: "L1" });
     bindFilterPersistence(map as never, controllerAdapter);
     expect(persisted).toEqual(oldOther);
-    expect(api.getFilter("L1", "generic")).toBeUndefined();
-    expect(api.getFilter("OTHER", "generic")).toEqual(RANGE);
+    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("OTHER", "generic")).toEqual(RANGE);
   });
 
   it("standalone source-level clear removes only that namespace from an existing controller doc", () => {
@@ -1091,8 +1091,8 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
       L1: { measure: { touched: true, value: USER_RANGE } },
       OTHER: { generic: { touched: true, value: RANGE } },
     });
-    expect(api.getFilter("L1", "measure")).toEqual(USER_RANGE);
-    expect(api.getFilter("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("L1", "measure")).toEqual(USER_RANGE);
+    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
   });
 
   it("loads an existing controller doc when a cold standalone runtime bound without mutations", () => {
@@ -1110,7 +1110,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     const api = ensureLayerAPI(map as never);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     bindFilterPersistence(map as never, controllerAdapter);
-    expect(api.getFilter("L1", "generic")).toEqual(RANGE);
+    expect(api.getFilterValue("L1", "generic")).toEqual(RANGE);
     expect(persisted).toBe(old);
   });
 });

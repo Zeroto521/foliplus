@@ -862,5 +862,5 @@ it("a filter write after destroy stays in memory and never rewrites the order do
     }),
   ).toEqual({ ok: true, changed: true });
   expect(JSON.stringify(readLayerDoc(map))).toBe(atDestroy);
-  expect(manager.getFilter("m1", FILTER_SOURCE.MEASURE)).toEqual(filter("b"));
+  expect(manager.getFilterValue("m1", FILTER_SOURCE.MEASURE)).toEqual(filter("b"));
 });

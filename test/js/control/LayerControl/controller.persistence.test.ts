@@ -48,7 +48,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
       field: "score",
       color: "#445566",
     } as never);
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
 
     expect(manager.deleteLayer("base1")).toBe(true);
@@ -58,7 +58,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(storedLayer(map)).toBeUndefined();
     // Same id re-add (or a reload reading the cleared record) gets no old state.
     manager.registerLayer({ id: "base1", name: "Again", role: "overlay" });
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
     expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
     expect(getIntent(manager.ui!, "base1", "opacity")).toBeUndefined();
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
@@ -71,7 +71,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
       field: "score",
       color: "#445566",
     } as never);
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
 
     expect(manager.dropPersisted("base1", "all")).toBe(true);
@@ -79,7 +79,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toBeUndefined();
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
     expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
     expect(getIntent(manager.ui!, "base1", "opacity")).toBeUndefined();
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
@@ -105,7 +105,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
       filter: { generic: { value: RANGE, owned: true } },
     });
     expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
   });
 
   it('dropPersisted("all") returns true and saves when only a label config exists', () => {
@@ -133,12 +133,12 @@ describe("LayerControl persistence — absent live rows never revive stale field
         filter: { generic: { value: RANGE, owned: true } },
       }),
     });
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
     expect(manager.dropPersisted("base1", "all")).toBe(true);
     manager.persistence.flushAll();
     flushLayerDoc(map);
     expect(storedLayer(map)).toBeUndefined();
-    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
   });
 
   it('dropPersisted("all") returns false without saving when only a bare live host exists', () => {
@@ -167,11 +167,11 @@ describe("LayerControl persistence — absent live rows never revive stale field
     });
     const save = vi.spyOn(manager.ui!, "saveState");
     manager.setFilterDeclaration("ghostLayer", "points", RANGE);
-    expect(manager.getFilter("ghostLayer", "points")).toEqual(RANGE);
+    expect(manager.getFilterValue("ghostLayer", "points")).toEqual(RANGE);
 
     expect(manager.dropPersisted("ghostLayer", "all")).toBe(true);
     expect(save).toHaveBeenCalledTimes(1);
-    expect(manager.getFilter("ghostLayer", "points")).toBeUndefined();
+    expect(manager.getFilterValue("ghostLayer", "points")).toBeUndefined();
     expect(manager.getFilterSlot("ghostLayer", "points")).toBeNull();
 
     expect(manager.dropPersisted("ghostLayer", "all")).toBe(false);
@@ -186,16 +186,16 @@ describe("LayerControl persistence — absent live rows never revive stale field
       }),
     });
     manager.setFilterDeclaration("base1", "measure", RANGE);
-    expect(manager.getFilter("base1", "points")).toEqual(RANGE);
-    expect(manager.getFilter("base1", "measure")).toEqual(RANGE);
+    expect(manager.getFilterValue("base1", "points")).toEqual(RANGE);
+    expect(manager.getFilterValue("base1", "measure")).toEqual(RANGE);
 
     expect(manager.deleteLayer("base1")).toBe(true);
     manager.persistence.flushAll();
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toBeUndefined();
-    expect(manager.getFilter("base1", "points")).toBeUndefined();
-    expect(manager.getFilter("base1", "measure")).toBeUndefined();
+    expect(manager.getFilterValue("base1", "points")).toBeUndefined();
+    expect(manager.getFilterValue("base1", "measure")).toBeUndefined();
     expect(manager.getFilterSlot("base1", "measure")).toBeNull();
   });
 });

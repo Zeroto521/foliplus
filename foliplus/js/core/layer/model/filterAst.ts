@@ -134,8 +134,8 @@ interface LayerFilterModel {
   readonly fields?: readonly { value: string; label: string; numeric: boolean }[];
 }
 
-/** Roots already deep-frozen by `deepFreezeFilter`: repeated getFilter/slot/
- *  model reads hit this O(1) path instead of walking the tree again. */
+/** Roots already deep-frozen by `deepFreezeFilter`: repeated filter/slot/model
+ *  reads hit this O(1) path instead of walking the tree again. */
 const deeplyFrozenFilters = new WeakSet<object>();
 
 /** Deep-freeze a filter AST in place and return the same reference. The write

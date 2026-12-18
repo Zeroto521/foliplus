@@ -21,7 +21,7 @@
     "getExportFacts",
     "registerFilterHost",
     "setFilterDeclaration",
-    "getFilter",
+    "getFilterValue",
     "getFilterSlot",
     "getFilterModel",
     "getFeatureCount",

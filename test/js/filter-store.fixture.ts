@@ -76,7 +76,8 @@ const installFilterApi = (map: MapWithFoliplus, runtime: FilterRuntime): void =>
       runtime.registerFilterHost(registration as never),
     setFilterDeclaration: (layerId: string, source: string, declared: LayerFilter) =>
       runtime.setDeclaration(layerId, source, declared),
-    getFilter: (layerId: string, source: string) => runtime.getFilter(layerId, source),
+    getFilterValue: (layerId: string, source: string) =>
+      runtime.getFilter(layerId, source),
     getFilterSlot: (layerId: string, source: string) =>
       runtime.getFilterSlot(layerId, source),
     getFilterModel: (layerId: string, source: string) =>

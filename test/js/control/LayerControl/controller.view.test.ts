@@ -51,7 +51,7 @@ describe("LayerAPI view contract", () => {
     expect(typeof release).toBe("function");
     release();
     expect(api.setFilterDeclaration("missing", "generic", undefined)).toBeUndefined();
-    expect(api.getFilter("missing", "generic")).toBeUndefined();
+    expect(api.getFilterValue("missing", "generic")).toBeUndefined();
     expect(api.getFilterSlot("missing", "generic")).toBeNull();
     expect(api.getFilterModel("missing", "generic")).toBeNull();
     expect(api.dispatch({ kind: "filterReset", id: "missing" })).toEqual({

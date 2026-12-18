@@ -771,9 +771,9 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
     expect(
       manager.layerApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE)?.owned,
     ).toBe(true);
-    expect(manager.layerApi.getFilter(manager.layerId, FILTER_SOURCE.MEASURE)).toEqual(
-      filter([CONST.MEASURE_MODE.MARKER]),
-    );
+    expect(
+      manager.layerApi.getFilterValue(manager.layerId, FILTER_SOURCE.MEASURE),
+    ).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
     expect(
       manager.layerApi.dispatch({
         kind: "filterReset",

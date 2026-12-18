@@ -40,7 +40,7 @@ describe("generic filter single-source guard (G1)", () => {
     const retire = read(PRESENCE_RETIRE);
     expect(src + retire).not.toMatch(/layerFilters\b/);
     // The public filter slot is the read source; the registry slot is the only alias.
-    expect(src).toMatch(/this\.getFilter\(id, FILTER_SOURCE\.GENERIC\)/);
+    expect(src).toMatch(/this\.getFilterValue\(id, FILTER_SOURCE\.GENERIC\)/);
     // The clear is the delete path's, now owned by the presence retire part and
     // routed through the public whole-layer filterReset command (it clears every
     // source and declaration, not just the generic slot).
@@ -50,7 +50,7 @@ describe("generic filter single-source guard (G1)", () => {
   it("uses FILTER_SOURCE symbols, never literal namespaces at call sites", () => {
     const src = read(CONTROLLER) + read(PRESENCE_RETIRE);
     expect(src).not.toMatch(
-      /\.(?:getFilter|getFilterSlot|getFilterModel|setFilterDeclaration)\([^,]+,\s*["']/,
+      /\.(?:getFilterValue|getFilterSlot|getFilterModel|setFilterDeclaration)\([^,]+,\s*["']/,
     );
   });
 

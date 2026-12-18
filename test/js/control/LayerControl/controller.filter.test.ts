@@ -29,7 +29,7 @@ import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBa
 
 /** The committed filter's one source: the shared store, never the registry row. */
 const committedFilterOf = (manager: unknown, id: string) =>
-  (manager as any).getFilter(id, FILTER_SOURCE.GENERIC);
+  (manager as any).getFilterValue(id, FILTER_SOURCE.GENERIC);
 
 it("routes the injected generic filterSetter through setLayerFilter", () => {
   const { manager } = initFixture({
@@ -83,7 +83,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
   // The row carries only the author declaration (none here): the committed
   // value lives in the store, asserted below.
   expect(info.declaredFilter).toBeUndefined();
-  expect((manager as any).getFilter("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
+  expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
     kind: "atom",
     field: "mag",
     op: "between",

@@ -6,7 +6,8 @@
 // normalize -> compare -> commit -> apply -> publish funnel. This module is the
 // ONLY public-facing boundary over it: every plugin (first-party included)
 // reaches filters through LayerAPI's registerFilterHost / setFilterDeclaration /
-// getFilter / getFilterSlot / getFilterModel / dispatch(filter*) members.
+// getFilterValue / getFilterSlot / getFilterModel / dispatch(filter*) members
+// (the internal store keeps its own getFilter read).
 // Host callbacks are isolated here: a throwing callback is reported to
 // map.foliplus.onError and answered as `filter.hostError`, never rethrown into
 // another plugin.

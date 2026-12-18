@@ -118,7 +118,7 @@ describe("apply reentrancy", () => {
 
     expect(calls).toBe(1);
     expect(depths.filter(depth => depth > 0)).toEqual([]);
-    expect(manager.getFilter("probe", FILTER_SOURCE.GENERIC)).toEqual(filter);
+    expect(manager.getFilterValue("probe", FILTER_SOURCE.GENERIC)).toEqual(filter);
   });
 
   it("logs a failing queued apply and keeps the queue running (R4)", () => {

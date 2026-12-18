@@ -51,7 +51,7 @@ const layerApiMembers = (src: string): string[] =>
   getExportFacts: "read",
   getFeatureCount: "read",
   getStyle: "read",
-  getFilter: "read",
+  getFilterValue: "read",
   getFilterSlot: "read",
   getFilterModel: "read",
   setLabel: "write",

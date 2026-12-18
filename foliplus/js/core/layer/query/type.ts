@@ -338,7 +338,7 @@ interface LayerAPI {
   ) => void;
   /** The committed filter for one slot (`undefined` = none). Returns the
    *  stored frozen AST reference; read-only, never a copy. */
-  getFilter: (layerId: string, source: string) => LayerFilter | undefined;
+  getFilterValue: (layerId: string, source: string) => LayerFilter | undefined;
   /** Pure-data snapshot of one slot, or null when the slot has no host,
    *  declaration or owned intent. */
   getFilterSlot: (layerId: string, source: string) => LayerFilterSlot | null;

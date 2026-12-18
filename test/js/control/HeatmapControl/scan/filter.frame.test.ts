@@ -82,7 +82,7 @@ describe("heatmap filter frame batch", () => {
     manager.setFilter(USER_RANGE);
     expect(queue).toHaveLength(0);
     expect(spy).toHaveBeenCalledTimes(2);
-    expect((manager as any).layerApi.getFilter(manager.layerId, "pts")).toEqual(
+    expect((manager as any).layerApi.getFilterValue(manager.layerId, "pts")).toEqual(
       USER_RANGE,
     );
   });

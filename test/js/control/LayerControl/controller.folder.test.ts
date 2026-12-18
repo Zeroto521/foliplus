@@ -299,9 +299,11 @@ describe("cleanEmptyFolders", () => {
       op: "between",
       range: [2, 8],
     } as any);
-    expect((manager as any).getFilter("overlay1", FILTER_SOURCE.GENERIC)).toBeDefined();
+    expect(
+      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
+    ).toBeDefined();
     // Transition assertion: the shared store carries the same committed value.
-    expect((manager as any).getFilter("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
+    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
       field: "mag",
       op: "between",
@@ -311,10 +313,10 @@ describe("cleanEmptyFolders", () => {
     manager.setLayerFilter("overlay1", undefined);
 
     expect(
-      (manager as any).getFilter("overlay1", FILTER_SOURCE.GENERIC),
+      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeUndefined();
     expect(
-      (manager as any).getFilter("overlay1", FILTER_SOURCE.GENERIC),
+      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeUndefined();
   });
 
@@ -364,7 +366,7 @@ describe("cleanEmptyFolders", () => {
     } as any);
 
     expect(applySpy).toHaveBeenCalledTimes(1);
-    expect((manager as any).getFilter("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
+    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
       field: "mag",
       op: "between",

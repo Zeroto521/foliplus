@@ -123,7 +123,7 @@ const commitFilter = (
   // publish tail (SettledOperation → renderHexagons → LAYER_FILTER_CHANGE →
   // throwIfFailed) through the host's apply. The public command's `changed`
   // flag tells whether the write was applied; this helper returns void and
-  // callers read the committed state through getFilter/getFilterSlot.
+  // callers read the committed state through getFilterValue/getFilterSlot.
   m.ensureFilterHost(sourceId);
   if (filter === undefined) {
     // Panel Reset deletes the source's intent; the declaration seeds again.
