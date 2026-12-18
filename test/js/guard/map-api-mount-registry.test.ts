@@ -10,17 +10,19 @@ const MAP_API_REL = "foliplus/js/core/mapApi.ts";
 const relOf = (file: string) => relative(REPO_ROOT, file).split(sep).join("/");
 const read = (rel: string) => readFileSync(join(REPO_ROOT, rel), "utf8");
 
-type Entry = { field: string; owners: string[] };
+type Entry = { field: string; owners: string[]; face: string; reason: string };
 const parseRegistry = (src: string): Entry[] => {
   const table = src.match(/const MAP_API_MOUNTS =\s*\[([\s\S]*?)\] as const/);
   if (!table) return [];
   return [
     ...table[1].matchAll(
-      /\{\s*field:\s*"([^"]+)",\s*owners:\s*\[([^\]]*)\]\s*,?\s*\}/g,
+      /\{\s*field:\s*"([^"]+)",\s*owners:\s*\[([^\]]*)\],\s*face:\s*"([^"]+)",\s*reason:\s*"([^"]*)"\s*,?\s*\}/g,
     ),
   ].map(m => ({
     field: m[1],
     owners: [...m[2].matchAll(/"([^"]+)"/g)].map(o => o[1]),
+    face: m[3],
+    reason: m[4],
   }));
 };
 
@@ -37,12 +39,51 @@ const unregisteredIn = (src: string, fields: Set<string>): string[] =>
 const callsIn = (src: string, field: string): number =>
   [...src.matchAll(HELPER_CALL)].filter(m => m[1] === field).length;
 
+const FACE_VALUES = new Set([
+  "CONTRACT",
+  "PUBLIC_READ",
+  "PUBLIC_ACTION",
+  "FIRST_PARTY_INTERNAL",
+  "DATA",
+]);
+
+/** Every mount classifies its public face exactly once, with a reason. */
+const faceProblems = (entries: ReadonlyArray<Entry>): string[] => {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    if (!FACE_VALUES.has(entry.face))
+      problems.push(`${entry.field}: unknown face ${entry.face}`);
+    if (seen.has(entry.field)) problems.push(`${entry.field}: duplicate mount`);
+    seen.add(entry.field);
+    if (!entry.reason.trim()) problems.push(`${entry.field}: face without a reason`);
+  }
+  return problems;
+};
+
+/** A FIRST_PARTY_INTERNAL field must not be reached from control/plugin code. */
+const internalRefProblems = (
+  entries: ReadonlyArray<Entry>,
+  sources: Readonly<Record<string, string>>,
+): string[] => {
+  const problems: string[] = [];
+  for (const entry of entries.filter(e => e.face === "FIRST_PARTY_INTERNAL")) {
+    const re = new RegExp(`foliplus!?\\.${entry.field}\\b`, "g");
+    for (const [rel, src] of Object.entries(sources)) {
+      const hits = [...src.matchAll(re)].length;
+      if (hits > 0)
+        problems.push(`${rel}: ${hits} use(s) of internal field ${entry.field}`);
+    }
+  }
+  return problems;
+};
+
 describe("mapApi mount registry", () => {
   const registry = parseRegistry(read(MAP_API_REL));
   const fields = new Set(registry.map(e => e.field));
 
   it("declares every namespace field with its owning modules", () => {
-    expect(registry).toEqual([
+    expect(registry.map(e => ({ field: e.field, owners: e.owners }))).toEqual([
       {
         field: "LayerAPI",
         owners: ["core/layer/api.ts", "control/LayerControl/ui/lifecycle.ts"],
@@ -54,6 +95,50 @@ describe("mapApi mount registry", () => {
       { field: "filterStore", owners: ["core/layer/runtime/filterStore.ts"] },
       { field: "geocodeProvider", owners: ["control/SearchControl/index.ts"] },
     ]);
+  });
+
+  it("classifies every mount's public face", () => {
+    expect(registry.length, "the mount table must not be empty").toBeGreaterThan(0);
+    expect(faceProblems(registry)).toEqual([]);
+    // The classification is a decision, not a default: pin the reviewed faces.
+    expect(registry.map(e => [e.field, e.face])).toEqual([
+      ["LayerAPI", "CONTRACT"],
+      ["hint", "PUBLIC_ACTION"],
+      ["events", "PUBLIC_ACTION"],
+      ["modes", "FIRST_PARTY_INTERNAL"],
+      ["interaction", "FIRST_PARTY_INTERNAL"],
+      ["filterStore", "PUBLIC_READ"],
+      ["geocodeProvider", "DATA"],
+    ]);
+  });
+
+  it("keeps FIRST_PARTY_INTERNAL fields out of control code", () => {
+    const sources: Record<string, string> = {};
+    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
+      const rel = relOf(file);
+      if (rel.startsWith("foliplus/js/control/"))
+        sources[rel] = readFileSync(file, "utf8");
+    }
+    expect(
+      Object.keys(sources).length,
+      "the control scan must not be empty",
+    ).toBeGreaterThan(0);
+    expect(internalRefProblems(registry, sources)).toEqual([]);
+  });
+
+  it("goes RED for an unclassified mount and for a plugin reaching an internal one", () => {
+    expect(
+      faceProblems([{ field: "rogue", owners: [], face: "UNKNOWN", reason: "x" }]),
+    ).toContain("rogue: unknown face UNKNOWN");
+    expect(
+      faceProblems([{ field: "rogue", owners: [], face: "PUBLIC_READ", reason: " " }]),
+    ).toContain("rogue: face without a reason");
+    expect(
+      internalRefProblems(
+        [{ field: "modes", owners: [], face: "FIRST_PARTY_INTERNAL", reason: "x" }],
+        { "control/probe.ts": "map.foliplus!.modes.setMode('a', 'b');" },
+      ),
+    ).toContain("control/probe.ts: 1 use(s) of internal field modes");
   });
 
   it("routes every production write through a registered helper", () => {

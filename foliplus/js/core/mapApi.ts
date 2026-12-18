@@ -30,23 +30,67 @@ const ensureMapFoliplus = (map: L.Map): MapFoliplus => {
   return map.foliplus;
 };
 
+/** The face a mounted field exposes to consumers.
+ *  - CONTRACT: the public contract itself (LayerAPI);
+ *  - PUBLIC_READ: read-only query/data face - no mutating member;
+ *  - PUBLIC_ACTION: a documented, validated action API;
+ *  - FIRST_PARTY_INTERNAL: core runtime only; plugins must not reach it;
+ *  - DATA: a plain data field owned by one control. */
+type MapApiFace =
+  "CONTRACT" | "PUBLIC_READ" | "PUBLIC_ACTION" | "FIRST_PARTY_INTERNAL" | "DATA";
+
 /** The one owner table for `map.foliplus` fields. Every mount and unmount goes
  *  through the helpers below, which consult this table; a new factory must add
- *  its field here or the static guard fails. */
+ *  its field here or the static guard fails. `face` is the public-exposure
+ *  classification the guard checks (see test/js/guard/map-api-mount-registry). */
 const MAP_API_MOUNTS = [
   {
     field: "LayerAPI",
     owners: ["core/layer/api.ts", "control/LayerControl/ui/lifecycle.ts"],
+    face: "CONTRACT",
+    reason: "the public layer contract itself",
   },
-  { field: "hint", owners: ["core/overlay/hint.ts"] },
-  { field: "events", owners: ["core/event/eventBus.ts"] },
-  { field: "modes", owners: ["core/lifecycle/mode.ts"] },
-  { field: "interaction", owners: ["core/interaction/interactionManager.ts"] },
-  { field: "filterStore", owners: ["core/layer/runtime/filterStore.ts"] },
-  { field: "geocodeProvider", owners: ["control/SearchControl/index.ts"] },
+  {
+    field: "hint",
+    owners: ["core/overlay/hint.ts"],
+    face: "PUBLIC_ACTION",
+    reason: "UI hint actions first-party controls call",
+  },
+  {
+    field: "events",
+    owners: ["core/event/eventBus.ts"],
+    face: "PUBLIC_ACTION",
+    reason: "transitional full bus; the read-only facade is the target",
+  },
+  {
+    field: "modes",
+    owners: ["core/lifecycle/mode.ts"],
+    face: "FIRST_PARTY_INTERNAL",
+    reason: "mode coordination is core-internal",
+  },
+  {
+    field: "interaction",
+    owners: ["core/interaction/interactionManager.ts"],
+    face: "FIRST_PARTY_INTERNAL",
+    reason: "the shortcut registry is core-internal",
+  },
+  {
+    field: "filterStore",
+    owners: ["core/layer/runtime/filterStore.ts"],
+    face: "PUBLIC_READ",
+    reason: "reader projection; writes stay in the first-party runtime",
+  },
+  {
+    field: "geocodeProvider",
+    owners: ["control/SearchControl/index.ts"],
+    face: "DATA",
+    reason: "provider spec owned by SearchControl",
+  },
 ] as const satisfies ReadonlyArray<{
   field: keyof MapFoliplus;
   owners: readonly string[];
+  face: MapApiFace;
+  reason: string;
 }>;
 
 type MapApiField = (typeof MAP_API_MOUNTS)[number]["field"];
