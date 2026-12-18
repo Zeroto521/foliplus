@@ -1,0 +1,304 @@
+{
+  "limits": {
+    "max_nodes": 256,
+    "max_depth": 32,
+    "max_path_length": 512
+  },
+  "valid": [
+    {
+      "name": "empty spec leaves every slot at its default",
+      "spec": {}
+    },
+    {
+      "name": "the documented suggest/search/reverse example",
+      "spec": {
+        "suggest": {
+          "$map": {
+            "from": { "$get": "$.features" },
+            "to": {
+              "$object": {
+                "lng": { "$index": [{ "$get": "$.geometry.coordinates" }, 0] },
+                "lat": { "$index": [{ "$get": "$.geometry.coordinates" }, 1] },
+                "display_name": {
+                  "$coalesce": [
+                    { "$get": "$.properties.display_name" },
+                    { "$get": "$.properties.name" },
+                    ""
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "search": { "$first": { "$get": "$.results" } },
+        "reverse": { "$default": [{ "$get": "$.display_name" }, ""] }
+      }
+    },
+    {
+      "name": "every op and literal in one expression tree",
+      "spec": {
+        "suggest": {
+          "$array": [
+            { "$get": "$.a.b[0].c" },
+            { "$index": [{ "$get": "$.list" }, 0] },
+            { "$first": { "$get": "$.list" } },
+            { "$last": { "$get": "$.list" } },
+            {
+              "$map": {
+                "from": { "$get": "$.list" },
+                "to": { "$object": { "n": { "$toNumber": { "$get": "$.n" } } } }
+              }
+            },
+            { "$coalesce": [{ "$get": "$.missing" }, null, "fallback"] },
+            { "$default": [{ "$get": "$.x" }, 0] },
+            { "$concat": ["prefix-", { "$toString": 42 }, true, null] },
+            { "$toNumber": { "$get": "$.n" } },
+            { "$toString": { "$get": "$.n" } },
+            { "$object": { "nested": { "$array": [1.5, false, null, "s"] } } }
+          ]
+        }
+      }
+    },
+    {
+      "name": "root reference and array index paths",
+      "spec": {
+        "suggest": { "$get": "$" },
+        "search": { "$get": "$.arr[10]" },
+        "reverse": { "$get": "$.a_b.c9" }
+      }
+    },
+    {
+      "name": "integral float index",
+      "spec": { "suggest": { "$index": [{ "$get": "$.list" }, 1.0] } }
+    },
+    {
+      "name": "nested map reading the per-item path",
+      "spec": {
+        "search": {
+          "$first": {
+            "$map": {
+              "from": { "$default": [{ "$get": "$.results" }, { "$array": [] }] },
+              "to": {
+                "$object": {
+                  "lng": { "$toString": { "$get": "$.lon" } },
+                  "lat": { "$toString": { "$get": "$.lat" } },
+                  "display_name": { "$get": "$.label" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "spec is source string",
+      "spec": "x => x",
+      "error": "expected an object"
+    },
+    {
+      "name": "spec is a bare array",
+      "spec": [],
+      "error": "expected an object"
+    },
+    {
+      "name": "unknown spec slot",
+      "spec": { "bogus": 1 },
+      "error": "unknown normalizer slot \"bogus\""
+    },
+    {
+      "name": "forbidden key on the spec",
+      "spec": { "__proto__": 1 },
+      "error": "forbidden key \"__proto__\""
+    },
+    {
+      "name": "forbidden constructor key on the spec",
+      "spec": { "constructor": 1 },
+      "error": "forbidden key \"constructor\""
+    },
+    {
+      "name": "unknown op",
+      "spec": { "suggest": { "$frobnicate": 1 } },
+      "error": "unknown $op \"$frobnicate\""
+    },
+    {
+      "name": "plain object without an op",
+      "spec": { "suggest": { "plain": 1 } },
+      "error": "exactly one $op key"
+    },
+    {
+      "name": "two ops in one expression object",
+      "spec": { "suggest": { "$get": "$.a", "$first": 1 } },
+      "error": "exactly one $op key"
+    },
+    {
+      "name": "bare array expression",
+      "spec": { "suggest": [1] },
+      "error": "bare arrays are not expressions"
+    },
+    {
+      "name": "arrow source in suggest",
+      "spec": { "suggest": "x => x" },
+      "error": "must be a declarative expression, not source"
+    },
+    {
+      "name": "arrow source in search",
+      "spec": { "search": "(data) => data.results" },
+      "error": "must be a declarative expression, not source"
+    },
+    {
+      "name": "bare string literal at the reverse root",
+      "spec": { "reverse": "constant" },
+      "error": "must be a declarative expression, not source"
+    },
+    {
+      "name": "forbidden keys on the expression wrapper",
+      "spec": { "suggest": { "constructor": 1 } },
+      "error": "forbidden key \"constructor\""
+    },
+    {
+      "name": "forbidden key in $object",
+      "spec": { "suggest": { "$object": { "__proto__": 1 } } },
+      "error": "forbidden key \"__proto__\""
+    },
+    {
+      "name": "forbidden prototype key in $object",
+      "spec": { "suggest": { "$object": { "prototype": 1 } } },
+      "error": "forbidden key \"prototype\""
+    },
+    {
+      "name": "forbidden path segment __proto__",
+      "spec": { "suggest": { "$get": "$.__proto__.x" } },
+      "error": "forbidden path segment \"__proto__\""
+    },
+    {
+      "name": "forbidden path segment constructor",
+      "spec": { "suggest": { "$get": "$.constructor" } },
+      "error": "forbidden path segment \"constructor\""
+    },
+    {
+      "name": "forbidden path segment prototype",
+      "spec": { "suggest": { "$get": "$.a.prototype" } },
+      "error": "forbidden path segment \"prototype\""
+    },
+    {
+      "name": "path without a dollar prefix",
+      "spec": { "suggest": { "$get": "a.b" } },
+      "error": "must be a string starting with \"$\""
+    },
+    {
+      "name": "path with an unclosed index",
+      "spec": { "suggest": { "$get": "$.a[" } },
+      "error": "unclosed index in path"
+    },
+    {
+      "name": "path with a non-numeric index",
+      "spec": { "suggest": { "$get": "$.a[x]" } },
+      "error": "must be a non-negative integer"
+    },
+    {
+      "name": "path with an empty segment",
+      "spec": { "suggest": { "$get": "$.a..b" } },
+      "error": "empty path segment"
+    },
+    {
+      "name": "path with an unexpected character",
+      "spec": { "suggest": { "$get": "$a" } },
+      "error": "unexpected \"a\" in path"
+    },
+    {
+      "name": "over-long path",
+      "spec": {
+        "suggest": {
+          "$get": "$.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "error": "longer than 512"
+    },
+    {
+      "name": "$index arity",
+      "spec": { "suggest": { "$index": [1] } },
+      "error": "$index takes"
+    },
+    {
+      "name": "$index negative",
+      "spec": { "suggest": { "$index": [{ "$get": "$.a" }, -1] } },
+      "error": "$index index must be a non-negative integer"
+    },
+    {
+      "name": "$index fractional",
+      "spec": { "suggest": { "$index": [{ "$get": "$.a" }, 1.5] } },
+      "error": "$index index must be a non-negative integer"
+    },
+    {
+      "name": "$index boolean",
+      "spec": { "suggest": { "$index": [{ "$get": "$.a" }, true] } },
+      "error": "$index index must be a non-negative integer"
+    },
+    {
+      "name": "$index non-array operand",
+      "spec": { "suggest": { "$index": 1 } },
+      "error": "$index takes"
+    },
+    {
+      "name": "$map not an object",
+      "spec": { "suggest": { "$map": 1 } },
+      "error": "$map takes { from, to }"
+    },
+    {
+      "name": "$map missing to",
+      "spec": { "suggest": { "$map": { "from": 1 } } },
+      "error": "$map takes exactly { from, to }"
+    },
+    {
+      "name": "$map extra key",
+      "spec": { "suggest": { "$map": { "from": 1, "to": 2, "x": 3 } } },
+      "error": "$map takes exactly { from, to }"
+    },
+    {
+      "name": "$default wrong arity",
+      "spec": { "suggest": { "$default": [1] } },
+      "error": "$default takes [expression, fallback]"
+    },
+    {
+      "name": "$coalesce not an array",
+      "spec": { "suggest": { "$coalesce": 1 } },
+      "error": "$coalesce takes an array"
+    },
+    {
+      "name": "$concat not an array",
+      "spec": { "suggest": { "$concat": 1 } },
+      "error": "$concat takes an array"
+    },
+    {
+      "name": "$array not an array",
+      "spec": { "suggest": { "$array": 1 } },
+      "error": "$array takes an array"
+    },
+    {
+      "name": "$object not an object",
+      "spec": { "suggest": { "$object": [1] } },
+      "error": "$object takes an object of expressions"
+    },
+    {
+      "name": "invalid nested operand",
+      "spec": {
+        "suggest": {
+          "$map": { "from": { "$get": "$.a" }, "to": { "$nope": 1 } }
+        }
+      },
+      "error": "unknown $op \"$nope\""
+    },
+    {
+      "name": "unknown op inside coalesce",
+      "spec": { "suggest": { "$coalesce": [1, { "$raw": true }] } },
+      "error": "unknown $op \"$raw\""
+    },
+    {
+      "name": "forbidden key inside array",
+      "spec": { "suggest": { "$array": [{ "$object": { "constructor": 1 } }] } },
+      "error": "forbidden key \"constructor\""
+    }
+  ]
+}

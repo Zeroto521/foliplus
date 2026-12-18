@@ -7,6 +7,7 @@ import {
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
+import type { ProviderConfig } from "#foliplus/config-schema.js";
 
 // A minimal WGS84 map — toWgs84 passes coordinates through unchanged.
 const mockMap = {
@@ -282,15 +283,27 @@ describe("provider selection", () => {
 });
 
 describe("custom provider (declarative dict)", () => {
-  const custom = {
+  const custom: ProviderConfig = {
     id: "myapi",
     base_url: "https://geo.example.com",
     search: { url: "/search?q={q}" },
     reverse: { url: "/reverse?lon={lon}&lat={lat}" },
     normalize: {
-      search:
-        "d => d.results && d.results[0] ? { lng: String(d.results[0].lon), lat: String(d.results[0].lat), display_name: d.results[0].label } : null",
-      reverse: "d => (d && d.label) || ''",
+      search: {
+        $first: {
+          $map: {
+            from: { $default: [{ $get: "$.results" }, { $array: [] }] },
+            to: {
+              $object: {
+                lng: { $toString: { $get: "$.lon" } },
+                lat: { $toString: { $get: "$.lat" } },
+                display_name: { $get: "$.label" },
+              },
+            },
+          },
+        },
+      },
+      reverse: { $default: [{ $get: "$.label" }, ""] },
     },
   };
 
@@ -321,6 +334,32 @@ describe("custom provider (declarative dict)", () => {
     const r = await geocode(mockMap, "Cached Custom", "en", custom);
     expect(r).toEqual({ lng: 20.2, lat: 10.1, display_name: "Custom,Place" });
     expect(globalThis.fetch).not.toHaveBeenCalled(); // cache hit, no API call
+  });
+
+  it("falls back to Nominatim for an invalid custom provider and warns once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const broken = {
+        id: "broken",
+        base_url: "https://broken.example.com",
+        normalize: { suggest: "data => data" },
+      } as unknown as ProviderConfig;
+      cacheSuggestion(mockMap, "Broken One", 1, 2, "Name", broken);
+      cacheSuggestion(mockMap, "Broken Two", 1, 2, "Name", broken);
+      const providerWarns = warn.mock.calls.filter(args =>
+        String(args[0]).includes("geocode provider"),
+      );
+      expect(providerWarns).toHaveLength(1);
+      const [message, error] = providerWarns[0];
+      expect(String(message)).toContain('geocode provider "broken" is invalid');
+      expect(String(message)).toContain("falling back to nominatim");
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toContain(
+        "normalize.suggest must be a declarative expression, not source",
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 

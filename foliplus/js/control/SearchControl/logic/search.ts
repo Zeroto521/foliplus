@@ -20,6 +20,7 @@ import {
   lastRequestAt,
   markRequest,
   resolveProvider,
+  warnInvalidProvider,
 } from "#core/geocode/index.js";
 import { createLocationMarker } from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
@@ -32,12 +33,11 @@ import * as Icons from "#platform/icon.js";
 
 /** Resolve the configured geocode provider (falls back to Nominatim). */
 const getProvider = (config: ConfigSearch): GeocodeProvider => {
+  const spec = config.provider as string | ProviderConfig | undefined;
   try {
-    return resolveProvider(
-      config.provider as string | ProviderConfig | undefined,
-      config.provider_config,
-    );
-  } catch {
+    return resolveProvider(spec, config.provider_config);
+  } catch (error) {
+    warnInvalidProvider(spec, error);
     return resolveProvider();
   }
 };

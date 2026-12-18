@@ -338,12 +338,21 @@ describe("renderShape", () => {
     // Mirrors validate_shape's message on the Python side, which sorts the
     // accepted names.
     expect(() => renderShape("integer", "T.count")).toThrow(
-      `Unknown shape primitive "integer" at T.count — expected one of array_string, bool, null, number, object_unknown, string`,
+      `Unknown shape primitive "integer" at T.count — expected one of NormalizerSpec, array_string, bool, null, number, object_unknown, string`,
     );
     // A prototype-chain name must take this path too, not resolve to Object's
     // constructor and be returned as if it were a TS primitive.
     expect(() => renderShape("constructor", "T.count")).toThrow(
       'Unknown shape primitive "constructor" at T.count',
+    );
+  });
+
+  it("renders a named external shape leaf without inlining its definition", () => {
+    // ProviderConfig.normalize references the recursive NormalizerSpec owned
+    // by core/geocode/normalizer.ts; the generator emits the name and imports
+    // the type instead of trying to spell a recursive union grammar.
+    expect(renderShape({ normalize: ["NormalizerSpec", "?"] })).toBe(
+      "{ normalize?: NormalizerSpec }",
     );
   });
 });
@@ -481,6 +490,34 @@ describe("buildConfigSchema", () => {
       expect(text).toContain('mode: "coord" | "addr";');
       expect(text).toContain("provider_config?: ProviderConfig | null;");
       expect(text).toContain("entries?: LayerData;");
+    },
+    SLOW,
+  );
+
+  it(
+    "imports a named external shape leaf from its owning module",
+    async () => {
+      const external = {
+        version: 1,
+        common: {},
+        controls: {
+          DemoControl: {
+            cfg: {
+              ts: "ProviderConfig",
+              name: "ProviderConfig",
+              shape: { normalize: ["NormalizerSpec", "?"] },
+              optional: true,
+              nullable: false,
+              dynamic: false,
+            },
+          },
+        },
+      };
+      const text = await buildConfigSchema(external, TEST_FP);
+      expect(text).toContain(
+        'import type { NormalizerSpec } from "#core/geocode/index.js";',
+      );
+      expect(text).toContain("type ProviderConfig = { normalize?: NormalizerSpec };");
     },
     SLOW,
   );

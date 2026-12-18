@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import folium
 import pytest
 from conftest import (
@@ -155,6 +157,99 @@ class TestSearchControlProviderConfig:
     def test_provider_value_in_rendered_html(self):
         html = render_control(SearchControl(provider="photon"))
         assert_config_value(html, "provider", "photon")
+
+
+class TestSearchControlDeclarativeNormalizer:
+    """The Python source gate for custom-provider normalizers."""
+
+    SPEC = {
+        "suggest": {
+            "$map": {
+                "from": {"$get": "$.features"},
+                "to": {
+                    "$object": {
+                        "lng": {"$index": [{"$get": "$.geometry.coordinates"}, 0]},
+                        "lat": {"$index": [{"$get": "$.geometry.coordinates"}, 1]},
+                        "display_name": {
+                            "$coalesce": [{"$get": "$.properties.name"}, ""]
+                        },
+                    }
+                },
+            }
+        },
+        "search": {"$first": {"$get": "$.results"}},
+        "reverse": {"$default": [{"$get": "$.display_name"}, ""]},
+    }
+
+    def test_declarative_spec_is_accepted_and_serialized(self):
+        provider = {"id": "myapi", "normalize": self.SPEC}
+        ctrl = SearchControl(provider=provider)
+        assert ctrl.provider == provider
+        assert_config_block(ctrl, {"provider": provider})
+        html = render_control(ctrl)
+        assert '"normalize": {' in html
+        assert '"$map": {' in html
+        assert '"$get": "$.features"' in html
+
+    def test_custom_provider_without_normalize_still_works(self):
+        provider = {"id": "plain", "base_url": "https://x.example.com"}
+        assert SearchControl(provider=provider).provider == provider
+
+    @pytest.mark.parametrize("slot", ["suggest", "search", "reverse"])
+    def test_legacy_arrow_source_is_rejected_at_construction(self, slot):
+        provider = {"id": "legacy", "normalize": {slot: "data => data"}}
+        with pytest.raises(
+            ValueError,
+            match=(
+                r'\[foliplus\] invalid normalizer spec for provider "legacy": '
+                rf"normalize\.{slot} must be a declarative expression, not source"
+            ),
+        ):
+            SearchControl(provider=provider)
+
+    def test_normalize_string_is_rejected(self):
+        with pytest.raises(ValueError, match=r"expected an object"):
+            SearchControl(provider={"id": "bad", "normalize": "x => x"})
+
+    @pytest.mark.parametrize(
+        ("normalize", "message"),
+        [
+            ({"bogus": 1}, r'unknown normalizer slot "bogus"'),
+            ({"suggest": {"$eval": "x"}}, r'unknown \$op "\$eval"'),
+            (
+                {"suggest": {"$map": {"from": {"$get": "$.a"}, "to": {"plain": 1}}}},
+                r"exactly one \$op key",
+            ),
+            (
+                {"suggest": {"$object": {"__proto__": 1}}},
+                r'forbidden key "__proto__"',
+            ),
+            (
+                {"suggest": {"$get": "$.a.constructor"}},
+                r'forbidden path segment "constructor"',
+            ),
+        ],
+    )
+    def test_malformed_schema_is_rejected_with_a_clear_error(self, normalize, message):
+        with pytest.raises(ValueError, match=message):
+            SearchControl(provider={"id": "bad", "normalize": normalize})
+
+    def test_over_deep_expression_is_rejected(self):
+        expr: Any = 1
+        for _ in range(33):
+            expr = {"$first": expr}
+        with pytest.raises(ValueError, match=r"deeper than 32"):
+            SearchControl(provider={"id": "bad", "normalize": {"suggest": expr}})
+
+    def test_too_many_nodes_is_rejected(self):
+        normalize = {"suggest": {"$array": [1] * 300}}
+        with pytest.raises(ValueError, match=r"more than 256 nodes"):
+            SearchControl(provider={"id": "bad", "normalize": normalize})
+
+    def test_over_long_path_is_rejected(self):
+        normalize = {"suggest": {"$get": "$." + "a" * 520}}
+        with pytest.raises(ValueError, match=r"longer than 512"):
+            SearchControl(provider={"id": "bad", "normalize": normalize})
 
 
 class TestSearchControlRendering:

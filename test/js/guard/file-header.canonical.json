@@ -76,6 +76,7 @@
   "core/geocode/kind",
   "core/geocode/mapProvider",
   "core/geocode/nominatim",
+  "core/geocode/normalizer",
   "core/geocode/pelias",
   "core/geocode/photon",
   "core/geocode/providerConfig",
