@@ -311,8 +311,8 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted.",
-    "mainBlob": "b4623fff58b5e8247d0adbbee00674abb724668e"
+    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted. Main #2355 later re-pinned the attr.ts/extract.ts allowlist line numbers in this file; the merge carries those exactly (the only head delta is PRODUCTION_FILES 445 vs main's 444, from this PR's normalizer.ts), so the pin is refreshed to main's current blob.",
+    "mainBlob": "d4cb9544617bfd1d1c62fe23b293d3ae0bdf9c7d"
   },
   {
     "file": "foliplus/js/control/LayerControl/domain/queryWalk.ts",
