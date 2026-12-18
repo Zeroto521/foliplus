@@ -498,7 +498,9 @@ const GLOBAL_STYLE_OWNER: StyleApplyOwner = Object.freeze({});
 
 /** Optional observer per owner — installed by each LayerUI constructor
  *  (wired to map.foliplus.onError) and released with that UI. */
-const applyFailureReporters = new Map<
+/** Weak key (read by key only, never iterated): a torn-down UI's reporter is
+ *  collectable with it. */
+const applyFailureReporters = new WeakMap<
   StyleApplyOwner,
   (failure: StyleApplyFailure) => void
 >();
