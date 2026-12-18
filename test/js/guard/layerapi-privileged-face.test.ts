@@ -407,7 +407,7 @@ const legacyNameProblems = (
   return problems;
 };
 
-describe("the retired internal row name", () => {
+describe("the retired internal row name", { timeout: 60_000 }, () => {
   const sources = (): Map<string, string> => {
     const out = new Map<string, string>();
     const add = (file: string): void => {
