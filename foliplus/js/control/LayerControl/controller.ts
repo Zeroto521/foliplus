@@ -580,7 +580,6 @@ class LayerController implements LayerAPI {
       isDestroyedOf: () => this.isDestroyed,
       scheduleEnforce: () => this.debouncedEnforce(),
     });
-    this.filterRuntime = bindFilterPersistence(this.map, this.filterAdapter);
     this.filterFrame = createFrameBatch(
       (id, filter) => this.setLayerFilter(id, filter),
       filterFrame,
@@ -596,6 +595,9 @@ class LayerController implements LayerAPI {
     this.persistenceFilterDoc = createPersistenceFilterDoc({
       persistence: this.persistence,
     });
+    // Bind after the LayerDoc adapter exists: a standalone runtime already
+    // holding in-memory filter state flushes it into this adapter on bind.
+    this.filterRuntime = bindFilterPersistence(this.map, this.filterAdapter);
     this.persistenceSavedOrder = createPersistenceSavedOrder({
       docOf: () => this.orderDoc,
       apply: cmd => this.applyCommand(cmd),

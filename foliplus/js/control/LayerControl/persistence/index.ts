@@ -25,6 +25,9 @@ import {
 type LiveState = {
   renamedNames?: () => Record<string, string>;
   layers?: () => Record<string, PersistedLayerState>;
+  /** Set only by the filter-document writer: its layers record is the complete
+   *  truth for filters, so the generic merge must not re-add stored slots. */
+  filtersAuthoritative?: boolean;
 };
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
@@ -139,9 +142,28 @@ const mergeFields = (
   record: LayerPersistedRecord,
   fields: LiveState,
 ): LayerPersistedRecord => {
+  let layers = fields.layers ? fields.layers() : record.layers;
+  if (fields.layers && fields.filtersAuthoritative !== true) {
+    // A visibility/name/label save rewrites the intent store's layers, which
+    // do not carry filter slots. The filter runtime owns those slots on the
+    // same layer record, so carry the stored filter through for every layer
+    // (including a filter-only layer id that the intent store does not know).
+    // The filter-document writer is the only caller allowed to clear them.
+    const merged: Record<string, PersistedLayerState> = { ...layers };
+    for (const [id, stored] of Object.entries(record.layers)) {
+      if (stored.filter === undefined) continue;
+      const next = merged[id];
+      if (next === undefined) {
+        merged[id] = stored;
+      } else if (next.filter === undefined) {
+        merged[id] = { ...next, filter: stored.filter };
+      }
+    }
+    layers = merged;
+  }
   return {
     renamedNames: fields.renamedNames ? fields.renamedNames() : record.renamedNames,
-    layers: fields.layers ? fields.layers() : record.layers,
+    layers,
   };
 };
 
@@ -216,6 +238,9 @@ class LayerPersistence {
    */
   schedule(fields: LiveState): void {
     Object.assign(this.fields, fields);
+    if (fields.layers && fields.filtersAuthoritative === undefined) {
+      this.fields.filtersAuthoritative = false;
+    }
     // One shared debounce for the whole record; the live dimensions are read
     // at flush time, so a batch collapses to its final state.
     queueLayerDoc(map, {

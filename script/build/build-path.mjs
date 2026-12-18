@@ -139,9 +139,12 @@ const SHARED_MODULE_EXACTS = ["#foliplus/BaseControl.js"];
  * (`foliplus.core.layer.internal` rather than `foliplus.core.layer`).
  *
  * `core/layer/internal` is the LayerAPI implementation owner's persistence
- * adapter entry: it is deliberately NOT a public barrel export, and only the
- * control-layer allowlist imports it. Both the registry generator and the
- * component shim read this one list so publish and read cannot drift.
+ * adapter entry: it is deliberately NOT a public barrel export, and the
+ * source-import guard allowlists only controller.ts. Like every shared
+ * runtime namespace it is reachable in the page as
+ * `window.foliplus.core.layer.internal` (not a supported public contract);
+ * both the registry generator and the component shim read this one list so
+ * publish and read cannot drift.
  * Plain deep core paths keep the cluster-barrel fold and the loud build error
  * for names the barrel does not re-export.
  */

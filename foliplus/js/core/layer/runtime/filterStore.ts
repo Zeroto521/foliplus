@@ -25,20 +25,20 @@ import {
   isFilterConditionOwned,
   writeFilterCondition,
 } from "../command/filter.js";
-// The barrel is the live-root seam: the build registry folds deep #core/layer
-// imports back into the barrel, so importing the helpers from there is what
-// keeps their re-exports alive.
+import { type LayerFilter, deepFreezeFilter } from "../model/filterAst.js";
 import {
   type FilterNamespace,
   type FilterRecord,
-  type FilterSourceHost,
   type ResolvedFilterIntent,
   filterNamespaceOf,
   projectFilterSlots,
   resolveFilterIntent,
-} from "../index.js";
-import type { LayerFilter } from "../model/filterAst.js";
-import type { FilterStore, FilterStoreAdapter } from "../model/filterSource.js";
+} from "../model/filterIntent.js";
+import type {
+  FilterSourceHost,
+  FilterStore,
+  FilterStoreAdapter,
+} from "../model/filterSource.js";
 import { filtersEqual } from "../resolve/filterEval.js";
 import { createLogger } from "#platform/log.js";
 
@@ -80,14 +80,32 @@ const keyOf = (layerId: string, name: string): string => `${layerId}\u0000${name
 /** The in-memory seam: a standalone control's persistence until a
  *  LayerControl binds its layer document, and what a released adapter falls
  *  back to. Never writes storage. */
+const transientAdapters = new WeakSet<FilterStoreAdapter>();
 const memoryAdapter = (): FilterStoreAdapter => {
   let record: FilterRecord | undefined;
-  return {
+  const adapter: FilterStoreAdapter = {
     read: () => record,
     write: next => {
       record = next;
     },
   };
+  transientAdapters.add(adapter);
+  return adapter;
+};
+
+/** Overlay the records of a transient in-memory stand-in onto the adapter a
+ *  controller just bound. Per-source slots are keyed by layer and namespace, so
+ *  a standalone write wins over an older persisted value for the same slot
+ *  while other layers/sources already stored in the LayerDoc are preserved. */
+const mergeRecords = (
+  base: FilterRecord | undefined,
+  overlay: FilterRecord,
+): FilterRecord => {
+  const merged: FilterRecord = { ...(base ?? {}) };
+  for (const [layerId, slots] of Object.entries(overlay)) {
+    merged[layerId] = { ...(merged[layerId] ?? {}), ...slots };
+  }
+  return merged;
 };
 
 const createFilterStore = (
@@ -124,8 +142,9 @@ const createFilterStore = (
    *  to create the namespace here, explicitly, so persistence stays a
    *  write-side concern. */
   const commit = (layerId: string, name: string, next: LayerFilter): void => {
+    const frozen = deepFreezeFilter(next);
     persistence.write(
-      writeFilterCondition(readFilters(), layerId, name, next),
+      writeFilterCondition(readFilters(), layerId, name, frozen),
       layerId,
     );
   };
@@ -141,9 +160,26 @@ const createFilterStore = (
   };
 
   const store: FilterStore = {
+    hasLayerState(layerId) {
+      const prefix = `${layerId}\u0000`;
+      for (const hostKey of hosts.keys()) {
+        if (hostKey.startsWith(prefix)) return true;
+      }
+      if ((declarations.get(layerId)?.size ?? 0) > 0) return true;
+      return readFilters()?.[layerId] !== undefined;
+    },
     setAdapter(next) {
+      // A controller binding over a standalone in-memory session inherits that
+      // session's pending writes; a second controller binding over another
+      // controller keeps its own document (no cross-controller carry-over).
+      const carried = transientAdapters.has(persistence) ? readFilters() : undefined;
       adapterStack.push(next);
       persistence = next;
+      const hasCarried = carried !== undefined && Object.keys(carried).length > 0;
+      if (hasCarried) {
+        const merged = mergeRecords(next.read(), carried);
+        next.write(merged, "");
+      }
     },
     releaseAdapter(released) {
       // Identity, not a boolean flag: remove exactly the released binding and
@@ -151,8 +187,19 @@ const createFilterStore = (
       // after another rebound the store) leaves the current adapter alone.
       const index = adapterStack.lastIndexOf(released);
       if (index < 0) return;
+      const wasCurrent = index === adapterStack.length - 1;
+      const currentRecord = wasCurrent ? readFilters() : undefined;
       adapterStack.splice(index, 1);
       persistence = adapterStack[adapterStack.length - 1] ?? memorySeam;
+      // Returning from a controller to the transient in-memory seam keeps the
+      // latest writes available to standalone controls on the same map. A
+      // lower controller adapter keeps its own document untouched.
+      if (wasCurrent && transientAdapters.has(persistence)) {
+        // The released controller's document is the latest truth for the
+        // standalone fallback: copy it as-is (including a cleared record, so
+        // a previous transient value cannot resurrect over a Reset/Clear).
+        persistence.write(currentRecord, "");
+      }
     },
     registerHost(layerId, name, host) {
       const hostKey = keyOf(layerId, name);
@@ -198,9 +245,11 @@ const createFilterStore = (
       const owned = store.isOwned(layerId, name);
       // A declaration-only slot has no host to clamp the value: accept the
       // caller's pure value verbatim and persist it as user intent.
-      const next = host
-        ? invokeHost(layerId, name, "normalize", () => host.normalize(filter))
-        : filter;
+      const next = deepFreezeFilter(
+        host
+          ? invokeHost(layerId, name, "normalize", () => host.normalize(filter))
+          : filter,
+      );
       // A write that changes nothing is a no-op once the user owns the slot.
       // Clearing a slot that already holds nothing is also not a choice to
       // remember — the declaration may still seed. Every other write is the
@@ -223,7 +272,7 @@ const createFilterStore = (
         namespaceOf(name),
         declarations.get(layerId)?.get(name),
       );
-      return carrierValue(resolved.value);
+      return deepFreezeFilter(carrierValue(resolved.value));
     },
     isOwned(layerId, name) {
       return isFilterConditionOwned(readFilters(), layerId, name);
@@ -250,15 +299,18 @@ const createFilterStore = (
         bySource = new Map();
         declarations.set(layerId, bySource);
       }
-      bySource.set(name, declared);
+      bySource.set(name, deepFreezeFilter(declared));
     },
     reset(layerId, source) {
       const filters = readFilters();
       if (source === undefined) {
-        // Whole-layer reset: a layer delete. Every surface on this layer goes.
+        // Whole-layer reset: a layer delete. Every surface on this layer goes,
+        // including declarations that never reached a persisted record. Hosts
+        // are not called back: the layer carrier is being torn down and the
+        // caller owns the repaint/notification (see guide filterReset).
+        declarations.delete(layerId);
         if (!filters?.[layerId]) return;
         persistence.write(clearFilterConditions(filters, layerId), layerId);
-        declarations.delete(layerId);
         return;
       }
       if (!isFilterConditionOwned(filters, layerId, source)) return;
@@ -319,11 +371,13 @@ const createFilterStore = (
       // Nothing to re-validate: no committed value and no declaration.
       if (current === undefined) return false;
       const host = hosts.get(keyOf(layerId, name));
-      const next = transform
-        ? transform(current)
-        : host?.revalidate
-          ? invokeHost(layerId, name, "revalidate", () => host.revalidate!(current))
-          : current;
+      const next = deepFreezeFilter(
+        transform
+          ? transform(current)
+          : host?.revalidate
+            ? invokeHost(layerId, name, "revalidate", () => host.revalidate!(current))
+            : current,
+      );
       if (filtersEqual(next, current)) return false;
       if (owned) {
         // An owned slot stays owned (a cleared-owned slot remains owned — the

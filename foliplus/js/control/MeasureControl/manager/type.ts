@@ -7,6 +7,7 @@ import type { CollidableLabel } from "../type.js";
 import type { EditHandle } from "./handleEdit.js";
 import type { EventBus } from "#core/event/index.js";
 import type { LayerAPI, LayerFilter } from "#core/layer/index.js";
+import type { ModeManager } from "#core/lifecycle/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import type { Logger } from "#platform/type.js";
 

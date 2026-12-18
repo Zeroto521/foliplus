@@ -4,6 +4,7 @@
 import { layerQueryOf } from "./query/api.js";
 import { LAYER_API_CAPABILITIES, LAYER_REASON } from "./query/public.js";
 import type { LayerAPI } from "./query/type.js";
+import { ensureFilterRuntime } from "./runtime/filterRuntime.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
 import { PaneManager } from "./runtime/pane.js";
 import { mountMapApi } from "#core/mapApi.js";
@@ -57,7 +58,11 @@ const hasLayerControl = (map: L.Map): boolean => layerControls.has(map);
  *   moveLayerUp / moveLayerDown — omitted (read as `undefined`, i.e. no reorder
  *     possible); consumers treat the absent optional slot as `false`
  *   extractPoints / getLayerPanes — return empty
- *   view / getLayer / dispatch — empty view (version 0), null, false
+ *   view / getLayer / visibility — empty view (version 0), null, false
+ *   filters — the per-map core FilterRuntime IS the implementation: hosts,
+ *     declarations, writes, reads, resets, drops and revalidation work
+ *     standalone with the in-memory adapter until a LayerController binds the
+ *     LayerDoc adapter to the same runtime.
  *
  * @param map - Leaflet map instance.
  * @returns The LayerAPI instance (always a valid object).
@@ -94,6 +99,10 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
   });
 
   const query = layerQueryOf({});
+  // Filter runtime ownership is per-map in core, independent of LayerControl:
+  // the stub is a real filter API over the in-memory seam, and a later
+  // controller binds its LayerDoc adapter to this same runtime.
+  const filterRuntime = ensureFilterRuntime(map);
   mountMapApi(map, "LayerAPI", {
     // Same frozen object LayerController publishes, by reference: feature
     // detection must not depend on which implementation is mounted.
@@ -119,7 +128,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
       command.kind === "filterReset" ||
       command.kind === "filterDrop" ||
       command.kind === "filterRevalidate"
-        ? { ok: false, reason: LAYER_REASON.filter.UNKNOWN_LAYER }
+        ? filterRuntime.dispatchFilter(command, id => filterRuntime.hasLayerState(id))
         : { ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED },
     touchLayer: () => false,
     createLayers: opts => factory.createLayers(opts),
@@ -132,14 +141,12 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     moveLayer: () => false,
     getFeatureCount: () => null,
     getStyle: () => null,
-    // The lightweight stub owns no layer registry and therefore no filter
-    // runtime state: registration is an inert disposer and reads answer the
-    // documented empty values.
-    registerFilterHost: () => () => undefined,
-    setFilterDeclaration: () => undefined,
-    getFilter: () => undefined,
-    getFilterSlot: () => null,
-    getFilterModel: () => null,
+    registerFilterHost: registration => filterRuntime.registerFilterHost(registration),
+    setFilterDeclaration: (layerId, source, declared) =>
+      filterRuntime.setDeclaration(layerId, source, declared),
+    getFilter: (layerId, source) => filterRuntime.getFilter(layerId, source),
+    getFilterSlot: (layerId, source) => filterRuntime.getFilterSlot(layerId, source),
+    getFilterModel: (layerId, source) => filterRuntime.getFilterModel(layerId, source),
     // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
     dataChanged: () => {},
   } satisfies LayerAPI);

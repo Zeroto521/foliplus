@@ -1,7 +1,8 @@
 // core/mapApi — the single owner of the per-map `map.foliplus` namespace seed.
 //
-// Five factories build that namespace piecemeal (ensureHint / ensureEvents /
-// ensureModes / ensureLayerAPI / ensureInteraction), each adding only its own
+// Four factories build that namespace piecemeal (ensureHint / ensureEvents /
+// ensureLayerAPI / ensureInteraction... modes/interaction are WeakMap-only and
+// never mounted), each adding only its own
 // member, yet the rest of the codebase calls `map.foliplus!.hint.set(...)`
 // without narrowing. Keeping the interface's members required is what makes
 // those call sites sound — making them optional would turn every one into a
@@ -34,10 +35,10 @@ const ensureMapFoliplus = (map: L.Map): MapFoliplus => {
  *  - CONTRACT: the public contract itself (LayerAPI);
  *  - PUBLIC_READ: read-only query/data face - no mutating member;
  *  - PUBLIC_ACTION: a documented, validated action API;
- *  - FIRST_PARTY_INTERNAL: core runtime only; plugins must not reach it;
- *  - DATA: a plain data field owned by one control. */
-type MapApiFace =
-  "CONTRACT" | "PUBLIC_READ" | "PUBLIC_ACTION" | "FIRST_PARTY_INTERNAL" | "DATA";
+ *  - DATA: a plain data field owned by one control.
+ *  Core-internal managers (modes, interaction) are NOT mounts at all: they
+ *  live in core WeakMaps and are reachable only through core action imports. */
+type MapApiFace = "CONTRACT" | "PUBLIC_READ" | "PUBLIC_ACTION" | "DATA";
 
 /** The one owner table for `map.foliplus` fields. Every mount and unmount goes
  *  through the helpers below, which consult this table; a new factory must add
@@ -62,18 +63,6 @@ const MAP_API_MOUNTS = [
     owners: ["core/event/eventBus.ts"],
     face: "PUBLIC_READ",
     reason: "third parties subscribe only; emit/publish stay on the internal bus",
-  },
-  {
-    field: "modes",
-    owners: ["core/lifecycle/mode.ts"],
-    face: "FIRST_PARTY_INTERNAL",
-    reason: "mode coordination is core-internal",
-  },
-  {
-    field: "interaction",
-    owners: ["core/interaction/interactionManager.ts"],
-    face: "FIRST_PARTY_INTERNAL",
-    reason: "the shortcut registry is core-internal",
   },
   {
     field: "geocodeProvider",

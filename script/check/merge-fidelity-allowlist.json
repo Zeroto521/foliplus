@@ -302,6 +302,6 @@
   {
     "file": "test/js/guard/controller-size.test.ts",
     "mainBlob": "edf1e0fe8053b3f2122d7b34672adce39f5fcddc",
-    "reason": "Main #2351 raised the controller line ratchet to 2186 while walking every point leaf. Q-FILTER-1 v7 moves filter-slot logic out of LayerControl/controller.ts into the per-map filter runtime and contracts its fields, so the merged measured count is 2175; the ratchet is lowered to that measured value with a comment recording both changes. No main hunk is dropped: the whole-file difference is the reviewed ratchet value."
+    "reason": "Main #2351 raised the controller line ratchet to 2186 while walking every point leaf. Q-FILTER-1 v7 moves filter-slot logic out of LayerControl/controller.ts into the per-map filter runtime and contracts its fields, then the review follow-up binds the persistence adapter after the LayerDoc part exists (+2 measured lines), so the measured merged count is 2177; the ratchet is set to that measured value with a comment recording the provenance. No main hunk is dropped: the whole-file difference is the reviewed ratchet value."
   }
 ]

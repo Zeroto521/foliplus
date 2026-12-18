@@ -1,0 +1,163 @@
+// test/js/control/LayerControl/controller.standalone — the per-map
+// FilterRuntime keeps standalone filter state across a later LayerController.
+import { initFixture } from "./ui/fixture.js";
+import { describe, expect, it, vi } from "vitest";
+import {
+  FILTER_SOURCE,
+  type LayerAPI,
+  type LayerFilter,
+  ensureLayerAPI,
+  flushLayerDoc,
+  readLayerDoc,
+  saveLayerDoc,
+} from "#core/layer/index.js";
+
+const RANGE: LayerFilter = {
+  kind: "atom",
+  field: "score",
+  op: "between",
+  range: [10, 50],
+};
+const USER_RANGE: LayerFilter = {
+  kind: "atom",
+  field: "score",
+  op: "between",
+  range: [20, 30],
+};
+const NEXT_RANGE: LayerFilter = {
+  kind: "atom",
+  field: "score",
+  op: "between",
+  range: [1, 3],
+};
+
+describe("LayerAPI filter runtime across standalone and LayerController", () => {
+  it("hands earlier standalone declarations and writes to LayerController and keeps later writes alive after teardown", () => {
+    const applied: unknown[] = [];
+    const host = {
+      normalize: (filter: LayerFilter) => filter,
+      apply: (filter: LayerFilter) => applied.push(filter),
+      invalidate: vi.fn(),
+      publish: vi.fn(),
+      dimensions: () => [
+        {
+          kind: "range" as const,
+          field: "score",
+          range: [0, 10] as [number, number],
+          step: 1,
+        },
+      ],
+    };
+    let standalone!: LayerAPI;
+    const { manager, map } = initFixture({
+      beforeController: m => {
+        // LayerPersistence reads/writes the IIFE-bound map; in this fixture the
+        // map is local, so point the ambient binding at it for this scenario.
+        (window as unknown as { map: unknown }).map = m;
+        standalone = ensureLayerAPI(m);
+        expect(standalone.LayerControlMounted).toBe(false);
+        standalone.registerFilterHost({
+          layerId: "overlay1",
+          source: "points",
+          contractVersion: 1,
+          host,
+        });
+        standalone.setFilterDeclaration("overlay1", "points", RANGE);
+        expect(
+          standalone.dispatch({
+            kind: "filter",
+            id: "overlay1",
+            source: "points",
+            value: USER_RANGE,
+          }),
+        ).toEqual({ ok: true, changed: true });
+        expect(standalone.getFilter("overlay1", "points")).toEqual(USER_RANGE);
+      },
+    });
+
+    // The controller reuses the same runtime and its bound LayerDoc adapter.
+    expect(standalone.LayerControlMounted).toBe(true);
+    expect(manager.getFilter("overlay1", "points")).toEqual(USER_RANGE);
+    expect(manager.getFilterSlot("overlay1", "points")?.declared).toEqual(RANGE);
+    expect(manager.getFilterSlot("overlay1", "points")?.owned).toBe(true);
+    expect(manager.getFilterModel("overlay1", "points")?.filter).toEqual(USER_RANGE);
+    flushLayerDoc(map as never);
+    expect(
+      (readLayerDoc(map as never)?.intent as any)?.layers?.overlay1?.filter?.[
+        "heatmap:points"
+      ],
+    ).toEqual({ value: USER_RANGE, owned: true });
+
+    // Later operations on the controller land in the host and the cached stub
+    // reads the same runtime (no stale API object).
+    expect(
+      manager.dispatch({
+        kind: "filter",
+        id: "overlay1",
+        source: "points",
+        value: NEXT_RANGE,
+      }),
+    ).toEqual({ ok: true, changed: true });
+    expect(standalone.getFilter("overlay1", "points")).toEqual(NEXT_RANGE);
+    expect(applied[applied.length - 1]).toEqual(NEXT_RANGE);
+    expect(
+      manager.dispatch({
+        kind: "filterReset",
+        id: "overlay1",
+        source: "points",
+      }),
+    ).toEqual({ ok: true });
+    expect(standalone.getFilter("overlay1", "points")).toEqual(RANGE);
+    expect(standalone.getFilterSlot("overlay1", "points")?.owned).toBe(false);
+
+    manager.destroy();
+    // Controller teardown releases only its adapter: the standalone runtime
+    // still answers with the last state through the in-memory fallback.
+    expect(standalone.getFilter("overlay1", "points")).toEqual(RANGE);
+    expect(standalone.getFilterModel("overlay1", "points")?.filter).toEqual(RANGE);
+  });
+
+  it("keeps generic controller hosts working on the same runtime as standalone slots", () => {
+    const { manager } = initFixture();
+    expect(
+      manager.getFilter(manager.layerIds[0], FILTER_SOURCE.GENERIC),
+    ).toBeUndefined();
+    expect(
+      manager.getFilterSlot(manager.layerIds[0], FILTER_SOURCE.GENERIC),
+    ).not.toBeNull();
+  });
+
+  it("clears a persisted generic filter on delete even when the layer had no generic host, so a re-add cannot resurrect it", () => {
+    const { manager, map } = initFixture({
+      beforeController: m => {
+        (window as unknown as { map: unknown }).map = m;
+        saveLayerDoc(m, {
+          intent: {
+            renamedNames: {},
+            layers: {
+              base1: {
+                overrides: [],
+                filter: { generic: { value: RANGE, owned: true } },
+              },
+            },
+          },
+        } as never);
+      },
+    });
+    // base1 is a base layer: no generic host is registered for it.
+    expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.owned).toBe(true);
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+
+    expect(manager.deleteLayer("base1")).toBe(true);
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)).toBeNull();
+
+    manager.registerLayer({ id: "base1", name: "Again", role: "overlay" });
+    expect(manager.getFilter("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.owned).toBe(false);
+    flushLayerDoc(map as never);
+    expect(
+      (readLayerDoc(map as never)?.intent as any)?.layers?.base1?.filter,
+    ).toBeUndefined();
+  });
+});

@@ -60,7 +60,7 @@ const violations = (files: Record<string, string>): string[] => {
         file === "control/MeasureControl/manager/filter.ts" ||
         file === "control/HeatmapControl/scan/filter.ts") &&
       /filter\s*===\s*undefined/.test(code) &&
-      !/filterReset/.test(src)
+      !/\bkind\s*:\s*["']filterReset["']/.test(src)
     ) {
       found.push(`${file}: clear must delete the intent via reset`);
     }

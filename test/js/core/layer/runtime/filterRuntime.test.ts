@@ -35,19 +35,35 @@ const makeMap = (id = "runtime-map"): TestMap => ({
   foliplus: {},
 });
 
-const RANGE: LayerFilter = {
+const frozenFixture = <T>(value: T): T => {
+  const seen = new WeakSet<object>();
+  const visit = (node: unknown): void => {
+    if (node === null || typeof node !== "object" || seen.has(node)) return;
+    seen.add(node);
+    for (const item of Array.isArray(node) ? node : Object.values(node)) visit(item);
+    Object.freeze(node);
+  };
+  visit(value);
+  return value;
+};
+
+const RANGE: LayerFilter = frozenFixture({
   kind: "atom",
   field: "score",
   op: "between",
   range: [1, 5],
-};
-const USER_RANGE: LayerFilter = {
+});
+const USER_RANGE: LayerFilter = frozenFixture({
   kind: "atom",
   field: "score",
   op: "between",
   range: [2, 4],
-};
-const ENUM: LayerFilter = { kind: "enum", field: "kind", values: ["a"] };
+});
+const ENUM: LayerFilter = frozenFixture({
+  kind: "enum",
+  field: "kind",
+  values: ["a"],
+});
 
 const makeHost = (overrides: Partial<FilterSourceHost> = {}): FilterSourceHost => ({
   normalize: filter => filter,
@@ -79,6 +95,10 @@ describe("filterRuntime — host lifecycle", () => {
 
     const slot = runtime.getFilterSlot("L1", "generic") as LayerFilterSlot;
     expect(Object.isFrozen(slot)).toBe(true);
+    expect(Object.isFrozen(slot.declared)).toBe(true);
+    expect(
+      Object.isFrozen((slot.declared as unknown as { range: number[] }).range),
+    ).toBe(true);
     expect(slot.layerId).toBe("L1");
     expect(slot.source).toBe("generic");
     expect(slot.declared).toBe(RANGE);
@@ -113,6 +133,87 @@ describe("filterRuntime — host lifecycle", () => {
     expect(runtime.getFilterSlot("", "generic")).toBeNull();
     expect(runtime.getFilter("ghost", "")).toBeUndefined();
     expect(runtime.getFilterModel("ghost", "")).toBeNull();
+  });
+
+  it("deep-freezes the normalized AST once and returns the stored frozen identity", () => {
+    const runtime = runtimeOf(makeMap() as never);
+    const mutable = {
+      kind: "or",
+      children: [
+        { kind: "atom", field: "score", op: "between", range: [1, 5] },
+        { kind: "enum", field: "kind", values: ["a"] },
+      ],
+    } as never;
+    runtime.registerFilterHost(
+      registration("L1", "p", makeHost({ normalize: () => mutable })),
+    );
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filter", id: "L1", source: "p", value: RANGE },
+        alwaysExists,
+      ),
+    ).toEqual({ ok: true, changed: true });
+    const stored = runtime.getFilter("L1", "p") as any;
+    expect(stored).toBe(mutable);
+    expect(Object.isFrozen(stored)).toBe(true);
+    expect(Object.isFrozen(stored.children)).toBe(true);
+    expect(Object.isFrozen(stored.children[0])).toBe(true);
+    expect(Object.isFrozen(stored.children[0].range)).toBe(true);
+    expect(Object.isFrozen(stored.children[1].values)).toBe(true);
+    expect(runtime.getFilter("L1", "p")).toBe(stored);
+    expect(() => stored.children.push({})).toThrow(TypeError);
+  });
+
+  it("deep-freezes declarations and detaches host model data into frozen copies", () => {
+    const runtime = runtimeOf(makeMap() as never);
+    const dimensions = [
+      {
+        kind: "enum",
+        field: "kind",
+        options: [{ value: "a", label: "A" }],
+      },
+    ];
+    const fields = [{ value: "score", label: "score", numeric: true }];
+    runtime.registerFilterHost(
+      registration(
+        "L1",
+        "p",
+        makeHost({
+          dimensions: () => dimensions as never,
+          fields: () => fields,
+        }),
+      ),
+    );
+    const declared = { kind: "enum", field: "kind", values: ["a"] } as any;
+    runtime.setDeclaration("L1", "p", declared);
+    expect(Object.isFrozen(declared)).toBe(true);
+    expect(Object.isFrozen(declared.values)).toBe(true);
+    const model = runtime.getFilterModel("L1", "p") as any;
+    expect(Object.isFrozen(model)).toBe(true);
+    expect(Object.isFrozen(model.dimensions)).toBe(true);
+    expect(Object.isFrozen(model.dimensions[0])).toBe(true);
+    expect(Object.isFrozen(model.dimensions[0].options)).toBe(true);
+    expect(Object.isFrozen(model.dimensions[0].options[0])).toBe(true);
+    expect(Object.isFrozen(model.fields)).toBe(true);
+    expect(Object.isFrozen(model.fields[0])).toBe(true);
+    expect(Object.isFrozen(model.filter)).toBe(true);
+    // The host keeps its own mutable arrays; the public model is a detached copy.
+    expect(model.dimensions).not.toBe(dimensions);
+    expect(model.dimensions[0]).not.toBe(dimensions[0]);
+    expect(model.fields).not.toBe(fields);
+    expect(Object.isFrozen(dimensions)).toBe(false);
+    expect(Object.isFrozen(dimensions[0].options)).toBe(false);
+    expect(Object.isFrozen(fields[0])).toBe(false);
+    expect(() => model.dimensions.push({})).toThrow(TypeError);
+    expect(() => model.dimensions[0].options.push({})).toThrow(TypeError);
+    expect(() => {
+      model.fields[0].label = "mutated";
+    }).toThrow(TypeError);
+    expect(fields[0].label).toBe("score");
+    // The slot exposes the same frozen AST identity, not a mutable copy.
+    const slot = runtime.getFilterSlot("L1", "p");
+    expect(slot?.value).toBe(declared);
+    expect(Object.isFrozen(slot?.value)).toBe(true);
   });
 
   it("ignores malformed registrations and unsupported contract versions with a no-op disposer", () => {
@@ -303,6 +404,79 @@ describe("filterRuntime — dispatch filter commands", () => {
         alwaysExists,
       ),
     ).toEqual({ ok: true, changed: false });
+  });
+
+  it("clears declaration-only layers on whole-layer reset without calling host callbacks", () => {
+    const declaredOnly = runtimeOf(makeMap("declared-only") as never);
+    declaredOnly.setDeclaration("D1", "p", RANGE);
+    expect(declaredOnly.getFilterSlot("D1", "p")).not.toBeNull();
+    expect(
+      declaredOnly.dispatchFilter({ kind: "filterReset", id: "D1" }, alwaysExists),
+    ).toEqual({ ok: true });
+    expect(declaredOnly.getFilterSlot("D1", "p")).toBeNull();
+    expect(declaredOnly.getFilter("D1", "p")).toBeUndefined();
+
+    const runtime = runtimeOf(makeMap("whole-reset") as never);
+    const apply = vi.fn();
+    const invalidate = vi.fn();
+    runtime.registerFilterHost(
+      registration("L1", "p", makeHost({ apply, invalidate })),
+    );
+    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.dispatchFilter(
+      { kind: "filter", id: "L1", source: "p", value: USER_RANGE },
+      alwaysExists,
+    );
+    apply.mockClear();
+    invalidate.mockClear();
+    expect(
+      runtime.dispatchFilter({ kind: "filterReset", id: "L1" }, alwaysExists),
+    ).toEqual({ ok: true });
+    expect(runtime.getFilter("L1", "p")).toBeUndefined();
+    expect(runtime.getFilterSlot("L1", "p")?.declared).toBeUndefined();
+    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
+    // Whole-layer reset is repaint-free: the caller owns carrier teardown.
+    expect(apply).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it("drops stale owned and declaration-only state without a live host but rejects unknown slots", () => {
+    const runtime = runtimeOf(makeMap("hostless-drop") as never);
+    runtime.setDeclaration("L1", "p", RANGE);
+    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filterDrop", id: "L1", source: "p" },
+        alwaysExists,
+      ),
+    ).toEqual({ ok: true });
+    expect(runtime.getFilter("L1", "p")).toBeUndefined();
+    expect(runtime.getFilterSlot("L1", "p")).toBeNull();
+
+    runtime.restore("L1", "q", USER_RANGE);
+    expect(runtime.getFilter("L1", "q")).toEqual(USER_RANGE);
+    expect(runtime.getFilterSlot("L1", "q")?.owned).toBe(true);
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filterDrop", id: "L1", source: "q" },
+        alwaysExists,
+      ),
+    ).toEqual({ ok: true });
+    expect(runtime.getFilter("L1", "q")).toBeUndefined();
+    expect(runtime.getFilterSlot("L1", "q")).toBeNull();
+
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filterDrop", id: "L1", source: "ghost" },
+        alwaysExists,
+      ),
+    ).toEqual({ ok: false, reason: "filter.notHostOwner" });
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filterDrop", id: "gone", source: "ghost" },
+        neverExists,
+      ),
+    ).toEqual({ ok: false, reason: "filter.unknownLayer" });
   });
 
   it("rejects unknown layers and invalid values with the unified filter reasons", () => {
@@ -777,6 +951,21 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
     expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(true);
     expect(runtime.sources("L1")).toContain("p");
+  });
+
+  it("reports layer state for hosts, declarations and records only", () => {
+    const runtime = runtimeOf(makeMap("layer-state") as never);
+    expect(runtime.hasLayerState("L1")).toBe(false);
+    runtime.registerFilterHost(registration("L1", "p", makeHost()));
+    expect(runtime.hasLayerState("L1")).toBe(true);
+    const declaredOnly = runtimeOf(makeMap("layer-state-declared") as never);
+    declaredOnly.setDeclaration("D1", "p", RANGE);
+    expect(declaredOnly.hasLayerState("D1")).toBe(true);
+    expect(declaredOnly.hasLayerState("ghost")).toBe(false);
+    const recorded = runtimeOf(makeMap("layer-state-record") as never);
+    recorded.restore("R1", "p", USER_RANGE);
+    expect(recorded.hasLayerState("R1")).toBe(true);
+    expect(recorded.hasLayerState("L1")).toBe(false);
   });
 
   it("propagates a non-host persistence failure unchanged from the adapter", () => {

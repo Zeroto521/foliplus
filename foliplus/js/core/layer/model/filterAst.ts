@@ -134,7 +134,28 @@ interface LayerFilterModel {
   readonly fields?: readonly { value: string; label: string; numeric: boolean }[];
 }
 
-export { FILTER_KIND, FILTER_OP };
+/** Deep-freeze a filter AST in place and return the same reference. The write
+ *  and read boundaries call this once per AST: hosts hand off ownership of a
+ *  normalized tree, declarations and persisted values are frozen before they
+ *  escape, and repeated reads reuse the same frozen reference (no copy). */
+const deepFreezeFilter = (filter: LayerFilter): LayerFilter => {
+  if (filter === undefined) return undefined;
+  const seen = new WeakSet<object>();
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+    } else {
+      for (const item of Object.values(value)) visit(item);
+    }
+    Object.freeze(value);
+  };
+  visit(filter);
+  return filter;
+};
+
+export { FILTER_KIND, FILTER_OP, deepFreezeFilter };
 export type {
   FilterDimension,
   FilterEnumDimension,

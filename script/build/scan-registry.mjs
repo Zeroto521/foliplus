@@ -364,10 +364,12 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
 
   // Exact internal core modules (for example #core/layer/internal.js, the
   // LayerAPI implementation owner's persistence adapter entry) publish under
-  // a private nested namespace instead of the sub's public barrel. The shim
-  // in global-namespace-plugin reads the same nested target, so only the one
-  // reviewed component can reach these exports and the tier barrel stays
-  // free of internal store/adapter names.
+  // a nested shared-runtime namespace instead of the sub's barrel. The shim
+  // in global-namespace-plugin reads the same target. This is source-level
+  // separation (the tier barrel stays free of internal names and the plugin
+  // import guard admits only controller.ts), NOT a runtime sandbox: page
+  // scripts can reach window.foliplus.core.layer.internal. It is not a public
+  // contract and may move or disappear with a build.
   for (const key of Object.keys(usedExports).sort()) {
     if (!isPrivateCoreModuleSpec(key)) continue;
     const names = usedExports[key];

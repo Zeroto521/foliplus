@@ -2,9 +2,10 @@
 //
 // One declaration seam (host variant bits), one persistence seam (the layer
 // document's filter record via injected closures) and the internal store
-// facade. Plugins never see these types: the public contract is LayerAPI's
-// filter slot (query/type.ts). No runtime state lives here: filterStore.ts
-// owns the per-map registry.
+// facade. The internal `FilterStore` / `FilterStoreAdapter` are not public:
+// third-party hosts implement the public `FilterSourceHost` registration type
+// and act through LayerAPI's filter slot (query/type.ts). No runtime state
+// lives here: filterStore.ts owns the per-map registry.
 import {
   type FilterDimension,
   type LayerFilter,
@@ -44,11 +45,6 @@ interface FilterSourceHost {
   /** kept / total in the surface's own unit — a feature leaf, a hex cell or a
    *  measurement item are all valid, so the unit is never inferred here. */
   counts?(): { kept: number; total: number };
-  /** Cheap presence probe: does this surface expose at least one filterable
-   *  field? O(K) constant (bounded leaf scan), never builds the full model.
-   *  Absent = the surface is assumed filterable when it reports a dimension
-   *  (Heatmap/Measure keep their existing dimension-driven semantics). */
-  hasFields?(): boolean;
   /** Field-picker options for the model (`LayerFilterModel.fields`). */
   fields?(): readonly {
     readonly value: string;
@@ -65,6 +61,10 @@ interface FilterSourceHost {
 /** Internal per-map filter store. Not exported from the tier barrel and never
  *  mounted on `map.foliplus`: LayerAPI is its only public face. */
 interface FilterStore {
+  /** Whether this layer has any host, declaration or persisted record. The
+   *  lightweight LayerAPI uses it as the layer-existence predicate for filter
+   *  commands when no LayerController registry is mounted. */
+  hasLayerState(layerId: string): boolean;
   /** The registered source names for one layer, in registration order,
    *  followed by record-only names (a restored intent before host setup). */
   sources(layerId: string): readonly string[];

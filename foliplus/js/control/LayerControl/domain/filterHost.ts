@@ -242,7 +242,6 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
             { id },
             { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
           ),
-        hasFields: () => hasFields(id),
         dimensions: () => dimensions(id),
         counts: () => counts(id),
         fields: () => fields(id),

@@ -46,9 +46,10 @@ const CONTROLLER = resolve(
  *  slice must lower it again. */
 // Main #2351 raised the measured count to 2186. Q-FILTER-1 v7 then moved the
 // filter-slot implementation into the per-map filter runtime and contracted
-// the controller-side fields to `filterRuntime`; the merged measured count is
-// 2175.
-const BUDGET = 2175;
+// the controller-side fields to `filterRuntime` (measured 2175). The review
+// follow-up binds the adapter after the LayerDoc persistence part exists (+2
+// net lines), so the measured count is 2177.
+const BUDGET = 2177;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

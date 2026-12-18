@@ -200,11 +200,10 @@ it("scanGenericFields tolerates a group whose child enumeration throws (T3)", ()
   expect(m.hasFilterableFields("p1")).toBe(false);
 });
 
-it("ensureGenericHost registers hasFields as a live probe (T4)", () => {
-  // The generic host carries a hasFields closure wired to hasGenericFields;
-  // nothing in the store calls it — it is a caller-side probe. Capture the
-  // registered host and invoke the closure directly: the closure must answer
-  // the bounded probe for the layer it was registered for.
+it("ensureGenericHost registers only live model callbacks, not a dead hasFields hook (T4)", () => {
+  // The v7 host contract dropped hasFields: core never called it. The generic
+  // host registers normalize/apply/invalidate/dimensions/counts/fields, while
+  // caller-side presence probing stays on the controller's own bounded probe.
   const leaf = {
     options: {},
     feature: { properties: { value: 1 } },
@@ -218,9 +217,9 @@ it("ensureGenericHost registers hasFields as a live probe (T4)", () => {
   const { manager: m } = initFixture({
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
-  let captured: { hasFields?: () => boolean } | undefined;
+  let captured: Record<string, unknown> | undefined;
   const spy = vi.spyOn(m, "registerFilterHost").mockImplementation(((registration: {
-    host: { hasFields?: () => boolean };
+    host: Record<string, unknown>;
   }) => {
     captured = registration.host;
     return () => {};
@@ -232,8 +231,18 @@ it("ensureGenericHost registers hasFields as a live probe (T4)", () => {
     range: [1, 5],
   } as any);
   spy.mockRestore();
-  expect(captured?.hasFields).toBeTypeOf("function");
-  expect(captured?.hasFields?.()).toBe(true);
+  expect(captured?.hasFields).toBeUndefined();
+  for (const name of [
+    "normalize",
+    "apply",
+    "invalidate",
+    "dimensions",
+    "counts",
+    "fields",
+  ]) {
+    expect(typeof captured?.[name], name).toBe("function");
+  }
+  expect(m.hasFilterableFields("p1")).toBe(true);
 });
 
 it("unregister-then-read: ensureFilterFeatures keeps a pre-seeded row after the layer unregisters (A)", () => {

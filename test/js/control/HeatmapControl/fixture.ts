@@ -11,7 +11,7 @@ import {
 import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
-import type { LayerFilter } from "#core/layer/index.js";
+import { type LayerFilter, ensureLayerAPI } from "#core/layer/index.js";
 import { isInternalProperty } from "#core/value/index.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
@@ -162,6 +162,7 @@ export const stubPointLayers = (
 function makeManager(
   confOverrides: Partial<ComponentConfig> = {},
   filterFrame?: FrameScheduler,
+  opts?: { pureStub?: boolean },
 ) {
   installHeatmapGlobals(confOverrides);
   const map = {
@@ -175,7 +176,8 @@ function makeManager(
     on: vi.fn(),
     off: vi.fn(),
   };
-  configureTestFilterStore(map);
+  if (opts?.pureStub) ensureLayerAPI(map as never);
+  else configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },

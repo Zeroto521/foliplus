@@ -121,8 +121,9 @@ const commitFilter = (
   // validation baseline — build it here, cached after the first call so the
   // steady path is free), compares, commits, and runs the render-coupled
   // publish tail (SettledOperation → renderHexagons → LAYER_FILTER_CHANGE →
-  // throwIfFailed) through the host's apply. Returns false exactly when the
-  // a no-op write changes nothing, so the caller's shape is unchanged.
+  // throwIfFailed) through the host's apply. The public command's `changed`
+  // flag tells whether the write was applied; this helper returns void and
+  // callers read the committed state through getFilter/getFilterSlot.
   m.ensureFilterHost(sourceId);
   if (filter === undefined) {
     // Panel Reset deletes the source's intent; the declaration seeds again.

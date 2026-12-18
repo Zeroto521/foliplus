@@ -15,6 +15,7 @@ import {
   FILTER_OP,
   type LayerFilter,
   type LayerFilterModel,
+  deepFreezeFilter,
 } from "../model/filterAst.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
 import { LAYER_REASON } from "../query/public.js";
@@ -93,6 +94,8 @@ interface FilterRuntime {
   getFilter(layerId: string, source: string): LayerFilter | undefined;
   getFilterSlot(layerId: string, source: string): LayerFilterSlot | null;
   getFilterModel(layerId: string, source: string): LayerFilterModel | null;
+  /** Internal layer-existence probe for the lightweight LayerAPI runtime. */
+  hasLayerState(layerId: string): boolean;
   /** Internal fixture seam: registered source names for one layer. */
   sources(layerId: string): readonly string[];
   /** Internal fixture seam: seed an owned persisted value without callbacks. */
@@ -105,6 +108,34 @@ interface FilterRuntime {
 
 const nonEmpty = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
+
+/** Detach a host-provided pure-data value (dimension/field options) into a
+ *  deeply frozen copy. The host keeps its own arrays/objects; a consumer can
+ *  never mutate the owner's cache through the read model. */
+const freezePlainData = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return Object.freeze(value.map(item => freezePlainData(item)));
+  }
+  if (value !== null && typeof value === "object") {
+    const copy: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) copy[key] = freezePlainData(item);
+    return Object.freeze(copy);
+  }
+  return value;
+};
+
+/** The public model is a deeply frozen pure-data snapshot: the filter AST is
+ *  the stored frozen reference, while dimensions/fields are detached frozen
+ *  copies of what the host returned. */
+const freezeFilterModel = (model: LayerFilterModel): LayerFilterModel =>
+  Object.freeze({
+    ...model,
+    dimensions: freezePlainData(model.dimensions) as LayerFilterModel["dimensions"],
+    filter: deepFreezeFilter(model.filter),
+    ...(model.fields !== undefined
+      ? { fields: freezePlainData(model.fields) as LayerFilterModel["fields"] }
+      : {}),
+  });
 
 const createRuntime = (map: L.Map): FilterRuntime => {
   const store: FilterStore = createFilterStore(map, memoryAdapter());
@@ -203,7 +234,12 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       }
       case "filterDrop": {
         if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
-        if (!store.hasHost(id, command.source)) {
+        const hasState =
+          store.hasHost(id, command.source) ||
+          store.isOwned(id, command.source) ||
+          store.getDeclaration(id, command.source) !== undefined ||
+          store.sources(id).includes(command.source);
+        if (!hasState) {
           return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
         }
         store.drop(id, command.source);
@@ -242,16 +278,16 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     },
     getFilter(layerId, source) {
       if (!nonEmpty(layerId) || !nonEmpty(source)) return undefined;
-      return store.getFilter(layerId, source);
+      return deepFreezeFilter(store.getFilter(layerId, source));
     },
     getFilterSlot(layerId, source) {
       if (!nonEmpty(layerId) || !nonEmpty(source)) return null;
-      const declared = store.getDeclaration(layerId, source);
+      const declared = deepFreezeFilter(store.getDeclaration(layerId, source));
       const owned = store.isOwned(layerId, source);
       if (!store.hasHost(layerId, source) && !owned && declared === undefined) {
         return null;
       }
-      const value = store.getFilter(layerId, source);
+      const value = deepFreezeFilter(store.getFilter(layerId, source));
       return Object.freeze({
         layerId,
         source,
@@ -264,10 +300,13 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     getFilterModel(layerId, source) {
       if (!nonEmpty(layerId) || !nonEmpty(source)) return null;
       if (!store.hasHost(layerId, source)) return null;
-      return guarded(() => Object.freeze(store.filterModel(layerId, source)), null);
+      return guarded(() => freezeFilterModel(store.filterModel(layerId, source)), null);
     },
     sources(layerId) {
       return store.sources(layerId);
+    },
+    hasLayerState(layerId) {
+      return store.hasLayerState(layerId);
     },
     restore(layerId, source, filter) {
       store.restore(layerId, source, filter);
@@ -300,5 +339,5 @@ const bindFilterPersistence = (
   return runtime;
 };
 
-export { bindFilterPersistence };
+export { bindFilterPersistence, ensureFilterRuntime };
 export type { FilterRuntime };

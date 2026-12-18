@@ -84,11 +84,13 @@ const collectExports = (filePath, seen = new Set(), depth = 0) => {
  *  rule and lands on `core.<sub>` — the same namespace scan-registry folds
  *  the sub's used exports into (the barrel-backed `foliplus.core.<sub>`),
  *  so a shim never reads a flattened `core.<last>` that nobody publishes.
- *  The one exception is an exact private core module
+ *  The one exception is an exact internal core module
  *  (`isPrivateCoreModuleSpec`, today `core/layer/internal`): its exports are
- *  published under the nested `core.<sub>.<file>` namespace by scan-registry
- *  instead of the cluster barrel, so the shim reads that private namespace and
- *  the module stays out of public barrel exports.
+ *  published under the nested `core.<sub>.<file>` shared-runtime namespace by
+ *  scan-registry instead of the cluster barrel, so the shim reads that
+ *  namespace and the module stays out of public barrel exports. It remains
+ *  page-reachable like the rest of `foliplus.core.*`; that object is internal
+ *  build plumbing, not a public contract.
  *  `platform.<sub>` follows the same rule; `BaseControl` (i.e.
  *  `#foliplus/BaseControl.js`) is a bare top-level export.
  *

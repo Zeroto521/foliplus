@@ -21,7 +21,6 @@ import {
   blockedComponentsFor,
 } from "./component.js";
 import { suspendMapInteractions } from "#core/interaction/index.js";
-import { mountMapApi } from "#core/mapApi.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 
 interface ModeChangePayload {
@@ -164,20 +163,20 @@ class ModeManager {
 const instances = new WeakMap<L.Map, ModeManager>();
 
 /**
- * Ensure `map.foliplus.modes` has a per-map ModeManager. Idempotent.
+ * Return the per-map ModeManager, creating it on first use. Idempotent.
  *
  * The unload listener is installed on the FIRST call only: an existing
  * instance is returned early, so repeated calls never stack listeners and a
  * caller cannot re-run the teardown wiring. Callers that only need to *read*
- * state should go through `map.foliplus?.modes` rather than creating an
- * instance they will not use.
+ * state use `peekMode` rather than creating an instance they will not use.
+ * The manager is NOT mounted on `map.foliplus`; core owns the per-map
+ * WeakMap and controls reach the action API through this direct import.
  */
 const ensureModes = (map: L.Map): ModeManager => {
   const existing = instances.get(map);
   if (existing) return existing;
   const manager = new ModeManager(ensureEvents(map), map);
   instances.set(map, manager);
-  mountMapApi(map, "modes", manager);
   // On map unload, clear modes and release the interaction lock so manager
   // state and the disabled-layers closure do not outlive the map (mirrors the
   // per-map cleanup pattern used by core/interaction).
@@ -186,8 +185,7 @@ const ensureModes = (map: L.Map): ModeManager => {
 };
 
 /** Read one component's active mode without creating a ModeManager (and its
- *  unload listener). Core owns the per-map instances; controls never reach the
- *  internal `map.foliplus.modes` mount directly. */
+ *  unload listener). Core owns the per-map instances; there is no public mount. */
 const peekMode = (map: L.Map, component: string): string | null =>
   instances.get(map)?.getMode(component) ?? null;
 
@@ -200,7 +198,7 @@ const guardBlocked = (
   hintFallback: string,
   candidates?: { blockedBy: string; text: string }[],
 ): boolean => {
-  const modes = map.foliplus?.modes;
+  const modes = instances.get(map);
   if (!modes?.isBlocked(name)) return false;
   // Find the blocking component and pick a specific hint text describing
   // *why* the action is blocked (e.g. "Measurement in progress — finish

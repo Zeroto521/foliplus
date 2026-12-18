@@ -598,6 +598,12 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     invalidate: "per-map lifetime: keyed by the map and released with it",
   },
   {
+    cache: "foliplus/js/core/layer/runtime/filterStore.ts|transientAdapters",
+    owner: "memoryAdapter",
+    invalidate:
+      "per-adapter identity: weak membership marks the transient in-memory seam; the adapter is released with its runtime",
+  },
+  {
     cache: "foliplus/js/core/layer/api.ts|layerControls",
     owner: "registerLayerControl / unregisterLayerControl",
     invalidate: "per-map owner: cleared only by the owner that registered it",

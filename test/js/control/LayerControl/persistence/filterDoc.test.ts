@@ -41,6 +41,42 @@ describe("createPersistenceFilterDoc", () => {
     window.localStorage.clear();
   });
 
+  it("preserves stored filters across an ordinary layer save and clears only through the filter writer", () => {
+    const persistence = new LayerPersistence();
+    const doc = createPersistenceFilterDoc({ persistence });
+    doc.writeFilterDoc({
+      a: { generic: intent(ATOM) },
+      onlyFilter: { generic: intent(OTHER) },
+    });
+    // A visibility/label save re-projects layers from the intent store, which
+    // carries no filter slots; both a's filter and the filter-only layer survive.
+    persistence.schedule({
+      layers: () => ({ a: { overrides: ["visible"], visible: false } }),
+    });
+    persistence.flushAll();
+    expect(storedIntent()).toEqual({
+      renamedNames: {},
+      layers: {
+        a: {
+          overrides: ["visible"],
+          visible: false,
+          filter: { generic: { value: ATOM, owned: true } },
+        },
+        onlyFilter: {
+          overrides: [],
+          filter: { generic: { value: OTHER, owned: true } },
+        },
+      },
+    });
+    // Only the filter writer may drop filters; the ordinary intent state stays.
+    doc.writeFilterDoc(undefined);
+    expect(storedIntent().layers.a).toEqual({
+      overrides: ["visible"],
+      visible: false,
+    });
+    expect(storedIntent().layers.onlyFilter).toBeUndefined();
+  });
+
   describe("readFilterDoc", () => {
     it("projects the stored slots onto the runtime record", () => {
       seed({

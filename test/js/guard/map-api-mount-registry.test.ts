@@ -6,8 +6,10 @@
 // R2: PUBLIC_READ faces expose only pure reads/subscriptions — no mutating
 //     verb member and no void-returning member — resolved through imports.
 // R3: PUBLIC_ACTION faces point at a real guide heading anchor.
-// R4: FIRST_PARTY_INTERNAL fields are never reached from control/plugin code.
-// R5: every registered owner really mounts its field through mountMapApi.
+// R4: internal managers (modes, interaction) and the retired filterStore are
+//     NOT mounted on map.foliplus, not declared on MapFoliplus, and never
+//     reached through map.foliplus from any production module (AST + aliases).
+// R5: every registered public field really mounts through mountMapApi.
 // R6: direct writes to a registered field only exist behind the helper.
 import { walkFiles } from "./shared/source-scan.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -84,13 +86,10 @@ const parseRegistry = (src: string): Entry[] => {
   return entries;
 };
 
-const FACE_VALUES = new Set([
-  "CONTRACT",
-  "PUBLIC_READ",
-  "PUBLIC_ACTION",
-  "FIRST_PARTY_INTERNAL",
-  "DATA",
-]);
+const FACE_VALUES = new Set(["CONTRACT", "PUBLIC_READ", "PUBLIC_ACTION", "DATA"]);
+
+/** Public-face fields that must never be mounted or reachable via foliplus. */
+const FORBIDDEN_PUBLIC_FIELDS = ["modes", "interaction", "filterStore"] as const;
 
 /** R1 face rules. */
 const faceProblems = (entries: ReadonlyArray<Entry>): string[] => {
@@ -137,37 +136,85 @@ const readFaceProblems = (field: string, members: readonly Member[]): string[] =
   return problems;
 };
 
-/** R4: FIRST_PARTY_INTERNAL fields must not be reached from control/plugin code.
- *  AST walk catches optional chains, bracket access and destructuring; the
- *  text form is kept only for diagnostics. */
-const internalRefProblems = (
+/** R4: internal managers must not be mounted, declared on MapFoliplus, or
+ *  reached through any foliplus alias. AST walk catches optional chains,
+ *  bracket access, destructuring and local aliases of map.foliplus. */
+const forbiddenPublicProblems = (
   entries: ReadonlyArray<Entry>,
   sources: Readonly<Record<string, string>>,
+  globalSrc: string,
 ): string[] => {
   const problems: string[] = [];
-  const fields = entries
-    .filter(e => e.face === "FIRST_PARTY_INTERNAL")
-    .map(e => e.field);
-  if (fields.length === 0) return problems;
-  const fieldSet = new Set(fields);
+  const fieldSet = new Set<string>(FORBIDDEN_PUBLIC_FIELDS);
+  for (const entry of entries) {
+    if (fieldSet.has(entry.field) || entry.face === "FIRST_PARTY_INTERNAL") {
+      problems.push(
+        `${entry.field}: internal manager must not be mounted on map.foliplus`,
+      );
+    }
+  }
+  const globalSf = parse(GLOBAL_TYPES, globalSrc);
+  const globalVisit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "MapFoliplus") {
+      for (const member of node.members) {
+        if (
+          ts.isPropertySignature(member) &&
+          ts.isIdentifier(member.name) &&
+          fieldSet.has(member.name.text)
+        ) {
+          problems.push(`${member.name.text}: undeclared on MapFoliplus`);
+        }
+      }
+    }
+    ts.forEachChild(node, globalVisit);
+  };
+  globalVisit(globalSf);
   for (const [rel, src] of Object.entries(sources)) {
     const sf = parse(rel, src);
     const hits = new Map<string, number>();
+    const aliases = new Set<string>();
     const bump = (field: string): void => {
       hits.set(field, (hits.get(field) ?? 0) + 1);
     };
+    const receiverIsFoliplus = (expr: ts.Expression): boolean => {
+      if (/\bfoliplus\b/.test(expr.getText(sf))) return true;
+      if (ts.isIdentifier(expr) && aliases.has(expr.text)) return true;
+      return false;
+    };
     const visit = (node: ts.Node): void => {
-      if (ts.isPropertyAccessExpression(node)) {
-        const name = node.name.text;
-        if (fieldSet.has(name) && /\bfoliplus\b/.test(node.expression.getText(sf))) {
-          bump(name);
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.initializer &&
+        receiverIsFoliplus(node.initializer)
+      ) {
+        aliases.add(node.name.text);
+      }
+      if (ts.isCallExpression(node)) {
+        const callee = node.expression;
+        let calleeName = "";
+        if (ts.isIdentifier(callee)) calleeName = callee.text;
+        else if (
+          ts.isPropertyAccessExpression(callee) &&
+          ts.isIdentifier(callee.name)
+        ) {
+          calleeName = callee.name.text;
         }
+        if (calleeName === "mountMapApi" || calleeName === "unmountMapApi") {
+          const fieldArg = node.arguments[1];
+          if (fieldArg && ts.isStringLiteral(fieldArg) && fieldSet.has(fieldArg.text)) {
+            bump(fieldArg.text);
+          }
+        }
+      } else if (ts.isPropertyAccessExpression(node)) {
+        const name = node.name.text;
+        if (fieldSet.has(name) && receiverIsFoliplus(node.expression)) bump(name);
       } else if (ts.isElementAccessExpression(node)) {
         const arg = node.argumentExpression;
         if (
           ts.isStringLiteral(arg) &&
           fieldSet.has(arg.text) &&
-          /\bfoliplus\b/.test(node.expression.getText(sf))
+          receiverIsFoliplus(node.expression)
         ) {
           bump(arg.text);
         }
@@ -175,7 +222,7 @@ const internalRefProblems = (
         ts.isVariableDeclaration(node) &&
         ts.isObjectBindingPattern(node.name)
       ) {
-        if (node.initializer && /\bfoliplus\b/.test(node.initializer.getText(sf))) {
+        if (node.initializer && receiverIsFoliplus(node.initializer)) {
           for (const el of node.name.elements) {
             const name = el.propertyName ?? el.name;
             const text =
@@ -188,7 +235,7 @@ const internalRefProblems = (
     };
     visit(sf);
     for (const [field, count] of hits) {
-      problems.push(`${rel}: ${count} use(s) of internal field ${field}`);
+      problems.push(`${rel}: ${count} use(s) of forbidden public field ${field}`);
     }
   }
   return problems;
@@ -397,12 +444,12 @@ describe("mapApi mount registry", () => {
       },
       { field: "hint", owners: ["core/overlay/hint.ts"] },
       { field: "events", owners: ["core/event/eventBus.ts"] },
-      { field: "modes", owners: ["core/lifecycle/mode.ts"] },
-      { field: "interaction", owners: ["core/interaction/interactionManager.ts"] },
       { field: "geocodeProvider", owners: ["control/SearchControl/index.ts"] },
     ]);
     // v7 removed the public store object entirely.
     expect(fields.has("filterStore")).toBe(false);
+    expect(fields.has("modes")).toBe(false);
+    expect(fields.has("interaction")).toBe(false);
   });
 
   it("classifies every mount's public face (R1)", () => {
@@ -413,8 +460,6 @@ describe("mapApi mount registry", () => {
       ["LayerAPI", "CONTRACT"],
       ["hint", "PUBLIC_ACTION"],
       ["events", "PUBLIC_READ"],
-      ["modes", "FIRST_PARTY_INTERNAL"],
-      ["interaction", "FIRST_PARTY_INTERNAL"],
       ["geocodeProvider", "DATA"],
     ]);
   });
@@ -500,26 +545,19 @@ describe("mapApi mount registry", () => {
     ).toEqual(["probe: doc file missing doc/source/guide/missing-guide.md"]);
   });
 
-  it("keeps FIRST_PARTY_INTERNAL fields out of control code (R4)", () => {
-    const sources: Record<string, string> = {};
-    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
-      const rel = relOf(file);
-      if (rel.startsWith("foliplus/js/control/")) {
-        sources[rel] = readFileSync(file, "utf8");
-      }
-    }
-    expect(
-      Object.keys(sources).length,
-      "the control scan must not be empty",
-    ).toBeGreaterThan(0);
-    expect(
-      registry.filter(e => e.face === "FIRST_PARTY_INTERNAL").length,
-      "at least one internal field is scanned",
-    ).toBeGreaterThan(0);
-    expect(internalRefProblems(registry, sources)).toEqual([]);
+  it("keeps modes/interaction off map.foliplus, MapFoliplus and all production code (R4)", () => {
+    const sources = productionSources();
+    expect(sources.size, "the production scan must not be empty").toBeGreaterThan(100);
+    const sourceRecord = Object.fromEntries(sources);
+    const globalSrc = read(GLOBAL_TYPES);
+    expect(forbiddenPublicProblems(registry, {}, globalSrc)).toEqual([]);
+    expect(forbiddenPublicProblems(registry, sourceRecord, globalSrc)).toEqual([]);
+    // The one public type still carries the two removed names nowhere.
+    expect(globalSrc).not.toMatch(/\bmodes\s*:\s*CoreModeManager/);
+    expect(globalSrc).not.toMatch(/\binteraction\s*:\s*InteractionManager/);
   });
 
-  it("goes RED for an unclassified mount and for a plugin reaching an internal one", () => {
+  it("goes RED for an unclassified mount, an internal mount or a public alias access (R4)", () => {
     expect(
       faceProblems([{ field: "rogue", owners: ["a"], face: "UNKNOWN", reason: "x" }]),
     ).toContain("rogue: unknown face UNKNOWN");
@@ -531,24 +569,54 @@ describe("mapApi mount registry", () => {
     expect(
       faceProblems([{ field: "rogue", owners: [], face: "DATA", reason: "x" }]),
     ).toContain("rogue: face without an owner");
-    const internal: Entry[] = [
-      { field: "modes", owners: ["a"], face: "FIRST_PARTY_INTERNAL", reason: "x" },
+    const mountedInternal: Entry[] = [
+      { field: "modes", owners: ["a"], face: "DATA", reason: "x" },
     ];
     expect(
-      internalRefProblems(internal, {
-        "control/probe.ts": "map.foliplus!.modes.setMode('a', 'b');",
-      }),
-    ).toEqual(["control/probe.ts: 1 use(s) of internal field modes"]);
+      forbiddenPublicProblems(mountedInternal, {}, "interface MapFoliplus {}"),
+    ).toEqual(["modes: internal manager must not be mounted on map.foliplus"]);
     expect(
-      internalRefProblems(internal, {
-        "control/probe.ts": "const { modes: m } = map.foliplus!;",
-      }),
-    ).toEqual(["control/probe.ts: 1 use(s) of internal field modes"]);
+      forbiddenPublicProblems(
+        [],
+        {
+          "control/probe.ts": "map.foliplus!.modes.setMode('a', 'b');",
+        },
+        "interface MapFoliplus {}",
+      ),
+    ).toEqual(["control/probe.ts: 1 use(s) of forbidden public field modes"]);
     expect(
-      internalRefProblems(internal, {
-        "control/probe.ts": "map.foliplus!['modes']?.setMode('a', 'b');",
-      }),
-    ).toEqual(["control/probe.ts: 1 use(s) of internal field modes"]);
+      forbiddenPublicProblems(
+        [],
+        {
+          "control/probe.ts":
+            "const f = map.foliplus!; f.interaction.register('A', []); f.modes.clear();",
+        },
+        "interface MapFoliplus {}",
+      ),
+    ).toEqual([
+      "control/probe.ts: 1 use(s) of forbidden public field interaction",
+      "control/probe.ts: 1 use(s) of forbidden public field modes",
+    ]);
+    expect(
+      forbiddenPublicProblems(
+        [],
+        {
+          "core/lifecycle/mode.ts": 'mountMapApi(map, "modes", manager);',
+          "control/probe.ts": "map.foliplus!['modes']?.setMode('a', 'b');",
+        },
+        "interface MapFoliplus {}",
+      ),
+    ).toEqual([
+      "core/lifecycle/mode.ts: 1 use(s) of forbidden public field modes",
+      "control/probe.ts: 1 use(s) of forbidden public field modes",
+    ]);
+    expect(
+      forbiddenPublicProblems(
+        [],
+        {},
+        "interface MapFoliplus { modes: CoreModeManager; }",
+      ),
+    ).toEqual(["modes: undeclared on MapFoliplus"]);
   });
 
   it("parses the registry structurally, independent of layout (R1)", () => {

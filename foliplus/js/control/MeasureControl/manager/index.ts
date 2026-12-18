@@ -30,6 +30,7 @@ import { hideDelIcons } from "#core/leaflet/index.js";
 import {
   COMPONENTS,
   type ControlEnv,
+  type ModeManager,
   ensureModes,
   generateId,
   guardBlocked,

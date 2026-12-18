@@ -142,6 +142,40 @@ const violationsIn = (file: string, src: string): Violation[] => {
     };
     visit(sf);
   }
+  // Dynamic imports and require() cannot evade the static import scan.
+  const visitDynamic = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && node.arguments[0]) {
+      const callee = node.expression;
+      const dynamicImport = callee.kind === ts.SyntaxKind.ImportKeyword;
+      const requireCall = ts.isIdentifier(callee) && callee.text === "require";
+      const arg = node.arguments[0];
+      if ((dynamicImport || requireCall) && ts.isStringLiteralLike(arg)) {
+        const text = arg.text;
+        if (isInternalSpec(text)) {
+          out.push({ file, spec: text });
+        } else if (isBarrelSpec(text)) {
+          // A dynamic barrel load returns the module namespace. Catch a
+          // destructuring/access of a removed export from that namespace too.
+          const parent = node.parent;
+          if (
+            ts.isVariableDeclaration(parent) &&
+            ts.isObjectBindingPattern(parent.name)
+          ) {
+            for (const el of parent.name.elements) {
+              const prop = el.propertyName ?? el.name;
+              const importedName =
+                ts.isIdentifier(prop) || ts.isStringLiteral(prop) ? prop.text : "";
+              if (REMOVED_STORE_NAMES.has(importedName) && ts.isIdentifier(el.name)) {
+                out.push({ file, spec: text, name: el.name.text });
+              }
+            }
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visitDynamic);
+  };
+  visitDynamic(sf);
   return out;
 };
 
@@ -230,15 +264,20 @@ const filterStoreMountRefs = (sources: SourceMap): string[] => {
       ) {
         out.push(`${file}: foliplus.filterStore reference`);
       } else if (
-        ts.isPropertyAssignment(node) &&
+        (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) &&
         node.name.getText(sf) === "filterStore"
       ) {
         const owner = node.parent;
-        if (
-          ts.isObjectLiteralExpression(owner) &&
-          /\bMAP_API_MOUNTS\b/.test(src.slice(0, node.pos))
-        ) {
-          out.push(`${file}: filterStore re-added to MAP_API_MOUNTS`);
+        if (ts.isObjectLiteralExpression(owner)) {
+          if (/\bMAP_API_MOUNTS\b/.test(src.slice(0, node.pos))) {
+            out.push(`${file}: filterStore re-added to MAP_API_MOUNTS`);
+          } else if (
+            ts.isCallExpression(owner.parent) &&
+            /\bObject\.assign\b/.test(owner.parent.expression.getText(sf)) &&
+            owner.parent.arguments.some(arg => /\bfoliplus\b/.test(arg.getText(sf)))
+          ) {
+            out.push(`${file}: foliplus.filterStore reference`);
+          }
         }
       }
       ts.forEachChild(node, visit);
@@ -355,6 +394,50 @@ describe("plugins reach filters only through the public LayerAPI slot", () => {
         'import { filterStoreOf } from "#core/layer/runtime/filterStore.js";',
       ),
     ).toHaveLength(1);
+    expect(
+      violationsIn(
+        "foliplus/js/control/HeatmapControl/scan/filter.ts",
+        'const internal = await import("#core/layer/internal.js");',
+      ),
+    ).toEqual([
+      {
+        file: "foliplus/js/control/HeatmapControl/scan/filter.ts",
+        spec: "#core/layer/internal.js",
+      },
+    ]);
+    expect(
+      violationsIn(
+        "foliplus/js/control/HeatmapControl/scan/filter.ts",
+        'const runtime = require("#core/layer/runtime/filterRuntime.js");',
+      ),
+    ).toEqual([
+      {
+        file: "foliplus/js/control/HeatmapControl/scan/filter.ts",
+        spec: "#core/layer/runtime/filterRuntime.js",
+      },
+    ]);
+    expect(
+      violationsIn(
+        "foliplus/js/control/HeatmapControl/scan/filter.ts",
+        'const { ensureFilterStore } = require("#core/layer/index.js");',
+      ),
+    ).toEqual([
+      {
+        file: "foliplus/js/control/HeatmapControl/scan/filter.ts",
+        spec: "#core/layer/index.js",
+        name: "ensureFilterStore",
+      },
+    ]);
+    expect(
+      filterStoreMountRefs(
+        new Map([
+          [
+            "foliplus/js/control/probe.ts",
+            "Object.assign(map.foliplus!, { filterStore });",
+          ],
+        ]),
+      ),
+    ).toEqual(["foliplus/js/control/probe.ts: foliplus.filterStore reference"]);
     // A re-export from a plugin is caught too.
     expect(
       violationsIn(

@@ -752,12 +752,47 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
     expect(model.filter).toBeUndefined();
   });
 
-  it("uses ensureLayerAPI when the map has no mounted LayerAPI", () => {
+  it("uses ensureLayerAPI as a real standalone runtime: declaration, write, reset, revalidate and host disposal", () => {
+    window.CONFIG = {
+      ...window.CONFIG,
+      filter: filter([CONST.MEASURE_MODE.DISTANCE]),
+    };
     const { manager, map } = makeManager({ bareFilterApi: true });
     expect(manager.filterApi).toBe((map as any).foliplus.LayerAPI);
-    const model = manager.filterModel();
-    expect(model).toMatchObject({ dimensions: [], kept: 0, total: 0 });
-    expect(model.filter).toBeUndefined();
+    addMeasurements(manager);
+    expect(manager.filterModel().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
+    expect(manager.filterModel()).toMatchObject({ kept: 1, total: 3 });
+    manager.setFilter(filter([CONST.MEASURE_MODE.MARKER]));
+    expect(manager.filterModel()).toMatchObject({
+      filter: filter([CONST.MEASURE_MODE.MARKER]),
+      kept: 1,
+      total: 3,
+    });
+    expect(
+      manager.filterApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE)?.owned,
+    ).toBe(true);
+    expect(manager.filterApi.getFilter(manager.layerId, FILTER_SOURCE.MEASURE)).toEqual(
+      filter([CONST.MEASURE_MODE.MARKER]),
+    );
+    expect(
+      manager.filterApi.dispatch({
+        kind: "filterReset",
+        id: manager.layerId,
+        source: FILTER_SOURCE.MEASURE,
+      }),
+    ).toEqual({ ok: true });
+    expect(manager.filterModel().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
+    expect(
+      manager.filterApi.dispatch({
+        kind: "filterRevalidate",
+        id: manager.layerId,
+        source: FILTER_SOURCE.MEASURE,
+      }),
+    ).toEqual({ ok: true, changed: false });
+    manager.destroy();
+    expect(
+      manager.filterApi.getFilterModel(manager.layerId, FILTER_SOURCE.MEASURE),
+    ).toBeNull();
   });
 
   it("ignores a rejected public dispatch without scheduling a label plan", () => {

@@ -29,7 +29,6 @@ import type {
   LayerAPI as CoreLayerAPI,
   LayerInfo as CoreLayerInfo,
 } from "#core/layer/index.js";
-import { type ModeManager as CoreModeManager } from "#core/lifecycle/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
@@ -268,8 +267,8 @@ declare global {
   /** Per-map foliplus API namespace, attached as `map.foliplus`.
    *
    * All members are required, but each is seeded by exactly one factory
-   * (ensureHint / ensureLayerAPI / ensureEvents / ensureModes /
-   * ensureInteraction) which runs on first use — code must therefore only
+   * (ensureHint / ensureLayerAPI / ensureEvents) which runs on first use —
+   * code must therefore only
    * reach a member through the factory, never assume the namespace is
    * complete. {@link ensureMapFoliplus} owns the `LayerAPI: null` seed; it is
    * the single place that lies about the interface, and it is load-bearing:
@@ -290,10 +289,6 @@ declare global {
      *  "foliplus:style:apply" for a panel write. Lets a host observe a
      *  broken subscriber instead of grepping console. */
     onError?: (event: string, error: unknown) => void;
-    /** Per-map cross-component active-mode registry. */
-    modes: CoreModeManager;
-    /** Per-map interaction shortcut manager. */
-    interaction: InteractionManager;
     /** Default geocode provider spec for this map, registered by provider-aware
      *  controls (e.g. SearchControl) so indirect geocoding follows it. */
     geocodeProvider?: string | ProviderConfig;
@@ -306,9 +301,6 @@ declare global {
 
   /** Per-map cross-component event bus (`map.foliplus.events`). */
   type EventBus = CoreEventBus;
-
-  /** Per-map active-mode registry (`map.foliplus.modes`). */
-  type ModeManager = CoreModeManager;
 
   const map: Leaflet.Map;
   const foliplus: Foliplus;
