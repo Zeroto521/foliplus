@@ -64,6 +64,7 @@ import {
   type LayerApiCapabilities,
   type LayerCommand,
   type LayerDeclaration,
+  type LayerDetail,
   type LayerDispatchResult,
   type LayerExportFacts,
   LayerFactory,
@@ -77,7 +78,6 @@ import {
   type LayerStyleSnapshot,
   type LayerSurface,
   type LayerView,
-  type LayerViewLayer,
   type LayerViewRow,
   type LayerVisibilityCommand,
   type OrderDoc,
@@ -1152,7 +1152,7 @@ class LayerController implements LayerAPI {
   }
 
   /** Narrow lookup by id; null when the id is not registered. */
-  getLayer(id: string): LayerViewLayer | null {
+  getLayer(id: string): LayerDetail | null {
     const info = this.layerRegistry.get(id);
     if (!info) return null;
     const row = this.layerRowById.get(id);

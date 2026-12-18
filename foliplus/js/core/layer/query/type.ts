@@ -37,7 +37,7 @@ interface LayerView {
 }
 
 /** Narrow per-layer lookup: structurally omits every internal hook. */
-interface LayerViewLayer {
+interface LayerDetail {
   readonly id: string;
   readonly kind: LayerKind;
   readonly name: string;
@@ -250,7 +250,7 @@ interface LayerAPI {
   view(): LayerView;
   /** Narrow layer lookup. `null` means the id is not registered; the
    *  lightweight stub owns no registry and also returns `null`. */
-  getLayer(id: string): LayerViewLayer | null;
+  getLayer(id: string): LayerDetail | null;
   /** The single public visibility write. Returns false for unknown ids,
    *  unsupported commands and pre-attach calls. A REVEAL command that repeats
    *  the stored visibility returns the reveal outcome instead (false when no
@@ -443,7 +443,7 @@ export type {
   LayerExportFacts,
   LayerReason,
   LayerView,
-  LayerViewLayer,
+  LayerDetail,
   LayerViewRow,
   LayerFeatureData,
   LayerVisibilityCommand,

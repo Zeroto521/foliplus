@@ -7,7 +7,7 @@ import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LayerAPI, LayerViewLayer } from "#core/layer/index.js";
+import type { LayerAPI, LayerDetail } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const CONTROL_DIR = resolve(ROOT, "foliplus", "js", "control", "LayerControl");
@@ -94,9 +94,9 @@ describe("layer view facade guard", () => {
 });
 
 const narrow = (api: LayerAPI): void => {
-  const layer: LayerViewLayer | null | undefined = api.getLayer?.("x");
+  const layer: LayerDetail | null | undefined = api.getLayer?.("x");
   if (layer) {
-    // @ts-expect-error the narrow LayerViewLayer has no internal hooks
+    // @ts-expect-error the narrow LayerDetail has no internal hooks
     void layer.layer;
   }
 };

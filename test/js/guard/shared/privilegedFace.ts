@@ -115,7 +115,7 @@ const VALID_CLASSES: readonly SlotClass[] = [
     "LayerReason",
     "LayerStyleSnapshot",
     "LayerView",
-    "LayerViewLayer",
+    "LayerDetail",
     "LayerViewRow",
     "LayerVisibilityCommand",
     "StyleProvenance",
