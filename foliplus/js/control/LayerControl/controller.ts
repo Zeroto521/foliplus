@@ -13,7 +13,7 @@ import { createLabelWritePart } from "./domain/labelWrite.js";
 import { createOrderCommands } from "./domain/orderCommand.js";
 import { createPresenceRegister } from "./domain/presence/register.js";
 import { createPresenceRetire } from "./domain/presence/retire.js";
-import { createQueryWalk } from "./domain/queryWalk.js";
+import { type PointLeaf, createQueryWalk } from "./domain/queryWalk.js";
 import { createStyleQuery } from "./domain/styleQuery.js";
 import { createVisibilityPart, reject } from "./domain/visibility.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
@@ -1419,26 +1419,24 @@ class LayerController implements LayerAPI {
   }
 
   /**
-   * Read-only traversal of a registered layer's point markers — the lazy twin
-   * of {@link extractPoints}: same filter (label-aware leaves skipped, markers
-   * and circle markers carrying a feature only, de-duplicated by Leaflet
-   * stamp), but no per-point `{lat, lng, marker}` allocation and no
-   * `getLatLng` call. Callers that only need the marker (field scans, snapshot
-   * probes) use this; `extractPoints` stays for callers that need coordinates.
+   * Read-only traversal of a registered layer's point leaves — the lazy twin
+   * of {@link extractPoints}: same filter (label-aware leaves skipped, point
+   * features only, de-duplicated by Leaflet stamp), but no per-point
+   * `{lat, lng, marker}` allocation and no `getLatLng` call. Callers that only
+   * need the leaf (field scans, snapshot probes) use this; `extractPoints`
+   * stays for callers that need coordinates.
    * @param {string} id - Layer ID.
-   * @param {(marker: L.Marker | L.CircleMarker) => void} fn - Per-marker callback.
+   * @param {(marker: PointLeaf) => void} fn - Per-leaf callback.
    */
-  forEachPoint(id: string, fn: (marker: L.Marker | L.CircleMarker) => void): void {
+  forEachPoint(id: string, fn: (marker: PointLeaf) => void): void {
     this.queryWalk.forEachPoint(id, fn);
   }
 
   /**
-   * Extract all point markers from a registered layer by id.
+   * Extract all point leaves from a registered layer by id.
    * @param {string} id - Layer ID.
    */
-  extractPoints(
-    id: string,
-  ): Array<{ lat: number; lng: number; marker: L.Marker | L.CircleMarker }> {
+  extractPoints(id: string): Array<{ lat: number; lng: number; marker: PointLeaf }> {
     return this.queryWalk.extractPoints(id);
   }
 
