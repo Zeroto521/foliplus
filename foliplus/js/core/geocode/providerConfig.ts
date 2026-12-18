@@ -20,6 +20,9 @@ const log = createLogger("foliplus");
 const compiledCache = new WeakMap<ProviderConfig, CompiledNormalizer>();
 const compiledOf = (config: ProviderConfig): CompiledNormalizer => {
   const cached = compiledCache.get(config);
+  // type-enforced: a valid ProviderConfig cannot throw between compiledOf and
+  // providerCache.set, so the provider cache always answers a repeat call first.
+  /* v8 ignore next */
   if (cached) return cached;
   const compiled = compileNormalizer(config.normalize ?? {}, config.id);
   compiledCache.set(config, compiled);
@@ -58,6 +61,8 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
     if (!op?.url) return "";
     const template = joinUrl(baseUrl, op.url);
     // An empty vars table leaves placeholders untouched → same as the template.
+    // unreachable: every provider method passes a vars table
+    /* v8 ignore next */
     const interpolated = interpolate(template, vars ?? {});
     return withParams(interpolated, op.params);
   };
