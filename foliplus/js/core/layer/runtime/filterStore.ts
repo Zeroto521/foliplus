@@ -133,7 +133,11 @@ const createFilterStore = (
    *  before the next controller binds: source namespaces touched (including
    *  clears), layers cleared as a whole, or a released controller's complete
    *  snapshot now stored as the memory seam's latest truth. */
-  const transientTouched: Array<{ layerId: string; namespace: FilterNamespace }> = [];
+  const transientTouched: Array<{
+    layerId: string;
+    source: string;
+    namespace: FilterNamespace;
+  }> = [];
   const transientWholeCleared: string[] = [];
   let transientAuthoritative = false;
 
@@ -142,7 +146,11 @@ const createFilterStore = (
 
   const touchSource = (layerId: string, source: string): void => {
     if (transientAdapters.has(persistence)) {
-      transientTouched.push({ layerId, namespace: namespaceOf(source) });
+      transientTouched.push({
+        layerId,
+        source,
+        namespace: namespaceOf(source),
+      });
     }
   };
   const touchWholeLayer = (layerId: string): void => {
@@ -223,27 +231,19 @@ const createFilterStore = (
             const layerSlots = overlay?.[layerId];
             if (layerSlots !== undefined && Object.keys(layerSlots).length > 0) {
               merged = { ...(merged ?? {}), [layerId]: { ...layerSlots } };
-            } else if (merged !== undefined) {
-              const rest = { ...merged };
-              delete rest[layerId];
-              merged = Object.keys(rest).length > 0 ? rest : undefined;
+            } else {
+              const cleared = clearFilterConditions(merged ?? {}, layerId);
+              merged = Object.keys(cleared).length > 0 ? cleared : undefined;
             }
           }
           // Source-level clears remove exactly the touched namespace when the
           // standalone record no longer owns it; other layers/sources already
           // persisted in the controller's LayerDoc stay untouched.
-          for (const { layerId, namespace } of transientTouched) {
+          for (const { layerId, source, namespace } of transientTouched) {
             if (overlay?.[layerId]?.[namespace] !== undefined) continue;
             if (!merged?.[layerId]?.[namespace]) continue;
-            const slots = { ...merged[layerId] };
-            delete slots[namespace];
-            if (Object.keys(slots).length > 0) {
-              merged = { ...merged, [layerId]: slots };
-            } else {
-              const rest = { ...merged };
-              delete rest[layerId];
-              merged = Object.keys(rest).length > 0 ? rest : undefined;
-            }
+            const cleared = clearFilterCondition(merged, layerId, source);
+            merged = Object.keys(cleared).length > 0 ? cleared : undefined;
           }
           next.write(merged, "");
         }

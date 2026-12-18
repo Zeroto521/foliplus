@@ -7,7 +7,7 @@
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "Main commit 97c90a15d adjusted declaration-site line numbers in this allowlist; Batch A relocated those Heatmap sites to scan/extract.ts, manager/core.ts, manager/surface.ts and ui/panel.ts. The entries were rewritten to the new mirrored paths and lines, preserving main's vocabulary at different diff positions. manager/surface.ts has since been folded into manager/composition.ts; this is historical provenance.",
-    "mainBlob": "d8cfdb091d26067c6f721ac26b820f1336191b1a"
+    "mainBlob": "b4623fff58b5e8247d0adbbee00674abb724668e"
   },
   {
     "file": "test/js/ui/listbox/listbox.test.ts",
@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The strict-mode branch updates three pins it owns (the dead-export script, the deleted ledger and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled.",
-    "mainBlob": "e2d8be890939b1636d605112a5f30f3120a51078"
+    "mainBlob": "8386cf2736bb83ff660ffa2b764ec42f37dc2521"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -301,7 +301,7 @@
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "reason": "Main #2351 rewrote the point-walk members around PointLeaf and lowered controller.ts to the measured 2186 (BUDGET = 2186); this branch's N3 row-type cleanup names the registry row explicitly in controller.ts's import list, adding one line, so the combined controller.ts measures 2187. The merge conflict keeps #2351's point-walk code intact and re-pins the ratchet to the measured 2187 with both causes recorded in the history comment; no main hunk is reverted.",
-    "mainBlob": "edf1e0fe8053b3f2122d7b34672adce39f5fcddc"
+    "reason": "Main #2351 rewrote the point-walk members around PointLeaf and lowered controller.ts to the measured 2186; main #2352's N3 row-type cleanup names the registry row explicitly in controller.ts's import list (+1 => measured 2187). The merge keeps both main changes intact. Q-FILTER-1 v7 moved filter-slot logic into the per-map filter runtime and contracted the controller fields to filterRuntime; its first-review follow-up bound the persistence adapter after the LayerDoc part exists (+2 => 2177 on its base), and the delta-review persistence fix makes dropPersisted(\"all\") also clear labels and real filter state (+11 => 2188), plus the corrected drop-all JSDoc (+1), for the measured merged 2190. The ratchet is re-pinned to that measured value with the full provenance in controller-size.test.ts; no main hunk is reverted.",
+    "mainBlob": "d309d8ecebfd604b578a7655aa17e176ceb65a1e"
   }
 ]
