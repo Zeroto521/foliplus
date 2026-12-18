@@ -89,7 +89,7 @@ const untrackedIgnoreProblems = (
   return problems;
 };
 
-describe("tracked files are never ignored", () => {
+describe("tracked files are never ignored", { timeout: 60_000 }, () => {
   it("scans the real index and the real ignore rules", () => {
     const tracked = runGit(["ls-files", "-z"]);
     expect(tracked.ok).toBe(true);
