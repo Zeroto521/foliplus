@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/controller.order — persisted layer order and its replay.
 import {
   ENFORCE_ORDER_DEBOUNCE_MS,
+  createController,
   createLayerControllerFixture,
   makeStore,
   readOrderTreeStorage,
@@ -20,7 +21,7 @@ import {
 } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import { dropPersistedLayerState, saveState } from "#control/LayerControl/ui/state.js";
 
@@ -85,7 +86,7 @@ describe("LayerController", () => {
       layerDocKeyOf(map),
       JSON.stringify({ version: 2, order: stored }),
     );
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "late", name: "Late", role: "overlay", folder: "Reports" },
     ]);
     expect(m.orderView().rows.overlay.map((r: any) => r.key)).toContain("layer:late");
@@ -111,7 +112,7 @@ describe("LayerController", () => {
       layerDocKeyOf(map),
       JSON.stringify({ version: 2, order: stored }),
     );
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
     ]);
     // Re-registration of the same id is the real controller entry point.
@@ -142,7 +143,7 @@ describe("LayerController", () => {
       layerDocKeyOf(map),
       JSON.stringify({ version: 2, order: stored }),
     );
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
       { id: "fresh", name: "Fresh", role: "overlay", folder: "Reports" },
     ]);
@@ -163,7 +164,7 @@ describe("LayerController", () => {
       { id: "calm", name: "Calm", role: "overlay" as const, folder: "Reports" },
       { id: "spare", name: "Spare", role: "overlay" as const, folder: "Other" },
     ];
-    const m = new LayerController(map, declarations);
+    const m = createController(map, declarations);
     expect(m.moveLayerUp("calm")).toBe(true);
     expect((m as any).orderDoc.nodes["layer:calm"].assignment).toBe("intent");
     expect((m as any).orderDoc.nodes["layer:moved"].assignment).toBe("declared");
@@ -195,7 +196,7 @@ describe("LayerController", () => {
   describe("loadSavedOrder", () => {
     it("restores a persisted overlay/base order", () => {
       seedOrderDoc(map, ["overlay1", "base1"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "base1", name: "B", role: "base" },
         { id: "overlay1", name: "O", role: "overlay" },
       ]);
@@ -206,7 +207,7 @@ describe("LayerController", () => {
       // Unknown ids still land in the doc, but nothing registers them, so the
       // layer projection is just the declared ids in their persisted ranks.
       seedOrderDoc(map, ["ghost", "overlay1", "gone", "base1"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "base1", name: "B", role: "base" },
         { id: "overlay1", name: "O", role: "overlay" },
       ]);
@@ -220,9 +221,7 @@ describe("LayerController", () => {
         layerDocKeyOf(map),
         JSON.stringify({ version: 2, order: { nodes: "nope" } }),
       );
-      const m = new LayerController(map, [
-        { id: "overlay1", name: "O", role: "overlay" },
-      ]);
+      const m = createController(map, [{ id: "overlay1", name: "O", role: "overlay" }]);
       // falls back to the initial (insertion) order
       expect(m.layers.map(l => l.id)).toEqual(["overlay1"]);
     });
@@ -232,7 +231,7 @@ describe("LayerController", () => {
       // doc is read from its own map-scoped key in this one read rather than a
       // second one against a registry that has since grown.
       const spy = vi.spyOn(Storage, "loadRecord");
-      new LayerController(map, [
+      createController(map, [
         { id: "base1", name: "B", role: "base" },
         { id: "overlay1", name: "O", role: "overlay" },
       ]);
@@ -253,7 +252,7 @@ describe("LayerController", () => {
   describe("saved-order replay", () => {
     it("places a late registration at its persisted position", () => {
       seedOrderDoc(map, ["B", "H", "A"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
       ]);
@@ -268,7 +267,7 @@ describe("LayerController", () => {
       // of the group. That end must actually be the end — the layer is the
       // rightmost of the layers that exist, not the topmost.
       seedOrderDoc(map, ["B", "A", "H"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
       ]);
@@ -283,7 +282,7 @@ describe("LayerController", () => {
       // cannot be located. The walk keeps going past the gap instead of stopping
       // there and leaving X where prepend put it.
       seedOrderDoc(map, ["X", "G", "Y"]);
-      const m = new LayerController(map, [{ id: "Y", name: "Y", role: "overlay" }]);
+      const m = createController(map, [{ id: "Y", name: "Y", role: "overlay" }]);
 
       m.registerLayer({ id: "X", name: "X", role: "overlay" });
 
@@ -295,7 +294,7 @@ describe("LayerController", () => {
       // own saved neighbor, which is the case where the target index is not the
       // neighbor's shifted-down index.
       seedOrderDoc(map, ["A", "B"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
       ]);
@@ -314,7 +313,7 @@ describe("LayerController", () => {
 
     it("leaves the registry alone for an id that is not registered", () => {
       seedOrderDoc(map, ["A"]);
-      const m = new LayerController(map, [{ id: "A", name: "A", role: "overlay" }]);
+      const m = createController(map, [{ id: "A", name: "A", role: "overlay" }]);
 
       expect(() => m.replaySavedOrder()).not.toThrow();
       expect(m.layers.map(l => l.id)).toEqual(["A"]);
@@ -325,7 +324,7 @@ describe("LayerController", () => {
       // sorts the ranked ids by rank and leaves the unranked ones in their own
       // relative order at the bottom.
       seedOrderDoc(map, ["D"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
         { id: "C", name: "C", role: "overlay" },
@@ -351,7 +350,7 @@ describe("LayerController", () => {
       // untouched — not even a snapshot that happens to match the registration
       // sequence is a user order.
       seedStorage(map, {});
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "fg", name: "FG", role: "overlay" },
         { id: "tile", name: "Tile", role: "base" },
       ]);
@@ -376,7 +375,7 @@ describe("LayerController", () => {
       // disk like any other layer's — a raw registry move is a derived mutation
       // and can never snapshot itself. reorderLayer is the real funnel.
       seedOrderDoc(map, ["fg", "tile"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "fg", name: "FG", role: "overlay" },
         { id: "tile", name: "Tile", role: "base" },
       ]);
@@ -410,7 +409,7 @@ describe("LayerController", () => {
       // the dragged slot must survive. Before the fix, the color layer's slot
       // was treated as attach timing and dropped from every write, so the
       // reload fell back to the registration order (bottom of the base group).
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "fg", name: "FG", role: "overlay" },
         { id: "tile", name: "Tile", role: "base" },
       ]);
@@ -446,7 +445,7 @@ describe("LayerController", () => {
       // the author's data — LayerControl re-creates it through registerLayer
       // (baseInsert bottom), which must replay the dragged slot from the
       // record instead of sinking to the bottom of the base block.
-      const reloaded = new LayerController(map, [
+      const reloaded = createController(map, [
         { id: "fg", name: "FG", role: "overlay" },
         { id: "tile", name: "Tile", role: "base" },
       ]);
@@ -469,7 +468,7 @@ describe("LayerController", () => {
       // lands at the end of the base block (the registry end), not at the end
       // of the overlay block — the overlay-before-base invariant holds.
       seedOrderDoc(map, ["fg", "baseA", "baseB"]);
-      const m = new LayerController(map, [{ id: "fg", name: "FG", role: "overlay" }]);
+      const m = createController(map, [{ id: "fg", name: "FG", role: "overlay" }]);
       m.registerLayer({ id: "baseA", name: "A", role: "base" });
 
       // Neither baseB nor anything else is registered below baseA in the
@@ -599,7 +598,7 @@ describe("LayerController", () => {
       // Component clears always unregister the layer before calling this —
       // the doc would otherwise re-insert an id that is still live.
       seedOrderDoc(map, ["A", "H", "B", "C"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "H", name: "H", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
@@ -620,7 +619,7 @@ describe("LayerController", () => {
 
     it("persists the pruned order so a reload does not resurrect the old slot", () => {
       seedOrderDoc(map, ["A", "H", "B"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "H", name: "H", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
@@ -641,7 +640,7 @@ describe("LayerController", () => {
 
     it("returns false for an id that is not in savedOrder", () => {
       seedOrderDoc(map, ["A", "B"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
       ]);
@@ -652,13 +651,13 @@ describe("LayerController", () => {
       // A fresh page has only the default doc, not a saved slot: an id that was
       // never declared has no node at all, so forget says so rather than
       // pretending it dropped a position.
-      const m = new LayerController(map, [{ id: "A", name: "A", role: "overlay" }]);
+      const m = createController(map, [{ id: "A", name: "A", role: "overlay" }]);
       expect(m.forgetSavedOrder("Z")).toBe(false);
     });
 
     it("does NOT retire the layer — it stays registerable", () => {
       seedOrderDoc(map, ["A", "H", "B"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "H", name: "H", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
@@ -678,7 +677,7 @@ describe("LayerController", () => {
       // (below A). With it, insertOverlayAt's prepend branch wins because the
       // id has no stored rank anymore.
       seedOrderDoc(map, ["A", "H", "B"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "H", name: "H", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
@@ -695,7 +694,7 @@ describe("LayerController", () => {
       // one id and leaves the rest in their saved positions, which replay on
       // the next construction.
       seedOrderDoc(map, ["A", "H", "B", "C"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "H", name: "H", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
@@ -707,7 +706,7 @@ describe("LayerController", () => {
 
       // Simulate reload: a fresh manager reads the record and gets neighbors
       // in the same relative order.
-      const fresh = new LayerController(map, [
+      const fresh = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
         { id: "C", name: "C", role: "overlay" },
@@ -723,7 +722,7 @@ describe("LayerController", () => {
   // cleared component can draw again from the author's defaults.
   describe("dropPersistedLayerState", () => {
     it("drops the intent row and its provenance, keeps the id registerable", () => {
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "H", name: "H", role: "overlay" },
       ]);
@@ -765,7 +764,7 @@ describe("LayerController", () => {
 
     it("drops the stored order slot too, so a redraw lands at the top", () => {
       seedOrderDoc(map, ["A", "H", "B"]);
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
         { id: "H", name: "H", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
@@ -783,7 +782,7 @@ describe("LayerController", () => {
     it("returns false when nothing was stored for the id", () => {
       // No panel and no doc node — a clear of a layer the user never touched
       // erases nothing, and must say so rather than throwing.
-      const m = new LayerController(map, [{ id: "H", name: "H", role: "overlay" }]);
+      const m = createController(map, [{ id: "H", name: "H", role: "overlay" }]);
       expect(m.dropPersistedLayerState("Z")).toBe(false);
     });
 
@@ -800,7 +799,7 @@ describe("LayerController", () => {
           },
         },
       });
-      const m = new LayerController(map, [{ id: "H", name: "H", role: "overlay" }]);
+      const m = createController(map, [{ id: "H", name: "H", role: "overlay" }]);
       const save = vi.fn(() => saveState(m.ui!));
       m.ui = makeDerivedUI({
         c: m,

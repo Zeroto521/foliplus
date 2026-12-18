@@ -1,8 +1,12 @@
 // test/js/core/layer/runtime/presence.test.ts — registry-derived presence index.
 import { describe, expect, it } from "vitest";
-import { LAYER_KIND, type LayerInfo, derivePresenceIndex } from "#core/layer/index.js";
+import {
+  LAYER_KIND,
+  type LayerRecord,
+  derivePresenceIndex,
+} from "#core/layer/index.js";
 
-const info = (id: string, role: "base" | "overlay"): LayerInfo =>
+const info = (id: string, role: "base" | "overlay"): LayerRecord =>
   ({
     id,
     name: id,
@@ -16,7 +20,7 @@ const info = (id: string, role: "base" | "overlay"): LayerInfo =>
     paneSpecs: [],
     iconSvg: null,
     type: null,
-  }) as LayerInfo;
+  }) as LayerRecord;
 
 describe("runtime/presence — derived index", () => {
   it("derives the id map, id set and present predicate from one registry", () => {

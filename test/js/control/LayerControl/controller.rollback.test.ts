@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/controller.rollback — commit failures, pricing and rollback.
 import {
+  createController,
   createLayerControllerFixture,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
@@ -8,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { layerDocKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerController", () => {
   let manager: LayerController;
@@ -85,7 +86,7 @@ describe("LayerController", () => {
     );
     window.L.DomUtil = { getPosition: vi.fn(() => ({ x: 0, y: 0 })) };
     map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
-    const m2 = new LayerController(map, [
+    const m2 = createController(map, [
       { id: "kept", name: "K", role: "overlay", layer: { options: {} } },
     ]);
     try {
@@ -395,7 +396,7 @@ describe("LayerController", () => {
   it("a pre-attach pricing failure syncs nothing and still rethrows", () => {
     // No UI yet: the failure path still owes the rethrow but has no panel to
     // signal. This is the coin's other side of the attached-failure tests.
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "A", name: "A", role: "overlay" },
       { id: "B", name: "B", role: "overlay" },
     ]);

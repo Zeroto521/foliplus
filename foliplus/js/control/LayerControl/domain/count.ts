@@ -9,8 +9,8 @@
 import { EVENTS, type EventBus, ORIGIN_KIND, publish } from "#core/event/index.js";
 import {
   GEOM_TYPE,
-  type LayerInfo,
-  type LayerInfoRegistry,
+  type LayerRecord,
+  type LayerRegistry,
   type LayerSurface,
   ROLE,
   countFeatureGeometry,
@@ -21,9 +21,9 @@ import { isGroupLike } from "#core/leafletAdapter.js";
 
 interface CountsDeps {
   eventsOf: () => EventBus;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   surfaceOf: (id: string) => LayerSurface | undefined;
-  layerOf: (info: LayerInfo) => L.Layer | null;
+  layerOf: (info: LayerRecord) => L.Layer | null;
   error: (message: string, ...args: unknown[]) => void;
   isDestroyedOf: () => boolean;
   scheduleEnforce: () => void;
@@ -123,7 +123,7 @@ const createCounts = (deps: CountsDeps) => {
       return count;
     },
 
-    computeFeatureCount(id: string, layerInfo: LayerInfo): number | null | undefined {
+    computeFeatureCount(id: string, layerInfo: LayerRecord): number | null | undefined {
       const provider = layerInfo.featureCountProvider;
       if (typeof provider === "function") {
         try {

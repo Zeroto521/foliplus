@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LayerInfo } from "#core/layer/index.js";
+import type { LayerRecord } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
@@ -33,13 +33,13 @@ describe("ui/context", () => {
   });
 
   it("applyNameProjection writes the name onto layerInfo when it differs", () => {
-    const layerInfo = { id: "a", name: "old" } as LayerInfo;
+    const layerInfo = { id: "a", name: "old" } as LayerRecord;
     applyNameProjection(layerInfo, null, "new");
     expect(layerInfo.name).toBe("new");
   });
 
   it("applyNameProjection skips the write when the name already matches", () => {
-    const layerInfo = { id: "a", name: "same" } as LayerInfo;
+    const layerInfo = { id: "a", name: "same" } as LayerRecord;
     applyNameProjection(layerInfo, null, "same");
     expect(layerInfo.name).toBe("same");
   });

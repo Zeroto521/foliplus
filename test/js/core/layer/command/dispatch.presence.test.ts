@@ -4,12 +4,12 @@ import {
   type ApplyPorts,
   COMMAND_TYPES,
   type Command,
-  type LayerInfo,
+  type LayerRecord,
   type OrderDoc,
   dispatchCommand,
 } from "#core/layer/index.js";
 
-const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerInfo[];
+const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerRecord[];
 
 const empty = (): OrderDoc => ({ nodes: {} }) as unknown as OrderDoc;
 

@@ -8,13 +8,13 @@
 import { describe, expect, it } from "vitest";
 import {
   LAYER_KIND,
-  type LayerInfo,
+  type LayerRecord,
   ORDER_KIND,
   type OrderDoc,
   resolveOrderView,
 } from "#core/layer/index.js";
 
-const info = (id: string, role: "base" | "overlay"): LayerInfo =>
+const info = (id: string, role: "base" | "overlay"): LayerRecord =>
   ({
     id,
     name: id,
@@ -28,7 +28,7 @@ const info = (id: string, role: "base" | "overlay"): LayerInfo =>
     paneSpecs: [],
     iconSvg: null,
     type: null,
-  }) as LayerInfo;
+  }) as LayerRecord;
 
 const folder = (
   key: string,

@@ -18,12 +18,13 @@
 //
 // The tile and pass-routing halves live in index.tile.test.ts and
 // index.render.test.ts (one aspect per file).
+import { createController } from "../../LayerControl/controller.fixture.js";
 import { pinBox } from "./fixture.js";
 import L from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
 import * as UTIL from "#control/ExportControl/util.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 
 // index.ts binds its logger and translator to CONFIG.name at module-import
 // time, so the component name has to be set before the import resolves —
@@ -696,7 +697,7 @@ const mountStack = (): Stack => {
   });
   const group = L.layerGroup([marker]);
   map.addLayer(group);
-  const controller = new LayerController(map, [
+  const controller = createController(map, [
     { id: "markers", name: "Markers", role: "overlay", layer: group },
   ]);
 

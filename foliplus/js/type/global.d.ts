@@ -24,7 +24,7 @@ import type {
   CreateCanvasAPI as CoreCreateCanvasAPI,
   CreateLayersAPI as CoreCreateLayersAPI,
   LayerAPI as CoreLayerAPI,
-  LayerInfo as CoreLayerInfo,
+  LayerDetail as CoreLayerDetail,
 } from "#core/layer/index.js";
 import { type ModeManager as CoreModeManager } from "#core/lifecycle/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
@@ -234,7 +234,7 @@ declare global {
   }
 
   /** A layer entry in the LayerControl ordered registry (read-only view). */
-  type LayerInfo = CoreLayerInfo;
+  type LayerInfo = CoreLayerDetail;
 
   /** A persisted MeasureControl measurement.
    * Unit conventions: | totalDistance / radius / segments[].distance => meters;

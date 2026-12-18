@@ -72,8 +72,9 @@ import {
   type LayerFilter,
   type LayerFilterFeatures,
   type LayerFilterModel,
-  LayerInfoRegistry,
   type LayerKind,
+  type LayerRecord,
+  LayerRegistry,
   type LayerRole,
   type LayerStyleSnapshot,
   type LayerSurface,
@@ -81,7 +82,6 @@ import {
   type LayerViewRow,
   type LayerVisibilityCommand,
   type OrderDoc,
-  type OrderView,
   PaneManager,
   ROLE,
   ROLE_ORDER,
@@ -109,6 +109,7 @@ import {
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
+import type { OrderView } from "#core/layer/resolve/view.js";
 import { registerIconReplay } from "#core/leaflet/index.js";
 import { layerShadow, layerUrl } from "#core/leafletAdapter.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
@@ -254,8 +255,8 @@ class LayerController implements LayerAPI {
    *  collapsed event table. */
   private retirementReplacements: Set<string> | null = null;
   private layerRowById = new Map<string, LayerViewRow>();
-  declare layerRegistry: LayerInfoRegistry;
-  declare pendingRegistrations: LayerInfo[];
+  declare layerRegistry: LayerRegistry;
+  declare pendingRegistrations: LayerRecord[];
   declare uiContainer: HTMLElement | null;
   declare isEnforcing: boolean;
   declare isDestroyed: boolean;
@@ -502,7 +503,7 @@ class LayerController implements LayerAPI {
 
   constructor(
     mapInstance: L.Map,
-    data: LayerInfo[],
+    data: LayerRecord[],
     env: LayerControllerEnv = NO_OP_ENV,
     filterFrame?: FrameScheduler,
   ) {
@@ -663,7 +664,7 @@ class LayerController implements LayerAPI {
    *  @param data - Initial layer seed. The registry is built from this list
    *   (minus removed ids) here rather than being captured on the constructor
    *   as a field, so the init phase reads it directly. */
-  init(data: LayerInfo[]) {
+  init(data: LayerRecord[]) {
     this.declarations = data.map(l => ({ id: l.id, role: l.role, folder: l.folder }));
     // The single order source is read FIRST (before the registry build) so a
     // user-deleted layer (doc node tombstone:true) is excluded from the registry
@@ -672,7 +673,7 @@ class LayerController implements LayerAPI {
     // A deleted id must leave the panel *and* the map: folium emits `addTo(map)`
     // for every layer at page load, so gating the registry alone would drop the
     // row while the map kept painting it across a reload. One pass does both.
-    this.layerRegistry = new LayerInfoRegistry(
+    this.layerRegistry = new LayerRegistry(
       data.filter(layerInfo => {
         if (!this.orderDoc.nodes[layerKeyOf(layerInfo.id)]?.tombstone) return true;
         // Late-binding fallback (folium script-stream order) — same single
@@ -772,7 +773,7 @@ class LayerController implements LayerAPI {
       }
     }
 
-    // The constructor seed registers through LayerInfoRegistry directly (not
+    // The constructor seed registers through LayerRegistry directly (not
     // registerLayer), so the generic filter capability must be injected here
     // too — otherwise constructor-registered ordinary layers show no Filter
     // entry in the ⋮ menu while runtime-registered ones do. One gate serves
@@ -918,7 +919,7 @@ class LayerController implements LayerAPI {
   }
 
   /** Ordered layers (read-only view; always reflects the registry). */
-  get layers(): readonly LayerInfo[] {
+  get layers(): readonly LayerRecord[] {
     return this.layerRegistry.layers;
   }
   /** Registered ids in registry order, frozen (transient layers included: a
@@ -1409,7 +1410,7 @@ class LayerController implements LayerAPI {
     //    membership change on the one view channel; no per-role event twins it.
   }
 
-  findLayer(idOrInfo: string | LayerInfo): L.Layer | null {
+  findLayer(idOrInfo: string | LayerRecord): L.Layer | null {
     return this.queryWalk.findLayer(idOrInfo);
   }
 
@@ -1508,7 +1509,7 @@ class LayerController implements LayerAPI {
    *  constructor-registered layers can filter.
    *
    *  @param target - The registration target being prepared (raw opts on the
-   *    registerLayer path, a LayerInfo on the bulk-seed path). Both carry the
+   *    registerLayer path, a LayerRecord on the bulk-seed path). Both carry the
    *    same capability fields, so one duck-typed gate serves both.
    *  @param id - Layer id, captured by the closures.
    */
@@ -1547,7 +1548,7 @@ class LayerController implements LayerAPI {
    *  destroyed, the layer was unregistered, or the id now maps to a
    *  replacement. Every entry that keeps working after its own notify asks
    *  this one question, in one place. */
-  private isRetired(id: string, entry: LayerInfo): boolean {
+  private isRetired(id: string, entry: LayerRecord): boolean {
     return this.isDestroyed || this.layerRegistry.get(id) !== entry;
   }
 
@@ -1907,7 +1908,7 @@ class LayerController implements LayerAPI {
    *  never go through `registerLayer` — folium adds its own layers, so the
    *  registry knows them only as unresolved ids and the ordering pass is where
    *  they first get a rendering face. */
-  surfaceFor(layerInfo: LayerInfo): LayerSurface {
+  surfaceFor(layerInfo: LayerRecord): LayerSurface {
     return this.domain.surfaceFor(layerInfo);
   }
 

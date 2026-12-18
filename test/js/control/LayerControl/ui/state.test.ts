@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/state — visibility persistence, label seed and folder state.
+import { createController } from "../controller.fixture.js";
 import {
   TEST_ENV,
   TileLayer,
@@ -8,7 +9,6 @@ import {
 } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
@@ -98,7 +98,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
   describe("loadPersistedState / applyIntentState", () => {
     it("restores a hidden overlay on attach and removes it from the map", () => {
       const { map, removeLayer } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         {
           id: "overlay1",
           name: "Polygons",
@@ -124,7 +124,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       // sweep left it off the map. That is what made a checked Commuting Routes
       // come back unchecked after a reload.
       const { map, removeLayer } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         {
           id: "overlay1",
           name: "Polygons",
@@ -154,7 +154,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       // not override the author's show=False. Without this guard the first load
       // of a map like QuickStart re-added every hidden overlay.
       const { map } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         {
           id: "overlay1",
           name: "Polygons",
@@ -186,7 +186,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const { map } = makeTestMap();
       const canvas = document.createElement("canvas");
       canvas.classList.add("hidden");
-      const m = new LayerController(map, [
+      const m = createController(map, [
         {
           id: "canvas1",
           name: "Canvas",
@@ -212,7 +212,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       // on the first sweep. A queued registration and an id never seen are
       // indistinguishable here, and either may still arrive — both are kept.
       const { map } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         {
           id: "overlay1",
           name: "Polygons",
@@ -265,7 +265,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         }),
       );
       const { map } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         {
           id: "overlay1",
           name: "Polygons",
@@ -300,7 +300,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
     it("writes the canvas HIDDEN class for canvas-only layers (canvas/heatmap)", () => {
       const { map } = makeTestMap();
       const canvas = document.createElement("canvas");
-      const m = new LayerController(map, [
+      const m = createController(map, [
         {
           id: "canvas1",
           name: "Canvas",
@@ -330,7 +330,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           },
         }),
       );
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
         { id: "base1", name: "B", role: "base", layer: new TileLayer() },
       ]);
@@ -361,7 +361,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           },
         }),
       );
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
       const u = new LayerUI(m, TEST_ENV);
@@ -392,7 +392,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           },
         }),
       );
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "a", name: "A", role: "overlay", layer: testPolyLayer },
         { id: "b", name: "B", role: "overlay", layer: testPolyLayer },
         { id: "c", name: "C", role: "overlay", layer: testPolyLayer },
@@ -410,7 +410,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
 
     it("dropPersistedLayerState clears the fill maps and their provenance", () => {
       const { map } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
       const u = new LayerUI(m, TEST_ENV);
@@ -440,7 +440,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
     it("ignores non-array/corrupt storage data", () => {
       const { map } = makeTestMap();
       window.localStorage.setItem(CONST.STORAGE.KEY, "not-json");
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
       const u = new LayerUI(m, TEST_ENV);
@@ -456,7 +456,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
   describe("saveState on toggle", () => {
     it("persists a hidden overlay when the user unchecks it", () => {
       const { map } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         {
           id: "overlay1",
           name: "Polygons",
@@ -486,7 +486,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       // must restore `visible=true` rather than reverting to the author's
       // `show=False` default.
       const { map } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         {
           id: "overlay1",
           name: "Polygons",
@@ -510,7 +510,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
 
     it("debounces rapid saves into one localStorage write", () => {
       const { map } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
       const u = new LayerUI(m, TEST_ENV);
@@ -555,7 +555,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
   describe("color layer activation is transient", () => {
     it("does not pollute intents.visible when color layer activates", () => {
       const { map } = makeTestMap();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
         { id: "base1", name: "OSM", role: "base", layer: new TileLayer() },
       ]);
@@ -640,7 +640,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         attributionControl: { _attributions: {}, _update: vi.fn() },
         foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
       };
-      const manager = new LayerController(map, data);
+      const manager = createController(map, data);
       manager.enforceOrder();
       manager.ui = new LayerUI(manager, TEST_ENV);
       vi.useFakeTimers();
@@ -796,7 +796,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           removeLayer: rl,
         };
       })();
-      const m = new LayerController(map, [
+      const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: poly },
         { id: "base1", name: "B1", role: "base", layer: baseLayer },
         { id: "canvas1", name: "Canvas", layer: null, canvas },

@@ -11,9 +11,9 @@ import {
   type Command,
   FOLDER_NAME_MAX,
   type FolderView,
-  type LayerInfo,
-  type LayerInfoRegistry,
   type LayerKind,
+  type LayerRecord,
+  type LayerRegistry,
   type LayerRole,
   ORDER_KIND,
   type OrderDoc,
@@ -45,7 +45,7 @@ import { finalize } from "#platform/finalize.js";
 
 interface OrderCommandsDeps {
   docOf: () => OrderDoc;
-  registryOf: () => LayerInfoRegistry;
+  registryOf: () => LayerRegistry;
   folderViewOf: () => FolderView;
   uiOf: () => LayerUI | null;
   uiContainerOf: () => HTMLElement | null;
@@ -54,7 +54,7 @@ interface OrderCommandsDeps {
   saveOrder: () => void;
   beginOperation: () => SettledOperation;
   emitLayerChange: (id: string, kind: LayerKind, operation: SettledOperation) => void;
-  isRetired: (id: string, item: LayerInfo) => boolean;
+  isRetired: (id: string, item: LayerRecord) => boolean;
   canReorderBetween: (from: number, to: number) => boolean;
   warn: (message: string, ...args: unknown[]) => void;
 }
@@ -102,7 +102,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      *  on their own: the registry move is a local commit, not a side effect a
      *  subscriber can veto, and a throwing consumer must not find the saved
      *  order disagreeing with the live one. */
-    commitReorder(id: string, item: LayerInfo, mutate: () => void): boolean {
+    commitReorder(id: string, item: LayerRecord, mutate: () => void): boolean {
       mutate();
       // Both commit steps are owed writes, not alternatives: the pricing pass
       // and the saved snapshot must each run even when the other throws — a

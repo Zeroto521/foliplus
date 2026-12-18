@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/domain/labelWrite — direct coverage for the two guard gates that the controller behavior suite cannot reach.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LayerInfoRegistry } from "#core/layer/index.js";
+import type { LayerRegistry } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -14,7 +14,7 @@ describe("createLabelWritePart edge gates", () => {
     const part = createLabelWritePart({
       uiOf: () => null,
       registryOf: () =>
-        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerInfoRegistry,
+        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerRegistry,
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
     });
@@ -30,7 +30,7 @@ describe("createLabelWritePart edge gates", () => {
     const setConfig = vi.fn();
     const part = createLabelWritePart({
       uiOf: () => ({ saveState: vi.fn() }) as unknown as LayerUI,
-      registryOf: () => ({ get: () => ({}) }) as unknown as LayerInfoRegistry,
+      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
       labelOf: () =>
         ({
           getConfig: vi.fn(() => ({ show: true })),
@@ -61,7 +61,7 @@ describe("createLabelWritePart edge gates", () => {
     const setConfig = vi.fn();
     const part = createLabelWritePart({
       uiOf: () => ({ saveState: vi.fn() }) as unknown as LayerUI,
-      registryOf: () => ({ get: () => ({}) }) as unknown as LayerInfoRegistry,
+      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
       labelOf: () =>
         ({
           getConfig: vi.fn(() => base),
@@ -83,7 +83,7 @@ describe("createLabelWritePart edge gates", () => {
     const part = createLabelWritePart({
       uiOf: () => ({ saveState }) as unknown as LayerUI,
       registryOf: () =>
-        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerInfoRegistry,
+        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerRegistry,
       labelOf: () => ({ setConfig }) as unknown as LabelManager,
       warn: vi.fn(),
     });

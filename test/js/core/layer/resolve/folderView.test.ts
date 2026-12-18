@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type FolderView,
-  type LayerInfo,
+  type LayerRecord,
   type LayerRole,
   folderEntries,
   folderKeysOfRole,
@@ -31,7 +31,7 @@ const entry = (
   role: LayerRole,
   folder?: string | null,
   idx = 0,
-): LayerInfo =>
+): LayerRecord =>
   ({
     id,
     name: id,
@@ -46,7 +46,7 @@ const entry = (
     paneSpecs: [],
     iconSvg: null,
     type: null,
-  }) as LayerInfo;
+  }) as LayerRecord;
 
 describe("folderOf", () => {
   it("reads the member assignment (single source), not the declaration", () => {

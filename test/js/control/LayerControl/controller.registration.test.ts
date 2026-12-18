@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/controller.registration — registration, visibility and pending carriers.
 import {
   ENFORCE_ORDER_DEBOUNCE_MS,
+  createController,
   createLayerControllerFixture,
   makeStore,
   stableStamp,
@@ -11,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerController", () => {
   let manager: LayerController;
@@ -61,7 +62,7 @@ describe("LayerController", () => {
     });
 
     it("returns true before UI is attached (pre-boot contract)", () => {
-      const fresh = new LayerController(map, []);
+      const fresh = createController(map, []);
       expect(fresh.intentVisible("x")).toBe(true);
     });
 
@@ -434,7 +435,7 @@ describe("LayerController", () => {
     // Nothing registered, nothing materialized: an add has no pane to re-pin,
     // so the add is not a reason to run a pass.
     vi.useFakeTimers();
-    const fresh = new LayerController(map, []);
+    const fresh = createController(map, []);
     const spy = vi.spyOn(fresh, "enforceOrder");
     fresh.onLayerAdd({ layer: { options: {}, eachLayer: vi.fn() } });
     vi.advanceTimersByTime(ENFORCE_ORDER_DEBOUNCE_MS);
@@ -443,7 +444,7 @@ describe("LayerController", () => {
   });
 
   it("registerLayer appends a base layer when no base exists yet", () => {
-    const m2 = new LayerController(map, [
+    const m2 = createController(map, [
       { id: "only_overlay", name: "O", role: "overlay" },
     ]);
     map.hasLayer.mockReturnValue(false);

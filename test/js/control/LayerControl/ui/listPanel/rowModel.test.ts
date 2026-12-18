@@ -2,12 +2,12 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   type FolderView,
-  type LayerInfo,
+  type LayerRecord,
   type LayerRole,
   ORDER_KIND,
-  type ProjectedEntry,
   ROLE,
 } from "#core/layer/index.js";
+import type { ProjectedEntry } from "#core/layer/resolve/view.js";
 import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
 type RowsModelInput = Parameters<typeof buildRowsModel>[0];
@@ -19,12 +19,12 @@ vi.mock("#core/layer/index.js", async importOriginal => {
   return { ...actual, ROLE_ORDER: [actual.ROLE.BASE, actual.ROLE.OVERLAY] };
 });
 
-const layer = (id: string, role: LayerRole = ROLE.OVERLAY): LayerInfo =>
-  ({ id, name: id, role }) as LayerInfo;
+const layer = (id: string, role: LayerRole = ROLE.OVERLAY): LayerRecord =>
+  ({ id, name: id, role }) as LayerRecord;
 
 const inputOf = (
   entries: Partial<Record<LayerRole, ProjectedEntry[]>>,
-  layers: LayerInfo[],
+  layers: LayerRecord[],
   extra: Partial<RowsModelInput> = {},
 ): RowsModelInput => ({
   entries: { overlay: entries.overlay ?? [], base: entries.base ?? [] },

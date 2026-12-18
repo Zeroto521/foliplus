@@ -16,16 +16,15 @@ import { rolesWithHeader } from "./rolesWithHeader.js";
 import type { RowCell } from "./rowView.js";
 import {
   type FolderView,
-  type LayerInfo,
+  type LayerRecord,
   type LayerRole,
   ORDER_KIND,
-  type OrderView,
-  type ProjectedEntry,
   ROLE_ORDER,
   branchDocKeyOf,
   layerKeyOf,
   rootLayerEntry,
 } from "#core/layer/index.js";
+import type { OrderView, ProjectedEntry } from "#core/layer/resolve/view.js";
 import {
   effectiveFolderFolded,
   effectiveRoleFolded,
@@ -52,13 +51,13 @@ type RowPaint =
 
 interface RowsModelInput {
   readonly entries: OrderView["entries"];
-  readonly layers: readonly LayerInfo[];
+  readonly layers: readonly LayerRecord[];
   readonly folderView: FolderView | null | undefined;
   readonly fold: FoldFacts;
   /** Explicit role order for callers that own a fixed header sequence. */
   readonly roleOrder?: readonly LayerRole[];
   /** Layer content, injected by the panel's existing cell builder. */
-  readonly contentOf?: (layer: LayerInfo) => RowCell;
+  readonly contentOf?: (layer: LayerRecord) => RowCell;
   /** Narrow a content paint to these rows (a single-row update) instead of
    *  every row (a full counts refresh). */
   readonly contentFor?: {
@@ -95,7 +94,7 @@ interface RowModel extends Pick<RailRow, "depth" | "parentKey" | "isLastSibling"
    *  never from a DOM attribute. */
   readonly entryKey: string | null;
   readonly entry?: ProjectedEntry;
-  readonly layer?: LayerInfo;
+  readonly layer?: LayerRecord;
   /** Content to paint; absent when this pass only moves/folds rows. A thunk
    *  so a row that is not painted (unmounted, or outside contentFor) never
    *  pays for building its cell. */
@@ -108,7 +107,9 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
   const out: RowModel[] = [];
   const seenRoles = new Set<LayerRole>();
   const gateInput = { layers: input.layers, folderView: input.folderView };
-  const paintOfLayer = (layer: LayerInfo): (() => RowPaint | undefined) | undefined => {
+  const paintOfLayer = (
+    layer: LayerRecord,
+  ): (() => RowPaint | undefined) | undefined => {
     const contentOf = input.contentOf;
     if (!contentOf) return undefined;
     if (input.contentFor?.layers && !input.contentFor.layers.has(layer.id)) {

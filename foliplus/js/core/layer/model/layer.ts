@@ -117,7 +117,7 @@ interface AuthorZoomRange {
 }
 
 /** A layer entry in the ordered registry (read-only view). */
-interface LayerInfo {
+interface LayerRecord {
   id: string;
   name: string;
   /** The author's declared name at first registration, captured once at the
@@ -127,7 +127,7 @@ interface LayerInfo {
   authorName: string;
   layer: L.Layer | null;
   /** What this entry is (tile|vector|canvas|solid|cluster|custom). Derived
-   *  once by `LayerInfoRegistry.kindFor` at the registration edge — the single
+   *  once by `LayerRegistry.kindFor` at the registration edge — the single
    *  place a kind is derived; the surface forwards this value rather than
    *  re-deriving it. */
   kind: LayerKind;
@@ -225,6 +225,6 @@ export type {
   LayerDimKey,
   FillAuthor,
   AuthorZoomRange,
-  LayerInfo,
+  LayerRecord,
   LabelAwareLayer,
 };

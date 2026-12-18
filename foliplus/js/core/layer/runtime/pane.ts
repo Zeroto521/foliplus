@@ -1,6 +1,6 @@
 // core/layer/runtime/pane — physical pane hosting.
 // Responsibility: "who orders and who owns which pane" is LayerSurface /
-// LayerInfoRegistry; "make the pane div exist and hand back its renderer" is
+// LayerRegistry; "make the pane div exist and hand back its renderer" is
 // PaneManager. PaneLedger (./paneLedger.ts) owns the claims on the names;
 // PaneManager owns the pane elements.
 // No CONFIG dependency.

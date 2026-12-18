@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,
-  type LayerInfo,
+  type LayerRecord,
   type OrderDoc,
   type Present,
   defaultDoc,
@@ -24,7 +24,7 @@ const decl = (id: string, role: Role, folder?: string): LayerDeclaration => ({
   folder,
 });
 
-/** Present predicate from plain ids (a real registry uses LayerInfo; the model reads only ids). */
+/** Present predicate from plain ids (a real registry uses LayerRecord; the model reads only ids). */
 const presentOfIds = (ids: readonly string[]): Present => {
   const set = new Set<string>(ids.map(id => layerKeyOf(id)));
   return (key: string) => set.has(key);
@@ -124,7 +124,7 @@ describe("layer-order scenario matrix (design)", () => {
     const roles = { a: "overlay", b: "base", c: "base" } as const;
     const roleOf = (id: string): Role | null => roles[id as keyof typeof roles] ?? null;
     const registry = Object.entries(roles).map(
-      ([id, role]) => ({ id, role }) as unknown as LayerInfo,
+      ([id, role]) => ({ id, role }) as unknown as LayerRecord,
     );
     const view = resolveOrderView(doc, registry);
     // c joins base's end after b.
@@ -154,7 +154,7 @@ describe("layer-order scenario matrix (design)", () => {
     const roles = { a: "overlay", b: "base", c: "base" } as const;
     const roleOf = (id: string): Role | null => roles[id as keyof typeof roles] ?? null;
     const registry = Object.entries(roles).map(
-      ([id, role]) => ({ id, role }) as unknown as LayerInfo,
+      ([id, role]) => ({ id, role }) as unknown as LayerRecord,
     );
     const view = resolveOrderView(doc, registry);
     // Why ['c','a','b']: mergeOrderDocs keeps the saved doc first (saved = user

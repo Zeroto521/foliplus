@@ -11,10 +11,10 @@ import {
   ROLE,
 } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
-import type { LabelAwareLayer, LayerInfo } from "../model/layer.js";
+import type { LabelAwareLayer, LayerRecord } from "../model/layer.js";
 import { withCanvasLayerAlpha } from "../paint/canvasAlpha.js";
 import type { LayerRole } from "../role.js";
-import type { LayerInfoRegistry } from "./layerInfoRegistry.js";
+import type { LayerRegistry } from "./layerRegistry.js";
 import { type PaneManager } from "./pane.js";
 import type {
   CreateCanvasAPI,
@@ -179,7 +179,7 @@ interface LayerFactoryDeps {
    *  still the registry's owner. Optional for callers that never see a
    *  registry (tests, the lightweight stub): without it the lease answers
    *  "not owned", which keeps a failed surface from unregistering anything. */
-  registry?: () => LayerInfoRegistry;
+  registry?: () => LayerRegistry;
   /** Drop a registered layer's cached geometry type when its content changes
    *  (add/remove/clear). */
   invalidateType: (id: string) => void;
@@ -345,7 +345,7 @@ class LayerFactory {
     // The exact entry the controller committed, reported through the one-shot
     // sink installed below. It survives a throw from any post-commit step, so
     // the rollback can drop only THIS entry — never whatever now owns the id.
-    let committedEntry: LayerInfo | null = null;
+    let committedEntry: LayerRecord | null = null;
 
     const commonLayerOpts = {
       id: opts.id,
@@ -363,7 +363,7 @@ class LayerFactory {
       // The author's folder declaration flows to the registry; the controller
       // seeds the order doc from it on registration (see order/view).
       folder: opts.folder ?? null,
-      onCommitted: (entry: LayerInfo) => {
+      onCommitted: (entry: LayerRecord) => {
         committedEntry = entry;
       },
     };
@@ -376,7 +376,7 @@ class LayerFactory {
     // registry — a subscriber can retire this entry and install a same-id
     // replacement inside the registration fan-out, and a read-back would adopt
     // the replacement as this surface's lease.
-    let registeredEntry: LayerInfo | null = null;
+    let registeredEntry: LayerRecord | null = null;
     let layerOpts: RegisterLayerOpts;
     let registerIdempotent = false;
     // Hook slots, overwritten per surface kind (layers vs canvas) below.

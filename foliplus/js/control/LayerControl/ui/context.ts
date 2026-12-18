@@ -2,7 +2,7 @@
 // CONFIG / map are no longer read here — each module reads them off the
 // `LayerUI` state it receives (ui.config / ui.T / ui.c.map).
 import * as CONST from "../const.js";
-import type { LayerInfo } from "#core/layer/index.js";
+import type { LayerRecord } from "#core/layer/index.js";
 
 /** Does the browser consider this focus keyboard-visible?
  *
@@ -50,7 +50,7 @@ const inFloatingPanel = (el: EventTarget | null): boolean => {
  * "skip unchanged" rule lives in exactly one place.
  */
 const applyNameProjection = (
-  layerInfo: LayerInfo | null,
+  layerInfo: LayerRecord | null,
   item: HTMLElement | null,
   name: string,
 ): void => {

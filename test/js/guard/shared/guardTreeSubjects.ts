@@ -85,7 +85,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "layerapi-facts-producer":
     "the export-facts producer resolves a layer by key (registry.get), never by scanning the layers array",
   "layerapi-privileged-face":
-    "the public LayerAPI is classified slot by slot (read/write/register/factory/action) with no privileged exception, every read slot's recursive type closure is plain data (Leaflet, DOM, LayerInfo and functions are failures), no slot is optional, and the public type module exports only contract types",
+    "the public LayerAPI is classified slot by slot (read/write/register/factory/action) with no privileged exception, every read slot's recursive type closure is plain data (Leaflet, DOM, LayerRecord and functions are failures), no slot is optional, and the public type module exports only contract types",
   "layer-public-surface":
     "first-party controls import only the public LayerAPI surface from core/layer; internal named imports need a carded, non-stale admission",
   "layerdoc-single-record":
@@ -165,7 +165,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "derived-caches":
     "the six declared derived caches keep every write in its declared funnel and exactly one invalidation source; a terminal event channel keeps a consumer",
   "derived-field-write-points":
-    "the LayerInfo filter/type mirrors are written only in their controller funnel functions",
+    "the LayerRecord filter/type mirrors are written only in their controller funnel functions",
   "export-decoupling": "ExportControl must not reference LayerControl internals",
   "control-note-vocabulary":
     "control docstrings, row section titles and value assertions stay pinned",

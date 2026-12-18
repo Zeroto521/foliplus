@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/controller.teardown — teardown and retirement finalization.
 import {
+  createController,
   createLayerControllerFixture,
   makeStore,
   teardownLayerControllerFixture,
@@ -15,7 +16,7 @@ import { EVENTS } from "#core/event/index.js";
 import { getLayerAlpha, layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerController } from "#control/LayerControl/controller.js";
+import { type LayerController } from "#control/LayerControl/controller.js";
 import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import { applyIntentState } from "#control/LayerControl/ui/state.js";
 
@@ -410,7 +411,7 @@ describe("LayerController", () => {
     // A map without LayerControl on it has a manager with a registry but no
     // panel: destroy still must unbind the layeradd listener and clear the
     // registry.
-    const m = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
+    const m = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     expect(m.uiContainer).toBeNull();
     m.destroy();
     expect(map.off).toHaveBeenCalledWith("layeradd", m.onLayerAdd);
@@ -422,7 +423,7 @@ describe("LayerController", () => {
   it("onLayerAdd is a no-op once the manager is destroyed", () => {
     // A destroyed manager must ignore stray layeradd events, including ones
     // fired before its off() takes effect in the same teardown pass.
-    const m = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
+    const m = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     const spy = vi.spyOn(m, "enforceOrder");
     m.destroy();
     m.onLayerAdd({ layer: { options: {} } } as any);
@@ -430,7 +431,7 @@ describe("LayerController", () => {
   });
 
   it("onLayerRemove is a no-op once the manager is destroyed", () => {
-    const m = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
+    const m = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     const spy = vi.spyOn(m, "enforceOrder");
     m.destroy();
     expect(() => m.onLayerRemove({ layer: { options: {} } } as any)).not.toThrow();
@@ -440,7 +441,7 @@ describe("LayerController", () => {
   it("debouncedEnforce skips scheduling once destroyed", () => {
     // A register/unregister racing the teardown must not reschedule a
     // z-order pass on a manager that no longer has a map.
-    const m = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
+    const m = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     const spy = vi.spyOn(m, "enforceOrder");
     m.destroy();
     m.debouncedEnforce();
@@ -451,7 +452,7 @@ describe("LayerController", () => {
     // A real reorder writes the doc through saveRecord right away; there is no
     // debounced order write left for destroy to flush. A raw registry reorder
     // (derived cache) must never produce a save — see controller.order.test.ts.
-    const m = new LayerController(map, [
+    const m = createController(map, [
       { id: "a", name: "A", role: "overlay" },
       { id: "b", name: "B", role: "overlay" },
     ]);
@@ -480,7 +481,7 @@ describe("LayerController", () => {
   it("destroy flushes a pending intent write instead of cancelling it", () => {
     // Same ordering for per-layer intent: a hide just before teardown must
     // survive a reload, which is the whole point of the flush.
-    const m = new LayerController(map, [{ id: "a", name: "A", role: "overlay" }]);
+    const m = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     m.persistence = new LayerPersistence();
     const save = vi.spyOn(Storage, "saveRecord");
     m.persistence.schedule({
