@@ -1,5 +1,6 @@
 import {
   makeRenderer,
+  pinBox,
   positionedRC,
   stubBitmaps,
   stubFonts,
@@ -17,6 +18,7 @@ import {
   renderRemaining,
   renderTextLabels,
 } from "#control/ExportControl/renderer/marker.js";
+import { maskPaintOf } from "#control/ExportControl/renderer/markerSprite.js";
 import * as UTIL from "#control/ExportControl/util.js";
 
 vi.mock("#control/ExportControl/util.js", async () => {
@@ -233,7 +235,7 @@ describe("marker passes — branch edges", () => {
 
   it("renderMarkers: % backgroundSize path", async () => {
     const ctx = textCtx();
-    const el = box(document.createElement("div"), 10, 10, 100, 50);
+    const el = pinBox(document.createElement("div"), 10, 10, 100, 50);
     vi.spyOn(window, "getComputedStyle").mockImplementation(() =>
       Object.assign(Object.create(null), {
         backgroundImage: 'url("sprite.png")',
@@ -374,5 +376,106 @@ describe("marker passes — branch edges", () => {
       root,
     ]);
     expect(ctx.drawImage).not.toHaveBeenCalled();
+  });
+});
+
+describe("mask channel", () => {
+  /** A computed style carrying only the properties a case names: a real
+   *  CSSStyleDeclaration always answers every longhand, so an absent one is the
+   *  browser's initial value, which is exactly what the fallback must judge. */
+  const cs = (props: Record<string, string>): CSSStyleDeclaration =>
+    Object.assign(Object.create(null), props) as CSSStyleDeclaration;
+
+  /** Render one masked 64x64-sprite element with `styles` on top of the mask
+   *  defaults and return the canvas draw spy. The masked channel composes the
+   *  tint on a scratch canvas first; jsdom's 2d context has no drawImage, so
+   *  the scratch context gets the methods the compose uses. */
+  const runMasked = async (
+    styles: Record<string, string>,
+    width = 100,
+    height = 50,
+  ): Promise<ReturnType<typeof vi.fn>> => {
+    const ctx = textCtx();
+    const el = pinBox(document.createElement("div"), 10, 10, width, height);
+    vi.spyOn(window, "getComputedStyle").mockImplementation(() =>
+      Object.assign(Object.create(null), {
+        maskImage: 'url("sprite.png")',
+        maskSize: "auto",
+        maskPosition: "0% 0%",
+        backgroundColor: "rgb(255, 0, 0)",
+        ...styles,
+      }),
+    );
+    stubBitmaps(64, 64);
+    stubLoad();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+      fillRect: vi.fn(),
+      globalCompositeOperation: "",
+      fillStyle: "",
+    } as unknown as CanvasRenderingContext2D);
+    await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
+    return ctx.drawImage as unknown as ReturnType<typeof vi.fn>;
+  };
+
+  it("falls back to the webkit mask when the standard one computes to none", () => {
+    // A browser that only implements -webkit-mask-image still computes the
+    // standard property as the truthy string "none"; a `||` chain stops there
+    // and drops the chassis paint entirely.
+    expect(
+      maskPaintOf(
+        cs({
+          maskImage: "none",
+          webkitMaskImage: 'url("mask.png")',
+          backgroundColor: "rgb(255, 0, 0)",
+        }),
+      ),
+    ).toEqual({ url: "mask.png", color: "rgb(255, 0, 0)" });
+  });
+
+  it("prefers the standard mask when both carry a sprite", () => {
+    expect(
+      maskPaintOf(
+        cs({
+          maskImage: 'url("std.png")',
+          webkitMaskImage: 'url("wk.png")',
+          backgroundColor: "rgb(1, 2, 3)",
+        }),
+      ),
+    ).toEqual({ url: "std.png", color: "rgb(1, 2, 3)" });
+  });
+
+  it("ignores a mask with no paint color", () => {
+    expect(
+      maskPaintOf(cs({ maskImage: 'url("mask.png")', backgroundColor: "transparent" })),
+    ).toBeNull();
+  });
+
+  it("keeps the standard mask position unless it is still the initial value", () => {
+    // Observable through slicing: a 50x50 box with a 64x64 sprite and "auto"
+    // size leaves 14px of headroom, so a prefixed 20px offset falls outside the
+    // sheet and the element is skipped, while 0px fits and draws. The standard
+    // 0% 0% is the initial value in both runs, so the prefixed one decides.
+    const run = (webkitMaskPosition: string) =>
+      runMasked({ maskSize: "auto", webkitMaskPosition }, 50, 50);
+    return (async () => {
+      expect(await run("0px 0px")).toHaveBeenCalled();
+      expect(await run("20px 20px")).not.toHaveBeenCalled();
+    })();
+  });
+
+  it("reads the mask size through the prefixed fallback", async () => {
+    // A 100x50 box with a 64x64 sprite: the standard "auto" size slices 64x64
+    // px, which cannot fit the 100px-wide box and is skipped. The prefixed
+    // 100% 100% size fits exactly, so a draw proves the fallback reached the
+    // slicing code, not just the helper.
+    expect(
+      await runMasked({ maskSize: "auto", webkitMaskSize: "100% 100%" }),
+    ).toHaveBeenCalled();
+    // ...and a non-initial standard size wins: had the prefixed "auto" been
+    // preferred, the slice would not fit and nothing would be drawn.
+    expect(
+      await runMasked({ maskSize: "100% 100%", webkitMaskSize: "auto" }),
+    ).toHaveBeenCalled();
   });
 });
