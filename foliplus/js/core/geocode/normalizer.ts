@@ -463,4 +463,4 @@ const compileNormalizer = (
 };
 
 export { compileNormalizer };
-export type { CompiledNormalizer, NormalizerSpec };
+export type { NormalizerSpec };

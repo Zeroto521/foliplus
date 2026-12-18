@@ -199,20 +199,24 @@ describe("warnInvalidProvider", () => {
   });
 
   it("stops warning after WARN_LIMIT distinct value specs", async () => {
+    // Mirrors registry.ts WARN_LIMIT. It is not exported: a test-only import
+    // would make it a dead export, so the cap number is pinned here instead.
+    const WARN_LIMIT = 20;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       // A fresh module keeps the cap independent of the specs warned above.
       vi.resetModules();
       const fresh = await import("#core/geocode/registry.js");
-      for (let i = 0; i < 20; i += 1) {
+      for (let i = 0; i < WARN_LIMIT; i += 1) {
         fresh.warnInvalidProvider(`bad-${i}`, new Error("compile failed"));
       }
-      expect(warn).toHaveBeenCalledTimes(20);
-      fresh.warnInvalidProvider("bad-20", new Error("compile failed"));
-      expect(warn).toHaveBeenCalledTimes(20);
-      // Object specs are tracked by identity and stay outside the value cap.
+      expect(warn).toHaveBeenCalledTimes(WARN_LIMIT);
+      fresh.warnInvalidProvider(`bad-${WARN_LIMIT}`, new Error("compile failed"));
+      expect(warn).toHaveBeenCalledTimes(WARN_LIMIT);
+      // Object specs are tracked by identity in a WeakSet, not by value in the
+      // capped Set, so they warn once each and stay outside the cap.
       fresh.warnInvalidProvider({ id: "object-spec" }, new Error("compile failed"));
-      expect(warn).toHaveBeenCalledTimes(21);
+      expect(warn).toHaveBeenCalledTimes(WARN_LIMIT + 1);
     } finally {
       warn.mockRestore();
     }
