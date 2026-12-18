@@ -18,6 +18,9 @@
 // from the old arrow-function config, so the config fails loudly at compile
 // time instead of silently normalizing to a constant. String literals remain
 // legal inside an expression tree.
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("foliplus");
 
 /** One normalizer expression. JSON-serialisable by construction: literals and
  *  the fixed `$op` set below; there is deliberately no string-code form. */
@@ -111,10 +114,12 @@ const fail: (path: readonly string[], message: string, providerId?: string) => n
   const where = path.join(".") || "normalize";
   if (providerId !== undefined) {
     throw new Error(
-      `[foliplus] invalid normalizer spec for provider "${providerId}": ${where}: ${message}`,
+      log.msg(
+        `invalid normalizer spec for provider "${providerId}": ${where}: ${message}`,
+      ),
     );
   }
-  throw new Error(`[foliplus] invalid normalizer at ${where}: ${message}`);
+  throw new Error(log.msg(`invalid normalizer at ${where}: ${message}`));
 };
 
 const rejectSource: (path: readonly string[], providerId?: string) => never = (
@@ -124,11 +129,15 @@ const rejectSource: (path: readonly string[], providerId?: string) => never = (
   const where = path.join(".") || "normalize";
   if (providerId !== undefined) {
     throw new Error(
-      `[foliplus] invalid normalizer spec for provider "${providerId}": ${where} must be a declarative expression, not source`,
+      log.msg(
+        `invalid normalizer spec for provider "${providerId}": ${where} must be a declarative expression, not source`,
+      ),
     );
   }
   throw new Error(
-    `[foliplus] invalid normalizer at ${where}: must be a declarative expression, not source`,
+    log.msg(
+      `invalid normalizer at ${where}: must be a declarative expression, not source`,
+    ),
   );
 };
 

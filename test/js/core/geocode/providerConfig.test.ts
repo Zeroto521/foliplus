@@ -204,7 +204,8 @@ describe("providerFromConfig", () => {
       expect(warn).toHaveBeenCalledTimes(3);
       for (const slot of ["suggest", "search", "reverse"]) {
         expect(warn).toHaveBeenCalledWith(
-          `[foliplus] normalizer ${slot} failed for provider "hostile": getter`,
+          `[foliplus] normalizer ${slot} failed for provider "hostile":`,
+          { path: [slot], message: "getter" },
         );
       }
     } finally {

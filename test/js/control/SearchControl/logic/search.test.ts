@@ -178,10 +178,15 @@ describe("fetchSuggestions request URL", () => {
         String(args[0]).includes("geocode provider"),
       );
       expect(providerWarns).toHaveLength(1);
-      const message = String(providerWarns[0][0]);
-      expect(message).toContain('geocode provider "bogus-warn-once" is invalid');
-      expect(message).toContain("unknown geocode provider: bogus-warn-once");
-      expect(message).toContain("falling back to nominatim");
+      const [message, error] = providerWarns[0];
+      expect(String(message)).toContain(
+        'geocode provider "bogus-warn-once" is invalid',
+      );
+      expect(String(message)).toContain("falling back to nominatim");
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toContain(
+        "unknown geocode provider: bogus-warn-once",
+      );
     } finally {
       warn.mockRestore();
     }

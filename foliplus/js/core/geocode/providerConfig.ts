@@ -45,10 +45,10 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
   // One warning per provider and slot: a remote endpoint that keeps answering
   // a shape the spec cannot read must not flood the console on every keystroke.
   const warned = new Set<string>();
-  const warnOnce = (slot: string, message: string): void => {
+  const warnOnce = (slot: string, error: unknown): void => {
     if (warned.has(slot)) return;
     warned.add(slot);
-    log.warn(`normalizer ${slot} failed for provider "${config.id}": ${message}`);
+    log.warn(`normalizer ${slot} failed for provider "${config.id}":`, error);
   };
 
   const buildUrl = (
@@ -93,7 +93,7 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
       const out = normalizers.suggest?.(data);
       if (!out) return [];
       if (!out.ok) {
-        warnOnce("suggest", out.error.message);
+        warnOnce("suggest", out.error);
         return [];
       }
       // A suggest normalizer may return a single item or an array of items.
@@ -103,7 +103,7 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
       const out = normalizers.search?.(data);
       if (!out) return null;
       if (!out.ok) {
-        warnOnce("search", out.error.message);
+        warnOnce("search", out.error);
         return null;
       }
       // A search normalizer may return a single item or an array of items.
@@ -114,7 +114,7 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
       const out = normalizers.reverse?.(data);
       if (!out) return "";
       if (!out.ok) {
-        warnOnce("reverse", out.error.message);
+        warnOnce("reverse", out.error);
         return "";
       }
       return typeof out.value === "string" ? out.value : "";

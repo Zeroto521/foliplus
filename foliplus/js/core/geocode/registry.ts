@@ -120,7 +120,9 @@ const providerSpecLabel = (spec: unknown): string => {
 
 /** Report an invalid provider spec once when a caller falls back to the
  *  built-in Nominatim provider. The fallback stays graceful, but it is no
- *  longer silent: the warning names the provider and the compile failure. */
+ *  longer silent: the warning names the provider and hands the compile error
+ *  to the logger as an argument, so the original object is never flattened
+ *  into the message. */
 const warnInvalidProvider = (spec: unknown, error: unknown): void => {
   if (spec !== null && typeof spec === "object") {
     if (warnedInvalidSpecs.has(spec)) return;
@@ -131,9 +133,9 @@ const warnInvalidProvider = (spec: unknown, error: unknown): void => {
     if (warnedInvalidIds.has(key)) return;
     warnedInvalidIds.add(key);
   }
-  const reason = error instanceof Error ? error.message : String(error);
   log.warn(
-    `geocode provider "${providerSpecLabel(spec)}" is invalid (${reason}); falling back to nominatim`,
+    `geocode provider "${providerSpecLabel(spec)}" is invalid; falling back to nominatim`,
+    error,
   );
 };
 
