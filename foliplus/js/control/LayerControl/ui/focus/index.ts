@@ -12,7 +12,12 @@ import { ROW_NOUN, type RowNoun } from "../rowNoun.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays } from "../teardown.js";
 import { showFocusDisabledHint } from "./hint.js";
-import { computeLayerBounds, drawFocusMask, drawFocusRect } from "./overlay.js";
+import {
+  computeLayerBounds,
+  drawFocusMask,
+  drawFocusRect,
+  unionBoxes,
+} from "./overlay.js";
 import {
   bringFocusedLayerToFront,
   hideOtherLayers,
@@ -46,6 +51,53 @@ const toggleFocusedLayer = (ui: LayerUI): void => {
   if (!checkbox) return;
   checkbox.checked = !checkbox.checked;
   checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+};
+
+type PresentFocusOverlay = "mask+rect" | "rect" | "none";
+type PresentFocusMove = "fit" | "highlightOnly";
+
+/** The presentation tail every focus shares: overlay, row highlight, camera,
+ *  and the teardown that belongs to a drawn rect. Callers keep their own
+ *  state-machine work (pane lift, member hiding, projection sweeps) outside. */
+const presentFocus = (
+  ui: LayerUI,
+  opts: {
+    readonly bounds: L.LatLngBounds;
+    readonly id: string;
+    readonly rowEl: HTMLElement | null;
+    readonly overlay: PresentFocusOverlay;
+    readonly move: PresentFocusMove;
+  },
+): void => {
+  const { bounds } = opts;
+  if (opts.overlay === "mask+rect") drawFocusMask(ui, bounds);
+  if (opts.overlay !== "none") drawFocusRect(ui, bounds);
+  highlightFocusedRow(ui, opts.rowEl, opts.id);
+  const maxZoom = Math.min(
+    ui.c.map.getMaxZoom(),
+    ui.c.map.getZoom() + CONST.FOCUS.MAX_ZOOM_STEP,
+  );
+  if (opts.move === "fit") {
+    ui.c.map.fitBounds(bounds, {
+      animate: true,
+      duration: CONST.FOCUS.FIT_DURATION,
+      padding: CONST.FOCUS.PADDING,
+      maxZoom,
+    });
+    const ref = ui.focusController.focusRect;
+    ui.timers.timeout(
+      "focus-rect",
+      () => {
+        if (ui.focusController.focusRect === ref) dismissFocus(ui);
+      },
+      CONST.FOCUS.RECT_DURATION_MS,
+    );
+  } else {
+    ui.c.map.flyTo(bounds.getCenter(), maxZoom, {
+      duration: CONST.FOCUS.FIT_DURATION,
+    });
+  }
+  registerAutoCancel(ui, opts.id);
 };
 
 /**
@@ -186,50 +238,78 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
   const area =
     Math.abs(northEast.lat - southWest.lat) * Math.abs(northEast.lng - southWest.lng);
   if (area < CONST.FOCUS.MIN_BOUNDS_AREA) {
-    const center = bounds.getCenter();
-    const maxZoom = Math.min(
-      ui.c.map.getMaxZoom(),
-      ui.c.map.getZoom() + CONST.FOCUS.MAX_ZOOM_STEP,
-    );
-    ui.c.map.flyTo(center, maxZoom, {
-      duration: CONST.FOCUS.FIT_DURATION,
+    presentFocus(ui, {
+      bounds,
+      id: layerId,
+      rowEl: itemEl,
+      overlay: "none",
+      move: "highlightOnly",
     });
-    highlightFocusedRow(ui, itemEl, layerId);
-    registerAutoCancel(ui, layerId);
     announceFocus();
     return;
   }
 
-  drawFocusMask(ui, bounds);
-  drawFocusRect(ui, bounds);
-  highlightFocusedRow(ui, itemEl, layerId);
-
-  ui.c.map.fitBounds(bounds, {
-    animate: true,
-    duration: CONST.FOCUS.FIT_DURATION,
-    padding: CONST.FOCUS.PADDING,
-    maxZoom: Math.min(
-      ui.c.map.getMaxZoom(),
-      ui.c.map.getZoom() + CONST.FOCUS.MAX_ZOOM_STEP,
-    ),
+  presentFocus(ui, {
+    bounds,
+    id: layerId,
+    rowEl: itemEl,
+    overlay: "mask+rect",
+    move: "fit",
   });
+  announceFocus();
+};
 
-  // Auto-remove focus visuals after the configured duration.
-  const ref = ui.focusController.focusRect;
-  ui.timers.timeout(
-    "focus-rect",
-    () => {
-      if (ui.focusController.focusRect === ref) {
-        dismissFocus(ui);
-      }
-    },
-    CONST.FOCUS.RECT_DURATION_MS,
+/** Focus a folder row: the leaves under it decide the extent.
+ *
+ *  Minimal scope on purpose: it fits the map to the union of the members'
+ *  bounds, draws the covering rectangle and highlights the row. It does not
+ *  lift panes or hide the members - a folder has no single layer identity, so
+ *  that execution body belongs to focusLayer only. */
+const focusFolder = (ui: LayerUI, folderKey: string): void => {
+  if (guardBlocked(ui.c.map, ui.config.name, ui.T("blocked"))) return;
+
+  type Member = Parameters<typeof ui.c.findLayer>[0];
+  type Entry = { readonly key: string } & (
+    { readonly members: readonly Member[] } | { readonly layer: unknown }
+  );
+  const view = ui.c.orderView();
+  const entry = (Object.values(view.entries).flat() as readonly Entry[]).find(
+    candidate => candidate.key === folderKey,
+  );
+  // A branch carries members; a leaf row is not a folder even if the key matches.
+  if (entry === undefined || !("members" in entry)) return;
+  const members = entry.members;
+
+  // Empty set is the honest null: unionBoxes never fabricates a box at {0,0}.
+  const bounds = unionBoxes(
+    members.map(member => {
+      const layer = ui.c.findLayer(member);
+      return layer ? computeLayerBounds(layer) : null;
+    }),
   );
 
-  // One-shot map move/zoom handler that auto-cancels focus when the user
-  // starts navigating elsewhere — prevents the rect from lingering.
-  registerAutoCancel(ui, layerId);
-  announceFocus();
+  if (members.length === 0) {
+    showFocusDisabledHint(ui, "no_members", ROW_NOUN.FOLDER);
+    return;
+  }
+  if (!bounds?.isValid()) {
+    showFocusDisabledHint(ui, "no_bounds", ROW_NOUN.FOLDER);
+    return;
+  }
+
+  closeOverlays(ui);
+  const itemEl = ui.uiContainer?.querySelector(
+    `[${CONST.DATA.ORDER_KEY}="${CSS.escape(folderKey)}"]`,
+  ) as HTMLElement | null;
+  // No pane lift, so nothing to restore - the id only names the focus.
+  ui.focusController.focusedPaneRestores = [];
+  presentFocus(ui, {
+    bounds,
+    id: `folder:${folderKey}`,
+    rowEl: itemEl,
+    overlay: "mask+rect",
+    move: "fit",
+  });
 };
 
 /** Return true if a focus animation is currently active. */
@@ -404,5 +484,6 @@ export {
 } from "./hint.js";
 export { bringFocusedLayerToFront } from "./pane.js";
 export { computeLayerBounds, drawFocusMask, drawFocusRect } from "./overlay.js";
+export { focusFolder };
 export { FocusController } from "./focusController.js";
 export { bindGeometryFocusMarquee } from "./focusMarquee.js";
