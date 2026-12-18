@@ -75,6 +75,8 @@ import {
   STYLE_MODE,
   type StyleMode,
   type ValueConfig,
+  isLineGeometryLeaf,
+  isPointGeometryLeaf,
 } from "#core/layer/index.js";
 import {
   ESC_PRIORITY,
@@ -986,17 +988,20 @@ const geometryKindOf = (ui: LayerUI, layerId: string): string | null => {
   if (fromSurface !== null && fromSurface !== GEOM_TYPE.UNKNOWN) {
     return fromSurface;
   }
-  // The surface could not classify (nothing materialised yet, or an
-  // unenveloped marker): infer from the leaves so a declared value border
-  // still resolves on the first frame. A marker leaf is a point, a polyline
-  // (non-polygon) leaf is a line; anything else keeps the surface answer.
+  // The surface could not classify (nothing materialised yet, or a mixed /
+  // unclassifiable leaf shape): infer the best-effort border family from the
+  // shared geometry predicates so a declared value border still resolves on
+  // the first frame. A coordinate-capable leaf is point family, a non-polygon
+  // polyline is line family; polygons and anything else keep the surface
+  // answer. This is the border's point/line capability read, not a second
+  // geometry-family classifier.
   const layer = (layerInfo.layer ?? ui.c.findLayer(layerId)) as StyleCarrier | null;
   if (!layer) return fromSurface;
   let sawPoint = false;
   let sawLine = false;
   walkStyleLeaves(layer, node => {
-    if (node instanceof L.CircleMarker || node instanceof L.Marker) sawPoint = true;
-    else if (node instanceof L.Polyline && !(node instanceof L.Polygon)) sawLine = true;
+    if (isPointGeometryLeaf(node)) sawPoint = true;
+    else if (isLineGeometryLeaf(node)) sawLine = true;
   });
   if (sawPoint) return GEOM_TYPE.POINT;
   if (sawLine) return GEOM_TYPE.LINE;

@@ -149,9 +149,11 @@ const hasMarkerColorLeaf = (node: unknown): boolean =>
  *  surface needs a marker-shadow pane. Guarded the same way as the native
  *  setter checks in `LayerSurface`: a stripped Leaflet mock (no `Marker`)
  *  must read as "no marker", not throw on `instanceof undefined`. */
-/** One node is a Leaflet Marker — the marker geometry predicate. Guarded so a
- *  stripped Leaflet mock (no `Marker`) reads as "no marker" instead of throwing
- *  on `instanceof undefined`. */
+/** One node is a Leaflet Marker — a carrier/DOM capability boundary, NOT the
+ *  geometry-family predicate: only L.Marker owns an icon + shadow pane
+ *  (CircleMarker/Circle have none), and the read must stay safe on a stripped
+ *  Leaflet mock or a throwing getter. Geometry classification uses the shared
+ *  predicates in `core/layer/geometry.ts`. */
 const isMarkerLeaf = (node: unknown): boolean =>
   typeof L.Marker !== "undefined" && safeRead(() => node instanceof L.Marker) === true;
 
@@ -178,7 +180,9 @@ const probeLayerCarrier = (node: unknown): LayerCarrierProbe => {
   };
 };
 
-/** A leaf that owns `setStyle` and an areal geometry.
+/** A leaf that owns `setStyle` and an areal geometry — a fill/write-capability
+ *  boundary, not the geometry-family classification (a Polygon is both, a
+ *  CircleMarker is fillable without being a path).
  *
  *  The answer comes from a declaration, never from coordinate nesting: a
  *  Polygon ring and a MultiPolyline share the same `getLatLngs()` shape, so

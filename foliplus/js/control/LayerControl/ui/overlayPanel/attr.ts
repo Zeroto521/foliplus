@@ -62,8 +62,13 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   // the entry declared no Leaflet layer (canvas/solid/custom), not a lazy miss.
   const layer = layerInfo?.layer ?? null;
   // The surface is the authority for the geometry probe; reading it here is
-  // the snapshot sync, not a second source of truth. EMPTY means a container
-  // with no data geometry; UNKNOWN means mixed/unrecognisable data.
+  // the snapshot sync, not a second source of truth. The type word names the
+  // single geometry family the layer's data leaves belong to: EMPTY means a
+  // container with no data geometry; UNKNOWN means mixed families or
+  // unrecognisable data — including any unrecognised leaf beside a recognised
+  // family (there is no MIXED type). The feature count beside it stays the
+  // geometry census of recognised geometry-family leaves regardless of which
+  // type word is shown.
   const rawGtype = layerInfo ? ui.c.surfaceFor(layerInfo).geometryType() : null;
   const gtype = !rawGtype ? "unknown" : rawGtype;
   // A basemap has no data geometry, so name it by what it is rather than by
