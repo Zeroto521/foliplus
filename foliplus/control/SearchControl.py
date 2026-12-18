@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Annotated, Literal, TypedDict, get_args
 
 from foliplus._config_schema import FieldSpec
+from foliplus._config_schema.normalizer import NormalizerSpec, validate_normalizer
 from foliplus._typing import ControlPosition, Zoom
 from foliplus._validate import validate
 from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
@@ -48,7 +49,7 @@ class CustomProvider(_CustomProviderRequired, total=False):
     suggest: ProviderEndpoint
     search: ProviderEndpoint
     reverse: ProviderEndpoint
-    normalize: Mapping[str, str]
+    normalize: NormalizerSpec
 
 
 # Shape descriptor for the emitted ``ProviderConfig`` alias — the single
@@ -85,7 +86,7 @@ _PROVIDER_CONFIG_SHAPE = {
         },
         "?",
     ),
-    "normalize": ({"*": "string"}, "?"),
+    "normalize": ("NormalizerSpec", "?"),
 }
 
 
@@ -154,9 +155,9 @@ class SearchControl(BaseControl):
         | ``search`` /    |          | ``{limit}`` ``{lon}`` ``{lat}`` placeholders.                    |
         | ``reverse``     |          |                                                                  |
         +-----------------+----------+------------------------------------------------------------------+
-        | ``normalize``   | no       | ``{"suggest"/"search"/"reverse": "<arrow fn source>"}`` mapping  |
-        |                 |          | a raw API response to foliplus' internal shape (evaluated in     |
-        |                 |          | the browser; set when the map is built, never by end users).     |
+        | ``normalize``   | no       | Declarative response mapping per slot: data, not code. No        |
+        |                 |          | JavaScript source is accepted (the old arrow-function form is    |
+        |                 |          | rejected); see *Custom provider normalizers* below.              |
         +-----------------+----------+------------------------------------------------------------------+
 
         The provider applies to suggestions **and** to the address search /
@@ -187,6 +188,25 @@ class SearchControl(BaseControl):
         Language code ("en", "zh") or a LocaleConfig instance.
         Defaults to auto-detection, falling back to English.
 
+    Custom provider normalizers
+    ---------------------------
+    ``normalize`` maps raw API responses to foliplus' shape with data, not
+    code. Each ``suggest`` / ``search`` / ``reverse`` slot is one declarative
+    expression: a JSON literal or a single-key object whose ``$op`` is one of
+    ``$get`` (own-property path like ``$.features[0].name``), ``$index``
+    (``[expr, n]``), ``$first``, ``$last``, ``$map`` (``{from, to}``),
+    ``$coalesce``, ``$default`` (``[expr, fallback]``), ``$concat``,
+    ``$toString``, ``$toNumber``, ``$object`` (``{key: expr}``) and ``$array``.
+    Paths read own properties only; ``__proto__``, ``constructor`` and
+    ``prototype`` are rejected. Expressions are limited to 32 levels, 256
+    nodes per spec and 512 characters per path.
+
+    The runtime evaluates the compiled expression tree as pure data: there is
+    no ``eval``, no generated function and no dynamic import, so normalizers
+    work under a strict Content-Security-Policy. Invalid specs raise
+    ``ValueError`` here, at construction; a legacy arrow-function source string
+    is rejected and is **not** migrated (v0.5 Breaking).
+
     Examples
     --------
     >>> import folium
@@ -199,6 +219,30 @@ class SearchControl(BaseControl):
     >>> SearchControl(
     ...     provider="pelias",
     ...     provider_config={"base_url": "https://geocode.example.com"},
+    ... ).add_to(m)
+
+    >>> SearchControl(
+    ...     provider={
+    ...         "id": "myapi",
+    ...         "base_url": "https://api.example.com",
+    ...         "search": {"url": "/search?q={q}"},
+    ...         "normalize": {
+    ...             "search": {
+    ...                 "$first": {
+    ...                     "$map": {
+    ...                         "from": {"$get": "$.results"},
+    ...                         "to": {
+    ...                             "$object": {
+    ...                                 "lng": {"$toString": {"$get": "$.lon"}},
+    ...                                 "lat": {"$toString": {"$get": "$.lat"}},
+    ...                                 "display_name": {"$get": "$.label"},
+    ...                             }
+    ...                         },
+    ...                     }
+    ...                 }
+    ...             }
+    ...         },
+    ...     }
     ... ).add_to(m)
     """
 
@@ -243,6 +287,16 @@ class SearchControl(BaseControl):
             if provider_config is not None:
                 raise ValueError(
                     "provider_config is only valid with a built-in string provider"
+                )
+            if "normalize" in provider:
+                provider_id = provider["id"]
+                validate_normalizer(
+                    provider["normalize"],
+                    provider_id=(
+                        provider_id
+                        if isinstance(provider_id, str)
+                        else str(provider_id)
+                    ),
                 )
         else:
             raise ValueError(f"provider must be a str or dict, got {provider!r}")

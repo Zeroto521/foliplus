@@ -45,29 +45,6 @@ const withParams = (url: string, params?: Record<string, string | number>): stri
   return parsed.toString();
 };
 
-/**
- * Eval a single-arg arrow-function source string with a narrow structural
- * guard. Throws on anything that is not `(x) => …` / `x => …` — CONFIG is
- * authored by the map creator, so a malformed normalizer should fail loudly
- * at config time rather than silently at runtime.
- */
-const safeEval = (source: string): ((data: unknown) => unknown) => {
-  const invalid = () =>
-    new Error(`[foliplus] invalid normalizer: ${source.slice(0, 40)}`);
-  if (!/^\s*\(?\s*[A-Za-z_$][\w$]*\s*\)?\s*=>/.test(source)) throw invalid();
-  let fn: unknown;
-  try {
-    // Normalizer sources are authored by the map creator (not end users) and
-    // pass a structural guard above; the eval is the documented contract.
-    // eslint-disable-next-line no-eval -- guarded arrow-function config
-    fn = (0, eval)(source);
-  } catch {
-    throw invalid();
-  }
-  if (typeof fn !== "function") throw invalid();
-  return fn as (data: unknown) => unknown;
-};
-
 /** Coerce an arbitrary value into a `SuggestItem[]` (drops non-array results
  *  and entries whose coordinate strings are not numeric — a malformed custom
  *  normalizer must not poison downstream CRS conversion with NaN). */
@@ -120,7 +97,6 @@ export {
   joinUrl,
   normalizeBaseUrl,
   providerIdentity,
-  safeEval,
   toItems,
   withParams,
 };

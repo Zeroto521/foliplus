@@ -305,6 +305,16 @@
     "mainBlob": "d309d8ecebfd604b578a7655aa17e176ceb65a1e"
   },
   {
+    "file": "foliplus/js/core/geocode/geocoder.ts",
+    "reason": "Main #2353 introduced the page-level GeocodeRuntime and a local provider-fallback warning here; this branch's safeEval=B work added warnInvalidProvider in registry.ts for both safeResolve and SearchControl. The merge keeps #2353's GeocodeRuntime wiring, cache/queue ownership and safeResolve fallback intact and routes the catch through the one shared registry.warnInvalidProvider helper, with #2353's bounded WARN_LIMIT=20 and cyclic-safe spec labelling folded into that helper. The duplicate local helper is removed rather than kept beside it; warn-once per unresolved spec, cyclic-spec survival and the Nominatim fallback are preserved and covered by both geocoder.share.test.ts and geocoder.test.ts.",
+    "mainBlob": "63daf4480bdd89ecb21c46f1f8134011ee643b8c"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted. Main #2355 later re-pinned the attr.ts/extract.ts allowlist line numbers in this file; the merge carries those exactly (the only head delta is PRODUCTION_FILES 445 vs main's 444, from this PR's normalizer.ts), so the pin is refreshed to main's current blob.",
+    "mainBlob": "d4cb9544617bfd1d1c62fe23b293d3ae0bdf9c7d"
+  },
+  {
     "file": "foliplus/js/control/LayerControl/domain/queryWalk.ts",
     "reason": "Main #2352 (V6GUARD-1) typed the resolver with LayerRecord from the barrel and added a direct LabelAwareLayer import for the local isPointLeaf. This PR (#2355) intentionally migrates the walk to the shared isPointFeatureLeaf/pointFeatureOf, so the merge keeps #2352's LayerRecord import and label-skip behavior, drops LabelAwareLayer (unused once the shared predicate owns the label check), and keeps the PR-owned helper removal. Main's point-walk behavior is preserved; the whole-file delta is the reviewed PR change, not a reverted main hunk.",
     "mainBlob": "9f82e4ef784fa1a54713f1e274bbfb4d77dbb840"

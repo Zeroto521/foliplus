@@ -91,4 +91,52 @@ const resolveProvider = (
   return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];
 };
 
-export { resolveProvider };
+/** Bound on the fallback warnings kept for value specs: a broken CONFIG cannot
+ *  flood the console, and each distinct spec warns once. */
+const WARN_LIMIT = 20;
+
+/** Invalid provider specs already reported by the fallback paths: object specs
+ *  are tracked by identity (a WeakSet lets discarded CONFIGs be collected) and
+ *  string ids by value (bounded by WARN_LIMIT), so a misconfigured provider
+ *  warns once per spec. */
+const warnedInvalidSpecs = new WeakSet<object>();
+const warnedInvalidIds = new Set<string>();
+
+/** Human-readable label for a provider spec in a warning. A cyclic or hostile
+ *  object must not turn the fallback path into a second failure. */
+const providerSpecLabel = (spec: unknown): string => {
+  if (typeof spec === "string") return spec;
+  if (spec && typeof spec === "object") {
+    try {
+      const id = (spec as { id?: unknown }).id;
+      if (typeof id === "string" && id !== "") return id;
+      return (JSON.stringify(spec) ?? String(spec)).slice(0, 120);
+    } catch {
+      return Object.prototype.toString.call(spec);
+    }
+  }
+  return "default";
+};
+
+/** Report an invalid provider spec once when a caller falls back to the
+ *  built-in Nominatim provider. The fallback stays graceful, but it is no
+ *  longer silent: the warning names the provider and hands the compile error
+ *  to the logger as an argument, so the original object is never flattened
+ *  into the message. */
+const warnInvalidProvider = (spec: unknown, error: unknown): void => {
+  if (spec !== null && typeof spec === "object") {
+    if (warnedInvalidSpecs.has(spec)) return;
+    warnedInvalidSpecs.add(spec);
+  } else {
+    if (warnedInvalidIds.size >= WARN_LIMIT) return;
+    const key = `${typeof spec}:${String(spec)}`;
+    if (warnedInvalidIds.has(key)) return;
+    warnedInvalidIds.add(key);
+  }
+  log.warn(
+    `geocode provider "${providerSpecLabel(spec)}" is invalid; falling back to nominatim`,
+    error,
+  );
+};
+
+export { resolveProvider, warnInvalidProvider };

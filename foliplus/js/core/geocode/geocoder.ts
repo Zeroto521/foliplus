@@ -35,14 +35,11 @@
 // lifecycle), never a per-map action.
 import { fromProviderCoords, toProviderCoords, withMapCRS } from "./mapProvider.js";
 import { NOMINATIM, formatAddress } from "./nominatim.js";
-import { resolveProvider } from "./registry.js";
+import { resolveProvider, warnInvalidProvider } from "./registry.js";
 import { type GeocodeRuntime, defaultGeocodeRuntime } from "./runtime.js";
 import type { GeocodeProvider, GeocodeResult } from "./type.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { GEOCODE_TIMEOUT_MS, fetchWithTimeout } from "#platform/fetch.js";
-import { createLogger } from "#platform/log.js";
-
-const log = createLogger("foliplus");
 
 // Cache record separator. U+0001 never appears in addresses or coordinate
 // strings, so it cannot collide with payload content.
@@ -59,32 +56,6 @@ const reverseKey = (
   lat: number,
   code: string,
 ): string => `reverse:${providerId}:${lng},${lat}:${code}:${NOMINATIM.ZOOM}`;
-
-/** Bound on the fallback warnings kept: a broken CONFIG cannot flood the
- *  console, and each distinct spec warns once. */
-const WARN_LIMIT = 20;
-const warnedProviderSpecs = new Set<string>();
-
-/** A stable short label for a provider spec. A cyclic or hostile object must
- *  not turn the fallback path into a second failure. */
-const describeSpec = (spec: unknown): string => {
-  if (typeof spec === "string") return spec;
-  try {
-    return (JSON.stringify(spec) ?? String(spec)).slice(0, 120);
-  } catch {
-    return Object.prototype.toString.call(spec);
-  }
-};
-
-/** Announce a provider spec that failed to resolve and is being replaced by
- *  the default. The fallback behaviour is unchanged; only its silence is. */
-const warnProviderFallback = (spec: unknown): void => {
-  if (warnedProviderSpecs.size >= WARN_LIMIT) return;
-  const key = describeSpec(spec);
-  if (warnedProviderSpecs.has(key)) return;
-  warnedProviderSpecs.add(key);
-  log.warn(`geocode provider could not be resolved (${key}); using Nominatim`);
-};
 
 /**
  * Resolve a provider spec for a map, defensively. Priority: explicit spec >
@@ -108,8 +79,8 @@ const safeResolve = (
   try {
     const raw = resolveProvider(spec, providerConfig);
     return { raw, mapAware: withMapCRS(raw, map) };
-  } catch {
-    warnProviderFallback(spec);
+  } catch (error) {
+    warnInvalidProvider(spec, error);
     const raw = resolveProvider();
     return { raw, mapAware: withMapCRS(raw, map) };
   }

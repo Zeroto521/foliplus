@@ -5,9 +5,11 @@
 export type * from "./type.js";
 export * from "./util.js";
 export { withMapCRS } from "./mapProvider.js";
+export { compileNormalizer } from "./normalizer.js";
+export type { NormalizerSpec } from "./normalizer.js";
 export { PROVIDER_KIND, isProviderKind } from "./kind.js";
 export type { ProviderKind } from "./kind.js";
-export { resolveProvider } from "./registry.js";
+export { resolveProvider, warnInvalidProvider } from "./registry.js";
 export { createNominatim, formatAddress } from "./nominatim.js";
 export { createPhoton } from "./photon.js";
 export { createPelias } from "./pelias.js";

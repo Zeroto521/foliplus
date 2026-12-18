@@ -5,7 +5,6 @@ import {
   joinUrl,
   normalizeBaseUrl,
   providerIdentity,
-  safeEval,
   toItems,
   withParams,
 } from "#core/geocode/index.js";
@@ -55,25 +54,6 @@ describe("withParams", () => {
 
   it("returns an empty URL unchanged", () => {
     expect(withParams("", { a: "1" })).toBe("");
-  });
-});
-
-describe("safeEval", () => {
-  it("evals a single-arg arrow function", () => {
-    const fn = safeEval("d => d.features");
-    expect(fn({ features: [1, 2] })).toEqual([1, 2]);
-  });
-
-  it("throws on non-arrow-function source", () => {
-    expect(() => safeEval("alert(1)")).toThrow(/invalid normalizer/);
-  });
-
-  it("throws on syntactically invalid arrow source", () => {
-    expect(() => safeEval("x =>")).toThrow(/invalid normalizer/);
-  });
-
-  it("throws when the evaluated expression is not a function", () => {
-    expect(() => safeEval("x => x, 1")).toThrow(/invalid normalizer/);
   });
 });
 

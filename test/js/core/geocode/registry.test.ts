@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { PROVIDER_KIND, resolveProvider } from "#core/geocode/index.js";
+import { describe, expect, it, vi } from "vitest";
+import {
+  PROVIDER_KIND,
+  resolveProvider,
+  warnInvalidProvider,
+} from "#core/geocode/index.js";
 
 describe("resolveProvider", () => {
   it("defaults to Nominatim when called with no arguments", () => {
@@ -120,5 +124,61 @@ describe("provider identity", () => {
     });
     expect(tuned.id).toBe(base.id);
     expect(tuned.throttleMs).toBe(5);
+  });
+});
+
+describe("warnInvalidProvider", () => {
+  it("names an object spec's id once, falling back to a default label", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const spec = { id: "warn-once-object" };
+      const firstError = new Error("compile failed");
+      warnInvalidProvider(spec, firstError);
+      warnInvalidProvider(spec, new Error("compile failed again"));
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        '[foliplus] geocode provider "warn-once-object" is invalid; falling back to nominatim',
+        firstError,
+      );
+      const anonymous = { base_url: "https://anonymous.example.com" };
+      warnInvalidProvider(anonymous, "plain reason");
+      expect(warn).toHaveBeenLastCalledWith(
+        `[foliplus] geocode provider "${JSON.stringify(anonymous)}" is invalid; falling back to nominatim`,
+        "plain reason",
+      );
+      const emptyId = { id: "" };
+      const emptyIdError = new Error("empty id");
+      warnInvalidProvider(emptyId, emptyIdError);
+      expect(warn).toHaveBeenLastCalledWith(
+        `[foliplus] geocode provider "${JSON.stringify(emptyId)}" is invalid; falling back to nominatim`,
+        emptyIdError,
+      );
+      const cyclic: Record<string, unknown> = {};
+      cyclic.self = cyclic;
+      warnInvalidProvider(cyclic, new Error("cycle"));
+      expect(warn).toHaveBeenLastCalledWith(
+        '[foliplus] geocode provider "[object Object]" is invalid; falling back to nominatim',
+        expect.any(Error),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("deduplicates non-object specs by value and labels them default", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      warnInvalidProvider(undefined, new Error("missing"));
+      warnInvalidProvider(undefined, new Error("missing again"));
+      const nullError = new Error("null");
+      warnInvalidProvider(null, nullError);
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenLastCalledWith(
+        '[foliplus] geocode provider "default" is invalid; falling back to nominatim',
+        nullError,
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

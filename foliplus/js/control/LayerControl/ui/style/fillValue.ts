@@ -253,23 +253,30 @@ const resolvedValue = (
         ),
       };
 
-/** One-time inference-drop warnings, keyed by layer:field so a declaration
- *  re-read (apply / panel / Reset) does not repeat the line. The inference
- *  result itself is cached in core/field.ts (declaration-lifetime, not
- *  re-inferred on contentChange); this only dedups the message. */
-const inferredKindWarned = new Set<string>();
+/** One-time inference-drop warnings, keyed by the declaration record and field,
+ *  so a declaration re-read (apply / panel / Reset) does not repeat the line and
+ *  a retired layer takes its dedupe state with it. The declaration record is
+ *  cached per layer object (a WeakMap in declared/key.ts), so its lifetime is
+ *  the layer's: the same lifetime the inference cache in core/value/field.ts
+ *  uses, and neither state can outlive the layer. */
+const inferredKindWarned = new WeakMap<object, Set<string>>();
 
 /** Warn once that a declaration was dropped because its field cannot drive a
  *  single fill kind — the values mix number and category kinds ("mixes"), or
  *  no usable value exists to infer the kind from (all null / no feature). */
 const warnDeclaredFillInference = (
+  declaration: object,
   layerId: string,
   field: string,
   inferred: "mixed" | "empty",
 ): void => {
-  const scope = `${layerId}:${field}`;
-  if (inferredKindWarned.has(scope)) return;
-  inferredKindWarned.add(scope);
+  let fields = inferredKindWarned.get(declaration);
+  if (!fields) {
+    fields = new Set();
+    inferredKindWarned.set(declaration, fields);
+  }
+  if (fields.has(field)) return;
+  fields.add(field);
   log.warn(
     inferred === "mixed"
       ? `declared fill: field "${field}" on layer "${layerId}" mixes number and category values; dropping the declaration`
@@ -372,7 +379,7 @@ const declaredValue = (ui: LayerUI, layerId: string): ValueConfig | undefined =>
   if (config.kind === undefined) {
     const inferred = inferFieldKind(layer, config.field);
     if (inferred === "mixed" || inferred === "empty") {
-      warnDeclaredFillInference(layerId, config.field, inferred);
+      warnDeclaredFillInference(declared, layerId, config.field, inferred);
       return undefined;
     }
     config =

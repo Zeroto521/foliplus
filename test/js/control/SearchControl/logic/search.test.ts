@@ -166,6 +166,31 @@ describe("fetchSuggestions request URL", () => {
     const ctrl = makeFixture({ config: { ...ctx().config, provider: "bogus" } });
     expect(urlFor(ctrl, "Paris")).toContain("nominatim.openstreetmap.org/search");
   });
+
+  it("warns once when an invalid provider is replaced by the fallback", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const ctrl = makeFixture({
+        config: { ...ctx().config, provider: "bogus-warn-once" },
+      });
+      urlFor(ctrl, "Paris");
+      const providerWarns = warn.mock.calls.filter(args =>
+        String(args[0]).includes("geocode provider"),
+      );
+      expect(providerWarns).toHaveLength(1);
+      const [message, error] = providerWarns[0];
+      expect(String(message)).toContain(
+        'geocode provider "bogus-warn-once" is invalid',
+      );
+      expect(String(message)).toContain("falling back to nominatim");
+      expect(error).toBeInstanceOf(Error);
+      expect((error as Error).message).toContain(
+        "unknown geocode provider: bogus-warn-once",
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
 
 describe("searchCoord", () => {

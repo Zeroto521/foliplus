@@ -130,8 +130,16 @@ const RENDER = {
 /** Names imported from other modules in the generated file. Mirrored by
  *  foliplus/_config_schema/tag.py's IMPORTS; the Python side checks that every
  *  tag which renders as a name appears here, so a rename on one side fails
- *  the dump instead of emitting an unimported type. */
-const IMPORTS = [{ name: "ControlPosition", from: "leaflet" }];
+ *  the dump instead of emitting an unimported type. `NormalizerSpec` is the
+ *  recursive declarative-normalizer type owned by core/geocode/normalizer.ts;
+ *  it is referenced as a shape leaf so `ProviderConfig.normalize` stays typed
+ *  without the generator having to inline a recursive union grammar. The
+ *  import goes through the `#core/geocode` tier barrel, as the import-boundary
+ *  guard requires for cross-tier core imports. */
+const IMPORTS = [
+  { name: "ControlPosition", from: "leaflet" },
+  { name: "NormalizerSpec", from: "#core/geocode/index.js" },
+];
 
 /** Shape leaf names → their TS type. Mirrors TS_PRIMITIVES on the Python
  *  side minus "any", which the shape validator never accepts: the names in
@@ -146,6 +154,8 @@ const SHAPE_PRIMITIVES = {
   null: "null",
   array_string: "string[]",
   object_unknown: "Record<string, unknown>",
+  // A named TS type imported from IMPORTS rather than an inline construct.
+  NormalizerSpec: "NormalizerSpec",
 };
 
 /** Tell a primitive union apart from a literal union. JSON flattens Python
