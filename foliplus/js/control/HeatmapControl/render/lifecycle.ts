@@ -8,7 +8,7 @@ import {
   ORIGIN_KIND,
   SettledOperation,
 } from "#core/event/index.js";
-import { NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
+import { LAYER_COMMAND, NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
 
@@ -76,7 +76,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       const hadFilter = slot !== null && (slot.owned || slot.value !== undefined);
       m.selectedLayerId = null;
       m.layerApi.dispatch({
-        kind: "filterDrop",
+        kind: LAYER_COMMAND.FILTER_DROP,
         id: m.layerId,
         source: departed,
       });

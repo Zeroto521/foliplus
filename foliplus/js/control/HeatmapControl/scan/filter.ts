@@ -3,6 +3,7 @@ import type { HeatmapManager } from "../manager/index.js";
 import {
   FILTER_KIND,
   FILTER_SOURCE,
+  LAYER_COMMAND,
   type LayerFilter,
   isBuiltinFilterSource,
   normalizeFilter,
@@ -60,7 +61,7 @@ const syncFilterField = (m: HeatmapManager) => {
   // the transform; filterRevalidate commits the drop without applying — the
   // caller repaints and publishes LAYER_FILTER_CHANGE.
   const result = m.layerApi.dispatch({
-    kind: "filterRevalidate",
+    kind: LAYER_COMMAND.FILTER_REVALIDATE,
     id: m.layerId,
     source: sourceId,
   });
@@ -127,10 +128,10 @@ const commitFilter = (
   m.ensureFilterHost(sourceId);
   if (filter === undefined) {
     // Panel Reset deletes the source's intent; the declaration seeds again.
-    m.layerApi.dispatch({ kind: "filterReset", id: m.layerId, source: sourceId });
+    m.layerApi.dispatch({ kind: LAYER_COMMAND.FILTER_RESET, id: m.layerId, source: sourceId });
   } else {
     m.layerApi.dispatch({
-      kind: "filter",
+      kind: LAYER_COMMAND.FILTER,
       id: m.layerId,
       source: sourceId,
       value: filter,
@@ -279,7 +280,7 @@ const revalidateFilter = (m: HeatmapManager) => {
   // filter whose field disappeared) without applying or publishing — the
   // render tail owns the repaint and the notification.
   const result = m.layerApi.dispatch({
-    kind: "filterRevalidate",
+    kind: LAYER_COMMAND.FILTER_REVALIDATE,
     id: m.layerId,
     source: sourceId,
   });

@@ -44,7 +44,8 @@ const WHOLE_LAYER_RESET_OWNERS = new Map([
   ],
 ]);
 /** A filterReset command without a `source` clears the whole layer. */
-const FILTER_RESET_COMMAND = /kind:\s*["']filterReset["'][^}]*\}/g;
+const FILTER_RESET_COMMAND =
+  /kind:\s*(?:["']filterReset["']|LAYER_COMMAND\.FILTER_RESET)[^}]*\}/g;
 const wholeLayerResets = (src: string): number =>
   [...src.matchAll(FILTER_RESET_COMMAND)].filter(
     match => !/\bsource\??\s*:/.test(match[0]),
@@ -71,7 +72,7 @@ const violations = (files: Record<string, string>): string[] => {
         file === "control/MeasureControl/manager/filter.ts" ||
         file === "control/HeatmapControl/scan/filter.ts") &&
       /filter\s*===\s*undefined/.test(code) &&
-      !/\bkind\s*:\s*["']filterReset["']/.test(src)
+      !/\bkind\s*:\s*(?:["']filterReset["']|LAYER_COMMAND\.FILTER_RESET)/.test(src)
     ) {
       found.push(`${file}: clear must delete the intent via reset`);
     }
@@ -166,16 +167,25 @@ describe("filter document boundary (T4)", () => {
 
   it("rejects a whole-layer reset outside the Heatmap reset-scope owner (death control)", () => {
     const src = sources();
-    src["control/LayerControl/probe.ts"] = 'api.dispatch({ kind: "filterReset", id });';
+    src["control/LayerControl/probe.ts"] =
+      "api.dispatch({ kind: LAYER_COMMAND.FILTER_RESET, id });";
+    src["control/LayerControl/probeLiteral.ts"] =
+      'api.dispatch({ kind: "filterReset", id });';
     expect(violations(src)).toContain(
       `control/LayerControl/probe.ts: whole-layer filter reset outside ${[...WHOLE_LAYER_RESET_OWNERS.keys()].join(" / ")}`,
+    );
+    expect(violations(src)).toContain(
+      `control/LayerControl/probeLiteral.ts: whole-layer filter reset outside ${[...WHOLE_LAYER_RESET_OWNERS.keys()].join(" / ")}`,
     );
   });
 
   it("rejects a clear path that writes a tombstone instead of resetting (death control)", () => {
     const src = sources();
     const hostFile = "control/LayerControl/domain/filterHost.ts";
-    const host = (src[hostFile] ?? "").replace(/"filterReset"/g, '"filterTombstone"');
+    const host = (src[hostFile] ?? "").replace(
+      "LAYER_COMMAND.FILTER_RESET",
+      '"filterTombstone"',
+    );
     expect(host).not.toBe(src[hostFile]);
     src[hostFile] = `${host}
 const probe = (filter: LayerFilter | undefined) => { if (filter === undefined) this.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter); };`;

@@ -4,6 +4,7 @@ import type { MeasureHost } from "./type.js";
 import {
   FILTER_KIND,
   FILTER_SOURCE,
+  LAYER_COMMAND,
   type FilterEnumDimension,
   type LayerFilter,
   type LayerFilterModel,
@@ -92,12 +93,12 @@ const commitFilter = (host: MeasureHost, filter: LayerFilter): void => {
   const result =
     filter === undefined
       ? host.layerApi.dispatch({
-          kind: "filterReset",
+          kind: LAYER_COMMAND.FILTER_RESET,
           id: host.layerId,
           source: FILTER_SOURCE.MEASURE,
         })
       : host.layerApi.dispatch({
-          kind: "filter",
+          kind: LAYER_COMMAND.FILTER,
           id: host.layerId,
           source: FILTER_SOURCE.MEASURE,
           value: filter,
@@ -249,7 +250,7 @@ const warnDeclaredFilter = (host: MeasureHost, reason: string): void => {
 
 const clearFilter = (host: MeasureHost): void => {
   host.layerApi.dispatch({
-    kind: "filterReset",
+    kind: LAYER_COMMAND.FILTER_RESET,
     id: host.layerId,
     source: FILTER_SOURCE.MEASURE,
   });

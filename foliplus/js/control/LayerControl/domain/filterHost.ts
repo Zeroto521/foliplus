@@ -17,6 +17,7 @@ import {
 import {
   FILTER_SOURCE,
   type FilterDimension,
+  LAYER_COMMAND,
   type LayerAPI,
   type LayerFilter,
   type LayerFilterFeatures,
@@ -260,12 +261,12 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     // write. An unchanged value does not bump (the store reports the no-op).
     const api = deps.layerApiOf();
     if (filter === undefined) {
-      if (api.dispatch({ kind: "filterReset", id, source: FILTER_SOURCE.GENERIC }).ok) {
+      if (api.dispatch({ kind: LAYER_COMMAND.FILTER_RESET, id, source: FILTER_SOURCE.GENERIC }).ok) {
         deps.getUI()?.bumpPanelVersion();
       }
     } else {
       const result = api.dispatch({
-        kind: "filter",
+        kind: LAYER_COMMAND.FILTER,
         id,
         source: FILTER_SOURCE.GENERIC,
         value: filter,

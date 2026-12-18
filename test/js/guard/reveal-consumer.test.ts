@@ -212,16 +212,40 @@ interface VisibilityConstruction {
   readonly overridable: boolean;
 }
 
-/** Every object-literal `kind: "visibility"` construction in the sources. AST,
- *  not text: the interface declaration (`readonly kind: "visibility"`) is not a
- *  construction, and a comment or unrelated string must not count. */
+/** The kind a `kind:` initializer names: the raw literal or the public
+ *  `LAYER_COMMAND.<MEMBER>` vocabulary. */
+const namedKind = (init: ts.Expression): string | undefined => {
+  let expr = init;
+  while (
+    ts.isAsExpression(expr) ||
+    ts.isSatisfiesExpression(expr) ||
+    ts.isParenthesizedExpression(expr)
+  ) {
+    expr = expr.expression;
+  }
+  if (ts.isStringLiteral(expr)) return expr.text;
+  if (
+    ts.isPropertyAccessExpression(expr) &&
+    ts.isIdentifier(expr.expression) &&
+    expr.expression.text === "LAYER_COMMAND"
+  ) {
+    return expr.name.text;
+  }
+  return undefined;
+};
+
+/** Every object-literal `kind: "visibility"` / `kind: LAYER_COMMAND.VISIBILITY`
+ *  construction in the sources. AST, not text: the interface declaration is not
+ *  a construction, and a comment or unrelated string must not count. */
 const visibilityConstructions = (
   sources: readonly Source[],
 ): VisibilityConstruction[] => {
   const out: VisibilityConstruction[] = [];
   for (const source of sources) {
     // Cheap pre-filter: a construction must spell the literal somewhere.
-    if (!source.text.includes("visibility")) continue;
+    if (!source.text.includes("visibility") && !source.text.includes("VISIBILITY")) {
+      continue;
+    }
     const sf = ts.createSourceFile(
       source.file,
       source.text,
@@ -234,15 +258,8 @@ const visibilityConstructions = (
         for (const [index, prop] of node.properties.entries()) {
           if (!ts.isPropertyAssignment(prop)) continue;
           if (prop.name.getText(sf) !== "kind") continue;
-          let init = prop.initializer;
-          while (
-            ts.isAsExpression(init) ||
-            ts.isSatisfiesExpression(init) ||
-            ts.isParenthesizedExpression(init)
-          ) {
-            init = init.expression;
-          }
-          if (!ts.isStringLiteral(init) || init.text !== "visibility") continue;
+          const kind = namedKind(prop.initializer);
+          if (kind !== "visibility" && kind !== "VISIBILITY") continue;
           let owner = "";
           for (let p: ts.Node | undefined = node.parent; p; p = p.parent) {
             if (ts.isVariableDeclaration(p) && ts.isIdentifier(p.name)) {
@@ -414,14 +431,17 @@ describe("visibility command has one constructor", () => {
       src.file === CONTROLLER_REL
         ? {
             ...src,
-            text: src.text.replace('{ ...opts, kind: "visibility" }', "{ ...opts }"),
+            text: src.text.replace(
+              "{ ...opts, kind: LAYER_COMMAND.VISIBILITY }",
+              "{ ...opts }",
+            ),
           }
         : src,
     );
     expect(
       moved.find(src => src.file === CONTROLLER_REL)?.text,
       "the controller construction must be gone for this fixture to test the file pin",
-    ).not.toContain('kind: "visibility"');
+    ).not.toContain("kind: LAYER_COMMAND.VISIBILITY");
     expect(() =>
       assertSingleVisibilityConstructor([
         ...moved,
@@ -454,8 +474,8 @@ describe("visibility command has one constructor", () => {
         ? {
             ...src,
             text: src.text.replace(
-              '{ ...opts, kind: "visibility" }',
-              '{ kind: "visibility", ...opts }',
+              "{ ...opts, kind: LAYER_COMMAND.VISIBILITY }",
+              "{ kind: LAYER_COMMAND.VISIBILITY, ...opts }",
             ),
           }
         : src,

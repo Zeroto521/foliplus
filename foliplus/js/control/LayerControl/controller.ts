@@ -57,6 +57,7 @@ import {
   HIDDEN_BIT,
   type HiddenBit,
   LAYER_API_CAPABILITIES,
+  LAYER_COMMAND,
   LAYER_REASON,
   type LabelConfig,
   type LayerAPI,
@@ -165,7 +166,7 @@ const DISPATCH = LAYER_REASON.dispatch;
  *  (pinned by test/js/guard/reveal-consumer). */
 const visibilityCommand = (
   opts: Omit<LayerVisibilityCommand, "kind">,
-): LayerVisibilityCommand => ({ ...opts, kind: "visibility" });
+): LayerVisibilityCommand => ({ ...opts, kind: LAYER_COMMAND.VISIBILITY });
 
 /** The LayerAPI surface mounted on the map: exactly the public contract.
  *
@@ -1182,24 +1183,24 @@ class LayerController implements LayerAPI {
   /** The single public visibility write: omitted `visible` toggles the stored intent. */
   dispatch(command: LayerCommand): LayerDispatchResult {
     if (
-      command.kind === "filter" ||
-      command.kind === "filterReset" ||
-      command.kind === "filterDrop" ||
-      command.kind === "filterRevalidate"
+      command.kind === LAYER_COMMAND.FILTER ||
+      command.kind === LAYER_COMMAND.FILTER_RESET ||
+      command.kind === LAYER_COMMAND.FILTER_DROP ||
+      command.kind === LAYER_COMMAND.FILTER_REVALIDATE
     ) {
       return this.filterRuntime.dispatchFilter(
         command,
         id => this.layerRegistry.get(id) !== undefined,
       );
     }
-    if (command.kind === "uiIntent") {
+    if (command.kind === LAYER_COMMAND.UI_INTENT) {
       if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
       if (command.intent !== UI_INTENT.REVEAL) return reject(DISPATCH.UNSUPPORTED);
       return this.reveal(command.id) ? { ok: true } : reject(DISPATCH.NOT_ATTACHED);
     }
     // Runtime value may still be outside the union (a JS caller, a stale
     // bundle): the visibility arm is the only remaining accepted kind.
-    if (command.kind !== "visibility") return reject(DISPATCH.UNSUPPORTED);
+    if (command.kind !== LAYER_COMMAND.VISIBILITY) return reject(DISPATCH.UNSUPPORTED);
     if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
     if (command.uiIntent === UI_INTENT.REVEAL) {
       const revealed = this.ui ? revealLayer(this.ui, command.id) : false;
@@ -1882,7 +1883,7 @@ class LayerController implements LayerAPI {
     // repaint-free, and its persisted record write is authoritative so the old
     // filter cannot be re-merged by an ordinary save.
     const hadFilter = this.filterRuntime.hasFilterState(id);
-    this.filterRuntime.dispatchFilter({ kind: "filterReset", id }, () => true);
+    this.filterRuntime.dispatchFilter({ kind: LAYER_COMMAND.FILTER_RESET, id }, () => true);
     const filterDropped = hadFilter;
     if (this.ui && (orderDropped || intentDropped || hadLabel || filterDropped)) {
       // The two funnels each bump exactly when they write: applyCommand for the

@@ -13,7 +13,7 @@ import type {
   CreateLayersOpts,
 } from "../runtime/type.js";
 import type { VisibilityQuery } from "../visibility.js";
-import type { LAYER_API_CAPABILITIES, LAYER_REASON } from "./public.js";
+import type { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
 /** One row of the public layer-view projection. `order` is the facade's
@@ -62,7 +62,7 @@ type UIIntent = (typeof UI_INTENT)[keyof typeof UI_INTENT];
 /** One visibility write. `visible` omitted means toggle the stored intent;
  *  `uiIntent` is UI-only metadata and never enters persistence or events. */
 interface LayerVisibilityCommand {
-  readonly kind: "visibility";
+  readonly kind: typeof LAYER_COMMAND.VISIBILITY;
   readonly id: string;
   readonly visible?: boolean;
   readonly uiIntent?: UIIntent;
@@ -72,14 +72,14 @@ interface LayerVisibilityCommand {
  *  layer's visibility or any layer document state. A separate arm from the
  *  visibility write on purpose - a presentation request is not a state value. */
 interface LayerUIIntentCommand {
-  readonly kind: "uiIntent";
+  readonly kind: typeof LAYER_COMMAND.UI_INTENT;
   readonly id: string;
   readonly intent: UIIntent;
 }
 
 /** One public filter write: commit `value` to the slot's user intent. */
 interface LayerFilterCommand {
-  readonly kind: "filter";
+  readonly kind: typeof LAYER_COMMAND.FILTER;
   readonly id: string;
   readonly source: string;
   readonly value: LayerFilter;
@@ -88,21 +88,21 @@ interface LayerFilterCommand {
 /** Clear one source's user intent (declaration re-seeds) or, without
  *  `source`, every owned filter on the layer (a layer reset). */
 interface LayerFilterResetCommand {
-  readonly kind: "filterReset";
+  readonly kind: typeof LAYER_COMMAND.FILTER_RESET;
   readonly id: string;
   readonly source?: string;
 }
 
 /** Drop a departed source's stored value + declaration and release its host. */
 interface LayerFilterDropCommand {
-  readonly kind: "filterDrop";
+  readonly kind: typeof LAYER_COMMAND.FILTER_DROP;
   readonly id: string;
   readonly source: string;
 }
 
 /** Ask the registered host to re-validate its committed/declared value. */
 interface LayerFilterRevalidateCommand {
-  readonly kind: "filterRevalidate";
+  readonly kind: typeof LAYER_COMMAND.FILTER_REVALIDATE;
   readonly id: string;
   readonly source: string;
 }

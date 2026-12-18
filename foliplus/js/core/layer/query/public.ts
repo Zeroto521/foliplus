@@ -13,18 +13,35 @@ const LAYER_API_VERSION = "7" as const;
 
 /** Command kinds a caller may dispatch through the public surface.
  *
+ *  One named member per command: production code and third-party controls
+ *  dispatch `LAYER_COMMAND.FILTER_RESET` instead of spelling the string. The
+ *  `LayerCommand` union derives its `kind` fields from this object, so a
+ *  member without a command arm (or the reverse) cannot compile.
+ *
+ *  The kind list below is derived from the same members. */
+const LAYER_COMMAND = Object.freeze({
+  VISIBILITY: "visibility",
+  UI_INTENT: "uiIntent",
+  FILTER: "filter",
+  FILTER_RESET: "filterReset",
+  FILTER_DROP: "filterDrop",
+  FILTER_REVALIDATE: "filterRevalidate",
+} as const);
+
+/** Command kinds a caller may dispatch through the public surface.
+ *
  *  Both halves are compiler-checked against the command type: `satisfies`
  *  rejects a listed kind the dispatcher does not accept, and the assertion
  *  below rejects a command kind that is not listed. Advertising a command that
  *  cannot be dispatched (or forgetting to advertise one) therefore cannot
  *  compile, instead of only failing at the call site. */
 const LAYER_COMMAND_KINDS = Object.freeze([
-  "visibility",
-  "uiIntent",
-  "filter",
-  "filterReset",
-  "filterDrop",
-  "filterRevalidate",
+  LAYER_COMMAND.VISIBILITY,
+  LAYER_COMMAND.UI_INTENT,
+  LAYER_COMMAND.FILTER,
+  LAYER_COMMAND.FILTER_RESET,
+  LAYER_COMMAND.FILTER_DROP,
+  LAYER_COMMAND.FILTER_REVALIDATE,
 ] as const satisfies readonly LayerCommand["kind"][]);
 
 // Compile-time exhaustiveness assertion; void keeps it alive under noUnusedLocals.
@@ -35,6 +52,15 @@ const EVERY_COMMAND_KIND_LISTED: Exclude<
   ? true
   : never = true;
 void EVERY_COMMAND_KIND_LISTED;
+
+// The reverse direction: a named member with no command arm is also drift.
+const EVERY_COMMAND_IN_THE_UNION: Exclude<
+  (typeof LAYER_COMMAND)[keyof typeof LAYER_COMMAND],
+  LayerCommand["kind"]
+> extends never
+  ? true
+  : never = true;
+void EVERY_COMMAND_IN_THE_UNION;
 
 /** The public event whitelist: internal channels never appear here. */
 const PUBLIC_LAYER_EVENTS = Object.freeze([
@@ -99,4 +125,4 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   filter: Object.freeze({ hostContract: 1 }),
 } as const);
 
-export { LAYER_API_CAPABILITIES, LAYER_REASON };
+export { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON };

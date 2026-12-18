@@ -2,7 +2,11 @@
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
 import { layerQueryOf } from "./query/api.js";
-import { LAYER_API_CAPABILITIES, LAYER_REASON } from "./query/public.js";
+import {
+  LAYER_API_CAPABILITIES,
+  LAYER_COMMAND,
+  LAYER_REASON,
+} from "./query/public.js";
 import type { LayerAPI } from "./query/type.js";
 import { ensureFilterRuntime } from "./runtime/filterRuntime.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
@@ -124,10 +128,10 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     view: () => query.view(),
     getLayer: id => query.getLayer(id),
     dispatch: command =>
-      command.kind === "filter" ||
-      command.kind === "filterReset" ||
-      command.kind === "filterDrop" ||
-      command.kind === "filterRevalidate"
+      command.kind === LAYER_COMMAND.FILTER ||
+      command.kind === LAYER_COMMAND.FILTER_RESET ||
+      command.kind === LAYER_COMMAND.FILTER_DROP ||
+      command.kind === LAYER_COMMAND.FILTER_REVALIDATE
         ? filterRuntime.dispatchFilter(command, id => filterRuntime.hasLayerState(id))
         : { ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED },
     touchLayer: () => false,

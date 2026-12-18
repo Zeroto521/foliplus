@@ -34,6 +34,7 @@ const FILTER_MODULES = [
   "foliplus/js/core/layer/model/filterIntent.ts",
   "foliplus/js/core/layer/model/filterAst.ts",
   "foliplus/js/core/layer/resolve/filterEval.ts",
+  "foliplus/js/core/layer/query/public.ts",
 ];
 /** extensions-contract 3.5 names these engine internals explicitly non-public:
  *  a documentation row can never grant them public status. */

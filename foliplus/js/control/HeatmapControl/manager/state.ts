@@ -9,6 +9,7 @@ import {
 } from "./persistence.js";
 import type { FilterResetScope } from "./type.js";
 import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
+import { LAYER_COMMAND } from "#core/layer/index.js";
 import { type ConfigHeatmap } from "#foliplus/config-schema.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
@@ -50,12 +51,12 @@ const resetState = (
   m.scheme = config.color_scheme;
   if (scope === "all") {
     // A layer delete: the whole layer's intents and declarations go.
-    m.layerApi.dispatch({ kind: "filterReset", id: m.layerId });
+    m.layerApi.dispatch({ kind: LAYER_COMMAND.FILTER_RESET, id: m.layerId });
   } else if (sourceId !== null) {
     // Clear resets one source: its intent goes, its declaration survives, and
     // sibling sources are other surfaces' intents and stay untouched.
     m.layerApi.dispatch({
-      kind: "filterReset",
+      kind: LAYER_COMMAND.FILTER_RESET,
       id: m.layerId,
       source: sourceId,
     });

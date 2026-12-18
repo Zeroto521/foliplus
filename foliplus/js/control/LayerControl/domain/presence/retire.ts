@@ -20,6 +20,7 @@ import {
   COMMAND_TYPES,
   type Command,
   type FolderView,
+  LAYER_COMMAND,
   type LayerAPI,
   type LayerKind,
   type LayerRecord,
@@ -404,7 +405,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // including hostless persisted slots and non-generic sources. The whole-
     // layer reset is repaint-free and authoritative, and runs while the layer
     // is still registered so the public command validates normally.
-    layerApiOf().dispatch({ kind: "filterReset", id });
+    layerApiOf().dispatch({ kind: LAYER_COMMAND.FILTER_RESET, id });
 
     // Component-owned layers clear their data instead of being retired —
     // MeasureControl and HeatmapControl still own a live handle and need the

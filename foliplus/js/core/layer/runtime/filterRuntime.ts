@@ -19,7 +19,7 @@ import {
   deepFreezeFilter,
 } from "../model/filterAst.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
-import { LAYER_REASON } from "../query/public.js";
+import { LAYER_COMMAND, LAYER_REASON } from "../query/public.js";
 import type {
   FilterHostRegistration,
   LayerDispatchResult,
@@ -201,7 +201,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
   ): LayerDispatchResult => {
     const { id } = command;
     switch (command.kind) {
-      case "filter": {
+      case LAYER_COMMAND.FILTER: {
         if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
         if (!isFilterInput(command.value)) return fail(FAIL.INVALID_VALUE);
         const sourceKnown =
@@ -214,7 +214,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
           return { ok: true as const, changed };
         }, fail(FAIL.HOST_ERROR));
       }
-      case "filterReset": {
+      case LAYER_COMMAND.FILTER_RESET: {
         if (command.source === undefined) {
           if (!layerExists(id)) return fail(FAIL.UNKNOWN_LAYER);
           return guarded<LayerDispatchResult>(() => {
@@ -236,7 +236,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
           return { ok: true as const };
         }, fail(FAIL.HOST_ERROR));
       }
-      case "filterDrop": {
+      case LAYER_COMMAND.FILTER_DROP: {
         if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
         const hasState =
           store.hasHost(id, command.source) ||
@@ -249,7 +249,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         store.drop(id, command.source);
         return { ok: true };
       }
-      case "filterRevalidate": {
+      case LAYER_COMMAND.FILTER_REVALIDATE: {
         if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
         if (!store.hasHost(id, command.source)) {
           return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
