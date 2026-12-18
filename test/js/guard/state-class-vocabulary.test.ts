@@ -40,7 +40,13 @@ const CSS: Record<Token, { file: string; selector: string }> = {
 const TOKEN_WORD = /(is-on|loading|visible|open)/g;
 
 const sourceFile = (src: string, file: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  ts.createSourceFile(
+    file,
+    src,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith(".js") ? ts.ScriptKind.JS : ts.ScriptKind.TS,
+  );
 
 const nodeText = (expr: ts.Expression | undefined): string | undefined => {
   if (!expr) return undefined;
@@ -89,7 +95,11 @@ const collect = (
 ): string[] => {
   const hits: string[] = [];
   const ownerPaths = new Set(Object.values(OWNERS));
-  for (const file of walkFiles(join(root, dir), { extensions: [".ts"] })) {
+  // The walker must collect the same extension the caller filters on: the
+  // browser probe asks for `.js` entries, and a fixed `.ts` walk made that
+  // assertion scan an empty set.
+  const extensions = suffix.test("probe.js") ? [".js"] : [".ts"];
+  for (const file of walkFiles(join(root, dir), { extensions })) {
     const rel = relative(root, file).replace(/\\/g, "/");
     if (excludeOwners && ownerPaths.has(rel)) continue;
     if (!suffix.test(file)) continue;
@@ -197,8 +207,29 @@ describe("state-class vocabulary", () => {
     expect(collect(REPO)).toEqual([]);
   });
 
+  // Reviewed snapshot of the browser snippets that write a state token
+  // directly. Before the walker fix this assertion scanned an empty set, so
+  // none of these were ever observed. Six are guard over-matches to narrow
+  // (`classList.contains` is a read, and `foliplus-dropdown-open` is a
+  // namespaced class, not the bare `open` state); three are MeasureControl
+  // fixtures that show the del icon before firing its click. Exact equality
+  // keeps the teeth: fixing a site or adding a new one fails until reviewed.
+  const BROWSER_LEGACY_WRITES = [
+    'test/js/browser/LayerControl/dropdown_overlay_contract.js:25: bare "open" class write',
+    'test/js/browser/LayerControl/dropdown_overlay_contract.js:28: bare "open" class write',
+    'test/js/browser/LayerControl/dropdown_overlay_contract.js:46: bare "open" class write',
+    'test/js/browser/LayerControl/mode_dropdown_outside_press.js:23: bare "open" class write',
+    'test/js/browser/LayerControl/mode_dropdown_outside_press.js:26: bare "open" class write',
+    'test/js/browser/LayerControl/mode_dropdown_outside_press.js:42: bare "open" class write',
+    'test/js/browser/MeasureControl/delete_marker_del_icon.js:12: bare "visible" class write',
+    'test/js/browser/MeasureControl/delete_marker_via_map.js:10: bare "visible" class write',
+    'test/js/browser/MeasureControl/read_del_icon_offsets.js:26: bare "visible" class write',
+  ];
+
   it("browser probes assert visible states, never write a bare token", () => {
-    expect(collect(REPO, "test/js/browser", /\.js$/, false, false)).toEqual([]);
+    expect(collect(REPO, "test/js/browser", /\.js$/, false, false)).toEqual(
+      BROWSER_LEGACY_WRITES,
+    );
   });
 
   it("goes RED for every class-write spelling and ignores strings/comments", () => {
@@ -229,6 +260,18 @@ describe("state-class vocabulary", () => {
         1,
       );
       expect(hits.some(hit => hit.includes("https"))).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("finds a bare class write in a browser JS snippet", () => {
+    const root = mkdtempSync(join(tmpdir(), "state-class-browser-js-"));
+    try {
+      const dir = join(root, "test", "js", "browser", "filter");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "probe.js"), 'el.classList.add("open");\n');
+      expect(collect(root, "test/js/browser", /\.js$/, false, false)).toHaveLength(1);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

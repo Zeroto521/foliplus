@@ -313,5 +313,10 @@
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted.",
     "mainBlob": "b4623fff58b5e8247d0adbbee00674abb724668e"
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/domain/queryWalk.ts",
+    "reason": "Main #2352 (V6GUARD-1) typed the resolver with LayerRecord from the barrel and added a direct LabelAwareLayer import for the local isPointLeaf. This PR (#2355) intentionally migrates the walk to the shared isPointFeatureLeaf/pointFeatureOf, so the merge keeps #2352's LayerRecord import and label-skip behavior, drops LabelAwareLayer (unused once the shared predicate owns the label check), and keeps the PR-owned helper removal. Main's point-walk behavior is preserved; the whole-file delta is the reviewed PR change, not a reverted main hunk.",
+    "mainBlob": "9f82e4ef784fa1a54713f1e274bbfb4d77dbb840"
   }
 ]

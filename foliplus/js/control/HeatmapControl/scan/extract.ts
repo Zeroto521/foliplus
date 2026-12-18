@@ -21,6 +21,14 @@ const scanMapLayers = (m: HeatmapManager) => {
   const api = map.foliplus!.LayerAPI!;
   // The published View is the only order/role source. Geometry kind comes
   // from the narrow public layer lookup, not from a second registry scan.
+  // Selection is capability-based, never a pure-type gate: any vector layer
+  // with at least one consumable point feature (LayerAPI.forEachFeature) is
+  // a source, including a mixed layer the panel shows as unknown. The scan
+  // must not read the panel's geometry-type probe: a pure line/polygon layer
+  // simply yields zero points, a mixed layer yields only its point features,
+  // and a bare Marker without `.feature` yields none.
+  // `count` is that consumable-point total; the panel's feature count is the
+  // larger geometry census and may include leaves this scan cannot consume.
   // LayerControl visibility is deliberately NOT read: it only controls the
   // map draw, while the heatmap owns its own layer selection (a hidden point
   // layer is still a selectable source). A lightweight/stub API has no view,

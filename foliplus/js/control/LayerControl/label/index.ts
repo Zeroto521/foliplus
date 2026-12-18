@@ -29,8 +29,11 @@ import {
 import {
   type LabelResolution,
   NO_FEATURE_TREE_KINDS,
+  isPointFeatureLeaf,
+  isPointGeometryLeaf,
   labelOf,
   labelProjection,
+  pointFeatureOf,
   walkLeaf,
 } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
@@ -369,22 +372,28 @@ class LabelManager {
   }
 
   /** Anchor kind of a leaf, read once and used to decide BOTH the anchor
-   *  point and whether the label offsets as a point or a path. The kind
-   *  tracks the geometry type when `feature.geometry` is present — Point /
-   *  MultiPoint → "point" (offset below the marker), anything else → "path"
-   *  (centered on the shape's centroid / bounds). When no geometry is present
-   *  the marker accessor decides: `getLatLng` → "point", otherwise → "path".
+   *  point and whether the label offsets as a point or a path. The feature is
+   *  the shared own-or-inherited read (`pointFeatureOf`), so a MultiPoint /
+   *  GeometryCollection child inherits the group's geometry exactly as the
+   *  point walk does. The kind tracks `feature.geometry` when present:
+   *  a shared point feature leaf (Point / MultiPoint, or a GeometryCollection
+   *  point member with `getLatLng`) → "point"; any other geometry → "path"
+   *  (centered on the shape's centroid / bounds). A Point/MultiPoint feature
+   *  without `getLatLng` keeps the old "point" answer. With no geometry the
+   *  shared coordinate capability decides: `getLatLng` → "point", else "path".
    *  Reading the kind once keeps `isPointAnchor` and `resolveAnchor` from
    *  drifting apart on leaves that carry both (e.g. an L.Circle). */
   private anchorKind(leaf: L.Layer): "point" | "path" {
-    const geom = (leaf as L.Layer & { feature?: GeoJSON.Feature }).feature?.geometry;
+    const geom = pointFeatureOf(leaf)?.geometry;
     if (geom) {
+      // A GeometryCollection is admitted by the shared predicate only for its
+      // coordinate-bearing members; path members have no getLatLng and stay
+      // "path". An L.Circle with a polygon geometry is rejected here, so its
+      // label keeps the path offset while resolveAnchor honours getLatLng.
+      if (isPointFeatureLeaf(leaf)) return "point";
       return geom.type === "Point" || geom.type === "MultiPoint" ? "point" : "path";
     }
-    return typeof (leaf as L.Layer & { getLatLng?: () => L.LatLng }).getLatLng ===
-      "function"
-      ? "point"
-      : "path";
+    return isPointGeometryLeaf(leaf) ? "point" : "path";
   }
 
   /** Whether the label for a leaf offsets as a point (marker) rather than
@@ -395,10 +404,13 @@ class LabelManager {
 
   /** Resolve the anchor latlng for a feature leaf.
    *  Point (marker, no geometry) → `getLatLng()`; Polygon / MultiPolygon →
-   *  area centroid; other paths → bounds center. `getLatLng` still wins on
+   *  area centroid; other paths → bounds center. The feature geometry is the
+   *  shared own-or-inherited read (`pointFeatureOf`), so a child marker of a
+   *  MultiPoint / GeometryCollection group resolves through its group's
+   *  feature the same way the point walk does. `getLatLng` still wins on
    *  a leaf that carries BOTH (e.g. a Circle) so the label follows the
-   *  marker's live position; `anchorKind` reports such a leaf as "path" so
-   *  the offset is drawn for a shape, not a marker.
+   *  marker's live position; `anchorKind` reports a circle with polygon
+   *  geometry as "path" so the offset is drawn for a shape, not a marker.
    *  Returns null when the leaf has no usable geometry. */
   resolveAnchor(leaf: L.Layer): L.LatLng | null {
     // Duck-type for a point accessor (markers expose getLatLng); fall back to
@@ -409,7 +421,7 @@ class LabelManager {
       const ll = getLatLng.call(leaf);
       if (ll) return ll;
     }
-    const geom = (leaf as L.Layer & { feature?: GeoJSON.Feature }).feature?.geometry;
+    const geom = pointFeatureOf(leaf)?.geometry;
     if (geom && (geom.type === "Polygon" || geom.type === "MultiPolygon")) {
       return areaCentroid(geom);
     }

@@ -105,6 +105,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
     circle.options = { fillColor: "#ff0000" };
     circle.setStyle = vi.fn();
     circle.getRadius = () => 5;
+    circle.getLatLng = () => ({ lat: 1, lng: 2 });
     return { options: {}, eachLayer: vi.fn((fn: (c: unknown) => void) => fn(circle)) };
   };
 
@@ -112,6 +113,9 @@ describe("styleCapability parity with the per-dimension gates", () => {
     const leaf: any = Object.create((window.L as any).Marker.prototype);
     leaf.feature = { properties: {} };
     leaf.options = { icon };
+    // Real L.Marker is coordinate-capable; geometry-family classification is
+    // the getLatLng capability, not an instanceof class list.
+    leaf.getLatLng = () => ({ lat: 1, lng: 2 });
     leaf.setIcon = vi.fn((next: unknown) => {
       leaf.options.icon = next;
       return leaf;

@@ -568,11 +568,10 @@ describe("follow-fill border mode", () => {
     const row = BORDER_DIMENSION.row(ui, "no_layer_obj") as HTMLElement;
     expect(row).not.toBeNull();
   });
-  it("borderCarriesValue is true for a CircleMarker the surface reads as unknown", () => {
-    // An unenveloped marker (no .feature) makes the surface answer UNKNOWN.
-    // geometryKindOf then walks the leaves and infers POINT from the
-    // CircleMarker, so a declared value border still carries value on such a
-    // layer instead of stepping aside.
+  it("borderCarriesValue is true for a bare CircleMarker the surface now reads as point", () => {
+    // Geometry family is capability-based: an unenveloped CircleMarker is
+    // still point geometry, so the surface answers POINT and a declared value
+    // border carries value without needing the leaf fallback.
     const leaves = [makeLayerForGeometry("point"), makeLayerForGeometry("point")];
     leaves.forEach(leaf => {
       delete leaf.feature;
@@ -588,6 +587,41 @@ describe("follow-fill border mode", () => {
       ".foliplus-style-border-mode-select",
     ) as HTMLSelectElement | null;
     // POINT inferred -> by_value is offered, proving the leaf inference ran.
+    expect(select).not.toBeNull();
+    expect(Array.from(select!.options).map(o => o.value)).toContain("value");
+  });
+  it("infers POINT from the leaves when a mixed layer makes the surface answer UNKNOWN", () => {
+    // A bare CircleMarker + a Polygon is a mixed (UNKNOWN) geometry family,
+    // so geometryKindOf walks the leaves: the shared point-capability
+    // predicate finds the CircleMarker and offers the value border.
+    const barePoint = makeLayerForGeometry("point");
+    delete barePoint.feature;
+    registerDeclared(
+      "unknown_point_mix",
+      { mode: "value", field: "count", scheme: "Reds" },
+      [barePoint, makeAreaLeaf(1)],
+    );
+    const row = BORDER_DIMENSION.row(ui, "unknown_point_mix") as HTMLElement;
+    document.body.appendChild(row);
+    const select = row.querySelector(
+      ".foliplus-style-border-mode-select",
+    ) as HTMLSelectElement | null;
+    expect(select).not.toBeNull();
+    expect(Array.from(select!.options).map(o => o.value)).toContain("value");
+  });
+  it("infers LINE from a non-polygon Polyline leaf in a mixed UNKNOWN layer", () => {
+    // Polyline + Polygon is mixed (UNKNOWN); the shared path predicates give
+    // Polygon priority, so the Polyline alone is seen as the line family.
+    registerDeclared(
+      "unknown_line_mix",
+      { mode: "value", field: "count", scheme: "Reds" },
+      [makeLayerForGeometry("line"), makeAreaLeaf(1)],
+    );
+    const row = BORDER_DIMENSION.row(ui, "unknown_line_mix") as HTMLElement;
+    document.body.appendChild(row);
+    const select = row.querySelector(
+      ".foliplus-style-border-mode-select",
+    ) as HTMLSelectElement | null;
     expect(select).not.toBeNull();
     expect(Array.from(select!.options).map(o => o.value)).toContain("value");
   });

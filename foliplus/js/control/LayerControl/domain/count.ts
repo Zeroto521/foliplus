@@ -6,6 +6,13 @@
 // only drops the cached count and the surface probe. The derived-state barrier
 // (invalidateDerived) stays in the orchestrator, so the barrier guard keeps
 // exactly one owning file (U2).
+//
+// Two separate facts share this cache: the count is the geometry census of
+// every recognised non-label geometry-family leaf (countFeatureGeometry),
+// while the type icon is the single geometry family only when every non-label
+// leaf belongs to it — any mix or unrecognised leaf is unknown
+// (getGeometryType: point / line / polygon / empty / unknown, no mixed value).
+// Both read core/layer/geometry.
 import { EVENTS, type EventBus, ORIGIN_KIND, publish } from "#core/event/index.js";
 import {
   GEOM_TYPE,
@@ -65,8 +72,8 @@ const createCounts = (deps: CountsDeps) => {
       );
     },
 
-    /** Geometry type is a snapshot of the surface probe; this is its single
-     *  writer. */
+    /** Geometry type is a snapshot of the surface probe (the geometry-family
+     *  icon rule, never the count); this is its single writer. */
     getLayerType(id: string): string | null {
       const layerInfo = registryOf().get(id);
       if (!layerInfo) return null;
@@ -135,6 +142,10 @@ const createCounts = (deps: CountsDeps) => {
       }
       const layer = layerOf(layerInfo);
       if (!layer) return undefined;
+      // The geometry census, independent of the type icon: every recognised
+      // non-label geometry-family leaf counts, including point leaves without
+      // `.feature`. Unrecognised/opaque leaves are not counted, but they still
+      // make getGeometryType return UNKNOWN.
       if (isGroupLike(layer)) return countFeatureGeometry(layer);
       return undefined;
     },

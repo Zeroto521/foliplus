@@ -128,14 +128,12 @@ describe("LayerController", () => {
     expect(pts).toEqual([{ lat: 1, lng: 2, marker: data }]);
   });
 
-  it("extractPoints rejects a plain Marker without .feature, matching the icon contract", () => {
-    // countFeatureGeometry counts a plain Marker (no .feature) as a point, but
-    // the layer's type icon shows "unknown" because .feature is required to
-    // extract coordinates/properties.  extractPoints is that same .feature
-    // gate, so a plain Marker must be rejected here too — otherwise the icon's
-    // "unknown" promise would diverge from downstream behavior.
-    // A Marker WITH .feature (consumable) is extracted, proving the gate is
-    // specifically the missing envelope, not Marker identity.
+  it("extractPoints rejects a plain Marker without .feature while the icon and count stay point", () => {
+    // The geometry family and the count are capability facts: a plain Marker
+    // (no .feature) is point geometry, so the layer's icon is point and the
+    // count includes it. `.feature` only gates consumable point features
+    // (extractPoints / Heatmap / export), so extractPoints rejects the bare
+    // Marker while accepting the one WITH .feature.
     class Marker {
       getElement() {
         return null;
@@ -162,8 +160,10 @@ describe("LayerController", () => {
       } as any,
     });
     // count treats both as points (count==2), but extractPoints returns only
-    // the consumable one — the count-vs-consumable contract held.
+    // the consumable one — the count-vs-consumable contract held, and the
+    // icon now agrees with the geometry family (point) instead of unknown.
     expect(manager.getFeatureCount("mixed")).toBe(2);
+    expect(manager.getLayerType("mixed")).toBe(GEOM_TYPE.POINT);
     const pts = manager.extractPoints("mixed");
     expect(pts.length).toBe(1);
     expect(pts[0].marker).toBe(consumed);
@@ -277,12 +277,15 @@ describe("LayerController", () => {
     });
 
     it("counts all markers, including markers without feature", () => {
-      // A plain folium.Marker() has no .feature; both markers are data points.
-      const m1 = makeLeaf(window.L.Marker, { feature: {} });
-      const m2 = makeLeaf(window.L.Marker);
+      // A plain folium.Marker() has no .feature; both markers are data points
+      // by their getLatLng capability, with or without a feature envelope.
+      const getLatLng = () => ({ lat: 1, lng: 2 });
+      const m1 = makeLeaf(window.L.Marker, { feature: {}, getLatLng });
+      const m2 = makeLeaf(window.L.Marker, { getLatLng });
       const layer = wrap(m1, m2);
       manager.registerLayer({ id: "mk", name: "Mk", layer });
       expect(manager.getFeatureCount("mk")).toBe(2);
+      expect(manager.getLayerType("mk")).toBe(GEOM_TYPE.POINT);
     });
 
     it("returns undefined for a registered layer whose findLayer resolves to nothing", () => {
