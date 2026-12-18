@@ -11,5 +11,6 @@ export { resolveProvider } from "./registry.js";
 export { createNominatim, formatAddress } from "./nominatim.js";
 export { createPhoton } from "./photon.js";
 export { createPelias } from "./pelias.js";
-export { createThrottleQueue, lastRequestAt, markRequest } from "./rateLimit.js";
+export { createThrottleQueue } from "./rateLimit.js";
+export { GeocodeRuntime, lastRequestAt, markRequest } from "./runtime.js";
 export { cacheSuggestion, geocode, reverseGeocode } from "./geocoder.js";

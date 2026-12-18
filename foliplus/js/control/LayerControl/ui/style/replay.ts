@@ -12,7 +12,9 @@ import { type SchedulerFace, scheduleStyleDimApply } from "./styleBag.js";
 /** A replay callback: re-run the owning dimension's apply for one layer. */
 type FaceReplay = (layerId: string) => void;
 
-const replays = new Map<LayerUI, Map<SchedulerFace, FaceReplay>>();
+/** Weak key so a torn-down UI is collectable: this table is only read by key
+ *  (no iteration), so nothing needs the strong reference a Map would keep. */
+const replays = new WeakMap<LayerUI, Map<SchedulerFace, FaceReplay>>();
 
 /** Register (or replace) the replay callback for a UI + face. The caller is
  *  the face owner; it should register once per UI (idempotent — the last

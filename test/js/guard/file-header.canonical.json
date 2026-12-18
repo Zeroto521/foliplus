@@ -81,6 +81,7 @@
   "core/geocode/providerConfig",
   "core/geocode/rateLimit",
   "core/geocode/registry",
+  "core/geocode/runtime",
   "core/geocode/type",
   "core/geocode/util",
   "core/interaction/interactionManager",
