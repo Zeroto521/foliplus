@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 
 import folium
-from conftest import _js, load_geojson, panel_ready, use_page
+from conftest import _js, load_geojson, panel_ready, snippet, use_page
 
 from .helper import (
     _install_canvas_hook,
@@ -325,7 +325,7 @@ class TestExportMarkerPixelsBrowser:
             slug="export_hidpi",
             page_options={"device_scale_factor": 1.25},
         ) as (page, errors):
-            assert page.evaluate("window.devicePixelRatio") == 1.25
+            assert page.evaluate(snippet("common/read_device_pixel_ratio")) == 1.25
             _install_canvas_hook(page)
             _run_export(page)
             _wait_export_canvas_ready(page)
