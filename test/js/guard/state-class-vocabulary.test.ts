@@ -37,7 +37,10 @@ const CSS: Record<Token, { file: string; selector: string }> = {
   },
 };
 
-const TOKEN_WORD = /(is-on|loading|visible|open)/g;
+/** Whether `text` names the token as a whole word: a hyphenated class such as
+ *  `foliplus-dropdown-open` is not the bare `open` state. */
+const mentionsToken = (text: string, token: Token): boolean =>
+  new RegExp(`(?<![A-Za-z0-9-])${token}(?![A-Za-z0-9-])`).test(text);
 
 const sourceFile = (src: string, file: string): ts.SourceFile =>
   ts.createSourceFile(
@@ -67,7 +70,7 @@ const bareToken = (
     return TOKENS.includes(alias as Token) ? (alias as Token) : undefined;
   }
   if (ts.isNoSubstitutionTemplateLiteral(expr)) {
-    return TOKENS.find(token => expr.text.split(TOKEN_WORD).includes(token));
+    return TOKENS.find(token => mentionsToken(expr.text, token));
   }
   if (ts.isTemplateExpression(expr)) {
     for (const span of expr.templateSpans) {
@@ -76,12 +79,12 @@ const bareToken = (
     }
     return TOKENS.find(token =>
       [expr.head.text, ...expr.templateSpans.map(s => s.literal.text)].some(part =>
-        part.split(TOKEN_WORD).includes(token),
+        mentionsToken(part, token),
       ),
     );
   }
   const text = nodeText(expr);
-  return TOKENS.find(token => text?.split(TOKEN_WORD).includes(token));
+  return TOKENS.find(token => text !== undefined && mentionsToken(text, token));
 };
 
 /** Literal class writes in one file. The AST never yields comments, so no
@@ -92,14 +95,17 @@ const collect = (
   suffix = /\.ts$/,
   excludeOwners = true,
   scanSelectors = true,
+  extension: ".ts" | ".js" = ".ts",
 ): string[] => {
   const hits: string[] = [];
   const ownerPaths = new Set(Object.values(OWNERS));
-  // The walker must collect the same extension the caller filters on: the
-  // browser probe asks for `.js` entries, and a fixed `.ts` walk made that
-  // assertion scan an empty set.
-  const extensions = suffix.test("probe.js") ? [".js"] : [".ts"];
-  for (const file of walkFiles(join(root, dir), { extensions })) {
+  // Explicit extension: an unknown suffix fails loudly instead of silently
+  // walking `.ts` (the `.mjs` trap that made the browser probe empty).
+  const expected = extension === ".js" ? /\.js$/ : /\.ts$/;
+  if (suffix.source !== expected.source) {
+    throw new Error(`unsupported scan suffix ${suffix}; pass extension ".js" or ".ts"`);
+  }
+  for (const file of walkFiles(join(root, dir), { extensions: [extension] })) {
     const rel = relative(root, file).replace(/\\/g, "/");
     if (excludeOwners && ownerPaths.has(rel)) continue;
     if (!suffix.test(file)) continue;
@@ -120,14 +126,16 @@ const collect = (
 
     const scan = (node: ts.Node): void => {
       let written: Token | undefined;
+      let how = "";
       if (ts.isCallExpression(node)) {
         const callee = node.expression;
         if (
           ts.isPropertyAccessExpression(callee) &&
-          /^(add|remove|toggle|contains)$/.test(callee.name.text) &&
+          /^(add|remove|toggle)$/.test(callee.name.text) &&
           callee.expression.getText(sf).endsWith("classList")
         ) {
           written = node.arguments.map(arg => bareToken(arg, aliases)).find(Boolean);
+          how = `classList.${callee.name.text}`;
         }
         const attr = nodeText(node.arguments[0]);
         if (
@@ -136,6 +144,7 @@ const collect = (
           attr === "class"
         ) {
           written = bareToken(node.arguments[1], aliases);
+          how = 'setAttribute("class")';
         }
       }
       if (
@@ -143,6 +152,7 @@ const collect = (
         (node.name.getText(sf) === "class" || node.name.getText(sf) === '"class"')
       ) {
         written = bareToken(node.initializer, aliases);
+        how = "class property";
       }
       if (
         ts.isBinaryExpression(node) &&
@@ -150,10 +160,11 @@ const collect = (
         node.left.getText(sf).endsWith("className")
       ) {
         written = bareToken(node.right, aliases);
+        how = "className assignment";
       }
       if (written) {
         const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
-        hits.push(`${rel}:${line + 1}: bare "${written}" class write`);
+        hits.push(`${rel}:${line + 1}: bare "${written}" class write via ${how}`);
       }
       if (scanSelectors) {
         const texts: string[] = ts.isStringLiteralLike(node)
@@ -207,29 +218,78 @@ describe("state-class vocabulary", () => {
     expect(collect(REPO)).toEqual([]);
   });
 
-  // Reviewed snapshot of the browser snippets that write a state token
-  // directly. Before the walker fix this assertion scanned an empty set, so
-  // none of these were ever observed. Six are guard over-matches to narrow
-  // (`classList.contains` is a read, and `foliplus-dropdown-open` is a
-  // namespaced class, not the bare `open` state); three are MeasureControl
-  // fixtures that show the del icon before firing its click. Exact equality
-  // keeps the teeth: fixing a site or adding a new one fails until reviewed.
-  const BROWSER_LEGACY_WRITES = [
-    'test/js/browser/LayerControl/dropdown_overlay_contract.js:25: bare "open" class write',
-    'test/js/browser/LayerControl/dropdown_overlay_contract.js:28: bare "open" class write',
-    'test/js/browser/LayerControl/dropdown_overlay_contract.js:46: bare "open" class write',
-    'test/js/browser/LayerControl/mode_dropdown_outside_press.js:23: bare "open" class write',
-    'test/js/browser/LayerControl/mode_dropdown_outside_press.js:26: bare "open" class write',
-    'test/js/browser/LayerControl/mode_dropdown_outside_press.js:42: bare "open" class write',
-    'test/js/browser/MeasureControl/delete_marker_del_icon.js:12: bare "visible" class write',
-    'test/js/browser/MeasureControl/delete_marker_via_map.js:10: bare "visible" class write',
-    'test/js/browser/MeasureControl/read_del_icon_offsets.js:26: bare "visible" class write',
+  // The browser snippets that still write a state token directly. Six of the
+  // nine hits seen before the rules were narrowed were over-matches:
+  // `classList.contains` is a read and `foliplus-dropdown-open` is a
+  // namespaced class, not the bare `open` state. These three MeasureControl
+  // fixtures add `visible` to the del icon before firing its click; driving
+  // the real interaction is a separate browser-test change. Each entry is
+  // exact (message + reason): a fixed site or a new one fails the equality.
+  const BROWSER_ALLOWED_WRITES = [
+    {
+      hit: 'test/js/browser/MeasureControl/delete_marker_del_icon.js:12: bare "visible" class write via classList.add',
+      reason: "fixture shows the del icon before firing its click",
+    },
+    {
+      hit: 'test/js/browser/MeasureControl/delete_marker_via_map.js:10: bare "visible" class write via classList.add',
+      reason: "fixture shows the del icon before firing its click",
+    },
+    {
+      hit: 'test/js/browser/MeasureControl/read_del_icon_offsets.js:26: bare "visible" class write via classList.add',
+      reason: "fixture shows every del icon so they get DOM elements",
+    },
   ];
 
   it("browser probes assert visible states, never write a bare token", () => {
-    expect(collect(REPO, "test/js/browser", /\.js$/, false, false)).toEqual(
-      BROWSER_LEGACY_WRITES,
+    const hits = collect(REPO, "test/js/browser", /\.js$/, false, false, ".js");
+    expect(hits).toEqual(BROWSER_ALLOWED_WRITES.map(entry => entry.hit));
+    for (const entry of BROWSER_ALLOWED_WRITES) {
+      expect(
+        hits.filter(hit => hit === entry.hit),
+        entry.reason,
+      ).toHaveLength(1);
+    }
+  });
+
+  it("refuses a suffix the extension policy does not know", () => {
+    expect(() => collect(REPO, "test/js/browser", /\.mjs$/, false, false)).toThrow(
+      /unsupported scan suffix/,
     );
+  });
+
+  it("treats contains as a read and a namespaced class as not bare", () => {
+    const root = mkdtempSync(join(tmpdir(), "state-class-read-"));
+    try {
+      const dir = join(root, "foliplus", "js", "control", "X");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        join(dir, "ui.ts"),
+        [
+          'el.classList.contains("open");',
+          'el.classList.add("foliplus-dropdown-open");',
+        ].join("\n"),
+      );
+      expect(collect(root)).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("names the write form, so a read turning into a write is RED", () => {
+    const root = mkdtempSync(join(tmpdir(), "state-class-kind-"));
+    try {
+      const dir = join(root, "foliplus", "js", "control", "X");
+      mkdirSync(dir, { recursive: true });
+      const file = join(dir, "ui.ts");
+      writeFileSync(file, 'el.classList.contains("open");');
+      expect(collect(root)).toEqual([]);
+      writeFileSync(file, 'el.classList.add("open");');
+      expect(collect(root)).toEqual([
+        'foliplus/js/control/X/ui.ts:1: bare "open" class write via classList.add',
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("goes RED for every class-write spelling and ignores strings/comments", () => {
@@ -271,7 +331,9 @@ describe("state-class vocabulary", () => {
       const dir = join(root, "test", "js", "browser", "filter");
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, "probe.js"), 'el.classList.add("open");\n');
-      expect(collect(root, "test/js/browser", /\.js$/, false, false)).toHaveLength(1);
+      expect(
+        collect(root, "test/js/browser", /\.js$/, false, false, ".js"),
+      ).toHaveLength(1);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
