@@ -2168,7 +2168,11 @@ class LayerController implements LayerAPI {
     // releases the LayerDoc adapter (after its last filter flushes). The store
     // then keeps its writes in memory, so a control that outlives this one
     // cannot write through it.
-    this.panelHost.teardown();
+    try {
+      this.panelHost.teardown();
+    } finally {
+      this.filterHost.disposeHosts();
+    }
   }
 }
 

@@ -72,6 +72,8 @@ type FilterHostDeps = FilterHostState & FilterHostPorts;
 
 type FilterHost = {
   ensureHost(id: string): void;
+  /** Release every generic host this control registered (teardown). */
+  disposeHosts(): void;
   hasFields(id: string): boolean;
   dimensions(id: string): FilterDimension[];
   counts(id: string): { kept: number; total: number };
@@ -226,10 +228,13 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     );
   };
 
-  /** Register on first write; repeated registration is idempotent in the
-   *  filter store. The host supplies the carrier and the publish callback. */
+  /** One registration per layer: the source is a layer-level channel, so a
+   *  second ensure on the same layer must reuse the first host instead of
+   *  replacing it. The host supplies the carrier and the publish callback. */
+  const hostRegistrations = new Map<string, () => void>();
   const ensureHost = (id: string): void => {
-    deps.layerApiOf().registerFilterHost({
+    if (hostRegistrations.has(id)) return;
+    const release = deps.layerApiOf().registerFilterHost({
       layerId: id,
       source: FILTER_SOURCE.GENERIC,
       contractVersion: FILTER_HOST_CONTRACT_VERSION,
@@ -249,6 +254,15 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
         fields: () => fields(id),
       },
     });
+    hostRegistrations.set(id, release);
+  };
+
+  /** The store outlives the control: drop the generic hosts so a recreated
+   *  control (or another one) is not refused a slot this control no longer
+   *  serves. */
+  const disposeHosts = (): void => {
+    for (const release of hostRegistrations.values()) release();
+    hostRegistrations.clear();
   };
 
   /** The committed write funnel: the store owns normalize/persist/invalidate/
@@ -302,6 +316,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
 
   return {
     ensureHost,
+    disposeHosts,
     hasFields,
     dimensions,
     counts,

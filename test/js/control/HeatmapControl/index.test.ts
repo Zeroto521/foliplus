@@ -236,7 +236,7 @@ describe("HeatmapControl entry — half-initialised manager", () => {
     expect(ctrl.manager).toBeNull();
   });
 
-  it("a fresh control can re-register the same layer id without the old host", () => {
+  it("a fresh control must release the old host before re-registering", () => {
     const first = ctrl.mgr as HeatmapManager;
     const runtime = mockMap.runtime;
     const oldHost = {
@@ -259,15 +259,26 @@ describe("HeatmapControl entry — half-initialised manager", () => {
       invalidate: () => {},
       dimensions: () => [{ key: "new", caption: "new" }],
     };
+    const refusedRelease = runtime.registerFilterHost({
+      layerId: first.layerId,
+      source: "points",
+      contractVersion: 1,
+      host: freshHost as never,
+    });
+    // The stale host still owns the channel: the fresh registration is refused
+    // and the refused disposer cannot steal it.
+    expect(runtime.getFilterModel(first.layerId, "points")?.dimensions).toEqual([
+      { key: "old", caption: "old" },
+    ]);
+    refusedRelease();
+    staleRelease();
+
     const freshRelease = runtime.registerFilterHost({
       layerId: first.layerId,
       source: "points",
       contractVersion: 1,
       host: freshHost as never,
     });
-    // The replaced host's stale disposer must not remove the fresh host.
-    staleRelease();
-
     expect(runtime.sources(first.layerId)).toEqual(["points"]);
     expect(runtime.getFilterModel(first.layerId, "points")?.dimensions).toEqual([
       { key: "new", caption: "new" },
