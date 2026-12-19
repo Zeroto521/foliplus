@@ -10,6 +10,23 @@ from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
 from .tag import SUPPORTED_TAGS, TS_OBJECTS, TS_PRIMITIVES, UNSET, validate_shape
 
+_ALLOWED_BUILTINS = frozenset(
+    {
+        "bool",
+        "bytes",
+        "dict",
+        "float",
+        "frozenset",
+        "int",
+        "list",
+        "object",
+        "set",
+        "str",
+        "tuple",
+        "type",
+    }
+)
+
 
 @dataclass(frozen=True)
 class FieldSpec:
@@ -267,24 +284,6 @@ def evaluate(arg: Any) -> Any:
         return ast.literal_eval(arg)
     except (ValueError, SyntaxError):
         raise ValueError(f"unsupported union branch annotation: {arg!r}") from None
-
-
-_ALLOWED_BUILTINS = frozenset(
-    {
-        "bool",
-        "bytes",
-        "dict",
-        "float",
-        "frozenset",
-        "int",
-        "list",
-        "object",
-        "set",
-        "str",
-        "tuple",
-        "type",
-    }
-)
 
 
 def is_nullable(hint: Any) -> bool:
