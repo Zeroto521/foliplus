@@ -249,8 +249,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/BaseControl.ts",
-    line: 287,
-    lines: [287, 292],
+    line: 285,
+    lines: [285, 290],
     reason: "BaseControl implements the sanctioned on/onMap/effect listener lifecycle",
   },
 ];
