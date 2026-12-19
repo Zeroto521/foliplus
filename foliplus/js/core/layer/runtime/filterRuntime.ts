@@ -154,7 +154,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       failure.cause,
     );
     try {
-      map.foliplus?.onError?.("filter.hostError", failure.cause);
+      map.foliplus?.onError?.(FAIL.HOST_ERROR, failure.cause);
     } catch {
       // A broken diagnostic hook is worse than none.
     }
@@ -336,6 +336,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
 };
 
 const runtimes = new WeakMap<L.Map, FilterRuntime>();
+const filterFaces = new WeakMap<L.Map, LayerFilterFace>();
 
 /** The map's single filter runtime; created on first use (in-memory seam). */
 const ensureFilterRuntime = (map: L.Map): FilterRuntime => {
@@ -394,8 +395,6 @@ const createFilterFace = (runtime: FilterRuntime): LayerFilterFace => ({
     return had;
   },
 });
-
-const filterFaces = new WeakMap<L.Map, LayerFilterFace>();
 
 /** The map's filter slot implementation: the one filter face the mounted
  *  LayerAPI owner delegates to. Created with the runtime, so it is available

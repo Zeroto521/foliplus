@@ -1704,8 +1704,10 @@ describe("no legacy fillMode alias (compat surface removed)", () => {
   it("keeps stored filter slots when another dimension is saved", () => {
     // The filter runtime owns the filter slots of the same layer record. A
     // visibility/label save re-projects layers from the intent store, which
-    // carries no filter slots, so the write must carry the stored ones through
-    // (a filter-only layer id included).
+    // carries no filter slots, so the write must carry the stored ones through.
+    // A filter-only id the intent projection does not know keeps ONLY its
+    // filter segment: the old visible/name/label fields are never resurrected
+    // from the stored row (mergeFields' tombstone branch).
     const atom = { kind: "atom", field: "v", op: "eq", value: 1 } as const;
     const other = { kind: "atom", field: "w", op: "eq", value: 3 } as const;
     seedStorage({
@@ -1713,7 +1715,8 @@ describe("no legacy fillMode alias (compat surface removed)", () => {
       layers: {
         a: { overrides: [], filter: { generic: { value: atom, owned: true } } },
         onlyFilter: {
-          overrides: [],
+          overrides: ["visible"],
+          visible: true,
           filter: { generic: { value: other, owned: true } },
         },
       },
