@@ -5,6 +5,7 @@
 // through this store, mirroring LayerControl's persistence.ts convention: one store
 // class, keys in const.ts STORAGE, no direct Storage access outside.
 import * as CONST from "./const.js";
+import { type MeasureRecord, openMeasureRecord } from "./record.js";
 import {
   EVENTS,
   ORIGIN_KIND,
@@ -15,12 +16,6 @@ import {
 import type { ControlEnv } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
-import {
-  type Persisted,
-  createPersisted,
-  loadVersioned,
-  saveVersioned,
-} from "#platform/storage.js";
 
 /** Central store for all measurements. Owns the array, the id counter, the
  * persist-failure notification, and LAYER_ITEM_CONTENT_CHANGE emission. Callers
@@ -33,33 +28,16 @@ class MeasureStore {
   private readonly T: (key: string) => string;
   private readonly layerId: string;
   private warned = false;
-  private readonly persistBinding: Persisted;
+  private readonly record: MeasureRecord;
 
   constructor(map: L.Map, env: ControlEnv, layerId: string) {
     this.map = map;
     this.config = env.config as ConfigMeasure;
     this.T = env.T;
     this.layerId = layerId;
-    // Write-through binding: the array is durable the moment a mutation lands,
-    // so teardown flush is a no-op safety net. Failure surfaces through the
-    // quota hint below rather than through the return value.
-    this.persistBinding = createPersisted({
-      save: () =>
-        saveVersioned(CONST.STORAGE.KEY, {
-          data: this.list,
-          version: CONST.RECORD_VERSION,
-          name: this.config.name,
-          dataField: "items",
-        }),
-      onFlushError: () => {
-        if (!this.warned) {
-          this.warned = true;
-          this.map.foliplus?.hint.set(this.config.name, "", this.T("err_not_saved"), {
-            duration: HINT_DURATION.PERSIST,
-          });
-        }
-      },
-    });
+    // The component codec joins the generic record: the kernel owns the
+    // authority, the queue and the one write; this store owns the list.
+    this.record = openMeasureRecord(map, this.config.name);
   }
 
   /** Current measurements (live reference — mutating it without a store method
@@ -75,15 +53,10 @@ class MeasureStore {
 
   // ── Persistence ────────────────────────────────────────────────────
 
-  /** Load measurements from localStorage via the shared versioned envelope
-   *  reader. Tolerates the legacy bare-array shape and corrupt records. */
+  /** Load measurements from the record's in-memory authority (read once at
+   *  registration). A missing or refused record reads as an empty list. */
   load(): MeasureData[] {
-    return (
-      loadVersioned<MeasureData>(CONST.STORAGE.KEY, {
-        name: this.config.name,
-        dataField: "items",
-      }) ?? []
-    );
+    return this.record.read();
   }
 
   /** Replace the in-memory list without persisting (used by restore, which
@@ -106,8 +79,24 @@ class MeasureStore {
    *  is lost, which is what the message says. Count emission still runs, so the
    *  LayerControl count column keeps tracking the live list. */
   persist(): void {
-    this.persistBinding.schedule();
+    // submitSync returns the one write's outcome. The list is unbounded, so a
+    // rejected write is surfaced once per store: the state is environmental
+    // (quota taken by other tabs, third-party storage off) and cannot be fixed
+    // from the page. The data stays live in memory and on the map; only the
+    // reload-restorable copy is lost.
+    if (!this.record.write(this.list) && !this.warned) {
+      this.warned = true;
+      this.map.foliplus?.hint.set(this.config.name, "", this.T("err_not_saved"), {
+        duration: HINT_DURATION.PERSIST,
+      });
+    }
     this.emitCount();
+  }
+
+  /** Teardown: flush and release this instance's capability. The last store on
+   *  the map unregisters the record; storage content stays. */
+  dispose(): void {
+    this.record.dispose();
   }
 
   /** Emit LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes the count column

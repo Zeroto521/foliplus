@@ -80,23 +80,22 @@ describe("MeasureManager — persistence", () => {
     });
   });
 
-  it("restoreMeasurements leaves an id-less persisted measurement as-is (no id backfill)", () => {
-    const { manager } = makeManager();
-    // C5 removed the legacy id backfill: an old record that predates the id
-    // field is loaded unchanged (its id stays undefined) rather than getting
-    // a generated one. Later onUpdate/onDelete paths that match by id simply
+  it("restores an id-less persisted measurement as-is (no id backfill)", () => {
+    // C5 removed the legacy id backfill: a record that predates the id field
+    // is loaded unchanged (its id stays undefined) rather than getting a
+    // generated one. Later onUpdate/onDelete paths that match by id simply
     // won't resolve such a row — the old data is not migrated.
+    const row = { type: "marker", lng: 121, lat: 31 };
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
-      JSON.stringify([{ type: "marker", lng: 121, lat: 31 }]),
+      JSON.stringify({ version: CONST.RECORD_VERSION, items: [row] }),
     );
-    manager.restoreMeasurements();
+    const { manager } = makeManager();
     const m = manager.store.all()[0];
     expect(m.id).toBeUndefined();
     // The unchanged record is not re-persisted with a fabricated id.
     const persisted = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!);
-    expect(Array.isArray(persisted)).toBe(true);
-    expect(persisted[0].id).toBeUndefined();
+    expect(persisted.items[0].id).toBeUndefined();
   });
 });
 

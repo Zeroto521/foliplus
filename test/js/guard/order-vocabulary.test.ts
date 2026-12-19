@@ -223,7 +223,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 257,
+    nearLine: 255,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     reason:
@@ -841,7 +841,7 @@ describe("node-record membership tests use own keys", () => {
   // per-map filter runtime and the frozen-AST model (447 on the merged tree).
   // 447 on the merged tree; the core-owned filter persistence retires two files
   // (the private internal entry, the control filter document writer) and adds one.
-  const PRODUCTION_FILES = 455;
+  const PRODUCTION_FILES = 456;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
