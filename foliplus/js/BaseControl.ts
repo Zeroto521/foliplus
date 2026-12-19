@@ -44,18 +44,16 @@
 //     what this class exists for.
 //   - `this.signal` throws when the control is detached; a detached read
 //     is a programming error, and a silent fallback would hide it.
+import { identityRegistryOf, isBuiltinOwner } from "#core/controlIdentity.js";
 import {
   type ControlEventProducer,
   EVENTS,
-  ensureEvents,
-  publish,
-} from "#core/event/index.js";
-import {
   type OwnerRegistration,
   type ProducerTransport,
   createOwnerRegistration,
-} from "#core/event/producer.js";
-import { identityRegistryOf, isBuiltinOwner } from "#core/lifecycle/controlIdentity.js";
+  ensureEvents,
+  publish,
+} from "#core/event/index.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";

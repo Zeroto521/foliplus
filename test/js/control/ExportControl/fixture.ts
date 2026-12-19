@@ -6,9 +6,9 @@
 // a test can drive cropState/savedBounds without a real crop-box DOM. Keeping
 // them here means a constructor requirement only has to be satisfied once.
 import { vi } from "vitest";
+import { identityRegistryOf } from "#core/controlIdentity.js";
 import { ensureEvents } from "#core/event/index.js";
-import { createOwnerRegistration } from "#core/event/producer.js";
-import { identityRegistryOf } from "#core/lifecycle/controlIdentity.js";
+import { createOwnerRegistration } from "#core/event/index.js";
 import { ExportManager } from "#control/ExportControl/manager.js";
 
 /** Minimal map mock satisfying the ExportManager constructor contract.

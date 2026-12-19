@@ -1,10 +1,10 @@
-// test/js/core/lifecycle/controlIdentity.test.ts
+// test/js/core/controlIdentity.test.ts
 // Owner identity: R1 namespace rules, per-map identity, refcounts,
 // tombstones and stale-handle rejection. The registry is exercised through
 // the same handle factory the public map API uses.
 import { describe, expect, it } from "vitest";
-import { createOwnerRegistration } from "#core/event/producer.js";
-import { identityRegistryOf, isBuiltinOwner } from "#core/lifecycle/controlIdentity.js";
+import { identityRegistryOf, isBuiltinOwner } from "#core/controlIdentity.js";
+import { createOwnerRegistration } from "#core/event/index.js";
 
 const transport = () => ({
   emit: () => void 0,

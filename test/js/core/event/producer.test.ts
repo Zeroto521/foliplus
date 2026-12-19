@@ -2,14 +2,14 @@
 // The control event producer: wire-name rules, payload safety, the core-owned
 // origin and transaction settlement, exercised without a bus or a control.
 import { describe, expect, it } from "vitest";
+import { identityRegistryOf } from "#core/controlIdentity.js";
 import {
   EVENTS,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
+  createOwnerRegistration,
   ensureEvents,
 } from "#core/event/index.js";
-import { createOwnerRegistration } from "#core/event/producer.js";
-import { identityRegistryOf } from "#core/lifecycle/controlIdentity.js";
 
 type Emitted = {
   event: string;

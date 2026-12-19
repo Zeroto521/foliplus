@@ -1,8 +1,9 @@
 import { makeConfig } from "../../config-fixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { afterEach, beforeEach, vi } from "vitest";
+import { identityRegistryOf } from "#core/controlIdentity.js";
 import { ensureEvents } from "#core/event/index.js";
-import { createOwnerRegistration } from "#core/event/producer.js";
+import { createOwnerRegistration } from "#core/event/index.js";
 import {
   ROLE,
   folderDocKey,
@@ -11,7 +12,6 @@ import {
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
-import { identityRegistryOf } from "#core/lifecycle/controlIdentity.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import type { ComponentConfig, ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";

@@ -1,7 +1,7 @@
 // core/event/producer — the typed capability through which a control
 // declares and emits its own events.
 //
-// Identity lives in the shared `core/lifecycle/controlIdentity` registry; this
+// Identity lives in the shared `core/controlIdentity` registry; this
 // module only adds the event vocabulary (channel rules, component-owned names)
 // and the payload contract. A control never touches the bus directly: the
 // producer needs a transport (emit + policy declaration), not the EventBus
@@ -11,7 +11,7 @@ import type {
   ControlIdentityRegistry,
   OwnerDescriptor,
   OwnerEntry,
-} from "../lifecycle/controlIdentity.js";
+} from "../controlIdentity.js";
 import { EVENTS, ORIGIN_KIND, PROGRAMMATIC_VIA, isVoidEvent } from "./const.js";
 import type { EventOrigin, EventPayloadMap } from "./type.js";
 import { createLogger } from "#platform/log.js";

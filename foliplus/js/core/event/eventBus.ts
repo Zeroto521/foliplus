@@ -22,7 +22,7 @@ import {
 } from "./const.js";
 import { createOwnerRegistration } from "./producer.js";
 import type { EventMeta, EventOrigin, EventPayloadMap } from "./type.js";
-import { identityRegistryOf } from "#core/lifecycle/controlIdentity.js";
+import { identityRegistryOf } from "#core/controlIdentity.js";
 import { mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 

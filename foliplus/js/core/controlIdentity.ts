@@ -1,4 +1,4 @@
-// core/lifecycle/controlIdentity — the shared control identity model: one
+// core/controlIdentity — the shared control identity model: one
 // owner registry per map, opaque owner ids and declarative namespaces.
 //
 // This is the only place the owner rules live. The event producer, and later
