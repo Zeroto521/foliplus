@@ -56,6 +56,7 @@ const SUPPORT_OVERSIZED = {
  *  the split card that removes it. A split deletes its entry in the same PR.
  *  @type {Record<string, string>} */
 const OVERSIZED = {
+  "control/LayerControl/persistence/index.test.ts": "split pending — blocked by #1284",
   "control/LayerControl/label/index.test.ts": "split pending — blocked by #1284",
   "control/LayerControl/ui/listPanel/visibility.test.ts":
     "split pending — blocked by #1284",
