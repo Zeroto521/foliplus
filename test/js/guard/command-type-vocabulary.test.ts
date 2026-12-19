@@ -38,6 +38,8 @@ const GUIDE = resolve(ROOT, "doc/source/guide/layer-api.md");
 const DEFINITION_ROOTS = ["foliplus/js", "test/js", "script"];
 /** The vocabulary names that must each have exactly one definition. */
 const VOCABULARY_NAMES = ["LAYER_COMMAND", "LAYER_COMMAND_KINDS"] as const;
+/** The three-tree source cache; callers get a copy because they inject probes. */
+let definitionSources: Map<string, string> | undefined;
 
 /** The one public command table: the named LAYER_COMMAND members. */
 const commandMembersOf = (src: string): [string, string][] => {
@@ -148,6 +150,9 @@ const commandLiteralScan = (
  *  of the match. A re-export (`export { LAYER_COMMAND }`) is not a variable
  *  statement, so the barrel legitimately forwards the owner. */
 const definitionSitesOf = (file: string, src: string, name: string): string[] => {
+  // Cheap text prefilter: a file that does not even spell the name cannot
+  // declare it, so the AST parse (the expensive part) runs on a handful.
+  if (!src.includes(name)) return [];
   const sf = ts.createSourceFile(
     file,
     src,
@@ -191,18 +196,23 @@ const commandDefinitionProblems = (files: Map<string, string>): string[] => {
 };
 
 const definitionFiles = (): Map<string, string> => {
-  const out = new Map<string, string>();
-  for (const root of DEFINITION_ROOTS) {
-    const abs = resolve(ROOT, root);
-    for (const file of globSync({
-      cwd: abs,
-      patterns: ["**/*.{ts,mjs,cjs,js}"],
-      absolute: true,
-    })) {
-      out.set(relative(ROOT, file).replace(/\\/g, "/"), readFileSync(file, "utf8"));
+  if (definitionSources === undefined) {
+    definitionSources = new Map<string, string>();
+    for (const root of DEFINITION_ROOTS) {
+      const abs = resolve(ROOT, root);
+      for (const file of globSync({
+        cwd: abs,
+        patterns: ["**/*.{ts,mjs,cjs,js}"],
+        absolute: true,
+      })) {
+        definitionSources.set(
+          relative(ROOT, file).replace(/\\/g, "/"),
+          readFileSync(file, "utf8"),
+        );
+      }
     }
   }
-  return out;
+  return new Map(definitionSources);
 };
 
 const productionFiles = (): Map<string, string> => {
