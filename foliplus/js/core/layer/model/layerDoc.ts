@@ -13,9 +13,12 @@
 // which is the one shape gate (the domain payloads carry no version of their
 // own). User ruling: no compatibility branches, one release note.
 import { type Debounced, debounce } from "#platform/debounce.js";
-import { loadRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";
-
-type MapLike = { getContainer: () => { id: string } };
+import {
+  type MapLike,
+  loadRecord,
+  saveRecord,
+  scopedStorageKey,
+} from "#platform/storage.js";
 
 /** The single storage-key suffix for the aggregated record. */
 const STORAGE_SUFFIX = "layer_doc" as const;

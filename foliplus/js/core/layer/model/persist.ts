@@ -13,8 +13,7 @@
 // storage failures to its caller).
 import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
 import { readLayerDoc, saveLayerDoc } from "./layerDoc.js";
-
-type MapLike = { getContainer: () => { id: string } };
+import type { MapLike } from "#platform/storage.js";
 
 /** Load the saved order document. Returns null when absent/unreadable/invalid
  *  (the caller then uses defaultDoc()). Over-depth subtrees are dropped, not fatal. */

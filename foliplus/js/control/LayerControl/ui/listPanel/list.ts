@@ -62,7 +62,7 @@ import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.j
 import * as SVGs from "#control/LayerControl/icon.js";
 
 type BranchEntry = Extract<ProjectedEntry, { members: LayerRecord[] }>;
-type OrderView = ReturnType<LayerUI["c"]["orderView"]>;
+type PanelOrderView = ReturnType<LayerUI["c"]["orderView"]>;
 type MemberSlot = { branchKey: string; isLast: boolean };
 type ViewIndex = {
   branches: Map<string, Map<string, BranchEntry>>;
@@ -73,8 +73,8 @@ type ViewIndex = {
 // next applyOrder), not per row and not per draw. Shared by both reads, it
 // avoids a second registry projection or a linear scan of
 // View.entries on every pass.
-const viewIndexByView = new WeakMap<OrderView, ViewIndex>();
-const indexOfView = (view: OrderView): ViewIndex => {
+const viewIndexByView = new WeakMap<PanelOrderView, ViewIndex>();
+const indexOfView = (view: PanelOrderView): ViewIndex => {
   let index = viewIndexByView.get(view);
   if (!index) {
     index = { branches: new Map(), members: new Map() };
@@ -566,7 +566,7 @@ const roleLabel = (role: string): string =>
 const displayEntries = (
   ui: LayerUI,
   role: string,
-  view?: OrderView,
+  view?: PanelOrderView,
 ): ProjectedEntry[] => (view ?? ui.c.orderView()).entries[role as LayerRole] ?? [];
 const renderInitialList = (ui: LayerUI) => {
   // Take the container once: nothing below notifies, so this local stays the
@@ -690,7 +690,7 @@ const renderInitialList = (ui: LayerUI) => {
 const createRowNode = (
   ui: LayerUI,
   row: RowModel,
-  view: OrderView,
+  view: PanelOrderView,
 ): HTMLElement | null => {
   if (row.kind === ROW_KIND.ROLE) {
     return renderToggleAllRow(
@@ -1019,7 +1019,7 @@ const renderFolderRow = (
 const memberInfo = (
   ui: LayerUI,
   layerInfo: LayerRecord,
-  view?: OrderView,
+  view?: PanelOrderView,
 ): { isMember: boolean; isLast: boolean; branchKey: string } => {
   const slot = indexOfView(view ?? ui.c.orderView())
     .members.get(layerInfo.role)
@@ -1037,7 +1037,11 @@ const memberInfo = (
  *  render time) and refreshed by onLayerItemCountChange.
  *  @param {LayerRecord} layerInfo - Layer metadata.
  *  @returns {HTMLElement} The row element. */
-const renderLayerItem = (ui: LayerUI, layerInfo: LayerRecord, view?: OrderView) => {
+const renderLayerItem = (
+  ui: LayerUI,
+  layerInfo: LayerRecord,
+  view?: PanelOrderView,
+) => {
   const name = displayName(ui, layerInfo.id);
 
   const typeIconEl = dom.el("div", { class: CONST.CLASSES.TYPE_ICON_COL });
