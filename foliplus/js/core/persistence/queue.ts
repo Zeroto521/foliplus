@@ -52,6 +52,7 @@ const enqueue = (
   domain: string,
   owner: number,
   reducer: DomainReducer<unknown>,
+  mode: "compose" | "replace" = "compose",
 ): void => {
   // A new update gets a fresh retry budget: the failure belonged to the
   // previous write, not to this one.
@@ -59,6 +60,9 @@ const enqueue = (
   state.terminal = false;
   const last = state.pending[state.pending.length - 1];
   if (last?.domain === domain && last.owner === owner && last.epoch === state.epoch) {
+    // An absolute patch supersedes the earlier ones from the same owner: only
+    // the last reducer can contribute. An incremental one still composes.
+    if (mode === "replace") last.reducers.length = 0;
     last.reducers.push(reducer);
   } else {
     state.pending.push({ domain, owner, epoch: state.epoch, reducers: [reducer] });

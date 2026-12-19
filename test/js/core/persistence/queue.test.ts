@@ -90,6 +90,24 @@ describe("persistence queue", () => {
     expect(handle.read()!.value).toBe(111);
   });
 
+  it("submitReplace collapses an owner's absolute patches to the last one", () => {
+    const storage = flakyStorage();
+    const { handle, domain } = openValue(storage);
+    const applied: string[] = [];
+    domain.submitReplace(value => {
+      applied.push("first");
+      return (value ?? 0) + 1;
+    });
+    domain.submitReplace(value => {
+      applied.push("second");
+      return (value ?? 0) + 10;
+    });
+    expect(handle.stats().pending).toBe(1);
+    handle.flush();
+    expect(applied).toEqual(["second"]);
+    expect(handle.read()!.value).toBe(10);
+  });
+
   it("keeps the submission order across domains", () => {
     vi.useFakeTimers();
     const storage = flakyStorage();

@@ -77,6 +77,11 @@ interface DomainHandle<D> {
   readonly name: string;
   read(): D | undefined;
   submit(reducer: DomainReducer<D>): void;
+  /** Submit an absolute patch: it supersedes every still-pending update of this
+   *  owner on this domain. Use it when the reducer recomputes the whole domain
+   *  from live sources (the last resolver wins, as the pre-kernel queue did);
+   *  `submit` keeps composing for incremental reducers. */
+  submitReplace(reducer: DomainReducer<D>): void;
   submitSync(reducer: DomainReducer<D>): boolean;
   dispose(): void;
 }

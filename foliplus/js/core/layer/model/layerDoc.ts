@@ -129,9 +129,10 @@ const queueLayerDoc = (map: MapLike, patch: LayerDocPatch): void => {
   for (const domain of DOMAINS) {
     const value = patch[domain];
     if (value === undefined) continue;
-    // The lazy source is resolved when the kernel applies the update, so a
-    // batch still collapses to its final state.
-    domainOf(map, domain).submit(() => resolveValue(value));
+    // The lazy source is resolved when the kernel applies the update; it is an
+    // absolute patch, so a batch collapses to its final resolver exactly like
+    // the pre-kernel queue's one resolver per domain.
+    domainOf(map, domain).submitReplace(() => resolveValue(value));
   }
 };
 

@@ -90,11 +90,11 @@ class PersistenceKernel {
     return this.recordHandle<Domains>(state);
   }
 
-  /** Test isolation only: forget every record's content and cancel its timers,
-   *  as if the page had just loaded. The registry entries stay, so handles a
-   *  facade cached keep working against a fresh envelope. Production code never
-   *  calls it: a real map's kernel dies with the map. */
-  reset(): void {
+  /** TEST-ONLY: forget every record's content and cancel its timers, as if the
+   *  page had just loaded. The registry entries stay, so handles a facade
+   *  cached keep working against a fresh envelope. Production code never calls
+   *  it: a real map's kernel dies with the map, and the name says so. */
+  resetForTests(): void {
     for (const state of this.records.values()) {
       cancel(state);
       resetRecordState(state);
@@ -129,6 +129,9 @@ class PersistenceKernel {
         state.refs -= 1;
         if (state.refs > 0) return;
         // Teardown flushes its own dirty state before the registration goes.
+        // Domain capabilities still held by an owner go inert with it
+        // (state.refs === 0): they own no record any more, so a late submit
+        // must not resurrect a write behind the controller's back.
         flushQueue(state, true);
         cancel(state);
         state.timers.dispose();
@@ -152,11 +155,15 @@ class PersistenceKernel {
       name,
       read: () => (disposed ? undefined : (readDomain(state, name) as D | undefined)),
       submit: reducer => {
-        if (disposed) return;
+        if (disposed || state.refs === 0) return;
         enqueue(state, name, owner, reducer as (doc: unknown) => unknown);
       },
+      submitReplace: reducer => {
+        if (disposed || state.refs === 0) return;
+        enqueue(state, name, owner, reducer as (doc: unknown) => unknown, "replace");
+      },
       submitSync: reducer => {
-        if (disposed) return true;
+        if (disposed || state.refs === 0) return true;
         return submitSyncOp(state, name, owner, reducer as (doc: unknown) => unknown);
       },
       dispose: () => {
@@ -178,12 +185,20 @@ class PersistenceKernel {
     // Read-merge-write: pending updates are part of the document this
     // transaction reads, so it can never overwrite an owner's earlier change.
     flushQueue(state, false);
-    const backup = new Map<string, unknown>();
+    const backup = new Map<string, { value: unknown; raw: unknown }>();
+    const dirtyBefore = new Set(state.dirty);
     const staged: Array<{ domain: string; reducer: (doc: unknown) => unknown }> = [];
     const tx: TransactionHandle = {
       domain: <D>(name: string, codec: DomainCodec<D>) => ({
         submit: reducer => {
+          // Snapshot before ensureDomain: its one-time parse may set the value
+          // or drop an unreadable raw slice, and a rollback must undo both.
+          const known = state.domains.get(name);
+          if (known !== undefined && !backup.has(name)) {
+            backup.set(name, { value: known.value, raw: known.raw });
+          }
           ensureDomain(state, name, codec);
+          if (!backup.has(name)) backup.set(name, { value: undefined, raw: undefined });
           staged.push({ domain: name, reducer: reducer as (doc: unknown) => unknown });
         },
       }),
@@ -199,15 +214,21 @@ class PersistenceKernel {
     for (const { domain, reducer } of staged) {
       const slice = state.domains.get(domain);
       if (slice === undefined || slice.codec === null) continue;
-      if (!backup.has(domain)) backup.set(domain, slice.value);
+      if (!backup.has(domain))
+        backup.set(domain, { value: slice.value, raw: slice.raw });
       try {
         slice.value = reducer(slice.value);
         state.dirty.add(domain);
         state.present = true;
       } catch (error) {
-        for (const [name, value] of backup) {
+        for (const [name, saved] of backup) {
           const target = state.domains.get(name);
-          if (target !== undefined) target.value = value;
+          if (target === undefined) continue;
+          target.value = saved.value;
+          target.raw = saved.raw;
+        }
+        for (const name of backup.keys()) {
+          if (!dirtyBefore.has(name)) state.dirty.delete(name);
         }
         state.inTransaction = false;
         reportTransactionFailure(state, error);

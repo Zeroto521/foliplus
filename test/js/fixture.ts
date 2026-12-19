@@ -307,7 +307,7 @@ export function resetState(): void {
   // its in-memory authority and timers in place. The map identity is left
   // alone on purpose - suites that install their own map in beforeAll keep one
   // coherent object.
-  persistenceKernelOf(window.map).reset();
+  persistenceKernelOf(window.map).resetForTests();
   vi.clearAllMocks();
 }
 
