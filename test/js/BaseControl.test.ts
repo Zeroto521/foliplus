@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 
@@ -74,7 +75,7 @@ describe("BaseControl", () => {
     let producer: unknown = null;
 
     class TestCtrl extends BaseControl {
-      static eventNamespace = "acme.probe";
+      static ownerNamespace = "acme.probe";
       buildDOM() {
         producer = this.eventProducer;
         return document.createElement("div");
@@ -95,9 +96,9 @@ describe("BaseControl", () => {
     expect(events.active).toBe(false);
   });
 
-  it("refuses the reserved foliplus root for a non-manifest control", () => {
+  it("refuses the reserved foliplus root without the internal authority", () => {
     class TestCtrl extends BaseControl {
-      static eventNamespace = "foliplus.evil";
+      static ownerNamespace = "foliplus.evil";
       buildDOM() {
         return document.createElement("div");
       }
@@ -108,15 +109,15 @@ describe("BaseControl", () => {
     expect(() => ctrl.onAdd()).toThrow(/reserved/);
   });
 
-  it("allows the manifest's own control to use the reserved root", () => {
-    class ManifestCtrl extends BaseControl {
-      static eventNamespace = "foliplus.export";
+  it("allows a control carrying the internal authority to use the reserved root", () => {
+    class AuthorizedCtrl extends BaseControl {
+      static ownerNamespace = "foliplus.export";
+      static ownerAuthority = CORE_OWNER_AUTHORITY;
       buildDOM() {
         return document.createElement("div");
       }
     }
-    Object.defineProperty(ManifestCtrl, "name", { value: "ExportControl" });
-    const ctrl = new ManifestCtrl();
+    const ctrl = new AuthorizedCtrl();
     ctrl._map = map;
 
     expect(ctrl.onAdd()).toBeInstanceOf(HTMLElement);

@@ -20,11 +20,13 @@ import type * as ChromaJs from "chroma-js";
 import type * as GeoJSON from "geojson";
 import type * as Leaflet from "leaflet";
 import type {
+  OwnerDescriptor as CoreOwnerDescriptor,
+  OwnerCapabilityNeeds as CoreOwnerNeeds,
+  OwnerRegistration as CoreOwnerRegistration,
+} from "#core/controlIdentity.js";
+import type {
   EventBus as CoreEventBus,
   EventSubscriptionAPI as CoreEventSubscriptionAPI,
-  OwnerDescriptor as CoreOwnerDescriptor,
-  OwnerNeeds as CoreOwnerNeeds,
-  OwnerRegistration as CoreOwnerRegistration,
 } from "#core/event/index.js";
 import type {
   CreateCanvasAPI as CoreCreateCanvasAPI,

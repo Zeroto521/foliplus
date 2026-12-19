@@ -1,25 +1,32 @@
-// core/controlIdentity — the shared control identity model: one
-// owner registry per map, opaque owner ids and declarative namespaces.
+// core/controlIdentity — the shared owner identity model: one registry per map,
+// opaque owner ids, declarative namespaces and capability handles.
 //
-// This is the only place the owner rules live. The event producer, and later
-// the filter host or S2 handles, consume the same registry instead of
-// re-inventing component names. It knows nothing about events, filters or
-// layers: no domain vocabulary, no bus, no DOM.
+// This is the only place the owner rules live. Event, filter and persistence
+// capabilities attach to the same handle instead of re-inventing component
+// names. It knows nothing about events, filters or layers: no domain
+// vocabulary, no bus, no DOM.
 //
 // Two facts are kept apart on purpose:
 //   - `OwnerNamespace` is the stable, declarative string a component chooses
 //     (validated, unique per map while active, shared by its instances).
 //   - `OwnerId` is allocated by core at runtime (monotonic per map, never
 //     reused); it authorizes, and it is not persisted.
+import { mountMapApi } from "./mapApi.js";
 import type L from "leaflet";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("ControlIdentity");
 
 /** Stable declarative owner name; lower-case dot-separated segments. */
 type OwnerNamespace = string;
 /** Opaque runtime owner id; only this registry allocates it. */
 type OwnerId = number;
 
+/** The capability that lets core-owned entries use the reserved root. */
+const CORE_OWNER_AUTHORITY: unique symbol = Symbol("foliplus.coreOwner");
+
 /** The pair a capability is bound to. */
-interface ControlIdentity {
+interface OwnerIdentity {
   readonly ownerId: OwnerId;
   readonly namespace: OwnerNamespace;
 }
@@ -40,19 +47,52 @@ interface OwnerProvider {
 interface OwnerDescriptor {
   readonly namespace: string;
   readonly displayName?: string;
-  /** Optional stable provider key for the multi-instance check. */
   readonly provider?: string;
-  /** Optional diagnostics: the class and package that made the claim. */
   readonly ctor?: string;
   readonly packageName?: string;
+  /** Internal authority; never documented and never mounted on `map.foliplus`. */
+  readonly [CORE_OWNER_AUTHORITY]?: true;
 }
 
 /** One namespace's active owner. `refs` is the number of mounted handles. */
 interface OwnerEntry {
-  readonly identity: ControlIdentity;
+  readonly identity: OwnerIdentity;
   readonly provider: OwnerProvider;
   refs: number;
 }
+
+/** Capability names a caller can request. Extended by the owning domain. */
+interface OwnerCapabilityNeeds {}
+
+/** Capabilities merged into the registration handle. Extended by the owning
+ *  domain, so the neutral handle stays free of event/filter names. */
+interface OwnerCapabilities {}
+
+/** What a capability factory receives. `key` is the shared owner entry (a
+ *  stable object per active owner), while `isActive` is this handle's view. */
+interface OwnerCapabilityContext {
+  readonly identity: OwnerIdentity;
+  readonly key: object;
+  isActive(): boolean;
+  onRelease(hook: () => void): void;
+}
+
+interface OwnerCapabilityBinding {
+  readonly value: object;
+  deactivate(): void;
+}
+
+type OwnerCapabilityFactory = (
+  context: OwnerCapabilityContext,
+) => OwnerCapabilityBinding;
+
+interface OwnerHandle {
+  readonly identity: OwnerIdentity;
+  readonly active: boolean;
+  release(): void;
+}
+
+type OwnerRegistration = OwnerHandle & OwnerCapabilities;
 
 const NAMESPACE_MAX_LENGTH = 64;
 const NAMESPACE_SEGMENT = "[a-z][a-z0-9-]*";
@@ -62,22 +102,9 @@ const NAMESPACE_PATTERN = new RegExp(
 /** Reserved first segment, matched case-insensitively. */
 const RESERVED_NAMESPACE = "foliplus";
 
-/** Built-in owners are the only ones allowed to use the reserved root. The
- *  manifest is a declaration, not a bypass: every entry still registers
- *  through the same registry, uniqueness and refcount rules as any other
- *  owner. Third-party owners cannot add to it. */
-const BUILTIN_OWNER_MANIFEST = Object.freeze({
-  "foliplus.export": "ExportControl",
-  "foliplus.layer": "LayerControl",
-} as const);
-
-const isBuiltinOwner = (namespace: string, ctor: string): boolean =>
-  (BUILTIN_OWNER_MANIFEST as Readonly<Record<string, string>>)[namespace] === ctor;
-
 /** Why `namespace` is not a legal owner name, or null. Upper case is rejected,
- *  never silently lower-cased. `allowReserved` is only for the internal
- *  built-in path after the manifest check; the public registration never sets
- *  it. */
+ *  never silently lower-cased. `allowReserved` is only reachable through the
+ *  internal authority symbol; the public registration never carries it. */
 const namespaceProblem = (
   namespace: string,
   options: { readonly allowReserved?: boolean } = {},
@@ -134,21 +161,21 @@ class ControlIdentityRegistry {
 
   /** Register one mounted handle. Same namespace + same provider shares the
    *  entry (one owner id); a different provider is refused with both names. */
-  register(
-    namespace: OwnerNamespace,
-    descriptor: OwnerDescriptor,
-    options: { readonly allowReserved?: boolean } = {},
-  ): OwnerEntry {
-    const problem = namespaceProblem(namespace, options);
-    if (problem) throw new Error(problem);
+  register(namespace: OwnerNamespace, descriptor: OwnerDescriptor): OwnerEntry {
+    const problem = namespaceProblem(namespace, {
+      allowReserved: descriptor[CORE_OWNER_AUTHORITY] === true,
+    });
+    if (problem) throw new Error(log.msg(problem));
     const provider = providerOf(descriptor);
     const existing = this.active.get(namespace);
     if (existing) {
       if (existing.provider.providerKey !== provider.providerKey) {
         throw new Error(
-          `owner namespace "${namespace}" is already owned by ${describeProvider(
-            existing.provider,
-          )}, not ${describeProvider(provider)}`,
+          log.msg(
+            `owner namespace "${namespace}" is already owned by ${describeProvider(
+              existing.provider,
+            )}, not ${describeProvider(provider)}`,
+          ),
         );
       }
       existing.refs += 1;
@@ -202,5 +229,110 @@ const identityRegistryOf = (map: L.Map): ControlIdentityRegistry => {
   return registry;
 };
 
-export { identityRegistryOf, isBuiltinOwner };
-export type { ControlIdentity, ControlIdentityRegistry, OwnerDescriptor, OwnerEntry };
+/** Per-map capability factories. A domain registers its factory when its
+ *  runtime initializes; the owner API stays unaware of the domain. */
+const capabilityFactories = new WeakMap<L.Map, Map<string, OwnerCapabilityFactory>>();
+
+const provideOwnerCapability = (
+  map: L.Map,
+  name: string,
+  factory: OwnerCapabilityFactory,
+): void => {
+  let factories = capabilityFactories.get(map);
+  if (!factories) {
+    factories = new Map();
+    capabilityFactories.set(map, factories);
+  }
+  factories.set(name, factory);
+};
+
+/** Register one owner handle on a map. The registry allocates the owner id;
+ *  the caller never supplies one and never sees the registry. */
+const registerOwner = (
+  map: L.Map,
+  descriptor: OwnerDescriptor,
+  needs: OwnerCapabilityNeeds = {},
+): OwnerRegistration => {
+  ensureOwnerApi(map);
+  const registry = identityRegistryOf(map);
+  const entry = registry.register(descriptor.namespace, descriptor);
+  const bindings: OwnerCapabilityBinding[] = [];
+  const capabilities: Record<string, object> = {};
+  let released = false;
+  const isActive = (): boolean =>
+    !released &&
+    registry.currentOwner(entry.identity.namespace) === entry.identity.ownerId;
+  const context: OwnerCapabilityContext = {
+    identity: entry.identity,
+    key: entry,
+    isActive,
+    onRelease: hook =>
+      registry.onRelease(entry.identity.namespace, entry.identity.ownerId, hook),
+  };
+  try {
+    for (const [name, wanted] of Object.entries(needs)) {
+      if (!wanted) continue;
+      const factory = capabilityFactories.get(map)?.get(name);
+      if (!factory) {
+        throw new Error(
+          log.msg(
+            `owner "${descriptor.namespace}" requested capability "${name}", but no provider is registered on this map`,
+          ),
+        );
+      }
+      const binding = factory(context);
+      bindings.push(binding);
+      capabilities[name] = binding.value;
+    }
+  } catch (error) {
+    for (const binding of bindings.reverse()) binding.deactivate();
+    registry.release(entry.identity.namespace, entry.identity.ownerId);
+    throw error;
+  }
+  const release = (): void => {
+    if (released) return;
+    released = true;
+    for (const binding of bindings.reverse()) binding.deactivate();
+    registry.release(entry.identity.namespace, entry.identity.ownerId);
+  };
+  return Object.freeze({
+    identity: entry.identity,
+    get active() {
+      return isActive();
+    },
+    release,
+    ...capabilities,
+  }) as OwnerRegistration;
+};
+
+/** Seed the neutral owner registration on `map.foliplus`. Idempotent; the
+ *  registry itself is never mounted. */
+const ensureOwnerApi = (map: L.Map): void => {
+  if (map.foliplus?.registerOwner) return;
+  mountMapApi(map, "registerOwner", ((descriptor, needs) =>
+    registerOwner(map, descriptor, needs)) as MapFoliplus["registerOwner"]);
+};
+
+/** The internal authority pair a core-owned entry spreads into its control
+ *  spec. It grants only the reserved root; it is not an owner manifest and
+ *  does not exempt the entry from uniqueness, refcount or tombstone rules. */
+const coreOwnerNamespace = (namespace: string) =>
+  Object.freeze({
+    ownerNamespace: namespace,
+    ownerAuthority: CORE_OWNER_AUTHORITY,
+  });
+
+export {
+  CORE_OWNER_AUTHORITY,
+  coreOwnerNamespace,
+  ensureOwnerApi,
+  provideOwnerCapability,
+  registerOwner,
+};
+export type {
+  OwnerCapabilityBinding,
+  OwnerCapabilityContext,
+  OwnerCapabilityNeeds,
+  OwnerDescriptor,
+  OwnerRegistration,
+};

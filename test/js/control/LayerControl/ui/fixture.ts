@@ -1,9 +1,8 @@
 import { makeConfig } from "../../config-fixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { afterEach, beforeEach, vi } from "vitest";
-import { identityRegistryOf } from "#core/controlIdentity.js";
-import { ensureEvents } from "#core/event/index.js";
-import { createOwnerRegistration } from "#core/event/index.js";
+import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
+import { EVENTS, EVENT_POLICY_KIND, ensureEvents } from "#core/event/index.js";
 import {
   ROLE,
   folderDocKey,
@@ -702,24 +701,19 @@ const initFixture = (
 
   options.beforeController?.(map);
 
-  const bus = ensureEvents(map);
-  const owner = createOwnerRegistration(
-    identityRegistryOf(map),
-    {
-      emit: (event, payload, origin) => {
-        if (payload === undefined) bus.publish(event, origin);
-        else bus.publish(event, payload, origin);
-      },
-      declarePolicy: event => bus.declareNotification(event),
-    },
+  ensureEvents(map);
+  const owner = map.foliplus!.registerOwner(
     {
       namespace: "foliplus.layer",
       displayName: "LayerControl",
       provider: "LayerControl",
+      [CORE_OWNER_AUTHORITY]: true,
     },
-    {},
-    { allowReserved: true },
+    { events: true },
   );
+  owner.events!.own(EVENTS.LAYER_OVERLAY_CLEAR, {
+    kind: EVENT_POLICY_KIND.NOTIFICATION,
+  });
   const manager = createController(
     map,
     options.data ?? [

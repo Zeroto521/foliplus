@@ -6,9 +6,8 @@
 // a test can drive cropState/savedBounds without a real crop-box DOM. Keeping
 // them here means a constructor requirement only has to be satisfied once.
 import { vi } from "vitest";
-import { identityRegistryOf } from "#core/controlIdentity.js";
-import { ensureEvents } from "#core/event/index.js";
-import { createOwnerRegistration } from "#core/event/index.js";
+import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
+import { EVENTS, EVENT_POLICY_KIND, ensureEvents } from "#core/event/index.js";
 import { ExportManager } from "#control/ExportControl/manager.js";
 
 /** Minimal map mock satisfying the ExportManager constructor contract.
@@ -44,25 +43,20 @@ const makeMapMock = () => {
 /** The control's real capability on the fixture map: same registry and
  *  namespace as production, so a migrated publish is exercised, not stubbed. */
 const makeProducer = (map: L.Map = makeMapMock() as unknown as L.Map) => {
-  const bus = ensureEvents(map);
-  const registration = createOwnerRegistration(
-    identityRegistryOf(map),
-    {
-      emit: (event, payload, origin) => {
-        if (payload === undefined) bus.publish(event, origin);
-        else bus.publish(event, payload, origin);
-      },
-      declarePolicy: event => bus.declareNotification(event),
-    },
+  ensureEvents(map);
+  const registration = map.foliplus!.registerOwner(
     {
       namespace: "foliplus.export",
       displayName: "ExportControl",
       provider: "ExportControl",
+      [CORE_OWNER_AUTHORITY]: true,
     },
-    {},
-    { allowReserved: true },
+    { events: true },
   );
-  return { map, producer: registration.events!, registration };
+  const producer = registration.events!;
+  producer.own(EVENTS.BEFORE_EXPORT, { kind: EVENT_POLICY_KIND.NOTIFICATION });
+  producer.own(EVENTS.AFTER_EXPORT, { kind: EVENT_POLICY_KIND.TERMINAL });
+  return { map, producer, registration };
 };
 
 /** Build an ExportManager with every UI delegation stubbed, on the fixture map

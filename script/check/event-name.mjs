@@ -81,6 +81,18 @@ const parseEventPolicies = source => {
   return policies;
 };
 
+/** The EVENT_POLICY object literal text, or "" when it is absent. */
+const sourceOfPolicies = source => {
+  const start = source.indexOf("const EVENT_POLICY");
+  if (start < 0) return "";
+  const satisfies = source.indexOf("satisfies", start);
+  const end =
+    satisfies >= 0
+      ? source.indexOf(";", satisfies)
+      : source.indexOf("\n};", start);
+  return end > start ? source.slice(start, end) : "";
+};
+
 /** Collect every naming violation in an `EVENTS` entry list.
  *  @param entries [{key, value, line}] — as `parseEvents` returns; `line` is
  *  optional (0 when absent, e.g. a test-injected entry).
@@ -165,7 +177,12 @@ const findEventNameDrift = (entries, knownDomains) => {
  *  @param catalog [{value, policy, line}] from parseEventCatalog.
  *  @param policies Map value -> EVENT_POLICY kind from parseEventPolicies.
  *  @returns [{key?, value, line, file, reason, fix}] */
-const findEventCatalogDrift = (entries, catalog, policies) => {
+const findEventCatalogDrift = (
+  entries,
+  catalog,
+  policies,
+  policyKeyCount = policies.size,
+) => {
   const violations = [];
   const sourceNames = new Set(entries.map(e => e.value));
   const catalogNames = new Set(catalog.map(r => r.value));
@@ -216,14 +233,24 @@ const findEventCatalogDrift = (entries, catalog, policies) => {
   }
   // The policy parser is a single-line regex: a reflowed entry would be
   // silently skipped and the policy loop below would just not compare it.
-  // Count first, so a formatting change is loud instead of under-scanning.
-  if (policies.size !== entries.length) {
+  // Count the keys inside the EVENT_POLICY object first, so a formatting
+  // change is loud instead of under-scanning. The object is a core-only
+  // subset now, so it is compared with itself, not with the whole dictionary.
+  if (policyKeyCount === 0) {
     violations.push({
       value: "(policies)",
       line: 0,
       file: "const",
-      reason: `parsed ${policies.size} EVENT_POLICY entries for ${entries.length} EVENTS entries`,
-      fix: "keep one [EVENTS.X]: { kind: EVENT_POLICY_KIND.Y } per event on one line",
+      reason: "no EVENT_POLICY keys parsed",
+      fix: "keep the core-owned policy entries in [EVENTS.X]: { kind: ... } form",
+    });
+  } else if (policies.size !== policyKeyCount) {
+    violations.push({
+      value: "(policies)",
+      line: 0,
+      file: "const",
+      reason: `parsed ${policies.size} EVENT_POLICY entries for ${policyKeyCount} keys`,
+      fix: "keep one [EVENTS.X]: { kind: EVENT_POLICY_KIND.Y } per key on one line",
     });
   }
   for (const row of catalog) {
@@ -260,12 +287,17 @@ const main = (root = process.cwd()) => {
   const entries = parseEvents(source);
   const knownDomains = new Set(entries.map(e => e.value.split(":")[1]).filter(Boolean));
   const docSource = fs.existsSync(docFile) ? fs.readFileSync(docFile, "utf8") : "";
+  const policySource = sourceOfPolicies(source);
+  const policyKeyCount = policySource
+    ? [...policySource.matchAll(/\[EVENTS\.\w+\]/g)].length
+    : 0;
   const violations = [
     ...findEventNameDrift(entries, knownDomains),
     ...findEventCatalogDrift(
       entries,
       parseEventCatalog(docSource),
       parseEventPolicies(source),
+      policyKeyCount,
     ),
   ];
   for (const v of violations) {

@@ -3,25 +3,14 @@
 // tombstones and stale-handle rejection. The registry is exercised through
 // the same handle factory the public map API uses.
 import { describe, expect, it } from "vitest";
-import { identityRegistryOf, isBuiltinOwner } from "#core/controlIdentity.js";
-import { createOwnerRegistration } from "#core/event/index.js";
-
-const transport = () => ({
-  emit: () => void 0,
-  declarePolicy: () => void 0,
-});
+import { CORE_OWNER_AUTHORITY, registerOwner } from "#core/controlIdentity.js";
 
 const setup = (
   map: L.Map = {} as L.Map,
   namespace = "com.acme.probe",
   displayName = "Acme Probe",
   provider = displayName,
-) =>
-  createOwnerRegistration(identityRegistryOf(map), transport(), {
-    namespace,
-    displayName,
-    provider,
-  });
+) => registerOwner(map, { namespace, displayName, provider });
 
 describe("owner namespace rules (R1)", () => {
   it("accepts dot-separated lower-case segments and a single segment", () => {
@@ -52,26 +41,29 @@ describe("owner namespace rules (R1)", () => {
     ["reserved child", "foliplus.export"],
     ["underscore", "a_b"],
   ])("rejects a namespace: %s", (_why, namespace) => {
-    expect(() => setup({} as L.Map, namespace)).toThrow(/namespace/);
+    expect(() => setup({} as L.Map, namespace)).toThrow(
+      /\[ControlIdentity\].*namespace/,
+    );
   });
 
-  it("keeps foliplus reserved for the built-in manifest only", () => {
-    expect(() => setup({} as L.Map, "foliplus.export")).toThrow(/reserved/);
-    expect(isBuiltinOwner("foliplus.export", "ExportControl")).toBe(true);
-    expect(isBuiltinOwner("foliplus.export", "third-party")).toBe(false);
-    expect(isBuiltinOwner("foliplus.layer", "LayerControl")).toBe(true);
+  it("keeps foliplus reserved for the core-owned authority only", () => {
+    expect(() => setup({} as L.Map, "foliplus.export")).toThrow(
+      /\[ControlIdentity\].*reserved/,
+    );
+    const trusted = registerOwner({} as L.Map, {
+      namespace: "foliplus.export",
+      displayName: "ExportControl",
+      [CORE_OWNER_AUTHORITY]: true,
+    });
+    expect(trusted.identity.namespace).toBe("foliplus.export");
   });
 
   it("does not accept a caller-supplied owner id", () => {
-    const registration = createOwnerRegistration(
-      identityRegistryOf({} as L.Map),
-      transport(),
-      {
-        namespace: "com.acme.probe",
-        // @ts-expect-error ownerId is allocated by the registry, never supplied
-        ownerId: 99,
-      },
-    );
+    const registration = registerOwner({} as L.Map, {
+      namespace: "com.acme.probe",
+      // @ts-expect-error ownerId is allocated by the registry, never supplied
+      ownerId: 99,
+    });
     expect(registration.identity.ownerId).toBe(1);
   });
 });
@@ -79,14 +71,12 @@ describe("owner namespace rules (R1)", () => {
 describe("owner registration lifecycle", () => {
   it("allocates monotonic owner ids and never reuses them", () => {
     const map = {} as L.Map;
-    const registry = identityRegistryOf(map);
     const first = setup(map, "acme.one", "One", "One");
     const second = setup(map, "acme.two", "Two", "Two");
     expect(first.identity.ownerId).toBe(1);
     expect(second.identity.ownerId).toBe(2);
     first.release();
-    expect(registry.currentOwner("acme.one")).toBeUndefined();
-    expect(registry.lastOwner("acme.one")).toBe(1);
+    expect(first.active).toBe(false);
     const reused = setup(map, "acme.one", "One", "One");
     expect(reused.identity.ownerId).toBe(3);
   });
@@ -97,8 +87,8 @@ describe("owner registration lifecycle", () => {
     const second = setup(map, "acme.probe", "Acme Probe", "acme");
     expect(second.identity).toBe(first.identity);
     first.release();
-    expect(first.events?.active).toBe(false);
-    expect(second.events?.active).toBe(true);
+    expect(first.active).toBe(false);
+    expect(second.active).toBe(true);
     second.release();
   });
 
@@ -106,23 +96,20 @@ describe("owner registration lifecycle", () => {
     const map = {} as L.Map;
     setup(map, "acme.probe", "Acme Probe", "acme");
     expect(() => setup(map, "acme.probe", "Other Probe", "other")).toThrow(
-      /already owned by Acme Probe, not Other Probe/,
+      /\[ControlIdentity\].*already owned by Acme Probe, not Other Probe/,
     );
   });
 
   it("makes the old handle invalid after the last release and lets a new one reuse the name", () => {
     const map = {} as L.Map;
     const old = setup(map, "acme.probe", "Acme Probe", "acme");
-    const oldEvents = old.events!;
     old.release();
     old.release();
-    expect(oldEvents.active).toBe(false);
-    expect(oldEvents.declare({ channel: "late" })).toBe(false);
+    expect(old.active).toBe(false);
 
     const fresh = setup(map, "acme.probe", "Acme Probe", "acme");
     expect(fresh.identity.ownerId).toBeGreaterThan(old.identity.ownerId);
-    expect(fresh.events).not.toBe(oldEvents);
-    expect(fresh.events!.active).toBe(true);
+    expect(fresh.active).toBe(true);
     fresh.release();
   });
 
@@ -133,10 +120,8 @@ describe("owner registration lifecycle", () => {
     const second = setup(secondMap, "acme.probe", "Acme Probe", "acme");
     expect(first.identity.ownerId).toBe(1);
     expect(second.identity.ownerId).toBe(1);
-    expect(first.events!.declare({ channel: "shared" })).toBe(true);
-    expect(second.events!.declare({ channel: "shared" })).toBe(true);
     first.release();
-    expect(second.events!.active).toBe(true);
+    expect(second.active).toBe(true);
     second.release();
   });
 

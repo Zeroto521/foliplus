@@ -1,18 +1,24 @@
-// core/event/producer — the typed capability through which a control
-// declares and emits its own events.
+// core/event/producer — the typed capability through which an owner declares
+// and emits its own events.
 //
-// Identity lives in the shared `core/controlIdentity` registry; this
-// module only adds the event vocabulary (channel rules, component-owned names)
-// and the payload contract. A control never touches the bus directly: the
-// producer needs a transport (emit + policy declaration), not the EventBus
+// Identity lives in the neutral `core/controlIdentity` registry; this module
+// only adds the event vocabulary (channel rules, component-owned names, policy
+// claims) and the payload contract. An owner never touches the bus directly:
+// the producer needs a transport (emit + policy + claim), not the EventBus
 // class.
 import type {
-  ControlIdentity,
-  ControlIdentityRegistry,
-  OwnerDescriptor,
-  OwnerEntry,
+  OwnerCapabilityBinding,
+  OwnerCapabilityContext,
 } from "../controlIdentity.js";
-import { EVENTS, ORIGIN_KIND, PROGRAMMATIC_VIA, isVoidEvent } from "./const.js";
+import {
+  EVENTS,
+  EVENT_POLICY,
+  EVENT_POLICY_KIND,
+  type EventPolicy,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  isVoidEvent,
+} from "./const.js";
 import type { EventOrigin, EventPayloadMap } from "./type.js";
 import { createLogger } from "#platform/log.js";
 
@@ -33,14 +39,10 @@ const FORBIDDEN_KEYS: ReadonlySet<string> = new Set([
   "prototype",
 ]);
 
-/** The component-owned notifications a producer may emit by name. Everything
- *  else in `EVENTS` is core-owned. */
-const CONTROL_EVENTS = [
-  EVENTS.BEFORE_EXPORT,
-  EVENTS.AFTER_EXPORT,
-  EVENTS.LAYER_OVERLAY_CLEAR,
-] as const;
-type ControlEventName = (typeof CONTROL_EVENTS)[number];
+type EventValue = (typeof EVENTS)[keyof typeof EVENTS];
+/** Events with a static core policy are core-owned. Everything else in the
+ *  dictionary is component-ownable by an explicit owner claim. */
+type ControlEventName = Exclude<EventValue, keyof typeof EVENT_POLICY>;
 
 /** Payload tuple for a component-owned event, read from the one payload map. */
 type ControlEventArgs<K extends ControlEventName> = EventPayloadMap[K] extends void
@@ -54,6 +56,11 @@ interface ControlEventDeclaration {
   readonly channel: string;
   /** "void" (default): no payload; "json": validated frozen JSON value. */
   readonly payload?: ControlPayloadMode;
+}
+
+interface ComponentEventClaim {
+  readonly name: ControlEventName;
+  readonly policy: EventPolicy;
 }
 
 type ControlEventOutcome =
@@ -70,9 +77,12 @@ interface ControlEventOperation {
 interface PluginEventMap {}
 
 interface ControlEventProducer {
-  readonly identity: ControlIdentity;
+  readonly identity: OwnerCapabilityContext["identity"];
   readonly active: boolean;
   declare(contract: ControlEventDeclaration): boolean;
+  /** Claim one component-owned event with its policy. One owner per event per
+   *  map; the claim is released with the owner. */
+  own(name: ControlEventName, policy: EventPolicy): boolean;
   produce<K extends ControlEventName>(name: K, ...args: ControlEventArgs<K>): void;
   produce<K extends keyof PluginEventMap & string>(
     channel: K,
@@ -82,11 +92,12 @@ interface ControlEventProducer {
   begin(): ControlEventOperation;
 }
 
-/** The bus-facing half a producer needs. `declarePolicy` marks a custom wire
- *  name as a notification; core events keep their static EVENT_POLICY entry. */
+/** The bus-facing half a producer needs. */
 interface ProducerTransport {
   emit(event: string, payload: unknown, origin: EventOrigin): void;
-  declarePolicy(event: string): void;
+  declarePolicy(event: string, policy: EventPolicy): void;
+  claimEvent(event: string, policy: EventPolicy, ownerId: number): boolean;
+  unclaimEvent(event: string, ownerId: number): void;
 }
 
 /** One validated delivery, already resolved to its wire name. */
@@ -106,8 +117,10 @@ const originOf = (): EventOrigin => ({
   via: PROGRAMMATIC_VIA.SELF,
 });
 
+const eventValues: ReadonlySet<string> = new Set(Object.values(EVENTS));
+
 const isControlEvent = (name: string): name is ControlEventName =>
-  (CONTROL_EVENTS as readonly string[]).includes(name);
+  eventValues.has(name) && !(name in EVENT_POLICY);
 
 /** Why `channel` is not a legal local name under `namespace`, or null. */
 const channelProblem = (namespace: string, channel: string): string | null => {
@@ -189,47 +202,52 @@ const frozenCopy = (value: unknown): unknown => {
   return value;
 };
 
-/** Declared contracts per active owner entry. Keyed by the entry (not the
+/** Declared contracts per active owner entry. Keyed by the owner key (not the
  *  owner id) because owner ids are only unique inside one map. */
-const contractsByEntry = new WeakMap<OwnerEntry, Map<string, ControlPayloadMode>>();
+const contractsByOwner = new WeakMap<object, Map<string, ControlPayloadMode>>();
 
-const contractsOf = (entry: OwnerEntry): Map<string, ControlPayloadMode> => {
-  let contracts = contractsByEntry.get(entry);
+const contractsOf = (key: object): Map<string, ControlPayloadMode> => {
+  let contracts = contractsByOwner.get(key);
   if (!contracts) {
     contracts = new Map();
-    contractsByEntry.set(entry, contracts);
+    contractsByOwner.set(key, contracts);
   }
   return contracts;
 };
 
-/** One producer plus the private switch its owning handle releases. */
-interface ProducerBinding {
-  readonly producer: ControlEventProducer;
-  deactivate(): void;
-}
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
 
-/** Create one instance-bound producer. `transport` is the only bus-shaped
- *  input; the registry entry is the authorization identity. */
+/** Create one instance-bound producer. The context is the neutral owner
+ *  lease; this module never sees the registry. */
 const createProducer = (
   transport: ProducerTransport,
-  registry: ControlIdentityRegistry,
-  entry: OwnerEntry,
-): ProducerBinding => {
-  const { ownerId, namespace } = entry.identity;
-  const contracts = contractsOf(entry);
+  context: OwnerCapabilityContext,
+): OwnerCapabilityBinding => {
+  const { ownerId, namespace } = context.identity;
+  const contracts = contractsOf(context.key);
+  const owned = new Set<ControlEventName>();
   let active = true;
 
   const deactivate = (): void => {
+    if (!active) return;
     active = false;
+    for (const event of owned) transport.unclaimEvent(event, ownerId);
+    owned.clear();
   };
 
   const allowed = (): boolean => {
-    if (active && registry.currentOwner(namespace) === ownerId) return true;
+    if (active && context.isActive()) return true;
     log.warn(
-      `inactive event producer for "${namespace}" (owner ${ownerId}, last ${registry.lastOwner(namespace)}) ignored the call`,
+      `inactive event producer for "${namespace}" (owner ${ownerId}) ignored the call`,
     );
     return false;
   };
+
+  const misuse = (message: string): Validation => ({
+    kind: "misuse",
+    error: new Error(log.msg(message)),
+  });
 
   /** Validate one production and hand the delivery to `deliver`. "ignored"
    *  means logged and dropped (inactive owner, unsafe payload); "misuse" is a
@@ -240,53 +258,41 @@ const createProducer = (
     deliver: (delivery: Delivery) => void,
   ): Validation => {
     if (!allowed()) return { kind: "ignored" };
-    if (isControlEvent(nameOrChannel)) {
+    if (eventValues.has(nameOrChannel)) {
+      if (!isControlEvent(nameOrChannel) || !owned.has(nameOrChannel)) {
+        return misuse(
+          `event "${nameOrChannel}" is core-owned or not claimed by "${namespace}"`,
+        );
+      }
       if (isVoidEvent(nameOrChannel)) {
         if (args.length > 0 && args[0] !== undefined) {
-          return {
-            kind: "misuse",
-            error: new Error(`${nameOrChannel} takes no payload`),
-          };
+          return misuse(`${nameOrChannel} takes no payload`);
         }
         deliver({ event: nameOrChannel, withPayload: false });
         return { kind: "ok" };
       }
       if (args.length !== 1) {
-        return {
-          kind: "misuse",
-          error: new Error(`${nameOrChannel} takes exactly one payload`),
-        };
+        return misuse(`${nameOrChannel} takes exactly one payload`);
       }
       deliver({ event: nameOrChannel, payload: args[0], withPayload: true });
       return { kind: "ok" };
     }
     const mode = contracts.get(nameOrChannel);
     if (mode === undefined) {
-      return {
-        kind: "misuse",
-        error: new Error(
-          `channel "${nameOrChannel}" was not declared by "${namespace}"`,
-        ),
-      };
+      return misuse(`channel "${nameOrChannel}" was not declared by "${namespace}"`);
     }
     const event = `${namespace}:${nameOrChannel}`;
     if (mode === "void") {
       // The typed signature always passes the payload argument; for a void
       // channel only an explicit undefined is accepted.
       if (args.length > 0 && args[0] !== undefined) {
-        return {
-          kind: "misuse",
-          error: new Error(`channel "${nameOrChannel}" is void`),
-        };
+        return misuse(`channel "${nameOrChannel}" is void`);
       }
       deliver({ event, withPayload: false });
       return { kind: "ok" };
     }
     if (args.length !== 1) {
-      return {
-        kind: "misuse",
-        error: new Error(`channel "${nameOrChannel}" takes exactly one payload`),
-      };
+      return misuse(`channel "${nameOrChannel}" takes exactly one payload`);
     }
     const checked = checkedPayload(args[0]);
     if (!checked.ok) {
@@ -298,13 +304,19 @@ const createProducer = (
   };
 
   const send = ({ event, payload, withPayload }: Delivery): void => {
-    transport.emit(event, withPayload ? payload : undefined, originOf());
+    try {
+      transport.emit(event, withPayload ? payload : undefined, originOf());
+    } catch (error) {
+      throw new Error(log.msg(`${event} consumer failed: ${messageOf(error)}`), {
+        cause: error,
+      });
+    }
   };
 
   const producer: ControlEventProducer = {
-    identity: entry.identity,
+    identity: context.identity,
     get active() {
-      return active && registry.currentOwner(namespace) === ownerId;
+      return active && context.isActive();
     },
     declare: contract => {
       if (!allowed()) return false;
@@ -322,7 +334,25 @@ const createProducer = (
         return false;
       }
       contracts.set(contract.channel, mode);
-      transport.declarePolicy(`${namespace}:${contract.channel}`);
+      transport.declarePolicy(`${namespace}:${contract.channel}`, {
+        kind: EVENT_POLICY_KIND.NOTIFICATION,
+      });
+      return true;
+    },
+    own: (name, policy) => {
+      if (!allowed()) return false;
+      if (!isControlEvent(name)) {
+        throw new Error(
+          log.msg(`event "${name}" is core-owned and cannot be claimed by an owner`),
+        );
+      }
+      if (owned.has(name)) return true;
+      if (!transport.claimEvent(name, policy, ownerId)) {
+        throw new Error(
+          log.msg(`event "${name}" is already claimed by another active owner`),
+        );
+      }
+      owned.add(name);
       return true;
     },
     produce: ((nameOrChannel: string, ...args: unknown[]) => {
@@ -338,7 +368,9 @@ const createProducer = (
             queue.push(delivery),
           );
           if (result.kind === "misuse") failure ??= result.error;
-          if (result.kind === "ignored") failure ??= new Error("event rejected");
+          if (result.kind === "ignored") {
+            failure ??= new Error(log.msg("event rejected"));
+          }
           return operation;
         }) as ControlEventOperation["produce"],
         settle: () => {
@@ -360,55 +392,19 @@ const createProducer = (
     },
   };
 
-  registry.onRelease(namespace, ownerId, deactivate);
-  return { producer, deactivate };
+  context.onRelease(deactivate);
+  return { value: producer, deactivate };
 };
 
-/** One registered owner handle. `release` is idempotent and deactivates this
- *  handle's producer immediately, even when other instances keep the owner
- *  entry alive. */
-interface OwnerRegistration {
-  readonly identity: ControlIdentity;
-  readonly events?: ControlEventProducer;
-  release(): void;
+/** Event-side augmentation of the neutral owner types. */
+declare module "../controlIdentity.js" {
+  interface OwnerCapabilityNeeds {
+    readonly events?: boolean;
+  }
+  interface OwnerCapabilities {
+    readonly events?: ControlEventProducer;
+  }
 }
 
-interface OwnerNeeds {
-  /** Ask for the event producer; defaults to true. */
-  readonly events?: boolean;
-}
-
-/** Register one owner handle on a map. The registry allocates the owner id;
- *  the caller never supplies one and never sees the registry. */
-const createOwnerRegistration = (
-  registry: ControlIdentityRegistry,
-  transport: ProducerTransport,
-  descriptor: OwnerDescriptor,
-  needs: OwnerNeeds = {},
-  options: { readonly allowReserved?: boolean } = {},
-): OwnerRegistration => {
-  const entry = registry.register(descriptor.namespace, descriptor, options);
-  const binding =
-    needs.events === false ? null : createProducer(transport, registry, entry);
-  let released = false;
-  const release = (): void => {
-    if (released) return;
-    released = true;
-    binding?.deactivate();
-    registry.release(descriptor.namespace, entry.identity.ownerId);
-  };
-  return Object.freeze({
-    identity: entry.identity,
-    ...(binding ? { events: binding.producer } : {}),
-    release,
-  });
-};
-
-export { createOwnerRegistration };
-export type {
-  ControlEventProducer,
-  OwnerDescriptor,
-  OwnerNeeds,
-  OwnerRegistration,
-  ProducerTransport,
-};
+export { createProducer };
+export type { ComponentEventClaim, ControlEventProducer };

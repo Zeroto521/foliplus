@@ -53,11 +53,47 @@ const eventValues = (): Map<string, string> => {
 
 const EVENTS = eventValues();
 const EVENT_VALUE_TO_MEMBER = new Map([...EVENTS].map(([k, v]) => [v, k]));
-const COMPONENT_OWNED = new Set([
-  "BEFORE_EXPORT",
-  "AFTER_EXPORT",
-  "LAYER_OVERLAY_CLEAR",
-]);
+
+/** Member names with a static core policy; everything else in EVENTS is
+ *  component-ownable and must be claimed by an owner declaration. */
+const corePolicyMembers = (): Set<string> => {
+  const sf = parse(CONST_FILE, read(CONST_FILE));
+  const out = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "EVENT_POLICY" &&
+      node.initializer
+    ) {
+      let init = node.initializer;
+      while (ts.isAsExpression(init) || ts.isSatisfiesExpression(init)) {
+        init = init.expression;
+      }
+      if (!ts.isObjectLiteralExpression(init)) return;
+      for (const prop of init.properties) {
+        const name = prop.name;
+        if (
+          name &&
+          ts.isComputedPropertyName(name) &&
+          ts.isPropertyAccessExpression(name.expression) &&
+          ts.isIdentifier(name.expression.expression) &&
+          name.expression.expression.text === "EVENTS"
+        ) {
+          out.add(name.expression.name.text);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return out;
+};
+
+const CORE_OWNED = corePolicyMembers();
+const COMPONENT_OWNED = new Set(
+  [...EVENTS.keys()].filter(name => !CORE_OWNED.has(name)),
+);
 
 /** Symbols that are the raw bus write surface. `EVENTS`, payload types and
  *  the read façade are deliberately absent. */
@@ -259,6 +295,121 @@ const allowlistProblems = (
   return problems;
 };
 
+/** `EVENTS.X` claims from every `ownerEvents` array in production sources. */
+const ownerClaimsIn = (src: string, file: string): string[] => {
+  const sf = parse(file, src);
+  const claims: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertyAssignment(node) &&
+      node.name.getText(sf) === "ownerEvents" &&
+      ts.isArrayLiteralExpression(node.initializer)
+    ) {
+      for (const element of node.initializer.elements) {
+        if (!ts.isObjectLiteralExpression(element)) continue;
+        for (const prop of element.properties) {
+          if (
+            ts.isPropertyAssignment(prop) &&
+            prop.name.getText(sf) === "name" &&
+            ts.isPropertyAccessExpression(prop.initializer) &&
+            ts.isIdentifier(prop.initializer.expression) &&
+            prop.initializer.expression.text === "EVENTS"
+          ) {
+            claims.push(prop.initializer.name.text);
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return claims;
+};
+
+const ownerClaimProblems = (
+  claims: ReadonlyMap<string, readonly string[]>,
+): string[] => {
+  const problems: string[] = [];
+  for (const event of COMPONENT_OWNED) {
+    const files = claims.get(event) ?? [];
+    if (files.length !== 1) {
+      problems.push(`${event}: claimed ${files.length} times, expected exactly 1`);
+    }
+  }
+  for (const event of claims.keys()) {
+    if (!COMPONENT_OWNED.has(event)) {
+      problems.push(`${event}: core-owned event cannot be claimed by an owner`);
+    }
+  }
+  return problems;
+};
+
+/** Files whose throwable messages must go through their logger. */
+const LOGGED_ERROR_FILES = [
+  "foliplus/js/BaseControl.ts",
+  "foliplus/js/core/controlIdentity.ts",
+  "foliplus/js/core/event/eventBus.ts",
+  "foliplus/js/core/event/producer.ts",
+  "foliplus/js/core/lifecycle/defineControl.ts",
+  "foliplus/js/control/ExportControl/index.ts",
+  "foliplus/js/control/LayerControl/index.ts",
+] as const;
+
+const LOGGED_ERROR_ALLOWLIST: ReadonlyArray<{ file: string; line: number }> = [];
+
+/** Bare `new Error("...")` and `console.*` bypasses in the owner/event path. */
+const loggedErrorProblemsIn = (src: string, file: string): string[] => {
+  const sf = parse(file, src);
+  const problems: string[] = [];
+  const lineOf = (node: ts.Node): number =>
+    sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isNewExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      ["Error", "TypeError"].includes(node.expression.text)
+    ) {
+      const first = node.arguments?.[0];
+      const throughLog =
+        first !== undefined &&
+        ts.isCallExpression(first) &&
+        ts.isPropertyAccessExpression(first.expression) &&
+        first.expression.name.text === "msg" &&
+        (ts.isIdentifier(first.expression.expression) ||
+          ts.isPropertyAccessExpression(first.expression.expression));
+      if (!throughLog)
+        problems.push(`${file}:${lineOf(node)}: bare ${node.expression.text}`);
+    }
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const isConsole =
+        (ts.isIdentifier(callee) && callee.text === "console") ||
+        (ts.isPropertyAccessExpression(callee) &&
+          ts.isIdentifier(callee.expression) &&
+          callee.expression.text === "console");
+      if (isConsole) problems.push(`${file}:${lineOf(node)}: console bypass`);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return problems;
+};
+
+const loggedErrorAllowlistProblems = (observed: ReadonlySet<string>): string[] => {
+  const problems: string[] = [];
+  const listed = new Set<string>();
+  for (const entry of LOGGED_ERROR_ALLOWLIST) {
+    const key = `${entry.file}:${entry.line}`;
+    if (listed.has(key)) problems.push(`${key}: duplicate logged-error allowance`);
+    listed.add(key);
+    if (!observed.has(key)) problems.push(`${key}: stale logged-error allowance`);
+  }
+  for (const key of observed) {
+    if (!listed.has(key)) problems.push(`${key}: unlogged error allowance needed`);
+  }
+  return problems;
+};
+
 const production = (): { files: string[]; rawImports: Map<string, string[]> } => {
   const files = walkProductionTs(JS_ROOT).map(relOf);
   const rawImports = new Map<string, string[]>();
@@ -292,6 +443,31 @@ describe("event producer boundary", () => {
 
   it("constructs the EventBus only in its owner", () => {
     const problems = files.flatMap(file => newBusIn(read(file), file));
+    expect(problems).toEqual([]);
+  });
+
+  it("claims every component-owned event exactly once from ownerEntries", () => {
+    const claims = new Map<string, string[]>();
+    for (const file of files) {
+      for (const event of ownerClaimsIn(read(file), file)) {
+        claims.set(event, [...(claims.get(event) ?? []), file]);
+      }
+    }
+    expect(ownerClaimProblems(claims)).toEqual([]);
+    expect(claims.size).toBe(COMPONENT_OWNED.size);
+  });
+
+  it("keeps every throwable message and console call on the owner/event path logged", () => {
+    const observed = new Set<string>();
+    const problems: string[] = [];
+    for (const file of LOGGED_ERROR_FILES) {
+      for (const problem of loggedErrorProblemsIn(read(file), file)) {
+        const [key] = problem.split(": ");
+        observed.add(key);
+        problems.push(problem);
+      }
+    }
+    expect(loggedErrorAllowlistProblems(observed)).toEqual([]);
     expect(problems).toEqual([]);
   });
 
@@ -329,6 +505,29 @@ describe("event producer boundary", () => {
       ]),
     ).toEqual([
       "foliplus/js/control/Gone.ts: stale allowlist entry (no raw import remains)",
+    ]);
+  });
+
+  it("RED: a missing or duplicated owner claim is detected", () => {
+    const missing = new Map(
+      [...COMPONENT_OWNED]
+        .filter((_event, index) => index > 0)
+        .map(event => [event, ["a.ts"]]),
+    );
+    expect(ownerClaimProblems(missing).some(p => /claimed 0 times/.test(p))).toBe(true);
+    const duplicated = new Map(
+      [...COMPONENT_OWNED].map(event => [event, ["a.ts", "b.ts"]]),
+    );
+    expect(ownerClaimProblems(duplicated)).toContain(
+      `${[...COMPONENT_OWNED][0]}: claimed 2 times, expected exactly 1`,
+    );
+  });
+
+  it("RED: a bare error and a console call are detected", () => {
+    const rogue = ['throw new Error("boom");', 'console.warn("leak");'].join("\n");
+    expect(loggedErrorProblemsIn(rogue, "Probe.ts")).toEqual([
+      "Probe.ts:1: bare Error",
+      "Probe.ts:2: console bypass",
     ]);
   });
 });

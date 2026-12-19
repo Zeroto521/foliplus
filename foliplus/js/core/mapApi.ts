@@ -66,7 +66,7 @@ const MAP_API_MOUNTS = [
   },
   {
     field: "registerOwner",
-    owners: ["core/event/eventBus.ts"],
+    owners: ["core/controlIdentity.ts"],
     face: "PUBLIC_ACTION",
     reason:
       "third-party event owners register a namespace and receive a typed capability",

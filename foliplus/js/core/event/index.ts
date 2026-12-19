@@ -24,11 +24,4 @@ export type {
   EventSubscriptionAPI,
   ListenerPhase,
 } from "./eventBus.js";
-export { createOwnerRegistration } from "./producer.js";
-export type {
-  ControlEventProducer,
-  OwnerDescriptor,
-  OwnerNeeds,
-  OwnerRegistration,
-  ProducerTransport,
-} from "./producer.js";
+export type { ComponentEventClaim, ControlEventProducer } from "./producer.js";

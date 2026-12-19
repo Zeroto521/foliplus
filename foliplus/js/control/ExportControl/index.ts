@@ -1,6 +1,8 @@
 import { CLASSES } from "./const.js";
 import * as SVGs from "./icon.js";
 import { ExportManager } from "./manager.js";
+import { coreOwnerNamespace } from "#core/controlIdentity.js";
+import { EVENTS, EVENT_POLICY_KIND } from "#core/event/index.js";
 import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
 import { requireLayerAPI } from "#core/layer/index.js";
 import { isolatePanelElement } from "#core/leaflet/index.js";
@@ -20,11 +22,18 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
   config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_CAMERA,
-  eventNamespace: "foliplus.export",
+  ...coreOwnerNamespace("foliplus.export"),
+  ownerEvents: [
+    {
+      name: EVENTS.BEFORE_EXPORT,
+      policy: { kind: EVENT_POLICY_KIND.NOTIFICATION },
+    },
+    { name: EVENTS.AFTER_EXPORT, policy: { kind: EVENT_POLICY_KIND.TERMINAL } },
+  ],
   setup: env => requireLayerAPI(env.config.name, env.T, map),
   createManager: (env, events) => {
     if (!events) {
-      throw new Error(`${env.config.name} requires an event producer`);
+      throw new Error(env.log.msg(`${env.config.name} requires an event producer`));
     }
     return new ExportManager(
       map,

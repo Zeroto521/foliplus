@@ -1,13 +1,12 @@
 // test/js/core/event/producer.test.ts
 // The control event producer: wire-name rules, payload safety, the core-owned
 // origin and transaction settlement, exercised without a bus or a control.
-import { describe, expect, it } from "vitest";
-import { identityRegistryOf } from "#core/controlIdentity.js";
+import { describe, expect, it, vi } from "vitest";
 import {
   EVENTS,
+  EVENT_POLICY_KIND,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
-  createOwnerRegistration,
   ensureEvents,
 } from "#core/event/index.js";
 
@@ -18,19 +17,32 @@ type Emitted = {
 };
 
 const harness = (namespace = "probe.one", displayName = "ProbeControl") => {
-  const map = {} as L.Map;
+  const map = { on: () => void 0, off: () => void 0 } as unknown as L.Map;
+  const bus = ensureEvents(map);
   const emitted: Emitted[] = [];
-  const policies: string[] = [];
-  const registration = createOwnerRegistration(
-    identityRegistryOf(map),
-    {
-      emit: (event, payload, origin) => emitted.push({ event, payload, origin }),
-      declarePolicy: event => policies.push(event),
-    },
+  const originalPublish = bus.publish.bind(bus);
+  const dispatch = originalPublish as (event: string, ...args: unknown[]) => void;
+  vi.spyOn(bus, "publish").mockImplementation(((event: string, ...args: unknown[]) => {
+    emitted.push({
+      event,
+      payload: args.length > 1 ? args[0] : undefined,
+      origin: args[args.length - 1] as Emitted["origin"],
+    });
+    return dispatch(event, ...args);
+  }) as typeof bus.publish);
+  const registration = map.foliplus!.registerOwner(
     { namespace, displayName, provider: displayName },
+    { events: true },
   );
   const producer = registration.events!;
-  return { map, registration, producer, emitted, policies };
+  for (const [event, policy] of [
+    [EVENTS.BEFORE_EXPORT, EVENT_POLICY_KIND.NOTIFICATION],
+    [EVENTS.AFTER_EXPORT, EVENT_POLICY_KIND.TERMINAL],
+    [EVENTS.LAYER_OVERLAY_CLEAR, EVENT_POLICY_KIND.NOTIFICATION],
+  ] as const) {
+    producer.own(event, { kind: policy });
+  }
+  return { map, bus, registration, producer, emitted };
 };
 
 /** Produce a custom channel without augmenting the public map. */
@@ -59,9 +71,12 @@ const thrownBy = (fn: () => void): unknown => {
 
 describe("control event producer", () => {
   it("declares a channel and marks its wire name notification", () => {
-    const { producer, policies } = harness();
+    const { producer, bus } = harness();
+    const seen: unknown[] = [];
+    bus.on("probe.one:ready", (_payload, meta) => seen.push(meta?.origin));
     expect(producer.declare({ channel: "ready" })).toBe(true);
-    expect(policies).toEqual(["probe.one:ready"]);
+    produceCustom(producer, "ready", undefined);
+    expect(seen).toEqual([{ kind: "programmatic", via: "self" }]);
   });
 
   it("emits component-owned events with the core origin and their payload", () => {
@@ -100,7 +115,7 @@ describe("control event producer", () => {
   it("throws on an undeclared channel", () => {
     const { producer } = harness();
     expect(() => produceCustom(producer, "nope", undefined)).toThrow(
-      /was not declared/,
+      /\[EventProducer\].*was not declared/,
     );
   });
 
@@ -111,12 +126,12 @@ describe("control event producer", () => {
         EVENTS.LAYER_OVERLAY_CLEAR,
         { component: "Probe" },
       ),
-    ).toThrow(/takes no payload/);
+    ).toThrow(/\[EventProducer\].*takes no payload/);
     expect(() =>
       (producer.produce as (name: string, payload?: unknown) => void)(
         EVENTS.BEFORE_EXPORT,
       ),
-    ).toThrow(/takes exactly one payload/);
+    ).toThrow(/\[EventProducer\].*takes exactly one payload/);
   });
 
   it("enforces void/json arity on declared channels", () => {
@@ -124,10 +139,10 @@ describe("control event producer", () => {
     producer.declare({ channel: "signal" });
     producer.declare({ channel: "data", payload: "json" });
     expect(() => produceCustom(producer, "signal", { unexpected: true })).toThrow(
-      /is void/,
+      /\[EventProducer\].*is void/,
     );
     expect(() => (producer.produce as (channel: string) => void)("data")).toThrow(
-      /exactly one payload/,
+      /\[EventProducer\].*exactly one payload/,
     );
   });
 
@@ -212,6 +227,24 @@ describe("control event producer", () => {
     expect(bad.settle()).toMatchObject({ ok: false });
     expect(emitted).toHaveLength(2);
   });
+
+  it("wraps a terminal consumer failure once and preserves the cause", () => {
+    const { producer, bus } = harness();
+    bus.on(EVENTS.AFTER_EXPORT, () => {
+      throw new Error("after boom");
+    });
+    const operation = producer.begin();
+    operation.produce(EVENTS.AFTER_EXPORT, { component: "ProbeControl" });
+
+    const outcome = operation.settle();
+
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok) throw new Error("expected a failed operation");
+    const error = outcome.error as Error;
+    expect(error.message).toMatch(/^\[EventProducer\].*after boom/);
+    expect(error.message.match(/\[EventProducer\]/g)).toHaveLength(1);
+    expect((error.cause as Error).message).toBe("after boom");
+  });
 });
 
 describe("public map registration", () => {
@@ -254,17 +287,17 @@ describe("public map registration", () => {
     const map = bareMap();
     ensureEvents(map);
     expect(() => map.foliplus!.registerOwner({ namespace: "foliplus.evil" })).toThrow(
-      /reserved/,
+      /\[ControlIdentity\].*reserved/,
     );
   });
 
   it("treats a declared custom event as a notification", () => {
     const map = bareMap();
     ensureEvents(map);
-    const registration = map.foliplus!.registerOwner({
-      namespace: "com.acme.probe",
-      displayName: "Acme Probe",
-    });
+    const registration = map.foliplus!.registerOwner(
+      { namespace: "com.acme.probe", displayName: "Acme Probe" },
+      { events: true },
+    );
     const producer = registration.events!;
     expect(producer.declare({ channel: "boom" })).toBe(true);
     map.foliplus!.events.on("com.acme.probe:boom", () => {
@@ -278,10 +311,10 @@ describe("public map registration", () => {
   it("upgrades an already-subscribed custom event from terminal to notification", () => {
     const map = bareMap();
     ensureEvents(map);
-    const registration = map.foliplus!.registerOwner({
-      namespace: "com.acme.late",
-      displayName: "Acme Late",
-    });
+    const registration = map.foliplus!.registerOwner(
+      { namespace: "com.acme.late", displayName: "Acme Late" },
+      { events: true },
+    );
     const producer = registration.events!;
     map.foliplus!.events.on("com.acme.late:ready", () => {
       throw new Error("late boom");

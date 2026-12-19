@@ -44,13 +44,15 @@
 //     what this class exists for.
 //   - `this.signal` throws when the control is detached; a detached read
 //     is a programming error, and a silent fallback would hide it.
-import { identityRegistryOf, isBuiltinOwner } from "#core/controlIdentity.js";
 import {
+  CORE_OWNER_AUTHORITY,
+  type OwnerRegistration,
+  registerOwner,
+} from "#core/controlIdentity.js";
+import {
+  type ComponentEventClaim,
   type ControlEventProducer,
   EVENTS,
-  type OwnerRegistration,
-  type ProducerTransport,
-  createOwnerRegistration,
   ensureEvents,
   publish,
 } from "#core/event/index.js";
@@ -63,7 +65,13 @@ const log = createLogger("BaseControl");
 class BaseControl extends L.Control {
   /** The owner namespace this control type declares in `defineControl`; absent
    *  for anonymous controls, which can only subscribe. */
-  static eventNamespace?: string;
+  static ownerNamespace?: string;
+  /** Internal authority for the reserved root; only core-owned entries carry
+   *  the real symbol. */
+  static ownerAuthority?: symbol;
+  /** Component-owned events this control claims when the event capability is
+   *  available. */
+  static ownerEvents?: readonly ComponentEventClaim[];
 
   /**
    * One AbortController per mounting. Installed on every `onAdd()` so
@@ -127,7 +135,7 @@ class BaseControl extends L.Control {
       // A lightweight stub map has no bus; a namespace-owning control then
       // has no producer, which its manager must tolerate in that environment.
     }
-    if (events) this.bindEventProducer(events);
+    if (this._map) this.bindOwner(events);
     try {
       const container = this.buildDOM?.() ?? this.build?.() ?? dom.el("div");
       L.DomEvent.disableClickPropagation(container);
@@ -209,35 +217,31 @@ class BaseControl extends L.Control {
     this.eventProducer = null;
   }
 
-  /** Claim this control's declared namespace for this mounting. The registry
-   *  allocates the owner id; the producer is bound to it. */
-  private bindEventProducer(events: ReturnType<typeof ensureEvents>): void {
+  /** Claim this control's declared namespace for this mounting. The neutral
+   *  owner API allocates the id; the event capability is attached when the
+   *  map's event runtime is present. */
+  private bindOwner(events: ReturnType<typeof ensureEvents> | null): void {
     if (this.owner) return;
     const Ctor = this.constructor as typeof BaseControl;
-    const namespace = Ctor.eventNamespace;
+    const namespace = Ctor.ownerNamespace;
     if (!namespace) return;
-    const transport: ProducerTransport = {
-      emit: (event, payload, origin) => {
-        if (payload === undefined) events.publish(event, origin);
-        else events.publish(event, payload, origin);
-      },
-      declarePolicy: event => events.declareNotification(event),
-    };
-    this.owner = createOwnerRegistration(
-      identityRegistryOf(this._map),
-      transport,
+    this.owner = registerOwner(
+      this._map,
       {
         namespace,
         displayName: Ctor.name,
         provider: Ctor.name,
         ctor: Ctor.name,
+        ...(Ctor.ownerAuthority === CORE_OWNER_AUTHORITY
+          ? { [CORE_OWNER_AUTHORITY]: true as const }
+          : {}),
       },
-      {},
-      // The reserved root is legal only for the manifest's own control; every
-      // other caller goes through the same public validator and is refused.
-      { allowReserved: isBuiltinOwner(namespace, Ctor.name) },
+      events ? { events: true } : {},
     );
     this.eventProducer = this.owner.events ?? null;
+    for (const claim of Ctor.ownerEvents ?? []) {
+      this.eventProducer?.own(claim.name, claim.policy);
+    }
   }
 
   /** Override to release resources on removal. Called before auto-unbind. */
