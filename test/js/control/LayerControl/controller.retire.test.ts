@@ -5,7 +5,7 @@ import {
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerController isRetired", () => {
   let manager: LayerController;

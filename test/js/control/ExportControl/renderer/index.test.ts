@@ -24,7 +24,7 @@ import L from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
 import * as UTIL from "#control/ExportControl/util.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 
 // index.ts binds its logger and translator to CONFIG.name at module-import
 // time, so the component name has to be set before the import resolves —

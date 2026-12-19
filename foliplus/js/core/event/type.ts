@@ -2,13 +2,13 @@
 // Pure types: the shapes `EVENTS` names, keyed by the event constants so a
 // payload and its event name cannot drift apart. Lives beside `const.ts`
 // because the map is keyed by that dictionary's values.
-import {
-  type EVENTS,
-  type INTENT_VIA,
-  type ORIGIN_KIND,
-  type PROGRAMMATIC_VIA,
-  type SYSTEM_VIA,
-  type VIEW_CHANGE_HINT_KIND,
+import type {
+  EVENTS,
+  INTENT_VIA,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  SYSTEM_VIA,
+  VIEW_CHANGE_HINT_KIND,
 } from "./const.js";
 import type { LayerKind } from "#core/layer/index.js";
 

@@ -16,7 +16,7 @@ import { EVENTS } from "#core/event/index.js";
 import { getLayerAlpha, layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import { applyIntentState } from "#control/LayerControl/ui/state.js";
 

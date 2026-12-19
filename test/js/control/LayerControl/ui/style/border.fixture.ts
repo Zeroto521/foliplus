@@ -1,11 +1,11 @@
 // test/js/control/LayerControl/ui/style/border.fixture — shared stubs for the border aspect suites.
 import { installLeafletGlobals } from "../fixture.js";
 import { vi } from "vitest";
-import { type ValueConfig } from "#core/layer/index.js";
+import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";

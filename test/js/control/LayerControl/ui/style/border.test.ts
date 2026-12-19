@@ -9,8 +9,8 @@ import {
   makeReceiverLeaf,
 } from "./border.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type LayerController } from "#control/LayerControl/controller.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,

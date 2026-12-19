@@ -1,6 +1,6 @@
 // control/HeatmapControl/ui/scan — initial map scan with control-attached and settle passes.
 import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
-import { type HeatmapControlUI } from "./type.js";
+import type { HeatmapControlUI } from "./type.js";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 

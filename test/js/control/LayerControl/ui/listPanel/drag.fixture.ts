@@ -3,7 +3,7 @@ import { attachedPanel, initFixture } from "../fixture.js";
 import { vi } from "vitest";
 import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import type { RowModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
