@@ -36,6 +36,13 @@ describe("LayerControl panel-open wiring", () => {
   it("builds exactly one panel", () => {
     expect(INDEX.match(/createPanelControl\(/g)).toHaveLength(1);
   });
+
+  it("registers the bringToFront release as a cleanup instead of calling it", () => {
+    // BaseControl.effect runs its setup immediately: passing the release
+    // itself would release the patch right after the build succeeded.
+    expect(INDEX).toMatch(/this\.effect\(\(\) => release\)/);
+    expect(INDEX).not.toMatch(/this\.effect\(release\)/);
+  });
 });
 
 describe("LayerControl single-owner entry", () => {

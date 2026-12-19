@@ -57,7 +57,9 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
     // The patch is installed around the whole build: a build that throws has
     // registered no destroy hook to release it, so the wrapper releases it on
     // the way out. A successful build hands its release back here; the effect
-    // owns it for the control's lifetime (onRemove runs cleanups exactly once).
+    // registers it as cleanup for the control's lifetime (onRemove runs
+    // cleanups exactly once). `effect` invokes the setup immediately, so the
+    // setup must RETURN the release instead of calling it.
     const { value: built, release } = withBringToFrontPatch(() => {
       const { container, panelContent, destroy } = createPanelControl({
         cssClass: CONST.CLASSES.CTRL,
@@ -83,7 +85,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
 
       return container;
     });
-    this.effect(release);
+    this.effect(() => release);
     return built;
   },
   destroy(this: any) {
