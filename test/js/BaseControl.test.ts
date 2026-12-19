@@ -99,7 +99,7 @@ describe("BaseControl", () => {
   it("releases the owner when buildDOM throws and tolerates a second onAdd", () => {
     class BoomCtrl extends BaseControl {
       static ownerNamespace = "acme.boom";
-      buildDOM() {
+      buildDOM(): HTMLElement {
         throw new Error("build boom");
       }
     }
@@ -122,6 +122,7 @@ describe("BaseControl", () => {
 
   it("claims component-owned events through the owner producer", () => {
     let producer: { own: unknown } | null = null;
+
     class ClaimCtrl extends BaseControl {
       static ownerNamespace = "acme.claim";
       static ownerEvents = [
@@ -142,6 +143,22 @@ describe("BaseControl", () => {
 
     expect(producer).not.toBeNull();
     ctrl.onRemove();
+  });
+
+  it("does not let a subclass inherit the reserved-root authority", () => {
+    class ReservedParent extends BaseControl {
+      static ownerNamespace = "foliplus.export";
+      static ownerAuthority = CORE_OWNER_AUTHORITY;
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+
+    class Inherited extends ReservedParent {}
+    const ctrl = new Inherited();
+    ctrl._map = map;
+
+    expect(() => ctrl.onAdd()).toThrow(/\[ControlIdentity\].*reserved/);
   });
 
   it("refuses the reserved foliplus root without the internal authority", () => {

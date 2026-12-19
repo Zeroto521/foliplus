@@ -267,8 +267,9 @@ describe("control event producer", () => {
 
   it("wraps a non-Error terminal failure", () => {
     const { producer, bus } = harness();
+    const boom = { toString: () => "string boom" };
     bus.on(EVENTS.AFTER_EXPORT, () => {
-      throw "string boom";
+      throw boom;
     });
     const operation = producer.begin();
     operation.produce(EVENTS.AFTER_EXPORT, { component: "ProbeControl" });
@@ -277,7 +278,7 @@ describe("control event producer", () => {
     if (outcome.ok) throw new Error("expected a failed operation");
     const error = outcome.error as Error;
     expect(error.message).toMatch(/\[EventProducer\].*string boom/);
-    expect(error.cause).toBe("string boom");
+    expect(error.cause).toBe(boom);
   });
 
   it("ignores every call after release", () => {

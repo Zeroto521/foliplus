@@ -170,11 +170,7 @@ describe("owner registration lifecycle", () => {
     });
     provideOwnerCapability(map, "probe", factory);
     provideOwnerCapability(map, "probe", factory);
-    const registration = registerOwner(
-      map,
-      { namespace: "acme.cap" },
-      { probe: true },
-    );
+    const registration = registerOwner(map, { namespace: "acme.cap" }, { probe: true });
     expect((registration as unknown as { probe: { ok: boolean } }).probe).toEqual({
       ok: true,
     });

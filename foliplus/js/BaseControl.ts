@@ -72,7 +72,8 @@ class BaseControl extends L.Control {
    *  for anonymous controls, which can only subscribe. */
   static ownerNamespace?: string;
   /** Internal authority for the reserved root; only core-owned entries carry
-   *  the real symbol. */
+   *  the real symbol. It must be an own static of the concrete class: an
+   *  inherited value never authorizes the reserved root. */
   static ownerAuthority?: symbol;
   /** Component-owned events this control claims when the event capability is
    *  available. */
@@ -230,6 +231,10 @@ class BaseControl extends L.Control {
     const Ctor = this.constructor as typeof BaseControl;
     const namespace = Ctor.ownerNamespace;
     if (!namespace) return;
+    const ownsReservedAuthority =
+      Object.hasOwn(Ctor, "ownerNamespace") &&
+      Object.hasOwn(Ctor, "ownerAuthority") &&
+      Ctor.ownerAuthority === CORE_OWNER_AUTHORITY;
     this.owner = registerOwner(
       this._map,
       {
@@ -237,9 +242,7 @@ class BaseControl extends L.Control {
         displayName: Ctor.name,
         provider: Ctor.name,
         ctor: Ctor.name,
-        ...(Ctor.ownerAuthority === CORE_OWNER_AUTHORITY
-          ? { [CORE_OWNER_AUTHORITY]: true as const }
-          : {}),
+        ...(ownsReservedAuthority ? { [CORE_OWNER_AUTHORITY]: true as const } : {}),
       },
       events ? { events: true } : {},
     ) as OwnerWithEvents;
