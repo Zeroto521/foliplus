@@ -214,8 +214,9 @@ class PersistenceKernel {
     for (const { domain, reducer } of staged) {
       const slice = state.domains.get(domain);
       if (slice === undefined || slice.codec === null) continue;
-      if (!backup.has(domain))
+      if (!backup.has(domain)) {
         backup.set(domain, { value: slice.value, raw: slice.raw });
+      }
       try {
         slice.value = reducer(slice.value);
         state.dirty.add(domain);

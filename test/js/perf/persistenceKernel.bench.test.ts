@@ -1,25 +1,26 @@
 // test/js/perf/persistenceKernel.bench.test.ts
 //
-// Compares the real pre-kernel LayerDoc write path (a verbatim snapshot in
-// ./persistenceKernel.legacy.ts, pinned at origin/main 64b44829f) with the
-// kernel-backed one: same map id, same LayerDoc shape, same mergeFields
+// Compares the real pre-kernel LayerDoc write path (a function-level verbatim
+// snapshot in ./persistenceKernel.legacy.ts, source-pinned at 64b44829f) with
+// the kernel-backed one: same map id, same LayerDoc shape, same mergeFields
 // payload, same flush rhythm, interleaved in one process.
 //
-// Two measurements, both REPORTED as raw samples plus the minimum:
-//   - synchronous: 10k read-merge-write calls (the order funnel / filter
-//     gesture path). The old path re-reads and re-parses storage per call;
-//     the kernel answers from memory.
-//   - flush cadence: 10k queued patches flushed every 1/10/100/1000 patches.
-//     The old path pays a whole-record read+merge+stringify per flush; the
-//     kernel pays one write per flush. Neither side gets a threshold gate: the
-//     plan's >=10x target was written against a per-patch full-merge model
-//     that s17 and s26 rejected as not the real path, and the measured
-//     real-path ratios are below it. Reporting, not lowering, is the honest
-//     response until the lead adjudicates the acceptance criterion.
+// Headline: the production debounce path with a flush rhythm of 1/10/100/1000
+// patches per flush (the old queue keeps one lazy resolver per domain and
+// serializes once per flush). The fully synchronous 10k read-merge-writes is a
+// worst-case reference only: it is a real old entry point but not the intent
+// debounce path, so its ratio is not comparable to the cadence numbers.
+//
+// Wall-clock is REPORTED (raw samples + minimum), never gated: the plan's
+// >=10x target was written against a per-patch full-merge model that s17 and
+// s26 rejected, and the real-path ratios are below it. The acceptance
+// criterion is the lead's/user's to confirm; until then this file asserts the
+// mechanical invariants (counters, identity), not a duration.
 import * as legacy from "./persistenceKernel.legacy.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as current from "#core/layer/index.js";
 import { persistenceKernelOf } from "#core/persistence/index.js";
+import * as Storage from "#platform/storage.js";
 
 const PATCHES = 10_000;
 const FIELDS = 100;
@@ -124,38 +125,111 @@ const seed = (): void => {
   legacy.saveLayerDoc(mapOf(), seedRecord());
 };
 
+/** Counters of one cadence run, both sides. The kernel's counters come from its
+ *  own stats; the old path's I/O is counted by spying on the platform helpers. */
+type RunEvidence = {
+  flushes: number;
+  oldSaves: number;
+  oldLoads: number;
+  kernelReads: number;
+  kernelSerializes: number;
+  kernelWrites: number;
+  kernelPending: number;
+  readsAfterHotReads: number;
+  untouchedUiShared: boolean;
+  untouchedOrderShared: boolean;
+};
+
+const cadenceEvidence = (cadence: number): RunEvidence => {
+  const flushes = PATCHES / cadence;
+  // Old path: real queue + flush entry points.
+  seed();
+  const oldMap = mapOf();
+  const save = vi.spyOn(Storage, "saveRecord");
+  const load = vi.spyOn(Storage, "loadRecord");
+  for (let i = 0; i < PATCHES; i += 1) {
+    legacy.queueLayerDoc(oldMap, {
+      intent: () => legacy.mergeFields(baseRecord, live),
+    });
+    if ((i + 1) % cadence === 0) legacy.flushLayerDoc(oldMap);
+  }
+  const oldSaves = save.mock.calls.length;
+  const oldLoads = load.mock.calls.length;
+  save.mockRestore();
+  load.mockRestore();
+  // Kernel path: the same facade workload, with the write payload observed.
+  seed();
+  const kernelMap = mapOf();
+  let firstUi: unknown;
+  let firstOrder: unknown;
+  let untouchedUiShared = true;
+  let untouchedOrderShared = true;
+  persistenceKernelOf(kernelMap, {
+    beforeWrite: (_key, value) => {
+      const envelope = value as Record<string, unknown>;
+      if (firstUi === undefined) firstUi = envelope.ui;
+      else if (envelope.ui !== firstUi) untouchedUiShared = false;
+      if (firstOrder === undefined) firstOrder = envelope.order;
+      else if (envelope.order !== firstOrder) untouchedOrderShared = false;
+    },
+  });
+  for (let i = 0; i < PATCHES; i += 1) {
+    current.queueLayerDoc(kernelMap, {
+      intent: () => legacy.mergeFields(baseRecord, live),
+    });
+    if ((i + 1) % cadence === 0) current.flushLayerDoc(kernelMap);
+  }
+  const handle = persistenceKernelOf(kernelMap).registerRecord({
+    key: legacy.layerDocKeyOf(kernelMap),
+    version: legacy.RECORD_VERSION,
+  });
+  const stats = handle.stats();
+  handle.read();
+  handle.read();
+  const afterHotReads = handle.stats();
+  return {
+    flushes,
+    oldSaves,
+    oldLoads,
+    kernelReads: stats.reads,
+    kernelSerializes: stats.serializes,
+    kernelWrites: stats.writes,
+    kernelPending: stats.pending,
+    readsAfterHotReads: afterHotReads.reads,
+    untouchedUiShared,
+    untouchedOrderShared,
+  };
+};
+
 describe("perf/persistence kernel", { timeout: 180_000 }, () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     window.localStorage.clear();
   });
 
-  it("sync 10k read-merge-writes: real old path vs kernel", () => {
-    const runLegacy = (): void => {
-      seed();
-      const map = mapOf();
-      for (let i = 0; i < PATCHES; i += 1) {
-        legacy.saveLayerDoc(map, { intent: legacy.mergeFields(baseRecord, live) });
-      }
-    };
-    const runCurrent = (): void => {
-      seed();
-      const map = mapOf();
-      for (let i = 0; i < PATCHES; i += 1) {
-        current.saveLayerDoc(map, { intent: legacy.mergeFields(baseRecord, live) });
-      }
-    };
-    // The old synchronous path costs seconds per 10k run; three samples are
-    // enough for a stable minimum.
-    const result = compare(runLegacy, runCurrent, 3);
-    report("sync 10k", result);
-    expect(result.old.min).toBeGreaterThan(0);
-    expect(result.next.min).toBeGreaterThan(0);
-    // Measured 3.5-4.5x: a real win, but not the plan's 10x. The assertion only
-    // holds what is reproducible; the acceptance gap is reported, not hidden.
-    expect(result.old.min).toBeGreaterThan(result.next.min);
+  it("flush cadence 1/10/100/1000: mechanical invariants hold on both paths", () => {
+    for (const cadence of [1, 10, 100, 1000]) {
+      const evidence = cadenceEvidence(cadence);
+      // Old path: one whole-record write per flush and at least one read.
+      expect(evidence.oldSaves, `${cadence}/flush old writes`).toBe(evidence.flushes);
+      expect(evidence.oldLoads, `${cadence}/flush old reads`).toBe(evidence.flushes);
+      // Kernel: one startup read, then one serialize + one write per flush.
+      expect(evidence.kernelReads, `${cadence}/flush startup reads`).toBe(1);
+      expect(evidence.kernelSerializes, `${cadence}/flush serializes`).toBe(
+        evidence.flushes,
+      );
+      expect(evidence.kernelWrites, `${cadence}/flush writes`).toBe(evidence.flushes);
+      expect(evidence.kernelPending).toBe(0);
+      // Hot reads are memory only.
+      expect(evidence.readsAfterHotReads).toBe(1);
+      // Structural sharing: domains nobody wrote keep their exact reference
+      // across every flush (no deep copy of the whole record).
+      expect(evidence.untouchedUiShared).toBe(true);
+      expect(evidence.untouchedOrderShared).toBe(true);
+    }
   });
 
-  it("flush cadence 1/10/100/1000 patches: real old path vs kernel", () => {
+  it("flush cadence 1/10/100/1000: real old path vs kernel (reported, not gated)", () => {
     const run =
       (
         queue: typeof legacy.queueLayerDoc,
@@ -181,35 +255,28 @@ describe("perf/persistence kernel", { timeout: 180_000 }, () => {
         3,
       );
       report(`${String(cadence).padStart(4)} patches/flush`, result);
-      expect(result.old.min).toBeGreaterThan(0);
-      expect(result.next.min).toBeGreaterThan(0);
     }
   });
 
-  it("keeps hot reads off storage and shares untouched domain values", () => {
-    let reads = 0;
-    const storage = {
-      read: () => {
-        reads += 1;
-        return { version: 1, data: { f0: 1 }, ui: { panelOpen: false } };
-      },
-      write: () => true,
-      remove: () => true,
+  it("sync 10k read-merge-writes: worst-case reference only", () => {
+    const runLegacy = (): void => {
+      seed();
+      const map = mapOf();
+      for (let i = 0; i < PATCHES; i += 1) {
+        legacy.saveLayerDoc(map, { intent: legacy.mergeFields(baseRecord, live) });
+      }
     };
-    const handle = persistenceKernelOf({}, { storage }).registerRecord<{
-      data: Record<string, number>;
-      ui: unknown;
-    }>({ key: "probe", version: 1 });
-    expect(reads).toBe(1);
-    const data = handle.domain("data", {
-      parse: (raw: unknown) => raw as Record<string, number>,
-      serialize: (value: Record<string, number>) => value,
-    });
-    const uiBefore = handle.read()!.ui;
-    for (let i = 0; i < 1_000; i += 1) data.read();
-    expect(reads).toBe(1);
-    data.submit(doc => ({ ...doc, f0: -1 }));
-    handle.flush();
-    expect(handle.read()!.ui).toBe(uiBefore);
+    const runCurrent = (): void => {
+      seed();
+      const map = mapOf();
+      for (let i = 0; i < PATCHES; i += 1) {
+        current.saveLayerDoc(map, { intent: legacy.mergeFields(baseRecord, live) });
+      }
+    };
+    const result = compare(runLegacy, runCurrent, 3);
+    report("sync 10k (worst case, not the debounce path)", result);
+    // No ratio gate: this path is not the intent debounce path.
+    expect(result.old.min).toBeGreaterThan(0);
+    expect(result.next.min).toBeGreaterThan(0);
   });
 });
