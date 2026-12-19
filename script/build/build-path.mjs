@@ -134,26 +134,6 @@ const namespacePrefixRules = () =>
 const SHARED_MODULE_EXACTS = ["#foliplus/BaseControl.js"];
 
 /**
- * Exact canonical `core/...` module specs that are published under their own
- * private nested namespace instead of folding into the cluster barrel
- * (`foliplus.core.layer.internal` rather than `foliplus.core.layer`).
- *
- * `core/layer/internal` is the LayerAPI implementation owner's persistence
- * adapter entry: it is deliberately NOT a public barrel export, and the
- * source-import guard allowlists only controller.ts. Like every shared
- * runtime namespace it is reachable in the page as
- * `window.foliplus.core.layer.internal` (not a supported public contract);
- * both the registry generator and the component shim read this one list so
- * publish and read cannot drift.
- * Plain deep core paths keep the cluster-barrel fold and the loud build error
- * for names the barrel does not re-export.
- */
-const PRIVATE_CORE_MODULE_SPECS = Object.freeze(["core/layer/internal"]);
-
-/** Whether a canonical core spec (no `#`, no `.js`) is a private internal module. */
-const isPrivateCoreModuleSpec = spec => PRIVATE_CORE_MODULE_SPECS.includes(spec);
-
-/**
  * Regex source for a shared-module specifier, with the `#` prefix. Not
  * anchored at either end so consumers wrap it as needed:
  *   - scanner (script/build/import-scan.mjs): capture inside `["']…["']`
@@ -185,8 +165,6 @@ export {
   SHARED_ALIASES,
   SHARED_MODULE_EXACTS,
   SHARED_MODULE_PREFIXES,
-  PRIVATE_CORE_MODULE_SPECS,
-  isPrivateCoreModuleSpec,
   namespacePrefixRules,
   SHARED_SPEC_REGEX_SOURCE,
   pathAliases,

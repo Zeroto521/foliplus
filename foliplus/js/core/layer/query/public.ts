@@ -11,6 +11,11 @@ import { EVENTS } from "#core/event/index.js";
 /** Human-readable structural version; the numeric capability version derives. */
 const LAYER_API_VERSION = "7" as const;
 
+/** Version of the host callback contract a surface registers with. One source:
+ *  the registration type, the runtime validation and the capability record read
+ *  the same literal, so a bump cannot land on one face only. */
+const FILTER_HOST_CONTRACT_VERSION = 1 as const;
+
 /** Command kinds a caller may dispatch through the public surface.
  *
  *  One named member per command: production code and third-party controls
@@ -122,7 +127,12 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   dims: Object.freeze(Object.values(DIM)),
   kinds: Object.freeze(Object.values(LAYER_KIND)),
   register: Object.freeze({ transient: false, layerType: false, rowAction: false }),
-  filter: Object.freeze({ hostContract: 1 }),
+  filter: Object.freeze({ hostContract: FILTER_HOST_CONTRACT_VERSION }),
 } as const);
 
-export { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON };
+export {
+  FILTER_HOST_CONTRACT_VERSION,
+  LAYER_API_CAPABILITIES,
+  LAYER_COMMAND,
+  LAYER_REASON,
+};

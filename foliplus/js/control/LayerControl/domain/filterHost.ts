@@ -15,6 +15,7 @@ import {
   publish,
 } from "#core/event/index.js";
 import {
+  FILTER_HOST_CONTRACT_VERSION,
   FILTER_SOURCE,
   type FilterDimension,
   LAYER_COMMAND,
@@ -231,7 +232,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     deps.layerApiOf().registerFilterHost({
       layerId: id,
       source: FILTER_SOURCE.GENERIC,
-      contractVersion: 1,
+      contractVersion: FILTER_HOST_CONTRACT_VERSION,
       host: {
         normalize: (filter: LayerFilter) => filter,
         apply: (filter: LayerFilter) => applyClass(id, filter),

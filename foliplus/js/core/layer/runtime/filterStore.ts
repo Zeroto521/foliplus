@@ -118,6 +118,9 @@ const createFilterStore = (
   /** (layerId, name) -> host, per registration order. One registry serves
    *  every layer and every control; the persisted state lives in the doc. */
   const hosts = new Map<string, FilterSourceHost>();
+  /** (layerId, name) -> the registration's teardown. The runtime creates the
+   *  disposer; the store owns it so a whole-layer reset can run it. */
+  const hostDisposers = new Map<string, () => void>();
   /** layerId -> source -> declaration. In-memory only (see setDeclaration). */
   const declarations = new Map<string, Map<string, LayerFilter>>();
   /** Controller adapters in binding order. The last one is current; releasing
@@ -187,6 +190,20 @@ const createFilterStore = (
     touchSource(layerId, source);
     persistence.write(clearFilterCondition(filters, layerId, source), layerId);
     return true;
+  };
+
+  /** Release every host registration of one layer. The entry is dropped
+   *  BEFORE its disposer runs, so a re-entrant disposer finds nothing and a
+   *  stale disposer can never remove a replacement registered afterwards. */
+  const disposeHostsOf = (layerId: string): void => {
+    const prefix = `${layerId}\u0000`;
+    for (const hostKey of [...hosts.keys()]) {
+      if (!hostKey.startsWith(prefix)) continue;
+      const dispose = hostDisposers.get(hostKey);
+      hosts.delete(hostKey);
+      hostDisposers.delete(hostKey);
+      dispose?.();
+    }
   };
 
   const store: FilterStore = {
@@ -273,7 +290,7 @@ const createFilterStore = (
         resetTransientTracking();
       }
     },
-    registerHost(layerId, name, host) {
+    registerHost(layerId, name, host, dispose) {
       const hostKey = keyOf(layerId, name);
       if (hosts.has(hostKey)) {
         // A control rebuild re-registers the same (layerId, name); the host
@@ -281,6 +298,8 @@ const createFilterStore = (
         log.debug(`re-register host ${layerId}/${name}`);
       }
       hosts.set(hostKey, host);
+      if (dispose) hostDisposers.set(hostKey, dispose);
+      else hostDisposers.delete(hostKey);
     },
     unregisterHost(layerId, name, host) {
       // Teardown of a control, not of the source: keep the record and the
@@ -289,6 +308,7 @@ const createFilterStore = (
       // A replaced host's old disposer must not remove its replacement.
       if (host !== undefined && hosts.get(hostKey) !== host) return;
       hosts.delete(hostKey);
+      hostDisposers.delete(hostKey);
     },
     hasHost(layerId, name) {
       return hosts.has(keyOf(layerId, name));
@@ -382,9 +402,13 @@ const createFilterStore = (
       const filters = readFilters();
       if (source === undefined) {
         // Whole-layer reset: a layer delete. Every surface on this layer goes,
-        // including declarations that never reached a persisted record. Hosts
-        // are not called back: the layer carrier is being torn down and the
-        // caller owns the repaint/notification (see guide filterReset).
+        // including declarations that never reached a persisted record, and
+        // every host registration is released: a host left in the registry
+        // answers probes for a layer that no longer exists, accepts a late
+        // write and resurrects on a same-id re-add. Hosts are not called back:
+        // the layer carrier is being torn down and the caller owns the
+        // repaint/notification (see guide filterReset).
+        disposeHostsOf(layerId);
         declarations.delete(layerId);
         if (!filters?.[layerId]) return;
         touchWholeLayer(layerId);
@@ -418,6 +442,7 @@ const createFilterStore = (
       }
       declarations.get(layerId)?.delete(source);
       hosts.delete(keyOf(layerId, source));
+      hostDisposers.delete(keyOf(layerId, source));
     },
     filterModel(layerId, name) {
       const host = hosts.get(keyOf(layerId, name));

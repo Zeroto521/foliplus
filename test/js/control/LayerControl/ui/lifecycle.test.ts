@@ -1070,6 +1070,9 @@ describe("claimLayerControlEntry — one full owner per map", () => {
   const mapWith = (api: unknown, owner?: unknown): L.Map => {
     const map = {
       foliplus: { LayerAPI: api, hint: { set: vi.fn() } },
+      // Registering a real owner also binds the filter persistence, which
+      // scopes the one LayerDoc key by the map container id.
+      getContainer: () => ({ id: "lifecycle-probe" }),
     } as unknown as L.Map;
     if (owner !== undefined) registerLayerControl(map, owner as any);
     return map;

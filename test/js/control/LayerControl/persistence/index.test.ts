@@ -1700,4 +1700,44 @@ describe("no legacy fillMode alias (compat surface removed)", () => {
       expect((loaded?.icon?.value as string).length).toBeGreaterThan(0);
     });
   });
+
+  it("keeps stored filter slots when another dimension is saved", () => {
+    // The filter runtime owns the filter slots of the same layer record. A
+    // visibility/label save re-projects layers from the intent store, which
+    // carries no filter slots, so the write must carry the stored ones through.
+    // A filter-only id the intent projection does not know keeps ONLY its
+    // filter segment: the old visible/name/label fields are never resurrected
+    // from the stored row (mergeFields' tombstone branch).
+    const atom = { kind: "atom", field: "v", op: "eq", value: 1 } as const;
+    const other = { kind: "atom", field: "w", op: "eq", value: 3 } as const;
+    seedStorage({
+      renamedNames: {},
+      layers: {
+        a: { overrides: [], filter: { generic: { value: atom, owned: true } } },
+        onlyFilter: {
+          overrides: ["visible"],
+          visible: true,
+          filter: { generic: { value: other, owned: true } },
+        },
+      },
+    });
+    const save = spySave();
+    const persistence = makePersistence();
+    persistence.schedule({
+      layers: () => ({ a: { overrides: ["visible"], visible: false } }),
+    });
+    persistence.flushAll();
+
+    expect(lastRecord(save).layers).toEqual({
+      a: {
+        overrides: ["visible"],
+        visible: false,
+        filter: { generic: { value: atom, owned: true } },
+      },
+      onlyFilter: {
+        overrides: [],
+        filter: { generic: { value: other, owned: true } },
+      },
+    });
+  });
 });

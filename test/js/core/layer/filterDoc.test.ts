@@ -1,83 +1,43 @@
-// control/LayerControl/persistence/filterDoc — the single filter-write funnel.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as CONST from "#control/LayerControl/const.js";
-import { createPersistenceFilterDoc } from "#control/LayerControl/persistence/filterDoc.js";
-import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
-import type { LayerPersistedRecord } from "#control/LayerControl/type.js";
+// core/layer/filterDoc — the filter segment of the one LayerDoc intent record.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createLayerDocFilterAdapter } from "#core/layer/filterDoc.js";
+import { layerDocKeyOf, queueLayerDoc } from "#core/layer/index.js";
 
 const ATOM = { kind: "atom", field: "v", op: "between", range: [1, 2] } as const;
 const OTHER = { kind: "atom", field: "w", op: "eq", value: 3 } as const;
+
+/** The adapter only needs the container id for the map-scoped storage key. */
+const map = { getContainer: () => ({ id: "filterdoc-probe" }) };
+const KEY = layerDocKeyOf(map as never);
 
 /** One runtime slot: the store's shape, `touched` always true. */
 const intent = <T>(value: T) => ({ touched: true as const, value });
 
 /** Raw storage input, typed `unknown` like any other untrusted record. */
 const seed = (record: unknown): void => {
-  window.localStorage.setItem(
-    CONST.STORAGE.KEY,
-    JSON.stringify({ version: 2, intent: record }),
-  );
+  window.localStorage.setItem(KEY, JSON.stringify({ version: 2, intent: record }));
 };
 
 /** The intent domain of the record as it now sits in storage. */
-const storedIntent = (): LayerPersistedRecord =>
+const storedIntent = (): Record<string, unknown> =>
   (
-    JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!) as {
-      intent: LayerPersistedRecord;
+    JSON.parse(window.localStorage.getItem(KEY)!) as {
+      intent: Record<string, unknown>;
     }
   ).intent;
 
-const makeDoc = () =>
-  createPersistenceFilterDoc({ persistence: new LayerPersistence() });
+const makeDoc = () => createLayerDocFilterAdapter(map as never);
 
-describe("createPersistenceFilterDoc", () => {
+describe("createLayerDocFilterAdapter", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl" };
   });
 
   afterEach(() => {
-    vi.clearAllMocks();
     window.localStorage.clear();
   });
 
-  it("preserves stored filters across an ordinary layer save and clears only through the filter writer", () => {
-    const persistence = new LayerPersistence();
-    const doc = createPersistenceFilterDoc({ persistence });
-    doc.writeFilterDoc({
-      a: { generic: intent(ATOM) },
-      onlyFilter: { generic: intent(OTHER) },
-    });
-    // A visibility/label save re-projects layers from the intent store, which
-    // carries no filter slots; both a's filter and the filter-only layer survive.
-    persistence.schedule({
-      layers: () => ({ a: { overrides: ["visible"], visible: false } }),
-    });
-    persistence.flushAll();
-    expect(storedIntent()).toEqual({
-      renamedNames: {},
-      layers: {
-        a: {
-          overrides: ["visible"],
-          visible: false,
-          filter: { generic: { value: ATOM, owned: true } },
-        },
-        onlyFilter: {
-          overrides: [],
-          filter: { generic: { value: OTHER, owned: true } },
-        },
-      },
-    });
-    // Only the filter writer may drop filters; the ordinary intent state stays.
-    doc.writeFilterDoc(undefined);
-    expect(storedIntent().layers.a).toEqual({
-      overrides: ["visible"],
-      visible: false,
-    });
-    expect(storedIntent().layers.onlyFilter).toBeUndefined();
-  });
-
-  describe("readFilterDoc", () => {
+  describe("read", () => {
     it("projects the stored slots onto the runtime record", () => {
       seed({
         renamedNames: {},
@@ -94,7 +54,7 @@ describe("createPersistenceFilterDoc", () => {
         },
       });
 
-      expect(makeDoc().readFilterDoc()).toEqual({
+      expect(makeDoc().read()).toEqual({
         a: {
           generic: intent(ATOM),
           "heatmap:points": intent(null),
@@ -103,13 +63,13 @@ describe("createPersistenceFilterDoc", () => {
     });
 
     it("answers no record when no layer carries filter slots", () => {
-      expect(makeDoc().readFilterDoc()).toBeUndefined();
+      expect(makeDoc().read()).toBeUndefined();
 
       seed({
         renamedNames: { a: "A2" },
         layers: { a: { overrides: ["visible"], visible: false } },
       });
-      expect(makeDoc().readFilterDoc()).toBeUndefined();
+      expect(makeDoc().read()).toBeUndefined();
     });
 
     it("never hands an unparsable stored AST to the runtime", () => {
@@ -129,26 +89,26 @@ describe("createPersistenceFilterDoc", () => {
         },
       });
 
-      expect(makeDoc().readFilterDoc()).toEqual({
+      expect(makeDoc().read()).toEqual({
         a: { measure: intent(null) },
       });
     });
 
     it("reads the document, not a stale copy of its own last write", () => {
-      // Two LayerControls on one map share the map-scoped layer document, and
-      // each has its own read face. A face must answer the document, not a
-      // copy of its own last write, or a commit built on that copy drops the
-      // newer write.
+      // Two controls on one map share the map-scoped layer document, and each
+      // has its own read face. A face must answer the document, not a copy of
+      // its own last write, or a commit built on that copy drops the newer
+      // write.
       const older = makeDoc();
       const newer = makeDoc();
-      older.writeFilterDoc({ a: { generic: intent(ATOM) } });
-      newer.writeFilterDoc({ a: { generic: intent(OTHER) } });
+      older.write({ a: { generic: intent(ATOM) } }, "a");
+      newer.write({ a: { generic: intent(OTHER) } }, "a");
 
-      expect(older.readFilterDoc()).toEqual({ a: { generic: intent(OTHER) } });
+      expect(older.read()).toEqual({ a: { generic: intent(OTHER) } });
     });
   });
 
-  describe("writeFilterDoc", () => {
+  describe("write", () => {
     it("replaces the stored slots and keeps every other dimension", () => {
       seed({
         renamedNames: { a: "A2" },
@@ -162,10 +122,10 @@ describe("createPersistenceFilterDoc", () => {
       });
       const doc = makeDoc();
 
-      doc.writeFilterDoc({ a: { generic: intent(ATOM) } });
+      doc.write({ a: { generic: intent(ATOM) } }, "a");
 
       // Flushed synchronously: the record is on disk before the call returns.
-      expect(storedIntent().layers).toEqual({
+      expect((storedIntent() as { layers: unknown }).layers).toEqual({
         a: {
           overrides: ["visible"],
           visible: false,
@@ -176,13 +136,13 @@ describe("createPersistenceFilterDoc", () => {
           label: { show: true, field: "name", format: "auto" },
         },
       });
-      expect(doc.readFilterDoc()).toEqual({ a: { generic: intent(ATOM) } });
+      expect(doc.read()).toEqual({ a: { generic: intent(ATOM) } });
     });
 
     it("creates a layer entry that only carries a filter", () => {
-      makeDoc().writeFilterDoc({ a: { generic: intent(ATOM) } });
+      makeDoc().write({ a: { generic: intent(ATOM) } }, "a");
 
-      expect(storedIntent().layers.a).toEqual({
+      expect((storedIntent() as { layers: Record<string, unknown> }).layers.a).toEqual({
         overrides: [],
         filter: { generic: { value: ATOM, owned: true } },
       });
@@ -199,7 +159,7 @@ describe("createPersistenceFilterDoc", () => {
         },
       });
 
-      makeDoc().writeFilterDoc(undefined);
+      makeDoc().write(undefined, "a");
 
       expect(storedIntent()).toEqual({ renamedNames: { a: "A2" }, layers: {} });
     });
@@ -218,12 +178,41 @@ describe("createPersistenceFilterDoc", () => {
         },
       });
 
-      makeDoc().writeFilterDoc({ a: { generic: intent(OTHER) } });
+      makeDoc().write({ a: { generic: intent(OTHER) } }, "a");
 
       // The runtime record is the complete truth for filter slots: the absent
       // measure source disappears while the reported one is replaced.
-      expect(storedIntent().layers.a?.filter).toEqual({
+      expect(
+        (storedIntent() as { layers: Record<string, { filter: unknown }> }).layers.a
+          ?.filter,
+      ).toEqual({
         generic: { value: OTHER, owned: true },
+      });
+    });
+
+    it("flushes a pending intent write before it reads, so neither patch is lost", () => {
+      // The shared record queue keeps ONE resolver per domain, so a pending
+      // write from the control's own persistence (here: a rename and a layer
+      // dimension) would be replaced by this patch. The adapter flushes it
+      // first, then merges its filter slots into the written record. Without
+      // that flush the renamedNames below disappear.
+      queueLayerDoc(map as never, {
+        intent: () => ({
+          renamedNames: { a: "A2" },
+          layers: { a: { overrides: ["visible"], visible: false } },
+        }),
+      });
+      makeDoc().write({ onlyFilter: { generic: intent(ATOM) } }, "onlyFilter");
+
+      const stored = storedIntent() as {
+        renamedNames?: unknown;
+        layers: Record<string, unknown>;
+      };
+      expect(stored.renamedNames).toEqual({ a: "A2" });
+      expect(stored.layers.a).toEqual({ overrides: ["visible"], visible: false });
+      expect(stored.layers.onlyFilter).toEqual({
+        overrides: [],
+        filter: { generic: { value: ATOM, owned: true } },
       });
     });
   });

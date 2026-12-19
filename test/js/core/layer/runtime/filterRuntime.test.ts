@@ -2,6 +2,8 @@
 // slot implementation over the internal per-map store.
 import { describe, expect, it, vi } from "vitest";
 import {
+  FILTER_HOST_CONTRACT_VERSION,
+  type FilterHostRegistration,
   type FilterRecord,
   type FilterSourceHost,
   type LayerFilter,
@@ -9,7 +11,11 @@ import {
   type LayerFilterSlot,
   ensureLayerAPI,
 } from "#core/layer/index.js";
-import { type FilterRuntime, bindFilterPersistence } from "#core/layer/internal.js";
+import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
+
+/** The runtime handle the owner module hands back. Its type is not exported: a
+ *  test-only import would make it a dead export. */
+type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 
 type TestMap = {
   getContainer: () => { id: string };
@@ -259,6 +265,20 @@ describe("filterRuntime — host lifecycle", () => {
     expect(runtime.getFilterSlot("L1", "generic")).toBeNull();
   });
 
+  it("pins the host contract version as the literal 1", () => {
+    const ok: FilterHostRegistration = {
+      layerId: "L1",
+      source: "p",
+      host: makeHost(),
+      contractVersion: FILTER_HOST_CONTRACT_VERSION,
+    };
+    expect(ok.contractVersion).toBe(1);
+    // @ts-expect-error contractVersion is the literal type, not number: a bump
+    // must change the constant (and every registration with it).
+    const bumped: FilterHostRegistration = { ...ok, contractVersion: 2 };
+    void bumped;
+  });
+
   it("replacement keeps the stored value; an old disposer never removes the replacement", () => {
     const map = makeMap();
     const runtime = runtimeOf(map as never);
@@ -278,6 +298,31 @@ describe("filterRuntime — host lifecycle", () => {
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
     releaseSecond();
     expect(runtime.getFilterModel("L1", "p")).toBeNull();
+  });
+
+  it("releases every host of one layer on a whole-layer reset, idempotently", () => {
+    const runtime = runtimeOf(makeMap() as never);
+    const releaseP = runtime.registerFilterHost(registration("L1", "p", makeHost()));
+    const releaseQ = runtime.registerFilterHost(registration("L1", "q", makeHost()));
+    runtime.registerFilterHost(registration("L2", "p", makeHost()));
+    expect(
+      runtime.dispatchFilter({ kind: "filterReset", id: "L1" }, alwaysExists),
+    ).toEqual({ ok: true });
+    // Every source of the layer is gone; another layer keeps its host.
+    expect(runtime.getFilterSlot("L1", "p")).toBeNull();
+    expect(runtime.getFilterSlot("L1", "q")).toBeNull();
+    expect(runtime.getFilterSlot("L2", "p")).not.toBeNull();
+    // Released disposers are idempotent and cannot remove a replacement.
+    releaseP();
+    releaseP();
+    const releaseAgain = runtime.registerFilterHost(
+      registration("L1", "p", makeHost()),
+    );
+    releaseP();
+    expect(runtime.getFilterSlot("L1", "p")).not.toBeNull();
+    releaseQ();
+    releaseAgain();
+    expect(runtime.getFilterSlot("L1", "p")).toBeNull();
   });
 
   it("clears a declaration with undefined and returns null when only a tombstone remains", () => {
@@ -452,8 +497,19 @@ describe("filterRuntime — dispatch filter commands", () => {
       runtime.dispatchFilter({ kind: "filterReset", id: "L1" }, alwaysExists),
     ).toEqual({ ok: true });
     expect(runtime.getFilter("L1", "p")).toBeUndefined();
-    expect(runtime.getFilterSlot("L1", "p")?.declared).toBeUndefined();
+    // The whole-layer reset also releases the host registration: no stale host
+    // answers a probe for the deleted layer, and a late write is rejected.
+    expect(runtime.getFilterSlot("L1", "p")).toBeNull();
+    expect(
+      runtime.dispatchFilter(
+        { kind: "filter", id: "L1", source: "p", value: USER_RANGE },
+        alwaysExists,
+      ),
+    ).toEqual({ ok: false, reason: "filter.unknownSource" });
+    // A re-add registers a fresh host and does not resurrect the old value.
+    runtime.registerFilterHost(registration("L1", "p", makeHost()));
     expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
+    expect(runtime.getFilterSlot("L1", "p")?.value).toBeUndefined();
     // Whole-layer reset is repaint-free: the caller owns carrier teardown.
     expect(apply).not.toHaveBeenCalled();
     expect(invalidate).not.toHaveBeenCalled();
@@ -613,12 +669,15 @@ describe("filterRuntime — dispatch filter commands", () => {
     ).toEqual({
       ok: true,
     });
-    expect(runtime.getFilterSlot("L1", "p")).not.toBeNull();
+    // The whole-layer reset released every host, so the slots are gone rather
+    // than surviving with an empty value; a re-register starts from zero.
+    expect(runtime.getFilterSlot("L1", "p")).toBeNull();
+    expect(runtime.getFilterModel("L1", "q")).toBeNull();
+    expect(runtime.getFilter("L1", "q")).toBeUndefined();
+    runtime.registerFilterHost(registration("L1", "p", makeHost()));
     expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
     expect(runtime.getFilterSlot("L1", "p")?.value).toBeUndefined();
     expect(runtime.getFilterSlot("L1", "p")?.declared).toBeUndefined();
-    expect(runtime.getFilterModel("L1", "q")?.filter).toBeUndefined();
-    expect(runtime.getFilter("L1", "q")).toBeUndefined();
   });
 
   it("drop requires a live host, clears value + declaration + host and may run after the layer left", () => {

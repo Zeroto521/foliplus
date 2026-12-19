@@ -12,7 +12,7 @@
 // own freshly mounted control — no test depends on mount order.
 import { makeConfig } from "../config-fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bindFilterPersistence } from "#core/layer/internal.js";
+import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 type CapturedControl = {

@@ -97,8 +97,16 @@ interface FilterStore {
   /** Register (or re-register) a surface's variant bits for one layer. Keyed
    *  by (layerId, name), so two surfaces sharing a name on different layers
    *  never collide; re-registering the same (layerId, name) replaces the host
-   *  idempotently (a control rebuild) and keeps the stored value. */
-  registerHost(layerId: string, name: string, host: FilterSourceHost): void;
+   *  idempotently (a control rebuild) and keeps the stored value. `dispose` is
+   *  the registration's own teardown, owned by the store: a whole-layer reset
+   *  runs it so the registration's resources (and its map entry) cannot
+   *  outlive the layer. */
+  registerHost(
+    layerId: string,
+    name: string,
+    host: FilterSourceHost,
+    dispose?: () => void,
+  ): void;
   /** Remove a control's host entry without touching the stored value or
    *  declaration. The map-level store outlives a control; leaving the host in
    *  place would retain the destroyed manager (and its scan caches) and let a

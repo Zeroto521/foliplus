@@ -1,10 +1,16 @@
 // core/layer/api — LayerAPI facade management.
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
+import { createLayerDocFilterAdapter } from "./filterDoc.js";
+import type { FilterStoreAdapter } from "./model/filterSource.js";
 import { layerQueryOf } from "./query/api.js";
 import { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./query/public.js";
 import type { LayerAPI } from "./query/type.js";
-import { ensureFilterRuntime } from "./runtime/filterRuntime.js";
+import {
+  bindFilterPersistence,
+  ensureFilterRuntime,
+  layerFilterFaceOf,
+} from "./runtime/filterRuntime.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
 import { PaneManager } from "./runtime/pane.js";
 import { mountMapApi } from "#core/mapApi.js";
@@ -16,6 +22,11 @@ import { createLogger } from "#platform/log.js";
  *  Weak so a dropped map leaves nothing behind. */
 const layerControls = new WeakMap<L.Map, LayerAPI>();
 
+/** The LayerDoc filter adapter the map's runtime persists through while a real
+ *  LayerControl owns it. Standalone controls keep the in-memory seam, so filter
+ *  state only reaches storage when a LayerControl is mounted. */
+const boundFilterAdapters = new WeakMap<L.Map, FilterStoreAdapter>();
+
 /** The lightweight stubs this factory minted. A stub is a value, not an owner:
  *  the table above stays empty for it, and keeping its identity here lets
  *  `ensureLayerAPI(map, true)` stay idempotent without inspecting the object. */
@@ -23,18 +34,35 @@ const stubApis = new WeakSet<LayerAPI>();
 
 /** Register `owner` as the map's LayerControl. One map has one LayerControl
  *  (the entry gate refuses a second), so an existing different owner keeps the
- *  slot and this answers false. Re-registering the same owner is a no-op true. */
+ *  slot and this answers false. Re-registering the same owner is a no-op true.
+ *
+ *  The mount also binds the runtime's persistence: filter state belongs to the
+ *  map's LayerDoc only while a real LayerControl owns the map. The adapter is
+ *  created once per map and released by `unregisterLayerControl`, which hands
+ *  the runtime back to its in-memory seam. */
 const registerLayerControl = (map: L.Map, owner: LayerAPI): boolean => {
   const existing = layerControls.get(map);
   if (existing !== undefined && existing !== owner) return false;
   layerControls.set(map, owner);
+  if (!boundFilterAdapters.has(map)) {
+    const adapter = createLayerDocFilterAdapter(map);
+    boundFilterAdapters.set(map, adapter);
+    bindFilterPersistence(map, adapter);
+  }
   return true;
 };
 
 /** Drop `owner` only while it is still the registered one: a control that was
- *  already replaced must never clear the live owner's slot. */
+ *  already replaced must never clear the live owner's slot, nor release the
+ *  persistence the live owner is writing through. */
 const unregisterLayerControl = (map: L.Map, owner: LayerAPI): void => {
-  if (layerControls.get(map) === owner) layerControls.delete(map);
+  if (layerControls.get(map) !== owner) return;
+  layerControls.delete(map);
+  const adapter = boundFilterAdapters.get(map);
+  if (adapter !== undefined) {
+    boundFilterAdapters.delete(map);
+    ensureFilterRuntime(map).releaseAdapter(adapter);
+  }
 };
 
 /** The map's LayerControl, or undefined when only the stub is mounted. */
@@ -194,6 +222,7 @@ export {
   ensureLayerAPI,
   hasLayerControl,
   layerControlOf,
+  layerFilterFaceOf,
   registerLayerControl,
   requireLayerAPI,
   unregisterLayerControl,

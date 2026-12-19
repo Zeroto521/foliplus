@@ -19,6 +19,7 @@ import {
   publish,
 } from "#core/event/index.js";
 import {
+  FILTER_HOST_CONTRACT_VERSION,
   FILTER_SOURCE,
   type FilterEnumDimension,
   type LayerAPI,
@@ -358,7 +359,7 @@ class MeasureManager {
       layerId: this.layerId,
       source: FILTER_SOURCE.MEASURE,
       host: filterHost,
-      contractVersion: 1,
+      contractVersion: FILTER_HOST_CONTRACT_VERSION,
     });
     this.layerApi.setFilterDeclaration(
       this.layerId,

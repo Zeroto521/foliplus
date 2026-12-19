@@ -13,7 +13,12 @@ import type {
   CreateLayersOpts,
 } from "../runtime/type.js";
 import type { VisibilityQuery } from "../visibility.js";
-import type { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./public.js";
+import type {
+  FILTER_HOST_CONTRACT_VERSION,
+  LAYER_API_CAPABILITIES,
+  LAYER_COMMAND,
+  LAYER_REASON,
+} from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
 /** One row of the public layer-view projection. `order` is the facade's
@@ -198,7 +203,7 @@ interface FilterHostRegistration {
   /** The component-owned host callbacks; the store only routes them. */
   readonly host: FilterSourceHost;
   /** Version of the host callback contract (currently 1). */
-  readonly contractVersion: 1;
+  readonly contractVersion: typeof FILTER_HOST_CONTRACT_VERSION;
 }
 
 /** One layer's export-facing facts as plain data: no Leaflet carrier, no

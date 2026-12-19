@@ -30,14 +30,14 @@ const MODEL = "core/layer/model/filterIntent.ts";
 const FILTER_STORE = "core/layer/runtime/filterStore.ts";
 /** Modules allowed to issue the whole-layer reset (no source argument):
  *  - Heatmap's reset-scope owner, gated to a layer delete;
- *  - the LayerAPI implementation owner, where `dropPersisted(id, "all")` is
- *    the explicit user action that erases every persisted layer value.
+ *  - the core filter face, where `resetLayer` backs both `dropPersisted(id,
+ *    "all")` (the explicit user clear) and the layer-delete teardown;
  *  - the LayerControl retirement owner, where `deleteLayer` clears every filter
  *    source/declaration for the departing id before unregistering it.
  *  A panel Clear must always name its source. */
 const WHOLE_LAYER_RESET_OWNERS = new Map([
   ["control/HeatmapControl/manager/state.ts", "Heatmap reset-scope layer delete"],
-  ["control/LayerControl/controller.ts", "LayerAPI dropPersisted(all) explicit clear"],
+  ["core/layer/runtime/filterRuntime.ts", "filter face whole-layer reset"],
   [
     "control/LayerControl/domain/presence/retire.ts",
     "LayerControl deleteLayer teardown clear",

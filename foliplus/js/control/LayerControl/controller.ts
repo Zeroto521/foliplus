@@ -19,7 +19,6 @@ import { createVisibilityPart, reject } from "./domain/visibility.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
 import { LabelManager } from "./label/index.js";
-import { createPersistenceFilterDoc } from "./persistence/filterDoc.js";
 import { LayerPersistence } from "./persistence/index.js";
 import { createPersistenceOrderDoc } from "./persistence/orderDoc.js";
 import { createPersistenceSavedOrder } from "./persistence/savedOrder.js";
@@ -103,13 +102,13 @@ import {
   folderOf,
   forwardDispatch,
   hasLayerControl,
+  layerFilterFaceOf,
   layerIdOf,
   layerKeyOf,
   normalizeFolderName,
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
-import { type FilterRuntime, bindFilterPersistence } from "#core/layer/internal.js";
 import type { OrderView } from "#core/layer/resolve/view.js";
 import { registerIconReplay } from "#core/leaflet/index.js";
 import { layerShadow, layerUrl } from "#core/leafletAdapter.js";
@@ -335,18 +334,13 @@ class LayerController implements LayerAPI {
    *  LayerControl panel reads/writes through the injected filterProvider /
    *  filterSetter, and LAYER_FILTER_CHANGE is published after the state here
    *  is settled. Absent = no filter. Heatmap/Measure own their own filters. */
-  /** The per-map filter runtime (single persistence / ownership home for every
-   *  filter surface on the map). This controller is the LayerAPI filter-slot
-   *  implementation owner; all plugin callers reach it through the public
-   *  LayerAPI face, and the generic host does too via `layerApi`. */
-  private readonly filterRuntime: FilterRuntime;
-  /** The adapter this controller binds to the shared filter runtime; kept by
-   *  identity so destroy releases exactly its own binding and never a second
-   *  controller's. */
-  private readonly filterAdapter: Parameters<FilterRuntime["bindAdapter"]>[0] = {
-    read: () => this.persistenceFilterDoc.readFilterDoc(),
-    write: filters => this.persistenceFilterDoc.writeFilterDoc(filters),
-  };
+  /** The core-owned filter slot implementation. This controller is a plain
+   *  LayerAPI consumer for filters: the per-map runtime, its LayerDoc
+   *  persistence binding and the host lifecycle all live in core, and every
+   *  member below is a pure delegation. */
+  private get filterFace(): ReturnType<typeof layerFilterFaceOf> {
+    return layerFilterFaceOf(this.map);
+  }
   /** Generic filter hosts already registered on the store, per layer id. */
   /** The generic filter's hidden-leaf set per layer id, kept so the label
    *  walk can skip hidden leaves without recomputing the filter, and so the
@@ -380,7 +374,6 @@ class LayerController implements LayerAPI {
    *  the part reads/writes it through docOf/setDoc ports. */
   private persistenceOrderDoc!: ReturnType<typeof createPersistenceOrderDoc>;
   /** The single filter-document write funnel. */
-  private persistenceFilterDoc!: ReturnType<typeof createPersistenceFilterDoc>;
   /** Saved-order replay and stored-state replay. */
   private persistenceSavedOrder!: ReturnType<typeof createPersistenceSavedOrder>;
   /** Panel half of the lifecycle: map listeners, mount tail, attach, teardown. */
@@ -484,24 +477,24 @@ class LayerController implements LayerAPI {
    *  disposer is idempotent and identity-checked (a replaced host's old
    *  disposer never removes the replacement). */
   registerFilterHost(registration: FilterHostRegistration): () => void {
-    return this.filterRuntime.registerFilterHost(registration);
+    return this.filterFace.registerFilterHost(registration);
   }
 
   /** Write (or clear with `undefined`) the author declaration of one slot. */
   setFilterDeclaration(layerId: string, source: string, declared: LayerFilter): void {
-    this.filterRuntime.setDeclaration(layerId, source, declared);
+    this.filterFace.setDeclaration(layerId, source, declared);
   }
 
   getFilterValue(layerId: string, source: string): LayerFilter | undefined {
-    return this.filterRuntime.getFilter(layerId, source);
+    return this.filterFace.getFilter(layerId, source);
   }
 
   getFilterSlot(layerId: string, source: string): LayerFilterSlot | null {
-    return this.filterRuntime.getFilterSlot(layerId, source);
+    return this.filterFace.getFilterSlot(layerId, source);
   }
 
   getFilterModel(layerId: string, source: string): LayerFilterModel | null {
-    return this.filterRuntime.getFilterModel(layerId, source);
+    return this.filterFace.getFilterModel(layerId, source);
   }
   private readonly T: (key: string) => string;
   private readonly log: Logger;
@@ -594,12 +587,6 @@ class LayerController implements LayerAPI {
       setDoc: doc => this.setOrderDoc(doc),
       declarationsOf: () => this.declarations,
     });
-    this.persistenceFilterDoc = createPersistenceFilterDoc({
-      persistence: this.persistence,
-    });
-    // Bind after the LayerDoc adapter exists: a standalone runtime already
-    // holding in-memory filter state flushes it into this adapter on bind.
-    this.filterRuntime = bindFilterPersistence(this.map, this.filterAdapter);
     this.persistenceSavedOrder = createPersistenceSavedOrder({
       docOf: () => this.orderDoc,
       apply: cmd => this.applyCommand(cmd),
@@ -1188,7 +1175,7 @@ class LayerController implements LayerAPI {
       command.kind === LAYER_COMMAND.FILTER_DROP ||
       command.kind === LAYER_COMMAND.FILTER_REVALIDATE
     ) {
-      return this.filterRuntime.dispatchFilter(
+      return this.filterFace.dispatchFilter(
         command,
         id => this.layerRegistry.get(id) !== undefined,
       );
@@ -1879,15 +1866,9 @@ class LayerController implements LayerAPI {
     // "all" also drops the filter slots (including declarations) that live in
     // the same LayerDoc record. A bare registered host is not state: only an
     // owned value or a declaration counts as something dropped/returned true.
-    // The internal owner clears every source; the whole-layer reset is
-    // repaint-free, and its persisted record write is authoritative so the old
-    // filter cannot be re-merged by an ordinary save.
-    const hadFilter = this.filterRuntime.hasFilterState(id);
-    this.filterRuntime.dispatchFilter(
-      { kind: LAYER_COMMAND.FILTER_RESET, id },
-      () => true,
-    );
-    const filterDropped = hadFilter;
+    // The whole-layer reset is repaint-free, and its persisted record write is
+    // authoritative so the old filter cannot be re-merged by an ordinary save.
+    const filterDropped = this.filterFace.resetLayer(id);
     if (this.ui && (orderDropped || intentDropped || hadLabel || filterDropped)) {
       // The two funnels each bump exactly when they write: applyCommand for the
       // order slot, the UI row-drop funnel for the visibility intent. No
@@ -2183,11 +2164,11 @@ class LayerController implements LayerAPI {
   }
 
   destroy() {
+    // The teardown transaction unregisters the control, which is where core
+    // releases the LayerDoc adapter (after its last filter flushes). The store
+    // then keeps its writes in memory, so a control that outlives this one
+    // cannot write through it.
     this.panelHost.teardown();
-    // After the teardown transaction, not before: its last filter flushes must
-    // still reach the layer document. From here the store keeps its writes in
-    // memory, so a control that outlives this one cannot write through it.
-    this.filterRuntime.releaseAdapter(this.filterAdapter);
   }
 }
 
