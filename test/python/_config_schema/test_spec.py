@@ -85,3 +85,15 @@ class TestFieldSpecValidation:
         object.__setattr__(spec, "ts", "bogus")
         with pytest.raises(ValueError, match="unknown FieldSpec.ts"):
             render_ts_type(spec)
+
+
+def test_evaluate_never_executes_annotation_text() -> None:
+    # A union branch annotation is text from the source; only a module-level
+    # name or a literal resolves, arbitrary code must raise instead of running.
+    from foliplus._config_schema import evaluate
+
+    assert evaluate("None") is type(None)
+    assert evaluate("int") is int
+    assert evaluate(7) == 7
+    with pytest.raises(ValueError, match="unsupported union branch annotation"):
+        evaluate("__import__('os').getcwd()")
