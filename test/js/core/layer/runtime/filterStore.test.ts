@@ -722,3 +722,121 @@ describe("filterStore — invariants", () => {
     expect(window.localStorage.length).toBe(0);
   });
 });
+
+describe("filterStore — adapter lifecycle and transient carries", () => {
+  /** A non-optional enum value for seeded persisted records. */
+  const enumValue = (...values: string[]): NonNullable<LayerFilter> => ({
+    kind: "enum",
+    field: "type",
+    values,
+  });
+
+  /** A plain adapter that records every write, so a carry is observable as the
+   *  exact record the next controller would receive. */
+  const adapterWith = (initial?: FilterRecord) => {
+    let record = initial;
+    const writes: (FilterRecord | undefined)[] = [];
+    return {
+      adapter: {
+        read: () => record,
+        write: (next: FilterRecord | undefined) => {
+          record = next;
+          writes.push(next);
+        },
+      },
+      record: () => record,
+      writes,
+    };
+  };
+
+  it("hasLayerState ignores another layer's host before the matching one", () => {
+    const { store } = createMemoryStore();
+    store.registerHost("other", "p", makeEnumHost(["marker"]));
+    store.registerHost("L1", "p", makeEnumHost(["marker"]));
+    expect(store.hasLayerState("L1")).toBe(true);
+    expect(store.hasLayerState("ghost")).toBe(false);
+  });
+
+  it("a released controller's record is authoritative when the next controller binds", () => {
+    const store = createFilterStore(
+      fakeMap("authoritative-bind") as never,
+      memoryAdapter(),
+    );
+    const first = adapterWith();
+    store.setAdapter(first.adapter);
+    store.registerHost("L1", "p", makeEnumHost(["marker"]));
+    store.setFilter("L1", "p", enumFilter("marker"));
+    store.releaseAdapter(first.adapter);
+    // A stale record already sitting in the next controller's document must be
+    // replaced, not merged: the released controller's document is the truth.
+    const second = adapterWith({
+      EXTRA: { generic: { touched: true, value: enumValue("marker") } },
+    });
+    store.setAdapter(second.adapter);
+    expect(second.record()).toEqual(first.record());
+    expect(second.record()?.EXTRA).toBeUndefined();
+  });
+
+  it("binds an empty transient session over an empty controller document", () => {
+    const store = createFilterStore(fakeMap("empty-bind") as never, memoryAdapter());
+    store.registerHost("L1", "p", makeEnumHost(["marker"]));
+    store.setFilter("L1", "p", enumFilter("marker"));
+    store.reset("L1");
+    const next = adapterWith();
+    store.setAdapter(next.adapter);
+    expect(next.writes).toEqual([undefined]);
+  });
+
+  it("keeps a later standalone write over an earlier whole-layer clear", () => {
+    const store = createFilterStore(
+      fakeMap("rewrite-after-clear") as never,
+      memoryAdapter(),
+    );
+    store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
+    store.setFilter("L1", "p", enumFilter("marker"));
+    store.reset("L1");
+    store.setFilter("L1", "p", enumFilter("park"));
+    const next = adapterWith({
+      L1: {
+        "heatmap:p": { touched: true, value: enumValue("marker") },
+        measure: { touched: true, value: enumValue("marker") },
+      },
+      OTHER: { generic: { touched: true, value: enumValue("marker") } },
+    });
+    store.setAdapter(next.adapter);
+    // The whole-layer clear replaces the old layer: its other namespaces go.
+    expect(next.record()?.L1).toEqual({
+      "heatmap:p": { touched: true, value: enumFilter("park") },
+    });
+    // Untouched layers already stored in the controller's document survive.
+    expect(next.record()?.OTHER).toBeDefined();
+  });
+
+  it("clears a source the standalone record no longer owns", () => {
+    const store = createFilterStore(fakeMap("source-clear") as never, memoryAdapter());
+    store.registerHost("L1", "p", makeEnumHost(["marker"]));
+    store.setFilter("L1", "p", enumFilter("marker"));
+    store.reset("L1", "p");
+    const next = adapterWith({
+      L1: { "heatmap:p": { touched: true, value: enumValue("marker") } },
+    });
+    store.setAdapter(next.adapter);
+    expect(next.writes).toEqual([undefined]);
+  });
+
+  it("falls back to the stable memory seam when every bound adapter is released", () => {
+    const first = memoryAdapter();
+    const store = createFilterStore(fakeMap("seam") as never, first);
+    const controller = adapterWith();
+    store.setAdapter(controller.adapter);
+    store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
+    store.setFilter("L1", "p", enumFilter("marker"));
+    const controllerWrites = controller.writes.length;
+    store.releaseAdapter(controller.adapter);
+    store.releaseAdapter(first);
+    // The seam keeps the latest record and still serves standalone writes.
+    expect(store.getFilter("L1", "p")).toEqual(enumFilter("marker"));
+    expect(store.setFilter("L1", "p", enumFilter("marker", "park"))).toBe(true);
+    expect(controller.writes.length).toBe(controllerWrites);
+  });
+});

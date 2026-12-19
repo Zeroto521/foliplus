@@ -36,33 +36,33 @@ mapping). Each slot is one **expression**:
   rejected as legacy source);
 - or an object with exactly one `$op` key:
 
-| Operator    | Operand                          | Result over the response value                                                      |
-| ----------- | -------------------------------- | ----------------------------------------------------------------------------------- |
-| `$get`      | path string, e.g. `$.a.b[0].c`   | own-property read; missing or non-container hops answer `undefined`                  |
-| `$index`    | `[expression, non-negative int]` | the element at that array index, else `undefined`                                   |
-| `$first`    | expression                       | first element of an array, else `undefined`                                         |
-| `$last`     | expression                       | last element of an array, else `undefined`                                          |
-| `$map`      | `{from, to}`                     | maps each element of an array through `to`; a non-array `from` answers `[]`          |
-| `$coalesce` | array of expressions             | first value that is neither `null` nor `undefined`                                  |
-| `$default`  | `[expression, fallback]`         | `expression` unless it is nullish, then `fallback`                                  |
-| `$concat`   | array of expressions             | concatenates primitive string forms; objects and nullish values contribute `""`      |
-| `$toString` | expression                       | string form of a string/number/boolean, else `undefined`                             |
-| `$toNumber` | expression                       | finite number or numeric string as a number, else `undefined`                        |
-| `$object`   | `{key: expression, ...}`         | a plain object built from the evaluated fields                                       |
-| `$array`    | array of expressions             | an array of the evaluated items                                                      |
+| Operator    | Operand                          | Result over the response value                                                  |
+| ----------- | -------------------------------- | ------------------------------------------------------------------------------- |
+| `$get`      | path string, e.g. `$.a.b[0].c`   | own-property read; missing or non-container hops answer `undefined`             |
+| `$index`    | `[expression, non-negative int]` | the element at that array index, else `undefined`                               |
+| `$first`    | expression                       | first element of an array, else `undefined`                                     |
+| `$last`     | expression                       | last element of an array, else `undefined`                                      |
+| `$map`      | `{from, to}`                     | maps each element of an array through `to`; a non-array `from` answers `[]`     |
+| `$coalesce` | array of expressions             | first value that is neither `null` nor `undefined`                              |
+| `$default`  | `[expression, fallback]`         | `expression` unless it is nullish, then `fallback`                              |
+| `$concat`   | array of expressions             | concatenates primitive string forms; objects and nullish values contribute `""` |
+| `$toString` | expression                       | string form of a string/number/boolean, else `undefined`                        |
+| `$toNumber` | expression                       | finite number or numeric string as a number, else `undefined`                   |
+| `$object`   | `{key: expression, ...}`         | a plain object built from the evaluated fields                                  |
+| `$array`    | array of expressions             | an array of the evaluated items                                                 |
 
 Paths start with `$` for the whole response. Only own properties are read, so a
 path cannot reach inherited members. `$get` path segments and `$object` keys may
-not be `__proto__`, `constructor` or `prototype`.
+not be `__proto__`, `constructor` or `prototype`. A declared key such as `toString` reads the response's own value, never the inherited `Object.prototype` member.
 
 ### Limits
 
-| Limit                         | Value                        |
-| ----------------------------- | ---------------------------- |
-| Expression depth              | 32 levels                    |
-| Expression nodes              | 256 per spec (all slots)     |
-| `$get` path length            | 512 characters               |
-| Forbidden names               | `__proto__`, `constructor`, `prototype` |
+| Limit              | Value                                   |
+| ------------------ | --------------------------------------- |
+| Expression depth   | 32 levels                               |
+| Expression nodes   | 256 per spec (all slots)                |
+| `$get` path length | 512 characters                          |
+| Forbidden names    | `__proto__`, `constructor`, `prototype` |
 
 Expressions must be nested through operators: a bare array is not an
 expression (use `$array`) and a function value is rejected. Numbers must be
@@ -120,7 +120,7 @@ TypeScript compiler validate the same cases, pinned by the shared fixtures in
   that reaches the browser without Python's gate, such as hand-edited CONFIG,
   fails in `compileNormalizer` with the same shape of message. A legacy arrow
   source reports `normalize.<slot> must be a declarative expression, not
-  source`.
+source`.
 - **Bad remote responses degrade quietly in data but warn once.** The
   evaluator is total over JSON: missing paths and wrong value kinds answer
   `undefined`/`[]`, and the existing output filters still decide what becomes a
@@ -147,3 +147,17 @@ same provider and never re-parse or rebuild an expression tree. A discarded
 CONFIG is collectable. Per-response cost is one bounded tree walk (at most 256
 nodes) over the response, O(items × expression size) for `$map`; no layer or
 point geometry passes through the normalizer.
+
+## Runtime scope
+
+Geocoding is **one page/Figure-level instance**, not one per map:
+
+- every map on the page shares one provider registry, one suggestion cache
+  (bounded: 24 h TTL, 500 entries) and one throttle queue per provider identity;
+- `map.foliplus.geocodeProvider` only selects that map's default provider; it
+  does not create a per-map cache, queue or registry.
+
+Third-party provider registration is not part of this version's public surface;
+that extension question is deferred to #1776. The declarative `NormalizerSpec`
+above is the only custom-provider configuration surface, and no code is executed
+from it.

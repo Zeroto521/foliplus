@@ -178,10 +178,10 @@ slot and catching the error.
 
 | Slot                | Status   | What it will do                                     | Tracking |
 | ------------------- | -------- | --------------------------------------------------- | -------- |
-| `registerLayerType` | deferred | declare a custom layer type descriptor              | #1776    |
-| `registerRowAction` | deferred | add a row menu action for third-party plugins       | #1776    |
-| `setExtension`      | deferred | persist one plugin's private state in the layer doc | #1776    |
-| `clearExtension`    | deferred | drop one plugin's private state                     | #1776    |
+| `registerLayerType` | deferred | declare a custom layer type descriptor              | #2368    |
+| `registerRowAction` | deferred | add a row menu action for third-party plugins       | #2368    |
+| `setExtension`      | deferred | persist one plugin's private state in the layer doc | #2368    |
+| `clearExtension`    | deferred | drop one plugin's private state                     | #2368    |
 
 <!-- layer-api-deferred-end -->
 
