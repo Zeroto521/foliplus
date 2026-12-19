@@ -621,5 +621,40 @@ describe("SearchControl history — versioned envelope", () => {
       // A remount parses the stored slice again.
       expect(loadHistory(ctx())).toEqual(entries);
     });
+
+    it("merges a same-key row whose incoming timestamp is newer", () => {
+      store([
+        {
+          query: "Paris",
+          type: MODE.ADDR,
+          coordDisplay: "",
+          addrDisplay: "",
+          lng: 0,
+          lat: 0,
+          ts: 1,
+          count: 1,
+        },
+        {
+          query: "Paris",
+          type: MODE.ADDR,
+          coordDisplay: "1.0, 2.0",
+          addrDisplay: "Paris",
+          lng: 1,
+          lat: 2,
+          ts: 9,
+          count: 2,
+        },
+      ]);
+      const loaded = loadHistory(ctx());
+      expect(loaded).toHaveLength(1);
+      // The newer row wins timestamp/coordinates, counts are summed and the
+      // missing display field falls back to the older row's value.
+      expect(loaded[0]).toMatchObject({
+        ts: 9,
+        lng: 1,
+        count: 3,
+        addrDisplay: "Paris",
+      });
+    });
   });
 });

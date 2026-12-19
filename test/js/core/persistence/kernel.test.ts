@@ -338,6 +338,59 @@ describe("persistence kernel", () => {
     expect(handle.stats().parseMisses).toBe(1);
   });
 
+  it("a disposed record and domain answer inert instead of resurrecting a write", () => {
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "gone", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => 1);
+    handle.flush();
+    domain.dispose();
+    handle.dispose();
+    // A late owner (a teardown racing a timer) must not write again.
+    domain.submit(() => 2);
+    domain.submitReplace(() => 3);
+    expect(domain.submitSync(() => 4)).toBe(true);
+    domain.dispose();
+    expect(handle.read()).toBeNull();
+    expect(handle.flush()).toBe(false);
+    expect(handle.drop()).toBe(false);
+    expect(handle.transaction(() => {})).toBe(false);
+    expect(() => handle.domain("value", numberCodec)).toThrow(/disposed/);
+    expect(store.get("gone")).toEqual({ version: 1, value: 1 });
+  });
+
+  it("refuses a nested transaction and an empty record key", () => {
+    const kernel = persistenceKernelOf({}, { storage: memoryStorage().port });
+    const handle = kernel.registerRecord<{ value: number }>({
+      key: "nested",
+      version: 1,
+    });
+    expect(
+      handle.transaction(() => {
+        handle.transaction(() => {});
+      }),
+    ).toBe(false);
+    expect(() => kernel.registerRecord({ key: "", version: 1 })).toThrow(/storage key/);
+  });
+
+  it("the first caller's options win for one map", () => {
+    const first = memoryStorage();
+    const second = memoryStorage();
+    const owner = {};
+    persistenceKernelOf(owner, { storage: first.port }).registerRecord({
+      key: "one",
+      version: 1,
+    });
+    persistenceKernelOf(owner, { storage: second.port }).registerRecord({
+      key: "two",
+      version: 1,
+    });
+    expect(first.counts.reads).toBe(2);
+    expect(second.counts.reads).toBe(0);
+  });
+
   it("R8: nothing interleaves between the one serialize and the one write", () => {
     // The beforeWrite seam sees the exact envelope immediately before the one
     // storage write. An owner reacting there can only enqueue after it: the
