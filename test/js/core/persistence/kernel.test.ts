@@ -268,6 +268,76 @@ describe("persistence kernel", () => {
     expect(second.store.get("same")).toEqual({ version: 1, value: 2 });
   });
 
+  it("reports a transaction body that throws and leaves the record untouched", () => {
+    const { port, store } = memoryStorage();
+    const failures: string[] = [];
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: port,
+        onFailure: failure => failures.push(failure.error.message),
+      },
+    ).registerRecord<{ intent: number }>({ key: "tx", version: 1 });
+    expect(
+      handle.transaction(() => {
+        throw new Error("body boom");
+      }),
+    ).toBe(false);
+    expect(failures).toEqual(["persistence transaction failed: body boom"]);
+    expect(store.has("tx")).toBe(false);
+    // A transaction may open a domain that was never stored.
+    expect(
+      handle.transaction(tx => {
+        tx.domain("intent", numberCodec).submit(doc => (doc ?? 0) + 1);
+      }),
+    ).toBe(true);
+    expect(store.get("tx")).toEqual({ version: 1, intent: 1 });
+  });
+
+  it("refuses a codec-less domain and the reserved envelope member", () => {
+    const generic = persistenceKernelOf(
+      {},
+      { storage: memoryStorage().port },
+    ).registerRecord({ key: "bad", version: 1 });
+    expect(() => generic.domain("x", {} as never)).toThrow(/parse\/serialize/);
+    const typed = persistenceKernelOf(
+      {},
+      { storage: memoryStorage().port },
+    ).registerRecord<{ version: number }>({ key: "reserved", version: 1 });
+    expect(() => typed.domain("version", numberCodec)).toThrow(/envelope member/);
+  });
+
+  it("refuses a record without a positive integer version", () => {
+    const kernel = persistenceKernelOf({}, { storage: memoryStorage().port });
+    expect(() => kernel.registerRecord({ key: "zero", version: 0 })).toThrow(
+      /positive version/,
+    );
+    expect(() => kernel.registerRecord({ key: "fraction", version: 1.5 })).toThrow(
+      /positive version/,
+    );
+  });
+
+  it("isolates a throwing domain parser and counts the miss", () => {
+    const { port } = memoryStorage({ probe: { version: 1, intent: { n: 1 } } });
+    const failures: string[] = [];
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: port,
+        onFailure: failure => failures.push(failure.error.message),
+      },
+    ).registerRecord<{ intent: number }>({ key: "probe", version: 1 });
+    const domain = handle.domain("intent", {
+      parse: () => {
+        throw new Error("parse boom");
+      },
+      serialize: value => value,
+    });
+    expect(domain.read()).toBeUndefined();
+    expect(failures).toEqual(["persistence parse failed for intent: parse boom"]);
+    expect(handle.stats().parseMisses).toBe(1);
+  });
+
   it("R8: nothing interleaves between the one serialize and the one write", () => {
     // The beforeWrite seam sees the exact envelope immediately before the one
     // storage write. An owner reacting there can only enqueue after it: the

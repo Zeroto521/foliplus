@@ -230,6 +230,25 @@ describe("persistence queue", () => {
     expect(handle.stats().retries).toBe(3);
   });
 
+  it("a failing manual flush restarts the retry budget instead of staying terminal", () => {
+    // After the terminal failure a manual flush is the owner's one way back:
+    // it must reset the budget even when that write also fails, so the record
+    // keeps retrying instead of being parked forever.
+    vi.useFakeTimers();
+    const storage = flakyStorage(99);
+    const { handle, domain } = openValue(storage);
+    domain.submit(() => 1);
+    vi.advanceTimersByTime(5); // initial write fails
+    vi.advanceTimersByTime(10); // retry 1
+    vi.advanceTimersByTime(20); // retry 2 -> terminal
+    expect(storage.counts.writes).toBe(3);
+    expect(handle.flush()).toBe(false);
+    expect(storage.counts.writes).toBe(4);
+    // The restarted budget schedules the first retry again.
+    vi.advanceTimersByTime(10);
+    expect(storage.counts.writes).toBe(5);
+  });
+
   it("isolates one throwing reducer inside a merged owner update", () => {
     const storage = flakyStorage();
     const failures: any[] = [];
