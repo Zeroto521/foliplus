@@ -32,7 +32,7 @@ const strip = (src: string): string =>
 const COMMAND = "core/layer/command/filter.ts";
 const MODEL = "core/layer/model/filterIntent.ts";
 const STORE = "core/layer/runtime/filterStore.ts";
-const FILTER_DOC = "core/layer/runtime/filterDoc.ts";
+const FILTER_DOC = "core/layer/filterDoc.ts";
 const WRITERS = new Set([COMMAND, MODEL]);
 
 const violations = (files: Record<string, string>): string[] => {

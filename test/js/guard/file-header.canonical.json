@@ -156,7 +156,7 @@
   "core/layer/command/presenceState",
   "core/layer/model/default",
   "core/layer/model/doc",
-  "core/layer/runtime/filterDoc",
+  "core/layer/filterDoc",
   "core/layer/model/layerDoc",
   "core/layer/model/kind",
   "core/layer/model/merge",

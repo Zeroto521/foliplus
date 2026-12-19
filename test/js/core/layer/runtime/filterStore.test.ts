@@ -795,6 +795,10 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
     store.setFilter("L1", "p", enumFilter("marker"));
     store.reset("L1");
+    // A whole-layer reset is a layer delete: it releases the host too, so a
+    // later write needs a re-add first (N1). The transient tracking below is
+    // what this test pins.
+    store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
     store.setFilter("L1", "p", enumFilter("park"));
     const next = adapterWith({
       L1: {

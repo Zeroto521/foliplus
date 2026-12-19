@@ -1,4 +1,4 @@
-// core/layer/runtime/filterDoc — the filter segment of the one LayerDoc intent record.
+// core/layer/filterDoc — the filter segment of the one LayerDoc intent record.
 //
 // The filter runtime hands back a whole FilterRecord; its one persisted home is
 // layers[id].filter[namespace] = { value, owned } inside the LayerDoc intent
@@ -17,10 +17,10 @@ import {
   type LayerFilterState,
   parseFilterState,
   toFilterRecord,
-} from "../model/filterIntent.js";
-import type { FilterStoreAdapter } from "../model/filterSource.js";
-import { flushLayerDoc, queueLayerDoc, readLayerDoc } from "../model/layerDoc.js";
-import { parsePersistedFilter } from "../resolve/filterEval.js";
+} from "./model/filterIntent.js";
+import type { FilterStoreAdapter } from "./model/filterSource.js";
+import { flushLayerDoc, queueLayerDoc, readLayerDoc } from "./model/layerDoc.js";
+import { parsePersistedFilter } from "./resolve/filterEval.js";
 
 type MapLike = { getContainer: () => { id: string } };
 
