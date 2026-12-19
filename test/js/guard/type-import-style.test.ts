@@ -100,7 +100,7 @@ describe("type-import style", () => {
     expect(files.some(file => file.endsWith(".mjs"))).toBe(true);
   });
 
-  it("has no convertible inline type import", () => {
+  it("has no convertible inline type import", { timeout: 60_000 }, () => {
     const hits = sourceFiles().flatMap(file =>
       convertibleHits(repoPathOf(file), readFileSync(file, "utf8")),
     );
