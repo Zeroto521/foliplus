@@ -18,9 +18,7 @@ import {
   type RecordHandle,
   persistenceKernelOf,
 } from "#core/persistence/index.js";
-import { scopedStorageKey } from "#platform/storage.js";
-
-type MapLike = { getContainer: () => { id: string } };
+import { type MapLike, scopedStorageKey } from "#platform/storage.js";
 
 /** The single storage-key suffix for the aggregated record. */
 const STORAGE_SUFFIX = "layer_doc" as const;

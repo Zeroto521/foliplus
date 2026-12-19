@@ -12,7 +12,7 @@ type PresenceKind = "present" | "dormant" | "tombstone";
 type PresenceState = { readonly kind: PresenceKind };
 
 /** The presence commands: the three live ones plus the planned doc-only restore. */
-type PresenceCommand = "present" | "absent" | "requestDelete" | "restore";
+type PresenceCommandName = "present" | "absent" | "requestDelete" | "restore";
 
 /** The public rejection words a transition may name (reuse, no new vocabulary). */
 type PresenceRejection = "unknown_id" | "not_a_row" | "unsupported";
@@ -44,7 +44,10 @@ const PRESENCE_TRANSITIONS = {
     requestDelete: { to: "tombstone" },
     restore: { to: "dormant" },
   },
-} as const satisfies Record<PresenceKind, Record<PresenceCommand, PresenceTransition>>;
+} as const satisfies Record<
+  PresenceKind,
+  Record<PresenceCommandName, PresenceTransition>
+>;
 
 // Freeze every cell: the table is a shared module constant, and a consumer
 // that rewrote one cell would silently change every other map's transitions.
@@ -65,7 +68,7 @@ const presenceStateOf = (
 /** The one lookup; callers never index the table by hand. */
 const transitionOf = (
   kind: PresenceKind,
-  command: PresenceCommand,
+  command: PresenceCommandName,
 ): PresenceTransition => PRESENCE_TRANSITIONS[kind][command];
 
 export { presenceStateOf, transitionOf };
