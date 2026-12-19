@@ -371,7 +371,9 @@ describe("public map registration", () => {
     expect(first.events!.declare({ channel: "data", payload: "json" })).toBe(true);
     expect(second.events!.declare({ channel: "data", payload: "json" })).toBe(true);
     const seen: unknown[] = [];
-    secondMap.foliplus!.events.on("com.acme.same:data", payload => seen.push(payload));
+    secondMap.foliplus!.events.on("com.acme.same:data", (payload?: unknown) =>
+      seen.push(payload),
+    );
 
     first.events!.produce("data", { from: "first" });
     expect(seen).toEqual([]);
