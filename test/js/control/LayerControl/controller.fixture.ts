@@ -6,11 +6,11 @@ import { makeDerivedUI } from "./ui/fixture.js";
 import { vi } from "vitest";
 import {
   type LayerFilterFeatures,
+  type LayerIntentDoc,
   type LayerRecord,
   type OrderDoc,
-  flushLayerDoc,
   layerDocKeyOf,
-  queueLayerDoc,
+  layerIntentDomainOf,
   rankBetween,
   rankFirst,
   saveOrderDoc,
@@ -101,8 +101,7 @@ export const makeStore = (
  *  LayerPersistence class owns the IIFE-global map (the test's window.map), not
  *  the per-test controller map, so the seed must target the same record. */
 export const seedStorage = (_map: any, record: Record<string, unknown>) => {
-  queueLayerDoc(window.map as any, { intent: record });
-  flushLayerDoc(window.map as any);
+  layerIntentDomainOf(window.map as any).submitSync(() => record as LayerIntentDoc);
 };
 
 // Leaflet models a TileLayer as a GridLayer subclass, and the manager relies on

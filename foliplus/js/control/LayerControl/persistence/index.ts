@@ -10,12 +10,10 @@ import type {
   PersistedLayerState,
 } from "../type.js";
 import {
-  type LayerFilterState,
+  type LayerIntentDoc,
+  type LayerIntentEntry,
   flushLayerDoc,
-  parseFilterState,
-  parsePersistedFilter,
-  queueLayerDoc,
-  readLayerDoc,
+  layerIntentDomainOf,
 } from "#core/layer/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a
@@ -39,34 +37,6 @@ const emptyRecord = (): LayerPersistedRecord => ({
   layers: {},
 });
 
-/** A plain object -- the shape every record section is expected to hold. */
-const asObject = (value: unknown): Record<string, unknown> | null =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-
-/** Shape gate plus AST gate for one layer's stored filter slots. The model
- *  owns the slot envelope (`parseFilterState`) and resolve owns the AST
- *  schema (`parsePersistedFilter`); this control record parser is where the
- *  two meet, so a slot written by another build (or hand-edited) cannot reach
- *  the filter host as a throwing AST. A `null` tombstone is a legal explicit
- *  clear and stays; an unparsable value is dropped alone, and an empty
- *  result reads as no filter. */
-const parseFilterSlots = (raw: unknown): LayerFilterState | undefined => {
-  const state = parseFilterState(raw);
-  if (!state) return undefined;
-  const out: LayerFilterState = {};
-  for (const [namespace, slot] of Object.entries(state)) {
-    if (slot.value === null) {
-      out[namespace] = slot;
-      continue;
-    }
-    const value = parsePersistedFilter(slot.value);
-    if (value !== undefined) out[namespace] = { value, owned: true };
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
-};
-
 /**
  * Coerce one entry of `layers`. Validates value and provenance together, so a
  * value with no matching override -- and an override with no value -- is
@@ -79,9 +49,7 @@ const parseFilterSlots = (raw: unknown): LayerFilterState | undefined => {
  * survives with an empty `overrides` array (a layer configured only for
  * labels is still a stored layer).
  */
-const parseLayerState = (raw: unknown): PersistedLayerState | null => {
-  const data = asObject(raw);
-  if (!data) return null;
+const parseLayerState = (data: LayerIntentEntry): PersistedLayerState | null => {
   const persistedOverridesRaw = data.overrides;
   // The provenance marker spells the same key as the value: no alias map.
   const declared = Array.isArray(persistedOverridesRaw)
@@ -98,7 +66,8 @@ const parseLayerState = (raw: unknown): PersistedLayerState | null => {
   }
   const label = parseLabel(data.label);
   if (label) out.label = label;
-  const filter = parseFilterSlots(data.filter);
+  // The intent codec already applied the filter shape and AST gate.
+  const filter = data.filter;
   if (filter) out.filter = filter;
   return out.overrides.length > 0 || out.label || out.filter ? out : null;
 };
@@ -109,16 +78,13 @@ const parseLayerState = (raw: unknown): PersistedLayerState | null => {
  * not take the rest of the user's saved state down with it.
  */
 
-const parseRecord = (raw: unknown): LayerPersistedRecord => {
-  const data = asObject(raw);
-  if (!data) return emptyRecord();
+const parseRecord = (doc: LayerIntentDoc | undefined): LayerPersistedRecord => {
   const record = emptyRecord();
+  if (!doc) return record;
 
-  for (const [id, name] of Object.entries(asObject(data.renamedNames) ?? {})) {
-    if (typeof name === "string") record.renamedNames[id] = name;
-  }
-  for (const [id, rawState] of Object.entries(asObject(data.layers) ?? {})) {
-    const state = parseLayerState(rawState);
+  record.renamedNames = { ...doc.renamedNames };
+  for (const [id, entry] of Object.entries(doc.layers ?? {})) {
+    const state = parseLayerState(entry);
     if (state) record.layers[id] = state;
   }
   return record;
@@ -135,18 +101,22 @@ const parseRecord = (raw: unknown): LayerPersistedRecord => {
  *
  *  The label config writes through `layers[id].label`; the legacy
  *  `annotations` segment no longer exists, so it is not copied through. */
-const mergeFields = (
-  record: LayerPersistedRecord,
-  fields: LiveState,
-): LayerPersistedRecord => {
-  let layers = fields.layers ? fields.layers() : record.layers;
+const mergeFields = (record: LayerIntentDoc, fields: LiveState): LayerIntentDoc => {
+  // Re-project the stored slice first: every dimension the intent store owns is
+  // canonicalized exactly as a load would read it, so a value the codec kept
+  // verbatim (e.g. a short hex color) cannot stay un-normalized on disk just
+  // because this write did not touch it.
+  const current = parseRecord(record);
+  let layers: Record<string, LayerIntentEntry> = fields.layers
+    ? { ...fields.layers() }
+    : current.layers;
   if (fields.layers) {
     // A visibility/name/label save rewrites the intent store's layers, which
     // do not carry filter slots. The filter runtime owns those slots on the
     // same layer record, so carry the stored filter through for every layer
     // (including a filter-only layer id that the intent store does not know).
-    const merged: Record<string, PersistedLayerState> = { ...layers };
-    for (const [id, stored] of Object.entries(record.layers)) {
+    const merged: Record<string, LayerIntentEntry> = { ...layers };
+    for (const [id, stored] of Object.entries(current.layers)) {
       if (stored.filter === undefined) continue;
       const next = merged[id];
       if (next === undefined) {
@@ -162,7 +132,7 @@ const mergeFields = (
     layers = merged;
   }
   return {
-    renamedNames: fields.renamedNames ? fields.renamedNames() : record.renamedNames,
+    renamedNames: fields.renamedNames ? fields.renamedNames() : current.renamedNames,
     layers,
   };
 };
@@ -220,7 +190,7 @@ class LayerPersistence {
     // The intent domain of the one map record; the record version is the shape
     // gate (an older record never reaches this parser) and parseRecord owns
     // every per-field fallback, so an invalid sub-object reads as its default.
-    return parseRecord(readLayerDoc(map)?.intent);
+    return parseRecord(layerIntentDomainOf(map).read());
   }
 
   // ── Write ──────────────────────────────────────────────────────────
@@ -238,11 +208,12 @@ class LayerPersistence {
    */
   schedule(fields: LiveState): void {
     Object.assign(this.fields, fields);
-    // One shared debounce for the whole record; the live dimensions are read
-    // at flush time, so a batch collapses to its final state.
-    queueLayerDoc(map, {
-      intent: () => mergeFields(this.load(), this.fields),
-    });
+    // One shared debounce for the whole record; the reducer runs against the
+    // latest authority, so a batch collapses to its final state and the other
+    // intent owner's slice is copied through.
+    layerIntentDomainOf(map).submitReplace(record =>
+      mergeFields(record ?? {}, this.fields),
+    );
   }
 
   /**

@@ -174,9 +174,11 @@ const cadenceEvidence = (cadence: number): RunEvidence => {
     },
   });
   for (let i = 0; i < PATCHES; i += 1) {
-    current.queueLayerDoc(kernelMap, {
-      intent: () => legacy.mergeFields(baseRecord, live),
-    });
+    current
+      .layerIntentDomainOf(kernelMap)
+      .submitReplace(
+        () => legacy.mergeFields(baseRecord, live) as unknown as current.LayerIntentDoc,
+      );
     if ((i + 1) % cadence === 0) current.flushLayerDoc(kernelMap);
   }
   const handle = persistenceKernelOf(kernelMap).registerRecord({
@@ -230,6 +232,15 @@ describe("perf/persistence kernel", { timeout: 180_000 }, () => {
   });
 
   it("flush cadence 1/10/100/1000: real old path vs kernel (reported, not gated)", () => {
+    /** The kernel side speaks through the typed intent owner; the legacy queue
+     *  takes a lazy patch object. This adapter keeps both sides on the same
+     *  cadence and payload. */
+    const queueKernel: typeof legacy.queueLayerDoc = (map, patch) => {
+      current.layerIntentDomainOf(map).submitReplace(() => {
+        const value = patch.intent;
+        return typeof value === "function" ? value() : value;
+      });
+    };
     const run =
       (
         queue: typeof legacy.queueLayerDoc,
@@ -248,10 +259,7 @@ describe("perf/persistence kernel", { timeout: 180_000 }, () => {
       cadence = value;
       const result = compare(
         run(legacy.queueLayerDoc, legacy.flushLayerDoc),
-        run(
-          current.queueLayerDoc as unknown as typeof legacy.queueLayerDoc,
-          current.flushLayerDoc as unknown as typeof legacy.flushLayerDoc,
-        ),
+        run(queueKernel, current.flushLayerDoc),
         3,
       );
       report(`${String(cadence).padStart(4)} patches/flush`, result);
@@ -269,11 +277,12 @@ describe("perf/persistence kernel", { timeout: 180_000 }, () => {
     const runCurrent = (): void => {
       seed();
       const map = mapOf();
+      const intent = current.layerIntentDomainOf(map);
       for (let i = 0; i < PATCHES; i += 1) {
-        // The facade no longer exposes a raw synchronous write: queue + flush
-        // is the same one write, measured as one iteration.
-        current.queueLayerDoc(map, { intent: legacy.mergeFields(baseRecord, live) });
-        current.flushLayerDoc(map);
+        intent.submitSync(
+          () =>
+            legacy.mergeFields(baseRecord, live) as unknown as current.LayerIntentDoc,
+        );
       }
     };
     const result = compare(runLegacy, runCurrent, 3);

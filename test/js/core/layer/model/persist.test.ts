@@ -6,12 +6,19 @@ import {
   assignmentOf,
   flushLayerDoc,
   folderKeyByName,
+  layerDocDomainOf,
   layerDocKeyOf,
   loadOrderDoc,
-  queueLayerDoc,
   saveOrderDoc,
 } from "#core/layer/index.js";
 import { saveRecord } from "#platform/storage.js";
+
+/** A domain payload that is already parsed JSON, for the cross-domain write in
+ *  the drop test (the real ui codec belongs to LayerControl). */
+const OPAQUE_CODEC = {
+  parse: (value: unknown): unknown => value,
+  serialize: (value: unknown): unknown => value,
+};
 
 // A fresh map identity per test: the persistence kernel reads a record once
 // per mount, so a test that seeds storage must look like a new page.
@@ -96,7 +103,9 @@ describe("loadOrderDoc", () => {
       "LayerControl",
     );
     expect(loadOrderDoc(map)).toBeNull();
-    queueLayerDoc(map, { ui: { panelOpen: false } });
+    layerDocDomainOf(map, "ui", OPAQUE_CODEC).submitSync(() => ({
+      panelOpen: false,
+    }));
     flushLayerDoc(map);
     const stored = JSON.parse(
       window.localStorage.getItem(layerDocKeyOf(map)) ?? "null",

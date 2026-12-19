@@ -1,7 +1,7 @@
 // core/layer/filterDoc — the filter segment of the one LayerDoc intent record.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createLayerDocFilterAdapter } from "#core/layer/filterDoc.js";
-import { layerDocKeyOf, queueLayerDoc } from "#core/layer/index.js";
+import { layerDocKeyOf, layerIntentDomainOf } from "#core/layer/index.js";
 
 const ATOM = { kind: "atom", field: "v", op: "between", range: [1, 2] } as const;
 const OTHER = { kind: "atom", field: "w", op: "eq", value: 3 } as const;
@@ -235,12 +235,10 @@ describe("createLayerDocFilterAdapter", () => {
       // dimension) would be replaced by this patch. The adapter flushes it
       // first, then merges its filter slots into the written record. Without
       // that flush the renamedNames below disappear.
-      queueLayerDoc(map as never, {
-        intent: () => ({
-          renamedNames: { a: "A2" },
-          layers: { a: { overrides: ["visible"], visible: false } },
-        }),
-      });
+      layerIntentDomainOf(map as never).submitReplace(() => ({
+        renamedNames: { a: "A2" },
+        layers: { a: { overrides: ["visible"], visible: false } },
+      }));
       makeDoc().write({ onlyFilter: { generic: intent(ATOM) } }, "onlyFilter");
 
       const stored = storedIntent() as {

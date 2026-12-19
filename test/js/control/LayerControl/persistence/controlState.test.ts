@@ -1,11 +1,6 @@
 // test/js/control/LayerControl/persistence/controlState — the layer_doc ui domain: map-scoped control-local fold + panel-open state.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  flushLayerDoc,
-  queueLayerDoc,
-  readLayerDoc,
-  saveOrderDoc,
-} from "#core/layer/index.js";
+import { flushLayerDoc, layerDocDomainOf, saveOrderDoc } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { ControlStatePersistence } from "#control/LayerControl/persistence/controlState.js";
@@ -39,6 +34,20 @@ const spySave = () => vi.spyOn(Storage, "saveRecord").mockImplementation(() => t
 
 const lastData = (save: ReturnType<typeof spySave>) =>
   (save.mock.calls.at(-1)![1] as { ui?: unknown }).ui;
+
+const storedUi = (): unknown =>
+  (
+    JSON.parse(window.localStorage.getItem(CONTROL_STORAGE.KEY) ?? "null") as {
+      ui?: unknown;
+    } | null
+  )?.ui;
+
+/** A codec with no relation to the ui owner: registering it on the same slice
+ *  is refused while the owner is registered and accepted after release. */
+const foreignCodec = () => ({
+  parse: (value: unknown): unknown => value,
+  serialize: (value: unknown): unknown => value,
+});
 
 describe("ControlStatePersistence", () => {
   beforeEach(() => {
@@ -250,13 +259,11 @@ describe("ControlStatePersistence", () => {
         }),
       );
       const p = makePersistence();
-      // Registered before any load: the authority is the codec's record, not
-      // the opaque raw object (the unknown field is gone).
-      expect(readLayerDoc(window.map as never)?.ui).toEqual({
-        foldedRoles: { overlay: true },
-        foldedFolders: {},
-        panelOpen: undefined,
-      });
+      // The owner registered at construction: a foreign codec is refused
+      // before any load could have happened.
+      expect(() => layerDocDomainOf(window.map as never, "ui", foreignCodec())).toThrow(
+        /another codec/,
+      );
       expect(p.load().foldedRoles).toEqual({ overlay: true });
     });
 
@@ -272,13 +279,13 @@ describe("ControlStatePersistence", () => {
       const second = makePersistence();
       first.destroy();
       second.destroy();
-      // Released: the raw queue may own the slice again (it would be refused
+      // Released: another codec may own the slice again (it would be refused
       // with "another codec" while the ui codec is still registered).
-      queueLayerDoc(window.map as never, { ui: { foldedRoles: { base: true } } });
-      flushLayerDoc(window.map as never);
-      expect(readLayerDoc(window.map as never)?.ui).toEqual({
+      layerDocDomainOf(window.map as never, "ui", foreignCodec()).submitSync(() => ({
         foldedRoles: { base: true },
-      });
+      }));
+      flushLayerDoc(window.map as never);
+      expect(storedUi()).toEqual({ foldedRoles: { base: true } });
     });
 
     it("a remount parses the slice the previous owner released", () => {

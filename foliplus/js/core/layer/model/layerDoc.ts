@@ -32,39 +32,11 @@ const RECORD_VERSION = 2;
 /** One timer for the whole record, so two domain writers cannot race a save. */
 const SAVE_DEBOUNCE_MS = 100;
 
-const DOMAINS = ["order", "intent", "ui"] as const;
-
-/** A domain value, or a lazy reader resolved at flush time (the live sources
- *  must be read once, at save time, so a batch collapses to its final state). */
-type LayerDocValue = unknown | (() => unknown);
-
-type LayerDocDomain = (typeof DOMAINS)[number];
-
-type LayerDocPatch = { [K in LayerDocDomain]?: LayerDocValue };
-
-/** The raw record as stored. Domain payloads stay `unknown` here: core owns
- *  the order parser, the LayerControl persistence classes own intent/ui. */
-type LayerDocRecord = { version: number } & {
-  [K in LayerDocDomain]?: unknown;
-};
+/** The three slices of the one envelope. The kernel never sees these names:
+ *  each owner registers its own codec for one of them. */
+type LayerDocDomain = "order" | "intent" | "ui";
 
 const layerDocKeyOf = (map: MapLike): string => scopedStorageKey(map, STORAGE_SUFFIX);
-
-/** Read the in-memory authority. The kernel loaded and version-gated the record
- *  once; a domain whose shape is wrong inside a current record is left for its
- *  owner's parser to reject. */
-const readLayerDoc = (map: MapLike): LayerDocRecord | null => {
-  const stored = recordOf(map).read();
-  if (stored === null) return null;
-  const record: LayerDocRecord = { version: RECORD_VERSION };
-  for (const domain of DOMAINS) {
-    if (stored[domain] !== undefined) record[domain] = stored[domain];
-  }
-  return record;
-};
-
-const resolveValue = (value: LayerDocValue): unknown =>
-  typeof value === "function" ? (value as () => unknown)() : value;
 
 /** One registered domain slice: the codec identity is part of the contract.
  *  Two owners of the same slice must hand in the same codec object; a second
@@ -79,15 +51,6 @@ interface RegisteredDomain {
  *  ordered queue, the debounce timer and the single storage write. */
 const recordsByMap = new WeakMap<object, RecordHandle>();
 const domainsByMap = new WeakMap<object, Map<LayerDocDomain, RegisteredDomain>>();
-
-/** The raw codec: this facade still hands whole domain payloads to the kernel,
- *  which preserves them by reference. Domain parsers arrive with their owners
- *  (filterDoc, the LayerControl persistence classes) in the migration.
- *  One module-level identity so every registration shares the same codec. */
-const RAW_CODEC = {
-  parse: (value: unknown): unknown => value,
-  serialize: (value: unknown): unknown => value,
-};
 
 const recordOf = (map: MapLike): RecordHandle => {
   let record = recordsByMap.get(map);
@@ -129,9 +92,6 @@ const registeredDomainOf = <D>(
   return handle as DomainHandle<D>;
 };
 
-const domainOf = (map: MapLike, name: LayerDocDomain): DomainHandle<unknown> =>
-  registeredDomainOf(map, name, RAW_CODEC);
-
 /** The typed domain entry: an owner registers its codec once per map and gets
  *  the one owner capability for that slice. Codecs are module-level constants,
  *  so a second owner of the same domain can only join with the same identity. */
@@ -146,7 +106,7 @@ const layerDocDomainOf = <D>(
  *  once, so an unrelated component's later save carries the slice through and
  *  a later mount parses it again. Unknown or repeated releases are ignored:
  *  teardown must never throw. */
-const layerDocDomainRelease = <D>(
+const layerDocDomainDispose = <D>(
   map: MapLike,
   name: LayerDocDomain,
   codec: DomainCodec<D>,
@@ -160,19 +120,6 @@ const layerDocDomainRelease = <D>(
   existing.handle.dispose();
 };
 
-/** Queue one debounced patch. The timer is per map and shared by every domain
- *  writer, so two writers coalesce into one save of the whole record. */
-const queueLayerDoc = (map: MapLike, patch: LayerDocPatch): void => {
-  for (const domain of DOMAINS) {
-    const value = patch[domain];
-    if (value === undefined) continue;
-    // The lazy source is resolved when the kernel applies the update; it is an
-    // absolute patch, so a batch collapses to its final resolver exactly like
-    // the pre-kernel queue's one resolver per domain.
-    domainOf(map, domain).submitReplace(() => resolveValue(value));
-  }
-};
-
 /** Write every queued domain now. Idempotent when nothing is pending. */
 const flushLayerDoc = (map: MapLike): void => {
   void recordOf(map).flush();
@@ -181,9 +128,7 @@ const flushLayerDoc = (map: MapLike): void => {
 export {
   SAVE_DEBOUNCE_MS,
   layerDocDomainOf,
-  layerDocDomainRelease,
+  layerDocDomainDispose,
   layerDocKeyOf,
-  readLayerDoc,
-  queueLayerDoc,
   flushLayerDoc,
 };

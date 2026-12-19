@@ -1,11 +1,10 @@
-// test/js/core/layer/model/layerDoc — the one record: domain merge and patch write.
+// test/js/core/layer/model/layerDoc — the one record: typed domain owners and raw passthrough.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   flushLayerDoc,
+  layerDocDomainDispose,
   layerDocDomainOf,
   layerDocKeyOf,
-  queueLayerDoc,
-  readLayerDoc,
 } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 
@@ -14,24 +13,12 @@ let map = { getContainer: () => ({ id: "layerdoc-probe" }) };
 const stored = (): unknown =>
   JSON.parse(window.localStorage.getItem(layerDocKeyOf(map)) ?? "null");
 
-const UI_RECORD = {
-  foldedRoles: { overlay: true },
-  foldedFolders: {},
-  panelOpen: false,
-};
-
 /** A codec whose payload is already parsed JSON, for the facade's identity
  *  contract tests (the real domain codecs live with their owners). */
 const opaqueCodec = () => ({
   parse: (value: unknown): unknown => value,
   serialize: (value: unknown): unknown => value,
 });
-
-/** Raw domain write: queue the patch and drive it to disk immediately. */
-const write = (patch: Parameters<typeof queueLayerDoc>[1]): void => {
-  queueLayerDoc(map, patch);
-  flushLayerDoc(map);
-};
 
 describe("layerDoc", () => {
   beforeEach(() => {
@@ -42,20 +29,19 @@ describe("layerDoc", () => {
 
   afterEach(() => {
     window.localStorage.clear();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
   it("writes one record with a shape marker and three domain slots", () => {
-    write({
-      order: { nodes: {} },
-      intent: { renamedNames: {}, layers: {} },
-      ui: UI_RECORD,
-    });
+    for (const domain of ["order", "intent", "ui"] as const) {
+      layerDocDomainOf(map, domain, opaqueCodec()).submitSync(() => domain);
+    }
     expect(stored()).toEqual({
       version: 2,
-      order: { nodes: {} },
-      intent: { renamedNames: {}, layers: {} },
-      ui: UI_RECORD,
+      order: "order",
+      intent: "intent",
+      ui: "ui",
     });
   });
 
@@ -64,67 +50,64 @@ describe("layerDoc", () => {
     // Each case needs a fresh map: the kernel reads the record once and is the
     // authority afterwards, exactly like the control's one mount.
     let probe = 0;
-    const readSeeded = (record: unknown) => {
+    const readSeeded = (record: unknown): unknown => {
       probe += 1;
       const seeded = { getContainer: () => ({ id: `layerdoc-version-${probe}` }) };
       window.localStorage.setItem(layerDocKeyOf(seeded), JSON.stringify(record));
-      return readLayerDoc(seeded);
+      return layerDocDomainOf(seeded, "order", opaqueCodec()).read();
     };
     for (const version of [undefined, 0, 1, 99, "2"]) {
       expect(
         readSeeded({ version, order: { nodes: { a: 1 } } }),
         String(version),
-      ).toBeNull();
+      ).toBeUndefined();
     }
-    expect(readSeeded({ version: 2, order: { nodes: { a: 1 } } })?.order).toEqual({
+    expect(readSeeded({ version: 2, order: { nodes: { a: 1 } } })).toEqual({
       nodes: { a: 1 },
     });
     // A probe row stamped by an older generation is not a record.
     expect(
-      readSeeded({ version: 2, order: { nodes: {} }, ui: { version: 2 } })?.ui,
-    ).toEqual({ version: 2 });
+      readSeeded({ version: 2, order: { nodes: {} }, ui: { version: 2 } }),
+    ).toEqual({ nodes: {} });
   });
 
-  it("reads null for an absent or non-object root, and leaves domains raw", () => {
-    expect(readLayerDoc(map)).toBeNull();
+  it("reads undefined for an absent or non-object root, and leaves domains raw", () => {
+    const codec = opaqueCodec();
+    expect(layerDocDomainOf(map, "ui", codec).read()).toBeUndefined();
     const corrupt = { getContainer: () => ({ id: "layerdoc-corrupt" }) };
     window.localStorage.setItem(layerDocKeyOf(corrupt), "not-json");
-    expect(readLayerDoc(corrupt)).toBeNull();
+    expect(layerDocDomainOf(corrupt, "ui", opaqueCodec()).read()).toBeUndefined();
     // A domain shape is its owner's to reject: the record layer keeps it raw.
-    write({ ui: { panelOpen: "yes" } });
-    expect(readLayerDoc(map)?.ui).toEqual({ panelOpen: "yes" });
+    layerDocDomainOf(map, "ui", codec).submitSync(() => ({
+      panelOpen: "yes",
+    }));
+    expect(layerDocDomainOf(map, "ui", codec).read()).toEqual({ panelOpen: "yes" });
   });
 
-  it("merges a patch and copies untouched domains through", () => {
-    write({ order: { nodes: { a: 1 } }, intent: { layers: {} } });
-    write({ ui: UI_RECORD });
-    expect(stored()).toEqual({
-      version: 2,
-      order: { nodes: { a: 1 } },
-      intent: { layers: {} },
-      ui: UI_RECORD,
-    });
+  it("merges patches and copies untouched domains through", () => {
+    layerDocDomainOf(map, "order", opaqueCodec()).submitSync(() => "order");
+    layerDocDomainOf(map, "ui", opaqueCodec()).submitSync(() => "ui");
+    expect(stored()).toEqual({ version: 2, order: "order", ui: "ui" });
   });
 
   it("coalesces queued patches into one debounced write at flush", () => {
     vi.useFakeTimers();
     const save = vi.spyOn(Storage, "saveRecord");
-    const first = { foldedRoles: {}, foldedFolders: {}, panelOpen: true };
-    const second = { ...first, panelOpen: false };
-    queueLayerDoc(map, { ui: () => first });
-    queueLayerDoc(map, { ui: () => second });
+    const ui = layerDocDomainOf(map, "ui", opaqueCodec());
+    ui.submitReplace(() => "first");
+    ui.submitReplace(() => "second");
     expect(save).not.toHaveBeenCalled();
     vi.advanceTimersByTime(200);
     expect(save).toHaveBeenCalledTimes(1);
-    expect(stored()).toEqual({ version: 2, ui: second });
+    expect(stored()).toEqual({ version: 2, ui: "second" });
   });
 
   it("flushLayerDoc writes immediately and is idempotent", () => {
-    queueLayerDoc(map, { order: { nodes: { a: 1 } } });
+    layerDocDomainOf(map, "order", opaqueCodec()).submit(() => "order");
     flushLayerDoc(map);
-    expect(stored()).toEqual({ version: 2, order: { nodes: { a: 1 } } });
+    expect(stored()).toEqual({ version: 2, order: "order" });
     flushLayerDoc(map);
-    expect(stored()).toEqual({ version: 2, order: { nodes: { a: 1 } } });
+    expect(stored()).toEqual({ version: 2, order: "order" });
   });
 
   it("mints one owner handle per domain and codec identity", () => {
@@ -134,19 +117,19 @@ describe("layerDoc", () => {
     expect(() => layerDocDomainOf(map, "ui", opaqueCodec())).toThrow(/another codec/);
   });
 
-  it("refuses a raw write once a domain has a typed owner", () => {
-    layerDocDomainOf(map, "intent", opaqueCodec());
-    expect(() => queueLayerDoc(map, { intent: {} })).toThrow(/another codec/);
+  it("releases a domain so a later owner can register its own codec", () => {
+    const first = opaqueCodec();
+    layerDocDomainOf(map, "ui", first);
+    layerDocDomainDispose(map, "ui", first);
+    layerDocDomainOf(map, "ui", opaqueCodec()).submitSync(() => ({
+      panelOpen: true,
+    }));
+    expect(stored()).toEqual({ version: 2, ui: { panelOpen: true } });
   });
 
   it("keeps an unregistered domain raw while a typed owner writes", () => {
-    write({ ui: UI_RECORD });
-    layerDocDomainOf(map, "order", opaqueCodec()).submitSync(() => ({ nodes: {} }));
-    expect(readLayerDoc(map)?.ui).toEqual(UI_RECORD);
-    expect(stored()).toEqual({
-      version: 2,
-      ui: UI_RECORD,
-      order: { nodes: {} },
-    });
+    layerDocDomainOf(map, "ui", opaqueCodec()).submitSync(() => "ui");
+    layerDocDomainOf(map, "order", opaqueCodec()).submitSync(() => "order");
+    expect(stored()).toEqual({ version: 2, ui: "ui", order: "order" });
   });
 });

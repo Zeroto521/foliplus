@@ -841,7 +841,7 @@ describe("node-record membership tests use own keys", () => {
   // per-map filter runtime and the frozen-AST model (447 on the merged tree).
   // 447 on the merged tree; the core-owned filter persistence retires two files
   // (the private internal entry, the control filter document writer) and adds one.
-  const PRODUCTION_FILES = 454;
+  const PRODUCTION_FILES = 455;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

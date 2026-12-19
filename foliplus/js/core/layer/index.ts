@@ -346,8 +346,9 @@ export {
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,
   layerDocDomainOf,
-  layerDocDomainRelease,
+  layerDocDomainDispose,
   layerDocKeyOf,
-  queueLayerDoc,
-  readLayerDoc,
 } from "./model/layerDoc.js";
+export { layerIntentDomainOf } from "./intentDoc.js";
+export type { LayerIntentDoc, LayerIntentEntry } from "./intentDoc.js";
+export { createLayerDocFilterAdapter } from "./filterDoc.js";

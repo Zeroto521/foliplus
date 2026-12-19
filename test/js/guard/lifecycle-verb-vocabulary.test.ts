@@ -91,6 +91,7 @@ const VERB_CONTRACT = {
       "disposeHosts",
       "disposeHostsOf",
       "disposeRailAdapter",
+      "disposeUiDomain",
     ],
   },
   retire: {

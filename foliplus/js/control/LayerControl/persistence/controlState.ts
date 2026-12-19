@@ -2,8 +2,8 @@
 import type { ControlStateRecord } from "../type.js";
 import {
   flushLayerDoc,
+  layerDocDomainDispose,
   layerDocDomainOf,
-  layerDocDomainRelease,
   layerDocKeyOf,
 } from "#core/layer/index.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
@@ -102,14 +102,14 @@ const acquireUiDomain = (): void => {
 };
 
 /** Teardown never throws: a repeated release is a no-op. */
-const releaseUiDomain = (): void => {
+const disposeUiDomain = (): void => {
   const mounted = uiMounts.get(map) ?? 0;
   if (mounted > 1) {
     uiMounts.set(map, mounted - 1);
     return;
   }
   uiMounts.delete(map);
-  layerDocDomainRelease(map, "ui", UI_CODEC);
+  layerDocDomainDispose(map, "ui", UI_CODEC);
 };
 
 /** The single owner of the layer_doc record's `ui` domain.
@@ -156,7 +156,7 @@ class ControlStatePersistence {
 
   destroy(): void {
     this.flushAll();
-    releaseUiDomain();
+    disposeUiDomain();
   }
 }
 
