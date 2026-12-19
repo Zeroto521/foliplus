@@ -212,6 +212,28 @@ describe("ControlStatePersistence", () => {
       vi.useRealTimers();
     });
 
+    it("never replays an older intent over a newer owner's write", () => {
+      // Two instances share the ui slice. The first one scheduled an open
+      // intent, the second closed it, and the first then schedules an
+      // unrelated dimension: an accumulated projection would replay the stale
+      // open intent, while per-call updates keep the submission order.
+      vi.useFakeTimers();
+      const save = spySave();
+      const first = makePersistence();
+      const second = makePersistence();
+      first.schedule({ panelOpen: () => true });
+      second.schedule({ panelOpen: () => false });
+      first.schedule({ foldedRoles: () => ({ overlay: true }) });
+      first.flushAll();
+      expect(lastData(save)).toEqual({
+        foldedRoles: { overlay: true },
+        foldedFolders: {},
+        panelOpen: false,
+      });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
     it("flushAll and destroy settle the pending write once", () => {
       vi.useFakeTimers();
       const save = spySave();

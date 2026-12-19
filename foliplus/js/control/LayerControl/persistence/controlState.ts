@@ -128,8 +128,6 @@ class ControlStatePersistence {
     return layerDocKeyOf(map);
   }
 
-  private fields: ControlLiveState = {};
-
   constructor() {
     // The domain must be bound before the panel's first load (index.ts reads
     // panelOpenOptions while building the DOM), so the earliest owner point
@@ -142,11 +140,13 @@ class ControlStatePersistence {
   }
 
   schedule(fields: ControlLiveState): void {
-    Object.assign(this.fields, fields);
-    // Absolute projection: the authority is the latest record, so a batch of
-    // schedules collapses into the final state of every accumulated dimension.
-    uiDomainOf().submitReplace(record =>
-      mergeFields(record ?? emptyControlStateRecord(), this.fields),
+    // Incremental, not accumulated: this call applies only the dimensions it
+    // supplied over the authority. Replaying every dimension ever scheduled
+    // would let an old instance's panel intent overwrite a newer one from
+    // another owner; the kernel orders same-owner updates and never merges
+    // across owners.
+    uiDomainOf().submit(record =>
+      mergeFields(record ?? emptyControlStateRecord(), fields),
     );
   }
 
