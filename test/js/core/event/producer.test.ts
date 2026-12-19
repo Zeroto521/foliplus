@@ -335,4 +335,50 @@ describe("public map registration", () => {
     expect(registration.events).toBeUndefined();
     registration.release();
   });
+
+  it("shares identity across instances and deactivates each producer on release", () => {
+    const map = bareMap();
+    ensureEvents(map);
+    const descriptor = {
+      namespace: "com.acme.multi",
+      displayName: "Acme Multi",
+      provider: "acme-multi",
+    };
+    const first = map.foliplus!.registerOwner(descriptor, { events: true });
+    const second = map.foliplus!.registerOwner(descriptor, { events: true });
+    expect(second.identity).toBe(first.identity);
+
+    first.release();
+    expect(first.events!.active).toBe(false);
+    expect(second.events!.active).toBe(true);
+    const oldId = second.identity.ownerId;
+    second.release();
+    expect(second.events!.active).toBe(false);
+
+    const fresh = map.foliplus!.registerOwner(descriptor, { events: true });
+    expect(fresh.identity.ownerId).toBeGreaterThan(oldId);
+    fresh.release();
+  });
+
+  it("isolates contracts across maps with the same namespace", () => {
+    const firstMap = bareMap();
+    const secondMap = bareMap();
+    ensureEvents(firstMap);
+    ensureEvents(secondMap);
+    const descriptor = { namespace: "com.acme.same", displayName: "Acme Same" };
+    const first = firstMap.foliplus!.registerOwner(descriptor, { events: true });
+    const second = secondMap.foliplus!.registerOwner(descriptor, { events: true });
+    expect(first.events!.declare({ channel: "data", payload: "json" })).toBe(true);
+    expect(second.events!.declare({ channel: "data", payload: "json" })).toBe(true);
+    const seen: unknown[] = [];
+    secondMap.foliplus!.events.on("com.acme.same:data", payload => seen.push(payload));
+
+    first.events!.produce("data", { from: "first" });
+    expect(seen).toEqual([]);
+    second.events!.produce("data", { from: "second" });
+    expect(seen).toEqual([{ from: "second" }]);
+    first.release();
+    expect(second.events!.active).toBe(true);
+    second.release();
+  });
 });
