@@ -1,9 +1,11 @@
 // control/LayerControl/ui/listPanel/railVocabulary — Single-source row, rail-state, event, and DOM-attribute vocabulary.
 import { ORDER_KIND, ORDER_KIND_DESCRIPTOR } from "#core/layer/index.js";
 
-/** The document kind vocabulary, derived here so the panel imports no
- *  core-internal type path. */
-type OrderKind = (typeof ORDER_KIND)[keyof typeof ORDER_KIND];
+/** The document kind vocabulary, derived from the descriptor the panel already
+ *  imports (its keys are exactly `OrderKind` by its `satisfies Record<...>`),
+ *  so no second `typeof ORDER_KIND` derivation exists and no core-internal
+ *  type path is imported. */
+type OrderKind = keyof typeof ORDER_KIND_DESCRIPTOR;
 
 /** Row kind = node kind plus the synthetic role header. Derived from the
  *  document vocabulary, so a new kind flows in without a second list.
