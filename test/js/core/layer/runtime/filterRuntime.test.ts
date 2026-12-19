@@ -6,6 +6,7 @@ import {
   type FilterHostRegistration,
   type FilterRecord,
   type FilterSourceHost,
+  LAYER_REASON,
   type LayerFilter,
   type LayerFilterModel,
   type LayerFilterSlot,
@@ -279,8 +280,10 @@ describe("filterRuntime — host lifecycle", () => {
     void bumped;
   });
 
-  it("replacement keeps the stored value; an old disposer never removes the replacement", () => {
+  it("refuses a second host and keeps the first until it is released", () => {
+    const onError = vi.fn();
     const map = makeMap();
+    map.foliplus.onError = onError;
     const runtime = runtimeOf(map as never);
     const first = makeHost();
     const second = makeHost();
@@ -292,12 +295,13 @@ describe("filterRuntime — host lifecycle", () => {
       ),
     ).toEqual({ ok: true, changed: true });
     const releaseSecond = runtime.registerFilterHost(registration("L1", "p", second));
-    // Old disposer is identity-checked: it must not drop the replacement.
-    releaseFirst();
-    expect(runtime.getFilterModel("L1", "p")).not.toBeNull();
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
+    expect(onError.mock.calls[0]?.[0]).toBe(LAYER_REASON.filter.HOST_CONFLICT);
     releaseSecond();
+    expect(runtime.getFilterModel("L1", "p")).not.toBeNull();
+    releaseFirst();
     expect(runtime.getFilterModel("L1", "p")).toBeNull();
+    runtime.registerFilterHost(registration("L1", "p", second))();
   });
 
   it("releases every host of one layer on a whole-layer reset, idempotently", () => {

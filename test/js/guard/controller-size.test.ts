@@ -56,8 +56,10 @@ const CONTROLLER = resolve(
  *  named LAYER_COMMAND import adds one more line (+1 => 2191), and merging the
  *  latest main controller changes adds three (+3 => 2194); a following slice
  *  compresses it back to 2175: core owns the filter persistence binding and
- *  the controller keeps only the delegating slots. */
-const BUDGET = 2175;
+ *  the controller keeps only the delegating slots. The filter-source
+ *  uniqueness contract disposes this control's generic hosts on destroy
+ *  (+4, the try/finally and its call) for the measured 2179. */
+const BUDGET = 2179;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

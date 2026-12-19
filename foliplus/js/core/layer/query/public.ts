@@ -114,6 +114,7 @@ const LAYER_REASON = Object.freeze({
     NOT_HOST_OWNER: "filter.notHostOwner",
     INVALID_VALUE: "filter.invalidValue",
     HOST_ERROR: "filter.hostError",
+    HOST_CONFLICT: "filter.hostConflict",
   }),
 });
 
