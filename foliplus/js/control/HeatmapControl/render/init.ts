@@ -2,7 +2,7 @@
 import * as SVGs from "../icon.js";
 import { saveSavedConfig as saveSavedConfigFn } from "../manager/persistence.js";
 import type { HeatmapHost } from "../manager/type.js";
-import { type StyleDefaults } from "../type.js";
+import type { StyleDefaults } from "../type.js";
 import {
   EVENTS,
   INTENT_VIA,

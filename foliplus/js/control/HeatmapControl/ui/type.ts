@@ -1,7 +1,7 @@
 // control/HeatmapControl/ui/type — panel control shape, scheme clamp and persisted-config write-through.
 import type { HeatmapManager } from "../manager/index.js";
-import { type ConfigHeatmap } from "#foliplus/config-schema.js";
-import { type Timers } from "#platform/type.js";
+import type { ConfigHeatmap } from "#foliplus/config-schema.js";
+import type { Timers } from "#platform/type.js";
 import type { SchemePicker } from "#ui/index.js";
 
 /** Shape of the HeatmapControl instance as consumed by UI functions. */

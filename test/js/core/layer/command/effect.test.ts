@@ -2,11 +2,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ViewChangeHint } from "#core/event/index.js";
 import { runEffects } from "#core/layer/command/effect.js";
-import {
-  type ApplyPorts,
-  type LayerRecord,
-  type OrderDoc,
-  type OrderView,
+import type {
+  ApplyPorts,
+  LayerRecord,
+  OrderDoc,
+  OrderView,
 } from "#core/layer/index.js";
 
 const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerRecord[];

@@ -15,7 +15,7 @@ import {
   labelProjection,
   paintProjection,
 } from "#core/layer/index.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 import { FilterCache } from "#control/LayerControl/domain/filterCache.js";
 
 // Minimal Leaflet surface - mirrors the shape controller.test.ts installs.

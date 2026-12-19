@@ -13,7 +13,7 @@ import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { GEOM_TYPE, getLayerAlpha } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { flushStyleDimApplies } from "#control/LayerControl/ui/style/styleBag.js";
 

@@ -17,15 +17,16 @@ import { mountMapApi } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createLogger } from "#platform/log.js";
 
-/** The authoritative LayerControl per map. This table - not the mounted
- *  LayerAPI's shape - is the one answer to "is a real LayerControl here".
- *  Weak so a dropped map leaves nothing behind. */
-const layerControls = new WeakMap<L.Map, LayerAPI>();
-
-/** The LayerDoc filter adapter the map's runtime persists through while a real
- *  LayerControl owns it. Standalone controls keep the in-memory seam, so filter
- *  state only reaches storage when a LayerControl is mounted. */
-const boundFilterAdapters = new WeakMap<L.Map, FilterStoreAdapter>();
+/** One real LayerControl's ownership of a map: the owner and the LayerDoc
+ *  filter adapter its runtime persists through. They are one record because
+ *  they are created and dropped together - an owner without its adapter (or
+ *  the reverse) cannot exist. This table - not the mounted LayerAPI's shape -
+ *  is the one answer to "is a real LayerControl here". Weak so a dropped map
+ *  leaves nothing behind. */
+const layerControls = new WeakMap<
+  L.Map,
+  { readonly owner: LayerAPI; readonly adapter: FilterStoreAdapter }
+>();
 
 /** The lightweight stubs this factory minted. A stub is a value, not an owner:
  *  the table above stays empty for it, and keeping its identity here lets
@@ -42,11 +43,10 @@ const stubApis = new WeakSet<LayerAPI>();
  *  the runtime back to its in-memory seam. */
 const registerLayerControl = (map: L.Map, owner: LayerAPI): boolean => {
   const existing = layerControls.get(map);
-  if (existing !== undefined && existing !== owner) return false;
-  layerControls.set(map, owner);
-  if (!boundFilterAdapters.has(map)) {
+  if (existing !== undefined && existing.owner !== owner) return false;
+  if (existing === undefined) {
     const adapter = createLayerDocFilterAdapter(map);
-    boundFilterAdapters.set(map, adapter);
+    layerControls.set(map, { owner, adapter });
     bindFilterPersistence(map, adapter);
   }
   return true;
@@ -56,17 +56,15 @@ const registerLayerControl = (map: L.Map, owner: LayerAPI): boolean => {
  *  already replaced must never clear the live owner's slot, nor release the
  *  persistence the live owner is writing through. */
 const unregisterLayerControl = (map: L.Map, owner: LayerAPI): void => {
-  if (layerControls.get(map) !== owner) return;
+  const binding = layerControls.get(map);
+  if (binding?.owner !== owner) return;
   layerControls.delete(map);
-  const adapter = boundFilterAdapters.get(map);
-  if (adapter !== undefined) {
-    boundFilterAdapters.delete(map);
-    ensureFilterRuntime(map).releaseAdapter(adapter);
-  }
+  ensureFilterRuntime(map).releaseAdapter(binding.adapter);
 };
 
 /** The map's LayerControl, or undefined when only the stub is mounted. */
-const layerControlOf = (map: L.Map): LayerAPI | undefined => layerControls.get(map);
+const layerControlOf = (map: L.Map): LayerAPI | undefined =>
+  layerControls.get(map)?.owner;
 
 /** Whether a real LayerControl owns this map. */
 const hasLayerControl = (map: L.Map): boolean => layerControls.has(map);

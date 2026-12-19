@@ -12,7 +12,7 @@ import {
   ensureEvents,
   publish,
 } from "#core/event/index.js";
-import { type ControlEnv } from "#core/lifecycle/index.js";
+import type { ControlEnv } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import {

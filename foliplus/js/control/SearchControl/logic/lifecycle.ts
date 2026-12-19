@@ -10,7 +10,7 @@ import { flushHistory } from "./history.js";
 import { releaseOwnedLayers } from "./owned.js";
 import { removePanel } from "./panel.js";
 import { invalidateRequests } from "./request.js";
-import { type SearchControlCtx } from "./util.js";
+import type { SearchControlCtx } from "./util.js";
 import type { Debounced } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
 

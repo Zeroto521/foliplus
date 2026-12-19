@@ -4,7 +4,7 @@
 // rewrites a mirror to change order. The engine knows only node keys and ranks; the
 // document builders here (default + view) build keys from declarations and wire
 // the resulting document into persist + resolve + normalizeGroups.
-import { type OrderDoc, type OrderKind } from "../model/doc.js";
+import type { OrderDoc, OrderKind } from "../model/doc.js";
 import { ORDER_KIND_DESCRIPTOR, isBranchKind, isFolderKind } from "../model/kind.js";
 import { rankBetween, rankFirst } from "../model/order.js";
 import { childrenOf } from "../resolve/tree.js";

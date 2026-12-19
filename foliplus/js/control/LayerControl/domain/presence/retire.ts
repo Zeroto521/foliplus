@@ -4,7 +4,7 @@
 // holds no state: every controller port is injected, lazily where the original
 // read the live field (host.*), so a notify that re-enters the controller
 // observes the same values as before the move.
-import { type createCounts } from "../count.js";
+import type { createCounts } from "../count.js";
 import type { FilterCache } from "../filterCache.js";
 import type { LayerOrchestration } from "../orchestration.js";
 import {

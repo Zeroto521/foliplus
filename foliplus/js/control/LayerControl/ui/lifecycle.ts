@@ -3,10 +3,10 @@
 // in index.ts keeps one-line delegates; this module owns the actual wiring
 // so index.ts stays a state + delegates shell.
 import * as CONST from "../const.js";
-import { type ControlStatePersistence } from "../controlState.js";
+import type { ControlStatePersistence } from "../controlState.js";
 import { handleMoreClick, registerInteractions } from "../interaction.js";
-import { type LabelManager } from "../label/index.js";
-import { type LayerPersistence } from "../persistence/index.js";
+import type { LabelManager } from "../label/index.js";
+import type { LayerPersistence } from "../persistence/index.js";
 import {
   NO_DELTA,
   applyProjection,
@@ -106,10 +106,10 @@ import { unregisterIconReplay } from "#core/leaflet/index.js";
 import { isGroupLike } from "#core/leafletAdapter.js";
 import { mountMapApi } from "#core/mapApi.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import { type Debounced } from "#platform/debounce.js";
+import type { Debounced } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
-import { type FrameBatch } from "#platform/frameBatch.js";
-import { type Logger } from "#platform/type.js";
+import type { FrameBatch } from "#platform/frameBatch.js";
+import type { Logger } from "#platform/type.js";
 
 /**
  * The teardown step name for one bus event: strip the bus prefix, then flatten

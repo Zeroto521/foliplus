@@ -25,8 +25,8 @@ import type { FocusController } from "./focus/focusController.js";
 import type { ListPanel } from "./listPanel/index.js";
 import type { OverlayPanel } from "./overlayPanel/index.js";
 import type { ScopeSubscription } from "./scope.js";
-import { type EventBus } from "#core/event/index.js";
-import { type CreateColorAPI } from "#core/layer/index.js";
+import type { EventBus } from "#core/event/index.js";
+import type { CreateColorAPI } from "#core/layer/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import type { Logger, Timers } from "#platform/type.js";
 

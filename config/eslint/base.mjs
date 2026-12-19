@@ -202,6 +202,16 @@ export default [
         { fixStyle: "inline-type-imports", disallowTypeAnnotations: false },
       ],
 
+      // The one style rule for a declaration whose specifiers are ALL types:
+      // write `import type { ... }` instead of `import { type ... }`. It never
+      // splits a mixed import, so the one-declaration-per-module rule above
+      // still holds. The AST guard (type-import-style.test.ts) owns the count;
+      // a line-level grep cannot prove it is zero.
+      "import-x/consistent-type-specifier-style": [
+        "error",
+        "prefer-top-level-if-only-type-imports",
+      ],
+
       // A constructor whose body is only `super()` is dead code — the class
       // inherits its parent's constructor unchanged. Pure future-guard
       // (#620 removed one; this prevents a regression).
