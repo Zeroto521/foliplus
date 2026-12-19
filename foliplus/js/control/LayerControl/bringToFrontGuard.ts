@@ -6,7 +6,9 @@ import { hasAttachedPath } from "#core/leafletAdapter.js";
 // concurrent mousemove event may call bringToFront on a detached path element).
 const origBringToFront = L.Path.prototype.bringToFront;
 // Holders sharing the prototype patch (multi-map pages): the first acquire
-// installs one wrapper, the last release restores the original.
+// installs one wrapper, the last release restores the original. Every holder
+// owns one idempotent release, so this is the live-holder count: it can never
+// be decremented twice for the same holder.
 let bringToFrontPatchRefs = 0;
 /** The wrapper this module installed, or null when no holder remains. Kept so
  *  a release can tell our patch from a foreign one before restoring. */
