@@ -1,15 +1,16 @@
 // core/layer/query/public — the public LayerAPI type face: version, command kinds, event whitelist and the frozen capability record.
 //
-// The public LayerAPI type face: the version string and its one numeric
-// derivation, the public command kinds, the public event whitelist and the
-// frozen capability record. Nothing here is wired yet; the stub and the
-// controller must share these exact references when they are (toBe).
+// The public LayerAPI type face: the numeric contract version, the public
+// command kinds, the public event whitelist and the frozen capability record.
+// Nothing here is wired yet; the stub and the controller must share these
+// exact references when they are (toBe).
 import { DIM, LAYER_KIND } from "../const.js";
 import type { LayerCommand } from "./type.js";
 import { EVENTS } from "#core/event/index.js";
 
-/** Human-readable structural version; the numeric capability version derives. */
-const LAYER_API_VERSION = "7" as const;
+/** Structural contract version: a numeric literal, so the capability record
+ *  carries the same value with no string-to-number conversion. */
+const LAYER_API_VERSION = 7 as const;
 
 /** Version of the host callback contract a surface registers with. One source:
  *  the registration type, the runtime validation and the capability record read
@@ -121,7 +122,7 @@ const LAYER_REASON = Object.freeze({
  *  what one layer's carrier can do lives in runtime/capabilityProbe.ts
  *  (CAPABILITY_PROFILE) and is a different fact with a similar name. */
 const LAYER_API_CAPABILITIES = Object.freeze({
-  version: Number(LAYER_API_VERSION),
+  version: LAYER_API_VERSION,
   commands: LAYER_COMMAND_KINDS,
   events: PUBLIC_LAYER_EVENTS,
   dims: Object.freeze(Object.values(DIM)),
