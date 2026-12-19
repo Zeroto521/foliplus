@@ -24,7 +24,7 @@
  * componentUsedExports without this module consuming the build's own flags.
  */
 import { help, parseArgs } from "../args.mjs";
-import { repoRoot, resolveJsRoot } from "./build-path.mjs";
+import { isPrivateCoreModuleSpec, repoRoot, resolveJsRoot } from "./build-path.mjs";
 import { canonicalSpec, scanSharedImports } from "./import-scan.mjs";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
@@ -343,8 +343,10 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     // pulls from the sub's index.js,
     // so a name the barrel does not re-export fails the build loudly
     // instead of silently shimming to undefined.
+    // Exact private internal modules are excluded here and emitted under
+    // their own nested namespace below (still never a public barrel export).
     for (const key of Object.keys(usedExports)) {
-      if (key.startsWith(`core/${sub}/`)) {
+      if (key.startsWith(`core/${sub}/`) && !isPrivateCoreModuleSpec(key)) {
         for (const n of usedExports[key]) names.add(n);
       }
     }
@@ -357,6 +359,31 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
       `core["${sub}"]`,
       sorted,
       `#core/${sub}/index.js`,
+    );
+  }
+
+  // Exact internal core modules (for example #core/layer/internal.js, the
+  // LayerAPI implementation owner's persistence adapter entry) publish under
+  // a nested shared-runtime namespace instead of the sub's barrel. The shim
+  // in global-namespace-plugin reads the same target. This is source-level
+  // separation (the tier barrel stays free of internal names and the plugin
+  // import guard admits only controller.ts), NOT a runtime sandbox: page
+  // scripts can reach window.foliplus.core.layer.internal. It is not a public
+  // contract and may move or disappear with a build.
+  for (const key of Object.keys(usedExports).sort()) {
+    if (!isPrivateCoreModuleSpec(key)) continue;
+    const names = usedExports[key];
+    const segments = key.slice("core/".length).split("/");
+    const sub = segments[0];
+    const nested = segments.slice(1);
+    lines.push(`window.foliplus.core["${sub}"] ??= {};`);
+    emitNamespace(
+      lines,
+      usedNames,
+      `core_${segments.join("_")}`,
+      `core["${sub}"]${nested.map(segment => `["${segment}"]`).join("")}`,
+      names,
+      `#${key}.js`,
     );
   }
 

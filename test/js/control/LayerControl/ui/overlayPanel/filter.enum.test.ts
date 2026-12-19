@@ -630,7 +630,6 @@ describe("LayerUI filter panel", () => {
         { value: "mag", label: "mag", numeric: true },
         { value: "kind", label: "kind", numeric: false },
       ],
-      onField: () => {},
     });
     const openMulti = (): HTMLElement => {
       registerPoints();

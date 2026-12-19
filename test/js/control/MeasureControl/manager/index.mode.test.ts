@@ -2,6 +2,7 @@
 import { makeManager, resetMeasureControlState } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
+import { ensureInteraction } from "#core/interaction/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 
@@ -536,9 +537,9 @@ describe("MeasureManager — active Escape shortcut lifecycle", () => {
     const { manager, map } = makeManager();
     manager.setMode(CONST.MEASURE_MODE.DISTANCE);
 
-    const im = map.foliplus.interaction;
+    const im = ensureInteraction(map);
     // After setMode, the interaction manager has an active-escape registration
-    const activeReg = im.shortcuts.find(
+    const activeReg = (im as any).shortcuts.find(
       (s: any) => s.component === "MeasureControl-escape-active",
     );
     expect(activeReg).toBeDefined();
@@ -551,8 +552,8 @@ describe("MeasureManager — active Escape shortcut lifecycle", () => {
     manager.setMode(CONST.MEASURE_MODE.DISTANCE);
     manager.clearActiveMode();
 
-    const im = map.foliplus.interaction;
-    const activeReg = im.shortcuts.find(
+    const im = ensureInteraction(map);
+    const activeReg = (im as any).shortcuts.find(
       (s: any) => s.component === "MeasureControl-escape-active",
     );
     expect(activeReg).toBeUndefined();
@@ -564,8 +565,8 @@ describe("MeasureManager — active Escape shortcut lifecycle", () => {
     manager.clearActiveMode();
     manager.setMode(CONST.MEASURE_MODE.POLYGON);
 
-    const im = map.foliplus.interaction;
-    const activeRegs = im.shortcuts.filter(
+    const im = ensureInteraction(map);
+    const activeRegs = (im as any).shortcuts.filter(
       (s: any) => s.component === "MeasureControl-escape-active",
     );
     expect(activeRegs).toHaveLength(1);

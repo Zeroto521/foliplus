@@ -2,7 +2,7 @@
 //
 // The value domain and the snapshot-to-dimension mapping are core facts
 // (isFilterableValue / featuresToDimensions); everything stateful here is a
-// single injected owner from the controller: the filter store, the hidden
+// single injected owner from the controller: the public LayerAPI filter slot, the hidden
 // index, the leaf element cache, the frame batch and the two per-id caches.
 // No second cache, no second write point, no chrome vocabulary in core.
 import type { LayerUI } from "../ui/index.js";
@@ -17,7 +17,8 @@ import {
 import {
   FILTER_SOURCE,
   type FilterDimension,
-  type FilterStore,
+  LAYER_COMMAND,
+  type LayerAPI,
   type LayerFilter,
   type LayerFilterFeatures,
   type LayerRegistry,
@@ -39,7 +40,6 @@ type ProbeCache = Map<string, { revision: number; has: boolean }>;
  *  binding, the hidden-element index, the leaf class cache, the probe cache
  *  and the frame batch. State never leaves the host as a whole. */
 type FilterHostState = {
-  readonly filterStore: FilterStore;
   readonly hiddenIndex: ReturnType<typeof createLeafHiddenIndex>;
   readonly leafClassCache: ReturnType<typeof createLeafElementCache>;
   readonly probeCache: ProbeCache;
@@ -57,6 +57,8 @@ type FilterHostPorts = {
   readonly getFeatures: (id: string) => LayerFilterFeatures | null;
   /** The per-layer derived snapshot cache and its content revision. */
   readonly cache: FilterCache;
+  /** The public LayerAPI face this host registers/writes through. */
+  readonly layerApiOf: () => LayerAPI;
   /** Panel class token, injected: core never learns chrome vocabulary. */
   readonly filterClass: string;
   readonly probeK: number;
@@ -152,11 +154,31 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
       : [];
   };
 
+  /** Field-picker options from the same cached snapshot. */
+  const fields = (
+    id: string,
+  ): readonly { value: string; label: string; numeric: boolean }[] => {
+    const features = deps.getFeatures(id);
+    if (!features) return [];
+    return [
+      ...features.numericFields.map(field => ({
+        value: field,
+        label: field,
+        numeric: true,
+      })),
+      ...features.enumFields.map(field => ({
+        value: field,
+        label: field,
+        numeric: false,
+      })),
+    ];
+  };
+
   /** Tier2 kept/total from the same snapshot and the same leaf-set memo. */
   const counts = (id: string): { kept: number; total: number } => {
     const features = deps.getFeatures(id);
     if (!features) return { kept: 0, total: 0 };
-    const filter = deps.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+    const filter = deps.layerApiOf().getFilterValue(id, FILTER_SOURCE.GENERIC);
     const hidden = filterLeafSet(features.features, filter, {
       revision: deps.cache.getRevision(id),
     });
@@ -206,20 +228,25 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   /** Register on first write; repeated registration is idempotent in the
    *  filter store. The host supplies the carrier and the publish callback. */
   const ensureHost = (id: string): void => {
-    deps.filterStore.registerHost(id, FILTER_SOURCE.GENERIC, {
-      normalize: (filter: LayerFilter) => filter,
-      apply: (filter: LayerFilter) => applyClass(id, filter),
-      invalidate: () => invalidateFilterLeafSet(deps.cache.getFeatures(id)?.features),
-      publish: () =>
-        publish(
-          deps.events,
-          EVENTS.LAYER_FILTER_CHANGE,
-          { id },
-          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
-        ),
-      hasFields: () => hasFields(id),
-      dimensions: () => dimensions(id),
-      counts: () => counts(id),
+    deps.layerApiOf().registerFilterHost({
+      layerId: id,
+      source: FILTER_SOURCE.GENERIC,
+      contractVersion: 1,
+      host: {
+        normalize: (filter: LayerFilter) => filter,
+        apply: (filter: LayerFilter) => applyClass(id, filter),
+        invalidate: () => invalidateFilterLeafSet(deps.cache.getFeatures(id)?.features),
+        publish: () =>
+          publish(
+            deps.events,
+            EVENTS.LAYER_FILTER_CHANGE,
+            { id },
+            { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
+          ),
+        dimensions: () => dimensions(id),
+        counts: () => counts(id),
+        fields: () => fields(id),
+      },
     });
   };
 
@@ -232,11 +259,27 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     // A filter is a count input: the row's kept count and the aggregate table
     // read it, so the one version writer must run exactly once per landed
     // write. An unchanged value does not bump (the store reports the no-op).
+    const api = deps.layerApiOf();
     if (filter === undefined) {
-      deps.filterStore.reset(id, FILTER_SOURCE.GENERIC);
-      deps.getUI()?.bumpPanelVersion();
-    } else if (deps.filterStore.setFilter(id, FILTER_SOURCE.GENERIC, filter)) {
-      deps.getUI()?.bumpPanelVersion();
+      if (
+        api.dispatch({
+          kind: LAYER_COMMAND.FILTER_RESET,
+          id,
+          source: FILTER_SOURCE.GENERIC,
+        }).ok
+      ) {
+        deps.getUI()?.bumpPanelVersion();
+      }
+    } else {
+      const result = api.dispatch({
+        kind: LAYER_COMMAND.FILTER,
+        id,
+        source: FILTER_SOURCE.GENERIC,
+        value: filter,
+      });
+      if (result.ok && result.changed === true) {
+        deps.getUI()?.bumpPanelVersion();
+      }
     }
   };
 
@@ -244,7 +287,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
    *  skipped, a cleared filter re-applies no-hidden. */
   const replay = (id: string): void => {
     deps.frame.flushNow();
-    const filter = deps.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+    const filter = deps.layerApiOf().getFilterValue(id, FILTER_SOURCE.GENERIC);
     if (filter === undefined) return;
     applyClass(id, filter, true);
   };

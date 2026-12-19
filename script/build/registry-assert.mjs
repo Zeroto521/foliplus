@@ -1,4 +1,6 @@
 // script/build/registry-assert — the generated shared registry must publish every spec components import
+import { isPrivateCoreModuleSpec } from "./build-path.mjs";
+
 /**
  * scan-registry.mjs can exit 0 after writing a partial or empty registry (a
  * scan that silently loses a spec, a generator regression, a truncated write).
@@ -24,6 +26,7 @@ const REQUIRED_NAMESPACES = [
 const importCandidates = spec => {
   if (spec === "ui") return ["#ui/index.js"];
   if (spec === "foliplus/BaseControl") return ["#foliplus/BaseControl.js"];
+  if (isPrivateCoreModuleSpec(spec)) return [`#${spec}.js`];
   const coreSub = spec.match(/^core\/([^/]+)(?:\/(.+))?$/);
   if (coreSub) {
     return [`#core/${coreSub[1]}/index.js`, `#core/${coreSub[1]}.js`];

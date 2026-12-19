@@ -280,7 +280,8 @@ describe("ensureLayerAPI", () => {
     expect(api.capabilities).toBe(LAYER_API_CAPABILITIES);
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
-    expect(api.capabilities.version).toBe(6);
+    expect(api.capabilities.version).toBe(7);
+    expect(api.capabilities.filter).toEqual({ hostContract: 1 });
   });
 
   it("answers getVisibility with null — no registry, no verdict", () => {

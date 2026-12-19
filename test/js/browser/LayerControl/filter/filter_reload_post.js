@@ -38,7 +38,7 @@
     return elems.map(e => (e ? getComputedStyle(e).display : null));
   };
   const displays = leaves.map(leaf => readDisplay(leaf));
-  const filterState = mgr.filterStore.getFilter(id, "generic");
+  const filterState = api.getFilterValue(id, "generic");
 
   // The filter row's funnel presence (the panel condition kept).
   const row = document.querySelector(

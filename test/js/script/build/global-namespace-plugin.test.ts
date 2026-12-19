@@ -79,6 +79,15 @@ describe("runtimeTarget", () => {
     expect(runtimeTarget("core/event")).toBe("core.event");
   });
 
+  it("maps the exact private internal module to its own nested namespace", () => {
+    expect(runtimeTarget("core/layer/internal")).toBe("core.layer.internal");
+    expect(sharedGlobalNamespace("#core/layer/internal.js")).toBe(
+      "foliplus.core.layer.internal",
+    );
+    // Other deep layer modules keep the cluster-barrel mapping.
+    expect(runtimeTarget("core/layer/registry")).toBe("core.layer");
+  });
+
   it("maps every core subdirectory deep path to core.<sub> (not a flattened core.<last>)", () => {
     // Regression guard for the 452 browser failures: a component import of
     // #core/<sub>/<file>.js shims to foliplus.core.<sub> — the namespace

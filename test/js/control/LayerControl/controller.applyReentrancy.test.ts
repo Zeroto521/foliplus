@@ -80,17 +80,22 @@ describe("apply reentrancy", () => {
     const { manager } = initFixture({
       data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
     });
-    const store = (manager as any).filterStore;
-    store.registerHost("probe", FILTER_SOURCE.GENERIC, {
-      normalize: (filter: LayerFilter) => filter,
-      apply: () => {},
-      publish: () => {},
+    manager.registerFilterHost({
+      layerId: "probe",
+      source: FILTER_SOURCE.GENERIC,
+      contractVersion: 1,
+      host: {
+        normalize: (filter: LayerFilter) => filter,
+        apply: () => {},
+        invalidate: () => {},
+        publish: () => {},
+      },
     });
-    const originalSetFilter = store.setFilter.bind(store);
+    const originalDispatch = manager.dispatch.bind(manager);
     let calls = 0;
-    store.setFilter = (...args: unknown[]) => {
+    manager.dispatch = command => {
       calls += 1;
-      return originalSetFilter(...args);
+      return originalDispatch(command);
     };
     // A persisted-legal filter: the read face now answers the layer document,
     // and an empty logical node is "no filter" there by definition.
@@ -101,14 +106,19 @@ describe("apply reentrancy", () => {
       range: [1, 2],
     } as unknown as LayerFilter;
     const depths = observeHandlerDepth(manager, () => {
-      store.setFilter("probe", FILTER_SOURCE.GENERIC, filter);
+      manager.dispatch({
+        kind: "filter",
+        id: "probe",
+        source: FILTER_SOURCE.GENERIC,
+        value: filter,
+      });
     });
 
     register(manager, "probe3");
 
     expect(calls).toBe(1);
     expect(depths.filter(depth => depth > 0)).toEqual([]);
-    expect(store.getFilter("probe", FILTER_SOURCE.GENERIC)).toEqual(filter);
+    expect(manager.getFilterValue("probe", FILTER_SOURCE.GENERIC)).toEqual(filter);
   });
 
   it("logs a failing queued apply and keeps the queue running (R4)", () => {

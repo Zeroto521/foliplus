@@ -11,7 +11,6 @@ import {
   removeDocumentType,
   trackElement,
 } from "./pageHub.js";
-import { mountMapApi } from "#core/mapApi.js";
 import { keyOwner, nativeConsumesKey } from "#platform/inputOwnership.js";
 
 /**
@@ -78,13 +77,13 @@ interface InteractionEntry extends InteractionDef {
 // Per-map instance storage
 const instances = new WeakMap<L.Map, InteractionManager>();
 
-/** Ensure map.foliplus.interaction has a per-map InteractionManager. Idempotent. */
+/** Return the per-map InteractionManager, creating it on first use. Idempotent.
+ *  It is core-owned through this WeakMap and is NOT mounted on map.foliplus. */
 const ensureInteraction = (map: L.Map): InteractionManager => {
   const existing = instances.get(map);
   if (existing) return existing;
   const km = new InteractionManager(map);
   instances.set(map, km);
-  mountMapApi(map, "interaction", km);
   return km;
 };
 

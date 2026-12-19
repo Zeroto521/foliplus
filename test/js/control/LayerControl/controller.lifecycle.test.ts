@@ -16,12 +16,7 @@ import {
 } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import {
-  FILTER_SOURCE,
-  ROLE,
-  ensureFilterStore,
-  readLayerDoc,
-} from "#core/layer/index.js";
+import { FILTER_SOURCE, ROLE, readLayerDoc } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
@@ -839,17 +834,33 @@ it("a filter write after destroy stays in memory and never rewrites the order do
   // released on destroy, or a surviving control (Measure) writes through the
   // destroyed controller into layer_doc.order.
   const { manager, map } = initFixture({});
-  const store = ensureFilterStore(map);
-  store.registerHost("m1", FILTER_SOURCE.MEASURE, {
-    normalize: filter => filter,
-    invalidate: vi.fn(),
-    apply: () => {},
+  manager.registerFilterHost({
+    layerId: "m1",
+    source: FILTER_SOURCE.MEASURE,
+    contractVersion: 1,
+    host: {
+      normalize: filter => filter,
+      invalidate: vi.fn(),
+      apply: () => {},
+    },
   });
   const filter = (v: string) => ({ kind: "enum" as const, field: "t", values: [v] });
-  store.setFilter("m1", FILTER_SOURCE.MEASURE, filter("a"));
+  manager.dispatch({
+    kind: "filter",
+    id: "m1",
+    source: FILTER_SOURCE.MEASURE,
+    value: filter("a"),
+  });
   manager.destroy();
   const atDestroy = JSON.stringify(readLayerDoc(map));
-  expect(store.setFilter("m1", FILTER_SOURCE.MEASURE, filter("b"))).toBe(true);
+  expect(
+    manager.dispatch({
+      kind: "filter",
+      id: "m1",
+      source: FILTER_SOURCE.MEASURE,
+      value: filter("b"),
+    }),
+  ).toEqual({ ok: true, changed: true });
   expect(JSON.stringify(readLayerDoc(map))).toBe(atDestroy);
-  expect(store.getFilter("m1", FILTER_SOURCE.MEASURE)).toEqual(filter("b"));
+  expect(manager.getFilterValue("m1", FILTER_SOURCE.MEASURE)).toEqual(filter("b"));
 });

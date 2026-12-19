@@ -83,8 +83,6 @@ type FilterRangeDimension = {
   readonly field: string;
   readonly range: readonly [number, number];
   readonly step: number;
-  /** Formats a number for the rail and the readout; raw numbers when absent. */
-  readonly format?: (value: number) => string;
 };
 
 /** One option of an enum dimension — `value` is what the AST stores and
@@ -112,7 +110,9 @@ type FilterDimension = FilterRangeDimension | FilterEnumDimension;
 /** Everything a filter panel renders, computed by the filter's owner
  *  (the component that declared `filterProvider`) so exactly one reader
  *  of the filter state exists. The panel is a view over this model —
- *  it never touches the owner's internal maps or caches. */
+ *  it never touches the owner's internal maps or caches. The model is pure
+ *  data (v7 removed the old `onField` write callback): selecting a field is a
+ *  `filterReset` command through LayerAPI.dispatch. */
 interface LayerFilterModel {
   /** The owner's filterable dimensions, in display order. The v2 panel
    *  renders the first one and ignores the rest; a multi-dimension UI is a
@@ -132,13 +132,38 @@ interface LayerFilterModel {
   /** Field picker options (owner-provided). Absent = the current read-only
    *  field row, as Heatmap and Measure keep today (zero change). */
   readonly fields?: readonly { value: string; label: string; numeric: boolean }[];
-  /** Field-switch write channel. Switching clears the old atom so the
-   *  panel re-derives from the new dimension; the owner is the single
-   *  write-through (applies the hidden class + publishes the change). */
-  readonly onField?: (field: string) => void;
 }
 
-export { FILTER_KIND, FILTER_OP };
+/** Roots already deep-frozen by `deepFreezeFilter`: repeated filter/slot/model
+ *  reads hit this O(1) path instead of walking the tree again. */
+const deeplyFrozenFilters = new WeakSet<object>();
+
+/** Deep-freeze a filter AST in place and return the same reference. The write
+ *  and read boundaries call this once per AST: hosts hand off ownership of a
+ *  normalized tree, declarations and persisted values are frozen before they
+ *  escape, and repeated reads reuse the same frozen reference (no copy). Only
+ *  roots this function has already frozen deeply take the cache shortcut, so a
+ *  merely shallow-frozen input still has its nested nodes/arrays frozen. */
+const deepFreezeFilter = (filter: LayerFilter): LayerFilter => {
+  if (filter === undefined) return undefined;
+  if (deeplyFrozenFilters.has(filter)) return filter;
+  const seen = new WeakSet<object>();
+  const visit = (value: unknown): void => {
+    if (value === null || typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+    } else {
+      for (const item of Object.values(value)) visit(item);
+    }
+    Object.freeze(value);
+  };
+  visit(filter);
+  deeplyFrozenFilters.add(filter);
+  return filter;
+};
+
+export { FILTER_KIND, FILTER_OP, deepFreezeFilter };
 export type {
   FilterDimension,
   FilterEnumDimension,

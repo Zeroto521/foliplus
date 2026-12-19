@@ -461,21 +461,32 @@ describe("LayerController", () => {
       canvasPane: null,
     });
     expect(api.layerIds).toEqual(manager.layerIds);
-    const release = api.registerHost({
+    const release = api.registerFilterHost({
       layerId: id,
       source: "generic",
-      host: { dimensions: () => [] } as never,
+      contractVersion: 1,
+      host: {
+        normalize: (filter: never) => filter,
+        apply: () => {},
+        invalidate: () => {},
+        dimensions: () => [],
+      },
     });
     expect(typeof release).toBe("function");
     release!();
     release!();
     api.setFilterDeclaration(id, "generic", undefined);
-    const savedFilterStore = (manager as any).filterStore;
-    (manager as any).filterStore = undefined;
-    expect(
-      api.registerHost({ layerId: id, source: "generic", host: {} as never }),
-    ).toBeNull();
-    (manager as any).filterStore = savedFilterStore;
+    expect(api.getFilterSlot(id, "generic")).toBeNull();
+    expect(api.getFilterModel(id, "generic")).toBeNull();
+    const invalidRelease = api.registerFilterHost({
+      layerId: id,
+      source: "generic",
+      contractVersion: 1,
+      host: {} as never,
+    });
+    expect(typeof invalidRelease).toBe("function");
+    invalidRelease();
+    expect(api.getFilterSlot(id, "generic")).toBeNull();
     expect(typeof api.dropPersisted(id, "order")).toBe("boolean");
     expect(typeof api.dropPersisted(id, "all")).toBe("boolean");
     expect(typeof api.moveLayer(id, "front")).toBe("boolean");

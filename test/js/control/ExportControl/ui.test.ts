@@ -112,14 +112,14 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
 
   it("showCropBox sets ModeManager mode to 'selecting'", () => {
     showCropBox(manager);
-    expect(manager.map.foliplus.modes.getMode("ExportControl")).toBe("selecting");
+    expect(manager.modes.getMode("ExportControl")).toBe("selecting");
   });
 
   it("removeCropBox resets ModeManager mode to null", () => {
     showCropBox(manager);
-    expect(manager.map.foliplus.modes.getMode("ExportControl")).toBe("selecting");
+    expect(manager.modes.getMode("ExportControl")).toBe("selecting");
     removeCropBox(manager);
-    expect(manager.map.foliplus.modes.getMode("ExportControl")).toBeNull();
+    expect(manager.modes.getMode("ExportControl")).toBeNull();
   });
 
   it("syncCropKeyboard tracks every crop-box transition", () => {

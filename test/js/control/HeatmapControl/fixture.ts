@@ -3,11 +3,15 @@
 // makeCtrl builds the HeatmapControlUI state object carrying its own CONFIG so
 // the UI functions can be exercised with per-instance configuration.
 import { makeConfig as makeControlConfig } from "#test/config-fixture.js";
-import { configureTestFilterStore } from "../../filter-store.fixture.js";
+import {
+  configureTestFilterStore,
+  restoreTestFilter,
+  testFilterStoreOf,
+} from "../../filter-store.fixture.js";
 import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
-import type { LayerFilter } from "#core/layer/index.js";
+import { type LayerFilter, ensureLayerAPI } from "#core/layer/index.js";
 import { isInternalProperty } from "#core/value/index.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
@@ -158,6 +162,7 @@ export const stubPointLayers = (
 function makeManager(
   confOverrides: Partial<ComponentConfig> = {},
   filterFrame?: FrameScheduler,
+  opts?: { pureStub?: boolean },
 ) {
   installHeatmapGlobals(confOverrides);
   const map = {
@@ -171,7 +176,8 @@ function makeManager(
     on: vi.fn(),
     off: vi.fn(),
   };
-  configureTestFilterStore(map);
+  if (opts?.pureStub) ensureLayerAPI(map as never);
+  else configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },
@@ -304,13 +310,29 @@ export const userWrite = (manager: any, filter: LayerFilter = USER_RANGE) => {
   return manager;
 };
 /** The store-backed filter value for one source (declaration or committed). */
-export const fsGet = (m: any, src: string) => m.filterStore.getFilter(m.layerId, src);
+export const fsGet = (m: any, src: string) => m.layerApi.getFilterValue(m.layerId, src);
 /** Whether the source carries a filter (committed value or declaration). */
 export const fsHas = (m: any, src: string) => fsGet(m, src) !== undefined;
+/** Whether the user owns the slot (public LayerAPI read). */
+export const fsOwned = (m: any, layerId: string, src: string) =>
+  m.layerApi.getFilterSlot(layerId, src)?.owned === true;
+/** Seed an owned persisted value (test-only restored-state seam). */
+export const fsRestore = (m: any, layerId: string, src: string, filter: LayerFilter) =>
+  restoreTestFilter(m.map, layerId, src, filter);
+/** Write an author declaration through the public LayerAPI slot. */
+export const fsDeclare = (m: any, layerId: string, src: string, filter: LayerFilter) =>
+  m.layerApi.setFilterDeclaration(layerId, src, filter);
+/** Source names visible to the internal store (test-only probe). */
+export const fsSources = (m: any, layerId: string): readonly string[] =>
+  rawFilterStoreOf(m).sources(layerId);
+const rawFilterStoreOf = (m: any) =>
+  (m.layerApi as { __testStore?: ReturnType<typeof testFilterStoreOf> }).__testStore ??
+  testFilterStoreOf(m.map);
 /** Count of sources carrying a filter value (committed or declared). */
 export const fsSize = (m: any) =>
-  m.filterStore.sources(m.layerId).filter((s: string) => fsGet(m, s) !== undefined)
-    .length;
+  rawFilterStoreOf(m)
+    .sources(m.layerId)
+    .filter((s: string) => fsGet(m, s) !== undefined).length;
 /** A real Marker instance the controller's leaf walk accepts. */
 export const makeMarker = (value: number) => {
   const marker = new (

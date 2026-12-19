@@ -214,7 +214,7 @@ describe("LayerUI filter panel", () => {
     describe("field picker (multi-field owner)", () => {
       /** A generic owner that offers two numeric fields, so the range body
        *  renders a picker instead of the read-only cell. The committed filter
-       *  is the only state; onField clears it (the controller contract). */
+       *  is the only state; selecting a field clears it through filterSetter. */
       const makeMultiFieldOwner = () => {
         let filter: LayerFilter | undefined;
         return {
@@ -240,9 +240,6 @@ describe("LayerUI filter panel", () => {
               { value: "mag", label: "mag", numeric: true },
               { value: "depth", label: "depth", numeric: true },
             ],
-            onField: () => {
-              filter = undefined;
-            },
           }),
           filterSetter: (f: LayerFilter) => {
             filter = f;
@@ -414,7 +411,7 @@ describe("LayerUI filter panel", () => {
         select.value = "depth";
         select.dispatchEvent(new Event("change", { bubbles: true }));
 
-        // onField cleared the committed filter and the body rebuilt for the
+        // Selecting a field cleared the committed filter and the body rebuilt for the
         // new field: the depth slider replaced the mag one.
         expect(owner.filter).toBeUndefined();
         expect(panel.querySelector(`.${CONST.CLASSES.FILTER_SLIDER}`)).not.toBeNull();
@@ -566,9 +563,6 @@ describe("LayerUI filter panel", () => {
             { value: "mag", label: "mag", numeric: true },
             { value: "kind", label: "kind", numeric: false },
           ],
-          onField: () => {
-            filter = undefined;
-          },
         });
         reg.filterSetter = (f: LayerFilter) => {
           filter = f;

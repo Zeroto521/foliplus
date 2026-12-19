@@ -256,7 +256,7 @@ describe("cleanEmptyFolders", () => {
     expect(count).toBe(1);
   });
 
-  it("onField clears the committed filter via setLayerFilter(id, undefined)", () => {
+  it("a field switch clears the committed filter via setLayerFilter(id, undefined)", () => {
     const { manager } = initFixture({
       data: [
         { id: "overlay1", name: "Polygons", role: "overlay", layer: polygonLayer() },
@@ -291,7 +291,8 @@ describe("cleanEmptyFolders", () => {
       { value: "depth", label: "depth", numeric: true },
     ]);
 
-    // Commit a filter, then switch fields: onField clears via setLayerFilter.
+    // Commit a filter, then switch fields: the pure-data model has no onField
+    // callback, so the panel clears through the same setter as Clear.
     manager.setLayerFilter("overlay1", {
       kind: "atom",
       field: "mag",
@@ -299,25 +300,23 @@ describe("cleanEmptyFolders", () => {
       range: [2, 8],
     } as any);
     expect(
-      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
+      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeDefined();
     // Transition assertion: the shared store carries the same committed value.
-    expect(
-      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
-    ).toEqual({
+    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
       field: "mag",
       op: "between",
       range: [2, 8],
     });
 
-    model!.onField!("depth");
+    manager.setLayerFilter("overlay1", undefined);
 
     expect(
-      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
+      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeUndefined();
     expect(
-      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
+      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeUndefined();
   });
 
@@ -367,9 +366,12 @@ describe("cleanEmptyFolders", () => {
     } as any);
 
     expect(applySpy).toHaveBeenCalledTimes(1);
-    expect(
-      (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
-    ).toEqual({ kind: "atom", field: "mag", op: "between", range: [2, 8] });
+    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
+      kind: "atom",
+      field: "mag",
+      op: "between",
+      range: [2, 8],
+    });
     applySpy.mockRestore();
   });
 });

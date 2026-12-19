@@ -732,15 +732,78 @@ describe("MeasureManager — type filter", () => {
 describe("MeasureManager destroy — filter host teardown", () => {
   it("unregisters its host but keeps stored filter state", () => {
     const { manager } = makeManager();
-    const store = (manager as any).filterStore as {
-      sources: (id: string) => readonly string[];
-      isOwned: (id: string, name: string) => boolean;
-    };
-    expect(store.sources(manager.layerId)).toContain(FILTER_SOURCE.MEASURE);
+    const slotOf = () =>
+      manager.layerApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE);
+    expect(slotOf()).not.toBeNull();
 
     manager.destroy();
 
-    expect(store.sources(manager.layerId)).not.toContain(FILTER_SOURCE.MEASURE);
-    expect(store.isOwned(manager.layerId, FILTER_SOURCE.MEASURE)).toBe(false);
+    expect(slotOf()).toBeNull();
+  });
+});
+
+describe("MeasureManager — filter model and dispatch fallbacks", () => {
+  it("falls back to the empty pure model when the public API has no host model", () => {
+    const { manager, map } = makeManager();
+    addMeasurements(manager);
+    vi.spyOn(manager.layerApi, "getFilterModel").mockReturnValueOnce(null);
+    const model = createLayersOpts(map).filterProvider();
+    expect(model).toMatchObject({ dimensions: [], kept: 0, total: 0 });
+    expect(model.filter).toBeUndefined();
+  });
+
+  it("uses ensureLayerAPI as a real standalone runtime: declaration, write, reset, revalidate and host disposal", () => {
+    window.CONFIG = {
+      ...window.CONFIG,
+      filter: filter([CONST.MEASURE_MODE.DISTANCE]),
+    };
+    const { manager, map } = makeManager({ bareFilterApi: true });
+    expect(manager.layerApi).toBe((map as any).foliplus.LayerAPI);
+    addMeasurements(manager);
+    expect(manager.filterModel().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
+    expect(manager.filterModel()).toMatchObject({ kept: 1, total: 3 });
+    manager.setFilter(filter([CONST.MEASURE_MODE.MARKER]));
+    expect(manager.filterModel()).toMatchObject({
+      filter: filter([CONST.MEASURE_MODE.MARKER]),
+      kept: 1,
+      total: 3,
+    });
+    expect(
+      manager.layerApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE)?.owned,
+    ).toBe(true);
+    expect(
+      manager.layerApi.getFilterValue(manager.layerId, FILTER_SOURCE.MEASURE),
+    ).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
+    expect(
+      manager.layerApi.dispatch({
+        kind: "filterReset",
+        id: manager.layerId,
+        source: FILTER_SOURCE.MEASURE,
+      }),
+    ).toEqual({ ok: true });
+    expect(manager.filterModel().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
+    expect(
+      manager.layerApi.dispatch({
+        kind: "filterRevalidate",
+        id: manager.layerId,
+        source: FILTER_SOURCE.MEASURE,
+      }),
+    ).toEqual({ ok: true, changed: false });
+    manager.destroy();
+    expect(
+      manager.layerApi.getFilterModel(manager.layerId, FILTER_SOURCE.MEASURE),
+    ).toBeNull();
+  });
+
+  it("ignores a rejected public dispatch without scheduling a label plan", () => {
+    const { manager, map } = makeManager();
+    addMeasurements(manager);
+    const replan = vi.spyOn(manager, "requestLabelPlan");
+    vi.spyOn(manager.layerApi, "dispatch").mockReturnValueOnce({
+      ok: false,
+      reason: "filter.hostError",
+    } as never);
+    createLayersOpts(map).filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
+    expect(replan).not.toHaveBeenCalled();
   });
 });

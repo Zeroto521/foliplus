@@ -249,11 +249,10 @@ export {
 } from "./command/dimensionRegistry.js";
 export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
 export type { IconKind } from "./intent.js";
-// The store imports its model helpers through this barrel so their re-exports
-// stay live; the backward edge is the deliberate live-root seam.
-// eslint-disable-next-line import-x/no-cycle
-export { ensureFilterStore } from "./runtime/filterStore.js";
-export type { FilterSourceHost, FilterStore } from "./model/filterSource.js";
+// The filter store is internal implementation (runtime/filterRuntime.ts):
+// neither FilterStore nor ensureFilterStore is exported from this public
+// barrel. Plugins reach filters only through the LayerAPI filter slot below.
+export type { FilterSourceHost } from "./model/filterSource.js";
 export type {
   FilterDimension,
   FilterEnumDimension,
@@ -321,6 +320,8 @@ export type {
   LayerViewRow,
   LayerVisibilityCommand,
   FilterHostRegistration,
+  LayerFilterCommandUnion,
+  LayerFilterSlot,
   LayerStyleSnapshot,
   StyleProvenance,
   VisibilityVerdict,
@@ -331,7 +332,7 @@ export { applyOrder } from "./command/apply.js";
 export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command, CommandOutcome } from "./command/dispatch.js";
-export { LAYER_API_CAPABILITIES, LAYER_REASON } from "./query/public.js";
+export { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./query/public.js";
 export {
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,

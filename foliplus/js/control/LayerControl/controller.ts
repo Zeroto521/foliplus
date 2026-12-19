@@ -53,11 +53,11 @@ import {
   DIM,
   FILTER_SOURCE,
   type FilterHostRegistration,
-  type FilterStore,
   type FolderView,
   HIDDEN_BIT,
   type HiddenBit,
   LAYER_API_CAPABILITIES,
+  LAYER_COMMAND,
   LAYER_REASON,
   type LabelConfig,
   type LayerAPI,
@@ -72,6 +72,7 @@ import {
   type LayerFilter,
   type LayerFilterFeatures,
   type LayerFilterModel,
+  type LayerFilterSlot,
   type LayerKind,
   type LayerRecord,
   LayerRegistry,
@@ -98,7 +99,6 @@ import {
   createLeafElementCache,
   createLeafHiddenIndex,
   dispatchCommand,
-  ensureFilterStore,
   findLayer,
   folderOf,
   forwardDispatch,
@@ -109,6 +109,7 @@ import {
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
+import { type FilterRuntime, bindFilterPersistence } from "#core/layer/internal.js";
 import type { OrderView } from "#core/layer/resolve/view.js";
 import { registerIconReplay } from "#core/leaflet/index.js";
 import { layerShadow, layerUrl } from "#core/leafletAdapter.js";
@@ -165,7 +166,7 @@ const DISPATCH = LAYER_REASON.dispatch;
  *  (pinned by test/js/guard/reveal-consumer). */
 const visibilityCommand = (
   opts: Omit<LayerVisibilityCommand, "kind">,
-): LayerVisibilityCommand => ({ ...opts, kind: "visibility" });
+): LayerVisibilityCommand => ({ ...opts, kind: LAYER_COMMAND.VISIBILITY });
 
 /** The LayerAPI surface mounted on the map: exactly the public contract.
  *
@@ -201,9 +202,12 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   forEachFeature: (id, fn) => ctrl.forEachFeature(id, fn),
   getLayerPanes: id => ctrl.getLayerPanes(id),
   getExportFacts: id => ctrl.getExportFacts(id),
-  registerHost: registration => ctrl.registerHost(registration),
+  registerFilterHost: registration => ctrl.registerFilterHost(registration),
   setFilterDeclaration: (layerId, source, declared) =>
     ctrl.setFilterDeclaration(layerId, source, declared),
+  getFilterValue: (layerId, source) => ctrl.getFilterValue(layerId, source),
+  getFilterSlot: (layerId, source) => ctrl.getFilterSlot(layerId, source),
+  getFilterModel: (layerId, source) => ctrl.getFilterModel(layerId, source),
   getFeatureCount: id => ctrl.getFeatureCount(id),
   touchLayer: id => ctrl.touchLayer(id),
   moveLayer: (id, to) => ctrl.moveLayer(id, to),
@@ -331,14 +335,15 @@ class LayerController implements LayerAPI {
    *  LayerControl panel reads/writes through the injected filterProvider /
    *  filterSetter, and LAYER_FILTER_CHANGE is published after the state here
    *  is settled. Absent = no filter. Heatmap/Measure own their own filters. */
-  /** The shared per-map filter store (single persistence / ownership home for
-   *  every filter surface on the map). The generic surface writes through it;
-   *  filter-unify design removes the map. */
-  private readonly filterStore: FilterStore;
-  /** The adapter this controller binds to the shared filter store; kept by
+  /** The per-map filter runtime (single persistence / ownership home for every
+   *  filter surface on the map). This controller is the LayerAPI filter-slot
+   *  implementation owner; all plugin callers reach it through the public
+   *  LayerAPI face, and the generic host does too via `layerApi`. */
+  private readonly filterRuntime: FilterRuntime;
+  /** The adapter this controller binds to the shared filter runtime; kept by
    *  identity so destroy releases exactly its own binding and never a second
    *  controller's. */
-  private readonly filterAdapter: Parameters<FilterStore["setAdapter"]>[0] = {
+  private readonly filterAdapter: Parameters<FilterRuntime["bindAdapter"]>[0] = {
     read: () => this.persistenceFilterDoc.readFilterDoc(),
     write: filters => this.persistenceFilterDoc.writeFilterDoc(filters),
   };
@@ -475,24 +480,28 @@ class LayerController implements LayerAPI {
     });
   }
 
-  /** Register a component's filter host for one of its layers; the returned
-   *  disposer is idempotent. Null when this controller has no store. */
-  registerHost(registration: FilterHostRegistration): (() => void) | null {
-    const store = this.filterStore;
-    if (!store) return null;
-    const { layerId, source, host } = registration;
-    store.registerHost(layerId, source, host);
-    let released = false;
-    return () => {
-      if (released) return;
-      released = true;
-      store.unregisterHost(layerId, source);
-    };
+  /** Register/replace one filter host for (layerId, source); the returned
+   *  disposer is idempotent and identity-checked (a replaced host's old
+   *  disposer never removes the replacement). */
+  registerFilterHost(registration: FilterHostRegistration): () => void {
+    return this.filterRuntime.registerFilterHost(registration);
   }
 
-  /** Write the author declaration of one (layer, source) slot. */
+  /** Write (or clear with `undefined`) the author declaration of one slot. */
   setFilterDeclaration(layerId: string, source: string, declared: LayerFilter): void {
-    this.filterStore?.setDeclaration(layerId, source, declared);
+    this.filterRuntime.setDeclaration(layerId, source, declared);
+  }
+
+  getFilterValue(layerId: string, source: string): LayerFilter | undefined {
+    return this.filterRuntime.getFilter(layerId, source);
+  }
+
+  getFilterSlot(layerId: string, source: string): LayerFilterSlot | null {
+    return this.filterRuntime.getFilterSlot(layerId, source);
+  }
+
+  getFilterModel(layerId: string, source: string): LayerFilterModel | null {
+    return this.filterRuntime.getFilterModel(layerId, source);
   }
   private readonly T: (key: string) => string;
   private readonly log: Logger;
@@ -544,7 +553,7 @@ class LayerController implements LayerAPI {
       mapOf: () => this.map,
       resolveLayer: info => this.resolveLayer(info),
       ensureFilterFeatures: id => this.ensureFilterFeatures(id),
-      filterStoreOf: () => this.filterStore,
+      layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
       warn: (message, ...args) => this.log.warn(message, ...args),
     });
     this.attribution = createAttributionPart({
@@ -573,7 +582,6 @@ class LayerController implements LayerAPI {
       isDestroyedOf: () => this.isDestroyed,
       scheduleEnforce: () => this.debouncedEnforce(),
     });
-    this.filterStore = ensureFilterStore(this.map, this.filterAdapter);
     this.filterFrame = createFrameBatch(
       (id, filter) => this.setLayerFilter(id, filter),
       filterFrame,
@@ -589,6 +597,9 @@ class LayerController implements LayerAPI {
     this.persistenceFilterDoc = createPersistenceFilterDoc({
       persistence: this.persistence,
     });
+    // Bind after the LayerDoc adapter exists: a standalone runtime already
+    // holding in-memory filter state flushes it into this adapter on bind.
+    this.filterRuntime = bindFilterPersistence(this.map, this.filterAdapter);
     this.persistenceSavedOrder = createPersistenceSavedOrder({
       docOf: () => this.orderDoc,
       apply: cmd => this.applyCommand(cmd),
@@ -687,7 +698,7 @@ class LayerController implements LayerAPI {
 
     this.filterHost = createFilterHost({
       layerRegistry: this.layerRegistry,
-      filterStore: this.filterStore,
+      layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
       events: this.events,
       getUI: () => this.ui ?? undefined,
       getLayer: id => this.layerRegistry.get(id)?.layer ?? undefined,
@@ -751,8 +762,8 @@ class LayerController implements LayerAPI {
       const declared = readDeclaredFilter(layerInfo);
       if (
         declared !== undefined &&
-        !this.filterStore.isOwned(layerInfo.id, FILTER_SOURCE.GENERIC) &&
-        this.filterStore.getFilter(layerInfo.id, FILTER_SOURCE.GENERIC) === undefined
+        !this.getFilterSlot(layerInfo.id, FILTER_SOURCE.GENERIC)?.owned &&
+        this.getFilterValue(layerInfo.id, FILTER_SOURCE.GENERIC) === undefined
       ) {
         // The Python declaration is a construction-time constant, not a user
         // write: capture it on the store's declaration channel (in-memory,
@@ -762,7 +773,7 @@ class LayerController implements LayerAPI {
         // filterHost.commit is its single write funnel, and a read with no
         // intent already falls back to this declaration.
         this.filterHost.ensureHost(layerInfo.id);
-        this.filterStore.setDeclaration(layerInfo.id, FILTER_SOURCE.GENERIC, declared);
+        this.setFilterDeclaration(layerInfo.id, FILTER_SOURCE.GENERIC, declared);
         this.filterHost.applyClass(layerInfo.id, declared);
         publish(
           this.events,
@@ -883,7 +894,7 @@ class LayerController implements LayerAPI {
       leafClassCache: this.leafClassCache,
       filterProbe: this.filterProbe,
       filterCache: this.filterCache,
-      filterStore: this.filterStore,
+      layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
       counts: this.counts,
       persistence: this.persistence,
       label: this.label,
@@ -1171,14 +1182,25 @@ class LayerController implements LayerAPI {
 
   /** The single public visibility write: omitted `visible` toggles the stored intent. */
   dispatch(command: LayerCommand): LayerDispatchResult {
-    if (command.kind === "uiIntent") {
+    if (
+      command.kind === LAYER_COMMAND.FILTER ||
+      command.kind === LAYER_COMMAND.FILTER_RESET ||
+      command.kind === LAYER_COMMAND.FILTER_DROP ||
+      command.kind === LAYER_COMMAND.FILTER_REVALIDATE
+    ) {
+      return this.filterRuntime.dispatchFilter(
+        command,
+        id => this.layerRegistry.get(id) !== undefined,
+      );
+    }
+    if (command.kind === LAYER_COMMAND.UI_INTENT) {
       if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
       if (command.intent !== UI_INTENT.REVEAL) return reject(DISPATCH.UNSUPPORTED);
       return this.reveal(command.id) ? { ok: true } : reject(DISPATCH.NOT_ATTACHED);
     }
     // Runtime value may still be outside the union (a JS caller, a stale
     // bundle): the visibility arm is the only remaining accepted kind.
-    if (command.kind !== "visibility") return reject(DISPATCH.UNSUPPORTED);
+    if (command.kind !== LAYER_COMMAND.VISIBILITY) return reject(DISPATCH.UNSUPPORTED);
     if (!this.layerRegistry.get(command.id)) return reject(DISPATCH.UNKNOWN_ID);
     if (command.uiIntent === UI_INTENT.REVEAL) {
       const revealed = this.ui ? revealLayer(this.ui, command.id) : false;
@@ -1830,9 +1852,9 @@ class LayerController implements LayerAPI {
 
   /**
    * Drop every persisted user value for one id — the intent row (visibility,
-   * opacity, zoom range) with its provenance, plus the stored order slot —
-   * without retiring the layer. The id stays registerable, and the registry
-   * entry and label config are left alone.
+   * opacity, zoom range) with its provenance, the stored order slot, the label
+   * config, and every owned/declared filter slot — without retiring the layer.
+   * The id stays registerable, and the registry entry is left alone.
    *
    * `deleteLayer` composes the same two prunes for the layers it does retire,
    * and the component-owned branch of `deleteLayer` calls this straight, so
@@ -1840,9 +1862,10 @@ class LayerController implements LayerAPI {
    * a component that clears its own data must not hand the next draw the
    * tuning the user arranged for the previous one.
    *
-   * Deliberately no `flushAll` and no `label.destroyLayer` — the caller
-   * owns persistence timing, and the id is stable across draws, so the
-   * label config and any user rename still describe the same thing.
+   * Deliberately no `flushAll`: `saveState` only schedules a write when order,
+   * intent, label or real filter state was actually dropped. The label config
+   * is destroyed by this explicit drop-all; the order doc and layer registry
+   * entry stay, and a caller can still flush on its own schedule.
    *
    * @param id - The layer ID whose persisted state is being dropped.
    * @returns true if persisted state was dropped, false when nothing was
@@ -1850,15 +1873,29 @@ class LayerController implements LayerAPI {
    */
   dropPersistedLayerState(id: string): boolean {
     const orderDropped = this.dropOrderSlot(id);
+    const hadLabel = this.label.configEntries().some(([layerId]) => layerId === id);
+    if (hadLabel) this.label.destroyLayer(id);
     const intentDropped = this.ui ? this.ui.dropPersistedLayerState(id) : false;
-    if (this.ui && (orderDropped || intentDropped)) {
+    // "all" also drops the filter slots (including declarations) that live in
+    // the same LayerDoc record. A bare registered host is not state: only an
+    // owned value or a declaration counts as something dropped/returned true.
+    // The internal owner clears every source; the whole-layer reset is
+    // repaint-free, and its persisted record write is authoritative so the old
+    // filter cannot be re-merged by an ordinary save.
+    const hadFilter = this.filterRuntime.hasFilterState(id);
+    this.filterRuntime.dispatchFilter(
+      { kind: LAYER_COMMAND.FILTER_RESET, id },
+      () => true,
+    );
+    const filterDropped = hadFilter;
+    if (this.ui && (orderDropped || intentDropped || hadLabel || filterDropped)) {
       // The two funnels each bump exactly when they write: applyCommand for the
       // order slot, the UI row-drop funnel for the visibility intent. No
       // caller-side extra bump — a double bump would just force an extra
       // aggregate rebuild when both paths land in one operation.
       this.ui.saveState();
     }
-    return orderDropped || intentDropped;
+    return orderDropped || intentDropped || hadLabel || filterDropped;
   }
 
   /** One persisted-state drop with an explicit scope. The two arms keep the
@@ -1965,43 +2002,13 @@ class LayerController implements LayerAPI {
    *  Reads the shared filter cache through `this.filterCache` — the provider is
    *  injected lazily so a registration before attach still resolves. */
   genericFilterModel(id: string): LayerFilterModel | null {
-    // Single producer: the host owns dimensions/counts (Tier2, cached);
-    // filterStore.filterModel routes the read through the host. The host
-    // was registered eagerly (injectGenericFilterCapability) so this read
-    // never falls back to a missing-host empty model.
+    // Single producer: the host owns dimensions/counts/fields (Tier2, cached)
+    // and the public getFilterModel routes the read through it. The host was
+    // registered eagerly (injectGenericFilterCapability) so this read never
+    // falls back to a missing-host empty model.
     this.filterHost.ensureHost(id);
-    const model = this.filterStore.filterModel(id, FILTER_SOURCE.GENERIC);
-    // No dimension = no filterable field (empty state), not a null host.
-    if (model.dimensions.length === 0) return null;
-    // The host's dimensions/counts pass already built (and cached) the
-    // filterFeatures row, so the field picker reads the same cached
-    // snapshot — never a second walk.
-    // Defensive read: the snapshot is normally a cache hit (dimensions >
-    // 0 implies the host's dimensions() pass built it), but a missing host
-    // or an unbuilt row falls back to the empty state rather than throwing
-    // on a non-null assertion.
-    const features = this.filterCache.getFeatures(id);
-    // dimensions.length > 0 (checked above) implies the host's dimensions()
-    // pass already built the row; this arm covers a host whose cached row was
-    // cleared between the two reads (a teardown racing the panel open).
-    if (!features) return null;
-    const fields = [
-      ...features.numericFields.map(field => ({
-        value: field,
-        label: field,
-        numeric: true,
-      })),
-      ...features.enumFields.map(field => ({
-        value: field,
-        label: field,
-        numeric: false,
-      })),
-    ];
-    return {
-      ...model,
-      fields,
-      onField: () => this.queueLayerFilter(id, undefined),
-    };
+    const model = this.getFilterModel(id, FILTER_SOURCE.GENERIC);
+    return model && model.dimensions.length > 0 ? model : null;
   }
 
   /** Register (or re-register) the generic filter host on the shared per-map
@@ -2058,7 +2065,7 @@ class LayerController implements LayerAPI {
     // Escape hatch: author declaration (or a user value) implies a
     // filterable field — a declared filter targets a field the author
     // knows exists, even when the probe's bounded window missed it.
-    const declared = this.filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+    const declared = this.getFilterValue(id, FILTER_SOURCE.GENERIC);
     if (declared !== undefined) return true;
     return this.filterHost.hasFields(id);
   }
@@ -2180,7 +2187,7 @@ class LayerController implements LayerAPI {
     // After the teardown transaction, not before: its last filter flushes must
     // still reach the layer document. From here the store keeps its writes in
     // memory, so a control that outlives this one cannot write through it.
-    this.filterStore.releaseAdapter(this.filterAdapter);
+    this.filterRuntime.releaseAdapter(this.filterAdapter);
   }
 }
 

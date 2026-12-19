@@ -8,6 +8,15 @@ communicate through a single per-map **event bus** exposed at
 without holding a reference to it. This page is the catalog of the events the
 bus publishes and how to subscribe.
 
+`map.foliplus.events` is the **public read-only subscription façade**: it
+exposes `on`, `off`, `hasListeners`, `revision`, `eventCount` and
+`listenerCount`, and never `emit` or `publish`. Subscribers (first-party and
+third-party alike) use that façade. Producers are core/control owners: they
+reach the internal bus through `ensureEvents(map)` from `core/event` and
+publish at the point the fact settles; a plugin that needs to announce a
+content change calls `LayerAPI.dataChanged(id)` instead of emitting. The
+mounted `events` field is classified PUBLIC_READ by the mount-face guard.
+
 ## Why an event bus
 
 The bus is the decoupling point between controls on the same map. Instead of

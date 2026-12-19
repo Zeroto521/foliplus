@@ -19,7 +19,7 @@ import {
   restoreHiddenLayers,
 } from "./pane.js";
 import { isGroupRow, walkLeaf } from "#core/layer/index.js";
-import { ensureModes, guardBlocked } from "#core/lifecycle/index.js";
+import { ensureModes, guardBlocked, peekMode } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { type FinalizeStep, finalize } from "#platform/finalize.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -266,12 +266,7 @@ const dismissFocus = (ui: LayerUI): void => {
   // calling ensureModes keeps the no-install guarantee for never-focused
   // controls.
   const stuckFocusing =
-    !isFocusing(ui) &&
-    (
-      ui.c.map as {
-        foliplus?: { modes?: { getMode: (name: string) => string | null } };
-      }
-    ).foliplus?.modes?.getMode(ui.config.name) === "focusing";
+    !isFocusing(ui) && peekMode(ui.c.map, ui.config.name) === "focusing";
   // The whole teardown is one list: every entry runs even when an earlier one
   // throws. Isolating only the pane restores left the same bug one line up —
   // `restoreHiddenLayers` throwing still skipped the mask removal and the map

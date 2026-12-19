@@ -7,6 +7,7 @@ import {
 } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
+import { bindFilterPersistence } from "#core/layer/internal.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import { MeasureManager } from "#control/MeasureControl/manager/index.js";
@@ -218,8 +219,37 @@ describe("MeasureManager — standalone filter boundary", () => {
         LayerAPI: { createLayers: vi.fn(() => layers) },
       },
     };
-    // No configureTestFilterStore: the manager uses the map-level store's
-    // in-memory seam, never a second order-document adapter.
+    // No configureTestFilterStore: the manager uses the map-level runtime's
+    // in-memory seam, never a second order-document adapter. The lightweight
+    // standalone runtime behind the test's LayerAPI face mirrors the public
+    // LayerAPI filter slot without a LayerControl registry.
+    let record: Parameters<typeof bindFilterPersistence>[1] extends {
+      write: (next: infer R, layerId: string) => void;
+    }
+      ? R
+      : never;
+    const runtime = bindFilterPersistence(map as never, {
+      read: () => record,
+      write: next => {
+        record = next;
+      },
+    });
+    Object.assign(map.foliplus.LayerAPI as Record<string, unknown>, {
+      registerFilterHost: (registration: unknown) =>
+        runtime.registerFilterHost(registration as never),
+      setFilterDeclaration: (layerId: string, source: string, declared: unknown) =>
+        runtime.setDeclaration(layerId, source, declared as never),
+      getFilterValue: (layerId: string, source: string) =>
+        runtime.getFilter(layerId, source),
+      getFilterSlot: (layerId: string, source: string) =>
+        runtime.getFilterSlot(layerId, source),
+      getFilterModel: (layerId: string, source: string) =>
+        runtime.getFilterModel(layerId, source),
+      dispatch: (command: { kind: string }) =>
+        command.kind.startsWith("filter")
+          ? runtime.dispatchFilter(command as never, () => true)
+          : { ok: false, reason: "dispatch.notAttached" },
+    });
     const manager = new MeasureManager(map as never, env);
     manager.init();
     const filter = { kind: "enum", field: "type", values: ["distance"] } as const;

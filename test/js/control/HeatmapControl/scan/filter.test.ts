@@ -4,7 +4,10 @@ import {
   USER_RANGE,
   fsGet,
   fsHas,
+  fsOwned,
+  fsRestore,
   fsSize,
+  fsSources,
   makeConfig,
   makeCtrl,
   makeManager,
@@ -148,7 +151,7 @@ describe("HeatmapManager — declared filter guards", () => {
     const manager = seedable(RANGE);
     manager.seedDeclaredFilter();
     expect(fsGet(manager, "pts")).toEqual(RANGE);
-    expect(manager.filterStore.isOwned(manager.layerId, "pts")).toBe(false);
+    expect(fsOwned(manager, manager.layerId, "pts")).toBe(false);
 
     manager.saveConfig();
     // The old component key keeps only style fields — no filters, no flag.
@@ -219,7 +222,7 @@ describe("HeatmapManager — declared filter guards", () => {
   it("keeps the declaration out when a restored per-source filter exists", () => {
     const manager = seedable(RANGE);
     const restored = USER_RANGE;
-    manager.filterStore.restore(manager.layerId, "pts", restored);
+    fsRestore(manager, manager.layerId, "pts", restored);
 
     manager.seedDeclaredFilter();
 
@@ -283,13 +286,11 @@ describe("HeatmapManager — declared filter guards", () => {
 
   it("the factory Reset drops the ownership so the declaration returns", () => {
     const manager = seedable(RANGE);
-    manager.filterStore.restore(manager.layerId, manager.selectedLayerId!, RANGE);
+    fsRestore(manager, manager.layerId, manager.selectedLayerId!, RANGE);
 
     manager.resetState(makeConfig());
 
-    expect(manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId)).toBe(
-      false,
-    );
+    expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
     expect(manager.state.hasScanned).toBe(false);
   });
 
@@ -298,9 +299,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // Seed on first open: the declaration owns the slot.
     manager.seedDeclaredFilter();
     expect(fsGet(manager, "pts")).toEqual(RANGE);
-    expect(manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId)).toBe(
-      false,
-    );
+    expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
 
     // Data change drops the field: the source's rebuilt snapshot no longer
     // carries "score". A public render of the selected source revalidates the
@@ -315,9 +314,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // build entry), so the declaration re-seeds.
     manager.cache.snapshot = snapshot();
     manager.seedDeclaredFilter();
-    expect(manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId)).toBe(
-      false,
-    );
+    expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
     expect(fsGet(manager, "pts")).toEqual(RANGE);
   });
 });
@@ -356,9 +353,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       expect(fsGet(manager, "pts")).toEqual(RANGE);
       // A declaration is not a user choice: the factory Reset can still
       // return to it.
-      expect(
-        manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId),
-      ).toBe(false);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
     });
 
     it("does not seed while a stored record owns the slot", () => {
@@ -367,14 +362,12 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       // filter (old semantics: filtersTouched flag set, no map entry). A
       // restore with a VALUE would model the opposite (user set a filter),
       // which seeding must also respect but this test pins the cleared case.
-      manager.filterStore.restore(manager.layerId, manager.selectedLayerId!, undefined);
+      fsRestore(manager, manager.layerId, manager.selectedLayerId!, undefined);
 
       manager.seedDeclaredFilter();
 
       expect(fsHas(manager, "pts")).toBe(false);
-      expect(
-        manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId),
-      ).toBe(true);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(true);
     });
   });
 
@@ -382,9 +375,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
     it("takes ownership and persists the user's choice", () => {
       const manager = userWrite(seedable(null));
 
-      expect(
-        manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId),
-      ).toBe(true);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(true);
       expect(fsGet(manager, "pts")).toEqual(USER_RANGE);
       // The user's choice persists under the shared store key.
       const saved = manager.loadSavedConfig();
@@ -406,15 +397,13 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       // A record from an earlier session, with its ownership flag: the shared
       // store owns the slot, so the declaration must not re-seed.
       const manager = makeManager({ filter: RANGE } as Partial<ComponentConfig>);
-      manager.filterStore.restore(manager.layerId, "pts", USER_RANGE);
+      fsRestore(manager, manager.layerId, "pts", USER_RANGE);
 
       manager.applySavedConfig(manager.loadSavedConfig()!);
       prepare(manager).seedDeclaredFilter();
 
       expect(fsGet(manager, "pts")).toEqual(USER_RANGE);
-      expect(
-        manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId!),
-      ).toBe(true);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(true);
     });
   });
 
@@ -427,9 +416,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
 
       manager.setFilter(undefined);
       // Reset deletes the intent; the declaration seeds again immediately.
-      expect(
-        manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId),
-      ).toBe(false);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
       expect(fsGet(manager, "pts")).toEqual(RANGE);
 
       manager.seedDeclaredFilter();
@@ -437,39 +424,31 @@ describe("HeatmapManager — filter contract (range branch)", () => {
 
       const reloaded = reload(RANGE);
       reloaded.seedDeclaredFilter();
-      expect(
-        reloaded.filterStore.isOwned(reloaded.layerId, reloaded.selectedLayerId),
-      ).toBe(false);
+      expect(fsOwned(reloaded, reloaded.layerId, reloaded.selectedLayerId)).toBe(false);
       expect(fsGet(reloaded, "pts")).toEqual(RANGE);
     });
 
     it("the factory Reset drops ownership and re-seeds the declaration", () => {
       const manager = seedable(RANGE);
-      manager.filterStore.restore(manager.layerId, "pts", USER_RANGE); // a user wrote earlier
-      manager.filterStore.restore(manager.layerId, "pts", USER_RANGE);
+      fsRestore(manager, manager.layerId, "pts", USER_RANGE); // a user wrote earlier
+      fsRestore(manager, manager.layerId, "pts", USER_RANGE);
 
       // The panel's Clear is a factory Reset: resetState + clearSavedConfig,
       // exactly what the real button runs.
       manager.resetState(window.CONFIG);
       manager.clearSavedConfig();
-      expect(
-        manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId),
-      ).toBe(false);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
       expect(fsSize(manager)).toBe(0);
 
       prepare(manager).seedDeclaredFilter();
       expect(fsGet(manager, "pts")).toEqual(RANGE);
-      expect(
-        manager.filterStore.isOwned(manager.layerId, manager.selectedLayerId),
-      ).toBe(false);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
 
       // The record is gone, so a reload starts from the declaration again.
       const reloaded = reload(RANGE);
       reloaded.seedDeclaredFilter();
       expect(fsGet(reloaded, "pts")).toEqual(RANGE);
-      expect(
-        reloaded.filterStore.isOwned(reloaded.layerId, reloaded.selectedLayerId),
-      ).toBe(false);
+      expect(fsOwned(reloaded, reloaded.layerId, reloaded.selectedLayerId)).toBe(false);
     });
   });
 
@@ -522,9 +501,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       const reloaded = reload(RANGE);
       reloaded.seedDeclaredFilter();
 
-      expect(
-        reloaded.filterStore.isOwned(reloaded.layerId, reloaded.selectedLayerId),
-      ).toBe(true);
+      expect(fsOwned(reloaded, reloaded.layerId, reloaded.selectedLayerId)).toBe(true);
       expect(fsGet(reloaded, "pts")).toEqual(USER_RANGE);
     });
   });
@@ -1026,9 +1003,15 @@ describe("HeatmapControl filter owner", () => {
     events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, after);
     const spy = watchFilterEvents(m, events);
 
-    expect(() =>
-      m.setFilter({ kind: "atom", field: "value", op: "between", range: [10, 20] }),
-    ).toThrow("count boom");
+    // v7 host isolation: the terminal consumer failure is caught by the
+    // runtime and answered as filter.hostError; it never escapes dispatch.
+    const result = (m.layerApi as any).dispatch({
+      kind: "filter",
+      id: m.layerId,
+      source: "layer1",
+      value: { kind: "atom", field: "value", op: "between", range: [10, 20] },
+    });
+    expect(result).toEqual({ ok: false, reason: "filter.hostError" });
 
     // The count fan-out ran in full, the notification still reached its
     // observers, and the terminal failure surfaced only at the operation's
@@ -1126,6 +1109,6 @@ describe("HeatmapManager — reserved filter source ids", () => {
     expect(() => manager.ensureFilterHost("generic")).toThrow(/reserved/);
     // An ordinary layer id still registers.
     manager.ensureFilterHost("pts");
-    expect(manager.filterStore.sources(manager.layerId)).toContain("pts");
+    expect(fsSources(manager, manager.layerId)).toContain("pts");
   });
 });

@@ -8,7 +8,7 @@ import {
   ORIGIN_KIND,
   SettledOperation,
 } from "#core/event/index.js";
-import { NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
+import { LAYER_COMMAND, NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
 
@@ -72,11 +72,14 @@ const bindMapEvents = (m: HeatmapHost) => {
       // store drops it: the notification below must still fire after the
       // local cleanup has run. A departed source must not re-render the
       // heatmap, so the store's drop removes the record without applying.
-      const hadFilter =
-        m.filterStore.isOwned(m.layerId, departed) ||
-        m.filterStore.getFilter(m.layerId, departed) !== undefined;
+      const slot = m.layerApi.getFilterSlot(m.layerId, departed);
+      const hadFilter = slot !== null && (slot.owned || slot.value !== undefined);
       m.selectedLayerId = null;
-      m.filterStore.drop(m.layerId, departed);
+      m.layerApi.dispatch({
+        kind: LAYER_COMMAND.FILTER_DROP,
+        id: m.layerId,
+        source: departed,
+      });
       if (hadFilter) m.saveConfig();
       // published through one operation so a throwing terminal count
       // consumer cannot cut the filter signal off.

@@ -12,7 +12,7 @@
     // persisted user write does. `m.filtersTouched` no longer exists on the
     // Heatmap manager — it was only ever the MeasureControl's flag.
     touched: m.selectedLayerId
-      ? m.filterStore.isOwned(m.layerId, m.selectedLayerId)
+      ? m.layerApi.getFilterSlot(m.layerId, m.selectedLayerId)?.owned === true
       : false,
     // One cell in this fixture (the h3 stub maps every point to ""), so the
     // sum is the whole visible evidence: the declared filter's kept points.
