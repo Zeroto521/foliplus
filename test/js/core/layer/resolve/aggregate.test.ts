@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   type LayerRecord,
   ORDER_KIND,
+  type OrderView,
   buildRoleAggregates,
   withAggregates,
 } from "#core/layer/index.js";
-import type { OrderView } from "#core/layer/resolve/view.js";
 
 const info = (id: string): LayerRecord =>
   ({ id, opacity: 1, role: "overlay" }) as LayerRecord;
