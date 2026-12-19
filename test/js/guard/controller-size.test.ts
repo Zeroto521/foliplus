@@ -58,8 +58,11 @@ const CONTROLLER = resolve(
  *  compresses it back to 2175: core owns the filter persistence binding and
  *  the controller keeps only the delegating slots. The filter-source
  *  uniqueness contract disposes this control's generic hosts on destroy
- *  (+4, the try/finally and its call) for the measured 2179. */
-const BUDGET = 2179;
+ *  (+4, the try/finally and its call) for the measured 2179. B4b-1 then moved
+ *  the LAYER_VIEW_CHANGED publication seam into the core ViewChangeChannel,
+ *  deleting the pending fields and both controller methods, for the measured
+ *  2126. */
+const BUDGET = 2126;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

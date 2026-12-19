@@ -242,7 +242,7 @@ class LayerController implements LayerAPI {
    *  after the outer apply settles, never nested inside its effects. */
   private applyInFlight = false;
   private readonly applyQueue: Array<() => void> = [];
-  /** The single LAYER_VIEW_CHANGED emitter (core/layer/command/viewChange).
+  /** The single LAYER_VIEW_CHANGED emitter (core/layer/runtime/viewChange).
    *  It owns the version dedupe, the payload, the default origin and the
    *  pending context a projection-only apply needs; this controller only
    *  supplies the bus and the forced-ABSENT apply. */
