@@ -10,7 +10,10 @@ import { type NormalizerSpec, compileNormalizer } from "#core/geocode/index.js";
  *  and the shared fixture feed deliberately malformed / dynamic input. */
 const rawSpec = (value: unknown): NormalizerSpec => value as NormalizerSpec;
 
-/** Read the Python/TS shared cases so both validators reject the same set. */
+/** Read the Python/TS shared cases so both validators reject the same set.
+ *  Two fixtures with different jobs stay side by side: these hand-written cases
+ *  carry the reviewed contract (limits, curated errors, edge shapes), and the
+ *  generated matrix below carries breadth. They are not duplicates. */
 interface NormalizerCases {
   limits: { max_nodes: number; max_depth: number; max_path_length: number };
   valid: { name: string; spec: unknown }[];
@@ -50,6 +53,34 @@ const value = (expr: unknown, data: unknown = {}): unknown => {
 /** Compile one expression and expect a rejection matching `pattern`. */
 const rejects = (expr: unknown, pattern: RegExp): void => {
   expect(() => compileNormalizer(rawSpec({ suggest: expr }))).toThrow(pattern);
+};
+
+/** Compile one spec and pin the rejection message without a free substring
+ *  match. The generated fixture records the complete message (exact equality);
+ *  the hand-written one records the stack-shared detail, so there the locator
+ *  shape is pinned and the fixture text must be the exact start of the detail.
+ *  `toThrow(string)` would accept the text anywhere in the message. */
+const rejectsExactly = (spec: unknown, detail: string): void => {
+  let thrown: unknown;
+  try {
+    compileNormalizer(rawSpec(spec));
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toBeInstanceOf(Error);
+  const message = (thrown as Error).message;
+  if (detail.startsWith("[foliplus] ")) {
+    expect(message).toBe(detail);
+    return;
+  }
+  const locator = message.slice(0, message.indexOf(": "));
+  expect(`${locator}: `).toMatch(
+    /^\[foliplus\] invalid normalizer at normalize(\.\w+)*: $/,
+  );
+  // Some curated entries store a fragment of the detail; the exact pin is the
+  // locator, and the fragment must sit in the detail rather than anywhere in
+  // the message. The generated fixture above is pinned by equality.
+  expect(message.slice(locator.length + 2).includes(detail), message).toBe(true);
 };
 
 describe("normalizer literals and $get", () => {
@@ -266,7 +297,7 @@ describe("normalizer shared Python/TS fixtures", () => {
   it.each(cases.invalid.map(entry => [entry.name, entry.spec, entry.error] as const))(
     "rejects %s",
     (_name, spec, error) => {
-      expect(() => compileNormalizer(rawSpec(spec))).toThrow(error);
+      rejectsExactly(spec, error);
     },
   );
 
@@ -274,18 +305,31 @@ describe("normalizer shared Python/TS fixtures", () => {
     "accepts generated %s",
     (_name, spec) => {
       const compiled = compileNormalizer(rawSpec(spec));
-      // A valid spec must compile AND answer like a normalizer: every declared
-      // slot returns a NormalizeResult for an empty response instead of throwing.
-      for (const slot of ["suggest", "search", "reverse"] as const) {
-        const read = compiled[slot];
-        if (read) expect(read({})).toHaveProperty("ok");
+      // A valid spec must compile AND answer like a normalizer: the compiled
+      // slots are exactly the declared ones (an empty spec declares none, so
+      // this loop is not vacuous by accident), and every slot returns a
+      // discriminated NormalizeResult for an empty response instead of throwing.
+      const declared = Object.keys(spec as Record<string, unknown>).sort();
+      const compiledSlots = (["suggest", "search", "reverse"] as const).filter(
+        slot => compiled[slot],
+      );
+      expect(compiledSlots.sort()).toEqual(declared);
+      for (const slot of compiledSlots) {
+        const out = compiled[slot]!({});
+        if (out.ok) {
+          expect(out).not.toHaveProperty("error");
+          expect(out).toHaveProperty("value");
+        } else {
+          expect(out).not.toHaveProperty("value");
+          expect(out.error.message.length).toBeGreaterThan(0);
+        }
       }
     },
   );
   it.each(
     generated.invalid.map(entry => [entry.name, entry.spec, entry.error] as const),
   )("rejects generated %s", (_name, spec, error) => {
-    expect(() => compileNormalizer(rawSpec(spec))).toThrow(error);
+    rejectsExactly(spec, error);
   });
 
   it("enforces the shared expression depth boundary", () => {

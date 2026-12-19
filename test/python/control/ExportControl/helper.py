@@ -32,7 +32,15 @@ def _stub_html(html: str) -> str:
 
 
 def _make_page(
-    browser, tmp_path, *layers, slug="export", locale=None, page_options=None
+    browser,
+    tmp_path,
+    *layers,
+    slug="export",
+    locale=None,
+    page_options=None,
+    serve_over_http=False,
+    csp=None,
+    prelude=None,
 ):
     from foliplus import LayerControl
 
@@ -81,7 +89,14 @@ def _make_page(
     if n == 0 and any(isinstance(l, MeasureControl) for l in layers):
         raise AssertionError("MeasureControl instantiation not found in rendered HTML")
     page, errors = make_browser_page(
-        browser, tmp_path, html, slug, page_options=page_options
+        browser,
+        tmp_path,
+        html,
+        slug,
+        page_options=page_options,
+        serve_over_http=serve_over_http,
+        csp=csp,
+        prelude=prelude,
     )
     page.wait_for_selector(".foliplus-export-ctrl", state="attached", timeout=10000)
     return page, errors

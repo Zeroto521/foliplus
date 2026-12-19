@@ -53,7 +53,9 @@ mapping). Each slot is one **expression**:
 
 Paths start with `$` for the whole response. Only own properties are read, so a
 path cannot reach inherited members. `$get` path segments and `$object` keys may
-not be `__proto__`, `constructor` or `prototype`. A declared key such as `toString` reads the response's own value, never the inherited `Object.prototype` member.
+not be `__proto__`, `constructor` or `prototype`. A declared key such as
+`toString` reads the response's own value. It never reads the inherited
+`Object.prototype` member.
 
 ### Limits
 
