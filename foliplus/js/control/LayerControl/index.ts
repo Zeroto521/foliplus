@@ -1,7 +1,4 @@
-import {
-  uninstallBringToFrontPatch,
-  withBringToFrontPatch,
-} from "./bringToFrontGuard.js";
+import { withBringToFrontPatch } from "./bringToFrontGuard.js";
 import * as CONST from "./const.js";
 import { LayerController } from "./controller.js";
 import * as SVGs from "./icon.js";
@@ -59,8 +56,9 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
   buildDOM(this: any) {
     // The patch is installed around the whole build: a build that throws has
     // registered no destroy hook to release it, so the wrapper releases it on
-    // the way out. A successful build keeps it until destroy.
-    return withBringToFrontPatch(() => {
+    // the way out. A successful build hands its release back here; the effect
+    // owns it for the control's lifetime (onRemove runs cleanups exactly once).
+    const { value: built, release } = withBringToFrontPatch(() => {
       const { container, panelContent, destroy } = createPanelControl({
         cssClass: CONST.CLASSES.CTRL,
         isolate: isolatePanelElement,
@@ -85,10 +83,11 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
 
       return container;
     });
+    this.effect(release);
+    return built;
   },
   destroy(this: any) {
     this.manager?.destroy();
-    uninstallBringToFrontPatch();
   },
 });
 
