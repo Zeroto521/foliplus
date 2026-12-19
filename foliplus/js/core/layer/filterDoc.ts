@@ -21,8 +21,7 @@ import {
 import type { FilterStoreAdapter } from "./model/filterSource.js";
 import { flushLayerDoc, queueLayerDoc, readLayerDoc } from "./model/layerDoc.js";
 import { parsePersistedFilter } from "./resolve/filterEval.js";
-
-type MapLike = { getContainer: () => { id: string } };
+import type { MapLike } from "#platform/storage.js";
 
 /** The stored intent domain, raw. Its per-layer values are parsed by their
  *  owners; this module only understands the `filter` key. */
