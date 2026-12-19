@@ -517,4 +517,20 @@ describe("mask channel", () => {
       await runMasked({ maskSize: undefined, webkitMaskSize: undefined }, 50, 50),
     ).toHaveBeenCalled();
   });
+
+  it("resolves a percentage position against the box, not as pixels", async () => {
+    // 50x50 box, 64x64 sprite: "50%" is (50 - 64) / 2 = -7px, so the 50px
+    // slice still fits. Reading it as 50px would put the slice past the sheet.
+    expect(
+      await runMasked({ maskSize: "auto", maskPosition: "50% 0%" }, 50, 50),
+    ).toHaveBeenCalled();
+  });
+
+  it("treats a single position value as the horizontal axis", async () => {
+    // One value: the second axis is absent, so it falls back to 0 instead of
+    // reading undefined as a number.
+    expect(
+      await runMasked({ maskSize: "auto", maskPosition: "50%" }, 50, 50),
+    ).toHaveBeenCalled();
+  });
 });
