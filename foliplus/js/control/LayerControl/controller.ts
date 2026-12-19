@@ -83,6 +83,7 @@ import {
   type LayerViewRow,
   type LayerVisibilityCommand,
   type OrderDoc,
+  type OrderView,
   PaneManager,
   ROLE,
   ROLE_ORDER,
@@ -110,7 +111,6 @@ import {
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
-import type { OrderView } from "#core/layer/resolve/view.js";
 import { registerIconReplay } from "#core/leaflet/index.js";
 import { layerShadow, layerUrl } from "#core/leafletAdapter.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
