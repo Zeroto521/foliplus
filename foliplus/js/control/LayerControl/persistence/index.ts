@@ -21,7 +21,7 @@ import {
 /** The live sources a write reads. Supply only the dimensions you own -- a
  *  dimension you omit is left exactly as it stands in storage, so a caller that
  *  owns one dimension cannot wipe the rename or label state it never touched.
- *  Fold opinions live in `controlState.ts`, not in this record. */
+ *  Fold opinions live in `./controlState.ts`, not in this record. */
 type LiveState = {
   renamedNames?: () => Record<string, string>;
   layers?: () => Record<string, PersistedLayerState>;

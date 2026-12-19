@@ -46,7 +46,7 @@ const APPLY_DOMAINS: readonly ApplyDomain[] = [
   },
   {
     domain: "ui",
-    store: "fold maps + panelOpen (fold/foldStore.ts, ui/controlState.ts)",
+    store: "fold maps + panelOpen (fold/foldStore.ts, persistence/controlState.ts)",
     writeEntry: "writeUiPreference",
     persistFn: "saveState",
     ownerGuards: ["derived-field-write-points", "ui-state-not-in-doc"],

@@ -3,7 +3,7 @@
 // The record ↔ UI assembly layer: `loadPersistedState` fills the shell from
 // the layer record and the control-local fold record, the save/build helpers
 // project it back, and the override markers keep provenance in step. Storage
-// I/O lives in ../persistence.ts and ../controlState.ts — this file only
+// I/O lives in ../persistence.ts and ../persistence/controlState.ts — this file only
 // routes through those owners and never touches localStorage itself.
 //
 // Intent load/build/mark/unmark/drop sink into `ui.intentStore`; the
