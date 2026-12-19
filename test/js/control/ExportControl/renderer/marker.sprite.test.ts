@@ -525,4 +525,12 @@ describe("mask channel", () => {
       await runMasked({ maskSize: "auto", maskPosition: "50% 0%" }, 50, 50),
     ).toHaveBeenCalled();
   });
+
+  it("treats a single position value as the horizontal axis", async () => {
+    // One value: the second axis is absent, so it falls back to 0 instead of
+    // reading undefined as a number.
+    expect(
+      await runMasked({ maskSize: "auto", maskPosition: "50%" }, 50, 50),
+    ).toHaveBeenCalled();
+  });
 });
