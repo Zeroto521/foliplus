@@ -37,10 +37,17 @@ const CSS: Record<Token, { file: string; selector: string }> = {
   },
 };
 
+/** One compiled whole-word pattern per token: the AST walk asks this for every
+ *  node, so rebuilding the RegExp each time was pure garbage. No `g` flag, so
+ *  `test` keeps no state between calls. */
+const TOKEN_PATTERN = new Map<Token, RegExp>(
+  TOKENS.map(token => [token, new RegExp(`(?<![A-Za-z0-9-])${token}(?![A-Za-z0-9-])`)]),
+);
+
 /** Whether `text` names the token as a whole word: a hyphenated class such as
  *  `foliplus-dropdown-open` is not the bare `open` state. */
 const mentionsToken = (text: string, token: Token): boolean =>
-  new RegExp(`(?<![A-Za-z0-9-])${token}(?![A-Za-z0-9-])`).test(text);
+  TOKEN_PATTERN.get(token)!.test(text);
 
 const sourceFile = (src: string, file: string): ts.SourceFile =>
   ts.createSourceFile(

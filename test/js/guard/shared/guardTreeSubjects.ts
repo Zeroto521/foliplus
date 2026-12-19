@@ -82,6 +82,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "fold opinions live on ListPanel; consumers read and write them only through its accessor methods, never the raw maps",
   "layerapi-contract":
     "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
+  "layerapi-contract.deferred-card":
+    "a deferred v1 slot is tracked by its own workstream card, never a card already spent on a G3 admission",
   "layerapi-facts-producer":
     "the export-facts producer resolves a layer by key (registry.get), never by scanning the layers array",
   "module-strong-map":
