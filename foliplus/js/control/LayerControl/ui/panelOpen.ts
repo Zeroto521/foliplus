@@ -4,8 +4,8 @@
 // the runtime projection of this intent, not a second source to read back at
 // write time. Mounting reads the intent once; the toggle callbacks (which fire
 // only on an actual state change) write it back through the shared debounce.
-import type { ControlStatePersistence } from "../controlState.js";
 import { writeUiPreference } from "../domain/uiPreferenceWrite.js";
+import type { ControlStatePersistence } from "../persistence/controlState.js";
 
 /** The `createPanelControl` knobs that bind the panel's open state to the
  *  control record: restore on mount, persist each user flip. */

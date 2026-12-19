@@ -6,8 +6,8 @@
 // appear without any guard noticing. The union below is the whole write
 // surface: callers describe the write, this switch is the only place schedule
 // is called, and derived-field-write-points pins that shape.
-import type { ControlStatePersistence } from "../controlState.js";
 import { folderFoldKey, readFolderFold, readRoleFold } from "../fold/index.js";
+import type { ControlStatePersistence } from "../persistence/controlState.js";
 
 /** The two fold maps a fold write mutates. ListPanel satisfies it. */
 type FoldMaps = {
