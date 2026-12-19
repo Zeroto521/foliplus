@@ -31,7 +31,8 @@ const EXEMPT_FILES = new Set(["test/js/guard/vocabulary.test.ts"]);
 
 // The four scans below cover the same two roots and each one used to walk and
 // read the whole tree again. Read once and share: strings are immutable, so no
-// scan can leak a mutation into another.
+// scan can leak a mutation into another. If a test ever writes into the tree
+// at runtime it must reset `scanned` first; nothing does today.
 const SCAN_ROOTS = [join(REPO_ROOT, "foliplus", "js"), join(REPO_ROOT, "test", "js")];
 type Scanned = { rel: string; src: string };
 let scanned: Scanned[] | undefined;
