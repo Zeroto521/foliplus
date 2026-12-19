@@ -10,6 +10,7 @@ import { staleLineAllowlist } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { globSync } from "tinyglobby";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import {
   LAYER_API_CAPABILITIES,
@@ -35,6 +36,8 @@ const GUIDE = resolve(ROOT, "doc/source/guide/layer-api.md");
 /** Where a vocabulary definition (or a fork of it) could live: the production
  *  tree plus tests and build scripts, not just foliplus/js. */
 const DEFINITION_ROOTS = ["foliplus/js", "test/js", "script"];
+/** The vocabulary names that must each have exactly one definition. */
+const VOCABULARY_NAMES = ["LAYER_COMMAND", "LAYER_COMMAND_KINDS"] as const;
 
 /** The one public command table: the named LAYER_COMMAND members. */
 const commandMembersOf = (src: string): [string, string][] => {
@@ -137,22 +140,43 @@ const commandLiteralScan = (
   return { violations, stale };
 };
 
+/** Definition sites of `name` in one source, as `file:line`.
+ *
+ *  AST-based on purpose: a comment or string that spells the name is not a
+ *  definition, and every variable-statement modifier form is covered
+ *  (`export const`, `declare let`, ...) because the modifier list is not part
+ *  of the match. A re-export (`export { LAYER_COMMAND }`) is not a variable
+ *  statement, so the barrel legitimately forwards the owner. */
+const definitionSitesOf = (file: string, src: string, name: string): string[] => {
+  const sf = ts.createSourceFile(
+    file,
+    src,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith(".js") ? ts.ScriptKind.JS : ts.ScriptKind.TS,
+  );
+  const sites: string[] = [];
+  for (const statement of sf.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (!ts.isIdentifier(declaration.name) || declaration.name.text !== name) {
+        continue;
+      }
+      const line = sf.getLineAndCharacterOfPosition(declaration.getStart(sf)).line + 1;
+      sites.push(`${file}:${line}`);
+    }
+  }
+  return sites;
+};
+
 /** The vocabulary must have exactly one definition. A second LAYER_COMMAND (or
  *  kind list) anywhere in the JS, test or build tree would fork the words
- *  without tripping the literal scan, which only looks at command sites. A
- *  re-export is not a definition: the barrel legitimately forwards the owner. */
+ *  without tripping the literal scan, which only looks at command sites. */
 const commandDefinitionProblems = (files: Map<string, string>): string[] => {
   const problems: string[] = [];
-  for (const name of ["LAYER_COMMAND", "LAYER_COMMAND_KINDS"]) {
-    const pattern = new RegExp(`^\\s*(?:const|let|var)\\s+${name}\\b`);
+  for (const name of VOCABULARY_NAMES) {
     const owners = [...files]
-      .flatMap(([file, src]) =>
-        src
-          .split("\n")
-          .flatMap((line, index) =>
-            pattern.test(line) ? [`${file}:${index + 1}`] : [],
-          ),
-      )
+      .flatMap(([file, src]) => definitionSitesOf(file, src, name))
       .sort();
     if (
       owners.length !== 1 ||
@@ -424,6 +448,32 @@ describe("command type vocabulary", () => {
           problem.includes("script/probe.mjs:1"),
       ),
     ).toBe(true);
+  });
+
+  it("RED: an exported second definition is reported", () => {
+    // `export const` is the most common way to fork a vocabulary, and a
+    // line-anchored const/let/var regex would miss it.
+    const files = definitionFiles();
+    files.set(
+      "test/js/guard/probe.ts",
+      'export const LAYER_COMMAND = { FILTER: "filter" } as const;',
+    );
+    expect(
+      commandDefinitionProblems(files).some(
+        problem =>
+          problem.startsWith("LAYER_COMMAND defined in [") &&
+          problem.includes("test/js/guard/probe.ts:1"),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not treat a comment or a string spelling as a definition", () => {
+    const files = definitionFiles();
+    files.set(
+      "test/js/guard/probe.ts",
+      '// const LAYER_COMMAND = 1;\nconst text = "let LAYER_COMMAND_KINDS";',
+    );
+    expect(commandDefinitionProblems(files)).toEqual([]);
   });
 
   it("does not treat a re-export as a second definition", () => {
