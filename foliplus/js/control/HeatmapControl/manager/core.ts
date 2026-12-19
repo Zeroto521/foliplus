@@ -18,14 +18,10 @@ import {
   createHeatmapLifecycle,
   createHeatmapState,
 } from "./composition.js";
+import { NO_OP_ENV } from "./env.js";
 import type { HeatmapCache, HeatmapSharedState } from "./host.js";
 import { resolveClassifyMethod } from "./persistence.js";
-import {
-  type FilterResetScope,
-  type HeatmapManagerEnv,
-  NO_OP_ENV,
-  type PointLayerInfo,
-} from "./type.js";
+import type { FilterResetScope, HeatmapManagerEnv, PointLayerInfo } from "./type.js";
 import type { EventBus, SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
