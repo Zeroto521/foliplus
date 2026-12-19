@@ -311,10 +311,7 @@ These names are exported from the `#core/layer` barrel for filter-capable
 controls (the tier-barrel rule). Both first-party and third-party plugins obtain
 filter state and writes only through the `LayerAPI` rows above;
 `window.foliplus.core.*` is not a contract and may disappear with a build. The
-shared build does publish the controller's internal adapter-binding entry at
-runtime under `window.foliplus.core.layer.internal` (component bundles read it
-there); it is runtime-reachable shared plumbing, not a supported public API, and
-the source-level plugin guard keeps all other production/plugin imports out. The store's engine internals
+store's engine internals
 (`buildFilterFeatures`, `filterLeafSet`, `normalizeFilter`, `pickFilterField`, ...)
 are not part of this sub-contract: a first-party control that still needs one is
 admitted explicitly in `test/js/guard/layer-public-surface.allowlist.json` with a

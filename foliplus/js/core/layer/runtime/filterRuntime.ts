@@ -19,7 +19,11 @@ import {
   deepFreezeFilter,
 } from "../model/filterAst.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
-import { LAYER_COMMAND, LAYER_REASON } from "../query/public.js";
+import {
+  FILTER_HOST_CONTRACT_VERSION,
+  LAYER_COMMAND,
+  LAYER_REASON,
+} from "../query/public.js";
 import type {
   FilterHostRegistration,
   LayerDispatchResult,
@@ -171,7 +175,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
   const registerFilterHost = (registration: FilterHostRegistration): (() => void) => {
     const host = registration?.host;
     if (
-      registration?.contractVersion !== 1 ||
+      registration?.contractVersion !== FILTER_HOST_CONTRACT_VERSION ||
       !nonEmpty(registration?.layerId) ||
       !nonEmpty(registration?.source) ||
       !host ||
@@ -185,14 +189,15 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       return () => undefined;
     }
     const { layerId, source } = registration;
-    store.registerHost(layerId, source, host);
     let disposed = false;
-    return () => {
+    const dispose = (): void => {
       if (disposed) return;
       disposed = true;
       // Identity-checked: an old disposer never removes a replacement host.
       store.unregisterHost(layerId, source, host);
     };
+    store.registerHost(layerId, source, host, dispose);
+    return dispose;
   };
 
   const dispatchFilter = (
@@ -341,9 +346,9 @@ const ensureFilterRuntime = (map: L.Map): FilterRuntime => {
   return runtime;
 };
 
-/** Bind one persistence adapter (LayerDoc owner) and return the runtime.
- *  Internal entry: only the LayerAPI implementation owner reaches this through
- *  `core/layer/internal.ts`. */
+/** Bind one persistence adapter (the LayerDoc filter segment) and return the
+ *  runtime. Core-internal: `core/layer/api` binds it when a real LayerControl
+ *  mounts and releases it when that control leaves. */
 const bindFilterPersistence = (
   map: L.Map,
   adapter: FilterStoreAdapter,
@@ -353,5 +358,54 @@ const bindFilterPersistence = (
   return runtime;
 };
 
-export { bindFilterPersistence, ensureFilterRuntime };
-export type { FilterRuntime };
+/** The filter slot implementation the LayerAPI owner delegates to. The
+ *  persistence binding, the fixture seams and the raw store stay behind it: a
+ *  consumer never names the runtime. */
+type LayerFilterFace = Pick<
+  FilterRuntime,
+  | "registerFilterHost"
+  | "setDeclaration"
+  | "getFilter"
+  | "getFilterSlot"
+  | "getFilterModel"
+  | "dispatchFilter"
+  | "hasFilterState"
+> & {
+  /** Whole-layer reset: release every host registration and clear the
+   *  declarations and stored intents of one layer. Returns whether owned or
+   *  declared state existed (a bare host is not state). */
+  resetLayer(layerId: string): boolean;
+};
+
+const createFilterFace = (runtime: FilterRuntime): LayerFilterFace => ({
+  registerFilterHost: runtime.registerFilterHost,
+  setDeclaration: runtime.setDeclaration,
+  getFilter: runtime.getFilter,
+  getFilterSlot: runtime.getFilterSlot,
+  getFilterModel: runtime.getFilterModel,
+  dispatchFilter: runtime.dispatchFilter,
+  hasFilterState: runtime.hasFilterState,
+  resetLayer(layerId) {
+    const had = runtime.hasFilterState(layerId);
+    runtime.dispatchFilter(
+      { kind: LAYER_COMMAND.FILTER_RESET, id: layerId },
+      () => true,
+    );
+    return had;
+  },
+});
+
+const filterFaces = new WeakMap<L.Map, LayerFilterFace>();
+
+/** The map's filter slot implementation: the one filter face the mounted
+ *  LayerAPI owner delegates to. Created with the runtime, so it is available
+ *  before the control registers. */
+const layerFilterFaceOf = (map: L.Map): LayerFilterFace => {
+  const existing = filterFaces.get(map);
+  if (existing) return existing;
+  const face = createFilterFace(ensureFilterRuntime(map));
+  filterFaces.set(map, face);
+  return face;
+};
+
+export { bindFilterPersistence, ensureFilterRuntime, layerFilterFaceOf };

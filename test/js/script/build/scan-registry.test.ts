@@ -280,31 +280,26 @@ describe("generateRegistry", () => {
     expect(output).not.toContain("core/layer/const");
   });
 
-  it("publishes an exact private internal core module under its own nested namespace", () => {
-    // The LayerAPI implementation owner binds persistence from
-    // #core/layer/internal.js, whose exports are deliberately NOT in the
-    // public layer barrel. The registry must import the internal module
-    // directly and publish it under the private nested namespace the shim
-    // reads — never fold it into the public core.layer barrel import.
+  it("folds a deep core module into the cluster barrel", () => {
+    // There is no private core module any more: a component importing a deep
+    // core path gets the sub's one namespace, backed by its index barrel.
     const [jsDir, buildDir] = buildFakeTree({
       "platform/dom.ts": `export const dom = {};`,
-      "core/layer/index.ts": `export const PUBLIC_NAME = "public";`,
-      "core/layer/internal.ts": `export const bindFilterPersistence = () => {};`,
+      "core/layer/index.ts": `export { PUBLIC_NAME } from "./const.js";\nexport { ensureFilterRuntime } from "./runtime/filterRuntime.js";`,
+      "core/layer/const.ts": `export const PUBLIC_NAME = "public";`,
+      "core/layer/runtime/filterRuntime.ts": `export const ensureFilterRuntime = () => {};`,
       "control/MyComponent/index.ts": `
         import { PUBLIC_NAME } from "#core/layer/index.js";
-        import { bindFilterPersistence } from "#core/layer/internal.js";
+        import { ensureFilterRuntime } from "#core/layer/runtime/filterRuntime.js";
       `,
     });
     generateRegistry(jsDir, buildDir);
     const output = readRegistry(buildDir);
-    expect(output).toContain('from "#core/layer/internal.js"');
-    expect(output).toContain('window.foliplus.core["layer"]["internal"] ??= {');
-    expect(output).toContain("bindFilterPersistence");
-    expect(output).toContain('window.foliplus.core["layer"] ??= {};');
     expect(output).toContain('from "#core/layer/index.js"');
-    expect(output).not.toMatch(
-      /import \{[^}]*bindFilterPersistence[^}]*\}[^"]*"#core\/layer\/index\.js"/,
-    );
+    expect(output).toContain("ensureFilterRuntime");
+    expect(output).toContain("PUBLIC_NAME");
+    // The file key itself must not leak into the artifact.
+    expect(output).not.toContain("core/layer/runtime/filterRuntime");
   });
 
   it("skips a core subdirectory nothing imports from", () => {

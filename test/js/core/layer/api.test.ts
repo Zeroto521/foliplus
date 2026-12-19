@@ -7,6 +7,8 @@ import {
   ensureLayerAPI,
   hasLayerControl,
   layerControlOf,
+  layerDocKeyOf,
+  layerFilterFaceOf,
   registerLayerControl,
   requireLayerAPI,
   unregisterLayerControl,
@@ -370,7 +372,10 @@ describe("requireLayerAPI", () => {
         return [];
       },
     } as any;
-    const map = { foliplus: { LayerAPI: api } };
+    const map = {
+      foliplus: { LayerAPI: api },
+      getContainer: () => ({ id: "api-probe" }),
+    };
     registerLayerControl(map as any, api);
     expect(requireLayerAPI("Test", T, map as any)).toBe(api);
   });
@@ -402,6 +407,8 @@ describe("requireLayerAPI", () => {
         hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },
         LayerAPI: sniffed,
       },
+      // Registering also binds the filter persistence, keyed by container id.
+      getContainer: () => ({ id: "api-probe" }),
     } as any;
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
     // ...and a plain data property cannot hide a registered one.
@@ -413,9 +420,13 @@ describe("requireLayerAPI", () => {
 
 describe("LayerControl owner table", () => {
   const owner = (): { layers: never[] } => ({ layers: [] });
+  /** Registering an owner also binds the filter persistence, whose key is
+   *  scoped by the map container id. */
+  const fakeMap = (): L.Map =>
+    ({ getContainer: () => ({ id: "api-probe" }) }) as unknown as L.Map;
 
   it("registers one owner and answers it back", () => {
-    const map = {} as L.Map;
+    const map = fakeMap();
     expect(hasLayerControl(map)).toBe(false);
     expect(registerLayerControl(map, owner() as any)).toBe(true);
     expect(hasLayerControl(map)).toBe(true);
@@ -423,7 +434,7 @@ describe("LayerControl owner table", () => {
   });
 
   it("keeps the first owner when a second control registers", () => {
-    const map = {} as L.Map;
+    const map = fakeMap();
     const first = owner();
     expect(registerLayerControl(map, first as any)).toBe(true);
     expect(registerLayerControl(map, owner() as any)).toBe(false);
@@ -431,7 +442,7 @@ describe("LayerControl owner table", () => {
   });
 
   it("re-registering the same owner is a no-op success", () => {
-    const map = {} as L.Map;
+    const map = fakeMap();
     const first = owner();
     registerLayerControl(map, first as any);
     expect(registerLayerControl(map, first as any)).toBe(true);
@@ -439,7 +450,7 @@ describe("LayerControl owner table", () => {
   });
 
   it("unregisters only its own owner", () => {
-    const map = {} as L.Map;
+    const map = fakeMap();
     const first = owner();
     registerLayerControl(map, first as any);
     unregisterLayerControl(map, owner() as any);
@@ -449,12 +460,41 @@ describe("LayerControl owner table", () => {
   });
 
   it("a map is claimable again after its owner leaves", () => {
-    const map = {} as L.Map;
+    const map = fakeMap();
     const first = owner();
     const next = owner();
     registerLayerControl(map, first as any);
     unregisterLayerControl(map, first as any);
     expect(registerLayerControl(map, next as any)).toBe(true);
     expect(layerControlOf(map)).toBe(next);
+  });
+});
+
+describe("filter persistence binding", () => {
+  type Atom = { kind: "atom"; field: string; op: "eq"; value: number };
+  const ATOM: Atom = { kind: "atom", field: "v", op: "eq", value: 1 };
+
+  it("binds the LayerDoc adapter on register and releases it on unregister", () => {
+    window.localStorage.clear();
+    const map = {
+      getContainer: () => ({ id: "filter-bind-probe" }),
+    } as unknown as L.Map;
+    const owner = { layers: [] } as any;
+    const face = layerFilterFaceOf(map);
+    face.setDeclaration("L1", "p", ATOM);
+    const write = (value: Atom) =>
+      face.dispatchFilter({ kind: "filter", id: "L1", source: "p", value }, () => true);
+    const key = layerDocKeyOf(map as never);
+    write(ATOM);
+    // Standalone: the in-memory seam never touches storage.
+    expect(window.localStorage.getItem(key)).toBeNull();
+    registerLayerControl(map, owner);
+    write({ ...ATOM, value: 2 });
+    expect(window.localStorage.getItem(key)).toContain("L1");
+    unregisterLayerControl(map, owner);
+    window.localStorage.clear();
+    write({ ...ATOM, value: 3 });
+    // Released: the runtime is back on its in-memory seam.
+    expect(window.localStorage.getItem(key)).toBeNull();
   });
 });

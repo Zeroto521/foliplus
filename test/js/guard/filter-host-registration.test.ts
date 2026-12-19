@@ -2,12 +2,14 @@
 // filters ONLY through the public LayerAPI filter slot.
 //
 // v7 removed the public `map.foliplus.filterStore`, the `FilterStoreReader`
-// face and the `ensureFilterStore` / `FilterStore` barrel exports. The only
-// internal entry is core/layer/internal.ts, and exactly one plugin-side file
-// (control/LayerControl/controller.ts, the LayerAPI implementation owner that
-// binds the LayerDoc persistence adapter) may import it. Every other control
-// imports nothing from the filter runtime, and no control imports the removed
-// store names from the public barrel — even if a later change re-adds them.
+// face and the `ensureFilterStore` / `FilterStore` barrel exports. The former
+// internal entry `core/layer/internal.ts` is gone too: core owns the filter
+// runtime and its LayerDoc persistence, and LayerControl is a plain LayerAPI
+// consumer. No plugin-side file may import a filter runtime/store module; the
+// retired internal spec stays in the forbidden pattern so a re-introduction is
+// RED. Every control imports nothing from the filter runtime, and no control
+// imports the removed store names from the public barrel — even if a later
+// change re-adds them.
 //
 // AST-based so aliasing (`FilterStore as S`), `import type`, namespace
 // imports, re-exports and renamed specifiers cannot slip past a text grep.
@@ -45,15 +47,10 @@ const isInternalSpec = (spec: string): boolean =>
 
 type Violation = { file: string; spec: string; name?: string };
 
-/** One reviewed row: file -> exact internal specifier it may import. */
-const ALLOWED: ReadonlyArray<{ file: string; spec: string; reason: string }> = [
-  {
-    file: "foliplus/js/control/LayerControl/controller.ts",
-    spec: "#core/layer/internal.js",
-    reason:
-      "LayerAPI implementation owner: binds the LayerDoc persistence adapter through the single internal entry",
-  },
-];
+/** One reviewed row: file -> exact internal specifier it may import. Empty by
+ *  design: the internal entry is deleted and no plugin-side file has a filter
+ *  runtime handle. A row here would be a new exception to justify. */
+const ALLOWED: ReadonlyArray<{ file: string; spec: string; reason: string }> = [];
 
 const moduleSpecifier = (stmt: ts.Statement): ts.StringLiteral | null => {
   if (
@@ -321,11 +318,9 @@ describe("plugins reach filters only through the public LayerAPI slot", () => {
       });
     });
     expect(publicImports.length).toBeGreaterThan(50);
-    expect(ALLOWED.length).toBeGreaterThan(0);
-    for (const row of ALLOWED) {
-      expect(row.reason.length).toBeGreaterThan(20);
-      expect(existsInTree(row.file)).toBe(true);
-    }
+    // Zero exceptions: every allowance row would have to be justified, and a
+    // non-empty list must never be silently reviewed as empty.
+    expect(ALLOWED).toEqual([]);
   });
 
   it("keeps every plugin — Heatmap/Measure/LayerControl UI included — off the internal filter store", () => {
@@ -333,18 +328,12 @@ describe("plugins reach filters only through the public LayerAPI slot", () => {
     expect(forbidden(violations)).toEqual([]);
   });
 
-  it("keeps the one internal-import allowance exact and non-stale", () => {
+  it("has no internal-import allowance at all", () => {
+    // Zero exceptions is the reviewed state: core owns the runtime, so a new
+    // plugin-side filter import is a violation, not a row to add.
+    expect(ALLOWED).toEqual([]);
     const violations = [...controls].flatMap(([file, src]) => violationsIn(file, src));
     expect(staleRows(violations, ALLOWED)).toEqual([]);
-    expect(
-      violations.some(
-        hit => hit.file === ALLOWED[0].file && hit.spec === ALLOWED[0].spec,
-      ),
-    ).toBe(true);
-    // Stale allowance is RED: an allowance whose file no longer hits is stale.
-    expect(staleRows([], ALLOWED)).toEqual(
-      ALLOWED.map(row => `${row.file}: stale internal-import allowance`),
-    );
   });
 
   it("turns RED when Heatmap or Measure imports the old store names or the internal entry", () => {
@@ -445,18 +434,6 @@ describe("plugins reach filters only through the public LayerAPI slot", () => {
         'export { ensureFilterStore as go } from "#core/layer/index.js";',
       ),
     ).toHaveLength(1);
-    // The allowlisted controller file is still allowed to import the internal entry.
-    const allowedHit = violationsIn(
-      "foliplus/js/control/LayerControl/controller.ts",
-      'import { bindFilterPersistence } from "#core/layer/internal.js";',
-    );
-    expect(allowedHit).toEqual([
-      {
-        file: "foliplus/js/control/LayerControl/controller.ts",
-        spec: "#core/layer/internal.js",
-      },
-    ]);
-    expect(forbidden(allowedHit)).toEqual([]);
   });
 
   it("keeps the public barrel free of FilterStore / ensureFilterStore exports", () => {
@@ -495,12 +472,3 @@ describe("plugins reach filters only through the public LayerAPI slot", () => {
     ).toEqual(["MapFoliplus.filterStore is back"]);
   });
 });
-
-function existsInTree(rel: string): boolean {
-  try {
-    readFileSync(resolve(ROOT, rel));
-    return true;
-  } catch {
-    return false;
-  }
-}

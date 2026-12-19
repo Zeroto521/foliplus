@@ -17,7 +17,6 @@ import {
   SHARED_MODULE_EXACTS,
   SHARED_MODULE_PREFIXES,
   SHARED_SPEC_REGEX_SOURCE,
-  isPrivateCoreModuleSpec,
   namespacePrefixRules,
   pathAliases,
   repoRoot,
@@ -107,12 +106,6 @@ describe("build-path.mjs", () => {
     // publishes it on window.foliplus.BaseControl, so it must still be
     // externalized.
     expect(SHARED_MODULE_EXACTS).toEqual(["#foliplus/BaseControl.js"]);
-  });
-
-  it("names the exact private internal core module", () => {
-    expect(isPrivateCoreModuleSpec("core/layer/internal")).toBe(true);
-    expect(isPrivateCoreModuleSpec("core/layer/registry")).toBe(false);
-    expect(isPrivateCoreModuleSpec("core/event/internal")).toBe(false);
   });
 
   it("SHARED_SPEC_REGEX_SOURCE matches the shared set and rejects non-shared #foliplus/*", () => {

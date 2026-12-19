@@ -14,7 +14,9 @@ import {
   readLayerDoc,
   saveLayerDoc,
 } from "#core/layer/index.js";
-import { type FilterRuntime, bindFilterPersistence } from "#core/layer/internal.js";
+import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
+
+type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 
 type MapWithFoliplus = {
   getContainer?: () => { id: string };

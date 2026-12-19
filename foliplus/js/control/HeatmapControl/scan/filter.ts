@@ -1,6 +1,7 @@
 // control/HeatmapControl/scan/filter — arrow functions that take the manager as their first argument.
 import type { HeatmapManager } from "../manager/index.js";
 import {
+  FILTER_HOST_CONTRACT_VERSION,
   FILTER_KIND,
   FILTER_SOURCE,
   LAYER_COMMAND,
@@ -34,7 +35,7 @@ const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
     layerId: m.layerId,
     source: sourceId,
     host: m.filterHost,
-    contractVersion: 1,
+    contractVersion: FILTER_HOST_CONTRACT_VERSION,
   });
   m.filterHostDisposers.set(sourceId, release);
 };

@@ -79,13 +79,14 @@ describe("runtimeTarget", () => {
     expect(runtimeTarget("core/event")).toBe("core.event");
   });
 
-  it("maps the exact private internal module to its own nested namespace", () => {
-    expect(runtimeTarget("core/layer/internal")).toBe("core.layer.internal");
-    expect(sharedGlobalNamespace("#core/layer/internal.js")).toBe(
-      "foliplus.core.layer.internal",
-    );
-    // Other deep layer modules keep the cluster-barrel mapping.
+  it("maps every deep layer module to the cluster barrel", () => {
+    // No private core module exists: the retired internal entry used to be the
+    // one exception with its own nested namespace.
     expect(runtimeTarget("core/layer/registry")).toBe("core.layer");
+    expect(runtimeTarget("core/layer/runtime/filterRuntime")).toBe("core.layer");
+    expect(sharedGlobalNamespace("#core/layer/runtime/filterRuntime.js")).toBe(
+      "foliplus.core.layer",
+    );
   });
 
   it("maps every core subdirectory deep path to core.<sub> (not a flattened core.<last>)", () => {
