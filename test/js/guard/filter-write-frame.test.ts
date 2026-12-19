@@ -39,8 +39,9 @@ const resetProblems = (src: string): string[] => {
   }
   const resetArm = reset >= 0 && set > reset ? body.slice(reset, set) : "";
   if (!/source:/.test(resetArm)) problems.push("reset arm must name its source");
-  if (/value:\s*filter/.test(resetArm))
+  if (/value:\s*filter/.test(resetArm)) {
     problems.push("reset arm must not carry a value");
+  }
   if (set >= 0 && !/value:\s*filter/.test(body.slice(set))) {
     problems.push("set arm must carry the filter value");
   }
@@ -65,8 +66,9 @@ const queueProblems = (src: string): string[] => {
   if (/if\s*\(\s*!\s*filter\s*\)/.test(body)) {
     problems.push("queueFilter must not drop an undefined (reset) write");
   }
-  if (/filter\s*\?\?/.test(body))
+  if (/filter\s*\?\?/.test(body)) {
     problems.push("queueFilter must not replace the filter");
+  }
   return problems;
 };
 

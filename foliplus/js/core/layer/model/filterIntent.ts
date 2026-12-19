@@ -15,6 +15,11 @@ const FILTER_SOURCE = {
   GENERIC: "generic",
 } as const;
 
+/** Prefix for every dynamic (non-built-in) filter source in the persisted
+ *  namespace. One neutral segment, not a control's name: a record may be read
+ *  before that control is mounted, so decoding cannot depend on it. */
+const DYNAMIC_NAMESPACE_PREFIX = "dynamic" as const;
+
 type FilterNamespace = string;
 type FilterValue = NonNullable<LayerFilter> | null;
 
@@ -57,8 +62,6 @@ const parseFilterState = (raw: unknown): LayerFilterState | undefined => {
   return Object.keys(state).length > 0 ? state : undefined;
 };
 
-const HEATMAP_NAMESPACE_PREFIX = "heatmap" as const;
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -68,12 +71,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isBuiltinFilterSource = (source: string): boolean =>
   source === FILTER_SOURCE.GENERIC || source === FILTER_SOURCE.MEASURE;
 
-/** Built-in slots keep their FILTER_SOURCE name; dynamic heatmap sources are
- *  namespaced under one prefix. A dynamic source named like a built-in is
- *  rejected at registration (the names are reserved), so the projection stays
- *  unambiguous. */
+/** Built-in slots keep their FILTER_SOURCE name; every dynamic source is
+ *  namespaced under one neutral prefix. A dynamic source named like a built-in
+ *  is rejected at registration (the names are reserved), so the projection
+ *  stays unambiguous. */
 const filterNamespaceOf = (source: string): FilterNamespace =>
-  isBuiltinFilterSource(source) ? source : `${HEATMAP_NAMESPACE_PREFIX}:${source}`;
+  isBuiltinFilterSource(source) ? source : `${DYNAMIC_NAMESPACE_PREFIX}:${source}`;
 
 const readFilterIntent = (
   filters: FilterRecord | undefined,
@@ -108,11 +111,13 @@ const resolveFilterIntent = (
     : { value: intent.value, source: "intent" };
 };
 
-/** Inverse of filterNamespaceOf: strip the one dynamic-source prefix. */
-const filterSourceOf = (namespace: FilterNamespace): string =>
-  namespace.startsWith(`${HEATMAP_NAMESPACE_PREFIX}:`)
-    ? namespace.slice(HEATMAP_NAMESPACE_PREFIX.length + 1)
-    : namespace;
+/** Inverse of filterNamespaceOf: strip the first namespace segment. The owner
+ *  prefix is opaque here, so any control's dynamic source decodes without the
+ *  model knowing which control wrote it. */
+const filterSourceOf = (namespace: FilterNamespace): string => {
+  const separator = namespace.indexOf(":");
+  return separator < 0 ? namespace : namespace.slice(separator + 1);
+};
 
 /** The one thing a stored slot must have to be projected: its value. */
 type FilterSlotLike = { readonly value: FilterValue };

@@ -101,7 +101,7 @@ const violations = (files: Record<string, string>): string[] => {
   }
   if (
     !/FILTER_SOURCE\.GENERIC/.test(model) ||
-    !/HEATMAP_NAMESPACE_PREFIX/.test(model)
+    !/DYNAMIC_NAMESPACE_PREFIX/.test(model)
   ) {
     found.push(`${MODEL}: namespace is not derived from FILTER_SOURCE`);
   }

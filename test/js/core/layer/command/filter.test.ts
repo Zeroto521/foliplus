@@ -59,7 +59,7 @@ describe("filter condition commands", () => {
   it("namespaces a dynamic source and keeps two sources on one layer separate", () => {
     const first = writeFilterCondition(undefined, "a", "points", atom);
     const both = writeFilterCondition(first, "a", "cells", atom);
-    expect(Object.keys(both.a!)).toEqual(["heatmap:points", "heatmap:cells"]);
+    expect(Object.keys(both.a!)).toEqual(["dynamic:points", "dynamic:cells"]);
     expect(readFilterIntent(both, "a", filterNamespaceOf("points"))?.value).toEqual(
       atom,
     );
