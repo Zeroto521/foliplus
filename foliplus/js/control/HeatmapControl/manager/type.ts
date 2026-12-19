@@ -1,4 +1,4 @@
-// control/HeatmapControl/manager/type — manager construction types, the no-op env, and the narrow collaborator host.
+// control/HeatmapControl/manager/type — manager construction types and the narrow collaborator host.
 import type { SavedConfig, SelectedPoint, StyleDefaults } from "../type.js";
 import type { HeatmapControlUI } from "../ui/index.js";
 import type { HeatmapCache, HeatmapSharedState } from "./host.js";
@@ -14,7 +14,6 @@ import type { ClassifyMethod } from "#core/value/index.js";
 import type { ConfigHeatmap, NumberStyle } from "#foliplus/config-schema.js";
 import type { Debounced } from "#platform/debounce.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
-import { createLogger } from "#platform/log.js";
 import type { Persisted } from "#platform/storage.js";
 import type { Logger } from "#platform/type.js";
 
@@ -37,12 +36,6 @@ type HeatmapManagerEnv = {
    *  queue deterministically. Production uses the default rAF schedule. */
   readonly filterFrame?: FrameScheduler;
 };
-
-const NO_OP_ENV: HeatmapManagerEnv = {
-  T: key => `HeatmapControl.${key}`,
-  log: createLogger("HeatmapControl"),
-};
-export { NO_OP_ENV };
 
 /** The canvas API each manager owns (global alias from type/global.d.ts). */
 type CanvasAPI = CreateCanvasAPI;
