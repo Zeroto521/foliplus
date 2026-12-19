@@ -7,8 +7,8 @@ import {
   FILTER_SOURCE,
   type LayerFilter,
   flushLayerDoc,
+  queueLayerDoc,
   readLayerDoc,
-  saveLayerDoc,
 } from "#core/layer/index.js";
 import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
@@ -32,9 +32,10 @@ const seedStale =
   (layerState: unknown) =>
   (m: any): void => {
     (window as unknown as { map: unknown }).map = m;
-    saveLayerDoc(m, {
+    queueLayerDoc(m, {
       intent: { renamedNames: {}, layers: { base1: layerState } },
     } as never);
+    flushLayerDoc(m as never);
   };
 
 const storedLayer = (map: any): unknown =>

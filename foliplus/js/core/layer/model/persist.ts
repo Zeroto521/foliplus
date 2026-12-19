@@ -12,22 +12,30 @@
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
 import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
-import { readLayerDoc, saveLayerDoc } from "./layerDoc.js";
+import { layerDocDomainOf } from "./layerDoc.js";
+import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/storage.js";
+
+/** The order domain codec: the parse is the one structural repair/refusal
+ *  (`sanitizeOrderDoc`), the serialize is identity (an order doc is already
+ *  plain JSON). One module-level identity: every order owner shares it. */
+const ORDER_CODEC: DomainCodec<OrderDoc> = {
+  parse: raw => sanitizeOrderDoc(raw) ?? undefined,
+  serialize: doc => doc,
+};
+
+/** The order domain's one owner capability for this map. */
+const orderDomainOf = (map: MapLike): DomainHandle<OrderDoc> =>
+  layerDocDomainOf(map, "order", ORDER_CODEC);
 
 /** Load the saved order document. Returns null when absent/unreadable/invalid
  *  (the caller then uses defaultDoc()). Over-depth subtrees are dropped, not fatal. */
-const loadOrderDoc = (map: MapLike): OrderDoc | null => {
-  const value = readLayerDoc(map)?.order;
-  if (value === undefined) return null;
-  // Repairable fields (today: unknown placement provenance) must be
-  // normalized BEFORE the strict structural check; an early isOrderDoc here
-  // would make every repair path in sanitizeOrderDoc unreachable.
-  return sanitizeOrderDoc(value);
-};
+const loadOrderDoc = (map: MapLike): OrderDoc | null =>
+  orderDomainOf(map).read() ?? null;
 
-/** Persist the order document (raw JSON, no version). Returns whether written. */
+/** Persist the order document (raw JSON, no version). Returns whether written.
+ *  Synchronous: the order apply funnel must finish the write before it returns. */
 const saveOrderDoc = (map: MapLike, doc: OrderDoc): boolean =>
-  saveLayerDoc(map, { order: doc });
+  orderDomainOf(map).submitSync(() => doc);
 
 export { loadOrderDoc, saveOrderDoc };

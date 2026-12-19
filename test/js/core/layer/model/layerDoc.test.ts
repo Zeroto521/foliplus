@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   flushLayerDoc,
+  layerDocDomainOf,
   layerDocKeyOf,
   queueLayerDoc,
   readLayerDoc,
-  saveLayerDoc,
 } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 
@@ -18,6 +18,19 @@ const UI_RECORD = {
   foldedRoles: { overlay: true },
   foldedFolders: {},
   panelOpen: false,
+};
+
+/** A codec whose payload is already parsed JSON, for the facade's identity
+ *  contract tests (the real domain codecs live with their owners). */
+const opaqueCodec = () => ({
+  parse: (value: unknown): unknown => value,
+  serialize: (value: unknown): unknown => value,
+});
+
+/** Raw domain write: queue the patch and drive it to disk immediately. */
+const write = (patch: Parameters<typeof queueLayerDoc>[1]): void => {
+  queueLayerDoc(map, patch);
+  flushLayerDoc(map);
 };
 
 describe("layerDoc", () => {
@@ -33,13 +46,11 @@ describe("layerDoc", () => {
   });
 
   it("writes one record with a shape marker and three domain slots", () => {
-    expect(
-      saveLayerDoc(map, {
-        order: { nodes: {} },
-        intent: { renamedNames: {}, layers: {} },
-        ui: UI_RECORD,
-      }),
-    ).toBe(true);
+    write({
+      order: { nodes: {} },
+      intent: { renamedNames: {}, layers: {} },
+      ui: UI_RECORD,
+    });
     expect(stored()).toEqual({
       version: 2,
       order: { nodes: {} },
@@ -80,13 +91,13 @@ describe("layerDoc", () => {
     window.localStorage.setItem(layerDocKeyOf(corrupt), "not-json");
     expect(readLayerDoc(corrupt)).toBeNull();
     // A domain shape is its owner's to reject: the record layer keeps it raw.
-    saveLayerDoc(map, { ui: { panelOpen: "yes" } });
+    write({ ui: { panelOpen: "yes" } });
     expect(readLayerDoc(map)?.ui).toEqual({ panelOpen: "yes" });
   });
 
   it("merges a patch and copies untouched domains through", () => {
-    saveLayerDoc(map, { order: { nodes: { a: 1 } }, intent: { layers: {} } });
-    saveLayerDoc(map, { ui: UI_RECORD });
+    write({ order: { nodes: { a: 1 } }, intent: { layers: {} } });
+    write({ ui: UI_RECORD });
     expect(stored()).toEqual({
       version: 2,
       order: { nodes: { a: 1 } },
@@ -114,5 +125,28 @@ describe("layerDoc", () => {
     expect(stored()).toEqual({ version: 2, order: { nodes: { a: 1 } } });
     flushLayerDoc(map);
     expect(stored()).toEqual({ version: 2, order: { nodes: { a: 1 } } });
+  });
+
+  it("mints one owner handle per domain and codec identity", () => {
+    const codec = opaqueCodec();
+    const first = layerDocDomainOf(map, "ui", codec);
+    expect(layerDocDomainOf(map, "ui", codec)).toBe(first);
+    expect(() => layerDocDomainOf(map, "ui", opaqueCodec())).toThrow(/another codec/);
+  });
+
+  it("refuses a raw write once a domain has a typed owner", () => {
+    layerDocDomainOf(map, "intent", opaqueCodec());
+    expect(() => queueLayerDoc(map, { intent: {} })).toThrow(/another codec/);
+  });
+
+  it("keeps an unregistered domain raw while a typed owner writes", () => {
+    write({ ui: UI_RECORD });
+    layerDocDomainOf(map, "order", opaqueCodec()).submitSync(() => ({ nodes: {} }));
+    expect(readLayerDoc(map)?.ui).toEqual(UI_RECORD);
+    expect(stored()).toEqual({
+      version: 2,
+      ui: UI_RECORD,
+      order: { nodes: {} },
+    });
   });
 });

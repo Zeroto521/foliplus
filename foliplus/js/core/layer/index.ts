@@ -345,8 +345,8 @@ export {
 export {
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,
+  layerDocDomainOf,
   layerDocKeyOf,
   queueLayerDoc,
   readLayerDoc,
-  saveLayerDoc,
 } from "./model/layerDoc.js";

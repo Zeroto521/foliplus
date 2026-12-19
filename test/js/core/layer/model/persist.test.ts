@@ -4,9 +4,11 @@ import {
   type OrderDoc,
   PLACEMENT_SOURCE,
   assignmentOf,
+  flushLayerDoc,
   folderKeyByName,
   layerDocKeyOf,
   loadOrderDoc,
+  queueLayerDoc,
   saveOrderDoc,
 } from "#core/layer/index.js";
 import { saveRecord } from "#platform/storage.js";
@@ -82,6 +84,25 @@ describe("loadOrderDoc", () => {
       "LayerControl",
     );
     expect(loadOrderDoc(map)).toBeNull();
+  });
+
+  it("drops an unreadable order slice from the next written envelope", () => {
+    // The order codec refused the stored slice: the domain is missing from now
+    // on, so a later write of another domain must not resurrect the bad raw
+    // value (the drop is the documented policy, not a silent merge).
+    saveRecord(
+      layerDocKeyOf(map),
+      { version: 2, order: { nodes: "nope" }, ui: { panelOpen: true } },
+      "LayerControl",
+    );
+    expect(loadOrderDoc(map)).toBeNull();
+    queueLayerDoc(map, { ui: { panelOpen: false } });
+    flushLayerDoc(map);
+    const stored = JSON.parse(
+      window.localStorage.getItem(layerDocKeyOf(map)) ?? "null",
+    ) as Record<string, unknown>;
+    expect(stored.order).toBeUndefined();
+    expect(stored.ui).toEqual({ panelOpen: false });
   });
 
   it("round-trips a renamed folder and its suffixed sibling", () => {

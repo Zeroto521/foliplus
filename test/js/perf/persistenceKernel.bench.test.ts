@@ -270,7 +270,10 @@ describe("perf/persistence kernel", { timeout: 180_000 }, () => {
       seed();
       const map = mapOf();
       for (let i = 0; i < PATCHES; i += 1) {
-        current.saveLayerDoc(map, { intent: legacy.mergeFields(baseRecord, live) });
+        // The facade no longer exposes a raw synchronous write: queue + flush
+        // is the same one write, measured as one iteration.
+        current.queueLayerDoc(map, { intent: legacy.mergeFields(baseRecord, live) });
+        current.flushLayerDoc(map);
       }
     };
     const result = compare(runLegacy, runCurrent, 3);

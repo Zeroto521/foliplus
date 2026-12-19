@@ -14,6 +14,7 @@
 // which is the one shape gate (the domain payloads carry no version of their
 // own). User ruling: no compatibility branches, one release note.
 import {
+  type DomainCodec,
   type DomainHandle,
   type RecordHandle,
   persistenceKernelOf,
@@ -65,24 +66,19 @@ const readLayerDoc = (map: MapLike): LayerDocRecord | null => {
 const resolveValue = (value: LayerDocValue): unknown =>
   typeof value === "function" ? (value as () => unknown)() : value;
 
-/** Read-merge-write one patch synchronously (order persistence path, where the
- *  apply funnel must finish the write before it returns). */
-const saveLayerDoc = (map: MapLike, patch: LayerDocPatch): boolean => {
-  return recordOf(map).transaction(tx => {
-    for (const domain of DOMAINS) {
-      const value = patch[domain];
-      if (value === undefined) continue;
-      // The lazy source resolves inside the one transaction, after every
-      // pending update of this record has been applied.
-      tx.domain(domain, RAW_CODEC).submit(() => resolveValue(value));
-    }
-  });
-};
+/** One registered domain slice: the codec identity is part of the contract.
+ *  Two owners of the same slice must hand in the same codec object; a second
+ *  parser for one slice would be two sources of truth. */
+interface RegisteredDomain {
+  /** Compared by identity only; the typed codec is handed to the kernel once. */
+  readonly codec: unknown;
+  readonly handle: DomainHandle<unknown>;
+}
 
 /** One kernel record per map: the kernel owns the in-memory authority, the
  *  ordered queue, the debounce timer and the single storage write. */
 const recordsByMap = new WeakMap<object, RecordHandle>();
-const domainsByMap = new WeakMap<object, Map<LayerDocDomain, DomainHandle<unknown>>>();
+const domainsByMap = new WeakMap<object, Map<LayerDocDomain, RegisteredDomain>>();
 
 /** The raw codec: this facade still hands whole domain payloads to the kernel,
  *  which preserves them by reference. Domain parsers arrive with their owners
@@ -109,19 +105,41 @@ const recordOf = (map: MapLike): RecordHandle => {
 
 /** The stable owner handle per (map, domain). Caching is what lets consecutive
  *  updates of one domain merge in the queue instead of arriving as new owners. */
-const domainOf = (map: MapLike, name: LayerDocDomain): DomainHandle<unknown> => {
+const registeredDomainOf = <D>(
+  map: MapLike,
+  name: LayerDocDomain,
+  codec: DomainCodec<D>,
+): DomainHandle<D> => {
   let byName = domainsByMap.get(map);
   if (byName === undefined) {
     byName = new Map();
     domainsByMap.set(map, byName);
   }
-  let domain = byName.get(name);
-  if (domain === undefined) {
-    domain = recordOf(map).domain(name, RAW_CODEC);
-    byName.set(name, domain);
+  const existing = byName.get(name);
+  if (existing !== undefined) {
+    if (existing.codec !== codec) {
+      throw new Error(
+        `layer_doc domain "${name}" is already registered by another codec`,
+      );
+    }
+    return existing.handle as DomainHandle<D>;
   }
-  return domain;
+  const handle = recordOf(map).domain(name, codec as DomainCodec<unknown>);
+  byName.set(name, { codec, handle });
+  return handle as DomainHandle<D>;
 };
+
+const domainOf = (map: MapLike, name: LayerDocDomain): DomainHandle<unknown> =>
+  registeredDomainOf(map, name, RAW_CODEC);
+
+/** The typed domain entry: an owner registers its codec once per map and gets
+ *  the one owner capability for that slice. Codecs are module-level constants,
+ *  so a second owner of the same domain can only join with the same identity. */
+const layerDocDomainOf = <D>(
+  map: MapLike,
+  name: LayerDocDomain,
+  codec: DomainCodec<D>,
+): DomainHandle<D> => registeredDomainOf(map, name, codec);
 
 /** Queue one debounced patch. The timer is per map and shared by every domain
  *  writer, so two writers coalesce into one save of the whole record. */
@@ -143,9 +161,9 @@ const flushLayerDoc = (map: MapLike): void => {
 
 export {
   SAVE_DEBOUNCE_MS,
+  layerDocDomainOf,
   layerDocKeyOf,
   readLayerDoc,
-  saveLayerDoc,
   queueLayerDoc,
   flushLayerDoc,
 };

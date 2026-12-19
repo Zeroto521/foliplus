@@ -8,8 +8,8 @@ import {
   type LayerFilter,
   ensureLayerAPI,
   flushLayerDoc,
+  queueLayerDoc,
   readLayerDoc,
-  saveLayerDoc,
 } from "#core/layer/index.js";
 
 const RANGE: LayerFilter = {
@@ -131,7 +131,7 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
     const { manager, map } = initFixture({
       beforeController: m => {
         (window as unknown as { map: unknown }).map = m;
-        saveLayerDoc(m, {
+        queueLayerDoc(m, {
           intent: {
             renamedNames: {},
             layers: {
@@ -142,6 +142,7 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
             },
           },
         } as never);
+        flushLayerDoc(m as never);
       },
     });
     // base1 is a base layer: no generic host is registered for it.

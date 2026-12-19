@@ -11,8 +11,8 @@ import {
   type LayerFilter,
   type LayerFilterState,
   flushLayerDoc,
+  queueLayerDoc,
   readLayerDoc,
-  saveLayerDoc,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 
@@ -125,7 +125,8 @@ const configureTestFilterStore = (map: MapWithFoliplus): void => {
         }
         layers[layerId] = { ...state, filter };
       }
-      saveLayerDoc(map as never, { intent: { ...record, layers } });
+      queueLayerDoc(map as never, { intent: { ...record, layers } });
+      flushLayerDoc(map as never);
     },
   });
   runtimes.set(map, runtime);
