@@ -5,7 +5,7 @@ import {
 } from "./controller.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UI_INTENT, type VisibilityQuery } from "#core/layer/index.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerAPI v6 pure reads", () => {
   let manager: LayerController;

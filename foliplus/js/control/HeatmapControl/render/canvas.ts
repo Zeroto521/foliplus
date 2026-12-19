@@ -6,7 +6,7 @@ import {
   buildFeatures as buildFeaturesFn,
   getH3Res,
 } from "../scan/data.js";
-import { type AggregatedData, type HexFeature, type SelectedPoint } from "../type.js";
+import type { AggregatedData, HexFeature, SelectedPoint } from "../type.js";
 import {
   drawHexLabel as drawHexLabelFn,
   drawHexagon as drawHexagonFn,
@@ -26,7 +26,7 @@ import {
   selectIndices,
   setLayerAlpha,
 } from "#core/layer/index.js";
-import { type CanvasLabelStyle } from "#ui/index.js";
+import type { CanvasLabelStyle } from "#ui/index.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 

@@ -8,7 +8,7 @@ import {
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 
 // The tree slot of a layer id within its role-root sequence. With the doc
 // as the single order source, the "tree" IS the doc: a layer's slot is its

@@ -48,6 +48,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
+  "type-import-style":
+    "a declaration whose named specifiers are all type-only is `import type { ... }`; mixed imports stay one inline declaration, counted by AST never by grep",
   "core-control-boundary":
     "the eight core/control concerns have one declared owner each; production scans keep core free of control imports and pin the recorded timer, overlay, bus and DOM sites",
   viewChangeHint:

@@ -22,8 +22,8 @@ import { LabelManager } from "./label/index.js";
 import { LayerPersistence } from "./persistence/index.js";
 import { createPersistenceOrderDoc } from "./persistence/orderDoc.js";
 import { createPersistenceSavedOrder } from "./persistence/savedOrder.js";
-import { type ProjectionBatch } from "./ui/apply.js";
-import { type LayerUI } from "./ui/index.js";
+import type { ProjectionBatch } from "./ui/apply.js";
+import type { LayerUI } from "./ui/index.js";
 import { createPanelHost } from "./ui/lifecycle.js";
 import { revealLayer } from "./ui/reveal.js";
 import {

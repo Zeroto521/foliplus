@@ -3,9 +3,9 @@
 // Pure relocation from controller.ts (G10 reorder + G14 folder/order + row step).
 // Every write is a Command handed to the injected apply port: the controller's
 // applyCommand remains the single order-doc funnel. This part holds no state.
-import { type FolderCreateResult, type FolderRenameResult } from "../folderRefusal.js";
+import type { FolderCreateResult, FolderRenameResult } from "../folderRefusal.js";
 import type { LayerUI } from "../ui/index.js";
-import { type SettledOperation } from "#core/event/index.js";
+import type { SettledOperation } from "#core/event/index.js";
 import {
   COMMAND_TYPES,
   type Command,

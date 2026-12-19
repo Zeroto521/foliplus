@@ -46,7 +46,7 @@ import { makeConfig as makeControlConfig } from "./config-fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { vi } from "vitest";
-import { type ControlEnv } from "#core/lifecycle/index.js";
+import type { ControlEnv } from "#core/lifecycle/index.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 // Direct import, not the domain barrel: fixture.ts loads during vitest setup,

@@ -13,7 +13,7 @@ import {
   setIntentValues,
 } from "./fillValue.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type ValueConfig } from "#core/layer/index.js";
+import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { applyValueFill } from "#control/LayerControl/ui/style/fillValue.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";

@@ -3,7 +3,7 @@ import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { installChroma, makePerFeatureLayer, makeRampedLayer } from "./fill.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 

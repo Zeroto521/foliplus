@@ -12,10 +12,10 @@ import {
   VIEW_CHANGE_HINT_KIND,
   type ViewChangeHint,
 } from "#core/event/index.js";
-import {
-  type LayerCapabilities,
-  type LayerSurface,
-  type SurfaceIndex,
+import type {
+  LayerCapabilities,
+  LayerSurface,
+  SurfaceIndex,
 } from "#core/layer/index.js";
 
 /** One string that is equal exactly when two capability projections agree.
