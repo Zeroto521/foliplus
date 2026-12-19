@@ -2034,20 +2034,20 @@ class LayerController implements LayerAPI {
     return features;
   }
 
-  /** Public presence probe for the menu: does this layer expose at least
-   *  one filterable field? Never opens the panel / never builds the full
-   *  model — an O(K) bounded scan, first hit stops. The author-declaration
-   *  escape hatch: a declared filter makes the row usable even when the
-   *  probe reads false (the author knows a field exists beyond the probe's
-   *  window). */
-  hasFilterableFields(id: string): boolean {
+  /** Public presence probe for the menu: can this layer be filtered at all?
+   *  Never opens the panel / never builds the full model — an O(K) bounded
+   *  scan, first hit stops. The author-declaration escape hatch: a declared
+   *  filter makes the row usable even when the probe reads false (the author
+   *  knows a field exists beyond the probe's window). */
+  isFilterable(id: string): boolean {
     const li = this.layerRegistry.get(id);
     if (!li) return false;
-    // Escape hatch: author declaration (or a user value) implies a
-    // filterable field — a declared filter targets a field the author
-    // knows exists, even when the probe's bounded window missed it.
-    const declared = this.getFilterValue(id, FILTER_SOURCE.GENERIC);
-    if (declared !== undefined) return true;
+    // Escape hatch: a committed value (the user's own intent, or the author
+    // declaration when the user has not taken the slot) implies a filterable
+    // field — it targets a field the author knows exists, even when the
+    // probe's bounded window missed it.
+    const committed = this.getFilterValue(id, FILTER_SOURCE.GENERIC);
+    if (committed !== undefined) return true;
     return this.filterHost.hasFields(id);
   }
 

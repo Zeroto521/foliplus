@@ -63,7 +63,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
   // generic pair; the row carries it onto the registry entry.
   const info = manager.layerRegistry.get("overlay1")!;
   expect(info.filterSetter).toBeTypeOf("function");
-  expect(manager.hasFilterableFields("overlay1")).toBe(true);
+  expect(manager.isFilterable("overlay1")).toBe(true);
 
   const setSpy = vi.spyOn(manager, "setLayerFilter");
   info.filterSetter!({
@@ -108,7 +108,7 @@ it("hasGenericFields probe is bounded by PROBE_K: a field past the window is con
   const { manager: m } = initFixture({
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
-  expect(m.hasFilterableFields("p1")).toBe(false);
+  expect(m.isFilterable("p1")).toBe(false);
 });
 
 it("hasGenericFields caches the probe answer per dataRevision (one scan, repeated reads)", () => {
@@ -124,12 +124,12 @@ it("hasGenericFields caches the probe answer per dataRevision (one scan, repeate
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
   spy.mockClear();
-  expect(m.hasFilterableFields("p1")).toBe(true);
-  expect(m.hasFilterableFields("p1")).toBe(true);
+  expect(m.isFilterable("p1")).toBe(true);
+  expect(m.isFilterable("p1")).toBe(true);
   expect(spy).toHaveBeenCalledTimes(1);
   // A bump invalidates the probe cache: the next read re-scans.
   ui.c.filterCache.invalidate("p1");
-  expect(m.hasFilterableFields("p1")).toBe(true);
+  expect(m.isFilterable("p1")).toBe(true);
   expect(spy).toHaveBeenCalledTimes(2);
   spy.mockRestore();
 });
@@ -148,7 +148,7 @@ it("escape hatch: a declared filter reports filterable even when the probe windo
   const { manager: m } = initFixture({
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
-  expect(m.hasFilterableFields("p1")).toBe(false);
+  expect(m.isFilterable("p1")).toBe(false);
   // A committed filter (the author declared one) flips the gate on.
   m.setLayerFilter("p1", {
     kind: "atom",
@@ -156,7 +156,7 @@ it("escape hatch: a declared filter reports filterable even when the probe windo
     op: "between",
     range: [1, 5],
   } as any);
-  expect(m.hasFilterableFields("p1")).toBe(true);
+  expect(m.isFilterable("p1")).toBe(true);
 });
 
 it("scanGenericFields walks a wrapper's _layers registry when eachLayer is absent (T2)", () => {
@@ -177,7 +177,7 @@ it("scanGenericFields walks a wrapper's _layers registry when eachLayer is absen
   const { manager: m } = initFixture({
     data: [{ id: "p1", name: "P", role: "overlay", layer: wrapper as any }],
   });
-  expect(m.hasFilterableFields("p1")).toBe(true);
+  expect(m.isFilterable("p1")).toBe(true);
 });
 
 it("scanGenericFields tolerates a group whose child enumeration throws (T3)", () => {
@@ -196,8 +196,8 @@ it("scanGenericFields tolerates a group whose child enumeration throws (T3)", ()
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
   // The probe reads false (nothing scannable) — but it must not throw.
-  expect(() => m.hasFilterableFields("p1")).not.toThrow();
-  expect(m.hasFilterableFields("p1")).toBe(false);
+  expect(() => m.isFilterable("p1")).not.toThrow();
+  expect(m.isFilterable("p1")).toBe(false);
 });
 
 it("ensureGenericHost registers only live model callbacks, not a dead hasFields hook (T4)", () => {
@@ -242,7 +242,7 @@ it("ensureGenericHost registers only live model callbacks, not a dead hasFields 
   ]) {
     expect(typeof captured?.[name], name).toBe("function");
   }
-  expect(m.hasFilterableFields("p1")).toBe(true);
+  expect(m.isFilterable("p1")).toBe(true);
 });
 
 it("unregister-then-read: ensureFilterFeatures keeps a pre-seeded row after the layer unregisters (A)", () => {
@@ -339,8 +339,8 @@ it("scanGenericFields prunes a group nested deeper than RECURSION.LAYER_DEPTH (B
   }
   const { manager } = initFixture({ data: [] });
   manager.registerLayer({ id: "deep", name: "D", role: "overlay", layer: node as any });
-  expect(() => manager.hasFilterableFields("deep")).not.toThrow();
-  expect(manager.hasFilterableFields("deep")).toBe(false);
+  expect(() => manager.isFilterable("deep")).not.toThrow();
+  expect(manager.isFilterable("deep")).toBe(false);
 });
 
 it("hasGenericFields bails false for a registered id with no carrier layer (A)", () => {
@@ -354,7 +354,7 @@ it("hasGenericFields bails false for a registered id with no carrier layer (A)",
     role: "overlay",
     layer: null as any,
   });
-  expect(manager.hasFilterableFields("null1")).toBe(false);
+  expect(manager.isFilterable("null1")).toBe(false);
 });
 
 it("Tier2 cache hit: ensureFilterFeatures reuses the built row until dataRevision moves (D)", () => {
@@ -406,22 +406,22 @@ it("escape hatch reverse: clearing a declared filter flips the gate back to the 
   const { manager } = initFixture({
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
-  expect(manager.hasFilterableFields("p1")).toBe(false);
+  expect(manager.isFilterable("p1")).toBe(false);
   manager.setLayerFilter("p1", {
     kind: "atom",
     field: "value",
     op: "between",
     range: [1, 5],
   } as any);
-  expect(manager.hasFilterableFields("p1")).toBe(true);
+  expect(manager.isFilterable("p1")).toBe(true);
   // Clearing the committed filter must return the gate to the probe (false here).
   manager.setLayerFilter("p1", undefined);
-  expect(manager.hasFilterableFields("p1")).toBe(false);
+  expect(manager.isFilterable("p1")).toBe(false);
 });
 
-it("hasFilterableFields answers false for an id with no registry entry (A)", () => {
+it("isFilterable answers false for an id with no registry entry (A)", () => {
   const { manager } = initFixture({ data: [] });
-  expect(manager.hasFilterableFields("never-registered")).toBe(false);
+  expect(manager.isFilterable("never-registered")).toBe(false);
 });
 
 it("scanGenericFields ignores a leaf that carries no feature properties (A)", () => {
@@ -442,7 +442,7 @@ it("scanGenericFields ignores a leaf that carries no feature properties (A)", ()
     role: "overlay",
     layer: layer as any,
   });
-  expect(manager.hasFilterableFields("bare1")).toBe(false);
+  expect(manager.isFilterable("bare1")).toBe(false);
 });
 
 it("scanGenericFields treats a non-empty string property as filterable (A)", () => {
@@ -463,7 +463,7 @@ it("scanGenericFields treats a non-empty string property as filterable (A)", () 
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
   manager.registerLayer({ id: "vs1", name: "V", role: "overlay", layer: layer as any });
-  expect(manager.hasFilterableFields("vs1")).toBe(true);
+  expect(manager.isFilterable("vs1")).toBe(true);
 });
 
 it("scanGenericFields treats a boolean property as filterable (A)", () => {
@@ -479,7 +479,7 @@ it("scanGenericFields treats a boolean property as filterable (A)", () => {
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
   manager.registerLayer({ id: "vb1", name: "V", role: "overlay", layer: layer as any });
-  expect(manager.hasFilterableFields("vb1")).toBe(true);
+  expect(manager.isFilterable("vb1")).toBe(true);
 });
 
 it("scanGenericFields ignores a non-finite numeric property (A)", () => {
@@ -497,7 +497,7 @@ it("scanGenericFields ignores a non-finite numeric property (A)", () => {
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
   manager.registerLayer({ id: "vn1", name: "V", role: "overlay", layer: layer as any });
-  expect(manager.hasFilterableFields("vn1")).toBe(false);
+  expect(manager.isFilterable("vn1")).toBe(false);
 });
 
 it("scanGenericFields probe is bounded by PROBE_K on a fresh layer (B)", () => {
@@ -521,7 +521,7 @@ it("scanGenericFields probe is bounded by PROBE_K on a fresh layer (B)", () => {
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
   manager.registerLayer({ id: "pk1", name: "P", role: "overlay", layer: layer as any });
-  expect(manager.hasFilterableFields("pk1")).toBe(false);
+  expect(manager.isFilterable("pk1")).toBe(false);
 });
 
 it("scanGenericFields treats string and boolean property values as filterable (A)", () => {
@@ -547,7 +547,7 @@ it("scanGenericFields treats string and boolean property values as filterable (A
   const { manager } = initFixture({ data: [] });
   manager.registerLayer({ id: "vb1", name: "V", role: "overlay", layer: layer as any });
   // string "alpha" is filterable (first hit stops the probe)
-  expect(manager.hasFilterableFields("vb1")).toBe(true);
+  expect(manager.isFilterable("vb1")).toBe(true);
 });
 
 it("scanGenericFields skips a label leaf (A)", () => {
@@ -569,7 +569,7 @@ it("scanGenericFields skips a label leaf (A)", () => {
     role: "overlay",
     layer: layer as any,
   });
-  expect(manager.hasFilterableFields("lbl1")).toBe(false);
+  expect(manager.isFilterable("lbl1")).toBe(false);
 });
 
 it("scanGenericFields skips a wrapper with neither eachLayer nor _layers (A)", () => {
@@ -586,8 +586,8 @@ it("scanGenericFields skips a wrapper with neither eachLayer nor _layers (A)", (
     role: "overlay",
     layer: wrapper as any,
   });
-  expect(() => manager.hasFilterableFields("w0")).not.toThrow();
-  expect(manager.hasFilterableFields("w0")).toBe(false);
+  expect(() => manager.isFilterable("w0")).not.toThrow();
+  expect(manager.isFilterable("w0")).toBe(false);
 });
 
 it("genericCounts decrements kept for a leaf hidden by the active filter (A)", () => {
