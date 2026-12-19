@@ -1360,6 +1360,37 @@ describe("LayerPersistence", () => {
       vi.useRealTimers();
     });
 
+    it("carries a dimension another owner wrote on the same layer entry", () => {
+      // The intent codec keeps dimensions it does not own verbatim (a future
+      // other owner on layers[id]). This projection is authoritative for
+      // LayerControl's dimensions only: a rename write, and a live layers
+      // projection that dropped the id, must both carry the opaque dimension.
+      seedStorage({
+        layers: {
+          a: { overrides: [], futureDimension: "kept" },
+          b: { futureDimension: 7 },
+        },
+      });
+      vi.useFakeTimers();
+      const save = spySave();
+      const p = makePersistence();
+      p.schedule({ renamedNames: () => ({ a: "A" }) });
+
+      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
+
+      expect(lastRecord(save).layers.a).toEqual({ futureDimension: "kept" });
+      expect(lastRecord(save).layers.b).toEqual({ futureDimension: 7 });
+
+      p.schedule({ layers: () => ({}) });
+      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
+      expect(lastRecord(save).layers).toEqual({
+        a: { futureDimension: "kept" },
+        b: { futureDimension: 7 },
+      });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
     it("writes the whole record to the single key", () => {
       vi.useFakeTimers();
       const save = spySave();

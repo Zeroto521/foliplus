@@ -37,6 +37,26 @@ const emptyRecord = (): LayerPersistedRecord => ({
   layers: {},
 });
 
+/** Every per-layer dimension this owner understands: the override values,
+ *  their provenance array, the label seed and the core-owned filter slot. Any
+ *  other key on an entry belongs to another owner and is carried through
+ *  verbatim. */
+const CONTROL_LAYER_KEYS: ReadonlySet<string> = new Set([
+  "overrides",
+  "label",
+  "filter",
+  ...OVERRIDE_VALUES,
+]);
+
+/** The dimensions of a stored entry this owner does not understand. */
+const opaqueDimensionsOf = (entry: LayerIntentEntry): Record<string, unknown> => {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(entry)) {
+    if (!CONTROL_LAYER_KEYS.has(key)) out[key] = value;
+  }
+  return out;
+};
+
 /**
  * Coerce one entry of `layers`. Validates value and provenance together, so a
  * value with no matching override -- and an override with no value -- is
@@ -130,6 +150,15 @@ const mergeFields = (record: LayerIntentDoc, fields: LiveState): LayerIntentDoc 
       }
     }
     layers = merged;
+  }
+  // The intent codec keeps dimensions it does not own verbatim, and another
+  // owner may write them on the same entry. This projection is authoritative
+  // for LayerControl's dimensions only, so an opaque one is carried through:
+  // a rename write must not erase it.
+  for (const [id, stored] of Object.entries(record.layers ?? {})) {
+    const opaque = opaqueDimensionsOf(stored);
+    if (Object.keys(opaque).length === 0) continue;
+    layers[id] = { ...opaque, ...(layers[id] ?? {}) };
   }
   return {
     renamedNames: fields.renamedNames ? fields.renamedNames() : current.renamedNames,
