@@ -45,6 +45,12 @@ class TestPanelBrowser(LayerControlBrowserBase):
             state = page.evaluate(_js("LayerControl/destroy_readd"))
             assert state["afterRemoveStub"] is True
             assert state["afterAddFull"] is True
+            assert state["patchAliveWhileMounted"] is True, (
+                "the bringToFront patch must stay installed for the control lifetime"
+            )
+            assert state["patchRestoredOnRemove"] is True, (
+                "removing the control must restore Leaflet's original bringToFront"
+            )
             assert state["panelAttached"] is True
             panel_ready(page)  # rebuilt panel completes its init pass again
             assert not errors, f"JS errors: {errors}"

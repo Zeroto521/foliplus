@@ -9,10 +9,7 @@ import {
 import { makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, Z_INDEX } from "#core/layer/index.js";
-import {
-  uninstallBringToFrontPatch,
-  withBringToFrontPatch,
-} from "#control/LayerControl/bringToFrontGuard.js";
+import { withBringToFrontPatch } from "#control/LayerControl/bringToFrontGuard.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { type LayerController } from "#control/LayerControl/controller.js";
 import { type LayerUI } from "#control/LayerControl/ui/index.js";
@@ -25,29 +22,28 @@ import { saveState } from "#control/LayerControl/ui/state.js";
 // these guard tests rely on the original L mock from setup.ts.
 
 describe("bringToFront patch refcounting", () => {
-  it("patch is idempotent; unpatch restores only at zero refcount", () => {
+  it("patch is idempotent; release restores only at zero refcount", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
+    const first = withBringToFrontPatch(() => {}).release;
+    const second = withBringToFrontPatch(() => {}).release;
     try {
-      withBringToFrontPatch(() => {});
-      withBringToFrontPatch(() => {});
       expect(proto.bringToFront).not.toBe(base);
-      uninstallBringToFrontPatch();
+      first();
       expect(proto.bringToFront).not.toBe(base); // second instance still patched
-      uninstallBringToFrontPatch();
+      second();
       expect(proto.bringToFront).toBe(base); // last instance restored
     } finally {
-      // leave the module counter at zero even if an assertion failed
-      uninstallBringToFrontPatch();
-      uninstallBringToFrontPatch();
+      // idempotent releases: safe even after the assertions above released
+      first();
+      second();
       proto.bringToFront = base;
     }
   });
 
   it("releases the patch when the guarded build throws", () => {
-    // The destroy hook that normally uninstalls is registered by the build
-    // itself, so a build that throws has no owner left: the wrapper must
-    // release the patch before rethrowing.
+    // The release that normally reaches teardown is owned by the build result,
+    // so a build that throws must release it before rethrowing.
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
     try {
@@ -58,7 +54,6 @@ describe("bringToFront patch refcounting", () => {
       ).toThrow("build boom");
       expect(proto.bringToFront).toBe(base);
     } finally {
-      uninstallBringToFrontPatch();
       proto.bringToFront = base;
     }
   });
@@ -66,11 +61,12 @@ describe("bringToFront patch refcounting", () => {
   it("keeps the patch for the control lifetime when the guarded build succeeds", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
+    const { value, release } = withBringToFrontPatch(() => "panel");
     try {
-      expect(withBringToFrontPatch(() => "panel")).toBe("panel");
+      expect(value).toBe("panel");
       expect(proto.bringToFront).not.toBe(base);
     } finally {
-      uninstallBringToFrontPatch();
+      release();
       proto.bringToFront = base;
     }
   });
@@ -78,7 +74,7 @@ describe("bringToFront patch refcounting", () => {
   it("guarded bringToFront skips detached paths without throwing", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
-    withBringToFrontPatch(() => {});
+    const { release } = withBringToFrontPatch(() => {});
     try {
       const guarded = proto.bringToFront as unknown as (this: unknown) => unknown;
       // _path missing / detached → no-op, returns this
@@ -87,7 +83,7 @@ describe("bringToFront patch refcounting", () => {
       expect(() => guarded.call({ _path: { parentNode: null } })).not.toThrow();
       expect(() => guarded.call({ _path: { parentNode: {} } })).not.toThrow();
     } finally {
-      uninstallBringToFrontPatch();
+      release();
       proto.bringToFront = base;
     }
   });

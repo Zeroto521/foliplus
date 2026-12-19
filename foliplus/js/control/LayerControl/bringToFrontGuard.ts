@@ -5,37 +5,54 @@ import { hasAttachedPath } from "#core/leafletAdapter.js";
 // layer migration (enforceOrder briefly removes layers from the map, and a
 // concurrent mousemove event may call bringToFront on a detached path element).
 const origBringToFront = L.Path.prototype.bringToFront;
-// Reference count: multiple LayerControl instances (multi-map pages) may patch
-// the prototype; only the last unpatch restores the original implementation.
+// Holders sharing the prototype patch (multi-map pages): the first acquire
+// installs one wrapper, the last release restores the original. Every holder
+// owns one idempotent release, so this is the live-holder count: it can never
+// be decremented twice for the same holder.
 let bringToFrontPatchRefs = 0;
+/** The wrapper this module installed, or null when no holder remains. Kept so
+ *  a release can tell our patch from a foreign one before restoring. */
+let installedWrapper: typeof origBringToFront | null = null;
 
-const installBringToFrontPatch = () => {
-  bringToFrontPatchRefs++;
-  if (bringToFrontPatchRefs > 1) return;
-  L.Path.prototype.bringToFront = function () {
-    if (hasAttachedPath(this)) origBringToFront.call(this);
-    return this;
+/** Idempotent release for one holder: a duplicate or late release never
+ *  lowers another holder's reference. */
+type Release = () => void;
+
+const acquireBringToFrontPatch = (): Release => {
+  bringToFrontPatchRefs += 1;
+  if (bringToFrontPatchRefs === 1) {
+    installedWrapper = function (this: L.Path) {
+      if (hasAttachedPath(this)) origBringToFront.call(this);
+      return this;
+    };
+    L.Path.prototype.bringToFront = installedWrapper;
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    bringToFrontPatchRefs -= 1;
+    if (bringToFrontPatchRefs > 0) return;
+    // Never clobber a foreign patch installed while this module held the
+    // prototype: only our own wrapper is restored.
+    if (installedWrapper && L.Path.prototype.bringToFront === installedWrapper) {
+      L.Path.prototype.bringToFront = origBringToFront;
+    }
+    installedWrapper = null;
   };
 };
 
-const uninstallBringToFrontPatch = () => {
-  if (bringToFrontPatchRefs <= 0) return;
-  bringToFrontPatchRefs--;
-  if (bringToFrontPatchRefs > 0) return;
-  L.Path.prototype.bringToFront = origBringToFront;
-};
-
-/** Run one control build under the shared patch and release it again when the
- *  build throws. A successful build keeps the patch installed: the control's
- *  destroy hook owns the matching uninstall for the rest of its lifetime. */
-const withBringToFrontPatch = <T>(build: () => T): T => {
-  installBringToFrontPatch();
+/** Run one control build under the shared patch. A throwing build releases its
+ *  own reference before rethrowing; a successful build hands the release to the
+ *  caller, which registers it for teardown. */
+const withBringToFrontPatch = <T>(build: () => T): { value: T; release: Release } => {
+  const release = acquireBringToFrontPatch();
   try {
-    return build();
+    return { value: build(), release };
   } catch (error) {
-    uninstallBringToFrontPatch();
+    release();
     throw error;
   }
 };
 
-export { uninstallBringToFrontPatch, withBringToFrontPatch };
+export { withBringToFrontPatch };
