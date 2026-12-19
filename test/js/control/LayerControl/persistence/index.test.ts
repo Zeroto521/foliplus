@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { STYLE_MODE, isValueConfig } from "#core/layer/index.js";
+import { type LayerFilter, STYLE_MODE, isValueConfig } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
@@ -1243,6 +1243,12 @@ describe("LayerPersistence", () => {
       seedStorage({ layers: { a: ["array"], b: null, c: "text" } });
       expect(makePersistence().load().layers).toEqual({});
     });
+
+    it("drops a non-string renamed name but keeps the valid ones", () => {
+      // One corrupt entry must not take the whole section down with it.
+      seedStorage({ renamedNames: { good: "Good", bad: 42 }, layers: {} });
+      expect(makePersistence().load().renamedNames).toEqual({ good: "Good" });
+    });
   });
 
   // ── Write ───────────────────────────────────────────────────────
@@ -1308,6 +1314,44 @@ describe("LayerPersistence", () => {
       expect(lastRecord(save)).toEqual({
         renamedNames: { a: "B" },
         layers: { a: { visible: false, overrides: ["visible"] } },
+      });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it("keeps a live layer's filter over the stored one", () => {
+      // The live projection already carries a filter slot: the generic merge
+      // must not overwrite it with the older stored value.
+      const stored: NonNullable<LayerFilter> = {
+        kind: "atom",
+        field: "score",
+        op: "between",
+        range: [10, 50],
+      };
+      const live: NonNullable<LayerFilter> = {
+        kind: "atom",
+        field: "score",
+        op: "between",
+        range: [20, 80],
+      };
+      seedStorage({
+        layers: {
+          a: { overrides: [], filter: { generic: { value: stored, owned: true } } },
+        },
+      });
+      vi.useFakeTimers();
+      const save = spySave();
+      const p = makePersistence();
+      p.schedule({
+        layers: () => ({
+          a: { overrides: [], filter: { generic: { value: live, owned: true } } },
+        }),
+      });
+
+      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
+
+      expect(lastRecord(save).layers.a?.filter).toEqual({
+        generic: { value: live, owned: true },
       });
       save.mockRestore();
       vi.useRealTimers();
