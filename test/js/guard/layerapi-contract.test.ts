@@ -500,16 +500,23 @@ describe("LayerAPI capability contract", () => {
     expect(match?.[1]).toBeDefined();
     expect(Number(match![1])).toBe(surface.version);
     expect(LAYER_API_CAPABILITIES.version).toBe(surface.version);
-    expect(
-      structuralViolations(
-        read(PUBLIC).replace(
-          "version: LAYER_API_VERSION",
-          "version: Number(LAYER_API_VERSION)",
-        ),
-      ),
-    ).toContain(
-      `${PUBLIC}: capabilities.version must be LAYER_API_VERSION directly (no Number/string wrapper)`,
-    );
+    // Every non-literal form is rejected by the text guard, not just Number:
+    // a string, a cast that widens the type, and the old hard-coded 3.
+    const invalid = [
+      "Number(LAYER_API_VERSION)",
+      '"7"',
+      "LAYER_API_VERSION as number",
+      "3",
+    ];
+    for (const initializer of invalid) {
+      const src = read(PUBLIC).replace(
+        "version: LAYER_API_VERSION",
+        `version: ${initializer}`,
+      );
+      expect(structuralViolations(src), initializer).toContain(
+        `${PUBLIC}: capabilities.version must be LAYER_API_VERSION directly (no Number/string wrapper)`,
+      );
+    }
   });
 
   it("declares the table exactly once, in query/public.ts", () => {
