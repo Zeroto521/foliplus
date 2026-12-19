@@ -466,6 +466,8 @@ describe("declared fill — foliplus={'fill': ...}", () => {
           },
         }),
       );
+      // A fresh map identity is a fresh mount, so the seeded record is read.
+      window.map = { ...window.map };
       const reloaded = categoryFixture(["forest", "water", "urban"], {
         kind: "category",
 

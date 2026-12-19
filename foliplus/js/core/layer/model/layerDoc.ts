@@ -3,17 +3,22 @@
 // Design: one storage key holds one record; the domain sub-objects are owned
 // by their modules (order by core/layer/model, intent/ui by the LayerControl
 // persistence classes), so a corrupt domain falls back alone instead of
-// taking the record down. Writes are a read-merge-write through a single
-// debounce: a caller supplies only the domains it touched, and a domain it
-// never supplies is copied through from storage.
+// taking the record down. The generic persistence kernel owns the in-memory
+// authority, the ordered queue, the one debounce timer and the one storage
+// write: a caller supplies only the domains it touched, and a domain it never
+// supplies keeps its current value.
 //
 // Migration and cleanup are deliberately absent: an old record is treated as
 // nonexistent and left in place. The record carries one version marker and no
 // reader dispatches on it: a record with any other version is discarded whole,
 // which is the one shape gate (the domain payloads carry no version of their
 // own). User ruling: no compatibility branches, one release note.
-import { type Debounced, debounce } from "#platform/debounce.js";
-import { loadRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";
+import {
+  type DomainHandle,
+  type RecordHandle,
+  persistenceKernelOf,
+} from "#core/persistence/index.js";
+import { scopedStorageKey } from "#platform/storage.js";
 
 type MapLike = { getContainer: () => { id: string } };
 
@@ -46,28 +51,18 @@ type LayerDocRecord = { version: number } & {
 
 const layerDocKeyOf = (map: MapLike): string => scopedStorageKey(map, STORAGE_SUFFIX);
 
-const asObject = (value: unknown): Record<string, unknown> | null =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-
-/** Read the stored record. A root that is not an object, or one whose version
- *  is not the current shape marker, is discarded whole; a domain whose shape
- *  is wrong inside a current record is left for its owner's parser to reject. */
+/** Read the in-memory authority. The kernel loaded and version-gated the record
+ *  once; a domain whose shape is wrong inside a current record is left for its
+ *  owner's parser to reject. */
 const readLayerDoc = (map: MapLike): LayerDocRecord | null => {
-  const data = asObject(loadRaw(map));
-  if (data?.version !== RECORD_VERSION) return null;
+  const stored = recordOf(map).read();
+  if (stored === null) return null;
   const record: LayerDocRecord = { version: RECORD_VERSION };
   for (const domain of DOMAINS) {
-    if (data[domain] !== undefined) record[domain] = data[domain];
+    if (stored[domain] !== undefined) record[domain] = stored[domain];
   }
   return record;
 };
-
-// The record is raw JSON by design (no envelope): the version field is inside
-// it and is the only shape gate.
-const loadRaw = (map: MapLike): unknown =>
-  loadRecord<unknown>(scopedStorageKey(map, STORAGE_SUFFIX), "LayerControl");
 
 const resolveValue = (value: LayerDocValue): unknown =>
   typeof value === "function" ? (value as () => unknown)() : value;
@@ -75,40 +70,76 @@ const resolveValue = (value: LayerDocValue): unknown =>
 /** Read-merge-write one patch synchronously (order persistence path, where the
  *  apply funnel must finish the write before it returns). */
 const saveLayerDoc = (map: MapLike, patch: LayerDocPatch): boolean => {
-  const stored = readLayerDoc(map) ?? { version: RECORD_VERSION };
-  const next: LayerDocRecord = { ...stored, version: RECORD_VERSION };
-  for (const domain of DOMAINS) {
-    if (patch[domain] !== undefined) next[domain] = resolveValue(patch[domain]);
-  }
-  const ok = saveRecord(scopedStorageKey(map, STORAGE_SUFFIX), next, "LayerControl");
-  return ok;
+  return recordOf(map).transaction(tx => {
+    for (const domain of DOMAINS) {
+      const value = patch[domain];
+      if (value === undefined) continue;
+      // The lazy source resolves inside the one transaction, after every
+      // pending update of this record has been applied.
+      tx.domain(domain, RAW_CODEC).submit(() => resolveValue(value));
+    }
+  });
 };
 
-const pendingByMap = new WeakMap<object, LayerDocPatch>();
-const timerByMap = new WeakMap<object, Debounced>();
+/** One kernel record per map: the kernel owns the in-memory authority, the
+ *  ordered queue, the debounce timer and the single storage write. */
+const recordsByMap = new WeakMap<object, RecordHandle>();
+const domainsByMap = new WeakMap<object, Map<LayerDocDomain, DomainHandle<unknown>>>();
+
+/** The raw codec: this facade still hands whole domain payloads to the kernel,
+ *  which preserves them by reference. Domain parsers arrive with their owners
+ *  (filterDoc, the LayerControl persistence classes) in the migration.
+ *  One module-level identity so every registration shares the same codec. */
+const RAW_CODEC = {
+  parse: (value: unknown): unknown => value,
+  serialize: (value: unknown): unknown => value,
+};
+
+const recordOf = (map: MapLike): RecordHandle => {
+  let record = recordsByMap.get(map);
+  if (record === undefined) {
+    record = persistenceKernelOf(map).registerRecord({
+      key: layerDocKeyOf(map),
+      version: RECORD_VERSION,
+      name: "LayerControl",
+      debounceMs: SAVE_DEBOUNCE_MS,
+    });
+    recordsByMap.set(map, record);
+  }
+  return record;
+};
+
+/** The stable owner handle per (map, domain). Caching is what lets consecutive
+ *  updates of one domain merge in the queue instead of arriving as new owners. */
+const domainOf = (map: MapLike, name: LayerDocDomain): DomainHandle<unknown> => {
+  let byName = domainsByMap.get(map);
+  if (byName === undefined) {
+    byName = new Map();
+    domainsByMap.set(map, byName);
+  }
+  let domain = byName.get(name);
+  if (domain === undefined) {
+    domain = recordOf(map).domain(name, RAW_CODEC);
+    byName.set(name, domain);
+  }
+  return domain;
+};
 
 /** Queue one debounced patch. The timer is per map and shared by every domain
  *  writer, so two writers coalesce into one save of the whole record. */
 const queueLayerDoc = (map: MapLike, patch: LayerDocPatch): void => {
-  const pending = pendingByMap.get(map) ?? {};
   for (const domain of DOMAINS) {
-    if (patch[domain] !== undefined) pending[domain] = patch[domain];
+    const value = patch[domain];
+    if (value === undefined) continue;
+    // The lazy source is resolved when the kernel applies the update, so a
+    // batch still collapses to its final state.
+    domainOf(map, domain).submit(() => resolveValue(value));
   }
-  pendingByMap.set(map, pending);
-  let timer = timerByMap.get(map);
-  if (!timer) {
-    timer = debounce(() => flushLayerDoc(map), SAVE_DEBOUNCE_MS);
-    timerByMap.set(map, timer);
-  }
-  timer();
 };
 
 /** Write every queued domain now. Idempotent when nothing is pending. */
 const flushLayerDoc = (map: MapLike): void => {
-  const pending = pendingByMap.get(map);
-  if (!pending) return;
-  pendingByMap.delete(map);
-  saveLayerDoc(map, pending);
+  void recordOf(map).flush();
 };
 
 export {

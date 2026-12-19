@@ -24,6 +24,9 @@ const seedControl = (data: unknown) => {
       },
     }),
   );
+  // A fresh map identity is a fresh mount: the persistence kernel reads the
+  // seeded record instead of answering from the previous seed's authority.
+  window.map = { ...window.map };
 };
 
 const spySave = () => vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
@@ -93,6 +96,8 @@ describe("ControlStatePersistence", () => {
         CONTROL_STORAGE.KEY,
         JSON.stringify({ version: 2, ui: { foldedRoles: { overlay: true } } }),
       );
+      // A fresh map identity is a fresh mount, so the seeded record is read.
+      window.map = { ...window.map };
       expect(makePersistence().load()).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: {},

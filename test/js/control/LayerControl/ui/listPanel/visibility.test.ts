@@ -195,6 +195,11 @@ describe("applyVisibility", () => {
         },
       }),
     );
+    // A fresh map identity is a fresh mount for the controller below: the
+    // kernel reads the seeded record instead of the empty one it loaded for
+    // the suite fixture.
+    map = { ...map };
+    window.map = { ...window.map };
     const seeded = makeUi(map, [
       { id: "overlay1", name: "Points", role: "overlay", layer: layerFixture() },
     ]);

@@ -11,7 +11,10 @@ import {
 } from "#core/layer/index.js";
 import { saveRecord } from "#platform/storage.js";
 
-const map = { getContainer: () => ({ id: "persist-probe" }) };
+// A fresh map identity per test: the persistence kernel reads a record once
+// per mount, so a test that seeds storage must look like a new page.
+const newMap = () => ({ getContainer: () => ({ id: "persist-probe" }) });
+let map = newMap();
 const savedNode = (assignment?: string) => ({
   nodes: {
     "layer:a": {
@@ -24,7 +27,10 @@ const savedNode = (assignment?: string) => ({
 });
 
 describe("loadOrderDoc", () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    window.localStorage.clear();
+    map = newMap();
+  });
 
   it("repairs an illegal saved assignment instead of discarding the layout", () => {
     saveRecord(

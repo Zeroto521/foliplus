@@ -865,6 +865,8 @@ describe("replayFillState", () => {
         },
       }),
     );
+    // A fresh map identity is a fresh mount, so the seeded record is read.
+    window.map = { ...window.map };
 
     const fixture = initFixture({
       data: [
@@ -930,6 +932,7 @@ describe("replayFillState", () => {
         },
       }),
     );
+    window.map = { ...window.map };
 
     const fixture = initFixture({
       data: [

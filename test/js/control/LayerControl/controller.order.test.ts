@@ -86,6 +86,9 @@ describe("LayerController", () => {
       layerDocKeyOf(map),
       JSON.stringify({ version: 2, order: stored }),
     );
+    // A fresh map identity is a fresh mount: the new controller reads the
+    // seeded record instead of the suite fixture's already-loaded authority.
+    map = { ...map };
     const m = createController(map, [
       { id: "late", name: "Late", role: "overlay", folder: "Reports" },
     ]);
@@ -112,6 +115,7 @@ describe("LayerController", () => {
       layerDocKeyOf(map),
       JSON.stringify({ version: 2, order: stored }),
     );
+    map = { ...map };
     const m = createController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
     ]);
@@ -143,6 +147,7 @@ describe("LayerController", () => {
       layerDocKeyOf(map),
       JSON.stringify({ version: 2, order: stored }),
     );
+    map = { ...map };
     const m = createController(map, [
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
       { id: "fresh", name: "Fresh", role: "overlay", folder: "Reports" },
@@ -230,13 +235,15 @@ describe("LayerController", () => {
       // The constructor runs before LayerControl's UI has attached. The order
       // doc is read from its own map-scoped key in this one read rather than a
       // second one against a registry that has since grown.
+      // A fresh map identity isolates this mount from the suite fixture.
+      const fresh = { ...map };
       const spy = vi.spyOn(Storage, "loadRecord");
-      createController(map, [
+      createController(fresh, [
         { id: "base1", name: "B", role: "base" },
         { id: "overlay1", name: "O", role: "overlay" },
       ]);
       const keys = spy.mock.calls.map(c => c[0]);
-      expect(keys).toEqual([layerDocKeyOf(map)]);
+      expect(keys).toEqual([layerDocKeyOf(fresh)]);
       spy.mockRestore();
     });
   });

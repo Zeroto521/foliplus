@@ -360,6 +360,8 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         },
       }),
     );
+    // A fresh map identity is a fresh mount, so the seeded record is read.
+    window.map = { ...window.map };
 
     loadPersistedState(ui);
 
@@ -392,6 +394,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         },
       }),
     );
+    window.map = { ...window.map };
 
     loadPersistedState(ui);
 

@@ -6,8 +6,11 @@ import { layerDocKeyOf, queueLayerDoc } from "#core/layer/index.js";
 const ATOM = { kind: "atom", field: "v", op: "between", range: [1, 2] } as const;
 const OTHER = { kind: "atom", field: "w", op: "eq", value: 3 } as const;
 
-/** The adapter only needs the container id for the map-scoped storage key. */
-const map = { getContainer: () => ({ id: "filterdoc-probe" }) };
+/** The adapter only needs the container id for the map-scoped storage key. A
+ *  fresh map object is a fresh kernel mount: seeding storage only takes effect
+ *  before the first read, exactly like a control's one mount. */
+const newMap = () => ({ getContainer: () => ({ id: "filterdoc-probe" }) });
+let map = newMap();
 const KEY = layerDocKeyOf(map as never);
 
 /** One runtime slot: the store's shape, `touched` always true. */
@@ -16,6 +19,7 @@ const intent = <T>(value: T) => ({ touched: true as const, value });
 /** Raw storage input, typed `unknown` like any other untrusted record. */
 const seed = (record: unknown): void => {
   window.localStorage.setItem(KEY, JSON.stringify({ version: 2, intent: record }));
+  map = newMap();
 };
 
 /** The intent domain of the record as it now sits in storage. */
@@ -31,6 +35,7 @@ const makeDoc = () => createLayerDocFilterAdapter(map as never);
 describe("createLayerDocFilterAdapter", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    map = newMap();
   });
 
   afterEach(() => {

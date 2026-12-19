@@ -354,6 +354,9 @@ describe("LayerController", () => {
         },
       }),
     );
+    // A fresh map identity is a fresh mount: the new controller reads the
+    // seeded tombstone instead of the suite fixture's already-loaded authority.
+    map = { ...map };
     const m = createController(map, [
       { id: "gone", name: "G", role: "overlay", layer: { options: {} } },
       { id: "kept", name: "K", role: "overlay", layer: { options: {} } },
@@ -385,6 +388,7 @@ describe("LayerController", () => {
     map.hasLayer = vi.fn(l => l === gone);
     const removeLayer = vi.fn();
     map.removeLayer = removeLayer;
+    map = { ...map };
     const m = createController(map, [
       { id: "gone", name: "G", role: "overlay" },
       { id: "kept", name: "K", role: "overlay" },

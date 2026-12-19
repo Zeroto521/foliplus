@@ -1,0 +1,121 @@
+// core/persistence/type — the schema-agnostic kernel contracts.
+//
+// The kernel owns mechanism only: records, domains and owners are registered
+// by the domain layer that owns them, and nothing here names a component, a
+// field or a stored shape. A record is one storage key holding one versioned
+// envelope; its domains are the top-level payload slices inside that envelope.
+
+/** One domain slice's stored-shape codec. `parse` receives the raw JSON slice
+ *  and returns `undefined` for a slice it cannot understand (the kernel treats
+ *  the domain as missing and keeps the refusal observable). `serialize` is the
+ *  inverse and must never return a half-parsed value. */
+interface DomainCodec<D> {
+  readonly parse: (raw: unknown) => D | undefined;
+  readonly serialize: (value: D) => unknown;
+}
+
+/** A pure domain update. The kernel owns when it runs, in which order, and how
+ *  often the record is written. `undefined` clears the domain from the
+ *  envelope. */
+type DomainReducer<D> = (doc: D | undefined) => D | undefined;
+
+/** The kernel's only I/O seam. The production port wraps the platform storage
+ *  helpers; tests inject an in-memory fake with counters. */
+interface StoragePort {
+  readonly read: (key: string, name?: string) => unknown;
+  readonly write: (key: string, value: unknown, name?: string) => boolean;
+  readonly remove: (key: string, name?: string) => boolean;
+}
+
+/** One save failure reported to the owner's hook. `event` is the owner-supplied
+ *  diagnostic name (the kernel itself has no vocabulary of its own). */
+interface PersistenceFailure {
+  readonly key: string;
+  readonly event?: string;
+  readonly error: Error;
+  readonly attempts: number;
+}
+
+/** Per-map kernel options. `beforeWrite` is a test-only observation seam: it
+ *  sees the exact envelope immediately before the one storage write. */
+interface KernelOptions {
+  readonly storage?: StoragePort;
+  readonly debounceMs?: number;
+  readonly retryDelaysMs?: readonly number[];
+  readonly onFailure?: (failure: PersistenceFailure) => void;
+  readonly beforeWrite?: (key: string, value: unknown) => void;
+}
+
+/** One record's identity: the storage key, the one envelope version gate and
+ *  the optional owner diagnostics. The record shape itself is never listed
+ *  here: domains arrive with their codecs at registration time. */
+interface RecordSpec {
+  readonly key: string;
+  readonly version: number;
+  /** Diagnostic prefix for storage logs. Owner-supplied data, not vocabulary. */
+  readonly name?: string;
+  readonly debounceMs?: number;
+  readonly failureEvent?: string;
+}
+
+/** Read-only counters for tests and benchmarks. They are observations, not a
+ *  control surface. */
+interface PersistenceStats {
+  readonly reads: number;
+  readonly domainParses: number;
+  readonly parseMisses: number;
+  readonly serializes: number;
+  readonly writes: number;
+  readonly failures: number;
+  readonly pending: number;
+  readonly retries: number;
+}
+
+/** One owner's typed capability on one domain. Two handles for the same domain
+ *  are two owners: their pending updates are ordered, never merged together. */
+interface DomainHandle<D> {
+  readonly name: string;
+  read(): D | undefined;
+  submit(reducer: DomainReducer<D>): void;
+  submitSync(reducer: DomainReducer<D>): boolean;
+  dispose(): void;
+}
+
+/** The write-only capability a transaction hands out. */
+interface TransactionHandle {
+  domain<D>(name: string, codec: DomainCodec<D>): Pick<DomainHandle<D>, "submit">;
+}
+
+/** The domain map a record's typed handle is parameterized by. */
+type DomainMap = Record<string, unknown>;
+
+/** One registered record. The handle is a capability minted by the kernel:
+ *  `domain` only accepts the domains of this record's declared map, so a
+ *  reducer cannot be submitted against another record or an untyped string. */
+interface RecordHandle<Domains extends DomainMap = DomainMap> {
+  readonly key: string;
+  read(): Readonly<Partial<Domains>> | null;
+  domain<K extends keyof Domains & string>(
+    name: K,
+    codec: DomainCodec<Domains[K]>,
+  ): DomainHandle<Domains[K]>;
+  transaction(run: (tx: TransactionHandle) => void): boolean;
+  flush(): boolean;
+  drop(): boolean;
+  stats(): PersistenceStats;
+  dispose(): void;
+}
+
+export type {
+  DomainCodec,
+  DomainHandle,
+  DomainMap,
+  DomainReducer,
+  KernelOptions,
+  PersistenceFailure,
+  PersistenceStats,
+  RecordHandle,
+  RecordSpec,
+  StoragePort,
+  TransactionHandle,
+};

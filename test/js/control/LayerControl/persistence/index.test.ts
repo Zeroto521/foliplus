@@ -20,6 +20,9 @@ const seedStorage = (record: unknown) => {
     CONST.STORAGE.KEY,
     JSON.stringify({ version: 2, intent: record }),
   );
+  // A fresh map identity is a fresh mount: the persistence kernel reads the
+  // seeded record instead of answering from the previous seed's authority.
+  window.map = { ...window.map };
 };
 
 /** Spy `Storage.saveVersionedObject` so a test can count writes without touching

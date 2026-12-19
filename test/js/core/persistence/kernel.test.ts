@@ -1,0 +1,270 @@
+// test/js/core/persistence/kernel — the generic registry: one read per record,
+// typed domain capabilities, raw passthrough and per-map isolation.
+import { describe, expect, it, vi } from "vitest";
+import { persistenceKernelOf } from "#core/persistence/index.js";
+
+/** One record's storage fake with observable I/O counters. It clones on the
+ *  boundary exactly like JSON storage, so a test that passes by reference
+ *  proves the kernel did not deep-copy on its own. */
+const memoryStorage = (seed: Record<string, unknown> = {}) => {
+  const store = new Map<string, unknown>(Object.entries(seed));
+  const counts = { reads: 0, writes: 0, removes: 0 };
+  const port = {
+    read: (key: string): unknown => {
+      counts.reads += 1;
+      return store.has(key) ? structuredClone(store.get(key)) : null;
+    },
+    write: (key: string, value: unknown): boolean => {
+      counts.writes += 1;
+      store.set(key, structuredClone(value));
+      return true;
+    },
+    remove: (key: string): boolean => {
+      counts.removes += 1;
+      return store.delete(key);
+    },
+  };
+  return { port, store, counts };
+};
+
+const identityCodec = {
+  parse: (raw: unknown): unknown => raw,
+  serialize: (value: unknown): unknown => value,
+};
+
+const numberCodec = {
+  parse: (raw: unknown): number => raw as number,
+  serialize: (value: number): unknown => value,
+};
+
+describe("persistence kernel", () => {
+  it("reads one record once and gates it on the one envelope version", () => {
+    const map = {};
+    const { port, counts } = memoryStorage({
+      probe: { version: 2, order: { nodes: {} }, ui: { panelOpen: true } },
+    });
+    const handle = persistenceKernelOf(map, { storage: port }).registerRecord<{
+      order: unknown;
+      ui: unknown;
+    }>({ key: "probe", version: 2 });
+    expect(counts.reads).toBe(1);
+    expect(handle.read()).toEqual({
+      version: 2,
+      order: { nodes: {} },
+      ui: { panelOpen: true },
+    });
+    for (let i = 0; i < 100; i += 1) handle.read();
+    // Hot reads are the in-memory authority: never another storage read.
+    expect(counts.reads).toBe(1);
+    persistenceKernelOf(map).registerRecord({ key: "probe", version: 2 });
+    expect(counts.reads).toBe(1);
+  });
+
+  it("treats another version as absent and refuses a conflicting re-registration", () => {
+    const { port } = memoryStorage({ probe: { version: 1, order: { nodes: {} } } });
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord({
+      key: "probe",
+      version: 2,
+    });
+    expect(handle.read()).toBeNull();
+    const map = {};
+    const kernel = persistenceKernelOf(map, { storage: port });
+    kernel.registerRecord({ key: "conflict", version: 2 });
+    expect(() => kernel.registerRecord({ key: "conflict", version: 3 })).toThrow(
+      /already registered at version 2/,
+    );
+  });
+
+  it("parses a registered domain once and shares the codec between owners", () => {
+    const { port } = memoryStorage({
+      probe: { version: 1, intent: { renamedNames: {} } },
+    });
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      intent: unknown;
+    }>({ key: "probe", version: 1 });
+    const parse = vi.fn((raw: unknown) => raw);
+    const codec = { parse, serialize: (value: unknown) => value };
+    const first = handle.domain("intent", codec);
+    expect(parse).toHaveBeenCalledTimes(1);
+    const second = handle.domain("intent", codec);
+    expect(parse).toHaveBeenCalledTimes(1);
+    expect(second.read()).toBe(first.read());
+    expect(() => handle.domain("intent", { ...codec })).toThrow(/codec conflict/);
+  });
+
+  it("carries an unregistered domain verbatim without deep-copying it", () => {
+    const { port, store } = memoryStorage({
+      probe: { version: 2, ui: { foldedRoles: { overlay: true } }, intent: { n: 1 } },
+    });
+    const seen: unknown[] = [];
+    const kernel = persistenceKernelOf(
+      {},
+      { storage: port, beforeWrite: (_key, value) => seen.push(value) },
+    );
+    const handle = kernel.registerRecord<{ intent: unknown; ui: unknown }>({
+      key: "probe",
+      version: 2,
+    });
+    const loadedUi = handle.read()!.ui;
+    handle.domain("intent", identityCodec).submit(() => ({ n: 2 }));
+    expect(handle.flush()).toBe(true);
+    const envelope = seen[0] as Record<string, unknown>;
+    // Raw passthrough is a reference: the kernel never clones a slice it does
+    // not own.
+    expect(envelope.ui).toBe(loadedUi);
+    expect(store.get("probe")).toEqual({
+      version: 2,
+      ui: { foldedRoles: { overlay: true } },
+      intent: { n: 2 },
+    });
+  });
+
+  it("drops an unparsable slice and counts the miss instead of throwing", () => {
+    const { port } = memoryStorage({ probe: { version: 1, intent: { bad: true } } });
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      intent: unknown;
+      other: unknown;
+    }>({ key: "probe", version: 1 });
+    const intent = handle.domain("intent", {
+      parse: () => undefined,
+      serialize: (value: unknown) => value,
+    });
+    expect(intent.read()).toBeUndefined();
+    expect(handle.stats().parseMisses).toBe(1);
+    handle.domain("other", identityCodec).submit(() => "kept");
+    expect(handle.flush()).toBe(true);
+    expect(handle.read()).toEqual({ version: 1, other: "kept" });
+  });
+
+  it("unloads the last owner's codec but keeps its slice opaque", () => {
+    const raw = { renamedNames: { a: "b" } };
+    const { port, store } = memoryStorage({ probe: { version: 1, intent: raw } });
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      intent: unknown;
+      ui: unknown;
+    }>({ key: "probe", version: 1 });
+    const parse = vi.fn((value: unknown): unknown => value);
+    const codec = { parse, serialize: (value: unknown): unknown => value };
+    const owner = handle.domain("intent", codec);
+    expect(parse).toHaveBeenCalledTimes(1);
+    owner.dispose();
+    expect(owner.read()).toBeUndefined();
+    // Another domain writes: the unloaded slice is still carried verbatim.
+    handle.domain("ui", identityCodec).submit(() => ({ panelOpen: true }));
+    expect(handle.flush()).toBe(true);
+    expect((store.get("probe") as Record<string, unknown>).intent).toEqual(raw);
+    // A later owner parses the preserved slice again, exactly once.
+    const again = handle.domain("intent", codec);
+    expect(parse).toHaveBeenCalledTimes(2);
+    expect(again.read()).toEqual(raw);
+  });
+
+  it("commits a transaction atomically and rolls back a throwing one", () => {
+    const { port, store } = memoryStorage({
+      probe: { version: 1, order: { rank: 1 }, intent: { n: 1 } },
+    });
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      order: { rank: number };
+      intent: { n: number };
+    }>({ key: "probe", version: 1 });
+    const orderCodec = {
+      parse: (value: unknown) => value as { rank: number },
+      serialize: (value: { rank: number }) => value,
+    };
+    const intentCodec = {
+      parse: (value: unknown) => value as { n: number },
+      serialize: (value: { n: number }) => value,
+    };
+    expect(
+      handle.transaction(tx => {
+        tx.domain("order", orderCodec).submit(doc => ({ rank: (doc?.rank ?? 0) + 10 }));
+        tx.domain("intent", intentCodec).submit(doc => ({ n: (doc?.n ?? 0) + 10 }));
+      }),
+    ).toBe(true);
+    expect(handle.read()).toEqual({
+      version: 1,
+      order: { rank: 11 },
+      intent: { n: 11 },
+    });
+    const before = store.get("probe");
+    expect(
+      handle.transaction(tx => {
+        tx.domain("order", orderCodec).submit(() => ({ rank: 99 }));
+        tx.domain("intent", intentCodec).submit(() => {
+          throw new Error("boom");
+        });
+      }),
+    ).toBe(false);
+    expect(handle.read()).toEqual({
+      version: 1,
+      order: { rank: 11 },
+      intent: { n: 11 },
+    });
+    expect(store.get("probe")).toEqual(before);
+  });
+
+  it("drops the record, discards captured updates and keeps the registration", () => {
+    vi.useFakeTimers();
+    try {
+      const { port, store } = memoryStorage();
+      const handle = persistenceKernelOf(
+        {},
+        { storage: port, debounceMs: 10 },
+      ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+      const domain = handle.domain("value", numberCodec);
+      domain.submit(() => 1);
+      domain.submit(() => 2);
+      expect(handle.drop()).toBe(true);
+      expect(store.has("probe")).toBe(false);
+      vi.advanceTimersByTime(100);
+      expect(store.has("probe")).toBe(false);
+      expect(handle.read()).toBeNull();
+      expect(domain.read()).toBeUndefined();
+      const fresh = handle.domain("value", numberCodec);
+      fresh.submit(() => 7);
+      expect(handle.flush()).toBe(true);
+      expect(store.get("probe")).toEqual({ version: 1, value: 7 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("flushes on the last record dispose and unregisters it", () => {
+    const map = {};
+    const { port, store } = memoryStorage();
+    const first = persistenceKernelOf(map, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    const second = persistenceKernelOf(map).registerRecord<{ value: number }>({
+      key: "probe",
+      version: 1,
+    });
+    first.domain("value", numberCodec).submit(() => 3);
+    first.dispose();
+    expect(store.has("probe")).toBe(false);
+    second.dispose();
+    expect(store.get("probe")).toEqual({ version: 1, value: 3 });
+    const third = persistenceKernelOf(map).registerRecord<{ value: number }>({
+      key: "probe",
+      version: 1,
+    });
+    expect(third.read()).toEqual({ version: 1, value: 3 });
+  });
+
+  it("keeps one isolated kernel per map", () => {
+    const first = memoryStorage();
+    const second = memoryStorage();
+    const a = persistenceKernelOf({}, { storage: first.port }).registerRecord<{
+      value: number;
+    }>({ key: "same", version: 1 });
+    const b = persistenceKernelOf({}, { storage: second.port }).registerRecord<{
+      value: number;
+    }>({ key: "same", version: 1 });
+    a.domain("value", numberCodec).submit(() => 1);
+    a.flush();
+    b.domain("value", numberCodec).submit(() => 2);
+    b.flush();
+    expect(first.store.get("same")).toEqual({ version: 1, value: 1 });
+    expect(second.store.get("same")).toEqual({ version: 1, value: 2 });
+  });
+});

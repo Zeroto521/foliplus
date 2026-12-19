@@ -232,7 +232,9 @@ describe("persist", () => {
     expect(loadOrderDoc(map)).toEqual(d);
     expect(layerDocKeyOf(map)).toContain("layer_doc");
     window.localStorage.removeItem(layerDocKeyOf(map));
-    expect(loadOrderDoc(map)).toBeNull();
+    // A new map identity is a new mount: the kernel reads storage again
+    // instead of answering from the authority it already loaded.
+    expect(loadOrderDoc(mapLike())).toBeNull();
   });
 
   it("returns null for an invalid shape (no migration)", () => {

@@ -50,30 +50,35 @@ describe("layerDoc", () => {
 
   it("discards a record whose version is not the current shape marker", () => {
     // One shape gate: missing or unknown versions never reach a domain parser.
+    // Each case needs a fresh map: the kernel reads the record once and is the
+    // authority afterwards, exactly like the control's one mount.
+    let probe = 0;
+    const readSeeded = (record: unknown) => {
+      probe += 1;
+      const seeded = { getContainer: () => ({ id: `layerdoc-version-${probe}` }) };
+      window.localStorage.setItem(layerDocKeyOf(seeded), JSON.stringify(record));
+      return readLayerDoc(seeded);
+    };
     for (const version of [undefined, 0, 1, 99, "2"]) {
-      window.localStorage.setItem(
-        layerDocKeyOf(map),
-        JSON.stringify({ version, order: { nodes: { a: 1 } } }),
-      );
-      expect(readLayerDoc(map), String(version)).toBeNull();
+      expect(
+        readSeeded({ version, order: { nodes: { a: 1 } } }),
+        String(version),
+      ).toBeNull();
     }
-    window.localStorage.setItem(
-      layerDocKeyOf(map),
-      JSON.stringify({ version: 2, order: { nodes: { a: 1 } } }),
-    );
-    expect(readLayerDoc(map)?.order).toEqual({ nodes: { a: 1 } });
+    expect(readSeeded({ version: 2, order: { nodes: { a: 1 } } })?.order).toEqual({
+      nodes: { a: 1 },
+    });
     // A probe row stamped by an older generation is not a record.
-    window.localStorage.setItem(
-      layerDocKeyOf(map),
-      JSON.stringify({ version: 2, order: { nodes: {} }, ui: { version: 2 } }),
-    );
-    expect(readLayerDoc(map)?.ui).toEqual({ version: 2 });
+    expect(
+      readSeeded({ version: 2, order: { nodes: {} }, ui: { version: 2 } })?.ui,
+    ).toEqual({ version: 2 });
   });
 
   it("reads null for an absent or non-object root, and leaves domains raw", () => {
     expect(readLayerDoc(map)).toBeNull();
-    window.localStorage.setItem(layerDocKeyOf(map), "not-json");
-    expect(readLayerDoc(map)).toBeNull();
+    const corrupt = { getContainer: () => ({ id: "layerdoc-corrupt" }) };
+    window.localStorage.setItem(layerDocKeyOf(corrupt), "not-json");
+    expect(readLayerDoc(corrupt)).toBeNull();
     // A domain shape is its owner's to reject: the record layer keeps it raw.
     saveLayerDoc(map, { ui: { panelOpen: "yes" } });
     expect(readLayerDoc(map)?.ui).toEqual({ panelOpen: "yes" });

@@ -555,6 +555,8 @@ describe("LayerUI rename", () => {
           intent: { renamedNames: { [CONST.SOLID_BASEMAP_ID]: "Custom Color" } },
         }),
       );
+      // A fresh map identity is a fresh mount, so the persisted record is read.
+      window.map = { ...window.map };
       ui.loadPersistedState();
       ui.applyIntentState();
 
@@ -614,6 +616,7 @@ describe("LayerUI rename", () => {
           intent: { renamedNames: { overlay1: "Over1", base1: "Over2" } },
         }),
       );
+      window.map = { ...window.map };
 
       ui.loadPersistedState();
 
@@ -631,6 +634,7 @@ describe("LayerUI rename", () => {
           intent: { renamedNames: { overlay1: "Persisted Name" } },
         }),
       );
+      window.map = { ...window.map };
 
       ui.loadPersistedState();
       ui.applyIntentState();
@@ -654,6 +658,7 @@ describe("LayerUI rename", () => {
           intent: { renamedNames: { overlay1: "Persisted Name" } },
         }),
       );
+      window.map = { ...window.map };
       ui.loadPersistedState();
       ui.applyIntentState();
 
