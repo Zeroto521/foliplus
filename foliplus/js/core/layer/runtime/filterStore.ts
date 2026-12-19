@@ -247,6 +247,10 @@ const createFilterStore = (
           for (const layerId of transientWholeCleared) {
             const layerSlots = overlay?.[layerId];
             if (layerSlots !== undefined && Object.keys(layerSlots).length > 0) {
+              // `merged` is an object here: layerSlots implies overlay, which
+              // set merged to mergeRecords(...) above, and an earlier clear
+              // only deletes its own layer, never the overlay's. `?? {}` is a
+              // defensive fallback, not a reachable branch (s21 review).
               merged = { ...(merged ?? {}), [layerId]: { ...layerSlots } };
             } else {
               const cleared = clearFilterConditions(merged ?? {}, layerId);
