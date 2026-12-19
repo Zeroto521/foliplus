@@ -1,11 +1,11 @@
 // Shared SearchControl logic scaffolding — coordinate parsing, called by
 // ./search.ts and ./history.ts. Moved from logic.ts.
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
-import { type OwnedLayers } from "./owned.js";
-import { type RequestGates } from "./request.js";
+import type { OwnedLayers } from "./owned.js";
+import type { RequestGates } from "./request.js";
 import { isCoordInBounds } from "#core/geo/index.js";
 import type { SuggestItem } from "#core/geocode/index.js";
-import { type ControlEnv } from "#core/lifecycle/index.js";
+import type { ControlEnv } from "#core/lifecycle/index.js";
 import type { ConfigSearch } from "#foliplus/config-schema.js";
 import type { Cache } from "#platform/cache.js";
 import type { Debounced } from "#platform/debounce.js";

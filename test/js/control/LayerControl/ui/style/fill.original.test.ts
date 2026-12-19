@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLASS_COUNT } from "#core/value/index.js";
 import { PANEL_CLASS } from "#ui/panel/className.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import { originalGradient } from "#control/LayerControl/ui/style/originalColor.js";

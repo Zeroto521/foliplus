@@ -7,8 +7,8 @@ import { OVERLAY_IDS, ensureOverlayRegistry } from "#core/overlay/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   closeStylePanel,
   invalidateFieldCache,

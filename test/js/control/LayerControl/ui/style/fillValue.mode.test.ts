@@ -13,7 +13,7 @@ import {
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type StyleMode, type ValueConfig } from "#core/layer/index.js";
+import type { StyleMode, ValueConfig } from "#core/layer/index.js";
 import * as valueModule from "#core/value/index.js";
 import * as declaredModule from "#control/LayerControl/declared/index.js";
 import {

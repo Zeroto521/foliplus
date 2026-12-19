@@ -5,7 +5,7 @@ import { ensureInteraction } from "#core/interaction/index.js";
 import { type LayerRecord, ROLE, focusLayerZ } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 import {
   bringFocusedLayerToFront,
   computeLayerBounds,
@@ -16,7 +16,7 @@ import {
   showFocusDisabledHint,
   toggleFocusedLayer,
 } from "#control/LayerControl/ui/focus/index.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getActiveLayerItem } from "#control/LayerControl/ui/listPanel/index.js";
 
 // ── Interaction-manager teardown ─────────────────────────────────────

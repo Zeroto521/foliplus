@@ -9,8 +9,8 @@ import {
 } from "./fill.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,

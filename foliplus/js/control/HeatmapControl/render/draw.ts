@@ -1,8 +1,8 @@
 // control/HeatmapControl/render/draw — pure draw helpers for hexagon fill/stroke
-import { type HexFeature } from "../type.js";
+import type { HexFeature } from "../type.js";
 import { drawAlpha, getLayerAlpha, withCanvasLayerAlpha } from "#core/layer/index.js";
 import { SCHEME_FALLBACK_COLOR } from "#core/value/index.js";
-import { type NumberStyle } from "#foliplus/config-schema.js";
+import type { NumberStyle } from "#foliplus/config-schema.js";
 import { formatLabelNumber } from "#platform/format.js";
 import {
   type CanvasLabelStyle,

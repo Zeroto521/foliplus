@@ -15,8 +15,8 @@ import type { LabelField } from "#core/label/index.js";
 import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 // ── Interaction-manager teardown ─────────────────────────────────────
 // Every fixture attaches a panel, so LayerControl registers its keyboard

@@ -8,13 +8,13 @@ import { initMethods } from "../render/init.js";
 import { lifecycleMethods } from "../render/lifecycle.js";
 import { extractMethods } from "../scan/extract.js";
 import { filterMethods } from "../scan/filter.js";
-import {
-  type AggregatedData,
-  type HeatmapPoint,
-  type HexFeature,
-  type SavedConfig,
-  type SelectedPoint,
-  type StyleDefaults,
+import type {
+  AggregatedData,
+  HeatmapPoint,
+  HexFeature,
+  SavedConfig,
+  SelectedPoint,
+  StyleDefaults,
 } from "../type.js";
 import type { HeatmapManager } from "./core.js";
 import { stateMethods } from "./state.js";

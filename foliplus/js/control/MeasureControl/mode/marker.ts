@@ -20,7 +20,7 @@ import {
   isLiveMarker,
   toggleDelIcon,
 } from "#core/leaflet/index.js";
-import { type ControlEnv } from "#core/lifecycle/index.js";
+import type { ControlEnv } from "#core/lifecycle/index.js";
 import { throttleRaf } from "#platform/throttle.js";
 
 // ==================== Marker Mode ====================

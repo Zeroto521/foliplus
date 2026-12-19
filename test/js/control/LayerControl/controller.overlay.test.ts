@@ -2,9 +2,9 @@
 import { findItem, initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { type LayerFilterModel } from "#core/layer/index.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerFilterModel } from "#core/layer/index.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 describe("cross-panel contract: external actions × open overlays", () => {
   let manager: LayerController;

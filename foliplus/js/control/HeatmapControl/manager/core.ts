@@ -1,15 +1,15 @@
 // control/HeatmapControl/manager/core — class skeleton; extract/state/filter/canvas/lifecycle/init
 import * as CONST from "../const.js";
 import { commitFilter } from "../scan/filter.js";
-import {
-  type AggregatedData,
-  type HeatmapPoint,
-  type HexFeature,
-  type SavedConfig,
-  type SelectedPoint,
-  type StyleDefaults,
+import type {
+  AggregatedData,
+  HeatmapPoint,
+  HexFeature,
+  SavedConfig,
+  SelectedPoint,
+  StyleDefaults,
 } from "../type.js";
-import { type HeatmapControlUI } from "../ui/index.js";
+import type { HeatmapControlUI } from "../ui/index.js";
 import {
   createHeatmapCanvas,
   createHeatmapExtract,
@@ -18,7 +18,7 @@ import {
   createHeatmapLifecycle,
   createHeatmapState,
 } from "./composition.js";
-import { type HeatmapCache, type HeatmapSharedState } from "./host.js";
+import type { HeatmapCache, HeatmapSharedState } from "./host.js";
 import { resolveClassifyMethod } from "./persistence.js";
 import {
   type FilterResetScope,
@@ -26,7 +26,7 @@ import {
   NO_OP_ENV,
   type PointLayerInfo,
 } from "./type.js";
-import { type EventBus, type SettledOperation } from "#core/event/index.js";
+import type { EventBus, SettledOperation } from "#core/event/index.js";
 import {
   type DelegatedStylePatch,
   type FilterSourceHost,
@@ -35,13 +35,13 @@ import {
   parsePersistedFilter,
 } from "#core/layer/index.js";
 import { generateId } from "#core/lifecycle/index.js";
-import { type ClassifyMethod } from "#core/value/index.js";
-import { type ConfigHeatmap, type NumberStyle } from "#foliplus/config-schema.js";
+import type { ClassifyMethod } from "#core/value/index.js";
+import type { ConfigHeatmap, NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
-import { type Debounced } from "#platform/debounce.js";
+import type { Debounced } from "#platform/debounce.js";
 import { createFrameBatch } from "#platform/frameBatch.js";
-import { type Persisted } from "#platform/storage.js";
-import { type Logger } from "#platform/type.js";
+import type { Persisted } from "#platform/storage.js";
+import type { Logger } from "#platform/type.js";
 import { type CanvasLabelStyle, clampLabelSize } from "#ui/index.js";
 
 // Bodies live in their own modules as arrow functions taking the manager; the

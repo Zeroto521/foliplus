@@ -10,7 +10,7 @@
  * the future keyed commit never re-derives them from the DOM. Only role/folder
  * fold state is still supplied by the caller's fold facts.
  */
-import { type RailRow } from "./railState.js";
+import type { RailRow } from "./railState.js";
 import { ROW_KIND, type RowKind, rowKindOf } from "./railVocabulary.js";
 import { rolesWithHeader } from "./rolesWithHeader.js";
 import type { RowCell } from "./rowView.js";

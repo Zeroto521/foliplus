@@ -7,7 +7,7 @@
  */
 /* istanbul ignore next -- import line, not an executable statement. */
 import { ROW_KIND } from "./railVocabulary.js";
-import { type RowModel } from "./rowModel.js";
+import type { RowModel } from "./rowModel.js";
 
 interface PatchPlan {
   /** Desired rows whose key is not mounted yet. */

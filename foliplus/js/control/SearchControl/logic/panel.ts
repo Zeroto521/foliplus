@@ -9,7 +9,7 @@
 import { CLASSES } from "../const.js";
 import type { ResultItem } from "../type.js";
 import { ownLayer, releaseMarkerLayers } from "./owned.js";
-import { type SearchControlCtx } from "./util.js";
+import type { SearchControlCtx } from "./util.js";
 import { DEL_ICON_MARKER_ANCHOR, mountDelIcon } from "#core/leaflet/index.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";

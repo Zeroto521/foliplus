@@ -21,7 +21,7 @@ import {
 } from "../control/LayerControl/controller.fixture.js";
 import { describe, expect, it } from "vitest";
 import type { LayerRecord } from "#core/layer/index.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 
 /** 10k cached id reads: the uncached lower bound is ~1.45 s. */
 const EXPECT_10K_READS_MS = 50;

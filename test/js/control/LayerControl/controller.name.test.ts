@@ -3,7 +3,7 @@ import { GridLayer, TileLayer, createController } from "./controller.fixture.js"
 import { TEST_ENV } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { dropPersistedLayerState } from "#control/LayerControl/ui/state.js";
