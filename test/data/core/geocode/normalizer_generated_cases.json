@@ -1,0 +1,1674 @@
+{
+  "generator_version": 1,
+  "invalid": [
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: expression is deeper than 32",
+      "name": "generated-1-003",
+      "spec": {
+        "suggest": {
+          "$first": {
+            "$first": {
+              "$first": {
+                "$first": {
+                  "$first": {
+                    "$first": {
+                      "$first": {
+                        "$first": {
+                          "$first": {
+                            "$first": {
+                              "$first": {
+                                "$first": {
+                                  "$first": {
+                                    "$first": {
+                                      "$first": {
+                                        "$first": {
+                                          "$first": {
+                                            "$first": {
+                                              "$first": {
+                                                "$first": {
+                                                  "$first": {
+                                                    "$first": {
+                                                      "$first": {
+                                                        "$first": {
+                                                          "$first": {
+                                                            "$first": {
+                                                              "$first": {
+                                                                "$first": {
+                                                                  "$first": {
+                                                                    "$first": {
+                                                                      "$first": {
+                                                                        "$first": {
+                                                                          "$first": {
+                                                                            "$get": "$.a"
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: expression is deeper than 32",
+      "name": "generated-1-004",
+      "spec": {
+        "suggest": {
+          "$first": {
+            "$first": {
+              "$first": {
+                "$first": {
+                  "$first": {
+                    "$first": {
+                      "$first": {
+                        "$first": {
+                          "$first": {
+                            "$first": {
+                              "$first": {
+                                "$first": {
+                                  "$first": {
+                                    "$first": {
+                                      "$first": {
+                                        "$first": {
+                                          "$first": {
+                                            "$first": {
+                                              "$first": {
+                                                "$first": {
+                                                  "$first": {
+                                                    "$first": {
+                                                      "$first": {
+                                                        "$first": {
+                                                          "$first": {
+                                                            "$first": {
+                                                              "$first": {
+                                                                "$first": {
+                                                                  "$first": {
+                                                                    "$first": {
+                                                                      "$first": {
+                                                                        "$first": {
+                                                                          "$first": {
+                                                                            "$first": {
+                                                                              "$first": {
+                                                                                "$first": {
+                                                                                  "$first": {
+                                                                                    "$first": {
+                                                                                      "$first": {
+                                                                                        "$first": 1
+                                                                                      }
+                                                                                    }
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: $get path is longer than 512",
+      "name": "generated-1-006",
+      "spec": {
+        "suggest": {
+          "$get": "$.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: unexpected \"x\" in path",
+      "name": "generated-1-007",
+      "spec": {
+        "suggest": {
+          "$get": "$x"
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: empty path segment",
+      "name": "generated-1-008",
+      "spec": {
+        "suggest": {
+          "$get": "$."
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: empty path segment",
+      "name": "generated-1-009",
+      "spec": {
+        "suggest": {
+          "$get": "$.a..b"
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: unclosed index in path",
+      "name": "generated-1-010",
+      "spec": {
+        "suggest": {
+          "$get": "$.a["
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: index must be a non-negative integer, got \"-1\"",
+      "name": "generated-1-011",
+      "spec": {
+        "suggest": {
+          "$get": "$.a[-1]"
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: index must be a non-negative integer, got \"x\"",
+      "name": "generated-1-012",
+      "spec": {
+        "suggest": {
+          "$get": "$.a[x]"
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: forbidden key \"__proto__\"",
+      "name": "generated-1-013",
+      "spec": {
+        "suggest": {
+          "$object": {
+            "__proto__": {
+              "$get": "$.a"
+            }
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: forbidden key \"constructor\"",
+      "name": "generated-1-014",
+      "spec": {
+        "suggest": {
+          "$object": {
+            "constructor": 1
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: forbidden key \"prototype\"",
+      "name": "generated-1-015",
+      "spec": {
+        "suggest": {
+          "$object": {
+            "prototype": {
+              "$array": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: unknown $op \"$bogus\"",
+      "name": "generated-1-016",
+      "spec": {
+        "suggest": {
+          "$bogus": 1
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.bogus: unknown normalizer slot \"bogus\"",
+      "name": "generated-1-017",
+      "spec": {
+        "bogus": 1
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: bare arrays are not expressions; use $array",
+      "name": "generated-1-018",
+      "spec": {
+        "suggest": []
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: must be a declarative expression, not source",
+      "name": "generated-1-019",
+      "spec": {
+        "suggest": "x => x"
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: $index takes [expression, index]",
+      "name": "generated-1-020",
+      "spec": {
+        "suggest": {
+          "$index": 0
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: an expression object must have exactly one $op key",
+      "name": "generated-1-021",
+      "spec": {
+        "suggest": {
+          "$last": {
+            "get": "$.a"
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: an expression object must have exactly one $op key",
+      "name": "generated-1-022",
+      "spec": {
+        "suggest": {
+          "$map": {
+            "$get": "$.list"
+          },
+          "item": {
+            "$get": "$.item"
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: unknown $op \"$op\"",
+      "name": "generated-1-028",
+      "spec": {
+        "suggest": {
+          "$op": {
+            "args": [
+              1,
+              2
+            ],
+            "name": "eq"
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: forbidden path segment \"__proto__\"",
+      "name": "generated-1-030",
+      "spec": {
+        "reverse": {
+          "$toNumber": {
+            "$get": "$.__proto__"
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse.0.1: bare arrays are not expressions; use $array",
+      "name": "generated-1-031",
+      "spec": {
+        "reverse": {
+          "$default": [
+            {
+              "$concat": [
+                {
+                  "$object": {
+                    "toString": {
+                      "$concat": [
+                        true,
+                        3.5,
+                        ""
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$first": [
+                    {
+                      "$get": "$.__proto__"
+                    },
+                    3.5
+                  ]
+                },
+                {
+                  "$last": [
+                    0,
+                    {
+                      "$array": [
+                        1,
+                        3.5,
+                        null
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "$map": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: forbidden key \"__proto__\"",
+      "name": "generated-1-032",
+      "spec": {
+        "search": {
+          "$object": {
+            "__proto__": 0,
+            "toString": {
+              "$op": {
+                "$toNumber": 3.5
+              }
+            },
+            "valueOf": {
+              "$toString": "x"
+            }
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: must be a declarative expression, not source",
+      "name": "generated-1-035",
+      "spec": {
+        "search": ""
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: $index takes [expression, index]",
+      "name": "generated-1-036",
+      "spec": {
+        "reverse": {
+          "$index": 1
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: bare arrays are not expressions; use $array",
+      "name": "generated-1-038",
+      "spec": {
+        "suggest": {
+          "$first": [
+            {
+              "$map": {
+                "$object": {
+                  "b": {
+                    "$object": {
+                      "b": -1,
+                      "hasOwnProperty": {
+                        "$toString": {
+                          "$object": {
+                            "a": null,
+                            "valueOf": ""
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "valueOf": ""
+                }
+              }
+            },
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: must be a declarative expression, not source",
+      "name": "generated-1-041",
+      "spec": {
+        "reverse": ""
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: must be a declarative expression, not source",
+      "name": "generated-1-042",
+      "spec": {
+        "reverse": ""
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest.0: $map takes exactly { from, to }",
+      "name": "generated-1-043",
+      "spec": {
+        "suggest": {
+          "$default": [
+            {
+              "$map": {
+                "$toString": {
+                  "$coalesce": [
+                    1,
+                    0,
+                    3.5
+                  ]
+                }
+              }
+            },
+            {
+              "$object": {
+                "b": "",
+                "hasOwnProperty": {
+                  "$last": [
+                    {
+                      "$index": -1
+                    },
+                    false
+                  ]
+                },
+                "valueOf": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest.0: bare arrays are not expressions; use $array",
+      "name": "generated-1-044",
+      "spec": {
+        "suggest": {
+          "$default": [
+            {
+              "$first": [
+                0,
+                {
+                  "$toNumber": {
+                    "$toString": 0
+                  }
+                }
+              ]
+            },
+            {
+              "$get": "$.toString"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search.0: $index takes [expression, index]",
+      "name": "generated-1-047",
+      "spec": {
+        "search": {
+          "$concat": [
+            {
+              "$index": {
+                "$last": [
+                  {
+                    "$array": [
+                      true,
+                      "x"
+                    ]
+                  },
+                  true
+                ]
+              }
+            },
+            false
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: bare arrays are not expressions; use $array",
+      "name": "generated-1-049",
+      "spec": {
+        "suggest": {
+          "$first": [
+            true,
+            {
+              "$concat": [
+                -1,
+                "",
+                -1
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: unknown $op \"$op\"",
+      "name": "generated-1-051",
+      "spec": {
+        "suggest": {
+          "$op": {
+            "$array": []
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: $index takes [expression, index]",
+      "name": "generated-1-054",
+      "spec": {
+        "reverse": {
+          "$index": null
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search.0.1: bare arrays are not expressions; use $array",
+      "name": "generated-1-056",
+      "spec": {
+        "search": {
+          "$default": [
+            {
+              "$default": [
+                {
+                  "$concat": []
+                },
+                {
+                  "$last": [
+                    {
+                      "$toString": {
+                        "$array": [
+                          {
+                            "$last": [
+                              0,
+                              true
+                            ]
+                          },
+                          0,
+                          {
+                            "$coalesce": [
+                              3.5,
+                              false,
+                              null
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "$concat": [
+                        {
+                          "$last": [
+                            3.5,
+                            {
+                              "$default": [
+                                "x",
+                                false
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse.0: unknown $op \"$op\"",
+      "name": "generated-1-058",
+      "spec": {
+        "reverse": {
+          "$default": [
+            {
+              "$op": 0
+            },
+            {
+              "$index": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: must be a declarative expression, not source",
+      "name": "generated-1-060",
+      "spec": {
+        "suggest": "x"
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: unknown $op \"$op\"",
+      "name": "generated-1-061",
+      "spec": {
+        "search": {
+          "$op": {
+            "$last": [
+              {
+                "$op": {
+                  "$map": {
+                    "$default": [
+                      -1,
+                      "x"
+                    ]
+                  }
+                }
+              },
+              {
+                "$toString": {
+                  "$map": {
+                    "$concat": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: bare arrays are not expressions; use $array",
+      "name": "generated-1-063",
+      "spec": {
+        "reverse": {
+          "$first": [
+            0,
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: bare arrays are not expressions; use $array",
+      "name": "generated-1-064",
+      "spec": {
+        "reverse": {
+          "$last": [
+            {
+              "$object": {
+                "b": -1
+              }
+            },
+            {
+              "$coalesce": [
+                {
+                  "$toString": {
+                    "$default": [
+                      null,
+                      {
+                        "$last": [
+                          0,
+                          false
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "$array": [
+                    3.5,
+                    0
+                  ]
+                },
+                false
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: $index takes [expression, index]",
+      "name": "generated-1-066",
+      "spec": {
+        "search": {
+          "$index": 0
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: must be a declarative expression, not source",
+      "name": "generated-1-067",
+      "spec": {
+        "suggest": ""
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: $index takes [expression, index]",
+      "name": "generated-1-068",
+      "spec": {
+        "reverse": {
+          "$index": true
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: unknown $op \"$op\"",
+      "name": "generated-1-069",
+      "spec": {
+        "reverse": {
+          "$op": null
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: $map takes exactly { from, to }",
+      "name": "generated-1-073",
+      "spec": {
+        "search": {
+          "$map": {
+            "$coalesce": []
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: bare arrays are not expressions; use $array",
+      "name": "generated-1-074",
+      "spec": {
+        "search": {
+          "$last": [
+            {
+              "$first": [
+                {
+                  "$concat": [
+                    {
+                      "$get": "$.__proto__"
+                    },
+                    {
+                      "$concat": [
+                        0
+                      ]
+                    }
+                  ]
+                },
+                false
+              ]
+            },
+            {
+              "$array": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: forbidden path segment \"constructor\"",
+      "name": "generated-1-077",
+      "spec": {
+        "reverse": {
+          "$get": "$.constructor"
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: forbidden path segment \"__proto__\"",
+      "name": "generated-1-078",
+      "spec": {
+        "search": {
+          "$get": "$.__proto__"
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: must be a declarative expression, not source",
+      "name": "generated-1-081",
+      "spec": {
+        "reverse": ""
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: $index takes [expression, index]",
+      "name": "generated-1-083",
+      "spec": {
+        "search": {
+          "$index": {
+            "$default": [
+              "x",
+              true
+            ]
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: $index takes [expression, index]",
+      "name": "generated-1-085",
+      "spec": {
+        "suggest": {
+          "$index": {
+            "$map": {
+              "$coalesce": [
+                true,
+                -1,
+                -1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: $index takes [expression, index]",
+      "name": "generated-1-089",
+      "spec": {
+        "reverse": {
+          "$index": {
+            "$get": "$.a"
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: $index takes [expression, index]",
+      "name": "generated-1-091",
+      "spec": {
+        "reverse": {
+          "$index": {
+            "$first": [
+              -1,
+              ""
+            ]
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: unknown $op \"$op\"",
+      "name": "generated-1-092",
+      "spec": {
+        "reverse": {
+          "$op": {
+            "$toNumber": {
+              "$index": {
+                "$array": [
+                  {
+                    "$map": {
+                      "$array": [
+                        null,
+                        "",
+                        1
+                      ]
+                    }
+                  },
+                  0
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search.0: $map takes { from, to }",
+      "name": "generated-1-094",
+      "spec": {
+        "search": {
+          "$default": [
+            {
+              "$map": 1
+            },
+            0
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: forbidden path segment \"constructor\"",
+      "name": "generated-1-100",
+      "spec": {
+        "suggest": {
+          "$get": "$.constructor"
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.suggest: bare arrays are not expressions; use $array",
+      "name": "generated-1-105",
+      "spec": {
+        "suggest": {
+          "$last": [
+            {
+              "$array": [
+                -1,
+                {
+                  "$get": "$.toString"
+                }
+              ]
+            },
+            {
+              "$toNumber": {
+                "$op": {
+                  "$coalesce": [
+                    -1
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: $index takes [expression, index]",
+      "name": "generated-1-108",
+      "spec": {
+        "search": {
+          "$index": {
+            "$last": [
+              {
+                "$index": {
+                  "$get": "$.b"
+                }
+              },
+              {
+                "$map": {
+                  "$last": [
+                    1,
+                    -1
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: $index takes [expression, index]",
+      "name": "generated-1-112",
+      "spec": {
+        "search": {
+          "$object": {
+            "a": {
+              "$index": 1
+            },
+            "hasOwnProperty": {
+              "$concat": [
+                true,
+                true,
+                ""
+              ]
+            },
+            "valueOf": {
+              "$map": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: forbidden path segment \"__proto__\"",
+      "name": "generated-1-114",
+      "spec": {
+        "reverse": {
+          "$toNumber": {
+            "$get": "$.__proto__"
+          }
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.reverse: bare arrays are not expressions; use $array",
+      "name": "generated-1-115",
+      "spec": {
+        "reverse": {
+          "$last": [
+            {
+              "$coalesce": []
+            },
+            {
+              "$map": {
+                "$concat": [
+                  "x"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search: must be a declarative expression, not source",
+      "name": "generated-1-117",
+      "spec": {
+        "search": ""
+      }
+    },
+    {
+      "error": "[foliplus] invalid normalizer at normalize.search.2: $index takes [expression, index]",
+      "name": "generated-1-118",
+      "spec": {
+        "search": {
+          "$concat": [
+            {
+              "$array": [
+                true,
+                false
+              ]
+            },
+            {
+              "$coalesce": [
+                true,
+                "",
+                true
+              ]
+            },
+            {
+              "$index": null
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "seed": 20261219,
+  "valid": [
+    {
+      "name": "generated-1-000",
+      "spec": {}
+    },
+    {
+      "name": "generated-1-001",
+      "spec": {
+        "suggest": 1
+      }
+    },
+    {
+      "name": "generated-1-002",
+      "spec": {
+        "suggest": {
+          "$first": {
+            "$first": {
+              "$first": {
+                "$first": {
+                  "$first": {
+                    "$first": {
+                      "$first": {
+                        "$first": {
+                          "$first": {
+                            "$first": {
+                              "$first": {
+                                "$first": {
+                                  "$first": {
+                                    "$first": {
+                                      "$first": {
+                                        "$first": {
+                                          "$first": {
+                                            "$first": {
+                                              "$first": {
+                                                "$first": {
+                                                  "$first": {
+                                                    "$first": {
+                                                      "$first": {
+                                                        "$first": {
+                                                          "$first": {
+                                                            "$first": {
+                                                              "$first": {
+                                                                "$first": {
+                                                                  "$first": {
+                                                                    "$first": {
+                                                                      "$first": {
+                                                                        "$first": {
+                                                                          "$get": "$.a"
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "generated-1-005",
+      "spec": {
+        "suggest": {
+          "$get": "$.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "name": "generated-1-023",
+      "spec": {
+        "suggest": {
+          "$concat": [
+            "a",
+            {
+              "$get": "$.b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-024",
+      "spec": {
+        "suggest": {
+          "$coalesce": [
+            null,
+            {
+              "$get": "$.b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-025",
+      "spec": {
+        "suggest": {
+          "$default": [
+            {
+              "$get": "$.b"
+            },
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-026",
+      "spec": {
+        "suggest": {
+          "$toNumber": {
+            "$get": "$.b"
+          }
+        }
+      }
+    },
+    {
+      "name": "generated-1-027",
+      "spec": {
+        "suggest": {
+          "$toString": {
+            "$get": "$.b"
+          }
+        }
+      }
+    },
+    {
+      "name": "generated-1-029",
+      "spec": {
+        "suggest": {
+          "$object": {
+            "toString": {
+              "$get": "$.a"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "generated-1-033",
+      "spec": {
+        "suggest": 0
+      }
+    },
+    {
+      "name": "generated-1-034",
+      "spec": {
+        "search": true
+      }
+    },
+    {
+      "name": "generated-1-037",
+      "spec": {
+        "reverse": 0
+      }
+    },
+    {
+      "name": "generated-1-039",
+      "spec": {
+        "search": {
+          "$toNumber": {
+            "$default": [
+              {
+                "$default": [
+                  {
+                    "$object": {
+                      "a": 3.5,
+                      "b": true
+                    }
+                  },
+                  {
+                    "$toString": false
+                  }
+                ]
+              },
+              {
+                "$array": []
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "generated-1-040",
+      "spec": {
+        "search": {
+          "$concat": [
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-045",
+      "spec": {
+        "reverse": 0
+      }
+    },
+    {
+      "name": "generated-1-046",
+      "spec": {
+        "suggest": {
+          "$concat": [
+            true,
+            -1
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-048",
+      "spec": {
+        "reverse": false
+      }
+    },
+    {
+      "name": "generated-1-050",
+      "spec": {
+        "reverse": {
+          "$get": "$.list"
+        }
+      }
+    },
+    {
+      "name": "generated-1-052",
+      "spec": {
+        "suggest": null
+      }
+    },
+    {
+      "name": "generated-1-053",
+      "spec": {
+        "suggest": 0
+      }
+    },
+    {
+      "name": "generated-1-055",
+      "spec": {
+        "search": {
+          "$get": "$.list"
+        }
+      }
+    },
+    {
+      "name": "generated-1-057",
+      "spec": {
+        "search": 1
+      }
+    },
+    {
+      "name": "generated-1-059",
+      "spec": {
+        "search": {
+          "$get": "$.a"
+        }
+      }
+    },
+    {
+      "name": "generated-1-062",
+      "spec": {
+        "suggest": {
+          "$default": [
+            1,
+            {
+              "$toNumber": {
+                "$toNumber": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-065",
+      "spec": {
+        "suggest": -1
+      }
+    },
+    {
+      "name": "generated-1-070",
+      "spec": {
+        "reverse": false
+      }
+    },
+    {
+      "name": "generated-1-071",
+      "spec": {
+        "reverse": {
+          "$default": [
+            {
+              "$toString": {
+                "$object": {
+                  "hasOwnProperty": 0,
+                  "valueOf": 1
+                }
+              }
+            },
+            3.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-072",
+      "spec": {
+        "suggest": {
+          "$toNumber": {
+            "$toNumber": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "generated-1-075",
+      "spec": {
+        "suggest": null
+      }
+    },
+    {
+      "name": "generated-1-076",
+      "spec": {
+        "suggest": {
+          "$toNumber": -1
+        }
+      }
+    },
+    {
+      "name": "generated-1-079",
+      "spec": {
+        "reverse": {
+          "$toNumber": {
+            "$toString": {
+              "$get": "$.list"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "generated-1-080",
+      "spec": {
+        "search": {
+          "$get": "$.list"
+        }
+      }
+    },
+    {
+      "name": "generated-1-082",
+      "spec": {
+        "reverse": 1
+      }
+    },
+    {
+      "name": "generated-1-084",
+      "spec": {
+        "reverse": {
+          "$toString": 0
+        }
+      }
+    },
+    {
+      "name": "generated-1-086",
+      "spec": {
+        "reverse": {
+          "$concat": [
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-087",
+      "spec": {
+        "search": null
+      }
+    },
+    {
+      "name": "generated-1-088",
+      "spec": {
+        "reverse": 0
+      }
+    },
+    {
+      "name": "generated-1-090",
+      "spec": {
+        "reverse": {
+          "$coalesce": []
+        }
+      }
+    },
+    {
+      "name": "generated-1-093",
+      "spec": {
+        "suggest": 0
+      }
+    },
+    {
+      "name": "generated-1-095",
+      "spec": {
+        "search": {
+          "$toString": 0
+        }
+      }
+    },
+    {
+      "name": "generated-1-096",
+      "spec": {
+        "reverse": {
+          "$default": [
+            {
+              "$toString": true
+            },
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-097",
+      "spec": {
+        "search": null
+      }
+    },
+    {
+      "name": "generated-1-098",
+      "spec": {
+        "suggest": {
+          "$array": [
+            1,
+            {
+              "$get": "$.toString"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "generated-1-099",
+      "spec": {
+        "search": 3.5
+      }
+    },
+    {
+      "name": "generated-1-101",
+      "spec": {
+        "reverse": null
+      }
+    },
+    {
+      "name": "generated-1-102",
+      "spec": {
+        "reverse": {
+          "$get": "$.toString"
+        }
+      }
+    },
+    {
+      "name": "generated-1-103",
+      "spec": {
+        "search": 1
+      }
+    },
+    {
+      "name": "generated-1-104",
+      "spec": {
+        "reverse": {
+          "$coalesce": []
+        }
+      }
+    },
+    {
+      "name": "generated-1-106",
+      "spec": {
+        "reverse": 1
+      }
+    },
+    {
+      "name": "generated-1-107",
+      "spec": {
+        "reverse": {
+          "$object": {
+            "a": {
+              "$default": [
+                -1,
+                null
+              ]
+            },
+            "b": "",
+            "hasOwnProperty": {
+              "$coalesce": [
+                false
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "generated-1-109",
+      "spec": {
+        "search": 1
+      }
+    },
+    {
+      "name": "generated-1-110",
+      "spec": {
+        "suggest": false
+      }
+    },
+    {
+      "name": "generated-1-111",
+      "spec": {
+        "search": 0
+      }
+    },
+    {
+      "name": "generated-1-113",
+      "spec": {
+        "suggest": 0
+      }
+    },
+    {
+      "name": "generated-1-116",
+      "spec": {
+        "suggest": 1
+      }
+    },
+    {
+      "name": "generated-1-119",
+      "spec": {
+        "search": {
+          "$default": [
+            1,
+            1
+          ]
+        }
+      }
+    }
+  ]
+}
