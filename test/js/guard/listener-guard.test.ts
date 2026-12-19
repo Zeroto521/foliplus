@@ -157,8 +157,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/ExportControl/session.ts",
-    line: 359,
-    lines: [359, 364],
+    line: 348,
+    lines: [348, 353],
     reason: "export preview click is owned by the export session",
   },
   {
@@ -249,8 +249,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/BaseControl.ts",
-    line: 214,
-    lines: [214, 219],
+    line: 285,
+    lines: [285, 290],
     reason: "BaseControl implements the sanctioned on/onMap/effect listener lifecycle",
   },
 ];

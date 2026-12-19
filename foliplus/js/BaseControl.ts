@@ -44,7 +44,16 @@
 //     what this class exists for.
 //   - `this.signal` throws when the control is detached; a detached read
 //     is a programming error, and a silent fallback would hide it.
-import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
+import { identityRegistryOf, isBuiltinOwner } from "#core/controlIdentity.js";
+import {
+  type ControlEventProducer,
+  EVENTS,
+  type OwnerRegistration,
+  type ProducerTransport,
+  createOwnerRegistration,
+  ensureEvents,
+  publish,
+} from "#core/event/index.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
@@ -52,6 +61,10 @@ import { createLogger } from "#platform/log.js";
 const log = createLogger("BaseControl");
 
 class BaseControl extends L.Control {
+  /** The owner namespace this control type declares in `defineControl`; absent
+   *  for anonymous controls, which can only subscribe. */
+  static eventNamespace?: string;
+
   /**
    * One AbortController per mounting. Installed on every `onAdd()` so
    * listeners registered inside `buildDOM()` capture the signal for that
@@ -73,6 +86,14 @@ class BaseControl extends L.Control {
    * second call within the same mounting cycle short-circuits.
    */
   private removed = false;
+
+  /** Active owner handle for this mounting; null when not registered. */
+  private owner: OwnerRegistration | null = null;
+
+  /** The typed capability for component-owned events; null when this control
+   *  declares no namespace. Subclasses produce through it, never through the
+   *  bus. */
+  protected eventProducer: ControlEventProducer | null = null;
 
   mapListeners: Array<[string, L.LeafletEventHandlerFn]> = [];
   cleanups: Array<() => void> = [];
@@ -96,28 +117,40 @@ class BaseControl extends L.Control {
     // controller is exactly the failure mode to prevent.
     this.ac = new AbortController();
     this.removed = false;
-    const container = this.buildDOM?.() ?? this.build?.() ?? dom.el("div");
-    L.DomEvent.disableClickPropagation(container);
-    L.DomEvent.disableScrollPropagation(container);
-    // Ready signal: other controls (LayerControl's init pass) can run on
-    // attach completion instead of a fixed delay.
-    // Only the bus acquisition is best-effort: a map without a bus is a
-    // lightweight stub, where init falls back to its synchronous pass. A
-    // CONTROL_ATTACHED consumer failure is not swallowed — it is a settled
-    // broadcast, so every listener has run and the first failure propagates
-    // to the control that just attached.
-    let events: ReturnType<typeof ensureEvents>;
+    // Claim the namespace before the DOM/build runs: a manager constructed
+    // from buildDOM may need its producer during construction. A build that
+    // throws releases the claim again in the catch below.
+    let events: ReturnType<typeof ensureEvents> | null = null;
     try {
       events = ensureEvents(this._map);
     } catch {
-      return container;
+      // A lightweight stub map has no bus; a namespace-owning control then
+      // has no producer, which its manager must tolerate in that environment.
     }
-    // origin-exempt: attachment is a lifecycle broadcast with no self-echo
-    // consumer — every control is new, no subscriber initiated it.
-    publish(events, EVENTS.CONTROL_ATTACHED, {
-      component: this.constructor.name,
-    });
-    return container;
+    if (events) this.bindEventProducer(events);
+    try {
+      const container = this.buildDOM?.() ?? this.build?.() ?? dom.el("div");
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+      // Ready signal: other controls (LayerControl's init pass) can run on
+      // attach completion instead of a fixed delay.
+      // Only the bus acquisition is best-effort: a map without a bus is a
+      // lightweight stub, where init falls back to its synchronous pass. A
+      // CONTROL_ATTACHED consumer failure is not swallowed — it is a settled
+      // broadcast, so every listener has run and the first failure propagates
+      // to the control that just attached.
+      if (events) {
+        // origin-exempt: attachment is a lifecycle broadcast with no self-echo
+        // consumer — every control is new, no subscriber initiated it.
+        publish(events, EVENTS.CONTROL_ATTACHED, {
+          component: this.constructor.name,
+        });
+      }
+      return container;
+    } catch (error) {
+      this.disposeEventProducer();
+      throw error;
+    }
   }
 
   onRemove(): void {
@@ -166,7 +199,45 @@ class BaseControl extends L.Control {
       this.mapListeners = [];
       this.cleanups = [];
       this.ac = null;
+      this.disposeEventProducer();
     }
+  }
+
+  private disposeEventProducer(): void {
+    this.owner?.release();
+    this.owner = null;
+    this.eventProducer = null;
+  }
+
+  /** Claim this control's declared namespace for this mounting. The registry
+   *  allocates the owner id; the producer is bound to it. */
+  private bindEventProducer(events: ReturnType<typeof ensureEvents>): void {
+    if (this.owner) return;
+    const Ctor = this.constructor as typeof BaseControl;
+    const namespace = Ctor.eventNamespace;
+    if (!namespace) return;
+    const transport: ProducerTransport = {
+      emit: (event, payload, origin) => {
+        if (payload === undefined) events.publish(event, origin);
+        else events.publish(event, payload, origin);
+      },
+      declarePolicy: event => events.declareNotification(event),
+    };
+    this.owner = createOwnerRegistration(
+      identityRegistryOf(this._map),
+      transport,
+      {
+        namespace,
+        displayName: Ctor.name,
+        provider: Ctor.name,
+        ctor: Ctor.name,
+      },
+      {},
+      // The reserved root is legal only for the manifest's own control; every
+      // other caller goes through the same public validator and is refused.
+      { allowReserved: isBuiltinOwner(namespace, Ctor.name) },
+    );
+    this.eventProducer = this.owner.events ?? null;
   }
 
   /** Override to release resources on removal. Called before auto-unbind. */

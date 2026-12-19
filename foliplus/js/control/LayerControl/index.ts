@@ -19,7 +19,9 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
   config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_LAYERS,
-  createManager: env => {
+  eventNamespace: "foliplus.layer",
+  createManager: (env, events) => {
+    if (!events) throw new Error("LayerControl requires an event producer");
     // The registry seed is the CONF row plus the two author-payload fields.
     // They are read through `LayerData` (the schema type) rather than trusted
     // through the `LayerRecord` cast below: the cast erases the bridge, so a
@@ -50,6 +52,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
       T: env.T,
       _: env._,
       log: env.log,
+      eventProducer: events,
     });
     return manager;
   },

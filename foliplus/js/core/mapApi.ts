@@ -65,6 +65,14 @@ const MAP_API_MOUNTS = [
     reason: "third parties subscribe only; emit/publish stay on the internal bus",
   },
   {
+    field: "registerOwner",
+    owners: ["core/event/eventBus.ts"],
+    face: "PUBLIC_ACTION",
+    reason:
+      "third-party event owners register a namespace and receive a typed capability",
+    doc: "doc/source/guide/event-bus.md#registering-an-event-owner",
+  },
+  {
     field: "geocodeProvider",
     owners: ["control/SearchControl/index.ts"],
     face: "DATA",

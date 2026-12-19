@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ExportManager } from "#control/ExportControl/manager.js";
 
 /** The entry narrows CONFIG once; the manager receives that exact type. */
-type ManagerConfig = ConstructorParameters<typeof ExportManager>[2];
+type ManagerConfig = ConstructorParameters<typeof ExportManager>[3];
 
 describe("ExportControl config narrowing", () => {
   it("rejects a flat config with a misspelt required key", () => {

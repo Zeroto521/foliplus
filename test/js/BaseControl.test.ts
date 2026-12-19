@@ -70,6 +70,59 @@ describe("BaseControl", () => {
     expect(seen[0]).toMatchObject({ component: "TestCtrl" });
   });
 
+  it("binds the declared owner producer before buildDOM and releases it on remove", () => {
+    let producer: unknown = null;
+
+    class TestCtrl extends BaseControl {
+      static eventNamespace = "acme.probe";
+      buildDOM() {
+        producer = this.eventProducer;
+        return document.createElement("div");
+      }
+    }
+    const ctrl = new TestCtrl();
+    ctrl._map = map;
+
+    ctrl.onAdd();
+
+    const events = producer as {
+      active: boolean;
+      identity: { namespace: string };
+    };
+    expect(events.identity.namespace).toBe("acme.probe");
+    expect(events.active).toBe(true);
+    ctrl.onRemove();
+    expect(events.active).toBe(false);
+  });
+
+  it("refuses the reserved foliplus root for a non-manifest control", () => {
+    class TestCtrl extends BaseControl {
+      static eventNamespace = "foliplus.evil";
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    const ctrl = new TestCtrl();
+    ctrl._map = map;
+
+    expect(() => ctrl.onAdd()).toThrow(/reserved/);
+  });
+
+  it("allows the manifest's own control to use the reserved root", () => {
+    class ManifestCtrl extends BaseControl {
+      static eventNamespace = "foliplus.export";
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    Object.defineProperty(ManifestCtrl, "name", { value: "ExportControl" });
+    const ctrl = new ManifestCtrl();
+    ctrl._map = map;
+
+    expect(ctrl.onAdd()).toBeInstanceOf(HTMLElement);
+    ctrl.onRemove();
+  });
+
   it("records a CONTROL_ATTACHED consumer failure without blocking the mount", () => {
     const seen: unknown[] = [];
 

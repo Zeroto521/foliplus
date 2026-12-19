@@ -1,6 +1,9 @@
 import { makeConfig } from "../../config-fixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { afterEach, beforeEach, vi } from "vitest";
+import { identityRegistryOf } from "#core/controlIdentity.js";
+import { ensureEvents } from "#core/event/index.js";
+import { createOwnerRegistration } from "#core/event/index.js";
 import {
   ROLE,
   folderDocKey,
@@ -699,6 +702,24 @@ const initFixture = (
 
   options.beforeController?.(map);
 
+  const bus = ensureEvents(map);
+  const owner = createOwnerRegistration(
+    identityRegistryOf(map),
+    {
+      emit: (event, payload, origin) => {
+        if (payload === undefined) bus.publish(event, origin);
+        else bus.publish(event, payload, origin);
+      },
+      declarePolicy: event => bus.declareNotification(event),
+    },
+    {
+      namespace: "foliplus.layer",
+      displayName: "LayerControl",
+      provider: "LayerControl",
+    },
+    {},
+    { allowReserved: true },
+  );
   const manager = createController(
     map,
     options.data ?? [
@@ -711,11 +732,17 @@ const initFixture = (
         paneName: "tilePane",
       },
     ],
-    undefined,
+    {
+      T: TEST_ENV.T,
+      log: TEST_ENV.log,
+      get config(): ConfigLayer {
+        return TEST_ENV.config;
+      },
+    },
     options.filterScheduler ?? SYNC_FILTER_FRAME,
   );
   manager.enforceOrder();
-  manager.ui = new LayerUI(manager, TEST_ENV);
+  manager.ui = new LayerUI(manager, { ...TEST_ENV, eventProducer: owner.events });
   const ui = manager.ui!;
   options.beforeAttach?.(manager, ui);
 
