@@ -1051,6 +1051,8 @@ def make_browser_page(
     name: str = "page",
     prelude: str | None = None,
     page_options: dict[str, Any] | None = None,
+    serve_over_http: bool = False,
+    csp: str | None = None,
 ):
     """Write *html* to a temp file and return a Playwright page with console
     error collection.
@@ -1066,6 +1068,18 @@ def make_browser_page(
         Optional Playwright context options for this page's fresh context
         (e.g. ``device_scale_factor`` for a HiDPI run). Omitted keeps
         Playwright's defaults.
+    serve_over_http
+        Serve the document from ``http://foliplus.test`` (intercepted by a
+        page route) instead of ``file://``. Needed for a real
+        Content-Security-Policy: a ``file://`` document has an opaque origin,
+        so scheme sources and ``<meta>`` policies do not behave like a served
+        page. The page's local ``file://`` assets are rewritten to the same
+        origin and fulfilled from disk; CDN URLs keep going through the
+        offline route.
+    csp
+        Optional Content-Security-Policy sent as a real response header (only
+        meaningful with *serve_over_http*). Omit ``'unsafe-eval'`` to prove the
+        bundle needs no dynamic code.
 
     Returns
     -------
@@ -1074,10 +1088,40 @@ def make_browser_page(
         (excluding resource-load failures).
     """
     html_path = tmp_path / f"{name}.html"
+    origin = "http://foliplus.test"
+    assets: dict[str, str] = {}
+    http_document: str | None = None
+    if serve_over_http:
+
+        def rewrite(match: re.Match[str]) -> str:
+            url = match.group(0)
+            key = f"/fs{len(assets)}"
+            assets[key] = url[len("file:///") :]
+            return origin + key
+
+        html = re.sub(r"file:///[^\"')]+", rewrite, html)
+        http_document = _inject_layer_ctrl(_inject_window_map(html))
     html_path.write_text(_inject_layer_ctrl(_inject_window_map(html)), encoding="utf-8")
     page = browser.new_page(**(page_options or {}))
     if prelude is not None:
         page.add_init_script(prelude)
+    if http_document is not None:
+        headers = {"Content-Type": "text/html; charset=utf-8"}
+        if csp is not None:
+            headers["Content-Security-Policy"] = csp
+
+        def serve(route) -> None:
+            url = route.request.url
+            if url == f"{origin}/{name}.html":
+                route.fulfill(status=200, headers=headers, body=http_document)
+                return
+            for key, path in assets.items():
+                if url.endswith(key):
+                    route.fulfill(status=200, path=path)
+                    return
+            route.fallback()
+
+        page.route(f"{origin}/**", serve)
     errors: list[str] = []
     page.on(
         "console",
@@ -1088,7 +1132,10 @@ def make_browser_page(
             else None
         ),
     )
-    page.goto(f"file://{html_path}", wait_until="domcontentloaded")
+    if http_document is not None:
+        page.goto(f"{origin}/{name}.html", wait_until="domcontentloaded")
+    else:
+        page.goto(f"file://{html_path}", wait_until="domcontentloaded")
     return page, errors
 
 

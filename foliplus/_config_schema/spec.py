@@ -2,11 +2,30 @@
 
 from __future__ import annotations
 
+import ast
+import builtins
 from dataclasses import dataclass
 from types import UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
 from .tag import SUPPORTED_TAGS, TS_OBJECTS, TS_PRIMITIVES, UNSET, validate_shape
+
+_ALLOWED_BUILTINS = frozenset(
+    {
+        "bool",
+        "bytes",
+        "dict",
+        "float",
+        "frozenset",
+        "int",
+        "list",
+        "object",
+        "set",
+        "str",
+        "tuple",
+        "type",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -244,12 +263,27 @@ def evaluate(arg: Any) -> Any:
     rather than the type. Resolve it against the module's globals so a
     nullable union is recognized the same way whether it is spelled
     ``X | None`` or ``Optional[X]``.
+
+    Only a module-level name or a literal is resolved: the annotation text is
+    developer-authored, but running it as code was a needless capability. An
+    expression this cannot resolve fails loudly instead of executing.
     """
     if not isinstance(arg, str):
         return arg
     if arg == "None":
         return type(None)
-    return eval(arg, globals())
+    # Only type names resolve from the builtin namespace: annotation text must
+    # never hand back a callable like eval/exec/__import__/open.
+    namespace = {
+        **{name: vars(builtins)[name] for name in _ALLOWED_BUILTINS},
+        **{key: value for key, value in globals().items() if not key.startswith("__")},
+    }
+    if arg in namespace:
+        return namespace[arg]
+    try:
+        return ast.literal_eval(arg)
+    except (ValueError, SyntaxError):
+        raise ValueError(f"unsupported union branch annotation: {arg!r}") from None
 
 
 def is_nullable(hint: Any) -> bool:

@@ -85,3 +85,32 @@ class TestFieldSpecValidation:
         object.__setattr__(spec, "ts", "bogus")
         with pytest.raises(ValueError, match="unknown FieldSpec.ts"):
             render_ts_type(spec)
+
+
+def test_evaluate_never_executes_annotation_text() -> None:
+    # A union branch annotation is text from the source; only a module-level
+    # name or a literal resolves, arbitrary code must raise instead of running.
+    from foliplus._config_schema import evaluate
+
+    assert evaluate("None") is type(None)
+    assert evaluate("int") is int
+    assert evaluate(7) == 7
+    with pytest.raises(ValueError, match="unsupported union branch annotation"):
+        evaluate("__import__('os').getcwd()")
+    # The builtin namespace is an allowlist: no dangerous callable comes back.
+    for name in (
+        "eval",
+        "exec",
+        "__import__",
+        "open",
+        "compile",
+        "globals",
+        "__builtins__",
+    ):
+        with pytest.raises(ValueError, match="unsupported union branch annotation"):
+            evaluate(name)
+    # A subscripted branch is a deliberate tightening: the old eval accepted
+    # it, but a get_args() branch of a resolved union is never a subscript
+    # string (the only string form observed is "None").
+    with pytest.raises(ValueError, match="unsupported union branch annotation"):
+        evaluate("list[int]")
