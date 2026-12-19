@@ -15,9 +15,10 @@ import {
 } from "./record.js";
 import type { DomainReducer } from "./type.js";
 
-/** 100ms, 1s, then 10s three more times: a transient quota/lock recovers, a
- *  permanently rejecting backend stops burning timers after five retries. */
-const RETRY_DELAYS_MS: readonly number[] = [100, 1000, 10000, 10000, 10000];
+/** The accepted I6 policy: 100ms, 1s, 10s, at most three retries. A transient
+ *  quota/lock recovers; a permanently rejecting backend stops burning timers
+ *  after the third. */
+const RETRY_DELAYS_MS: readonly number[] = [100, 1000, 10000];
 const DEFAULT_DEBOUNCE_MS = 100;
 
 /** Apply every pending update in submission order. Updates captured before a

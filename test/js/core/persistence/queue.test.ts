@@ -183,6 +183,35 @@ describe("persistence queue", () => {
     expect(storage.store.get("probe")).toEqual({ version: 1, value: 3 });
   });
 
+  it("pins the accepted I6 retry schedule: 100ms, 1s, 10s, at most three retries", () => {
+    vi.useFakeTimers();
+    const storage = flakyStorage(99);
+    const failures: any[] = [];
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: storage.port,
+        debounceMs: 100,
+        onFailure: failure => failures.push(failure),
+      },
+    ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => 1);
+    vi.advanceTimersByTime(100); // debounce -> first write fails
+    expect(storage.counts.writes).toBe(1);
+    vi.advanceTimersByTime(100); // retry 1
+    expect(storage.counts.writes).toBe(2);
+    vi.advanceTimersByTime(1000); // retry 2
+    expect(storage.counts.writes).toBe(3);
+    vi.advanceTimersByTime(10000); // retry 3 -> terminal
+    expect(storage.counts.writes).toBe(4);
+    vi.advanceTimersByTime(60000); // no fourth retry
+    expect(storage.counts.writes).toBe(4);
+    expect(failures).toHaveLength(1);
+    expect(failures[0].attempts).toBe(4); // one initial write + three retries
+    expect(handle.stats().retries).toBe(3);
+  });
+
   it("isolates one throwing reducer inside a merged owner update", () => {
     const storage = flakyStorage();
     const failures: any[] = [];
