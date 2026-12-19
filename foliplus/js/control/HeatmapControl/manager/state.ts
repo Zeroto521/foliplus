@@ -1,12 +1,7 @@
 // control/HeatmapControl/manager/state — local helpers take the manager as their first argument; persistence helpers are aliased as-is.
 import * as CONST from "../const.js";
 import type { HeatmapManager } from "./core.js";
-import {
-  applySavedConfig,
-  clearSavedConfig,
-  loadSavedConfig,
-  resolveClassifyMethod,
-} from "./persistence.js";
+import { applySavedConfig, resolveClassifyMethod } from "./persistence.js";
 import type { FilterResetScope } from "./type.js";
 import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 import { LAYER_COMMAND } from "#core/layer/index.js";
@@ -87,12 +82,24 @@ const saveConfig = (m: HeatmapManager) => {
   // pick changed: re-resolve on the next read instead of trusting a value
   // computed before the pick moved.
   m.invalidateEffectiveField();
-  m.persist.schedule();
+  m.saved.save(m);
 };
 
 /** Flush any pending write through the binding — idempotent and teardown-safe. */
 const flush = (m: HeatmapManager) => {
-  m.persist.flush();
+  m.saved.flush();
+};
+
+/** Load the durable record through the owner handle. */
+const loadSavedConfig = (m: HeatmapManager) => m.saved.load();
+
+/** Drop the durable record (the panel's Clear owns this decision). */
+const clearSavedConfig = (m: HeatmapManager) => m.saved.clear();
+
+/** Teardown: flush this instance's dirty state, then release the record. */
+const disposePersistence = (m: HeatmapManager) => {
+  m.saved.flush();
+  m.saved.dispose();
 };
 
 /** Drop the LayerControl-side record this draw left behind — visibility,
@@ -146,6 +153,7 @@ const stateMethods = {
   saveConfig,
   flush,
   clearSavedConfig,
+  disposePersistence,
   clearLayerState,
   syncSourceMeta,
   applySavedConfig,

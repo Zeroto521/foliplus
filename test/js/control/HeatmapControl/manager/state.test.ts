@@ -147,6 +147,14 @@ describe("resetState — CONTRACT fields", () => {
 describe("HeatmapManager — versioned persisted config", () => {
   const KEY = CONST.STORAGE.KEY;
 
+  /** The kernel reads the record once when the manager mounts, so a test that
+   *  exercises the read path seeds storage first and then builds the manager. */
+  const managerReading = (stored?: string) => {
+    if (stored === undefined) window.localStorage.removeItem(KEY);
+    else window.localStorage.setItem(KEY, stored);
+    return makeManager();
+  };
+
   describe("saveConfig — writes the version stamp", () => {
     it("includes version alongside every other persisted field", () => {
       const m = makeManager();
@@ -219,43 +227,37 @@ describe("HeatmapManager — versioned persisted config", () => {
 
   describe("loadSavedConfig — current envelope version only", () => {
     it("returns null when nothing is stored", () => {
-      expect(makeManager().loadSavedConfig()).toBeNull();
+      expect(managerReading().loadSavedConfig()).toBeNull();
     });
 
     it("returns the current-envelope record's payload", () => {
-      const m = makeManager();
       const cfg = {
         version: CONST.RECORD_VERSION,
         layerId: "x",
         agg: "sum",
         method: "jenks",
       };
-      window.localStorage.setItem(
-        KEY,
+      const m = managerReading(
         JSON.stringify({ version: CONST.RECORD_VERSION, data: cfg }),
       );
       expect(m.loadSavedConfig()).toEqual(cfg);
     });
 
     it("discards a pre-envelope flat record instead of applying it", () => {
-      const m = makeManager();
       const legacy = { layerId: "x", agg: "sum", method: "jenks", scheme: "Reds" };
-      window.localStorage.setItem(KEY, JSON.stringify(legacy));
+      const m = managerReading(JSON.stringify(legacy));
       expect(m.loadSavedConfig()).toBeNull();
     });
 
     it("discards an older/unknown-version envelope instead of applying it", () => {
-      const m = makeManager();
-      window.localStorage.setItem(
-        KEY,
+      const m = managerReading(
         JSON.stringify({ version: 999, data: { layerId: "x", agg: "sum" } }),
       );
       expect(m.loadSavedConfig()).toBeNull();
     });
 
     it("returns null for corrupted JSON", () => {
-      const m = makeManager();
-      window.localStorage.setItem(KEY, "not-json");
+      const m = managerReading("not-json");
       expect(m.loadSavedConfig()).toBeNull();
     });
   });
@@ -271,11 +273,17 @@ describe("HeatmapManager — versioned persisted config", () => {
         KEY,
         JSON.stringify({ version: CONST.RECORD_VERSION, data: record }),
       );
+    /** Seed one payload and read it through a freshly mounted manager: the
+     *  kernel parses at registration, so a second payload needs a new mount. */
+    const loadAfter = (record: unknown) => {
+      store(record);
+      return makeManager().loadSavedConfig();
+    };
 
     it("drops a method the classifier does not implement", () => {
+      store({ method: "bogus", agg: "sum", scheme: "Reds" });
       const m = makeManager();
       const before = m.method;
-      store({ method: "bogus", agg: "sum", scheme: "Reds" });
       const loaded = m.loadSavedConfig()!;
       expect(loaded.method).toBeUndefined();
       // The neighbouring fields are unaffected by one bad one.
@@ -287,28 +295,20 @@ describe("HeatmapManager — versioned persisted config", () => {
 
     it("rejects a padded or differently-cased method", () => {
       // A method is a protocol token, so padding and case are meaningful.
-      const m = makeManager();
-      store({ method: " equal " });
-      expect(m.loadSavedConfig()!.method).toBeUndefined();
-      store({ method: "EQUAL" });
-      expect(m.loadSavedConfig()!.method).toBeUndefined();
-      store({ method: "equal" });
-      expect(m.loadSavedConfig()!.method).toBe("equal");
+      expect(loadAfter({ method: " equal " })!.method).toBeUndefined();
+      expect(loadAfter({ method: "EQUAL" })!.method).toBeUndefined();
+      expect(loadAfter({ method: "equal" })!.method).toBe("equal");
     });
 
     it("drops an unknown aggregation and a non-integer class count", () => {
-      const m = makeManager();
-      store({ agg: "median", numClasses: 3.5, scheme: "Reds" });
-      const loaded = m.loadSavedConfig()!;
+      const loaded = loadAfter({ agg: "median", numClasses: 3.5, scheme: "Reds" })!;
       expect(loaded.agg).toBeUndefined();
       expect(loaded.numClasses).toBeUndefined();
       expect(loaded.scheme).toBe("Reds");
     });
 
     it("clamps an out-of-range class count and keeps a null layerId", () => {
-      const m = makeManager();
-      store({ numClasses: 99, layerId: null });
-      const loaded = m.loadSavedConfig()!;
+      const loaded = loadAfter({ numClasses: 99, layerId: null })!;
       expect(loaded.numClasses).toBe(CLASS_COUNT.MAX);
       // null means "the user cleared the selection", so it is preserved
       // rather than treated as an absent field.
@@ -318,35 +318,28 @@ describe("HeatmapManager — versioned persisted config", () => {
     it("drops a payload version stamp that is not a positive integer", () => {
       // The payload may carry its own stamp; present-but-invalid is not a
       // version at all.
-      const m = makeManager();
-      store({ version: 0, agg: "sum" });
-      expect(m.loadSavedConfig()!.version).toBeUndefined();
-      expect(m.loadSavedConfig()!.agg).toBe("sum");
-      store({ version: 1.5 });
-      expect(m.loadSavedConfig()!.version).toBeUndefined();
-      store({ version: "3" });
-      expect(m.loadSavedConfig()!.version).toBeUndefined();
+      const zero = loadAfter({ version: 0, agg: "sum" })!;
+      expect(zero.version).toBeUndefined();
+      expect(zero.agg).toBe("sum");
+      expect(loadAfter({ version: 1.5 })!.version).toBeUndefined();
+      expect(loadAfter({ version: "3" })!.version).toBeUndefined();
     });
 
     it("clamps a border weight the way the live setter does", () => {
       // The panel offers BORDER_WEIGHT, so a record must not enter the
       // manager through a wider gate than the UI itself provides.
-      const m = makeManager();
-      store({ borderWeight: -4 });
-      expect(m.loadSavedConfig()!.borderWeight).toBe(BORDER_WEIGHT.MIN);
-      store({ borderWeight: 99 });
-      expect(m.loadSavedConfig()!.borderWeight).toBe(BORDER_WEIGHT.MAX);
+      expect(loadAfter({ borderWeight: -4 })!.borderWeight).toBe(BORDER_WEIGHT.MIN);
+      expect(loadAfter({ borderWeight: 99 })!.borderWeight).toBe(BORDER_WEIGHT.MAX);
     });
 
     it("drops a label format outside the NumberStyle union", () => {
-      const m = makeManager();
       store({ labelFormat: "currency" });
-      expect(m.loadSavedConfig()!.labelFormat).toBeUndefined();
+      expect(makeManager().loadSavedConfig()!.labelFormat).toBeUndefined();
     });
 
     it("ignores a non-object record and leaves the one-shot guard alone", () => {
-      const m = makeManager();
       store([1, 2, 3]);
+      const m = makeManager();
       expect(m.loadSavedConfig()).toBeNull();
       m.applySavedConfig([1, 2, 3] as never);
       expect(m.state.hasScanned).toBe(false);
@@ -411,15 +404,14 @@ describe("HeatmapManager — versioned persisted config", () => {
       // parser drops empty strings, so applying it leaves the manager's
       // default in place; the first updateFieldSelector resolves and persists
       // the first numeric field (covered in ui.test.ts).
+      window.localStorage.setItem(
+        KEY,
+        JSON.stringify({ version: CONST.RECORD_VERSION, data: { field: "" } }),
+      );
       const m = makeManager();
-      m.selectedLayerId = "layer_abc";
-      m.field = "";
-      m.saveConfig();
-      const stored = JSON.parse(window.localStorage.getItem(KEY)!);
-      expect(stored.data.field).toBe("");
-      const m2 = makeManager();
-      m2.applySavedConfig(m.loadSavedConfig()!);
-      expect(m2.field).toBe("");
+      expect(m.loadSavedConfig()).toEqual({});
+      m.applySavedConfig(m.loadSavedConfig()!);
+      expect(m.field).toBe("");
     });
 
     it("stores an explicit field pick as the real name", () => {

@@ -186,6 +186,9 @@ class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
         // (write-through here, so the flush is a no-op safety net). A storage
         // error is already swallowed inside saveRecord.
         ["flush", () => this.manager?.flush()],
+        // Release this instance's record capability: the last manager on the
+        // map unregisters the record after the flush above.
+        ["dispose-persistence", () => this.manager?.disposePersistence()],
         // clearHeatmapCanvas retires the overlay entry and can raise; the
         // overlay's own destroy is queued after it so the canvas and pane are
         // released either way. It also closes the picker's dropdown through

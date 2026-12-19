@@ -26,9 +26,6 @@ const INIT_NAMES = [
 ] as const;
 const LIFE_NAMES = ["bindMapEvents", "onBeforeExport", "onAfterExport"] as const;
 
-/** The two state helpers remain zero-arg aliases of the persistence helpers. */
-const ZERO_ARG_STATE = new Set(["loadSavedConfig", "clearSavedConfig"]);
-
 /**
  * A manager whose parts are the real factories, built from core.js alone.
  * No prototype table exists any more: the explicit class delegates under test
@@ -149,11 +146,7 @@ describe("HeatmapManager part composition surface", () => {
         surface[name]();
         expect(spy, `${part}.${name}`).toHaveBeenCalled();
         const args = spy.mock.calls[0] as unknown[];
-        if (part === "state" && ZERO_ARG_STATE.has(name)) {
-          expect(args.length, name).toBe(0);
-        } else {
-          expect(args[0], name).toBe(m);
-        }
+        expect(args[0], name).toBe(m);
         vi.restoreAllMocks();
       }
     }

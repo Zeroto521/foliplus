@@ -847,7 +847,7 @@ describe("HeatmapManager mixin split", () => {
     }
   });
 
-  it("keeps load/clear manager methods spy-able after zero-arg part dispatch", () => {
+  it("keeps load/clear manager methods spy-able after part dispatch", () => {
     const m = makeManager();
     const loadPart = vi.spyOn(stateMethods, "loadSavedConfig");
     const clearPart = vi.spyOn(stateMethods, "clearSavedConfig");
@@ -859,8 +859,8 @@ describe("HeatmapManager mixin split", () => {
 
     expect(loadManager).toHaveBeenCalledOnce();
     expect(clearManager).toHaveBeenCalledOnce();
-    expect(loadPart).toHaveBeenCalledWith();
-    expect(clearPart).toHaveBeenCalledWith();
+    expect(loadPart).toHaveBeenCalledWith(m);
+    expect(clearPart).toHaveBeenCalledWith(m);
     vi.restoreAllMocks();
   });
 });
@@ -878,6 +878,7 @@ const MANAGER_SURFACE = [
   "collectFields",
   "computeBounds",
   "disposeFilterFrame",
+  "disposePersistence",
   "drawHexagon",
   "drawHexLabel",
   "effectiveField",
