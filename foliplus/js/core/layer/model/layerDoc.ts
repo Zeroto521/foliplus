@@ -141,6 +141,25 @@ const layerDocDomainOf = <D>(
   codec: DomainCodec<D>,
 ): DomainHandle<D> => registeredDomainOf(map, name, codec);
 
+/** Release one typed domain capability obtained from layerDocDomainOf. The
+ *  last release unloads the codec: the live value is serialized back to raw
+ *  once, so an unrelated component's later save carries the slice through and
+ *  a later mount parses it again. Unknown or repeated releases are ignored:
+ *  teardown must never throw. */
+const layerDocDomainRelease = <D>(
+  map: MapLike,
+  name: LayerDocDomain,
+  codec: DomainCodec<D>,
+): void => {
+  const byName = domainsByMap.get(map);
+  const existing = byName?.get(name);
+  if (byName === undefined || existing === undefined || existing.codec !== codec) {
+    return;
+  }
+  byName.delete(name);
+  existing.handle.dispose();
+};
+
 /** Queue one debounced patch. The timer is per map and shared by every domain
  *  writer, so two writers coalesce into one save of the whole record. */
 const queueLayerDoc = (map: MapLike, patch: LayerDocPatch): void => {
@@ -162,6 +181,7 @@ const flushLayerDoc = (map: MapLike): void => {
 export {
   SAVE_DEBOUNCE_MS,
   layerDocDomainOf,
+  layerDocDomainRelease,
   layerDocKeyOf,
   readLayerDoc,
   queueLayerDoc,

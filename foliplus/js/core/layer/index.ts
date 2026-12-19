@@ -346,6 +346,7 @@ export {
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,
   layerDocDomainOf,
+  layerDocDomainRelease,
   layerDocKeyOf,
   queueLayerDoc,
   readLayerDoc,
