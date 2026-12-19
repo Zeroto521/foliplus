@@ -4,11 +4,18 @@ The checked-in JSON is the cross-stack contract: the Python validator records
 each verdict (plus the error text), and the TS validator must agree. A fixed
 seed keeps it reproducible; regenerate with
 
-    PYTHONPATH=. uv run python test/python/_config_schema/normalizer_fuzz.py --write
+    PYTHONPATH=. uv run python test/python/_config_schema/normalizer_cases_gen.py --write
 
 The drift test in ``test_normalizer.py`` re-runs the generator and compares it
 with the checked-in file, so a semantic change on either side of the fixture
 cannot silently rot it.
+
+The cross-version guarantee is "the same checked-in file for every supported
+Python", not "``random.Random`` is a cross-version API": only ``random()`` is
+guaranteed stable, while ``choice``/``sample``/``randint`` are not. The drift
+test is therefore the detector -- a Python upgrade that changes them fails
+loudly, and the fixture is regenerated and re-run on both stacks. Seed and
+generator version are recorded in the file so that regeneration is reviewable.
 """
 
 from __future__ import annotations
@@ -159,7 +166,7 @@ def generate() -> dict[str, Any]:
 
 def main(argv: list[str]) -> int:
     if "--write" not in argv:
-        print("usage: normalizer_fuzz.py --write", file=sys.stderr)
+        print("usage: normalizer_cases_gen.py --write", file=sys.stderr)
         return 2
     FIXTURE.write_text(
         json.dumps(generate(), indent=2, sort_keys=True) + "\n", encoding="utf-8"

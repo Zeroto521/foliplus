@@ -29,6 +29,22 @@ const EXEMPT_DIRS = new Set(["node_modules", ".git", "dist", "coverage", ".agent
 // patterns leave a mangled `section` token after the crude comment/string strip.
 const EXEMPT_FILES = new Set(["test/js/guard/vocabulary.test.ts"]);
 
+// The four scans below cover the same two roots and each one used to walk and
+// read the whole tree again. Read once and share: strings are immutable, so no
+// scan can leak a mutation into another.
+const SCAN_ROOTS = [join(REPO_ROOT, "foliplus", "js"), join(REPO_ROOT, "test", "js")];
+type Scanned = { rel: string; src: string };
+let scanned: Scanned[] | undefined;
+const scannedSources = (): Scanned[] => {
+  scanned ??= SCAN_ROOTS.flatMap(root =>
+    [...walkFiles(root, { skip: EXEMPT_DIRS, extensions: [".ts", ".js"] })]
+      .map(file => relative(REPO_ROOT, file).replace(/\\/g, "/"))
+      .filter(rel => !EXEMPT_FILES.has(rel))
+      .map(rel => ({ rel, src: readFileSync(join(REPO_ROOT, rel), "utf8") })),
+  );
+  return scanned;
+};
+
 function codeLines(src: string): string {
   // Strip comments and string literals crudely so only identifiers remain.
   return src
@@ -50,19 +66,10 @@ function collectWords(src: string): string[] {
 describe("vocabulary guard: no section middle-layer", () => {
   it("scans the tree for section identifiers", () => {
     const hits: string[] = [];
-    const roots = [join(REPO_ROOT, "foliplus", "js"), join(REPO_ROOT, "test", "js")];
-    for (const root of roots) {
-      for (const file of walkFiles(root, {
-        skip: EXEMPT_DIRS,
-        extensions: [".ts", ".js"],
-      })) {
-        const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
-        if (EXEMPT_FILES.has(rel)) continue;
-        const src = readFileSync(file, "utf8");
-        const words = collectWords(src);
-        if (words.length > 0) {
-          hits.push(`${rel}: ${[...new Set(words)].join(", ")}`);
-        }
+    for (const { rel, src } of scannedSources()) {
+      const words = collectWords(src);
+      if (words.length > 0) {
+        hits.push(`${rel}: ${[...new Set(words)].join(", ")}`);
       }
     }
     expect(hits).toEqual([]);
@@ -74,19 +81,10 @@ describe("vocabulary guard: no section middle-layer", () => {
     // the guard silently swallow a real regression, or is a stale entry that
     // should be removed. Adding a bogus entry to ALLOWED_WORDS fails this
     // loudly instead of passing silently.
-    const roots = [join(REPO_ROOT, "foliplus", "js"), join(REPO_ROOT, "test", "js")];
     const seen = new Set<string>();
-    for (const root of roots) {
-      for (const file of walkFiles(root, {
-        skip: EXEMPT_DIRS,
-        extensions: [".ts", ".js"],
-      })) {
-        const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
-        if (EXEMPT_FILES.has(rel)) continue;
-        const src = readFileSync(file, "utf8");
-        for (const w of ALLOWED_WORDS) {
-          if (new RegExp(`\\b${w}\\b`).test(src)) seen.add(w);
-        }
+    for (const { src } of scannedSources()) {
+      for (const w of ALLOWED_WORDS) {
+        if (new RegExp(`\\b${w}\\b`).test(src)) seen.add(w);
       }
     }
     const missing = [...ALLOWED_WORDS].filter(w => !seen.has(w));
@@ -160,18 +158,9 @@ function containerViolations(src: string): string[] {
 describe("vocabulary guard: no layer-group 'container' identifiers", () => {
   it("scans the tree for container identifiers that mean a layer group", () => {
     const hits: string[] = [];
-    const roots = [join(REPO_ROOT, "foliplus", "js"), join(REPO_ROOT, "test", "js")];
-    for (const root of roots) {
-      for (const file of walkFiles(root, {
-        skip: EXEMPT_DIRS,
-        extensions: [".ts", ".js"],
-      })) {
-        const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
-        if (EXEMPT_FILES.has(rel)) continue;
-        const src = readFileSync(file, "utf8");
-        for (const v of containerViolations(src)) {
-          hits.push(`${rel}: ${v}`);
-        }
+    for (const { rel, src } of scannedSources()) {
+      for (const v of containerViolations(src)) {
+        hits.push(`${rel}: ${v}`);
       }
     }
     expect(
@@ -195,13 +184,10 @@ const ROLE_UNION_ALLOWED = new Set(["foliplus/js/config-schema.ts"]);
 describe("role vocabulary is never hand-rolled", () => {
   it("spells the role union through LayerRole only", () => {
     const hits: string[] = [];
-    for (const file of walkFiles(join(REPO_ROOT, "foliplus", "js"), {
-      skip: EXEMPT_DIRS,
-      extensions: [".ts"],
-    })) {
-      const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
+    for (const { rel, src } of scannedSources()) {
+      if (!rel.startsWith("foliplus/js/") || !rel.endsWith(".ts")) continue;
       if (ROLE_UNION_ALLOWED.has(rel)) continue;
-      if (ROLE_UNION.test(stripComments(readFileSync(file, "utf8")))) hits.push(rel);
+      if (ROLE_UNION.test(stripComments(src))) hits.push(rel);
     }
     expect(
       hits,
@@ -211,7 +197,7 @@ describe("role vocabulary is never hand-rolled", () => {
 
   it("keeps the config-schema allowlist honest (no stale entry)", () => {
     for (const rel of ROLE_UNION_ALLOWED) {
-      const src = stripComments(readFileSync(join(REPO_ROOT, rel), "utf8"));
+      const src = stripComments(scannedSources().find(s => s.rel === rel)?.src ?? "");
       expect(ROLE_UNION.test(src), `${rel} no longer spells the role union`).toBe(true);
     }
   });

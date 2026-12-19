@@ -385,3 +385,43 @@ class TestExportMarkerPixelsBrowser:
                 f"Custom chassis colour missing from the scaled export: {result}"
             )
             assert not errors, f"JS errors on scaled-chassis export: {errors}"
+
+    def test_the_page_and_export_need_no_dynamic_code_under_a_csp(
+        self, browser, tmp_path
+    ):
+        """A real response CSP without 'unsafe-eval' still loads and exports.
+
+        The document is served over http (a file:// page has an opaque origin,
+        where a CSP is not the served-page contract), keeping 'unsafe-inline'
+        for folium's own inline bootstrap and https: for the CDN scripts. The
+        export must run and no securitypolicyviolation may fire.
+        """
+        point = folium.GeoJson(
+            json.dumps(load_geojson("LayerControl", "point_11934_2611")),
+            name="Points",
+            marker=folium.Marker(icon=folium.Icon(color="green")),
+        )
+        # No inline JS: the listener writes into a data attribute, read back with
+        # a Playwright attribute call (browser-probe bans inline evaluate strings).
+        prelude = (
+            "document.addEventListener('securitypolicyviolation', e => {"
+            "const el = document.documentElement;"
+            "el.dataset.cspViolations = (el.dataset.cspViolations || '')"
+            " + e.violatedDirective + ';'; });"
+        )
+        csp = "script-src 'self' 'unsafe-inline' https:; object-src 'none'"
+        with use_page(
+            _make_page,
+            browser,
+            tmp_path,
+            point,
+            slug="export_csp",
+            serve_over_http=True,
+            csp=csp,
+            prelude=prelude,
+        ) as (page, errors):
+            _install_canvas_hook(page)
+            _run_export(page)
+            _wait_export_canvas_ready(page)
+            assert page.get_attribute("html", "data-csp-violations") is None
+            assert not errors, f"JS errors under CSP: {errors}"

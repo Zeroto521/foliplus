@@ -50,6 +50,20 @@ describe("providerFromConfig", () => {
     expect(provider.id).toBe("myapi@https://geo.example.com");
   });
 
+  it("returns the same provider for the same config object", () => {
+    // The provider owns warn-once state for bad responses, so resolving the
+    // same CONFIG again must not silently reset the deduplication.
+    expect(providerFromConfig(custom)).toBe(providerFromConfig(custom));
+  });
+
+  it("keeps distinct config objects on distinct providers", () => {
+    // Identity is the config object, not its values: two equal configs are
+    // separate owners with separate warn-once state.
+    expect(providerFromConfig({ ...custom })).not.toBe(
+      providerFromConfig({ ...custom }),
+    );
+  });
+
   it("normalizes a trailing slash in the identity but not in the URLs", () => {
     const withSlash = providerFromConfig({
       ...custom,

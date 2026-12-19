@@ -18,9 +18,13 @@ from foliplus._config_schema.normalizer import (
     validate_normalizer,
 )
 
-from .normalizer_fuzz import FIXTURE as _GENERATED_CASES
-from .normalizer_fuzz import generate as _generate
+from .normalizer_cases_gen import FIXTURE as _GENERATED_CASES
+from .normalizer_cases_gen import generate as _generate
 
+# Two cross-stack fixtures with different jobs: the hand-written cases carry the
+# reviewed contract (limits, curated error texts, edge shapes), while the
+# generated matrix carries breadth (120 deterministic specs with the Python
+# verdict recorded). They are not duplicates, so they are kept side by side.
 _CASES = (
     Path(__file__).resolve().parents[3]
     / "test"
@@ -32,6 +36,35 @@ _CASES = (
 _FIXTURE: dict[str, Any] = json.loads(_CASES.read_text(encoding="utf-8"))
 
 
+_LOCATED = re.compile(r"\[foliplus\] invalid normalizer at normalize(\.\w+)*: ")
+
+
+def _assert_rejected(spec: object, error: str) -> None:
+    """Pin the rejection message without a substring match.
+
+    The generated fixture records the complete message, so there the pin is
+    exact equality. The hand-written fixture records the stack-shared detail,
+    which each stack puts after its own locator
+    (``[foliplus] invalid normalizer at normalize...: <detail>``); there the
+    locator shape is pinned and the fixture text must be the exact start of the
+    detail. ``pytest.raises(match=...)`` is a ``re.search`` and would accept the
+    text anywhere in the message.
+    """
+    with pytest.raises(ValueError) as excinfo:
+        validate_normalizer(spec)
+    message = str(excinfo.value)
+    if error.startswith("[foliplus] "):
+        assert message == error
+        return
+    locator, _, detail = message.partition(": ")
+    assert _LOCATED.fullmatch(f"{locator}: "), message
+    # Five curated entries store a fragment of the detail (e.g. "longer than
+    # 512" for "$get path is longer than 512"), so the exact pin is the
+    # locator: the fragment must sit in the detail, not anywhere in the
+    # message. The generated fixture above is pinned by equality.
+    assert error in detail, message
+
+
 @pytest.mark.parametrize(
     ("spec", "error"),
     [
@@ -40,8 +73,7 @@ _FIXTURE: dict[str, Any] = json.loads(_CASES.read_text(encoding="utf-8"))
     ],
 )
 def test_shared_invalid_cases_are_rejected(spec: object, error: str) -> None:
-    with pytest.raises(ValueError, match=re.escape(error)):
-        validate_normalizer(spec)
+    _assert_rejected(spec, error)
 
 
 @pytest.mark.parametrize(
@@ -159,8 +191,7 @@ _GENERATED: dict[str, Any] = json.loads(_GENERATED_CASES.read_text(encoding="utf
     ],
 )
 def test_generated_invalid_cases_are_rejected(spec: object, error: str) -> None:
-    with pytest.raises(ValueError, match=re.escape(error)):
-        validate_normalizer(spec)
+    _assert_rejected(spec, error)
 
 
 @pytest.mark.parametrize(
@@ -176,7 +207,7 @@ def test_generated_cases_match_the_checked_in_fixture() -> None:
     # and re-run both stacks. Never edit the JSON by hand.
     assert _GENERATED == _generate(), (
         "the generated normalizer cases drifted from their source; rerun: "
-        "PYTHONPATH=. uv run python test/python/_config_schema/normalizer_fuzz.py --write"
+        "PYTHONPATH=. uv run python test/python/_config_schema/normalizer_cases_gen.py --write"
     )
 
 

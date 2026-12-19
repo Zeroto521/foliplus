@@ -110,9 +110,10 @@ const SURFACE_KIND_ALLOWED: Record<string, string> = {
 };
 
 /** One command kind spelled as a raw literal anywhere in production: object
- *  construction, discriminant comparison or switch case. */
+ *  construction, discriminant comparison or switch case. Every string form
+ *  counts: single and double quotes and a substitution-free template literal. */
 const COMMAND_KIND_LITERAL =
-  /(?:\bkind\s*:\s*|\bkind\s*[!=]==\s*|case\s+)"(visibility|uiIntent|filter|filterReset|filterDrop|filterRevalidate)"/g;
+  /(?:\bkind\s*:\s*|\bkind\s*[!=]==\s*|case\s+)(["'`])(visibility|uiIntent|filter|filterReset|filterDrop|filterRevalidate)\1/g;
 
 const commandLiteralScan = (
   files: Map<string, string>,
@@ -126,11 +127,30 @@ const commandLiteralScan = (
         hit.add(key);
         continue;
       }
-      violations.push(`${file}: raw command kind ${match[1]}`);
+      violations.push(`${file}: raw command kind ${match[2]}`);
     }
   }
   const stale = Object.keys(SURFACE_KIND_ALLOWED).filter(key => !hit.has(key));
   return { violations, stale };
+};
+
+/** The vocabulary must have exactly one definition. A second LAYER_COMMAND (or
+ *  kind list) elsewhere would fork the words without tripping the literal scan,
+ *  which only looks at command sites. */
+const commandDefinitionProblems = (files: Map<string, string>): string[] => {
+  const problems: string[] = [];
+  for (const name of ["LAYER_COMMAND", "LAYER_COMMAND_KINDS"]) {
+    const owners = [...files]
+      .filter(([, src]) => new RegExp(`\\bconst ${name}\\s*=`).test(src))
+      .map(([file]) => file)
+      .sort();
+    if (owners.join(",") !== "core/layer/query/public.ts") {
+      problems.push(
+        `${name} defined in [${owners.join(", ")}], expected core/layer/query/public.ts`,
+      );
+    }
+  }
+  return problems;
 };
 
 const productionFiles = (): Map<string, string> => {
@@ -315,9 +335,11 @@ describe("command type vocabulary", () => {
   });
 
   it("keeps every public command kind behind LAYER_COMMAND in production", () => {
-    const { violations, stale } = commandLiteralScan(productionFiles());
+    const files = productionFiles();
+    const { violations, stale } = commandLiteralScan(files);
     expect(violations, "dispatch LAYER_COMMAND.<MEMBER> instead").toEqual([]);
     expect(stale, "surface-kind allowlist entry no longer matches").toEqual([]);
+    expect(commandDefinitionProblems(files)).toEqual([]);
   });
 
   it("RED: a raw command kind literal in a control is reported", () => {
@@ -328,6 +350,30 @@ describe("command type vocabulary", () => {
     );
     expect(commandLiteralScan(files).violations).toContain(
       "control/LayerControl/probe.ts: raw command kind filterReset",
+    );
+  });
+
+  it("RED: single-quoted and template command kinds are reported", () => {
+    const files = new Map([
+      [
+        "control/LayerControl/probe.ts",
+        "api.dispatch({ kind: 'filterReset', id });\napi.dispatch({ kind: `filterDrop`, id, source });",
+      ],
+    ]);
+    expect(commandLiteralScan(files).violations).toEqual([
+      "control/LayerControl/probe.ts: raw command kind filterReset",
+      "control/LayerControl/probe.ts: raw command kind filterDrop",
+    ]);
+  });
+
+  it("RED: a second command vocabulary definition is reported", () => {
+    const files = productionFiles();
+    files.set(
+      "control/LayerControl/probe.ts",
+      'const LAYER_COMMAND = { FILTER: "filter" } as const;',
+    );
+    expect(commandDefinitionProblems(files)).toContain(
+      "LAYER_COMMAND defined in [control/LayerControl/probe.ts, core/layer/query/public.ts], expected core/layer/query/public.ts",
     );
   });
 
