@@ -497,4 +497,17 @@ describe("filter persistence binding", () => {
     // Released: the runtime is back on its in-memory seam.
     expect(window.localStorage.getItem(key)).toBeNull();
   });
+
+  it("unregisters a control that never bound a filter adapter", () => {
+    const map = {
+      getContainer: () => ({ id: "no-filter-adapter" }),
+    } as unknown as L.Map;
+    const owner = { layers: [] } as any;
+    registerLayerControl(map, owner);
+    expect(hasLayerControl(map)).toBe(true);
+
+    unregisterLayerControl(map, owner);
+
+    expect(hasLayerControl(map)).toBe(false);
+  });
 });

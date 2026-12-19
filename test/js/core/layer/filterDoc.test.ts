@@ -94,6 +94,40 @@ describe("createLayerDocFilterAdapter", () => {
       });
     });
 
+    it("answers no record when every stored AST is unparsable", () => {
+      seed({
+        renamedNames: {},
+        layers: {
+          a: {
+            overrides: [],
+            filter: { generic: { value: { kind: "bogus" }, owned: true } },
+          },
+        },
+      });
+
+      expect(makeDoc().read()).toBeUndefined();
+    });
+
+    it("treats a non-object stored layers table as empty", () => {
+      seed({ renamedNames: { a: "A2" }, layers: [] });
+
+      makeDoc().write({ a: { generic: intent(ATOM) } }, "a");
+
+      expect((storedIntent() as { layers: unknown }).layers).toEqual({
+        a: { overrides: [], filter: { generic: { value: ATOM, owned: true } } },
+      });
+    });
+
+    it("drops a stored layer entry that carries nothing", () => {
+      seed({ renamedNames: {}, layers: { a: {} } });
+
+      makeDoc().write(undefined, "a");
+
+      expect(
+        (storedIntent() as { layers: Record<string, unknown> }).layers.a,
+      ).toBeUndefined();
+    });
+
     it("reads the document, not a stale copy of its own last write", () => {
       // Two controls on one map share the map-scoped layer document, and each
       // has its own read face. A face must answer the document, not a copy of
