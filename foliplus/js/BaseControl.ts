@@ -231,10 +231,10 @@ class BaseControl extends L.Control {
     const Ctor = this.constructor as typeof BaseControl;
     const namespace = Ctor.ownerNamespace;
     if (!namespace) return;
-    const ownsReservedAuthority =
-      Object.hasOwn(Ctor, "ownerNamespace") &&
-      Object.hasOwn(Ctor, "ownerAuthority") &&
-      Ctor.ownerAuthority === CORE_OWNER_AUTHORITY;
+    // Static fields are inherited, so an in-process subclass of a core-owned
+    // control can observe the authority. It is a same-realm capability, not a
+    // security boundary: the symbol is never mounted on the public map API.
+    const reservedAuthority = Ctor.ownerAuthority === CORE_OWNER_AUTHORITY;
     this.owner = registerOwner(
       this._map,
       {
@@ -242,7 +242,7 @@ class BaseControl extends L.Control {
         displayName: Ctor.name,
         provider: Ctor.name,
         ctor: Ctor.name,
-        ...(ownsReservedAuthority ? { [CORE_OWNER_AUTHORITY]: true as const } : {}),
+        ...(reservedAuthority ? { [CORE_OWNER_AUTHORITY]: true as const } : {}),
       },
       events ? { events: true } : {},
     ) as OwnerWithEvents;

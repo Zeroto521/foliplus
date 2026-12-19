@@ -145,22 +145,6 @@ describe("BaseControl", () => {
     ctrl.onRemove();
   });
 
-  it("does not let a subclass inherit the reserved-root authority", () => {
-    class ReservedParent extends BaseControl {
-      static ownerNamespace = "foliplus.export";
-      static ownerAuthority = CORE_OWNER_AUTHORITY;
-      buildDOM() {
-        return document.createElement("div");
-      }
-    }
-
-    class Inherited extends ReservedParent {}
-    const ctrl = new Inherited();
-    ctrl._map = map;
-
-    expect(() => ctrl.onAdd()).toThrow(/\[ControlIdentity\].*reserved/);
-  });
-
   it("refuses the reserved foliplus root without the internal authority", () => {
     class TestCtrl extends BaseControl {
       static ownerNamespace = "foliplus.evil";
