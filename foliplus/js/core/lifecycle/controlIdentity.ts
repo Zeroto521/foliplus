@@ -13,7 +13,7 @@
 //     reused); it authorizes, and it is not persisted.
 import type L from "leaflet";
 
-/** Stable declarative owner name; lower case, 2-32 chars, no colon or dot. */
+/** Stable declarative owner name; lower-case dot-separated segments. */
 type OwnerNamespace = string;
 /** Opaque runtime owner id; only this registry allocates it. */
 type OwnerId = number;
@@ -24,28 +24,93 @@ interface ControlIdentity {
   readonly namespace: OwnerNamespace;
 }
 
-const NAMESPACE_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
+/** Who claims a namespace. `displayName` is shown to users, `ctor` and
+ *  `packageName` are optional diagnostics; `providerKey` decides whether two
+ *  registrations are the same provider (multi-instance) or a conflict. */
+interface OwnerProvider {
+  readonly displayName: string;
+  readonly ctor?: string;
+  readonly packageName?: string;
+  readonly providerKey: string;
+}
+
+/** The public claim shape. It deliberately has no owner id: the registry
+ *  allocates that. `provider` is an optional stable package/class key for the
+ *  multi-instance check; without it `displayName` identifies the provider. */
+interface OwnerDescriptor {
+  readonly namespace: string;
+  readonly displayName?: string;
+  /** Optional stable provider key for the multi-instance check. */
+  readonly provider?: string;
+  /** Optional diagnostics: the class and package that made the claim. */
+  readonly ctor?: string;
+  readonly packageName?: string;
+}
+
+/** One namespace's active owner. `refs` is the number of mounted handles. */
+interface OwnerEntry {
+  readonly identity: ControlIdentity;
+  readonly provider: OwnerProvider;
+  refs: number;
+}
+
+const NAMESPACE_MAX_LENGTH = 64;
+const NAMESPACE_SEGMENT = "[a-z][a-z0-9-]*";
+const NAMESPACE_PATTERN = new RegExp(
+  `^${NAMESPACE_SEGMENT}(?:\\.${NAMESPACE_SEGMENT})*$`,
+);
 /** Reserved first segment, matched case-insensitively. */
 const RESERVED_NAMESPACE = "foliplus";
 
+/** Built-in owners are the only ones allowed to use the reserved root. The
+ *  manifest is a declaration, not a bypass: every entry still registers
+ *  through the same registry, uniqueness and refcount rules as any other
+ *  owner. Third-party owners cannot add to it. */
+const BUILTIN_OWNER_MANIFEST = Object.freeze({
+  "foliplus.export": "ExportControl",
+  "foliplus.layer": "LayerControl",
+} as const);
+
+const isBuiltinOwner = (namespace: string, ctor: string): boolean =>
+  (BUILTIN_OWNER_MANIFEST as Readonly<Record<string, string>>)[namespace] === ctor;
+
 /** Why `namespace` is not a legal owner name, or null. Upper case is rejected,
- *  never silently lower-cased. */
-const namespaceProblem = (namespace: string): string | null => {
-  if (!NAMESPACE_PATTERN.test(namespace)) {
-    return `namespace "${namespace}" must match ${NAMESPACE_PATTERN.source} (2-32 lower-case characters)`;
-  }
-  if (namespace.split(":")[0].toLowerCase() === RESERVED_NAMESPACE) {
+ *  never silently lower-cased. `allowReserved` is only for the internal
+ *  built-in path after the manifest check; the public registration never sets
+ *  it. */
+const namespaceProblem = (
+  namespace: string,
+  options: { readonly allowReserved?: boolean } = {},
+): string | null => {
+  const first = namespace.split(".")[0]?.toLowerCase();
+  if (!options.allowReserved && first === RESERVED_NAMESPACE) {
     return `namespace "${namespace}" uses the reserved "${RESERVED_NAMESPACE}" prefix`;
+  }
+  if (!NAMESPACE_PATTERN.test(namespace)) {
+    return `namespace "${namespace}" must match ${NAMESPACE_PATTERN.source}`;
+  }
+  if (namespace.length > NAMESPACE_MAX_LENGTH) {
+    return `namespace "${namespace}" is longer than ${NAMESPACE_MAX_LENGTH}`;
   }
   return null;
 };
 
-/** One namespace's active owner. `refs` is the number of mounted instances. */
-interface OwnerEntry {
-  readonly identity: ControlIdentity;
-  readonly ctor: string;
-  refs: number;
-}
+const providerOf = (descriptor: OwnerDescriptor): OwnerProvider => {
+  const displayName = descriptor.displayName ?? descriptor.namespace;
+  return Object.freeze({
+    displayName,
+    providerKey: descriptor.provider ?? displayName,
+    ...(descriptor.ctor ? { ctor: descriptor.ctor } : {}),
+    ...(descriptor.packageName ? { packageName: descriptor.packageName } : {}),
+  });
+};
+
+const describeProvider = (provider: OwnerProvider): string =>
+  [
+    provider.displayName,
+    provider.ctor ? `(${provider.ctor})` : "",
+    provider.packageName ? `[${provider.packageName}]` : "",
+  ].join("");
 
 /** Per-map owner registry: allocation, uniqueness, tombstones and release
  *  hooks. Owner ids are monotonic and never reused; a released namespace keeps
@@ -67,16 +132,23 @@ class ControlIdentityRegistry {
     return this.tombstones.get(namespace);
   }
 
-  /** Register one mounted instance. Same namespace + same ctor shares the
-   *  entry (one owner id); a different ctor is refused with both class names. */
-  register(namespace: OwnerNamespace, ctor: string): OwnerEntry {
-    const problem = namespaceProblem(namespace);
+  /** Register one mounted handle. Same namespace + same provider shares the
+   *  entry (one owner id); a different provider is refused with both names. */
+  register(
+    namespace: OwnerNamespace,
+    descriptor: OwnerDescriptor,
+    options: { readonly allowReserved?: boolean } = {},
+  ): OwnerEntry {
+    const problem = namespaceProblem(namespace, options);
     if (problem) throw new Error(problem);
+    const provider = providerOf(descriptor);
     const existing = this.active.get(namespace);
     if (existing) {
-      if (existing.ctor !== ctor) {
+      if (existing.provider.providerKey !== provider.providerKey) {
         throw new Error(
-          `owner namespace "${namespace}" is already owned by ${existing.ctor}, not ${ctor}`,
+          `owner namespace "${namespace}" is already owned by ${describeProvider(
+            existing.provider,
+          )}, not ${describeProvider(provider)}`,
         );
       }
       existing.refs += 1;
@@ -84,7 +156,7 @@ class ControlIdentityRegistry {
     }
     const entry: OwnerEntry = {
       identity: Object.freeze({ ownerId: this.nextOwnerId, namespace }),
-      ctor,
+      provider,
       refs: 1,
     };
     this.nextOwnerId += 1;
@@ -93,16 +165,17 @@ class ControlIdentityRegistry {
     return entry;
   }
 
-  /** Drop one mounted instance; the last one deactivates the namespace and runs
-   *  its handles' release hooks. */
-  release(namespace: OwnerNamespace, ownerId: OwnerId): void {
+  /** Drop one mounted handle; the last one deactivates the namespace and runs
+   *  its capabilities' release hooks. Returns whether this call released it. */
+  release(namespace: OwnerNamespace, ownerId: OwnerId): boolean {
     const entry = this.active.get(namespace);
-    if (entry?.identity.ownerId !== ownerId) return;
+    if (entry?.identity.ownerId !== ownerId) return false;
     entry.refs -= 1;
-    if (entry.refs > 0) return;
+    if (entry.refs > 0) return true;
     this.active.delete(namespace);
     for (const releaser of this.releasers.get(ownerId) ?? []) releaser();
     this.releasers.delete(ownerId);
+    return true;
   }
 
   /** Run `hook` when `ownerId` stops being active (capability teardown). */
@@ -129,5 +202,13 @@ const identityRegistryOf = (map: L.Map): ControlIdentityRegistry => {
   return registry;
 };
 
-export { identityRegistryOf };
-export type { ControlIdentity, ControlIdentityRegistry, OwnerEntry, OwnerId };
+export {
+  identityRegistryOf,
+  isBuiltinOwner,
+};
+export type {
+  ControlIdentity,
+  ControlIdentityRegistry,
+  OwnerDescriptor,
+  OwnerEntry,
+};

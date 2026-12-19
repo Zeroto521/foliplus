@@ -1,6 +1,8 @@
 import { makeConfig } from "../../config-fixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { afterEach, beforeEach, vi } from "vitest";
+import { ensureEvents } from "#core/event/index.js";
+import { createOwnerRegistration } from "#core/event/producer.js";
 import {
   ROLE,
   folderDocKey,
@@ -9,6 +11,7 @@ import {
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
+import { identityRegistryOf } from "#core/lifecycle/controlIdentity.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { type ComponentConfig, type ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
@@ -699,6 +702,24 @@ const initFixture = (
 
   options.beforeController?.(map);
 
+  const bus = ensureEvents(map);
+  const owner = createOwnerRegistration(
+    identityRegistryOf(map),
+    {
+      emit: (event, payload, origin) => {
+        if (payload === undefined) bus.publish(event, origin);
+        else bus.publish(event, payload, origin);
+      },
+      declarePolicy: event => bus.declareNotification(event),
+    },
+    {
+      namespace: "foliplus.layer",
+      displayName: "LayerControl",
+      provider: "LayerControl",
+    },
+    {},
+    { allowReserved: true },
+  );
   const manager = createController(
     map,
     options.data ?? [
@@ -711,7 +732,14 @@ const initFixture = (
         paneName: "tilePane",
       },
     ],
-    undefined,
+    {
+      T: TEST_ENV.T,
+      log: TEST_ENV.log,
+      get config(): ConfigLayer {
+        return TEST_ENV.config;
+      },
+      eventProducer: owner.events,
+    },
     options.filterScheduler ?? SYNC_FILTER_FRAME,
   );
   manager.enforceOrder();

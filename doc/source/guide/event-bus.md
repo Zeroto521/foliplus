@@ -11,11 +11,13 @@ bus publishes and how to subscribe.
 `map.foliplus.events` is the **public read-only subscription façade**: it
 exposes `on`, `off`, `hasListeners`, `revision`, `eventCount` and
 `listenerCount`, and never `emit` or `publish`. Subscribers (first-party and
-third-party alike) use that façade. Producers are core/control owners: they
-reach the internal bus through `ensureEvents(map)` from `core/event` and
-publish at the point the fact settles; a plugin that needs to announce a
-content change calls `LayerAPI.dataChanged(id)` instead of emitting. The
-mounted `events` field is classified PUBLIC_READ by the mount-face guard.
+third-party alike) use that façade. Producers are owner capabilities: a
+first-party control receives one from `BaseControl`/`defineControl`, and a
+third-party owner claims a namespace with `map.foliplus.registerOwner`
+(see {ref}`event-owner-registration`). The bus itself stays internal; a plugin
+that needs to announce a content change calls `LayerAPI.dataChanged(id)`
+instead of emitting. The mounted `events` field is classified PUBLIC_READ by
+the mount-face guard.
 
 ## Why an event bus
 
@@ -82,6 +84,62 @@ in the payload, read it from `map.foliplus.LayerAPI` or the owning control
 rather than reconstructing it.
 :::
 
+(event-owner-registration)=
+
+## Registering an event owner
+
+Subscribing needs no registration. Producing a component-owned or custom
+event needs one owner namespace per component type:
+
+```javascript
+const owner = map.foliplus.registerOwner(
+  { namespace: "com.acme.foliplus-heatmap", displayName: "Acme Heatmap" },
+  { events: true },
+);
+const producer = owner.events;
+producer.declare({ channel: "legend-ready", payload: "json" });
+producer.produce("legend-ready", { bins: 5 });
+// Idempotent; after the last handle releases, this producer is inactive.
+owner.release();
+```
+
+`registerOwner(descriptor, needs)` returns `{ identity, events?, release }`.
+It never accepts an owner id and never exposes the registry. `identity` is
+`{ ownerId, namespace }`: the namespace is the stable declaration, while the
+owner id is allocated per map, is monotonic and is never reused. Instances of
+one provider share the identity and its reference count; the last `release`
+leaves a tombstone and invalidates every old handle. A new registration may
+then reuse the namespace with a new owner id. Persistent data keyed by the
+namespace survives that reload.
+
+### Namespace rules
+
+- A namespace is one or more dot-separated segments:
+  `[a-z][a-z0-9-]*`, at most **64** characters in total. It is fully
+  lower-case and never contains `:`. Upper case is rejected, not folded.
+- `foliplus` as the first segment is reserved for core and its built-in owner
+  manifest. Third-party namespaces use their package/reverse-DNS identity,
+  for example `com.acme.foliplus-heatmap`.
+- A channel is a local name, `1-48` characters:
+  `[a-z][a-z0-9-]*(?::[a-z0-9-]+)*`. The wire name is
+  `${namespace}:${channel}`, at most **128** characters. Because a namespace
+  cannot contain `:`, the first colon always separates owner from channel.
+- Namespace uniqueness is a **global convention** (reverse-DNS or package
+  name), not something an offline runtime can verify. Within one map, two
+  active providers claiming the same namespace are refused with both display
+  names in the diagnostic. Different maps have independent registries.
+
+Custom events are notifications. Their handler failures are recorded like
+any other notification and cannot interrupt the producer's local work.
+
+### Ownership matrix
+
+| Owner | Events |
+| --- | --- |
+| core only | `LAYER_CHANGE`, `LAYER_INTENT_CHANGE`, `LAYER_VIEW_CHANGED`, `LAYER_ITEM_CONTENT_CHANGE`, `LAYER_STYLE_CHANGE`, `LAYER_FILTER_CHANGE`, `LAYER_REMOVED`, `LAYER_DELETED`, `MODE_CHANGE`, `CONTROL_ATTACHED` |
+| component capability | `BEFORE_EXPORT`, `AFTER_EXPORT`, `LAYER_OVERLAY_CLEAR` |
+| third-party custom | `${namespace}:${channel}` after `declare` |
+
 ## Event catalog
 
 | Event name                           | Policy       | Payload and when it fires                                                                                                                                                                                                                                                                                                                                                   |
@@ -114,7 +172,7 @@ site:
   remaining local work.
 
 Both policies run **every** listener; they differ only in what happens to a
-throwing one. The `origin` metadata (`user`/`programmatic`/`system`)
+throwing one. The `origin` metadata (`intent`/`programmatic`/`system`)
 answers _who initiated_ an event when the producer declared one; a void event
 carries the origin as its only argument.
 

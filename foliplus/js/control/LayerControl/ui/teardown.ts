@@ -1,6 +1,6 @@
 // LayerControl UI — Mutual-exclusion overlay teardown.
 import type { LayerUI } from "./surface.js";
-import { EVENTS, publish } from "#core/event/index.js";
+import { EVENTS } from "#core/event/index.js";
 
 /**
  * Tear down every surface that competes for the same spot: the map's own
@@ -65,9 +65,9 @@ const closeOverlays = (ui: LayerUI): void => {
   // close is a no-op when nothing is open.
   // Settled before the opener stores its state, so a subscriber that re-enters
   // cannot observe a half-open surface.
-  // origin-exempt: a close signal, not a source-announcing change — no
-  // subscriber decides "should I react" from who cleared the overlays.
-  publish(ui.events, EVENTS.LAYER_OVERLAY_CLEAR);
+  // The producer owns the core origin; a close signal carries no source of
+  // its own, and subscribers decide by event name, not by who cleared.
+  ui.c.eventProducer?.produce(EVENTS.LAYER_OVERLAY_CLEAR);
 };
 
 /** Anchor-teardown contract (cross-panel): a floating panel is anchored to a

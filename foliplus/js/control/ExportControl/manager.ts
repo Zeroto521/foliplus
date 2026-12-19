@@ -25,7 +25,7 @@ import {
   unlockCropBox,
   updateBoxStyle,
 } from "./ui.js";
-import { type EventBus, ensureEvents } from "#core/event/index.js";
+import type { ControlEventProducer } from "#core/event/index.js";
 import type { GeoBounds } from "#core/geo/index.js";
 import { type ModeManager, ensureModes } from "#core/lifecycle/index.js";
 import type { ConfigExport } from "#foliplus/config-schema.js";
@@ -47,10 +47,10 @@ class ExportManager {
   config: ConfigExport;
   /** Translator bound to `config`, created once in the constructor. */
   T: (key: string) => string;
-  /** Per-map mode manager / event bus — bound once in the constructor
-   *  (ensure-style getters return the cached instance). */
+  /** Per-map mode manager — bound once in the constructor. */
   modes: ModeManager;
-  events: EventBus;
+  /** This control's typed event capability; the bus itself is never touched. */
+  eventProducer: ControlEventProducer;
   /** Every timer this manager owns (currently the preview's auto-dismiss).
    *  One owned set, released by `destroy` in one call, so a preview cannot be
    *  dismissed into a control that is already gone. */
@@ -251,6 +251,7 @@ class ExportManager {
 
   constructor(
     mapInstance: L.Map,
+    eventProducer: ControlEventProducer,
     scheduler: (
       fn: () => void,
       ms: number,
@@ -265,7 +266,7 @@ class ExportManager {
     this.config = config;
     this.T = T;
     this.modes = ensureModes(this.map);
-    this.events = ensureEvents(this.map);
+    this.eventProducer = eventProducer;
     this.timers = createTimers();
 
     this.cropState = null;

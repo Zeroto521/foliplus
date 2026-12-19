@@ -20,14 +20,18 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
   config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_CAMERA,
+  eventNamespace: "foliplus.export",
   setup: env => requireLayerAPI(env.config.name, env.T, map),
-  createManager: () =>
-    new ExportManager(
+  createManager: (_env, events) => {
+    if (!events) throw new Error("ExportControl requires an event producer");
+    return new ExportManager(
       map,
+      events,
       (window as unknown as { __foliplusExportScheduler?: ExportScheduler })
         .__foliplusExportScheduler ?? setTimeout,
       config,
-    ),
+    );
+  },
   buildDOM(this: any) {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.EXPORT_CTRL,

@@ -36,6 +36,7 @@
 import { type ExpectedIdentity, assertCompatible } from "./compatibility.js";
 import { createControlEnv } from "./controlEnv.js";
 import type { ControlEnv } from "./type.js";
+import type { ControlEventProducer } from "#core/event/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
@@ -54,8 +55,10 @@ type DefineControlSpec<M = unknown, C extends ConfigCommon = ComponentConfig> = 
   icon?: string;
   /** One-time bootstrap: ensureLayerAPI / requireLayerAPI / ensureHint / ... */
   setup?: (env: ControlEnv<C>) => void;
-  /** Lazy manager factory. Omit when the control keeps state on the instance. */
-  createManager?: (env: ControlEnv<C>) => M;
+  /** Lazy manager factory. The second argument is this mounting's event
+   *  producer (null for anonymous controls or a bus-less stub map). Omit when
+   *  the control keeps state on the instance. */
+  createManager?: (env: ControlEnv<C>, events: ControlEventProducer | null) => M;
   /** Owner namespace for component-owned events; omitted means subscribe-only. */
   eventNamespace?: string;
   /** Build the control DOM. Called by BaseControl.onAdd. */
@@ -123,8 +126,9 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
     Object.defineProperty(Control.prototype, "mgr", {
       configurable: true,
       enumerable: false,
-      get(this: Control & { manager: M | null }) {
-        return (this.manager ??= createManager(env));
+      get(this: Control) {
+        const control = this as Control & { manager: M | null };
+        return (control.manager ??= createManager(env, this.eventProducer));
       },
     });
   }

@@ -9,7 +9,7 @@ import type {
   SavedBounds,
   TileLoadStats,
 } from "./type.js";
-import type { EventBus } from "#core/event/index.js";
+import type { ControlEventProducer } from "#core/event/index.js";
 import type { GeoBounds } from "#core/geo/index.js";
 import type { ConfigExport } from "#foliplus/config-schema.js";
 import type { DragSession } from "#platform/dragSession.js";
@@ -51,7 +51,7 @@ interface ExportHost {
   mapContainer: HTMLElement;
   T: (key: string) => string;
   config: ConfigExport;
-  events: EventBus;
+  eventProducer: ControlEventProducer;
   timers: Timers;
   scheduler: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   cropState: CropState | null;

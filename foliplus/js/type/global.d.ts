@@ -22,6 +22,9 @@ import type * as Leaflet from "leaflet";
 import type {
   EventBus as CoreEventBus,
   EventSubscriptionAPI as CoreEventSubscriptionAPI,
+  OwnerDescriptor as CoreOwnerDescriptor,
+  OwnerNeeds as CoreOwnerNeeds,
+  OwnerRegistration as CoreOwnerRegistration,
 } from "#core/event/index.js";
 import type {
   CreateCanvasAPI as CoreCreateCanvasAPI,
@@ -282,6 +285,13 @@ declare global {
     hint: CoreHintAPI;
     /** Public read-only event subscription façade (emit/publish are internal). */
     events: CoreEventSubscriptionAPI;
+    /** Public owner registration for third-party event producers. The
+     *  registry behind it stays internal: callers receive one typed
+     *  capability and a release function, never an owner id or the registry. */
+    registerOwner: (
+      descriptor: CoreOwnerDescriptor,
+      needs?: CoreOwnerNeeds,
+    ) => CoreOwnerRegistration;
     /** Optional per-map diagnostic hook: called with the event name and the
      *  error whenever a notification broadcast records a consumer failure,
      *  and when a scheduled style apply fails on a late frame — the event

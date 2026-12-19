@@ -6,6 +6,8 @@
 // layout rules that consume it.
 
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
+  "event-producer-boundary":
+    "component-owned and custom wire events only leave through the owner capability; raw bus imports stay an exact, shrinking B4b debt list",
   "codecov-config-single-source":
     "the codecov thresholds have one source; a fallback constant would be a second place that can disagree",
   "visibility-aggregate-single-call":
