@@ -18,6 +18,9 @@ from foliplus._config_schema.normalizer import (
     validate_normalizer,
 )
 
+from .normalizer_fuzz import FIXTURE as _GENERATED_CASES
+from .normalizer_fuzz import generate as _generate
+
 _CASES = (
     Path(__file__).resolve().parents[3]
     / "test"
@@ -143,3 +146,53 @@ def test_provider_config_schema_references_the_named_normalizer_type() -> None:
     data = json.loads(schema_to_json())
     shape = data["controls"]["SearchControl"]["provider_config"]["shape"]
     assert shape["normalize"] == ["NormalizerSpec", "?"]
+
+
+_GENERATED: dict[str, Any] = json.loads(_GENERATED_CASES.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("spec", "error"),
+    [
+        pytest.param(case["spec"], case["error"], id=case["name"])
+        for case in _GENERATED["invalid"]
+    ],
+)
+def test_generated_invalid_cases_are_rejected(spec: object, error: str) -> None:
+    with pytest.raises(ValueError, match=re.escape(error)):
+        validate_normalizer(spec)
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [pytest.param(case["spec"], id=case["name"]) for case in _GENERATED["valid"]],
+)
+def test_generated_valid_cases_are_accepted(spec: object) -> None:
+    validate_normalizer(spec)
+
+
+def test_generated_cases_match_the_checked_in_fixture() -> None:
+    # The fixture is the cross-stack contract: if this drifts, regenerate it
+    # and re-run both stacks. Never edit the JSON by hand.
+    assert _GENERATED == _generate(), (
+        "the generated normalizer cases drifted from their source; rerun: "
+        "PYTHONPATH=. uv run python test/python/_config_schema/normalizer_fuzz.py --write"
+    )
+
+
+def test_object_keys_stay_open_but_read_own_properties() -> None:
+    # `$object` keys are provider field names, so the set stays open; the
+    # prototype names are the only rejection. Reading is own-property only
+    # (the TS runtime asserts that half in normalizer.test.ts).
+    validate_normalizer(
+        {
+            "suggest": {
+                "$object": {
+                    "toString": {"$get": "$.toString"},
+                    "hasOwnProperty": {"$get": "$.hasOwnProperty"},
+                    "valueOf": {"$get": "$.valueOf"},
+                    "__defineGetter__": {"$get": "$.__defineGetter__"},
+                }
+            }
+        }
+    )

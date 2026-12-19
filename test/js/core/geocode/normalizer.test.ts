@@ -23,6 +23,21 @@ const cases = JSON.parse(
   ),
 ) as NormalizerCases;
 
+/** The deterministic parity matrix: the Python validator recorded every
+ *  verdict, so a disagreement here is cross-stack drift, not a guess. */
+interface GeneratedCases {
+  seed: number;
+  generator_version: number;
+  valid: { name: string; spec: unknown }[];
+  invalid: { name: string; spec: unknown; error: string }[];
+}
+const generated = JSON.parse(
+  readFileSync(
+    resolve(process.cwd(), "test/data/core/geocode/normalizer_generated_cases.json"),
+    "utf8",
+  ),
+) as GeneratedCases;
+
 /** Evaluate one expression through the suggest slot, failing the test on a
  *  rejected expression. */
 const value = (expr: unknown, data: unknown = {}): unknown => {
@@ -166,6 +181,31 @@ describe("normalizer rejects anything outside the closed schema", () => {
     rejects({ $object: { constructor: 1 } }, /forbidden key/);
   });
 
+  it("reads a declared key as an own property, never a prototype member", () => {
+    // `toString`/`hasOwnProperty`/`valueOf` live on Object.prototype; a
+    // declared $object key must read the response's own value, not the method.
+    const data = { toString: "own-to-string", hasOwnProperty: 7, valueOf: true };
+    expect(
+      value(
+        {
+          $object: {
+            toString: { $get: "$.toString" },
+            hasOwnProperty: { $get: "$.hasOwnProperty" },
+            valueOf: { $get: "$.valueOf" },
+          },
+        },
+        data,
+      ),
+    ).toEqual({ toString: "own-to-string", hasOwnProperty: 7, valueOf: true });
+    // A declared key the response does not own stays undefined: the inherited
+    // `__defineGetter__` function must not leak in.
+    const missing = value(
+      { $object: { __defineGetter__: { $get: "$.__defineGetter__" } } },
+      {},
+    ) as Record<string, unknown>;
+    expect(missing.__defineGetter__).toBeUndefined();
+  });
+
   it("rejects malformed operands", () => {
     rejects({ $index: [1] }, /\$index takes/);
     rejects({ $map: { from: 1 } }, /\$map takes exactly/);
@@ -229,6 +269,18 @@ describe("normalizer shared Python/TS fixtures", () => {
       expect(() => compileNormalizer(rawSpec(spec))).toThrow(error);
     },
   );
+
+  it.each(generated.valid.map(entry => [entry.name, entry.spec] as const))(
+    "accepts generated %s",
+    (_name, spec) => {
+      expect(() => compileNormalizer(rawSpec(spec))).not.toThrow();
+    },
+  );
+  it.each(
+    generated.invalid.map(entry => [entry.name, entry.spec, entry.error] as const),
+  )("rejects generated %s", (_name, spec, error) => {
+    expect(() => compileNormalizer(rawSpec(spec))).toThrow(error);
+  });
 
   it("enforces the shared expression depth boundary", () => {
     let expr: unknown = 1;
