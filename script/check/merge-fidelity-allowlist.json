@@ -31,8 +31,8 @@
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "The strict-mode branch updates three pins it owns (the dead-export script, the deleted ledger and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled.",
-    "mainBlob": "8386cf2736bb83ff660ffa2b764ec42f37dc2521"
+    "reason": "The strict-mode branch updates three pins it owns (the dead-export script, the deleted ledger and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled. This pin follows the current main blob after main itself edited the allowlist.",
+    "mainBlob": "43cf192873f372dbd02840ee91077740f0e2c372"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -318,5 +318,15 @@
     "file": "foliplus/js/control/LayerControl/domain/queryWalk.ts",
     "reason": "Main #2352 (V6GUARD-1) typed the resolver with LayerRecord from the barrel and added a direct LabelAwareLayer import for the local isPointLeaf. This PR (#2355) intentionally migrates the walk to the shared isPointFeatureLeaf/pointFeatureOf, so the merge keeps #2352's LayerRecord import and label-skip behavior, drops LabelAwareLayer (unused once the shared predicate owns the label check), and keeps the PR-owned helper removal. Main's point-walk behavior is preserved; the whole-file delta is the reviewed PR change, not a reverted main hunk.",
     "mainBlob": "9f82e4ef784fa1a54713f1e274bbfb4d77dbb840"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/listPanel/rowModel.fixture.ts",
+    "reason": "B3 moves OrderView off the resolve owner module and onto the canonical public type exit (#core/layer/index.js); main #2388 rewrites the same import to the `import type` style. The merge keeps both intents: main's type-import style and B3's barrel source. The remaining delta from main is only that import line.",
+    "mainBlob": "30c0191363749de647720fe8ad54514a42a695be"
+  },
+  {
+    "file": "test/js/core/layer/command/effect.test.ts",
+    "reason": "B3 moves OrderView off the resolve owner module and onto the canonical public type exit (#core/layer/index.js); main #2388 rewrites the same import to the `import type` style. The merge keeps both intents: main's type-import style and B3's barrel source. The remaining delta from main is only that import line.",
+    "mainBlob": "ca654d4483050bb5d7a4b9fb69d040415c200a78"
   }
 ]

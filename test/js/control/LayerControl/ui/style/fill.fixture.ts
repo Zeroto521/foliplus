@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { expect, vi } from "vitest";
 import { dropdownOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   FILL_DIMENSION,
   commitFillOpacity,

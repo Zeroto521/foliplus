@@ -6,7 +6,7 @@ import {
   createExportPersistence,
   createExportSession,
 } from "./composition.js";
-import { type CropState, type DragState } from "./host.js";
+import type { CropState, DragState } from "./host.js";
 import { registerInteractions } from "./interaction.js";
 import { canvasToBlob } from "./session.js";
 import type {
@@ -31,7 +31,7 @@ import { type ModeManager, ensureModes } from "#core/lifecycle/index.js";
 import type { ConfigExport } from "#foliplus/config-schema.js";
 import type { DragSession } from "#platform/dragSession.js";
 import { createScopedTranslator } from "#platform/locale.js";
-import { type RafLoop } from "#platform/rafLoop.js";
+import type { RafLoop } from "#platform/rafLoop.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 

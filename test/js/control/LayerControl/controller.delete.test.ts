@@ -14,7 +14,7 @@ import { EVENTS } from "#core/event/index.js";
 import { layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import {

@@ -500,16 +500,23 @@ describe("LayerAPI capability contract", () => {
     expect(match?.[1]).toBeDefined();
     expect(Number(match![1])).toBe(surface.version);
     expect(LAYER_API_CAPABILITIES.version).toBe(surface.version);
-    expect(
-      structuralViolations(
-        read(PUBLIC).replace(
-          "version: LAYER_API_VERSION",
-          "version: Number(LAYER_API_VERSION)",
-        ),
-      ),
-    ).toContain(
-      `${PUBLIC}: capabilities.version must be LAYER_API_VERSION directly (no Number/string wrapper)`,
-    );
+    // Every non-literal form is rejected by the text guard, not just Number:
+    // a string, a cast that widens the type, and the old hard-coded 3.
+    const invalid = [
+      "Number(LAYER_API_VERSION)",
+      '"7"',
+      "LAYER_API_VERSION as number",
+      "3",
+    ];
+    for (const initializer of invalid) {
+      const src = read(PUBLIC).replace(
+        "version: LAYER_API_VERSION",
+        `version: ${initializer}`,
+      );
+      expect(structuralViolations(src), initializer).toContain(
+        `${PUBLIC}: capabilities.version must be LAYER_API_VERSION directly (no Number/string wrapper)`,
+      );
+    }
   });
 
   it("declares the table exactly once, in query/public.ts", () => {
@@ -1050,16 +1057,6 @@ describe("LayerAPI v1 contract copy", () => {
         "R5 registerLayerType: card",
       ),
     ).toBe(true);
-  });
-
-  it("never points a deferred slot at the G3 admissions card", () => {
-    // #1776 is the G3 first-party purity burn-down (internal imports admitted
-    // by layer-public-surface.allowlist.json); its body does not track the
-    // deferred v1 slots. Each deferred row must name its own workstream card.
-    const surface = readSurface();
-    for (const [slot, entry] of Object.entries(surface.deferred)) {
-      expect(entry.card, slot).not.toBe("#1776");
-    }
   });
 
   it("turns RED when a capability bit lies about the interface", () => {

@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { FILTER_SOURCE, ROLE, readLayerDoc } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 
 // ── Notification-contract cases, moved from the former

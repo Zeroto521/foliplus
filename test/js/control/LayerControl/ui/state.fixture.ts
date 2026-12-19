@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/state.fixture — shared stubs for the state aspect suites.
-import { type PaneSpec } from "#core/layer/index.js";
+import type { PaneSpec } from "#core/layer/index.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 
 /** The pane spec list `createLayers` derives from an ordered name list: the

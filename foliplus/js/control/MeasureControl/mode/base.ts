@@ -4,7 +4,7 @@ import { buildEditOverlay } from "../edit.js";
 import type { MeasureManager } from "../manager/index.js";
 import * as Util from "../util.js";
 import { mountDelIcon, toggleDelIcon } from "#core/leaflet/index.js";
-import { type ControlEnv } from "#core/lifecycle/index.js";
+import type { ControlEnv } from "#core/lifecycle/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import type { Logger } from "#platform/type.js";
 

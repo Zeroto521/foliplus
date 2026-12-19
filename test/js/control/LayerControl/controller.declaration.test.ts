@@ -239,7 +239,7 @@ describe("genericFilterModel — enum dimensions", () => {
     expect(manager.genericFilterModel("overlay1")!.fields).toEqual([
       { value: "kind", label: "kind", numeric: false },
     ]);
-    expect(manager.hasFilterableFields("overlay1")).toBe(true);
+    expect(manager.isFilterable("overlay1")).toBe(true);
   });
 
   it("truncates a large enum domain to the panel limit and marks it", () => {

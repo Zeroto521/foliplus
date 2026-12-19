@@ -4,7 +4,7 @@ import { HISTORY, MODE, RECORD_VERSION, SOURCE } from "../const.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
 import { ownLayer } from "./owned.js";
 import { attachSearchDelIcon, removePanel, renderResults } from "./panel.js";
-import { type SearchControlCtx } from "./util.js";
+import type { SearchControlCtx } from "./util.js";
 import { fromWgs84 } from "#core/geo/index.js";
 import { createLocationMarker } from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";

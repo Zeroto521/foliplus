@@ -84,7 +84,7 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
     flushLayerDoc(map as never);
     expect(
       (readLayerDoc(map as never)?.intent as any)?.layers?.overlay1?.filter?.[
-        "heatmap:points"
+        "dynamic:points"
       ],
     ).toEqual({ value: USER_RANGE, owned: true });
 

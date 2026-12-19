@@ -4,9 +4,9 @@
 // it reads (orderDoc, ui, the filter host, the registry) are injected as lazy
 // getters, so a notify that re-enters or destroys the control mid-call sees the
 // same values a direct field read would have.
-import { type createFilterHost } from "../domain/filterHost.js";
-import { type ProjectionBatch } from "../ui/apply.js";
-import { type LayerUI } from "../ui/index.js";
+import type { createFilterHost } from "../domain/filterHost.js";
+import type { ProjectionBatch } from "../ui/apply.js";
+import type { LayerUI } from "../ui/index.js";
 import {
   COMMAND_TYPES,
   type Command,

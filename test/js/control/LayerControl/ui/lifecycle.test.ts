@@ -25,9 +25,9 @@ import {
 import { OVERLAY_IDS, ensureOverlayRegistry } from "#core/overlay/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { INTENT, setIntent } from "#control/LayerControl/ui/intent.js";
 import { claimLayerControlEntry } from "#control/LayerControl/ui/lifecycle.js";
 import {

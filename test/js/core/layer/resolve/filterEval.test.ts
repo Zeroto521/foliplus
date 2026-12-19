@@ -26,7 +26,7 @@ import {
   pickFilterField,
   selectIndices,
 } from "#core/layer/index.js";
-import { type LayerSnapshot } from "#core/layer/snapshot.js";
+import type { LayerSnapshot } from "#core/layer/snapshot.js";
 
 /** The owner keeps the point shape internal; derive it from the snapshot type
  *  (never from a factory function, which the Heatmap branch may retire). */

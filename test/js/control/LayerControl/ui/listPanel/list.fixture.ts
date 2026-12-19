@@ -2,9 +2,9 @@
 import { attachedPanel } from "../fixture.js";
 import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getNavigableItems } from "#control/LayerControl/ui/listPanel/index.js";
 
 export const makeUi = () =>

@@ -1,14 +1,14 @@
 // control/HeatmapControl/manager/persistence — loading, applying, and clearing saved heatmap
 import * as CONST from "../const.js";
 import { AGG } from "../const.js";
-import { type SavedConfig } from "../type.js";
+import type { SavedConfig } from "../type.js";
 import {
   METHOD as CLASSIFY_METHOD,
   CLASS_COUNT,
   type ClassifyMethod,
   isClassifyMethod,
 } from "#core/value/index.js";
-import { type NumberStyle } from "#foliplus/config-schema.js";
+import type { NumberStyle } from "#foliplus/config-schema.js";
 import * as Storage from "#platform/storage.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 

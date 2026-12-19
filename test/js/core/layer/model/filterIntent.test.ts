@@ -22,21 +22,33 @@ describe("filter namespace", () => {
     expect(filterNamespaceOf(FILTER_SOURCE.GENERIC)).toBe(FILTER_SOURCE.GENERIC);
     expect(filterNamespaceOf(FILTER_SOURCE.MEASURE)).toBe(FILTER_SOURCE.MEASURE);
   });
-  it("namespaces dynamic heatmap sources", () => {
-    expect(filterNamespaceOf("points")).toBe("heatmap:points");
+  it("namespaces dynamic sources under one neutral prefix", () => {
+    expect(filterNamespaceOf("points")).toBe("dynamic:points");
   });
-  it("round-trips every dynamic source through the one prefix", () => {
+  it("round-trips every dynamic source through the neutral prefix", () => {
     // The reverse mapping strips exactly one prefix, so any name (even one
     // that already contains the prefix or a colon) comes back unchanged.
-    for (const name of ["points", "a:b", "heatmap:x"]) {
+    for (const name of ["points", "a:b", "dynamic:x"]) {
       const ns = filterNamespaceOf(name);
-      expect(ns.startsWith("heatmap:")).toBe(true);
-      expect(ns.slice("heatmap:".length)).toBe(name);
+      expect(ns.startsWith("dynamic:")).toBe(true);
+      expect(ns.slice("dynamic:".length)).toBe(name);
     }
     // Built-in names are the reserved exception: they are not prefixed, which
     // is why a dynamic source may not reuse them.
     expect(isBuiltinFilterSource("measure")).toBe(true);
     expect(isBuiltinFilterSource("points")).toBe(false);
+  });
+  it("decodes any owner prefix without knowing the control", () => {
+    // The read path can see a record before its control mounts, so the prefix
+    // is an opaque segment rather than one hard-coded owner name.
+    expect(
+      Object.keys(
+        projectFilterSlots({
+          "other:points": { value: null, owned: true },
+          "dynamic:cells": { value: null, owned: true },
+        }),
+      ),
+    ).toEqual(["points", "cells"]);
   });
 });
 
@@ -62,10 +74,10 @@ describe("filter intent writes", () => {
     const both = setFilterIntent(
       setFilterIntent(undefined, "a", "generic", ATOM),
       "a",
-      "heatmap:pts",
+      "dynamic:pts",
       OTHER,
     );
-    expect(resetFilterIntent(both, "a", "generic").a["heatmap:pts"].value).toEqual(
+    expect(resetFilterIntent(both, "a", "generic").a["dynamic:pts"].value).toEqual(
       OTHER,
     );
   });
@@ -129,7 +141,7 @@ describe("filter source projection", () => {
   it("projects each stored namespace as its own source, never merged", () => {
     const state = {
       generic: { value: ATOM, owned: true as const },
-      "heatmap:points": { value: OTHER, owned: true as const },
+      "dynamic:points": { value: OTHER, owned: true as const },
     };
     expect(projectFilterSlots(state)).toEqual({
       generic: { value: ATOM, owned: true },
@@ -146,11 +158,11 @@ describe("filter state parse", () => {
     expect(
       parseFilterState({
         generic: { value: ATOM, owned: true },
-        "heatmap:points": { value: null, owned: true },
+        "dynamic:points": { value: null, owned: true },
       }),
     ).toEqual({
       generic: { value: ATOM, owned: true },
-      "heatmap:points": { value: null, owned: true },
+      "dynamic:points": { value: null, owned: true },
     });
   });
 

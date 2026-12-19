@@ -16,6 +16,7 @@ import {
   type LayerRecord,
   type LayerRole,
   ORDER_KIND,
+  type ProjectedEntry,
   ROLE_ORDER,
   folderDocKey,
   isLeafNode,
@@ -23,7 +24,6 @@ import {
   layerKeyOf,
   parseGroupKey,
 } from "#core/layer/index.js";
-import type { ProjectedEntry } from "#core/layer/resolve/view.js";
 import { dom } from "#platform/dom.js";
 import { applyExpandedA11y } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";

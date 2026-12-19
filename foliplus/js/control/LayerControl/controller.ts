@@ -22,8 +22,8 @@ import { LabelManager } from "./label/index.js";
 import { LayerPersistence } from "./persistence/index.js";
 import { createPersistenceOrderDoc } from "./persistence/orderDoc.js";
 import { createPersistenceSavedOrder } from "./persistence/savedOrder.js";
-import { type ProjectionBatch } from "./ui/apply.js";
-import { type LayerUI } from "./ui/index.js";
+import type { ProjectionBatch } from "./ui/apply.js";
+import type { LayerUI } from "./ui/index.js";
 import { createPanelHost } from "./ui/lifecycle.js";
 import { revealLayer } from "./ui/reveal.js";
 import {
@@ -82,6 +82,7 @@ import {
   type LayerViewRow,
   type LayerVisibilityCommand,
   type OrderDoc,
+  type OrderView,
   PaneManager,
   ROLE,
   ROLE_ORDER,
@@ -109,7 +110,6 @@ import {
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
-import type { OrderView } from "#core/layer/resolve/view.js";
 import { registerIconReplay } from "#core/leaflet/index.js";
 import { layerShadow, layerUrl } from "#core/leafletAdapter.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
@@ -2034,20 +2034,20 @@ class LayerController implements LayerAPI {
     return features;
   }
 
-  /** Public presence probe for the menu: does this layer expose at least
-   *  one filterable field? Never opens the panel / never builds the full
-   *  model — an O(K) bounded scan, first hit stops. The author-declaration
-   *  escape hatch: a declared filter makes the row usable even when the
-   *  probe reads false (the author knows a field exists beyond the probe's
-   *  window). */
-  hasFilterableFields(id: string): boolean {
+  /** Public presence probe for the menu: can this layer be filtered at all?
+   *  Never opens the panel / never builds the full model — an O(K) bounded
+   *  scan, first hit stops. The author-declaration escape hatch: a declared
+   *  filter makes the row usable even when the probe reads false (the author
+   *  knows a field exists beyond the probe's window). */
+  isFilterable(id: string): boolean {
     const li = this.layerRegistry.get(id);
     if (!li) return false;
-    // Escape hatch: author declaration (or a user value) implies a
-    // filterable field — a declared filter targets a field the author
-    // knows exists, even when the probe's bounded window missed it.
-    const declared = this.getFilterValue(id, FILTER_SOURCE.GENERIC);
-    if (declared !== undefined) return true;
+    // Escape hatch: a committed value (the user's own intent, or the author
+    // declaration when the user has not taken the slot) implies a filterable
+    // field — it targets a field the author knows exists, even when the
+    // probe's bounded window missed it.
+    const committed = this.getFilterValue(id, FILTER_SOURCE.GENERIC);
+    if (committed !== undefined) return true;
     return this.filterHost.hasFields(id);
   }
 

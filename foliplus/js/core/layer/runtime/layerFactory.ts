@@ -15,7 +15,7 @@ import type { LabelAwareLayer, LayerRecord } from "../model/layer.js";
 import { withCanvasLayerAlpha } from "../paint/canvasAlpha.js";
 import type { LayerRole } from "../role.js";
 import type { LayerRegistry } from "./layerRegistry.js";
-import { type PaneManager } from "./pane.js";
+import type { PaneManager } from "./pane.js";
 import type {
   CreateCanvasAPI,
   CreateCanvasOpts,

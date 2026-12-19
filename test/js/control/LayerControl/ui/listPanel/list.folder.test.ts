@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerRecord } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readFolderFold } from "#control/LayerControl/fold/index.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   applyVisibility,
   colorLayerName,

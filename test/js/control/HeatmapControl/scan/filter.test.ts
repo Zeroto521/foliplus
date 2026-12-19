@@ -383,7 +383,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       const storeRecord = JSON.parse(
         window.localStorage.getItem(layerDocKeyOf(manager.map))!,
       );
-      expect(storeRecord.intent?.layers[manager.layerId].filter["heatmap:pts"]).toEqual(
+      expect(storeRecord.intent?.layers[manager.layerId].filter["dynamic:pts"]).toEqual(
         {
           value: USER_RANGE,
           owned: true,

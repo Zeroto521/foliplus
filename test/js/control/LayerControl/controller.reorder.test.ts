@@ -11,7 +11,7 @@ import { initFixture, polygonLayer } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { FALLBACK_PANE_PREFIX, folderDocKey, layerKeyOf } from "#core/layer/index.js";
-import { type LayerController } from "#control/LayerControl/controller.js";
+import type { LayerController } from "#control/LayerControl/controller.js";
 
 // ===========================================================================
 // moveLayerUp / moveLayerDown (merged from move.test.ts)

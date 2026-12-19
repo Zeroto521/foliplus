@@ -513,7 +513,7 @@ const layerSupportsFilter = (ui: LayerUI, layerId: string): boolean => {
   // Heatmap/Measure/third-party owners declare their own model; their
   // presence is dimension-driven and read through the existing fallback
   // (a capable owner with a null model is an empty layer — disabled).
-  return ui.c.hasFilterableFields(layerId) || layer.filterProvider() !== null;
+  return ui.c.isFilterable(layerId) || layer.filterProvider() !== null;
 };
 
 /** A menu entry's label. Every entry wraps its text in a span so the flex

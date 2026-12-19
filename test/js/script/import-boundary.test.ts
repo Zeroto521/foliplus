@@ -191,44 +191,6 @@ const ALLOWED: ReadonlyArray<{
     spec: "#foliplus/config-schema.js",
     reason: "global type declaration reuses the config schema",
   },
-  // The v6 clean contract keeps the row projection types off the tier barrel,
-  // so the owner modules are the only legal entry for internal consumers.
-  {
-    file: "control/LayerControl/controller.ts",
-    spec: "#core/layer/resolve/view.js",
-    reason: "type-only OrderView; the resolve owner module is the only entry",
-  },
-  {
-    file: "control/LayerControl/ui/index.ts",
-    spec: "#core/layer/resolve/view.js",
-    reason: "type-only OrderView; the resolve owner module is the only entry",
-  },
-  {
-    file: "control/LayerControl/ui/listPanel/list.ts",
-    spec: "#core/layer/resolve/view.js",
-    reason: "type-only ProjectedEntry; the resolve owner module is the only entry",
-  },
-  {
-    file: "control/LayerControl/ui/listPanel/rowFrame.ts",
-    spec: "#core/layer/resolve/view.js",
-    reason: "type-only ProjectedEntry; the resolve owner module is the only entry",
-  },
-  {
-    file: "control/LayerControl/ui/listPanel/rowModel.ts",
-    spec: "#core/layer/resolve/view.js",
-    reason:
-      "type-only OrderView/ProjectedEntry; the resolve owner module is the only entry",
-  },
-  {
-    file: "control/LayerControl/domain/filterHost.ts",
-    spec: "#core/layer/model/layer.js",
-    reason: "type-only LabelAwareLayer; the model owner module is the only entry",
-  },
-  {
-    file: "control/LayerControl/domain/queryWalk.ts",
-    spec: "#core/layer/model/layer.js",
-    reason: "type-only LabelAwareLayer; the model owner module is the only entry",
-  },
 ];
 
 // Test-side exemptions for the test/js barrel rule. Each entry names the
@@ -251,7 +213,6 @@ const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
     "FILL_OPT_IN, hasFillLeaf, hasRadiusLeaf and hasSetStyleLeaf",
   "#core/layer/runtime/presence.js": "AppliedProjection",
   "#core/layer/model/folderName.js": "folderDisplayName",
-  "#core/layer/resolve/view.js": "OrderView and ProjectedEntry",
 };
 
 /** Exact file+spec pairs that lost their barrel path in G3. */
@@ -266,20 +227,6 @@ const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
     "#core/layer/runtime/capabilityProbe.js",
   ],
   ["core/layer/model/folderName.test.ts", "#core/layer/model/folderName.js"],
-  // The v6 clean contract keeps OrderView/ProjectedEntry internal, so the
-  // resolve owner module is the only legal entry for these row fixtures.
-  [
-    "control/LayerControl/ui/listPanel/rowModel.fixture.ts",
-    "#core/layer/resolve/view.js",
-  ],
-  ["control/LayerControl/ui/listPanel/rowModel.test.ts", "#core/layer/resolve/view.js"],
-  ["core/layer/command/apply.properties.test.ts", "#core/layer/resolve/view.js"],
-  ["core/layer/command/apply.test.ts", "#core/layer/resolve/view.js"],
-  ["core/layer/command/dispatch.rejections.test.ts", "#core/layer/resolve/view.js"],
-  ["core/layer/command/dispatch.test.ts", "#core/layer/resolve/view.js"],
-  ["core/layer/command/effect.test.ts", "#core/layer/resolve/view.js"],
-  ["core/layer/resolve/aggregate.test.ts", "#core/layer/resolve/view.js"],
-  ["core/layer/resolve/view.immutability.test.ts", "#core/layer/resolve/view.js"],
 ];
 
 const TEST_JS_ALLOWED: ReadonlyArray<{

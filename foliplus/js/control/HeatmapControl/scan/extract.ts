@@ -1,7 +1,7 @@
 // control/HeatmapControl/scan/extract — arrow functions that take the manager as their first argument.
 import * as CONST from "../const.js";
 import type { HeatmapManager } from "../manager/index.js";
-import { type HeatmapPoint, type SelectedPoint } from "../type.js";
+import type { HeatmapPoint, SelectedPoint } from "../type.js";
 import { readFeatureField } from "./data.js";
 import { LAYER_KIND, isLeafKind, snapshotFromFeatures } from "#core/layer/index.js";
 

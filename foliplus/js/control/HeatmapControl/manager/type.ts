@@ -1,22 +1,22 @@
 // control/HeatmapControl/manager/type — manager construction types, the no-op env, and the narrow collaborator host.
-import { type SavedConfig, type SelectedPoint, type StyleDefaults } from "../type.js";
+import type { SavedConfig, SelectedPoint, StyleDefaults } from "../type.js";
 import type { HeatmapControlUI } from "../ui/index.js";
-import { type HeatmapCache, type HeatmapSharedState } from "./host.js";
-import { type EventBus, type SettledOperation } from "#core/event/index.js";
-import {
-  type DelegatedStylePatch,
-  type FilterSourceHost,
-  type LayerAPI,
-  type LayerFilter,
-  type LayerFilterModel,
+import type { HeatmapCache, HeatmapSharedState } from "./host.js";
+import type { EventBus, SettledOperation } from "#core/event/index.js";
+import type {
+  DelegatedStylePatch,
+  FilterSourceHost,
+  LayerAPI,
+  LayerFilter,
+  LayerFilterModel,
 } from "#core/layer/index.js";
-import { type ClassifyMethod } from "#core/value/index.js";
-import { type ConfigHeatmap, type NumberStyle } from "#foliplus/config-schema.js";
-import { type Debounced } from "#platform/debounce.js";
+import type { ClassifyMethod } from "#core/value/index.js";
+import type { ConfigHeatmap, NumberStyle } from "#foliplus/config-schema.js";
+import type { Debounced } from "#platform/debounce.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
-import { type Persisted } from "#platform/storage.js";
-import { type Logger } from "#platform/type.js";
+import type { Persisted } from "#platform/storage.js";
+import type { Logger } from "#platform/type.js";
 
 /** A point layer collected from LayerControl. */
 interface PointLayerInfo {

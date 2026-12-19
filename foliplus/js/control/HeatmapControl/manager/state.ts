@@ -10,7 +10,7 @@ import {
 import type { FilterResetScope } from "./type.js";
 import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 import { LAYER_COMMAND } from "#core/layer/index.js";
-import { type ConfigHeatmap } from "#foliplus/config-schema.js";
+import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 

@@ -15,7 +15,7 @@ import { EVENTS } from "#core/event/index.js";
 import { ROLE } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { clearDragState } from "#control/LayerControl/ui/listPanel/drag.js";
 import {
   handleDragEnd,

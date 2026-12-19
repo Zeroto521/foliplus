@@ -347,11 +347,29 @@ describe("filterStore — invariants", () => {
     expect(store.sources("H2")).toEqual(["points"]);
   });
 
+  it("a prefix-similar layer id is not another layer's host", () => {
+    // Host keys are `layerId\0source`: "L1" must not match "L10"'s host or
+    // record through a bare string prefix.
+    const { store } = createMemoryStore();
+    const host = makeEnumHost(["marker"]);
+    store.registerHost("L10", "points", host);
+    expect(store.hasLayerState("L10")).toBe(true);
+    expect(store.hasLayerState("L1")).toBe(false);
+    store.setFilter("L10", "points", enumFilter("marker"));
+    expect(store.getFilter("L10", "points")).toEqual(enumFilter("marker"));
+    expect(store.getFilter("L1", "points")).toBeUndefined();
+    expect(store.sources("L1")).toEqual([]);
+    store.unregisterHost("L10", "points", host);
+    expect(store.hasLayerState("L1")).toBe(false);
+    // The host is gone but its persisted record still owns L10's state.
+    expect(store.hasLayerState("L10")).toBe(true);
+  });
+
   it("a dynamic source is namespaced in the doc but reads back as its raw name", () => {
     const { store, snapshot } = createMemoryStore();
     store.registerHost("L1", "points", makeEnumHost(["marker"]));
     store.setFilter("L1", "points", enumFilter("marker"));
-    expect(Object.keys(snapshot()?.L1 ?? {})).toEqual(["heatmap:points"]);
+    expect(Object.keys(snapshot()?.L1 ?? {})).toEqual(["dynamic:points"]);
     expect(store.sources("L1")).toEqual(["points"]);
     expect(store.getFilter("L1", "points")).toEqual(enumFilter("marker"));
   });
@@ -802,7 +820,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     store.setFilter("L1", "p", enumFilter("park"));
     const next = adapterWith({
       L1: {
-        "heatmap:p": { touched: true, value: enumValue("marker") },
+        "dynamic:p": { touched: true, value: enumValue("marker") },
         measure: { touched: true, value: enumValue("marker") },
       },
       OTHER: { generic: { touched: true, value: enumValue("marker") } },
@@ -810,7 +828,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     store.setAdapter(next.adapter);
     // The whole-layer clear replaces the old layer: its other namespaces go.
     expect(next.record()?.L1).toEqual({
-      "heatmap:p": { touched: true, value: enumFilter("park") },
+      "dynamic:p": { touched: true, value: enumFilter("park") },
     });
     // Untouched layers already stored in the controller's document survive.
     expect(next.record()?.OTHER).toBeDefined();
@@ -822,7 +840,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     store.setFilter("L1", "p", enumFilter("marker"));
     store.reset("L1", "p");
     const next = adapterWith({
-      L1: { "heatmap:p": { touched: true, value: enumValue("marker") } },
+      L1: { "dynamic:p": { touched: true, value: enumValue("marker") } },
     });
     store.setAdapter(next.adapter);
     expect(next.writes).toEqual([undefined]);

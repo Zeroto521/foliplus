@@ -51,7 +51,7 @@ describe("createLayerDocFilterAdapter", () => {
             overrides: [],
             filter: {
               generic: { value: ATOM, owned: true },
-              "heatmap:points": { value: null, owned: true },
+              "dynamic:points": { value: null, owned: true },
             },
           },
           // A layer with no filter slots contributes nothing.
@@ -62,7 +62,7 @@ describe("createLayerDocFilterAdapter", () => {
       expect(makeDoc().read()).toEqual({
         a: {
           generic: intent(ATOM),
-          "heatmap:points": intent(null),
+          "dynamic:points": intent(null),
         },
       });
     });
@@ -97,6 +97,40 @@ describe("createLayerDocFilterAdapter", () => {
       expect(makeDoc().read()).toEqual({
         a: { measure: intent(null) },
       });
+    });
+
+    it("answers no record when every stored AST is unparsable", () => {
+      seed({
+        renamedNames: {},
+        layers: {
+          a: {
+            overrides: [],
+            filter: { generic: { value: { kind: "bogus" }, owned: true } },
+          },
+        },
+      });
+
+      expect(makeDoc().read()).toBeUndefined();
+    });
+
+    it("treats a non-object stored layers table as empty", () => {
+      seed({ renamedNames: { a: "A2" }, layers: [] });
+
+      makeDoc().write({ a: { generic: intent(ATOM) } }, "a");
+
+      expect((storedIntent() as { layers: unknown }).layers).toEqual({
+        a: { overrides: [], filter: { generic: { value: ATOM, owned: true } } },
+      });
+    });
+
+    it("drops a stored layer entry that carries nothing", () => {
+      seed({ renamedNames: {}, layers: { a: {} } });
+
+      makeDoc().write(undefined, "a");
+
+      expect(
+        (storedIntent() as { layers: Record<string, unknown> }).layers.a,
+      ).toBeUndefined();
     });
 
     it("reads the document, not a stale copy of its own last write", () => {

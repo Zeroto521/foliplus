@@ -182,7 +182,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     const { manager, map } = initFixture({
       beforeController: seedStale({
         overrides: [],
-        filter: { "heatmap:points": { value: RANGE, owned: true } },
+        filter: { "dynamic:points": { value: RANGE, owned: true } },
       }),
     });
     manager.setFilterDeclaration("base1", "measure", RANGE);
