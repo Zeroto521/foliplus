@@ -1,5 +1,4 @@
 import * as CONST from "./const.js";
-import { ControlStatePersistence } from "./controlState.js";
 import { readDeclaredFilter } from "./declared/index.js";
 import { createAttributionPart } from "./domain/attribution.js";
 import { createCounts } from "./domain/count.js";
@@ -19,6 +18,7 @@ import { createVisibilityPart, reject } from "./domain/visibility.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
 import { LabelManager } from "./label/index.js";
+import { ControlStatePersistence } from "./persistence/controlState.js";
 import { LayerPersistence } from "./persistence/index.js";
 import { createPersistenceOrderDoc } from "./persistence/orderDoc.js";
 import { createPersistenceSavedOrder } from "./persistence/savedOrder.js";
@@ -2168,7 +2168,11 @@ class LayerController implements LayerAPI {
     // releases the LayerDoc adapter (after its last filter flushes). The store
     // then keeps its writes in memory, so a control that outlives this one
     // cannot write through it.
-    this.panelHost.teardown();
+    try {
+      this.panelHost.teardown();
+    } finally {
+      this.filterHost.disposeHosts();
+    }
   }
 }
 

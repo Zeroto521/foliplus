@@ -2,7 +2,8 @@
 import * as CONST from "../const.js";
 import type { FilterResetScope } from "../manager/type.js";
 import { updateFieldSelector } from "./field.js";
-import { type HeatmapControlUI, resolveScheme } from "./type.js";
+import { resolveScheme } from "./runtime.js";
+import type { HeatmapControlUI } from "./type.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
 import { CLASS_COUNT } from "#core/value/index.js";
 import { PANEL_CLASS, writeSelectValue } from "#ui/index.js";

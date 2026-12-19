@@ -217,6 +217,7 @@ it("ensureGenericHost registers only live model callbacks, not a dead hasFields 
   const { manager: m } = initFixture({
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
+  (m as any).filterHost.disposeHosts();
   let captured: Record<string, unknown> | undefined;
   const spy = vi.spyOn(m, "registerFilterHost").mockImplementation(((registration: {
     host: Record<string, unknown>;

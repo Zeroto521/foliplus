@@ -120,7 +120,7 @@ const originOf = (): EventOrigin => ({
 const eventValues: ReadonlySet<string> = new Set(Object.values(EVENTS));
 
 const isControlEvent = (name: string): name is ControlEventName =>
-  eventValues.has(name) && !(name in EVENT_POLICY);
+  eventValues.has(name) && !Object.hasOwn(EVENT_POLICY, name);
 
 /** Why `channel` is not a legal local name under `namespace`, or null. */
 const channelProblem = (namespace: string, channel: string): string | null => {

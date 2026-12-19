@@ -42,6 +42,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "every LayerCapabilities slot is answered by CAPABILITY_PROFILE or a reasoned non-profile allowlist (label / relocatable / bounds), with no stale entry",
   "filter-host-registration":
     "every filter host registers through the declared set of call sites with exact counts, and the filter sub-contract documents the entry",
+  "filter-source-unique":
+    "a filter source is one layer-level channel: first-party registrations use a reviewed layer-unique name, never a raw or another control's reserved source",
   "locale-injection":
     "one translator construction per control: createTranslator is called only by defineControl, once, and T only prefixes its base",
   "provider-kind-vocab":

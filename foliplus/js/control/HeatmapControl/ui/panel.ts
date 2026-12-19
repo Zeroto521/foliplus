@@ -1,7 +1,8 @@
 // control/HeatmapControl/ui/panel — panel shell mount, observer and the bindControls entry point.
 import * as CONST from "../const.js";
 import { panelContentHTML } from "../template.js";
-import { type HeatmapControlUI, persist, resolveScheme } from "./type.js";
+import { persist, resolveScheme } from "./runtime.js";
+import type { HeatmapControlUI } from "./type.js";
 import {
   ESC_PRIORITY,
   OVERLAY_IDS,

@@ -1,5 +1,5 @@
-// control/LayerControl/controlState — the layer_doc `ui` domain: map-scoped UI-local fold + panel-open state.
-import type { ControlStateRecord } from "./type.js";
+// control/LayerControl/persistence/controlState — the layer_doc `ui` domain: map-scoped UI-local fold + panel-open state.
+import type { ControlStateRecord } from "../type.js";
 import {
   flushLayerDoc,
   layerDocKeyOf,

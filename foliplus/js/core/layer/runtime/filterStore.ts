@@ -296,14 +296,23 @@ const createFilterStore = (
     },
     registerHost(layerId, name, host, dispose) {
       const hostKey = keyOf(layerId, name);
-      if (hosts.has(hostKey)) {
-        // A control rebuild re-registers the same (layerId, name); the host
-        // object is fresh but the stored value must survive.
-        log.debug(`re-register host ${layerId}/${name}`);
+      const current = hosts.get(hostKey);
+      if (current !== undefined) {
+        if (current !== host) {
+          // One layer-level channel, one active host. A second surface must
+          // unregister the first (or use another source) instead of silently
+          // replacing it; the stored value stays with the first host.
+          log.warn(`refused second filter host for ${layerId}/${name}`);
+          return undefined;
+        }
+        // The same host registered again: idempotent, hand back the teardown
+        // the first registration already owns.
+        return hostDisposers.get(hostKey);
       }
       hosts.set(hostKey, host);
       if (dispose) hostDisposers.set(hostKey, dispose);
       else hostDisposers.delete(hostKey);
+      return dispose;
     },
     unregisterHost(layerId, name, host) {
       // Teardown of a control, not of the source: keep the record and the
