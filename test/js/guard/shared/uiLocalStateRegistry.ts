@@ -42,7 +42,7 @@ const TRANSIENT_STATES = [
 const UI_LOCAL_STATES: readonly UiLocalState[] = [
   {
     state: "foldedRoles",
-    owner: "control/LayerControl/controlState.ts",
+    owner: "control/LayerControl/persistence/controlState.ts",
     disposition: "layer-doc-ui",
     status: "implemented",
     criteria: {
@@ -56,7 +56,7 @@ const UI_LOCAL_STATES: readonly UiLocalState[] = [
   },
   {
     state: "foldedFolders",
-    owner: "control/LayerControl/controlState.ts",
+    owner: "control/LayerControl/persistence/controlState.ts",
     disposition: "layer-doc-ui",
     status: "implemented",
     criteria: {

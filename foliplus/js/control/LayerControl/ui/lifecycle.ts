@@ -3,9 +3,9 @@
 // in index.ts keeps one-line delegates; this module owns the actual wiring
 // so index.ts stays a state + delegates shell.
 import * as CONST from "../const.js";
-import type { ControlStatePersistence } from "../controlState.js";
 import { handleMoreClick, registerInteractions } from "../interaction.js";
 import type { LabelManager } from "../label/index.js";
+import type { ControlStatePersistence } from "../persistence/controlState.js";
 import type { LayerPersistence } from "../persistence/index.js";
 import {
   NO_DELTA,

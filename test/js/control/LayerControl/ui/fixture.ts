@@ -14,8 +14,8 @@ import type { ComponentConfig, ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
+import { ControlStatePersistence } from "#control/LayerControl/persistence/controlState.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 
 // LayerControl reads its required author fields directly from CONFIG; seed the

@@ -1,8 +1,8 @@
-// test/js/control/LayerControl/controlState — the layer_doc ui domain: map-scoped control-local fold + panel-open state.
+// test/js/control/LayerControl/persistence/controlState — the layer_doc ui domain: map-scoped control-local fold + panel-open state.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { ControlStatePersistence } from "#control/LayerControl/controlState.js";
+import { ControlStatePersistence } from "#control/LayerControl/persistence/controlState.js";
 
 // The owner exposes its single-source key as a class member: tests read the
 // same value production uses without a top-level export.
