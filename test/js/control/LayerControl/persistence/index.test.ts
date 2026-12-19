@@ -25,7 +25,7 @@ const seedStorage = (record: unknown) => {
   window.map = { ...window.map };
 };
 
-/** Spy `Storage.saveVersionedObject` so a test can count writes without touching
+/** Spy `Storage.saveRecord` so a test can count writes without touching
  *  localStorage -- the record under assertion is the payload the spy received. */
 const spySave = () => vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
 

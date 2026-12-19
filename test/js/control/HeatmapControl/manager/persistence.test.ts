@@ -72,11 +72,13 @@ describe("saved-config round-trip", () => {
     const mgr = makeManager();
     withState(mgr, NON_DEFAULT);
     const written = savedData(mgr);
-    Storage.saveVersionedObject(CONST.STORAGE.KEY, {
-      version: CONST.RECORD_VERSION,
-      data: { ...written, bogus: 1 },
-      name: "HeatmapControl",
-    });
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      JSON.stringify({
+        version: CONST.RECORD_VERSION,
+        data: { ...written, bogus: 1 },
+      }),
+    );
     // The kernel parsed the envelope when the record was registered; a raw
     // rewrite after that is not re-read until the next page load.
     const reloaded = makeManager();

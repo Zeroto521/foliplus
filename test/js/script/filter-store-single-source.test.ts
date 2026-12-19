@@ -33,6 +33,8 @@ const MEASURE_METHODS = [
 ];
 const HEATMAP_MGR = "foliplus/js/control/HeatmapControl/manager/core.ts";
 const HEATMAP_INIT = "foliplus/js/control/HeatmapControl/render/init.ts";
+// The heatmap's own durable record (not filter data) lives with its codec.
+const HEATMAP_PERSISTENCE = "foliplus/js/control/HeatmapControl/manager/persistence.ts";
 
 describe("generic filter single-source guard (G1)", () => {
   it("the controller no longer keeps a layerFilters mirror map", () => {
@@ -89,9 +91,9 @@ describe("filter persistence only through the shared store (G3b)", () => {
   });
 
   it("Heatmap own config persistence stays allowed (exempt, not a filter key)", () => {
-    // The manager split moved the persistence binding into init.ts; the
+    // The component owns its codec over the generic kernel record; the
     // exemption follows the module that owns it.
-    const src = read(HEATMAP_MGR) + read(HEATMAP_INIT);
-    expect(src).toMatch(/createPersisted|saveRecord/);
+    const src = read(HEATMAP_PERSISTENCE);
+    expect(src).toMatch(/openSavedConfigRecord|HEATMAP_CODEC/);
   });
 });

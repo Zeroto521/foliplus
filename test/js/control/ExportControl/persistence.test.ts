@@ -1,6 +1,5 @@
 import { makeManager } from "./fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/ExportControl/const.js";
 
 vi.mock("#platform/locale.js", async () => {
@@ -62,74 +61,69 @@ describe("persistenceMethods — loadSavedBounds guards", () => {
     window.localStorage.clear();
   });
 
+  /** Seed one stored envelope. The kernel reads once when the manager mounts,
+   *  so a test seeds before makeManager(). */
+  const seed = (data: unknown, version: number = CONST.STORAGE.VERSION) =>
+    window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify({ version, data }));
+
   it("loadSavedBounds returns early when storage is empty", () => {
     const manager = makeManager();
     manager.savedBounds = {
       nw: { lat: 50, lng: 50 },
       se: { lat: 40, lng: 60 },
     };
-    vi.spyOn(Storage, "loadVersionedObject").mockReturnValue(null);
     manager.loadSavedBounds();
     expect(manager.savedBounds!.nw.lat).toBe(50);
   });
 
   it("loadSavedBounds returns early when saved record has no nw", () => {
+    seed({ se: { lat: 40, lng: 60 } });
     const manager = makeManager();
     manager.savedBounds = {
       nw: { lat: 50, lng: 50 },
       se: { lat: 40, lng: 60 },
     };
-    vi.spyOn(Storage, "loadVersionedObject").mockReturnValue({
-      se: { lat: 40, lng: 60 },
-    });
     manager.loadSavedBounds();
     expect(manager.savedBounds!.nw.lat).toBe(50);
   });
 
   it("loadSavedBounds returns early when saved record has no se", () => {
+    seed({ nw: { lat: 50, lng: 50 } });
     const manager = makeManager();
     manager.savedBounds = {
       nw: { lat: 50, lng: 50 },
       se: { lat: 40, lng: 60 },
     };
-    vi.spyOn(Storage, "loadVersionedObject").mockReturnValue({
-      nw: { lat: 50, lng: 50 },
-    });
     manager.loadSavedBounds();
     expect(manager.savedBounds!.nw.lat).toBe(50);
   });
 
   it("loadSavedBounds rejects a saved record whose lat is out of bounds", () => {
+    seed({ nw: { lat: 120, lng: 100 }, se: { lat: 100, lng: 110 } });
     const manager = makeManager();
     manager.savedBounds = {
       nw: { lat: 50, lng: 50 },
       se: { lat: 40, lng: 60 },
     };
-    // 120 exceeds ±90 lat cap; lat check trips.
-    vi.spyOn(Storage, "loadVersionedObject").mockReturnValue({
-      nw: { lat: 120, lng: 100 },
-      se: { lat: 100, lng: 110 },
-    });
+    // 120 exceeds ±90 lat cap; the codec refuses the slice.
     manager.loadSavedBounds();
     expect(manager.savedBounds!.nw.lat).toBe(50);
   });
 
   it("loadSavedBounds rejects a saved record whose lng is out of bounds", () => {
+    seed({ nw: { lat: 20, lng: -200 }, se: { lat: 10, lng: -190 } });
     const manager = makeManager();
     manager.savedBounds = {
       nw: { lat: 50, lng: 50 },
       se: { lat: 40, lng: 60 },
     };
-    // -200 exceeds ±180 lng cap; lng check trips while lat passes.
-    vi.spyOn(Storage, "loadVersionedObject").mockReturnValue({
-      nw: { lat: 20, lng: -200 },
-      se: { lat: 10, lng: -190 },
-    });
+    // -200 exceeds ±180 lng cap; the codec refuses the slice.
     manager.loadSavedBounds();
     expect(manager.savedBounds!.nw.lat).toBe(50);
   });
 
   it("loadSavedBounds skips records that do not overlap the current map view", () => {
+    seed({ nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } });
     const manager = makeManager();
     manager.savedBounds = {
       nw: { lat: 50, lng: 50 },
@@ -143,46 +137,36 @@ describe("persistenceMethods — loadSavedBounds guards", () => {
       getEast: () => 180,
       getWest: () => -180,
     });
-    vi.spyOn(Storage, "loadVersionedObject").mockReturnValue({
-      nw: { lat: 20, lng: 100 },
-      se: { lat: 10, lng: 110 },
-    });
     manager.loadSavedBounds();
     expect(manager.savedBounds!.nw.lat).toBe(50);
   });
 
   it("loadSavedBounds discards a pre-envelope flat record", () => {
-    const manager = makeManager();
-    manager.savedBounds = null;
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({ nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } }),
     );
+    const manager = makeManager();
+    manager.savedBounds = null;
     manager.loadSavedBounds();
     expect(manager.savedBounds).toBeNull();
   });
 
   it("loadSavedBounds discards an older-version envelope record", () => {
+    seed(
+      { nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } },
+      CONST.STORAGE.VERSION - 1,
+    );
     const manager = makeManager();
     manager.savedBounds = null;
-    window.localStorage.setItem(
-      CONST.STORAGE.KEY,
-      JSON.stringify({
-        version: CONST.STORAGE.VERSION - 1,
-        data: { nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } },
-      }),
-    );
     manager.loadSavedBounds();
     expect(manager.savedBounds).toBeNull();
   });
 
   it("loadSavedBounds accepts a record with valid lat/lng overlapping the map", () => {
+    seed({ nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } });
     const manager = makeManager();
     manager.savedBounds = null;
-    vi.spyOn(Storage, "loadVersionedObject").mockReturnValue({
-      nw: { lat: 20, lng: 100 },
-      se: { lat: 10, lng: 110 },
-    });
     manager.loadSavedBounds();
     expect(manager.savedBounds).toEqual({
       nw: { lat: 20, lng: 100 },
@@ -194,18 +178,16 @@ describe("persistenceMethods — loadSavedBounds guards", () => {
 describe("persistenceMethods — saveBounds", () => {
   it("saveBounds persists the geo bounds under the component's storage key", () => {
     const manager = makeManager();
-    const saveSpy = vi.spyOn(Storage, "saveVersionedObject");
     manager.saveBounds({
       nw: { lat: 26.1, lng: 119.2 },
       se: { lat: 26.0, lng: 119.4 },
     });
-    expect(saveSpy).toHaveBeenCalledWith(CONST.STORAGE.KEY, {
+    expect(JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)).toEqual({
       version: CONST.STORAGE.VERSION,
       data: {
         nw: { lat: 26.1, lng: 119.2 },
         se: { lat: 26.0, lng: 119.4 },
       },
-      name: "ExportControl",
     });
   });
 });

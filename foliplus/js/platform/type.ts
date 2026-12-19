@@ -54,20 +54,6 @@ type RafLoop = {
   stop(): void;
 };
 
-type Persisted = {
-  /** Queue a write. Immediate when debounceMs is 0, otherwise coalesced. */
-  schedule: () => void;
-  /**
-   * Write any pending state now. No-op when nothing is pending (write-through
-   * components, or a caller that has not scheduled since the last write).
-   * Idempotent and teardown-safe — the timer is null after flush, so calling
-   * flush twice is equivalent to calling it once.
-   */
-  flush: () => void;
-  /** Drop any pending write without writing. */
-  cancel: () => void;
-};
-
 /**
  * A set of timers with one owner: every timer has a name, and `dispose`
  * releases the whole set. See platform/timer.
@@ -89,12 +75,6 @@ interface Timers {
   dispose(): void;
 }
 
-type PersistedOpts = {
-  save: () => boolean;
-  debounceMs?: number;
-  onFlushError?: (err: unknown) => void;
-};
-
 export type {
   Debounced,
   FinalizeFailure,
@@ -103,8 +83,6 @@ export type {
   Floating,
   LocaleTables,
   Logger,
-  Persisted,
-  PersistedOpts,
   RafLoop,
   Timers,
 };

@@ -31,6 +31,7 @@ const createExportCrop = (host: ExportHost) => ({
 });
 
 const createExportPersistence = (host: ExportHost) => ({
+  disposeSavedBounds: () => persistenceMethods.disposeSavedBounds(host),
   loadSavedBounds: () => persistenceMethods.loadSavedBounds(host),
   lockMap: () => persistenceMethods.lockMap(host),
   onMapChange: (skipHint?: boolean) => persistenceMethods.onMapChange(host, skipHint),

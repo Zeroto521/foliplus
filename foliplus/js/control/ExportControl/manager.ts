@@ -8,6 +8,7 @@ import {
 } from "./composition.js";
 import type { CropState, DragState } from "./host.js";
 import { registerInteractions } from "./interaction.js";
+import { type ExportBoundsRecord, openExportBoundsRecord } from "./persistence.js";
 import { canvasToBlob } from "./session.js";
 import type {
   CropRect,
@@ -81,6 +82,9 @@ class ExportManager {
   pixelOverLimit: boolean;
   lastScreenRect: CropRect | null;
   savedBounds: SavedBounds | null;
+  /** The export-rectangle durable-record capability, opened in the
+   *  constructor and released on control teardown. */
+  boundsRecord: ExportBoundsRecord;
   /** Per-layer tile load stats from the most recent render, read by
    *  finishExport to warn about CORS-blocked tile sources over the success
    *  label.  Reset at the start of each export. */
@@ -171,6 +175,9 @@ class ExportManager {
   }
   loadSavedBounds(): void {
     return this.parts.persistence.loadSavedBounds();
+  }
+  disposeSavedBounds(): void {
+    return this.parts.persistence.disposeSavedBounds();
   }
   saveBounds(bounds: GeoBounds): void {
     return this.parts.persistence.saveBounds(bounds);
@@ -278,6 +285,7 @@ class ExportManager {
     this.pixelOverLimit = false;
     this.lastScreenRect = null;
     this.savedBounds = null;
+    this.boundsRecord = openExportBoundsRecord(this.map, this.config.name);
     this.lastTileFailures = null;
     this.lastRenderStats = null;
     // Assemble the composed parts before the first delegated call below.
