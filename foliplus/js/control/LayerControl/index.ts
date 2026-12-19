@@ -46,13 +46,13 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
       T: env.T,
       log: env.log,
       config: env.config,
-      eventProducer: events,
     });
     manager.ui = new LayerUI(manager, {
       config: env.config,
       T: env.T,
       _: env._,
       log: env.log,
+      eventProducer: events,
     });
     return manager;
   },

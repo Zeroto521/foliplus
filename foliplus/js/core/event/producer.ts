@@ -1,4 +1,4 @@
-// core/event/producer.ts — the typed capability through which a control
+// core/event/producer — the typed capability through which a control
 // declares and emits its own events.
 //
 // Identity lives in the shared `core/lifecycle/controlIdentity` registry; this
@@ -6,11 +6,11 @@
 // and the payload contract. A control never touches the bus directly: the
 // producer needs a transport (emit + policy declaration), not the EventBus
 // class.
-import {
-  type ControlIdentity,
-  type ControlIdentityRegistry,
-  type OwnerDescriptor,
-  type OwnerEntry,
+import type {
+  ControlIdentity,
+  ControlIdentityRegistry,
+  OwnerDescriptor,
+  OwnerEntry,
 } from "../lifecycle/controlIdentity.js";
 import { EVENTS, ORIGIN_KIND, PROGRAMMATIC_VIA, isVoidEvent } from "./const.js";
 import type { EventOrigin, EventPayloadMap } from "./type.js";
@@ -66,6 +66,7 @@ interface ControlEventOperation {
 }
 
 /** Third-party type-augmentation point for local channel names. */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- augmentation point
 interface PluginEventMap {}
 
 interface ControlEventProducer {
@@ -153,7 +154,7 @@ const checkedPayload = (value: unknown): PayloadCheck => {
     if (Array.isArray(current)) {
       if (depth > MAX_DEPTH) return `${path}: deeper than ${MAX_DEPTH}`;
       for (let index = 0; index < current.length; index += 1) {
-        if (!(index in current)) return `${path}[${index}]: sparse array`;
+        if (!Object.hasOwn(current, index)) return `${path}[${index}]: sparse array`;
         const problem = walk(current[index], depth + 1, `${path}[${index}]`);
         if (problem) return problem;
       }

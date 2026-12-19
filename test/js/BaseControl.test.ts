@@ -108,6 +108,21 @@ describe("BaseControl", () => {
     expect(() => ctrl.onAdd()).toThrow(/reserved/);
   });
 
+  it("allows the manifest's own control to use the reserved root", () => {
+    class ManifestCtrl extends BaseControl {
+      static eventNamespace = "foliplus.export";
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    Object.defineProperty(ManifestCtrl, "name", { value: "ExportControl" });
+    const ctrl = new ManifestCtrl();
+    ctrl._map = map;
+
+    expect(ctrl.onAdd()).toBeInstanceOf(HTMLElement);
+    ctrl.onRemove();
+  });
+
   it("records a CONTROL_ATTACHED consumer failure without blocking the mount", () => {
     const seen: unknown[] = [];
 

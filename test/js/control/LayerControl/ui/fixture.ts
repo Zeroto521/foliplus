@@ -738,12 +738,11 @@ const initFixture = (
       get config(): ConfigLayer {
         return TEST_ENV.config;
       },
-      eventProducer: owner.events,
     },
     options.filterScheduler ?? SYNC_FILTER_FRAME,
   );
   manager.enforceOrder();
-  manager.ui = new LayerUI(manager, TEST_ENV);
+  manager.ui = new LayerUI(manager, { ...TEST_ENV, eventProducer: owner.events });
   const ui = manager.ui!;
   options.beforeAttach?.(manager, ui);
 

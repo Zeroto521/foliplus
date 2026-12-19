@@ -837,11 +837,8 @@ describe("node-record membership tests use own keys", () => {
   const JS_ROOT = join(process.cwd(), "foliplus/js");
   /** Exact production module count at the pin: a silently dropped directory is
    *  a reviewed change, not a smaller floor. Update when a module is added. */
-  // Main's safeEval removal added normalizer.ts (445); Q-FILTER-1 adds the
-  // per-map filter runtime and the frozen-AST model (447 on the merged tree).
-  // 447 on the merged tree; the core-owned filter persistence retires two files
-  // (the private internal entry, the control filter document writer) and adds one.
-  const PRODUCTION_FILES = 446;
+  // 448 on the merged tree: two modules landed on main after the 446 pin.
+  const PRODUCTION_FILES = 448;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

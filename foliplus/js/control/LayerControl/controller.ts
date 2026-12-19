@@ -27,7 +27,6 @@ import type { LayerUI } from "./ui/index.js";
 import { createPanelHost } from "./ui/lifecycle.js";
 import { revealLayer } from "./ui/reveal.js";
 import {
-  type ControlEventProducer,
   EVENTS,
   type EventBus,
   type EventOrigin,
@@ -231,8 +230,6 @@ class LayerController implements LayerAPI {
   /** Per-map event bus — bound once in the constructor (ensure-style getters
    *  return the cached instance, so hold it like the logger does). */
   events: EventBus;
-  /** This control's typed event capability; null in bare unit-test hosts. */
-  eventProducer: ControlEventProducer | null;
   /** Public view snapshot: rebuilt once per applyCommand from the same facade
    *  result as rows/z/folderView, never from a second resolver call. */
   private publicView: LayerView = Object.freeze({
@@ -566,7 +563,6 @@ class LayerController implements LayerAPI {
     });
     this.configRef = env.config;
     this.events = ensureEvents(this.map);
-    this.eventProducer = env.eventProducer ?? null;
     this.queryWalk = createQueryWalk({
       resolveLayer: idOrInfo => this.domain.findLayer(idOrInfo),
     });

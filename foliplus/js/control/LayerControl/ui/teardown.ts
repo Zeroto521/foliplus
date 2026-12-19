@@ -67,7 +67,7 @@ const closeOverlays = (ui: LayerUI): void => {
   // cannot observe a half-open surface.
   // The producer owns the core origin; a close signal carries no source of
   // its own, and subscribers decide by event name, not by who cleared.
-  ui.c.eventProducer?.produce(EVENTS.LAYER_OVERLAY_CLEAR);
+  ui.eventProducer?.produce(EVENTS.LAYER_OVERLAY_CLEAR);
 };
 
 /** Anchor-teardown contract (cross-panel): a floating panel is anchored to a

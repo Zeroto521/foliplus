@@ -243,16 +243,18 @@ const allowlistProblems = (
   const listed = new Set<string>();
   for (const entry of allowlist) {
     if (!entry.reason.trim()) problems.push(`${entry.file}: allowlist reason is empty`);
-    if (listed.has(entry.file))
+    if (listed.has(entry.file)) {
       problems.push(`${entry.file}: duplicate allowlist entry`);
+    }
     listed.add(entry.file);
     if (!observed.has(entry.file)) {
       problems.push(`${entry.file}: stale allowlist entry (no raw import remains)`);
     }
   }
   for (const file of observed) {
-    if (!listed.has(file))
+    if (!listed.has(file)) {
       problems.push(`${file}: raw event import is not allowlisted`);
+    }
   }
   return problems;
 };

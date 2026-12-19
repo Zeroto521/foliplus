@@ -150,7 +150,7 @@ class BaseControl extends L.Control {
       }
       return container;
     } catch (error) {
-      this.releaseEventProducer();
+      this.disposeEventProducer();
       throw error;
     }
   }
@@ -201,11 +201,11 @@ class BaseControl extends L.Control {
       this.mapListeners = [];
       this.cleanups = [];
       this.ac = null;
-      this.releaseEventProducer();
+      this.disposeEventProducer();
     }
   }
 
-  private releaseEventProducer(): void {
+  private disposeEventProducer(): void {
     this.owner?.release();
     this.owner = null;
     this.eventProducer = null;

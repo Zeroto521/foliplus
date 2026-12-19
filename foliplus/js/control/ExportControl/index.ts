@@ -22,8 +22,10 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
   icon: SVGs.ICON_CAMERA,
   eventNamespace: "foliplus.export",
   setup: env => requireLayerAPI(env.config.name, env.T, map),
-  createManager: (_env, events) => {
-    if (!events) throw new Error("ExportControl requires an event producer");
+  createManager: (env, events) => {
+    if (!events) {
+      throw new Error(`${env.config.name} requires an event producer`);
+    }
     return new ExportManager(
       map,
       events,
