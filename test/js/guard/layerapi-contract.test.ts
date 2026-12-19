@@ -255,15 +255,12 @@ const structuralViolations = (src: string): string[] => {
     version && ts.isPropertyAssignment(version) ? version.initializer : undefined;
   const versionOk =
     versionInit !== undefined &&
-    ((ts.isNumericLiteral(versionInit) && versionInit.text === "3") ||
-      (ts.isCallExpression(versionInit) &&
-        ts.isIdentifier(versionInit.expression) &&
-        versionInit.expression.text === "Number" &&
-        versionInit.arguments.length === 1 &&
-        ts.isIdentifier(versionInit.arguments[0]) &&
-        versionInit.arguments[0].text === "LAYER_API_VERSION"));
+    ts.isIdentifier(versionInit) &&
+    versionInit.text === "LAYER_API_VERSION";
   if (!versionOk) {
-    hits.push(`${PUBLIC}: capabilities.version must be 3 or Number(LAYER_API_VERSION)`);
+    hits.push(
+      `${PUBLIC}: capabilities.version must be LAYER_API_VERSION directly (no Number/string wrapper)`,
+    );
   }
   // S3/S4 are deferred: the public capabilities table must not advertise an
   // extensions namespace at all. A reintroduced property is a RED guard hit,
@@ -495,6 +492,24 @@ describe("LayerAPI capability contract", () => {
       staleImplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),
       "stale IMPLEMENTED entry: the bit is not advertised true",
     ).toEqual([]);
+  });
+
+  it("pins one numeric API version literal", () => {
+    const surface = readSurface();
+    const match = /const LAYER_API_VERSION = (\d+) as const;/.exec(read(PUBLIC));
+    expect(match?.[1]).toBeDefined();
+    expect(Number(match![1])).toBe(surface.version);
+    expect(LAYER_API_CAPABILITIES.version).toBe(surface.version);
+    expect(
+      structuralViolations(
+        read(PUBLIC).replace(
+          "version: LAYER_API_VERSION",
+          "version: Number(LAYER_API_VERSION)",
+        ),
+      ),
+    ).toContain(
+      `${PUBLIC}: capabilities.version must be LAYER_API_VERSION directly (no Number/string wrapper)`,
+    );
   });
 
   it("declares the table exactly once, in query/public.ts", () => {

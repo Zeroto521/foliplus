@@ -8,6 +8,13 @@ describe("public LayerAPI type face", () => {
     expect(LAYER_API_CAPABILITIES.version).toBe(7);
   });
 
+  it("keeps the contract version a numeric literal type", () => {
+    // Compile-time: `version` is the literal 7, not widened to `number`.
+    const literal: number extends typeof LAYER_API_CAPABILITIES.version ? never : true =
+      true;
+    expect(literal).toBe(true);
+  });
+
   it("advertises the visibility command kind", () => {
     expect(LAYER_API_CAPABILITIES.commands).toContain("visibility");
   });
