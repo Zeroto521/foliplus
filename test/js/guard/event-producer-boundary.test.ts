@@ -3,7 +3,7 @@
 // the owner capability. The guard scans real production sources with the
 // TypeScript AST (not a whole-file grep), keeps an exact allowlist for the
 // B4b state-derived migration still in flight, and proves each rule can fail.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { stripComments, walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import ts from "typescript";
@@ -456,6 +456,20 @@ describe("event producer boundary", () => {
     }
     expect(ownerClaimProblems(claims)).toEqual([]);
     expect(claims.size).toBe(COMPONENT_OWNED.size);
+  });
+
+  it("declares the core owner authority at component entries, not in a manifest", () => {
+    const users = files.filter(file =>
+      /\bcoreOwnerNamespace\s*\(/.test(stripComments(read(file))),
+    );
+    expect(users).toHaveLength(8);
+    for (const file of users) {
+      expect(file).toMatch(/^foliplus\/js\/control\/[A-Za-z]+Control\/index\.ts$/);
+    }
+    const legacy = files.filter(file =>
+      /\b(?:BUILTIN_OWNER_MANIFEST|isBuiltinOwner)\b/.test(read(file)),
+    );
+    expect(legacy).toEqual([]);
   });
 
   it("keeps every throwable message and console call on the owner/event path logged", () => {
