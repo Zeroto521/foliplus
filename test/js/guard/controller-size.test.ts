@@ -55,8 +55,9 @@ const CONTROLLER = resolve(
  *  plus the corrected drop-all JSDoc (+1), for the measured merged 2190; the
  *  named LAYER_COMMAND import adds one more line (+1 => 2191), and merging the
  *  latest main controller changes adds three (+3 => 2194); a following slice
- *  compresses it back. */
-const BUDGET = 2194;
+ *  compresses it back to 2175: core owns the filter persistence binding and
+ *  the controller keeps only the delegating slots. */
+const BUDGET = 2175;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

@@ -195,7 +195,7 @@ const createFilterStore = (
   /** Release every host registration of one layer. The entry is dropped
    *  BEFORE its disposer runs, so a re-entrant disposer finds nothing and a
    *  stale disposer can never remove a replacement registered afterwards. */
-  const releaseHostsOf = (layerId: string): void => {
+  const disposeHostsOf = (layerId: string): void => {
     const prefix = `${layerId}\u0000`;
     for (const hostKey of [...hosts.keys()]) {
       if (!hostKey.startsWith(prefix)) continue;
@@ -408,7 +408,7 @@ const createFilterStore = (
         // write and resurrects on a same-id re-add. Hosts are not called back:
         // the layer carrier is being torn down and the caller owns the
         // repaint/notification (see guide filterReset).
-        releaseHostsOf(layerId);
+        disposeHostsOf(layerId);
         declarations.delete(layerId);
         if (!filters?.[layerId]) return;
         touchWholeLayer(layerId);

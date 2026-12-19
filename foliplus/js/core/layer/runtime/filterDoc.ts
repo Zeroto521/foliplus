@@ -1,4 +1,4 @@
-// core/layer/model/filterDoc — the filter segment of the one LayerDoc intent record.
+// core/layer/runtime/filterDoc — the filter segment of the one LayerDoc intent record.
 //
 // The filter runtime hands back a whole FilterRecord; its one persisted home is
 // layers[id].filter[namespace] = { value, owned } inside the LayerDoc intent
@@ -12,15 +12,15 @@
 // this writer flushes whatever is already queued before it reads, and flushes
 // its own patch before it returns. A pending control write can therefore never
 // be replaced by this patch (the queue keeps one resolver per domain).
-import { parsePersistedFilter } from "../resolve/filterEval.js";
 import {
   type FilterRecord,
   type LayerFilterState,
   parseFilterState,
   toFilterRecord,
-} from "./filterIntent.js";
-import type { FilterStoreAdapter } from "./filterSource.js";
-import { flushLayerDoc, queueLayerDoc, readLayerDoc } from "./layerDoc.js";
+} from "../model/filterIntent.js";
+import type { FilterStoreAdapter } from "../model/filterSource.js";
+import { flushLayerDoc, queueLayerDoc, readLayerDoc } from "../model/layerDoc.js";
+import { parsePersistedFilter } from "../resolve/filterEval.js";
 
 type MapLike = { getContainer: () => { id: string } };
 

@@ -87,6 +87,7 @@ const VERB_CONTRACT = {
       "disposeBorderRow",
       "disposeFillRow",
       "disposeFilterFrame",
+      "disposeHostsOf",
       "disposeRailAdapter",
     ],
   },

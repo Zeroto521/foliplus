@@ -1,7 +1,7 @@
-// core/layer/model/filterDoc — the filter segment of the one LayerDoc intent record.
+// core/layer/runtime/filterDoc — the filter segment of the one LayerDoc intent record.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { layerDocKeyOf } from "#core/layer/index.js";
-import { createLayerDocFilterAdapter } from "#core/layer/model/filterDoc.js";
+import { createLayerDocFilterAdapter } from "#core/layer/runtime/filterDoc.js";
 
 const ATOM = { kind: "atom", field: "v", op: "between", range: [1, 2] } as const;
 const OTHER = { kind: "atom", field: "w", op: "eq", value: 3 } as const;

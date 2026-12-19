@@ -839,7 +839,9 @@ describe("node-record membership tests use own keys", () => {
    *  a reviewed change, not a smaller floor. Update when a module is added. */
   // Main's safeEval removal added normalizer.ts (445); Q-FILTER-1 adds the
   // per-map filter runtime and the frozen-AST model (447 on the merged tree).
-  const PRODUCTION_FILES = 447;
+  // 447 on the merged tree; the core-owned filter persistence retires two files
+  // (the private internal entry, the control filter document writer) and adds one.
+  const PRODUCTION_FILES = 446;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
