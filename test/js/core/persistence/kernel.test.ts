@@ -267,4 +267,34 @@ describe("persistence kernel", () => {
     expect(first.store.get("same")).toEqual({ version: 1, value: 1 });
     expect(second.store.get("same")).toEqual({ version: 1, value: 2 });
   });
+
+  it("R8: nothing interleaves between the one serialize and the one write", () => {
+    // The beforeWrite seam sees the exact envelope immediately before the one
+    // storage write. An owner reacting there can only enqueue after it: the
+    // second write happens on the next flush, never inside the first.
+    const map = {};
+    const { port, store } = memoryStorage();
+    const seen: unknown[] = [];
+    let handle: { submit: (reducer: (doc: number | undefined) => number) => void };
+    const record = persistenceKernelOf(map, {
+      storage: port,
+      beforeWrite: (_key, value) => {
+        seen.push(value);
+        handle.submit(doc => (doc ?? 0) + 1);
+      },
+    }).registerRecord<{ value: number }>({ key: "r8", version: 1 });
+    handle = record.domain("value", numberCodec);
+    handle.submit(() => 100);
+    expect(record.flush()).toBe(true);
+    expect(store.get("r8")).toEqual({ version: 1, value: 100 });
+    expect(seen).toEqual([{ version: 1, value: 100 }]);
+    // The hook's update was ordered after the write, not merged into it.
+    expect(record.flush()).toBe(true);
+    expect(store.get("r8")).toEqual({ version: 1, value: 101 });
+    expect(seen).toEqual([
+      { version: 1, value: 100 },
+      { version: 1, value: 101 },
+    ]);
+    record.dispose();
+  });
 });

@@ -32,16 +32,27 @@ vi.mock("#core/overlay/hint.js", () => ({
 // the store's T() scoped to whatever name setup.ts installed.
 window.CONFIG.name = "MeasureControl";
 
-/** Store bound to a map carrying a spy on its hint channel. */
-const makeStore = () => {
+/** Store bound to a map carrying a spy on its hint channel. Pass `map` to put
+ *  two stores on one map (the durable record is per map, not per instance). */
+const makeStore = (sharedMap?: L.Map) => {
   const showHint = vi.fn();
-  const map = {
-    foliplus: {
-      hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
-    },
-  } as unknown as L.Map;
+  const map =
+    sharedMap ??
+    ({
+      foliplus: {
+        hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
+      },
+    } as unknown as L.Map);
   return { store: new MeasureStore(map, makeControlEnv(), "layer-1"), showHint };
 };
+
+/** A fresh map object: a fresh kernel and a fresh owner count. */
+const makeMap = (): L.Map =>
+  ({
+    foliplus: {
+      hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
+    },
+  }) as unknown as L.Map;
 
 /** Seed one stored envelope before a store mounts (the kernel reads once). */
 const seedRecord = (items: unknown, version: number = CONST.RECORD_VERSION) =>
@@ -437,5 +448,26 @@ describe("round-trip through the versioned envelope", () => {
     // A fresh store reads what the previous one wrote: the write-through is
     // transparent to callers.
     expect(makeStore().store.load()).toHaveLength(2);
+  });
+});
+
+describe("MeasureStore — one record per map", () => {
+  it("shares the authority and releases the record only with the last owner", () => {
+    const map = makeMap();
+    const first = makeStore(map).store;
+    const second = makeStore(map).store;
+    first.add({ id: "a", type: "marker" } as MeasureData);
+    // The second instance reads the same authority, not a private copy.
+    expect(second.load()).toHaveLength(1);
+    first.dispose();
+    // Still registered: the surviving owner keeps writing.
+    second.hydrate(second.load());
+    second.add({ id: "b", type: "marker" } as MeasureData);
+    expect(lastEnvelope().items).toHaveLength(2);
+    second.dispose();
+    // The last owner released the codec; a remount parses the stored slice.
+    const third = makeStore(map).store;
+    expect(third.load()).toHaveLength(2);
+    third.dispose();
   });
 });

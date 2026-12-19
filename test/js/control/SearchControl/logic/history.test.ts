@@ -599,4 +599,27 @@ describe("SearchControl history — versioned envelope", () => {
       expect(loadHistory(ctx())).toEqual(entries);
     });
   });
+
+  describe("one record per map", () => {
+    it("shares the authority across mounts and keeps the slice after release", () => {
+      const entries: SearchHistoryEntry[] = [
+        {
+          query: "Paris",
+          type: MODE.ADDR,
+          coordDisplay: "",
+          addrDisplay: "Paris",
+          lng: 0,
+          lat: 48.85,
+          ts: 1000,
+          count: 1,
+        },
+      ];
+      saveHistory(ctx(), entries);
+      // A second mount of the same map reads the same authority.
+      expect(loadHistory(ctx())).toEqual(entries);
+      disposeHistory();
+      // A remount parses the stored slice again.
+      expect(loadHistory(ctx())).toEqual(entries);
+    });
+  });
 });

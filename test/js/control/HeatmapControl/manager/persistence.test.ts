@@ -7,6 +7,7 @@ import { makeManager } from "../fixture.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/HeatmapControl/const.js";
+import { openSavedConfigRecord } from "#control/HeatmapControl/manager/persistence.js";
 
 /** A manager-like state that satisfies ManagerLike with every field at a
  *  non-default value, so a round-trip on each field actually changes it. */
@@ -94,5 +95,25 @@ describe("saved-config round-trip", () => {
     const fresh = makeManager();
     fresh.applySavedConfig(fresh.loadSavedConfig()!);
     expect(savedData(fresh)).toEqual(before);
+  });
+});
+
+describe("saved-config record ownership", () => {
+  it("shares one record per map and releases it only with the last owner", () => {
+    const map = { getContainer: () => ({ id: "shared-map" }) } as never;
+    const mgr = withState(makeManager(), NON_DEFAULT);
+    const first = openSavedConfigRecord(map);
+    const second = openSavedConfigRecord(map);
+    first.save(mgr);
+    // The second instance reads the same authority, not a private copy.
+    expect(second.load()).toEqual(first.load());
+    first.dispose();
+    // Still registered: the surviving owner keeps writing.
+    second.save(mgr);
+    second.dispose();
+    // The last owner released the codec; a remount parses the stored slice.
+    const third = openSavedConfigRecord(map);
+    expect(third.load()).not.toBeNull();
+    third.dispose();
   });
 });

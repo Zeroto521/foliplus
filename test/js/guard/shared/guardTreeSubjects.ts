@@ -98,6 +98,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "first-party controls import only the public LayerAPI surface from core/layer; internal named imports need a carded, non-stale admission",
   "layerdoc-single-record":
     "the aggregated LayerDoc record keeps one key, one timer and one debounce value; no production code reads a pre-aggregation key outside the one-shot cleanup",
+  "persistence-kernel-ownership":
+    "the generic kernel names no component or record key and imports only the platform tier; each durable record is registered from exactly its owner module and controls never import each other",
   "hidden-filter-read-source":
     "the leaf hidden mask has one read facade; no direct hiddenIndex reads or compatibility set views elsewhere",
   "row-order-invariance":

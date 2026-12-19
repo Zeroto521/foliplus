@@ -1,6 +1,7 @@
 import { makeManager } from "./fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/ExportControl/const.js";
+import { openExportBoundsRecord } from "#control/ExportControl/persistence.js";
 
 vi.mock("#platform/locale.js", async () => {
   const real = await vi.importActual("#platform/locale.js");
@@ -189,6 +190,34 @@ describe("persistenceMethods — saveBounds", () => {
         se: { lat: 26.0, lng: 119.4 },
       },
     });
+  });
+});
+
+describe("export-rectangle record ownership", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("shares one record per map and releases it only with the last owner", () => {
+    const map = { getContainer: () => ({ id: "export-shared" }) } as never;
+    const nw = { lat: 26.1, lng: 119.2 };
+    const se = { lat: 26.0, lng: 119.4 };
+    const first = openExportBoundsRecord(map, "ExportControl");
+    const second = openExportBoundsRecord(map, "ExportControl");
+    first.write({ nw, se });
+    // The second instance reads the same authority, not a private copy.
+    expect(second.read()).toEqual({ nw, se });
+    first.dispose();
+    // Still registered: the surviving owner keeps writing.
+    second.write({ nw: { lat: 27, lng: 120 }, se: { lat: 26, lng: 121 } });
+    second.dispose();
+    // The last owner released the codec; a remount parses the stored slice.
+    const third = openExportBoundsRecord(map, "ExportControl");
+    expect(third.read()).toEqual({
+      nw: { lat: 27, lng: 120 },
+      se: { lat: 26, lng: 121 },
+    });
+    third.dispose();
   });
 });
 

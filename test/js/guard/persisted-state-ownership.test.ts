@@ -38,12 +38,12 @@ const OWNERSHIP: Record<string, { owner: string; kind: StateClass; reason: strin
     reason: "the export preview rectangle is the component's own viewport",
   },
   search: {
-    owner: "control/SearchControl/logic/history.ts",
+    owner: "control/SearchControl/record.ts",
     kind: "COMPONENT_PRIVATE",
     reason: "the search control keeps its own query history",
   },
   measure: {
-    owner: "control/MeasureControl/store.ts",
+    owner: "control/MeasureControl/record.ts",
     kind: "USER_CONTENT",
     reason: "measured distances are user-authored content, not UI-local state",
   },
