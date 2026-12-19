@@ -10,5 +10,8 @@
       segments: [{ lng: 119.305, lat: 26.085, distance: 1234.56 }],
     },
   ];
-  localStorage.setItem(window.__measureStorageKey, JSON.stringify(data));
+  localStorage.setItem(
+    window.__measureStorageKey,
+    JSON.stringify({ version: 1, items: data }),
+  );
 };

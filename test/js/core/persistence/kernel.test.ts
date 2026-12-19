@@ -303,4 +303,30 @@ describe("persistence kernel", () => {
     ]);
     record.dispose();
   });
+
+  it("R1/R2 + I1/I2: interleaved owners of one domain keep submission order", () => {
+    // The LayerDoc `intent` domain has two owners (the filter runtime and the
+    // control). Each patch must apply in submission order over the latest
+    // authority: neither owner's pending write may be lost, and a synchronous
+    // owner must see every earlier pending patch before it writes.
+    const map = {};
+    const { port, store } = memoryStorage();
+    const record = persistenceKernelOf(map, { storage: port }).registerRecord<{
+      intent: number;
+    }>({ key: "layer_doc", version: 2 });
+    const filterOwner = record.domain("intent", numberCodec);
+    const controlOwner = record.domain("intent", numberCodec);
+    // R1: a pending filter patch, then a control write, keeps the filter.
+    filterOwner.submit(doc => (doc ?? 0) + 1);
+    controlOwner.submit(doc => (doc ?? 0) * 10);
+    // R2: a pending control patch, then a filter write, keeps the control.
+    filterOwner.submit(doc => (doc ?? 0) + 2);
+    // I1/I2: the synchronous owner reads the authority with every pending
+    // patch already applied, then writes its own.
+    expect(controlOwner.submitSync(doc => (doc ?? 0) + 3)).toBe(true);
+    // ((0 + 1) * 10 + 2) + 3
+    expect(store.get("layer_doc")).toEqual({ version: 2, intent: 15 });
+    expect(record.read()?.intent).toBe(15);
+    record.dispose();
+  });
 });

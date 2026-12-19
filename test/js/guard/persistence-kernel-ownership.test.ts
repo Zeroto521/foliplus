@@ -167,7 +167,6 @@ describe("persistence kernel ownership", () => {
       'import { KEY } from "#control/HeatmapControl/const.js";\nconst RECORD = "heatmap";',
     );
     const violations = kernelViolations(injected);
-    console.log("VIOLATIONS", JSON.stringify(violations));
     expect(violations).toContain(
       `${KERNEL}/fake.ts: component vocabulary "HeatmapControl"`,
     );
