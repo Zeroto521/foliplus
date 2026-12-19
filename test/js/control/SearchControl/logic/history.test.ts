@@ -623,28 +623,35 @@ describe("SearchControl history — versioned envelope", () => {
     });
 
     it("merges a same-key row whose incoming timestamp is newer", () => {
-      store([
-        {
-          query: "Paris",
-          type: MODE.ADDR,
-          coordDisplay: "",
-          addrDisplay: "",
-          lng: 0,
-          lat: 0,
-          ts: 1,
-          count: 1,
-        },
-        {
-          query: "Paris",
-          type: MODE.ADDR,
-          coordDisplay: "1.0, 2.0",
-          addrDisplay: "Paris",
-          lng: 1,
-          lat: 2,
-          ts: 9,
-          count: 2,
-        },
-      ]);
+      disposeHistory();
+      window.localStorage.setItem(
+        HISTORY.STORAGE_KEY,
+        JSON.stringify({
+          version: RECORD_VERSION,
+          entries: [
+            {
+              query: "Paris",
+              type: MODE.ADDR,
+              coordDisplay: "",
+              addrDisplay: "",
+              lng: 0,
+              lat: 0,
+              ts: 1,
+              count: 1,
+            },
+            {
+              query: "Paris",
+              type: MODE.ADDR,
+              coordDisplay: "1.0, 2.0",
+              addrDisplay: "Paris",
+              lng: 1,
+              lat: 2,
+              ts: 9,
+              count: 2,
+            },
+          ],
+        }),
+      );
       const loaded = loadHistory(ctx());
       expect(loaded).toHaveLength(1);
       // The newer row wins timestamp/coordinates, counts are summed and the
