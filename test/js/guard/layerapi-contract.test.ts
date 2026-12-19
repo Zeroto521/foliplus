@@ -1037,6 +1037,16 @@ describe("LayerAPI v1 contract copy", () => {
     ).toBe(true);
   });
 
+  it("never points a deferred slot at the G3 admissions card", () => {
+    // #1776 is the G3 first-party purity burn-down (internal imports admitted
+    // by layer-public-surface.allowlist.json); its body does not track the
+    // deferred v1 slots. Each deferred row must name its own workstream card.
+    const surface = readSurface();
+    for (const [slot, entry] of Object.entries(surface.deferred)) {
+      expect(entry.card, slot).not.toBe("#1776");
+    }
+  });
+
   it("turns RED when a capability bit lies about the interface", () => {
     const surface = readSurface();
     const names = publicInterfaceNames(read(QTYPE));
