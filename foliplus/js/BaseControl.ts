@@ -44,7 +44,15 @@
 //     what this class exists for.
 //   - `this.signal` throws when the control is detached; a detached read
 //     is a programming error, and a silent fallback would hide it.
-import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
+import {
+  type ControlEventProducer,
+  EVENTS,
+  createProducer,
+  ensureEvents,
+  identityRegistryOf,
+  publish,
+} from "#core/event/index.js";
+import type { ControlIdentity } from "#core/lifecycle/controlIdentity.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
@@ -52,6 +60,10 @@ import { createLogger } from "#platform/log.js";
 const log = createLogger("BaseControl");
 
 class BaseControl extends L.Control {
+  /** The owner namespace this control type declares in `defineControl`; absent
+   *  for anonymous controls, which can only subscribe. */
+  static eventNamespace?: string;
+
   /**
    * One AbortController per mounting. Installed on every `onAdd()` so
    * listeners registered inside `buildDOM()` capture the signal for that
@@ -73,6 +85,14 @@ class BaseControl extends L.Control {
    * second call within the same mounting cycle short-circuits.
    */
   private removed = false;
+
+  /** Active owner identity for this mounting; null when not registered. */
+  private owner: ControlIdentity | null = null;
+
+  /** The typed capability for component-owned events; null when this control
+   *  declares no namespace. Subclasses produce through it, never through the
+   *  bus. */
+  protected eventProducer: ControlEventProducer | null = null;
 
   mapListeners: Array<[string, L.LeafletEventHandlerFn]> = [];
   cleanups: Array<() => void> = [];
@@ -112,6 +132,7 @@ class BaseControl extends L.Control {
     } catch {
       return container;
     }
+    this.bindEventProducer(events);
     // origin-exempt: attachment is a lifecycle broadcast with no self-echo
     // consumer — every control is new, no subscriber initiated it.
     publish(events, EVENTS.CONTROL_ATTACHED, {
@@ -166,7 +187,30 @@ class BaseControl extends L.Control {
       this.mapListeners = [];
       this.cleanups = [];
       this.ac = null;
+      if (this.owner) {
+        identityRegistryOf(this._map).release(this.owner.namespace, this.owner.ownerId);
+        this.owner = null;
+        this.eventProducer = null;
+      }
     }
+  }
+
+  /** Claim this control's declared namespace for this mounting. The registry
+   *  allocates the owner id; the producer is bound to it. */
+  private bindEventProducer(events: ReturnType<typeof ensureEvents>): void {
+    const namespace = (this.constructor as typeof BaseControl).eventNamespace;
+    if (!namespace) return;
+    const registry = identityRegistryOf(this._map);
+    const entry = registry.register(namespace, this.constructor.name);
+    this.owner = entry.identity;
+    this.eventProducer = createProducer(
+      (event, payload, origin) => {
+        if (payload === undefined) events.publish(event, origin);
+        else events.publish(event, payload, origin);
+      },
+      registry,
+      entry,
+    );
   }
 
   /** Override to release resources on removal. Called before auto-unbind. */

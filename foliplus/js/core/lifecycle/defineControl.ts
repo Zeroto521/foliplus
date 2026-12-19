@@ -56,6 +56,8 @@ type DefineControlSpec<M = unknown, C extends ConfigCommon = ComponentConfig> = 
   setup?: (env: ControlEnv<C>) => void;
   /** Lazy manager factory. Omit when the control keeps state on the instance. */
   createManager?: (env: ControlEnv<C>) => M;
+  /** Owner namespace for component-owned events; omitted means subscribe-only. */
+  eventNamespace?: string;
   /** Build the control DOM. Called by BaseControl.onAdd. */
   buildDOM?: (this: any) => HTMLElement;
   /** Component teardown; runs before the factory nulls `this.manager`. */
@@ -84,6 +86,7 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
     icon,
     setup,
     createManager,
+    eventNamespace,
     buildDOM,
     destroy,
     methods,
@@ -150,6 +153,9 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
   }
 
   Object.defineProperty(Control, "name", { value: config.name });
+  if (eventNamespace) {
+    Object.defineProperty(Control, "eventNamespace", { value: eventNamespace });
+  }
 
   return Control;
 };

@@ -24,3 +24,6 @@ export type {
   EventSubscriptionAPI,
   ListenerPhase,
 } from "./eventBus.js";
+export { createProducer } from "./producer.js";
+export type { ControlEventProducer } from "./producer.js";
+export { identityRegistryOf } from "../lifecycle/controlIdentity.js";
