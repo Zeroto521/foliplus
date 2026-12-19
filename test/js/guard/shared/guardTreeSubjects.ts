@@ -56,6 +56,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "LAYER_VIEW_CHANGED hints come from the one hint-kind table, and internal event names never reach public docs or snippets",
   "event-payload-contract":
     "the event dictionary, the typed payload map and the policy table name exactly the same events; an event added to one without the others is RED",
+  "state-derived-event-emitter":
+    "each state-derived layer event has exactly one declared emitter per file (a shrinking B4b debt list), so a control cannot keep a raw bus write beside the core owner",
   "skip-todo-allowlist":
     "every skipped or todo test is a reviewed baseline entry; a new skip or a removed one must update the baseline",
   "presence-command":

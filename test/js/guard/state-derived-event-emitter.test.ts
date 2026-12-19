@@ -1,0 +1,236 @@
+// test/js/guard/state-derived-event-emitter - state-derived layer events have
+// exactly one declared emitter per event.
+//
+// The B4b migration moves LAYER_FILTER_CHANGE / LAYER_INTENT_CHANGE /
+// LAYER_VIEW_CHANGED / LAYER_CHANGE from their controls into core. While the
+// migration is in flight, each event keeps an exact, reasoned list of files
+// still allowed to emit it; the list only shrinks. This guard parses real
+// production sources with the TypeScript AST (comments and subscribers never
+// count) and proves each rule can fail with injected RED.
+import { walkProductionTs } from "./shared/source-scan.js";
+import { readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+import { EVENTS } from "#core/event/index.js";
+
+const ROOT = resolve(".");
+const JS_ROOT = resolve(ROOT, "foliplus/js");
+const MIN_FILES = 100;
+
+/** The B4b events, by EVENTS member name. */
+const STATE_DERIVED = [
+  "LAYER_FILTER_CHANGE",
+  "LAYER_INTENT_CHANGE",
+  "LAYER_VIEW_CHANGED",
+  "LAYER_CHANGE",
+] as const;
+
+type StateDerivedEvent = (typeof STATE_DERIVED)[number];
+
+/** The event-name values as written in the EVENTS dictionary. */
+const EVENT_VALUE_TO_MEMBER = new Map<string, string>(
+  Object.entries(EVENTS).map(([member, value]) => [value as string, member]),
+);
+
+/** Bus/operation methods that dispatch an event. `on`/`hasListeners` are the
+ *  read side and are deliberately absent. */
+const EMIT_METHODS = new Set([
+  "publish",
+  "emit",
+  "emitSettled",
+  "emitSuperseding",
+  "emitSupersedingSettled",
+]);
+
+const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
+const relOf = (abs: string): string => relative(ROOT, abs).split("\\").join("/");
+const parse = (file: string, src: string): ts.SourceFile =>
+  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+/** The EVENTS member an event argument names, or null when it is a variable
+ *  or any other non-literal shape. */
+const eventOf = (arg: ts.Expression | undefined): string | null => {
+  if (!arg) return null;
+  if (
+    ts.isPropertyAccessExpression(arg) &&
+    ts.isIdentifier(arg.expression) &&
+    arg.expression.text === "EVENTS"
+  ) {
+    return arg.name.text;
+  }
+  if (ts.isStringLiteral(arg)) return EVENT_VALUE_TO_MEMBER.get(arg.text) ?? null;
+  return null;
+};
+
+/** Every direct emit of a state-derived event: free `publish(bus, event, ...)`
+ *  and the bus/operation `emit*`/`publish` methods. */
+const emitsIn = (src: string): StateDerivedEvent[] => {
+  const sf = parse("Probe.ts", src);
+  const found: StateDerivedEvent[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      let event: ts.Expression | undefined;
+      if (ts.isIdentifier(callee) && callee.text === "publish") {
+        event = node.arguments[1];
+      } else if (
+        ts.isPropertyAccessExpression(callee) &&
+        EMIT_METHODS.has(callee.name.text)
+      ) {
+        event = node.arguments[0];
+      }
+      const name = eventOf(event);
+      if (name !== null && (STATE_DERIVED as readonly string[]).includes(name)) {
+        found.push(name as StateDerivedEvent);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return found;
+};
+
+type Permit = { file: string; reason: string };
+
+const B4B_DEBT = "B4b-1 debt: the control emitter is removed when its core owner lands";
+
+/** Exact current emitters per event. The one owner is first; every other entry
+ *  is migration debt that must disappear in the same change that moves it. */
+const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
+  LAYER_VIEW_CHANGED: [
+    {
+      file: "foliplus/js/core/layer/runtime/viewChange.ts",
+      reason: "the core-owned view channel is the only writer of this event",
+    },
+  ],
+  LAYER_FILTER_CHANGE: [
+    { file: "foliplus/js/control/HeatmapControl/manager/state.ts", reason: B4B_DEBT },
+    { file: "foliplus/js/control/HeatmapControl/render/canvas.ts", reason: B4B_DEBT },
+    { file: "foliplus/js/control/HeatmapControl/render/init.ts", reason: B4B_DEBT },
+    {
+      file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
+      reason: B4B_DEBT,
+    },
+    { file: "foliplus/js/control/HeatmapControl/ui/control.ts", reason: B4B_DEBT },
+    { file: "foliplus/js/control/HeatmapControl/ui/field.ts", reason: B4B_DEBT },
+    { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_DEBT },
+    {
+      file: "foliplus/js/control/LayerControl/domain/filterHost.ts",
+      reason: B4B_DEBT,
+    },
+    { file: "foliplus/js/control/MeasureControl/manager/index.ts", reason: B4B_DEBT },
+  ],
+  LAYER_INTENT_CHANGE: [
+    { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_DEBT },
+  ],
+  LAYER_CHANGE: [
+    { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_DEBT },
+    { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_DEBT },
+  ],
+};
+
+/** Every disagreement between the observed emitters and the exact table, as
+ *  report lines. Pure over the observed map so the RED controls can inject. */
+const violations = (
+  observed: ReadonlyMap<StateDerivedEvent, ReadonlySet<string>>,
+): string[] => {
+  const problems: string[] = [];
+  for (const event of STATE_DERIVED) {
+    const permits = EMITTERS[event];
+    const files = observed.get(event) ?? new Set<string>();
+    if (permits.length === 0) problems.push(`${event}: no declared emitter`);
+    if (files.size === 0) problems.push(`${event}: no emitter observed`);
+    const listed = new Set<string>();
+    for (const permit of permits) {
+      if (!permit.reason.trim()) problems.push(`${permit.file}: empty reason`);
+      if (listed.has(permit.file)) {
+        problems.push(`${permit.file}: duplicate entry for ${event}`);
+      }
+      listed.add(permit.file);
+      if (!files.has(permit.file)) {
+        problems.push(`${permit.file}: stale entry for ${event} (no emit remains)`);
+      }
+    }
+    for (const file of files) {
+      if (!listed.has(file)) problems.push(`${file}: undeclared ${event} emitter`);
+    }
+  }
+  return problems;
+};
+
+const CANDIDATE_EVENT =
+  /LAYER_(?:FILTER_CHANGE|INTENT_CHANGE|VIEW_CHANGED|CHANGE)\b|foliplus:layer:(?:filter-change|intent-change|view-changed|change)\b/;
+
+const OBSERVED = (): Map<StateDerivedEvent, Set<string>> => {
+  const observed = new Map<StateDerivedEvent, Set<string>>();
+  for (const abs of walkProductionTs(JS_ROOT)) {
+    const file = relOf(abs);
+    const src = read(file);
+    // Cheap pre-filter only: most files cannot name a B4b event, and parsing
+    // every production file with the AST is the expensive part. The AST below
+    // stays the authority for what counts as an emit.
+    if (!CANDIDATE_EVENT.test(src)) continue;
+    for (const event of emitsIn(src)) {
+      const files = observed.get(event) ?? new Set<string>();
+      files.add(file);
+      observed.set(event, files);
+    }
+  }
+  return observed;
+};
+
+describe("state-derived event emitter", () => {
+  const production = OBSERVED();
+
+  it("really scans the production tree", () => {
+    const files = walkProductionTs(JS_ROOT).map(relOf);
+    expect(files.length).toBeGreaterThan(MIN_FILES);
+    expect(files).toContain("foliplus/js/core/event/const.ts");
+    expect(files).toContain("foliplus/js/core/layer/runtime/viewChange.ts");
+  });
+
+  it("keeps one declared emitter set per state-derived event", () => {
+    // Non-vacuity: the AST scan found every event before the exact compare.
+    for (const event of STATE_DERIVED) {
+      expect(production.get(event)?.size).toBeGreaterThan(0);
+    }
+    expect(violations(production)).toEqual([]);
+  });
+
+  it("RED: a second raw emit of the core-owned view event is detected", () => {
+    const rogue = [
+      'import { EVENTS, publish } from "#core/event/index.js";',
+      "const bus = {} as never;",
+      "publish(bus, EVENTS.LAYER_VIEW_CHANGED, { version: 1, changes: [] });",
+    ].join("\n");
+    expect(emitsIn(rogue)).toEqual(["LAYER_VIEW_CHANGED"]);
+    const observed = new Map<StateDerivedEvent, Set<string>>(
+      [...production].map(([event, files]) => [event, new Set(files)]),
+    );
+    observed.get("LAYER_VIEW_CHANGED")?.add("Probe.ts");
+    expect(violations(observed)).toContain(
+      "Probe.ts: undeclared LAYER_VIEW_CHANGED emitter",
+    );
+  });
+
+  it("RED: a stale permit is detected when the last emit moves", () => {
+    const observed = new Map<StateDerivedEvent, Set<string>>();
+    for (const event of STATE_DERIVED) {
+      observed.set(event, new Set(EMITTERS[event].map(permit => permit.file)));
+    }
+    observed.get("LAYER_INTENT_CHANGE")?.clear();
+    expect(violations(observed)).toContain(
+      "foliplus/js/control/LayerControl/ui/apply.ts: stale entry for LAYER_INTENT_CHANGE (no emit remains)",
+    );
+  });
+
+  it("does not count subscribers or comments as emitters", () => {
+    const source = [
+      "// publish(bus, EVENTS.LAYER_CHANGE, { id, kind });",
+      "bus.on(EVENTS.LAYER_CHANGE, handler);",
+      "bus.hasListeners(EVENTS.LAYER_VIEW_CHANGED);",
+    ].join("\n");
+    expect(emitsIn(source)).toEqual([]);
+  });
+});

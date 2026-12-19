@@ -204,20 +204,24 @@ describe("LayerAPI view contract", () => {
     const { manager } = initFixture({});
     const seen = vi.fn();
     manager.events.on(EVENTS.LAYER_VIEW_CHANGED, seen);
-    // The version dedupe lives in the private publication seam; call it
-    // directly so a same-version pass cannot be mistaken for a no-op apply
-    // (which never reaches the seam at all).
-    const seam = manager as unknown as {
-      lastPublishedViewVersion: number;
-      publishViewChange: (hints: readonly unknown[]) => void;
+    // The version dedupe lives in the core-owned channel; reach it directly so
+    // a same-version pass cannot be mistaken for a no-op apply (which never
+    // reaches the channel at all).
+    const channel = manager as unknown as {
+      viewChanges: {
+        lastPublishedVersion: number;
+        publish: (version: number, hints: readonly unknown[]) => void;
+      };
     };
+    const { viewChanges } = channel;
     // The fixture already published during init; reset the dedupe marker so
     // the first direct call is the publish and the second hits the same-version
     // early return.
-    seam.lastPublishedViewVersion = -1;
-    seam.publishViewChange([]);
+    viewChanges.lastPublishedVersion = -1;
+    const version = manager.view().version;
+    viewChanges.publish(version, []);
     expect(seen).toHaveBeenCalledTimes(1);
-    seam.publishViewChange([]);
+    viewChanges.publish(version, []);
     expect(seen).toHaveBeenCalledTimes(1);
   });
 
