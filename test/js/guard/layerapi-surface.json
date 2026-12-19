@@ -37,19 +37,19 @@
   "deferred": {
     "registerLayerType": {
       "reason": "deferred to the next version by the user's 2026-12-05 ruling on extensions",
-      "card": "#1776"
+      "card": "#2368"
     },
     "registerRowAction": {
       "reason": "v1.1 candidate: row actions are deferred over UI lock-in risk",
-      "card": "#1776"
+      "card": "#2368"
     },
     "setExtension": {
       "reason": "extensions are deferred to the next version by the user's 2026-12-05 ruling",
-      "card": "#1776"
+      "card": "#2368"
     },
     "clearExtension": {
       "reason": "extensions are deferred to the next version by the user's 2026-12-05 ruling",
-      "card": "#1776"
+      "card": "#2368"
     }
   },
   "commands": [
