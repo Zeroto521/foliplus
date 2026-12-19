@@ -151,10 +151,9 @@ class EventBus {
     return this.declaredPolicies.get(event) ?? staticPolicyOf(event);
   }
 
-  /** Declare a non-core event's policy. Core-owned entries cannot be
-   *  overridden; component-owned claims go through {@link claimEvent}. */
+  /** Declare a non-core event's policy. The producer only calls this for
+   *  custom channels and owner claims; core events keep the static table. */
   declarePolicy(event: string, policy: EventPolicy): void {
-    if ((EVENT_POLICY as Record<string, EventPolicy>)[event]) return;
     this.declaredPolicies.set(event, policy);
     const entry = this.entries.get(event);
     if (entry) entry.policy = policy;

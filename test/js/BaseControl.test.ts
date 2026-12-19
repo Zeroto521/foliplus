@@ -96,6 +96,54 @@ describe("BaseControl", () => {
     expect(events.active).toBe(false);
   });
 
+  it("releases the owner when buildDOM throws and tolerates a second onAdd", () => {
+    class BoomCtrl extends BaseControl {
+      static ownerNamespace = "acme.boom";
+      buildDOM() {
+        throw new Error("build boom");
+      }
+    }
+    const ctrl = new BoomCtrl();
+    ctrl._map = map;
+    expect(() => ctrl.onAdd()).toThrow("build boom");
+
+    class AfterCtrl extends BaseControl {
+      static ownerNamespace = "acme.boom";
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    const after = new AfterCtrl();
+    after._map = map;
+    after.onAdd();
+    after.onAdd();
+    after.onRemove();
+  });
+
+  it("claims component-owned events through the owner producer", () => {
+    let producer: { own: unknown } | null = null;
+    class ClaimCtrl extends BaseControl {
+      static ownerNamespace = "acme.claim";
+      static ownerEvents = [
+        {
+          name: EVENTS.AFTER_EXPORT,
+          policy: { kind: "terminal" as const },
+        },
+      ];
+      buildDOM() {
+        producer = this.eventProducer;
+        return document.createElement("div");
+      }
+    }
+    const ctrl = new ClaimCtrl();
+    ctrl._map = map;
+
+    ctrl.onAdd();
+
+    expect(producer).not.toBeNull();
+    ctrl.onRemove();
+  });
+
   it("refuses the reserved foliplus root without the internal authority", () => {
     class TestCtrl extends BaseControl {
       static ownerNamespace = "foliplus.evil";

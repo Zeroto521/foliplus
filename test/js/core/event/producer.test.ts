@@ -178,11 +178,26 @@ describe("control event producer", () => {
     for (let i = 0; i < 9; i += 1) deep = [deep];
     produceCustom(producer, "data", deep);
     produceCustom(producer, "data", { s: "x".repeat(100_001) });
+    let deepObject: Record<string, unknown> = {};
+    const root = deepObject;
+    for (let i = 0; i < 9; i += 1) {
+      deepObject.next = {};
+      deepObject = deepObject.next as Record<string, unknown>;
+    }
+    produceCustom(producer, "data", root);
     produceCustom(
       producer,
       "data",
       Array.from({ length: 1001 }, () => 1),
     );
+    expect(emitted).toEqual([]);
+  });
+
+  it("rejects forbidden own keys", () => {
+    const { producer, emitted } = harness();
+    producer.declare({ channel: "data", payload: "json" });
+    produceCustom(producer, "data", JSON.parse('{"__proto__":{"polluted":true}}'));
+    produceCustom(producer, "data", { constructor: 1 });
     expect(emitted).toEqual([]);
   });
 
@@ -226,6 +241,10 @@ describe("control event producer", () => {
     produceOperation(bad, "data", Number.NaN);
     expect(bad.settle()).toMatchObject({ ok: false });
     expect(emitted).toHaveLength(2);
+    const mixed = producer.begin();
+    produceOperation(mixed, "data", Number.NaN);
+    mixed.produce(EVENTS.BEFORE_EXPORT);
+    expect(mixed.settle()).toMatchObject({ ok: false });
   });
 
   it("wraps a terminal consumer failure once and preserves the cause", () => {
@@ -244,6 +263,58 @@ describe("control event producer", () => {
     expect(error.message).toMatch(/^\[EventProducer\].*after boom/);
     expect(error.message.match(/\[EventProducer\]/g)).toHaveLength(1);
     expect((error.cause as Error).message).toBe("after boom");
+  });
+
+  it("wraps a non-Error terminal failure", () => {
+    const { producer, bus } = harness();
+    bus.on(EVENTS.AFTER_EXPORT, () => {
+      throw "string boom";
+    });
+    const operation = producer.begin();
+    operation.produce(EVENTS.AFTER_EXPORT, { component: "ProbeControl" });
+    const outcome = operation.settle();
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok) throw new Error("expected a failed operation");
+    const error = outcome.error as Error;
+    expect(error.message).toMatch(/\[EventProducer\].*string boom/);
+    expect(error.cause).toBe("string boom");
+  });
+
+  it("ignores every call after release", () => {
+    const { producer, registration } = harness();
+    registration.release();
+    expect(producer.declare({ channel: "late" })).toBe(false);
+    expect(producer.own(EVENTS.AFTER_EXPORT, { kind: "terminal" })).toBe(false);
+    producer.produce(EVENTS.LAYER_OVERLAY_CLEAR);
+    produceCustom(producer, "late", undefined);
+    const operation = producer.begin();
+    produceOperation(operation, "late", undefined);
+    expect(operation.settle()).toMatchObject({ ok: false });
+  });
+
+  it("refuses core-owned names and unclaimed component events", () => {
+    const { producer } = harness();
+    expect(() =>
+      (producer.produce as (name: string, payload: unknown) => void)(
+        EVENTS.LAYER_CHANGE,
+        { id: "x", kind: "custom" },
+      ),
+    ).toThrow(/\[EventProducer\].*core-owned or not claimed/);
+    expect(() =>
+      producer.own(EVENTS.LAYER_CHANGE as never, { kind: "terminal" }),
+    ).toThrow(/\[EventProducer\].*core-owned/);
+  });
+
+  it("claims idempotently and refuses a second owner", () => {
+    const { map, producer } = harness();
+    expect(producer.own(EVENTS.AFTER_EXPORT, { kind: "terminal" })).toBe(true);
+    const other = map.foliplus!.registerOwner(
+      { namespace: "probe.two", displayName: "Other" },
+      { events: true },
+    ).events!;
+    expect(() => other.own(EVENTS.AFTER_EXPORT, { kind: "terminal" })).toThrow(
+      /\[EventProducer\].*already claimed/,
+    );
   });
 });
 
@@ -358,6 +429,22 @@ describe("public map registration", () => {
     const fresh = map.foliplus!.registerOwner(descriptor, { events: true });
     expect(fresh.identity.ownerId).toBeGreaterThan(oldId);
     fresh.release();
+  });
+
+  it("shares a component-event claim across owner instances", () => {
+    const map = bareMap();
+    ensureEvents(map);
+    const descriptor = { namespace: "com.acme.claims", displayName: "Acme Claims" };
+    const first = map.foliplus!.registerOwner(descriptor, { events: true });
+    const second = map.foliplus!.registerOwner(descriptor, { events: true });
+    map.foliplus!.events.on(EVENTS.AFTER_EXPORT, () => void 0);
+    const policy = { kind: "terminal" } as const;
+    first.events!.own(EVENTS.AFTER_EXPORT, policy);
+    second.events!.own(EVENTS.AFTER_EXPORT, policy);
+
+    first.release();
+    expect(second.events!.active).toBe(true);
+    second.release();
   });
 
   it("isolates contracts across maps with the same namespace", () => {

@@ -134,26 +134,21 @@ const describeProvider = (provider: OwnerProvider): string =>
     provider.displayName,
     provider.ctor ? `(${provider.ctor})` : "",
     provider.packageName ? `[${provider.packageName}]` : "",
-  ].join("");
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-/** Per-map owner registry: allocation, uniqueness, tombstones and release
- *  hooks. Owner ids are monotonic and never reused; a released namespace keeps
- *  a tombstone so the last owner stays auditable and a stale handle cannot
- *  write after the namespace is handed to a new owner. */
+/** Per-map owner registry: allocation, uniqueness, release hooks. Owner ids
+ *  are monotonic and never reused, so a released namespace's old handle can
+ *  never authorize a write after the namespace is handed to a new owner. */
 class ControlIdentityRegistry {
   private nextOwnerId = 1;
   private readonly active = new Map<OwnerNamespace, OwnerEntry>();
-  private readonly tombstones = new Map<OwnerNamespace, OwnerId>();
   private readonly releasers = new Map<OwnerId, Set<() => void>>();
 
   /** The current owner of `namespace`, or undefined when none is active. */
   currentOwner(namespace: OwnerNamespace): OwnerId | undefined {
     return this.active.get(namespace)?.identity.ownerId;
-  }
-
-  /** The last owner id ever issued for `namespace` (diagnostics only). */
-  lastOwner(namespace: OwnerNamespace): OwnerId | undefined {
-    return this.tombstones.get(namespace);
   }
 
   /** Register one mounted handle. Same namespace + same provider shares the
@@ -185,7 +180,6 @@ class ControlIdentityRegistry {
     };
     this.nextOwnerId += 1;
     this.active.set(namespace, entry);
-    this.tombstones.set(namespace, entry.identity.ownerId);
     return entry;
   }
 

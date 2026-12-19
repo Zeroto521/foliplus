@@ -3,7 +3,11 @@
 // tombstones and stale-handle rejection. The registry is exercised through
 // the same handle factory the public map API uses.
 import { describe, expect, it } from "vitest";
-import { CORE_OWNER_AUTHORITY, registerOwner } from "#core/controlIdentity.js";
+import {
+  CORE_OWNER_AUTHORITY,
+  provideOwnerCapability,
+  registerOwner,
+} from "#core/controlIdentity.js";
 
 const setup = (
   map: L.Map = {} as L.Map,
@@ -134,5 +138,50 @@ describe("owner registration lifecycle", () => {
     expect(persisted.get("acme.probe")).toBe("saved");
     expect(fresh.identity.ownerId).not.toBe(old.identity.ownerId);
     fresh.release();
+  });
+
+  it("names both providers' class and package in a conflict", () => {
+    const map = {} as L.Map;
+    registerOwner(map, {
+      namespace: "acme.probe",
+      displayName: "Acme Probe",
+      provider: "acme",
+      ctor: "ProbeControl",
+      packageName: "acme-probe",
+    });
+    expect(() =>
+      registerOwner(map, {
+        namespace: "acme.probe",
+        displayName: "Other Probe",
+        provider: "other",
+        ctor: "OtherControl",
+        packageName: "other-probe",
+      }),
+    ).toThrow(
+      /\[ControlIdentity\].*Acme Probe \(ProbeControl\) \[acme-probe\].*Other Probe \(OtherControl\) \[other-probe\]/,
+    );
+  });
+
+  it("provides each capability once and releases a failed registration", () => {
+    const map = {} as L.Map;
+    const factory = () => ({
+      value: Object.freeze({ ok: true }),
+      deactivate: () => void 0,
+    });
+    provideOwnerCapability(map, "probe", factory);
+    provideOwnerCapability(map, "probe", factory);
+    const registration = registerOwner(
+      map,
+      { namespace: "acme.cap" },
+      { probe: true },
+    );
+    expect((registration as unknown as { probe: { ok: boolean } }).probe).toEqual({
+      ok: true,
+    });
+    registration.release();
+
+    expect(() =>
+      registerOwner(map, { namespace: "acme.missing" }, { absent: true }),
+    ).toThrow(/\[ControlIdentity\].*no provider is registered/);
   });
 });

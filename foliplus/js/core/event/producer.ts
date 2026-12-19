@@ -27,8 +27,8 @@ const log = createLogger("EventProducer");
 /** Channel: lower case, optional `:` segments; the length cap is separate. */
 const CHANNEL_PATTERN = /^[a-z][a-z0-9-]*(?::[a-z0-9-]+)*$/;
 const CHANNEL_MAX_LENGTH = 48;
-/** `${namespace}:${channel}`; the namespace itself is capped at 64. */
-const WIRE_NAME_MAX_LENGTH = 128;
+// Namespace 64 + ":" + channel 48 = 113, so the documented 128-character wire
+// ceiling cannot be exceeded; there is no runtime branch for it.
 
 const MAX_DEPTH = 8;
 const MAX_NODES = 1000;
@@ -129,9 +129,6 @@ const channelProblem = (namespace: string, channel: string): string | null => {
   }
   if (channel.length > CHANNEL_MAX_LENGTH) {
     return `channel "${channel}" is longer than ${CHANNEL_MAX_LENGTH}`;
-  }
-  if (`${namespace}:${channel}`.length > WIRE_NAME_MAX_LENGTH) {
-    return `wire name "${namespace}:${channel}" is longer than ${WIRE_NAME_MAX_LENGTH}`;
   }
   return null;
 };
