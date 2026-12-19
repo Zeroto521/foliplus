@@ -457,6 +457,8 @@ describe("LayerController", () => {
       canvasPane: null,
     });
     expect(api.layerIds).toEqual(manager.layerIds);
+    // LayerControl owns the generic host; release it so the probe can register.
+    (manager as any).filterHost.disposeHosts();
     const release = api.registerFilterHost({
       layerId: id,
       source: "generic",
