@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { STYLE_MODE, isValueConfig } from "#core/layer/index.js";
+import { type LayerFilter, STYLE_MODE, isValueConfig } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
@@ -1322,8 +1322,18 @@ describe("LayerPersistence", () => {
     it("keeps a live layer's filter over the stored one", () => {
       // The live projection already carries a filter slot: the generic merge
       // must not overwrite it with the older stored value.
-      const stored = { kind: "atom", field: "score", op: "between", range: [10, 50] };
-      const live = { kind: "atom", field: "score", op: "between", range: [20, 80] };
+      const stored: NonNullable<LayerFilter> = {
+        kind: "atom",
+        field: "score",
+        op: "between",
+        range: [10, 50],
+      };
+      const live: NonNullable<LayerFilter> = {
+        kind: "atom",
+        field: "score",
+        op: "between",
+        range: [20, 80],
+      };
       seedStorage({
         layers: {
           a: { overrides: [], filter: { generic: { value: stored, owned: true } } },
