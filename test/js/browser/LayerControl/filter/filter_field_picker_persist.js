@@ -5,7 +5,7 @@
 // class that a multi-condition tree could reuse.
 async () => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const bus = window.map.foliplus && window.map.foliplus.events;
+  const bus = window.__layerCtrl.mgr.events;
   if (!api || !bus) return null;
   const ID = "__filter_field_picker__";
   let filter;
@@ -29,10 +29,6 @@ async () => {
       { value: "mag", label: "mag", numeric: true },
       { value: "kind", label: "kind", numeric: false },
     ],
-    onField: () => {
-      filter = undefined;
-      notify();
-    },
   });
   const notify = () => {
     bus.publish("foliplus:layer:filter-change", { id: ID });

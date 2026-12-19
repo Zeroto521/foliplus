@@ -32,11 +32,10 @@ const makeDeps = (opts?: {
     project: vi.fn(),
     replaceFilter: vi.fn(),
   };
-  const store = {
-    registerHost: vi.fn(),
-    getFilter: vi.fn((_id: string, _source: unknown) => opts?.filter),
-    setFilter: vi.fn(),
-    reset: vi.fn(),
+  const api = {
+    registerFilterHost: vi.fn((_registration: unknown) => vi.fn()),
+    getFilterValue: vi.fn((_id: string, _source: unknown) => opts?.filter),
+    dispatch: vi.fn(() => ({ ok: true, changed: true })),
   };
   const entry = { filter: undefined as unknown } as { filter?: unknown };
   // The row-store fixture answered revision 7 for every id; seed the same
@@ -53,7 +52,7 @@ const makeDeps = (opts?: {
     layerRegistry: {
       get: () => entry,
     },
-    filterStore: store,
+    layerApiOf: () => api,
     events: {} as HostDeps["events"],
     getUI,
     getLayer: () => featureLeaf,
@@ -70,18 +69,27 @@ const makeDeps = (opts?: {
     probeK: 2,
     enumOptionLimit: 4,
   } as unknown as HostDeps;
-  return { deps, store, hiddenIndex, entry, features, featureLeaf };
+  return { deps, api, hiddenIndex, entry, features, featureLeaf };
 };
 
 describe("createFilterHost — explicit deps, one funnel", () => {
   it("registers one generic host whose callbacks use core-derived tables", () => {
-    const { deps, store } = makeDeps();
+    const { deps, api } = makeDeps();
     const host = createFilterHost(deps);
     host.ensureHost("a");
-    expect(store.registerHost).toHaveBeenCalledTimes(1);
-    expect(store.registerHost.mock.calls[0][0]).toBe("a");
-    expect(store.registerHost.mock.calls[0][1]).toBe(FILTER_SOURCE.GENERIC);
-    const callbacks = store.registerHost.mock.calls[0][2] as {
+    expect(api.registerFilterHost).toHaveBeenCalledTimes(1);
+    const registration = api.registerFilterHost.mock.calls[0][0] as {
+      layerId: string;
+      source: string;
+      contractVersion: number;
+      host: {
+        dimensions(): unknown[];
+      };
+    };
+    expect(registration.layerId).toBe("a");
+    expect(registration.source).toBe(FILTER_SOURCE.GENERIC);
+    expect(registration.contractVersion).toBe(1);
+    const callbacks = registration.host as {
       dimensions(): unknown[];
     };
     const dims = callbacks.dimensions();
@@ -98,22 +106,50 @@ describe("createFilterHost — explicit deps, one funnel", () => {
   });
 
   it("counts from the shared snapshot, decrementing hidden leaves", () => {
-    const { deps, store } = makeDeps({
+    const { deps, api } = makeDeps({
       filter: { kind: FILTER_KIND.ENUM, field: "kind", values: ["lake"] },
     });
     const host = createFilterHost(deps);
     expect(host.counts("a")).toEqual({ kept: 0, total: 1 });
-    expect(store.getFilter).toHaveBeenCalledWith("a", FILTER_SOURCE.GENERIC);
+    expect(api.getFilterValue).toHaveBeenCalledWith("a", FILTER_SOURCE.GENERIC);
   });
 
-  it("commits through the store only — reset deletes intent", () => {
-    const { deps, store, entry } = makeDeps();
+  it("commits through the public dispatch slot only — reset deletes intent", () => {
+    const { deps, api, entry } = makeDeps();
     const host = createFilterHost(deps);
     host.commit("a", undefined);
-    expect(store.reset).toHaveBeenCalledWith("a", FILTER_SOURCE.GENERIC);
-    expect(store.setFilter).not.toHaveBeenCalled();
+    expect(api.dispatch).toHaveBeenCalledWith({
+      kind: "filterReset",
+      id: "a",
+      source: FILTER_SOURCE.GENERIC,
+    });
     // The host owns no registry mirror: the row is never written.
     expect(entry.filter).toBeUndefined();
+  });
+
+  it("bumps the panel only when a reset succeeds or a write really changed", () => {
+    const { deps, api } = makeDeps();
+    const bump = vi.fn();
+    (deps as unknown as { getUI: () => { bumpPanelVersion: () => void } }).getUI =
+      () => ({ bumpPanelVersion: bump });
+    const host = createFilterHost(deps);
+    const filter = { kind: FILTER_KIND.ENUM, field: "kind", values: ["park"] };
+
+    api.dispatch.mockReturnValueOnce({ ok: false, changed: false } as never);
+    host.commit("a", undefined);
+    expect(bump).not.toHaveBeenCalled();
+
+    api.dispatch.mockReturnValueOnce({ ok: false, changed: false } as never);
+    host.commit("a", filter as never);
+    expect(bump).not.toHaveBeenCalled();
+
+    api.dispatch.mockReturnValueOnce({ ok: true, changed: false });
+    host.commit("a", filter as never);
+    expect(bump).not.toHaveBeenCalled();
+
+    api.dispatch.mockReturnValueOnce({ ok: true, changed: true });
+    host.commit("a", filter as never);
+    expect(bump).toHaveBeenCalledTimes(1);
   });
 
   it("projects with the injected class token, and clears before attach", () => {

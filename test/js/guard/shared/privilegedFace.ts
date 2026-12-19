@@ -51,6 +51,9 @@ const layerApiMembers = (src: string): string[] =>
   getExportFacts: "read",
   getFeatureCount: "read",
   getStyle: "read",
+  getFilterValue: "read",
+  getFilterSlot: "read",
+  getFilterModel: "read",
   setLabel: "write",
   setBorder: "write",
   setFilterDeclaration: "write",
@@ -59,7 +62,7 @@ const layerApiMembers = (src: string): string[] =>
   moveLayer: "write",
   dropPersisted: "write",
   dispatch: "write",
-  registerHost: "register",
+  registerFilterHost: "register",
   createCanvas: "factory",
   createLayers: "factory",
   unregisterLayer: "action",
@@ -107,6 +110,8 @@ const VALID_CLASSES: readonly SlotClass[] = [
 /** The public type module exports only the contract's own types. Internal  *  snapshot shapes live in their owner modules and are not re-exported here. */ const PUBLIC_TYPE_EXPORTS: readonly string[] =
   [
     "FilterHostRegistration",
+    "LayerFilterCommandUnion",
+    "LayerFilterSlot",
     "LayerAPI",
     "LayerApiCapabilities",
     "LayerCommand",

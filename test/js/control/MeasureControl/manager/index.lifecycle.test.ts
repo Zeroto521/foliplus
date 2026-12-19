@@ -2,7 +2,7 @@
 import { makeManager, resetMeasureControlState } from "../fixture.js";
 import { createLabelFixture, finalizeDistance } from "./index.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EVENTS } from "#core/event/index.js";
+import { EVENTS, ensureEvents } from "#core/event/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 
 const placeLabels = vi.hoisted(() => vi.fn(() => 0));
@@ -220,7 +220,7 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
     // Simulate the LayerControl panel deleting the measure layer
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     bus.emit(EVENTS.LAYER_REMOVED, { id: manager.layerId });
 
     expect(clearSpy).toHaveBeenCalledTimes(1);
@@ -232,7 +232,7 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     bus.emit(EVENTS.LAYER_REMOVED, { id: "some_other_layer" });
 
     expect(clearSpy).not.toHaveBeenCalled();
@@ -244,8 +244,8 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
-    const bus = map.foliplus!.events;
-    bus.emit(EVENTS.LAYER_REMOVED, {});
+    const bus = ensureEvents(map);
+    bus.emit(EVENTS.LAYER_REMOVED as string, {});
 
     expect(clearSpy).not.toHaveBeenCalled();
     expect(manager.currentMode).toBe(CONST.MEASURE_MODE.DISTANCE);
@@ -256,8 +256,8 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
-    const bus = map.foliplus!.events;
-    bus.emit(EVENTS.LAYER_REMOVED);
+    const bus = ensureEvents(map);
+    bus.emit(EVENTS.LAYER_REMOVED as string);
 
     expect(clearSpy).not.toHaveBeenCalled();
   });
@@ -272,7 +272,7 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     // so we can assert the EVENTS.LAYER_REMOVED handler no longer fires.
     clearSpy.mockClear();
 
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     bus.emit(EVENTS.LAYER_REMOVED, { id: manager.layerId });
 
     expect(clearSpy).not.toHaveBeenCalled();
@@ -286,7 +286,7 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     manager.destroy();
     clearSpy.mockClear();
 
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     bus.publish(EVENTS.MODE_CHANGE, {
       component: "ExportControl",
       mode: "crop",
@@ -301,7 +301,7 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     bus.emit(EVENTS.LAYER_REMOVED, { id: "foliplus_measure_map2" });
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(manager.currentMode).toBeNull();
@@ -312,7 +312,7 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     bus.emit(EVENTS.LAYER_REMOVED, { id: "foliplus_measure" });
     expect(clearSpy).not.toHaveBeenCalled();
     expect(manager.currentMode).toBe(CONST.MEASURE_MODE.DISTANCE);
@@ -324,7 +324,7 @@ describe("MeasureManager — EVENTS.LAYER_DELETED auto-clear", () => {
     const { manager, map } = makeManager();
     const clearSpy = vi.spyOn(manager, "clearAll");
 
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     bus.emit(EVENTS.LAYER_DELETED, { id: manager.layerId });
 
     expect(clearSpy).toHaveBeenCalledTimes(1);
@@ -334,7 +334,7 @@ describe("MeasureManager — EVENTS.LAYER_DELETED auto-clear", () => {
     const { manager, map } = makeManager();
     const clearSpy = vi.spyOn(manager, "clearAll");
 
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     bus.emit(EVENTS.LAYER_DELETED, { id: "some_other_layer" });
 
     expect(clearSpy).not.toHaveBeenCalled();
@@ -346,7 +346,7 @@ describe("MeasureManager — EVENTS.LAYER_DELETED auto-clear", () => {
     const { manager, map } = makeManager();
     const clearSpy = vi.spyOn(manager, "clearAll");
 
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     bus.emit(EVENTS.LAYER_REMOVED, { id: manager.layerId });
 
     expect(clearSpy).not.toHaveBeenCalled();
@@ -356,7 +356,7 @@ describe("MeasureManager — EVENTS.LAYER_DELETED auto-clear", () => {
     const { manager, map } = makeManager();
     manager.destroy();
 
-    const bus = map.foliplus!.events;
+    const bus = ensureEvents(map);
     const clearSpy = vi.spyOn(manager, "clearAll");
     bus.emit(EVENTS.LAYER_DELETED, { id: manager.layerId });
 

@@ -6,7 +6,7 @@ import { makeConfig } from "../../config-fixture.js";
 import { loadGeometry } from "../fixture.js";
 import { initFixture } from "../ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EVENTS } from "#core/event/index.js";
+import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LabelManager } from "#control/LayerControl/label/index.js";
@@ -963,16 +963,7 @@ describe("LabelManager — render & plan", () => {
     canvasA!.paint.mockClear();
     canvasB!.paint.mockClear();
 
-    (
-      map as unknown as {
-        foliplus: {
-          events: {
-            emit: (e: string, p: unknown) => void;
-            publish: (e: string, p: unknown) => void;
-          };
-        };
-      }
-    ).foliplus.events.emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" });
+    ensureEvents(map).emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" });
     await new Promise(r => requestAnimationFrame(() => setTimeout(() => r(null), 0)));
 
     // Only the layer that left the map is re-planned; the other keeps its
@@ -1003,11 +994,7 @@ describe("LabelManager — render & plan", () => {
     }
     const [canvasA, canvasB, canvasC] = mocks.instances;
     for (const instance of mocks.instances) instance!.paint.mockClear();
-    const events = (
-      map as unknown as {
-        foliplus: { events: { emit: (e: string, p: unknown) => void } };
-      }
-    ).foliplus.events;
+    const events = ensureEvents(map);
 
     // A burst inside one task: repeated ids collapse, distinct ids stay.
     events.emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" });
@@ -1058,15 +1045,7 @@ describe("LabelManager — render & plan", () => {
     canvasB!.paint.mockClear();
     check.mockClear();
 
-    (
-      map as unknown as {
-        foliplus: {
-          events: {
-            publish: (e: string, p: unknown) => void;
-          };
-        };
-      }
-    ).foliplus.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "a" });
+    ensureEvents(map).publish(EVENTS.LAYER_FILTER_CHANGE, { id: "a" });
 
     // The filter change re-consults the hidden-leaf check for that layer
     // only and repaints its canvas; the other layer is untouched.
@@ -1101,11 +1080,7 @@ describe("LabelManager — render & plan", () => {
     canvasA!.paint.mockClear();
     canvasB!.paint.mockClear();
 
-    (
-      map as unknown as {
-        foliplus: { events: { emit: (e: string, p?: unknown) => void } };
-      }
-    ).foliplus.events.emit(EVENTS.LAYER_CHANGE as never);
+    ensureEvents(map).emit(EVENTS.LAYER_CHANGE as string);
     await new Promise(r => requestAnimationFrame(() => setTimeout(() => r(null), 0)));
 
     expect(canvasA!.paint).toHaveBeenCalled();
@@ -1135,11 +1110,7 @@ describe("LabelManager — render & plan", () => {
     canvasA!.paint.mockClear();
     canvasB!.paint.mockClear();
 
-    (
-      map as unknown as {
-        foliplus: { events: { publish: (e: string, p: unknown) => void } };
-      }
-    ).foliplus.events.publish(EVENTS.LAYER_FILTER_CHANGE, undefined);
+    ensureEvents(map).publish(EVENTS.LAYER_FILTER_CHANGE as string, undefined);
 
     expect(canvasA!.paint).toHaveBeenCalled();
     expect(canvasB!.paint).toHaveBeenCalled();
@@ -1402,16 +1373,7 @@ describe("LabelManager — render & plan", () => {
 
     const c = canvas();
     c.paint.mockClear();
-    const events = (
-      map as unknown as {
-        foliplus?: {
-          events?: {
-            emit: (e: string, p: unknown) => void;
-            publish: (e: string, p: unknown) => void;
-          };
-        };
-      }
-    ).foliplus?.events;
+    const events = ensureEvents(map);
     events?.publish(EVENTS.BEFORE_EXPORT, { component: "test" });
     events?.emit(EVENTS.AFTER_EXPORT, { component: "test" });
     // Both sides of the export refresh in the same frame the capture reads.

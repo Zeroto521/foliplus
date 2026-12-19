@@ -44,6 +44,10 @@ const anchorRelative = (target: HTMLElement): void => {
 
 /** Hint duration constants (shared by components and the toast system). */
 const HINT_DURATION = { SHORT: 1200, MEDIUM: 2500, LONG: 4000, PERSIST: 0 };
+/** Non-negative finite duration gate for the hint action input. Kept local so
+ *  the overlay cluster does not import value and close a core cluster cycle. */
+const isNonNegativeFinite = (value: number): boolean =>
+  Number.isFinite(value) && value >= 0;
 
 interface HintEntry {
   element: HTMLElement;
@@ -330,6 +334,64 @@ const destroyManager = (map: L.Map, mgr: HintManager): void => {
   });
 };
 
+/** The mounted hint actions: documented PUBLIC_ACTION API with argument
+ *  validation. Invalid input is warned about and ignored (never thrown into a
+ *  caller's render pass); `registerIcon` still sanitises the SVG through
+ *  `parseSVG` inside `registerHintIcon`. */
+const validatedHintApi = (mgr: HintManager): HintAPI => ({
+  set(key, slot, text, opts) {
+    if (
+      typeof key !== "string" ||
+      key.length === 0 ||
+      typeof slot !== "string" ||
+      typeof text !== "string"
+    ) {
+      log.warn("hint.set ignored: key (non-empty) and slot/text must be strings");
+      return;
+    }
+    if (opts !== undefined) {
+      if (typeof opts !== "object" || opts === null) {
+        log.warn("hint.set ignored: opts must be an object");
+        return;
+      }
+      const duration = opts.duration;
+      if (duration !== undefined) {
+        if (typeof duration !== "number" || !isNonNegativeFinite(duration)) {
+          log.warn("hint.set ignored: duration must be a finite non-negative number");
+          return;
+        }
+      }
+      if (
+        opts.icon !== undefined &&
+        opts.icon !== null &&
+        typeof opts.icon !== "string"
+      ) {
+        log.warn("hint.set ignored: icon must be a string or null");
+        return;
+      }
+    }
+    mgr.set(key, slot, text, opts);
+  },
+  clear(key, slot) {
+    if (
+      typeof key !== "string" ||
+      key.length === 0 ||
+      (slot !== undefined && typeof slot !== "string")
+    ) {
+      log.warn("hint.clear ignored: key must be a non-empty string and slot a string");
+      return;
+    }
+    mgr.clear(key, slot);
+  },
+  registerIcon(key, iconSvg) {
+    if (typeof key !== "string" || key.length === 0 || typeof iconSvg !== "string") {
+      log.warn("hint.registerIcon ignored: key and SVG must be strings");
+      return;
+    }
+    registerHintIcon(key, iconSvg); // syncs every active manager
+  },
+});
+
 /** Ensure `map.foliplus` has a per-map HintManager.  Idempotent. */
 const ensureHint = (map: L.Map): HintManager => {
   const existing = instances.get(map);
@@ -340,13 +402,7 @@ const ensureHint = (map: L.Map): HintManager => {
     typeof map.getContainer === "function" ? map.getContainer() : null,
   );
   instances.set(map, mgr);
-  mountMapApi(map, "hint", {
-    set: mgr.set.bind(mgr),
-    clear: mgr.clear.bind(mgr),
-    registerIcon: (key: string, svg: string) => {
-      registerHintIcon(key, svg); // syncs every active manager
-    },
-  });
+  mountMapApi(map, "hint", validatedHintApi(mgr));
   // On map unload, tear down hints and drop the surface subscription. Without
   // this the manager outlives its map: the WeakMap entry frees the instance,
   // but document.body hints, the open setTimeout timers, and the surface

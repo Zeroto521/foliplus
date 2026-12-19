@@ -6,7 +6,7 @@
 // test can assert the rendered-width alignment rule.
 async () => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  const bus = window.map.foliplus && window.map.foliplus.events;
+  const bus = window.__layerCtrl.mgr.events;
   if (!api || !bus) return { error: "no api/bus" };
   const boxOf = el => {
     if (!el) return null;
@@ -22,10 +22,6 @@ async () => {
       kept: 10,
       total: 10,
       fields: [{ value: "mag", label: "mag", numeric: true }],
-      onField: () => {
-        filter = undefined;
-        notify();
-      },
     });
     const notify = () => {
       bus.publish("foliplus:layer:filter-change", { id });

@@ -62,7 +62,7 @@ const createPersistenceFilterDoc = (deps: PersistenceFilterDocDeps) => {
    *  funnel. No filter module calls storage. */
   const writeFilterDoc = (filters: FilterRecord | undefined): void => {
     const next = withFilterRecord(persistence.load(), filters);
-    persistence.schedule({ layers: () => next.layers });
+    persistence.schedule({ layers: () => next.layers, filtersAuthoritative: true });
     // A filter write is a user gesture, not a per-frame stream: flush it now so
     // a reload (or a storage-reading probe) can never observe the previous
     // record. The debounce only coalesces the other document writes of the

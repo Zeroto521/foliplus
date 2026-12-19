@@ -454,13 +454,14 @@ describe("InteractionManager", () => {
     document.body.removeChild(wrapper);
   });
 
-  it("initialize map.foliplus namespace if missing", async () => {
+  it("stays core-owned without mounting a public map.foliplus.interaction", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const map = makeBareMap();
     expect(map.foliplus).toBeUndefined();
-    ensureInteraction(map);
-    expect(map.foliplus).toBeDefined();
-    expect(map.foliplus.interaction).toBeDefined();
+    const first = ensureInteraction(map);
+    const second = ensureInteraction(map);
+    expect(second).toBe(first);
+    expect((map as { foliplus?: Record<string, unknown> }).foliplus).toBeUndefined();
   });
 
   // --- InteractionEntry bookkeeping: the elementHandler/elementType/order

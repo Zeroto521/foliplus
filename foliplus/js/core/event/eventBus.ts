@@ -45,6 +45,20 @@ type DispatchFailure = { readonly error: unknown };
 
 type Listener = { fn: EventHandler; phase: ListenerPhase };
 
+/** The public read-only subscription façade mounted as `map.foliplus.events`.
+ *  It exposes subscribing/removing and diagnostics only: `emit*`, `publish`,
+ *  `consumeByPolicy` and `clear` stay on the internal EventBus returned by
+ *  `ensureEvents(map)`. Producers (first-party included) use that internal
+ *  handle; third-party code subscribes here and never writes the bus. */
+interface EventSubscriptionAPI {
+  on: EventBus["on"];
+  off: (event: string, handler: EventHandler) => boolean;
+  hasListeners(event: string): boolean;
+  readonly revision: number;
+  readonly eventCount: number;
+  readonly listenerCount: number;
+}
+
 /** One event's record: the declared policy rides next to the listeners, so the
  *  exception contract cannot be chosen at a call site (see publish /
  *  SettledOperation). The snapshot caches the ordered listener list and is
@@ -193,16 +207,18 @@ class EventBus {
   off<K extends keyof EventPayloadMap>(
     event: K,
     handler: (payload: EventPayloadMap[K]) => void,
-  ): void;
+  ): boolean;
   /** Remove a specific handler for any event (generic fallback). */
-  off(event: string, handler: EventHandler): void;
-  off(event: string, handler: EventHandler): void {
+  off(event: string, handler: EventHandler): boolean;
+  off(event: string, handler: EventHandler): boolean {
     const e = this.entries.get(event);
-    if (!e) return;
+    if (!e) return false;
     const idx = e.listeners.findIndex(l => l.fn === handler);
-    if (idx >= 0) e.listeners.splice(idx, 1);
+    if (idx < 0) return false;
+    e.listeners.splice(idx, 1);
     e.snapshot = null;
     if (e.listeners.length === 0) this.entries.delete(event);
+    return true;
   }
 
   /** Low-level delivery. `mode` decides whether a throwing handler stops the
@@ -575,13 +591,36 @@ const publish = <K extends string>(
 // per-map hint-management pattern.
 const instances = new WeakMap<L.Map, EventBus>();
 
+/** Build the frozen public read-only façade over the internal bus. */
+const subscriptionFaceOf = (bus: EventBus): EventSubscriptionAPI => {
+  const on = ((
+    event: string,
+    handler: EventHandler,
+    phase?: ListenerPhase,
+  ): (() => void) => bus.on(event, handler, phase)) as EventSubscriptionAPI["on"];
+  return Object.freeze({
+    on,
+    off: (event: string, handler: EventHandler) => bus.off(event, handler),
+    hasListeners: (event: string) => bus.hasListeners(event),
+    get revision() {
+      return bus.revision;
+    },
+    get eventCount() {
+      return bus.eventCount;
+    },
+    get listenerCount() {
+      return bus.listenerCount;
+    },
+  });
+};
+
 /** Ensure `map.foliplus.events` has a per-map EventBus. Idempotent. */
 const ensureEvents = (map: L.Map): EventBus => {
   const existing = instances.get(map);
   if (existing) return existing;
   const bus = new EventBus(map);
   instances.set(map, bus);
-  mountMapApi(map, "events", bus);
+  mountMapApi(map, "events", subscriptionFaceOf(bus));
   // A removed map cannot keep feeding deliveries: drop listeners and tokens on
   // unload, and release the closures the destroyed controls held. This is the
   // production path that makes the generation/clear teardown real instead of
@@ -595,4 +634,4 @@ const ensureEvents = (map: L.Map): EventBus => {
 };
 
 export { EventBus, SettledOperation, ensureEvents, publish };
-export type { DispatchFailure, EventHandler, ListenerPhase };
+export type { DispatchFailure, EventHandler, EventSubscriptionAPI, ListenerPhase };

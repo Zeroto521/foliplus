@@ -1,8 +1,13 @@
-// core/layer/model/filterSource — the filter store's port contracts (types only).
+// core/layer/model/filterSource — filter port contracts (types only).
 //
 // One declaration seam (host variant bits), one persistence seam (the layer
-// document's filter record via injected closures) and the store facade.
-// No runtime state lives here: filterStore.ts owns the per-map registry.
+// document's filter record via injected closures) and the internal store
+// facade. The public host contract is `FilterSourceHost`: a third-party
+// surface implements it and registers through LayerAPI's filter slot
+// (query/type.ts). The `FilterStore` / `FilterStoreAdapter` facades beside it
+// are internal plumbing between the runtime and the LayerDoc persistence
+// adapter, not a plugin-facing API. No runtime state lives here:
+// filterStore.ts owns the per-map registry.
 import {
   type FilterDimension,
   type LayerFilter,
@@ -19,7 +24,8 @@ interface FilterStoreAdapter {
   write(next: FilterRecord | undefined, layerId: string): void;
 }
 
-/** The variant bits a surface supplies. The store owns the orchestration
+/** The variant bits a surface supplies (the public host contract). The store
+ *  owns the orchestration
  *  (normalize -> compare -> store -> apply -> publish); the surface owns its
  *  domain. None of these callbacks may read or write storage or perform a
  *  reset — that is the adapter's job alone, and letting a callback do it is
@@ -42,36 +48,42 @@ interface FilterSourceHost {
   /** kept / total in the surface's own unit — a feature leaf, a hex cell or a
    *  measurement item are all valid, so the unit is never inferred here. */
   counts?(): { kept: number; total: number };
-  /** Cheap presence probe: does this surface expose at least one filterable
-   *  field? O(K) constant (bounded leaf scan), never builds the full model.
-   *  Absent = the surface is assumed filterable when it reports a dimension
-   *  (Heatmap/Measure keep their existing dimension-driven semantics). */
-  hasFields?(): boolean;
+  /** Field-picker options for the model (`LayerFilterModel.fields`). */
+  fields?(): readonly {
+    readonly value: string;
+    readonly label: string;
+    readonly numeric: boolean;
+  }[];
+  /** Re-validation transform owned by the surface: given the current
+   *  committed-or-declared value, return the value aligned with the fresh
+   *  snapshot. The store keeps the ownership/declaration commit rules;
+   *  `filterRevalidate` is the public trigger. */
+  revalidate?(current: LayerFilter): LayerFilter;
 }
 
-/** The third-party face: reads only. Host registration is LayerAPI's. */
-interface FilterStoreReader {
+/** Internal per-map filter store. Not exported from the tier barrel and never
+ *  mounted on `map.foliplus`: LayerAPI is its only public face. */
+interface FilterStore {
+  /** Whether this layer has any host, declaration or persisted record. The
+   *  lightweight LayerAPI uses it as the layer-existence predicate for filter
+   *  commands when no LayerController registry is mounted. */
+  hasLayerState(layerId: string): boolean;
   /** The registered source names for one layer, in registration order,
    *  followed by record-only names (a restored intent before host setup). */
   sources(layerId: string): readonly string[];
-  /** The committed filter for one source (`undefined` = none). A value
-   *  query, not an existence query: an explicit tombstone reads as undefined
-   *  while ownership stays true. */
+  /** The committed filter for one source (`undefined` = none). */
   getFilter(layerId: string, name: string): LayerFilter | undefined;
   /** Whether the user owns the slot (the declaration may not re-seed). */
   isOwned(layerId: string, name: string): boolean;
+  /** Whether a host is registered for the slot. */
+  hasHost(layerId: string, name: string): boolean;
+  /** The author declaration captured for the slot (`undefined` = none). */
+  getDeclaration(layerId: string, name: string): LayerFilter;
   /** Read one source: the user's committed value when they took the slot,
    *  else `declared`. Read-only — never writes, never touches the record. */
   resolve(layerId: string, name: string, declared: LayerFilter): LayerFilter;
   /** The model a filter panel renders for one source. */
   filterModel(layerId: string, name: string): LayerFilterModel;
-}
-
-/** A filter store bound to one map. Register a surface, then read and write
- *  its filter through the store; reset clears one source or the whole layer.
- *  The first-party write face: `ensureFilterStore` returns it, the mounted
- *  `map.foliplus.filterStore` only exposes `FilterStoreReader`. */
-interface FilterStore extends FilterStoreReader {
   /** Swap the persistence adapter. A second controller instance on the same
    *  map gets the cached store but owns a different order doc — rebinding is
    *  what keeps multi-instance pages from reading the first controller's doc. */
@@ -93,7 +105,7 @@ interface FilterStore extends FilterStoreReader {
    *  stale closure answer probes for a reused layer id. Pairs with
    *  `registerHost` on control teardown; a later re-register sees the same
    *  saved filter. No-op when the host is absent (idempotent teardown). */
-  unregisterHost(layerId: string, name: string): void;
+  unregisterHost(layerId: string, name: string, host?: FilterSourceHost): void;
   /** Panel write path: normalize -> compare -> store -> apply -> publish.
    *  Returns whether the write was applied (false = a no-op the caller may
    *  skip its own side effects for). */
@@ -131,7 +143,7 @@ interface FilterStore extends FilterStoreReader {
   revalidate(
     layerId: string,
     name: string,
-    transform: (current: LayerFilter | undefined) => LayerFilter | undefined,
+    transform?: (current: LayerFilter | undefined) => LayerFilter | undefined,
   ): boolean;
 }
 

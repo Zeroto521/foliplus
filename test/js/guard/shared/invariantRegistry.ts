@@ -593,9 +593,21 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     invalidate: "immutable per frozen View object",
   },
   {
-    cache: "foliplus/js/core/layer/runtime/filterStore.ts|fullStores",
-    owner: "ensureFilterStore",
+    cache: "foliplus/js/core/layer/runtime/filterRuntime.ts|runtimes",
+    owner: "ensureFilterRuntime",
     invalidate: "per-map lifetime: keyed by the map and released with it",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/filterStore.ts|transientAdapters",
+    owner: "memoryAdapter",
+    invalidate:
+      "per-adapter identity: weak membership marks the transient in-memory seam; the adapter is released with its runtime",
+  },
+  {
+    cache: "foliplus/js/core/layer/model/filterAst.ts|deeplyFrozenFilters",
+    owner: "deepFreezeFilter",
+    invalidate:
+      "per-AST identity: weak membership records roots already deep-frozen; the AST lifetime bounds the entry",
   },
   {
     cache: "foliplus/js/core/layer/api.ts|layerControls",

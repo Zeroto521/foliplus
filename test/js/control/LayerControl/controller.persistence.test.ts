@@ -1,0 +1,201 @@
+// test/js/control/LayerControl/controller.persistence — deleting, dropping or
+// resetting the last live intent never resurrects old persisted fields, while
+// a filter-only layer survives an ordinary save until the filter writer clears it.
+import { initFixture } from "./ui/fixture.js";
+import { describe, expect, it, vi } from "vitest";
+import {
+  FILTER_SOURCE,
+  type LayerFilter,
+  flushLayerDoc,
+  readLayerDoc,
+  saveLayerDoc,
+} from "#core/layer/index.js";
+import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
+import { getIntent } from "#control/LayerControl/ui/intent.js";
+
+const RANGE: LayerFilter = {
+  kind: "atom",
+  field: "score",
+  op: "between",
+  range: [10, 50],
+};
+
+const staleLayer = {
+  overrides: ["visible", "opacity"],
+  visible: false,
+  opacity: 0.4,
+  label: { show: true, field: "score", color: "#445566" },
+  filter: { generic: { value: RANGE, owned: true } },
+};
+
+const seedStale =
+  (layerState: unknown) =>
+  (m: any): void => {
+    (window as unknown as { map: unknown }).map = m;
+    saveLayerDoc(m, {
+      intent: { renamedNames: {}, layers: { base1: layerState } },
+    } as never);
+  };
+
+const storedLayer = (map: any): unknown =>
+  (readLayerDoc(map as never)?.intent as any)?.layers?.base1;
+
+describe("LayerControl persistence — absent live rows never revive stale fields", () => {
+  it("deleteLayer removes a layer that has overrides, label and a persisted filter", () => {
+    const { manager, map } = initFixture({ beforeController: seedStale(staleLayer) });
+    manager.label.setConfig("base1", {
+      show: true,
+      field: "score",
+      color: "#445566",
+    } as never);
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
+
+    expect(manager.deleteLayer("base1")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+
+    expect(storedLayer(map)).toBeUndefined();
+    // Same id re-add (or a reload reading the cleared record) gets no old state.
+    manager.registerLayer({ id: "base1", name: "Again", role: "overlay" });
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "opacity")).toBeUndefined();
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
+  });
+
+  it('dropPersisted("all") clears overrides, label, visible and filters from storage', () => {
+    const { manager, map } = initFixture({ beforeController: seedStale(staleLayer) });
+    manager.label.setConfig("base1", {
+      show: true,
+      field: "score",
+      color: "#445566",
+    } as never);
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
+
+    expect(manager.dropPersisted("base1", "all")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+
+    expect(storedLayer(map)).toBeUndefined();
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "opacity")).toBeUndefined();
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
+  });
+
+  it("resetting the last visible override removes it while keeping only the stored filter", () => {
+    const { manager, map } = initFixture({
+      beforeController: seedStale({
+        overrides: ["visible"],
+        visible: false,
+        filter: { generic: { value: RANGE, owned: true } },
+      }),
+    });
+    expect(getIntent(manager.ui!, "base1", "visible")).toBe(false);
+
+    writeIntent(manager.ui!.intentStore, { op: "clear", id: "base1", key: "visible" });
+    manager.ui!.saveState();
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+
+    expect(storedLayer(map)).toEqual({
+      overrides: [],
+      filter: { generic: { value: RANGE, owned: true } },
+    });
+    expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+  });
+
+  it('dropPersisted("all") returns true and saves when only a label config exists', () => {
+    const { manager, map } = initFixture({
+      beforeController: (m: any) => {
+        (window as unknown as { map: unknown }).map = m;
+      },
+    });
+    manager.label.setConfig("base1", {
+      show: true,
+      field: "score",
+      color: "#445566",
+    } as never);
+    expect(manager.dropPersisted("base1", "all")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+    expect(storedLayer(map)).toBeUndefined();
+    expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
+  });
+
+  it('dropPersisted("all") clears a hostless filter-only record and returns true', () => {
+    const { manager, map } = initFixture({
+      beforeController: seedStale({
+        overrides: [],
+        filter: { generic: { value: RANGE, owned: true } },
+      }),
+    });
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+    expect(manager.dropPersisted("base1", "all")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+    expect(storedLayer(map)).toBeUndefined();
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+  });
+
+  it('dropPersisted("all") returns false without saving when only a bare live host exists', () => {
+    const { manager } = initFixture();
+    manager.registerFilterHost({
+      layerId: "ghostProbe",
+      source: "bare",
+      contractVersion: 1,
+      host: {
+        normalize: (filter: LayerFilter) => filter,
+        apply: vi.fn(),
+        invalidate: vi.fn(),
+      },
+    });
+    expect(manager.getFilterSlot("ghostProbe", "bare")).not.toBeNull();
+    const save = vi.spyOn(manager.ui!, "saveState");
+    expect(manager.dropPersisted("ghostProbe", "all")).toBe(false);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('dropPersisted("all") clears a declaration-only slot and reports true once', () => {
+    const { manager } = initFixture({
+      beforeController: (m: any) => {
+        (window as unknown as { map: unknown }).map = m;
+      },
+    });
+    const save = vi.spyOn(manager.ui!, "saveState");
+    manager.setFilterDeclaration("ghostLayer", "points", RANGE);
+    expect(manager.getFilterValue("ghostLayer", "points")).toEqual(RANGE);
+
+    expect(manager.dropPersisted("ghostLayer", "all")).toBe(true);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(manager.getFilterValue("ghostLayer", "points")).toBeUndefined();
+    expect(manager.getFilterSlot("ghostLayer", "points")).toBeNull();
+
+    expect(manager.dropPersisted("ghostLayer", "all")).toBe(false);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("deleteLayer clears non-generic persisted slots and declarations for the id", () => {
+    const { manager, map } = initFixture({
+      beforeController: seedStale({
+        overrides: [],
+        filter: { "heatmap:points": { value: RANGE, owned: true } },
+      }),
+    });
+    manager.setFilterDeclaration("base1", "measure", RANGE);
+    expect(manager.getFilterValue("base1", "points")).toEqual(RANGE);
+    expect(manager.getFilterValue("base1", "measure")).toEqual(RANGE);
+
+    expect(manager.deleteLayer("base1")).toBe(true);
+    manager.persistence.flushAll();
+    flushLayerDoc(map);
+
+    expect(storedLayer(map)).toBeUndefined();
+    expect(manager.getFilterValue("base1", "points")).toBeUndefined();
+    expect(manager.getFilterValue("base1", "measure")).toBeUndefined();
+    expect(manager.getFilterSlot("base1", "measure")).toBeNull();
+  });
+});

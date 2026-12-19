@@ -480,6 +480,9 @@ const initFixture = (
     afterAttach?: (manager: LayerController, ui: LayerUI) => void;
     /** Replace the sync test frame scheduler with a controllable one. */
     filterScheduler?: FrameScheduler;
+    /** Runs after the map is assembled and before LayerController binds its
+     *  adapter: lets a test mount a standalone control/stub runtime first. */
+    beforeController?: (map: any) => void;
   } = {},
 ): { manager: LayerController; ui: LayerUI; map: any } => {
   window.CONFIG.name = "LayerControl";
@@ -693,6 +696,8 @@ const initFixture = (
   // probes key on `instanceof` — probing against the bare setup.ts classes
   // while the layers carry the fixture classes answers "unknown family".
   installLeafletGlobals();
+
+  options.beforeController?.(map);
 
   const manager = createController(
     map,

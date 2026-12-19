@@ -31,7 +31,7 @@ describe("dataChanged filter cascade", () => {
     const filtersBefore = JSON.stringify((manager as any).orderDoc.filters ?? null);
 
     // filter layer 1: a host declaration is a declaration, never a doc write.
-    (manager as any).filterStore.setDeclaration(
+    (manager as any).setFilterDeclaration(
       "dyn",
       FILTER_SOURCE.GENERIC,
       between("value", [4, 6]),

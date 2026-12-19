@@ -1,5 +1,5 @@
 // Unit tests for HeatmapControl/state — the state mixin methods.
-import { fsGet, makeManager } from "../fixture.js";
+import { fsGet, fsOwned, fsRestore, makeManager } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { layerDocKeyOf } from "#core/layer/index.js";
 import { CLASS_COUNT, METHOD } from "#core/value/index.js";
@@ -488,7 +488,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       m1.borderColor = "#111111";
       m1.labelShow = true;
       m1.field = "value";
-      m1.filterStore.restore(m1.layerId, "r1", {
+      fsRestore(m1, m1.layerId, "r1", {
         kind: "atom",
         field: "value",
         op: "between",
@@ -524,7 +524,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       expect(m2.field).toBe("value");
       // The ownership flag and the per-source filter travel together: the
       // reloaded manager must not let the declaration overwrite either.
-      expect(m2.filterStore.isOwned(m2.layerId, m2.selectedLayerId!)).toBe(true);
+      expect(fsOwned(m2, m2.layerId, m2.selectedLayerId!)).toBe(true);
       expect(fsGet(m2, "r1")).toEqual({
         kind: "atom",
         field: "value",
@@ -562,8 +562,8 @@ describe("HeatmapManager — persisted per-source filters", () => {
   it("saves each source filter and restores the map on load/apply", () => {
     const m1 = makeManager();
     m1.selectedLayerId = "layer_a";
-    m1.filterStore.restore(m1.layerId, "layer_a", atom);
-    m1.filterStore.restore(m1.layerId, "layer_b", { ...atom, field: "weight" });
+    fsRestore(m1, m1.layerId, "layer_a", atom);
+    fsRestore(m1, m1.layerId, "layer_b", { ...atom, field: "weight" });
     m1.saveConfig();
 
     const stored = JSON.parse(window.localStorage.getItem(KEY)!);

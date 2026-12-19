@@ -29,7 +29,7 @@ import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBa
 
 /** The committed filter's one source: the shared store, never the registry row. */
 const committedFilterOf = (manager: unknown, id: string) =>
-  (manager as any).filterStore.getFilter(id, FILTER_SOURCE.GENERIC);
+  (manager as any).getFilterValue(id, FILTER_SOURCE.GENERIC);
 
 it("routes the injected generic filterSetter through setLayerFilter", () => {
   const { manager } = initFixture({
@@ -83,9 +83,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
   // The row carries only the author declaration (none here): the committed
   // value lives in the store, asserted below.
   expect(info.declaredFilter).toBeUndefined();
-  expect(
-    (manager as any).filterStore.getFilter("overlay1", FILTER_SOURCE.GENERIC),
-  ).toEqual({
+  expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
     kind: "atom",
     field: "mag",
     op: "between",
@@ -202,11 +200,10 @@ it("scanGenericFields tolerates a group whose child enumeration throws (T3)", ()
   expect(m.hasFilterableFields("p1")).toBe(false);
 });
 
-it("ensureGenericHost registers hasFields as a live probe (T4)", () => {
-  // The generic host carries a hasFields closure wired to hasGenericFields;
-  // nothing in the store calls it — it is a caller-side probe. Capture the
-  // registered host and invoke the closure directly: the closure must answer
-  // the bounded probe for the layer it was registered for.
+it("ensureGenericHost registers only live model callbacks, not a dead hasFields hook (T4)", () => {
+  // The v7 host contract dropped hasFields: core never called it. The generic
+  // host registers normalize/apply/invalidate/dimensions/counts/fields, while
+  // caller-side presence probing stays on the controller's own bounded probe.
   const leaf = {
     options: {},
     feature: { properties: { value: 1 } },
@@ -220,13 +217,12 @@ it("ensureGenericHost registers hasFields as a live probe (T4)", () => {
   const { manager: m } = initFixture({
     data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
   });
-  let captured: { hasFields?: () => boolean } | undefined;
-  const spy = vi.spyOn((m as any).filterStore, "registerHost").mockImplementation(((
-    id: string,
-    name: string,
-    host: any,
-  ) => {
-    captured = host;
+  let captured: Record<string, unknown> | undefined;
+  const spy = vi.spyOn(m, "registerFilterHost").mockImplementation(((registration: {
+    host: Record<string, unknown>;
+  }) => {
+    captured = registration.host;
+    return () => {};
   }) as any);
   m.setLayerFilter("p1", {
     kind: "atom",
@@ -235,8 +231,18 @@ it("ensureGenericHost registers hasFields as a live probe (T4)", () => {
     range: [1, 5],
   } as any);
   spy.mockRestore();
-  expect(captured?.hasFields).toBeTypeOf("function");
-  expect(captured?.hasFields?.()).toBe(true);
+  expect(captured?.hasFields).toBeUndefined();
+  for (const name of [
+    "normalize",
+    "apply",
+    "invalidate",
+    "dimensions",
+    "counts",
+    "fields",
+  ]) {
+    expect(typeof captured?.[name], name).toBe("function");
+  }
+  expect(m.hasFilterableFields("p1")).toBe(true);
 });
 
 it("unregister-then-read: ensureFilterFeatures keeps a pre-seeded row after the layer unregisters (A)", () => {
@@ -301,18 +307,10 @@ it("fresh-layer-read: a first read on an un-built id builds filterFeatures from 
 });
 
 it("genericFilterModel returns null when the cached feature row is gone (B)", () => {
-  // The dimensions read and the features read are two store calls; a host
-  // whose cached row is cleared between them (a teardown racing the panel
-  // open) must fall back to the empty state instead of throwing.
+  // One model read through the host: no cached feature row means no
+  // dimensions and therefore the documented null empty state.
   installLeafletGlobals();
   const { manager } = initFixture({ data: [] });
-  vi.spyOn((manager as any).filterStore, "filterModel").mockReturnValue({
-    dimensions: [{ kind: "range", field: "mag", range: [0, 10], step: 1 }],
-    ranges: { mag: [0, 10] },
-    enumFields: [],
-    enumValues: {},
-    total: 5,
-  } as any);
   vi.spyOn(manager.filterCache, "getFeatures").mockReturnValue(undefined);
   expect(manager.genericFilterModel("gone1")).toBeNull();
 });
@@ -688,6 +686,16 @@ describe("generic data-layer filter (controller wiring)", () => {
   });
 
   describe("setLayerFilter", () => {
+    it("resolves visibility through the lazy public layer API facade", () => {
+      manager.registerLayer({ id: "flt1", name: "Flt", role: "overlay" });
+      const features = makeFeatures();
+      ui.c.filterCache.setFeatures("flt1", features);
+      manager.setLayerFilter("flt1", between("value", [9, 10]));
+      const verdict = manager.getVisibility("flt1");
+      expect(verdict).not.toBeNull();
+      expect(verdict?.visible).toBe(false);
+    });
+
     it("applies FILTER_HIDDEN to non-matching leaves and publishes the change", () => {
       const features = makeFeatures();
       ui.c.filterCache.setFeatures("flt1", features);

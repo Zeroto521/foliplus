@@ -1,7 +1,8 @@
 // core/mapApi — the single owner of the per-map `map.foliplus` namespace seed.
 //
-// Five factories build that namespace piecemeal (ensureHint / ensureEvents /
-// ensureModes / ensureLayerAPI / ensureInteraction), each adding only its own
+// Four factories build that namespace piecemeal (ensureHint / ensureEvents /
+// ensureLayerAPI / ensureInteraction... modes/interaction are WeakMap-only and
+// never mounted), each adding only its own
 // member, yet the rest of the codebase calls `map.foliplus!.hint.set(...)`
 // without narrowing. Keeping the interface's members required is what makes
 // those call sites sound — making them optional would turn every one into a
@@ -30,23 +31,51 @@ const ensureMapFoliplus = (map: L.Map): MapFoliplus => {
   return map.foliplus;
 };
 
+/** The face a mounted field exposes to consumers.
+ *  - CONTRACT: the public contract itself (LayerAPI);
+ *  - PUBLIC_READ: read-only query/data face - no mutating member;
+ *  - PUBLIC_ACTION: a documented, validated action API;
+ *  - DATA: a plain data field owned by one control.
+ *  Core-internal managers (modes, interaction) are NOT mounts at all: they
+ *  live in core WeakMaps and are reachable only through core action imports. */
+type MapApiFace = "CONTRACT" | "PUBLIC_READ" | "PUBLIC_ACTION" | "DATA";
+
 /** The one owner table for `map.foliplus` fields. Every mount and unmount goes
  *  through the helpers below, which consult this table; a new factory must add
- *  its field here or the static guard fails. */
+ *  its field here or the static guard fails. `face` is the public-exposure
+ *  classification the guard checks (see test/js/guard/map-api-mount-registry). */
 const MAP_API_MOUNTS = [
   {
     field: "LayerAPI",
     owners: ["core/layer/api.ts", "control/LayerControl/ui/lifecycle.ts"],
+    face: "CONTRACT",
+    reason: "the public layer contract itself",
   },
-  { field: "hint", owners: ["core/overlay/hint.ts"] },
-  { field: "events", owners: ["core/event/eventBus.ts"] },
-  { field: "modes", owners: ["core/lifecycle/mode.ts"] },
-  { field: "interaction", owners: ["core/interaction/interactionManager.ts"] },
-  { field: "filterStore", owners: ["core/layer/runtime/filterStore.ts"] },
-  { field: "geocodeProvider", owners: ["control/SearchControl/index.ts"] },
+  {
+    field: "hint",
+    owners: ["core/overlay/hint.ts"],
+    face: "PUBLIC_ACTION",
+    reason: "UI hint actions first-party controls call",
+    doc: "doc/source/guide/layer-api.md#hint-actions",
+  },
+  {
+    field: "events",
+    owners: ["core/event/eventBus.ts"],
+    face: "PUBLIC_READ",
+    reason: "third parties subscribe only; emit/publish stay on the internal bus",
+  },
+  {
+    field: "geocodeProvider",
+    owners: ["control/SearchControl/index.ts"],
+    face: "DATA",
+    reason: "provider spec owned by SearchControl",
+  },
 ] as const satisfies ReadonlyArray<{
   field: keyof MapFoliplus;
   owners: readonly string[];
+  face: MapApiFace;
+  reason: string;
+  doc?: string;
 }>;
 
 type MapApiField = (typeof MAP_API_MOUNTS)[number]["field"];

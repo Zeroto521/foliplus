@@ -6,6 +6,9 @@ const source = {
   view: () => ({ rows: [], version: 7 }),
   getLayer: () => ({ id: "a" }),
   getLayerPanes: () => ["overlayPane"],
+  getFilterValue: () => ({ kind: "atom" }),
+  getFilterSlot: () => ({ source: "generic" }),
+  getFilterModel: () => ({ dimensions: [], filter: undefined, kept: 1, total: 2 }),
 } as never;
 
 describe("layerQueryOf", () => {
@@ -14,6 +17,14 @@ describe("layerQueryOf", () => {
     expect(q.view().version).toBe(7);
     expect(q.getLayer("a")).toEqual({ id: "a" });
     expect(q.getLayerPanes("a")).toEqual(["overlayPane"]);
+    expect(q.getFilterValue("a", "generic")).toEqual({ kind: "atom" });
+    expect(q.getFilterSlot("a", "generic")).toEqual({ source: "generic" });
+    expect(q.getFilterModel("a", "generic")).toEqual({
+      dimensions: [],
+      filter: undefined,
+      kept: 1,
+      total: 2,
+    });
   });
 
   it("keeps the lightweight stub's fallbacks for absent slots", () => {
@@ -23,6 +34,9 @@ describe("layerQueryOf", () => {
     expect(q.getLayerPanes("x")).toEqual([]);
     expect(q.getFeatureCount("x")).toBeNull();
     expect(q.getStyle("x")).toBeNull();
+    expect(q.getFilterValue("x", "generic")).toBeUndefined();
+    expect(q.getFilterSlot("x", "generic")).toBeNull();
+    expect(q.getFilterModel("x", "generic")).toBeNull();
     const walked: unknown[] = [];
     q.forEachFeature("x", feature => walked.push(feature));
     expect(walked).toEqual([]);

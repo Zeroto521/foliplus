@@ -21,15 +21,16 @@ import {
 import {
   FILTER_SOURCE,
   type FilterEnumDimension,
-  type FilterStore,
+  type LayerAPI,
   type LayerFilter,
   type LayerFilterModel,
-  ensureFilterStore,
+  ensureLayerAPI,
 } from "#core/layer/index.js";
 import { hideDelIcons } from "#core/leaflet/index.js";
 import {
   COMPONENTS,
   type ControlEnv,
+  type ModeManager,
   ensureModes,
   generateId,
   guardBlocked,
@@ -83,12 +84,12 @@ class MeasureManager {
   editHandles: Map<string, EditHandle> = new Map();
   /** Central store for measurement data + persistence + count emission. */
   readonly store: MeasureStore;
-  /** The per-map shared filter store — one orchestration path
+  /** The public LayerAPI filter slot — one orchestration path
    *  (normalize → store → apply → publish) for every setFilter / reset call.
    *  The store is the single source of the committed filter and the
    *  ownership flag; the fields below are test-visible views over it. */
-  filterStore: FilterStore;
-  /** Idempotent unregister from LayerAPI.registerHost; null on an older runtime. */
+  layerApi: LayerAPI;
+  /** Idempotent disposer returned by LayerAPI.registerFilterHost. */
   filterHostDisposer: (() => void) | null = null;
   /** One pending filter per source slot, flushed once per frame. */
   readonly filterFrame: ReturnType<typeof createFrameBatch<string, LayerFilter>>;
@@ -96,7 +97,7 @@ class MeasureManager {
    *  measurements record so that record's shape stays unchanged. */
   get measureFilter(): LayerFilter {
     return this.normalizeMeasureFilter(
-      this.filterStore.getFilter(this.layerId, FILTER_SOURCE.MEASURE),
+      this.layerApi.getFilterValue(this.layerId, FILTER_SOURCE.MEASURE),
     );
   }
   /** Whether the user owns the filter slot (see the filter record's
@@ -105,7 +106,9 @@ class MeasureManager {
    *  factory Reset deletes the record and clears it, so the declaration
    *  returns with the factory defaults. */
   get filtersTouched(): boolean {
-    return this.filterStore.isOwned(this.layerId, FILTER_SOURCE.MEASURE);
+    return (
+      this.layerApi.getFilterSlot(this.layerId, FILTER_SOURCE.MEASURE)?.owned === true
+    );
   }
 
   /** Rendered leaves of each measurement, keyed by measurement id. A filter
@@ -334,7 +337,7 @@ class MeasureManager {
       (_, filter) => commitFilter(this, filter),
       opts?.filterFrame,
     );
-    this.filterStore = ensureFilterStore(this.map);
+    this.layerApi = this.map.foliplus?.LayerAPI ?? ensureLayerAPI(this.map);
     const filterHost = {
       normalize: (filter: LayerFilter) => this.normalizeMeasureFilter(filter),
       apply: () => this.applyFilterVisibility(),
@@ -351,29 +354,17 @@ class MeasureManager {
       // through, so there is nothing to drop before it.
       invalidate: () => void 0,
     };
-    const hostApi = this.map.foliplus?.LayerAPI;
-    this.filterHostDisposer =
-      hostApi?.registerHost?.({
-        layerId: this.layerId,
-        source: FILTER_SOURCE.MEASURE,
-        host: filterHost,
-      }) ?? null;
-    if (!this.filterHostDisposer) {
-      this.filterStore.registerHost(this.layerId, FILTER_SOURCE.MEASURE, filterHost);
-    }
-    if (hostApi?.setFilterDeclaration) {
-      hostApi.setFilterDeclaration(
-        this.layerId,
-        FILTER_SOURCE.MEASURE,
-        this.declaredMeasureFilter(),
-      );
-    } else {
-      this.filterStore.setDeclaration(
-        this.layerId,
-        FILTER_SOURCE.MEASURE,
-        this.declaredMeasureFilter(),
-      );
-    }
+    this.filterHostDisposer = this.layerApi.registerFilterHost({
+      layerId: this.layerId,
+      source: FILTER_SOURCE.MEASURE,
+      host: filterHost,
+      contractVersion: 1,
+    });
+    this.layerApi.setFilterDeclaration(
+      this.layerId,
+      FILTER_SOURCE.MEASURE,
+      this.declaredMeasureFilter(),
+    );
     // The config defaults were read above — snapshot them before any runtime
     // toggle so Reset cannot drift.
     const defaultLabelShow = this.labelShow;
@@ -668,8 +659,6 @@ class MeasureManager {
             if (this.filterHostDisposer) {
               this.filterHostDisposer();
               this.filterHostDisposer = null;
-            } else {
-              this.filterStore?.unregisterHost?.(this.layerId, FILTER_SOURCE.MEASURE);
             }
           },
         ],

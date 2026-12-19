@@ -23,7 +23,7 @@ const makePart = (overrides: Record<string, any> = {}) => {
     mapOf: () => map,
     resolveLayer: () => layer,
     ensureFilterFeatures: () => null,
-    filterStoreOf: () => ({ getFilter: () => null }),
+    layerApiOf: () => ({ getFilterValue: () => null }),
     warn: vi.fn(),
     ...overrides,
   };
@@ -79,7 +79,7 @@ describe("domain/visibility part", () => {
     const { part } = makePart({
       resolveLayer: () => layer,
       ensureFilterFeatures: () => makeFeatures(),
-      filterStoreOf: () => ({ getFilter: () => between("value", [1, 4]) }),
+      layerApiOf: () => ({ getFilterValue: () => between("value", [1, 4]) }),
     });
     const query = part.visibilityQueryOf("l1");
     expect(query).not.toBeNull();
@@ -94,7 +94,7 @@ describe("domain/visibility part", () => {
   it("keeps the filter factor true when a layer has features but no filter", () => {
     const { part } = makePart({
       ensureFilterFeatures: () => makeFeatures(),
-      filterStoreOf: () => ({ getFilter: () => null }),
+      layerApiOf: () => ({ getFilterValue: () => null }),
     });
     expect(part.visibilityQueryOf("l1")!.factors.filter).toBe(true);
   });

@@ -19,9 +19,9 @@ import {
 import {
   COMMAND_TYPES,
   type Command,
-  FILTER_SOURCE,
-  type FilterStore,
   type FolderView,
+  LAYER_COMMAND,
+  type LayerAPI,
   type LayerKind,
   type LayerRecord,
   type LayerRegistry,
@@ -63,7 +63,7 @@ interface PresenceRetireDeps {
   leafClassCache: ReturnType<typeof createLeafElementCache>;
   filterProbe: Map<string, { revision: number; has: boolean }>;
   filterCache: FilterCache;
-  filterStore: FilterStore;
+  layerApiOf: () => LayerAPI;
   counts: ReturnType<typeof createCounts>;
   persistence: LayerPersistence;
   label: LabelManager;
@@ -97,7 +97,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     leafClassCache,
     filterProbe,
     filterCache,
-    filterStore,
+    layerApiOf,
     counts,
     persistence,
     label,
@@ -401,6 +401,11 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
   const deleteLayer = (id: string): boolean => {
     const layerInfo = host.layerRegistry.get(id);
     if (!layerInfo) return false;
+    // A layer delete clears every filter source and declaration for this id,
+    // including hostless persisted slots and non-generic sources. The whole-
+    // layer reset is repaint-free and authoritative, and runs while the layer
+    // is still registered so the public command validates normally.
+    layerApiOf().dispatch({ kind: LAYER_COMMAND.FILTER_RESET, id });
 
     // Component-owned layers clear their data instead of being retired —
     // MeasureControl and HeatmapControl still own a live handle and need the
@@ -507,11 +512,6 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     }
     persistence.flushAll();
 
-    // Drop the layer's generic filter record: a departed layer must not
-    // leave a persisted filter that a later re-add of the same id would
-    // resurrect. filterStore.drop clears the value AND the declaration
-    // without applying or publishing (the layer's DOM is already gone).
-    filterStore.drop(id, FILTER_SOURCE.GENERIC);
     // Drop the controller-side filter caches with the layer: a departed id
     // must not leave a probe/features-revision entry behind, or a later
     // re-add of the same id would hit the stale cached answer (P2 leak:

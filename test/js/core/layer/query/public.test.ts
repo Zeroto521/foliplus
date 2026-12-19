@@ -5,7 +5,7 @@ import { DIM, LAYER_API_CAPABILITIES, LAYER_KIND } from "#core/layer/index.js";
 
 describe("public LayerAPI type face", () => {
   it("pins the contract version", () => {
-    expect(LAYER_API_CAPABILITIES.version).toBe(6);
+    expect(LAYER_API_CAPABILITIES.version).toBe(7);
   });
 
   it("advertises the visibility command kind", () => {
@@ -26,7 +26,14 @@ describe("public LayerAPI type face", () => {
 
   it("is frozen at every level", () => {
     expect(Object.isFrozen(LAYER_API_CAPABILITIES)).toBe(true);
-    for (const key of ["commands", "events", "dims", "kinds", "register"] as const) {
+    for (const key of [
+      "commands",
+      "events",
+      "dims",
+      "kinds",
+      "register",
+      "filter",
+    ] as const) {
       expect(Object.isFrozen(LAYER_API_CAPABILITIES[key]), key).toBe(true);
     }
   });

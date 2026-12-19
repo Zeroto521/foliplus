@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS, EventBus } from "#core/event/index.js";
-import { ModeManager, ensureModes, guardBlocked } from "#core/lifecycle/index.js";
+import {
+  ModeManager,
+  ensureModes,
+  guardBlocked,
+  peekMode,
+} from "#core/lifecycle/index.js";
 
 // Shared mocks for the ModeManager constructor (bus + map).
 const makeBus = (): any => ({
@@ -248,12 +253,13 @@ describe("ModeManager", () => {
 });
 
 describe("ensureModes", () => {
-  it("attaches a ModeManager to map.foliplus.modes and is idempotent", () => {
+  it("keeps the ModeManager off map.foliplus and is idempotent", () => {
     const map = { on: vi.fn() } as any;
     const m1 = ensureModes(map);
     const m2 = ensureModes(map);
     expect(m2).toBe(m1);
-    expect(map.foliplus.modes).toBe(m1);
+    expect(map.foliplus?.modes).toBeUndefined();
+    expect(peekMode(map, "ExportControl")).toBeNull();
   });
 
   it("is per-map — separate maps get separate managers", () => {

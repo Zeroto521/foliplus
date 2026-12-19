@@ -9,8 +9,8 @@ import {
   type FilterSourceHost,
   type FilterValue,
   type LayerFilter,
-  ensureFilterStore,
 } from "#core/layer/index.js";
+import { createFilterStore, memoryAdapter } from "#core/layer/runtime/filterStore.js";
 
 const fakeMap = (id = "test-map"): { getContainer: () => { id: string } } => ({
   getContainer: () => ({ id }),
@@ -22,7 +22,7 @@ const createMemoryStore = () => {
   const map = fakeMap();
   let filters: FilterRecord | undefined;
   const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
-  const store = ensureFilterStore(map, {
+  const store = createFilterStore(map as never, {
     read: () => filters,
     write: (next, layerId) => {
       filters = next;
@@ -60,34 +60,13 @@ const enumFilter = (...values: string[]): LayerFilter => ({
   values,
 });
 
-describe("filterStore — mounted read face", () => {
-  it("exposes every reader method and no write method", () => {
+describe("filterStore — no public mount (v7)", () => {
+  it("never mounts a map.foliplus.filterStore reader or write face", () => {
     const { map, store } = createMemoryStore();
-    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
-    store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
-    const reader = (map as { foliplus?: { filterStore?: Record<string, unknown> } })
-      .foliplus!.filterStore! as {
-      sources: (id: string) => readonly string[];
-      getFilter: (id: string, name: string) => LayerFilter | undefined;
-      isOwned: (id: string, name: string) => boolean;
-      resolve: (id: string, name: string, declared: LayerFilter) => LayerFilter;
-      filterModel: (id: string, name: string) => unknown;
-    };
-    expect(reader.sources("L1")).toEqual(store.sources("L1"));
-    expect(reader.getFilter("L1", FILTER_SOURCE.GENERIC)).toBe(
-      store.getFilter("L1", FILTER_SOURCE.GENERIC),
-    );
-    expect(reader.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(
-      store.isOwned("L1", FILTER_SOURCE.GENERIC),
-    );
-    expect(reader.resolve("L1", FILTER_SOURCE.GENERIC, undefined)).toBe(
-      store.resolve("L1", FILTER_SOURCE.GENERIC, undefined),
-    );
-    expect(reader.filterModel("L1", FILTER_SOURCE.GENERIC)).toEqual(
-      store.filterModel("L1", FILTER_SOURCE.GENERIC),
-    );
-    expect("registerHost" in reader).toBe(false);
-    expect("setDeclaration" in reader).toBe(false);
+    store.registerHost("L1", "points", makeEnumHost(["marker"]));
+    store.setDeclaration("L1", "points", enumFilter("marker"));
+    expect((map as { foliplus?: unknown }).foliplus).toBeUndefined();
+    expect(store.getFilter("L1", "points")).toEqual(enumFilter("marker"));
   });
 });
 
@@ -487,7 +466,7 @@ describe("filterStore — invariants", () => {
     let reads = 0;
     const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
     const host = makeEnumHost(["marker"]);
-    const store = ensureFilterStore(fakeMap(), {
+    const store = createFilterStore(fakeMap() as never, {
       read: () => (reads++ === 0 ? owned : {}),
       write: (filters, layerId) => writes.push({ filters, layerId }),
     });
@@ -728,13 +707,12 @@ describe("filterStore — invariants", () => {
     expect(apply).toHaveBeenCalledWith(enumFilter("distance"));
   });
 
-  it("a store without a controller adapter keeps intents in memory only", () => {
+  it("a store with only the memory adapter keeps intents in memory only", () => {
     window.localStorage.clear();
-    const bareMap = {
-      getContainer: () => ({ id: "standalone-map" }),
-      foliplus: {} as Record<string, unknown>,
-    };
-    const store = ensureFilterStore(bareMap as never);
+    const store = createFilterStore(
+      fakeMap("standalone-map") as never,
+      memoryAdapter(),
+    );
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
     expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toBe(
       true,
@@ -742,12 +720,5 @@ describe("filterStore — invariants", () => {
     expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(enumFilter("marker"));
     // The fallback is explicitly not persistence: nothing reaches storage.
     expect(window.localStorage.length).toBe(0);
-    // Rebinding to a real adapter is the controller's job; a standalone
-    // manager keeps the same store instance when it later supplies one.
-    const rebound = ensureFilterStore(bareMap as never);
-    expect(rebound).toBe(store);
-    expect(rebound.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
-      enumFilter("marker"),
-    );
   });
 });

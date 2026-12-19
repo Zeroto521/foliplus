@@ -12,7 +12,7 @@ values => {
   });
   setter(atom(26.07));
   setter(atom(26.08));
-  const before = m.filterStore.getFilter(m.layerId, source);
+  const before = m.layerApi.getFilterValue(m.layerId, source);
   const pending = m.filterFrame.pending();
   return { before: before || null, pending };
 };

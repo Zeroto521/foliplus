@@ -11,7 +11,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
-import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
+import {
+  LAYER_API_CAPABILITIES,
+  LAYER_COMMAND,
+  type LayerCommand,
+} from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const COMMAND = resolve(ROOT, "foliplus/js/core/layer/command/dispatch.ts");
@@ -24,24 +28,64 @@ const ORDER_COMMANDS = resolve(
 );
 const QUERY_API = resolve(ROOT, "foliplus/js/core/layer/query/api.ts");
 const QUERY_PUBLIC = resolve(ROOT, "foliplus/js/core/layer/query/public.ts");
+const QUERY_TYPE = resolve(ROOT, "foliplus/js/core/layer/query/type.ts");
+const BARREL = resolve(ROOT, "foliplus/js/core/layer/index.ts");
+const JS_ROOT = resolve(ROOT, "foliplus/js");
 const GUIDE = resolve(ROOT, "doc/source/guide/layer-api.md");
 
-/** The one public command table: LAYER_COMMAND_KINDS in query/public.ts. */
-const publicKindsOf = (src: string): string[] => {
+/** The one public command table: the named LAYER_COMMAND members. */
+const commandMembersOf = (src: string): [string, string][] => {
   const block =
-    src.match(/const LAYER_COMMAND_KINDS = Object\.freeze\(\[([\s\S]*?)\] as const/) ??
-    [];
-  return [...(block[1] ?? "").matchAll(/"([a-z-]+)"/g)].map(m => m[1]);
+    src.match(/const LAYER_COMMAND = Object\.freeze\(\{([\s\S]*?)\} as const\)/)?.[1] ??
+    "";
+  return [...block.matchAll(/([A-Z_]+):\s*"([a-zA-Z-]+)"/g)].map(m => [m[1], m[2]]);
 };
 
-/** The kind list, its compile-time exhaustiveness assertion and the guide row
- *  are one contract: advertising a kind nobody documents is drift. */
-const publicCommandProblems = (publicSrc: string, guide: string): string[] => {
+/** The member object, the derived kind list, the command union, the barrel and
+ *  the guide row are one contract: advertising a kind nobody documents, or a
+ *  list that stops deriving from the members, is drift. */
+const publicCommandProblems = (
+  publicSrc: string,
+  guide: string,
+  typeSrc: string,
+  barrel: string,
+): string[] => {
   const problems: string[] = [];
-  const kinds = publicKindsOf(publicSrc);
+  const members = commandMembersOf(publicSrc);
+  const kinds = members.map(([, value]) => value);
   if (kinds.length === 0) problems.push("no public command kind is declared");
+  if (new Set(kinds).size !== kinds.length) {
+    problems.push("a public command kind is declared twice");
+  }
   if (!/Exclude<\s*LayerCommand\["kind"\],/.test(publicSrc)) {
     problems.push("the exhaustiveness assertion over LayerCommand is gone");
+  }
+  if (
+    !/Exclude<\s*\(typeof LAYER_COMMAND\)\[keyof typeof LAYER_COMMAND\],/.test(
+      publicSrc,
+    )
+  ) {
+    problems.push("the reverse assertion (member without a command arm) is gone");
+  }
+  const listBlock =
+    publicSrc.match(
+      /const LAYER_COMMAND_KINDS = Object\.freeze\(\[([\s\S]*?)\] as const/,
+    )?.[1] ?? "";
+  const listed = [...listBlock.matchAll(/LAYER_COMMAND\.([A-Z_]+)/g)].map(m => m[1]);
+  if (listed.join(",") !== members.map(([name]) => name).join(",")) {
+    problems.push("LAYER_COMMAND_KINDS does not derive from every member in order");
+  }
+  if (/["']/.test(listBlock)) {
+    problems.push("LAYER_COMMAND_KINDS contains a raw kind literal");
+  }
+  const typedKinds = [
+    ...typeSrc.matchAll(/readonly kind: typeof LAYER_COMMAND\.([A-Z_]+);/g),
+  ].map(m => m[1]);
+  if (typedKinds.join(",") !== members.map(([name]) => name).join(",")) {
+    problems.push("LayerCommand kind fields do not derive from every member");
+  }
+  if (!/LAYER_COMMAND/.test(barrel)) {
+    problems.push("the core/layer barrel does not export LAYER_COMMAND");
   }
   for (const kind of kinds) {
     if (!guide.includes(`\`${kind}\``)) {
@@ -49,6 +93,59 @@ const publicCommandProblems = (publicSrc: string, guide: string): string[] => {
     }
   }
   return problems;
+};
+
+/** Non-command `kind` domains that legitimately spell a public command word:
+ *  panel/surface discriminants, never a LayerCommand. Exact file + matched
+ *  text; an entry that stops matching is stale. */
+const SURFACE_KIND_ALLOWED: Record<string, string> = {
+  'control/LayerControl/ui/listPanel/railAdapter.ts|kind === "filter"':
+    "overlay panel surface discriminant, not a LayerCommand",
+  'control/LayerControl/ui/overlayPanel/filter.ts|kind: "filter"':
+    "overlay panel surface tag passed to openSurface, not a LayerCommand",
+  'control/LayerControl/ui/overlayPanel/index.ts|kind === "filter"':
+    "open surface discriminant, not a LayerCommand",
+  'control/LayerControl/ui/overlayPanel/openSurface.ts|kind: "filter"':
+    "open surface union member, not a LayerCommand",
+};
+
+/** One command kind spelled as a raw literal anywhere in production: object
+ *  construction, discriminant comparison or switch case. */
+const COMMAND_KIND_LITERAL =
+  /(?:\bkind\s*:\s*|\bkind\s*[!=]==\s*|case\s+)"(visibility|uiIntent|filter|filterReset|filterDrop|filterRevalidate)"/g;
+
+const commandLiteralScan = (
+  files: Map<string, string>,
+): { violations: string[]; stale: string[] } => {
+  const violations: string[] = [];
+  const hit = new Set<string>();
+  for (const [file, src] of files) {
+    for (const match of src.matchAll(COMMAND_KIND_LITERAL)) {
+      const key = `${file}|${match[0]}`;
+      if (SURFACE_KIND_ALLOWED[key] !== undefined) {
+        hit.add(key);
+        continue;
+      }
+      violations.push(`${file}: raw command kind ${match[1]}`);
+    }
+  }
+  const stale = Object.keys(SURFACE_KIND_ALLOWED).filter(key => !hit.has(key));
+  return { violations, stale };
+};
+
+const productionFiles = (): Map<string, string> => {
+  const out = new Map<string, string>();
+  for (const file of globSync({
+    cwd: JS_ROOT,
+    patterns: ["**/*.ts"],
+    absolute: true,
+  })) {
+    out.set(
+      file.slice(JS_ROOT.length + 1).replace(/\\/g, "/"),
+      readFileSync(file, "utf8"),
+    );
+  }
+  return out;
 };
 
 /** Exact file|source-line exemptions; test fixtures are excluded by scope. */
@@ -130,24 +227,25 @@ describe("command type vocabulary", () => {
       publicCommandProblems(
         readFileSync(QUERY_PUBLIC, "utf8"),
         readFileSync(GUIDE, "utf8"),
+        readFileSync(QUERY_TYPE, "utf8"),
+        readFileSync(BARREL, "utf8"),
       ),
     ).toEqual([]);
   });
 
   it("RED: an undocumented public kind is reported", () => {
-    const injected = `const LAYER_COMMAND_KINDS = Object.freeze([
-  "visibility",
-  "ghost",
-] as const satisfies readonly LayerCommand["kind"][]);
-const EVERY_COMMAND_KIND_LISTED: Exclude<
-  LayerCommand["kind"],
-  (typeof LAYER_COMMAND_KINDS)[number]
-> extends never
-  ? true
-  : never = true;`;
-    expect(publicCommandProblems(injected, readFileSync(GUIDE, "utf8"))).toContain(
-      "guide does not document command ghost",
+    const publicSrc = readFileSync(QUERY_PUBLIC, "utf8").replace(
+      'FILTER_REVALIDATE: "filterRevalidate",',
+      'FILTER_REVALIDATE: "filterRevalidate",\n  GHOST: "ghost",',
     );
+    expect(
+      publicCommandProblems(
+        publicSrc,
+        readFileSync(GUIDE, "utf8"),
+        readFileSync(QUERY_TYPE, "utf8"),
+        readFileSync(BARREL, "utf8"),
+      ),
+    ).toContain("guide does not document command ghost");
   });
 
   it("owns the rejection vocabulary in LAYER_REASON and nowhere else", () => {
@@ -204,13 +302,52 @@ const EVERY_COMMAND_KIND_LISTED: Exclude<
 
   it("publishes exactly the command kinds the dispatcher accepts", () => {
     const src = readFileSync(PUBLIC, "utf8");
-    const block =
-      src.match(
-        /const LAYER_COMMAND_KINDS = Object\.freeze\(\[([\s\S]*?)\] as const/,
-      )?.[1] ?? "";
-    const listed = [...block.matchAll(/"([A-Za-z-]+)"/g)].map(m => m[1]);
-    expect(listed).toEqual(["visibility", "uiIntent"]);
+    const listed = commandMembersOf(src).map(([, value]) => value);
+    expect(listed).toEqual([
+      "visibility",
+      "uiIntent",
+      "filter",
+      "filterReset",
+      "filterDrop",
+      "filterRevalidate",
+    ]);
     expect([...LAYER_API_CAPABILITIES.commands]).toEqual(listed);
+  });
+
+  it("keeps every public command kind behind LAYER_COMMAND in production", () => {
+    const { violations, stale } = commandLiteralScan(productionFiles());
+    expect(violations, "dispatch LAYER_COMMAND.<MEMBER> instead").toEqual([]);
+    expect(stale, "surface-kind allowlist entry no longer matches").toEqual([]);
+  });
+
+  it("RED: a raw command kind literal in a control is reported", () => {
+    const files = productionFiles();
+    files.set(
+      "control/LayerControl/probe.ts",
+      'api.dispatch({ kind: "filterReset", id });',
+    );
+    expect(commandLiteralScan(files).violations).toContain(
+      "control/LayerControl/probe.ts: raw command kind filterReset",
+    );
+  });
+
+  it("builds every public command from the named members", () => {
+    const commands = [
+      { kind: LAYER_COMMAND.VISIBILITY, id: "a", visible: true },
+      { kind: LAYER_COMMAND.UI_INTENT, id: "a", intent: "reveal" },
+      { kind: LAYER_COMMAND.FILTER, id: "a", source: "generic", value: undefined },
+      { kind: LAYER_COMMAND.FILTER_RESET, id: "a" },
+      { kind: LAYER_COMMAND.FILTER_DROP, id: "a", source: "generic" },
+      { kind: LAYER_COMMAND.FILTER_REVALIDATE, id: "a", source: "generic" },
+    ] satisfies LayerCommand[];
+    expect(commands.map(command => command.kind)).toEqual([
+      "visibility",
+      "uiIntent",
+      "filter",
+      "filterReset",
+      "filterDrop",
+      "filterRevalidate",
+    ]);
   });
 
   it("uses no raw rejection reason literal in controller or command modules", () => {

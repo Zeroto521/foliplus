@@ -6,7 +6,7 @@ import { FILTER_SOURCE } from "#core/layer/index.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 
 describe("controller filter frame batch", () => {
-  it("coalesces same-frame writes before filterStore and keeps the last value", () => {
+  it("coalesces same-frame writes before the filter runtime and keeps the last value", () => {
     const queue: Array<() => void> = [];
     const scheduler: FrameScheduler = {
       schedule: flush => {
@@ -20,7 +20,7 @@ describe("controller filter frame batch", () => {
     };
     const { manager, ui } = initFixture({ filterScheduler: scheduler });
     ui.c.filterCache.setFeatures("flt1", makeFeatures());
-    const storeSpy = vi.spyOn((manager as any).filterStore, "setFilter");
+    const storeSpy = vi.spyOn(manager, "dispatch");
     const first = between("value", [2, 5]);
     const last = between("value", [1, 5]);
 
@@ -29,11 +29,12 @@ describe("controller filter frame batch", () => {
     expect(storeSpy).not.toHaveBeenCalled();
     expect(queue).toHaveLength(1);
     queue.shift()?.();
-    expect(storeSpy).toHaveBeenCalledExactlyOnceWith(
-      "flt1",
-      FILTER_SOURCE.GENERIC,
-      last,
-    );
+    expect(storeSpy).toHaveBeenCalledExactlyOnceWith({
+      kind: "filter",
+      id: "flt1",
+      source: FILTER_SOURCE.GENERIC,
+      value: last,
+    });
   });
 
   it("public setLayerFilter commits before returning", () => {
@@ -50,15 +51,16 @@ describe("controller filter frame batch", () => {
     };
     const { manager, ui } = initFixture({ filterScheduler: scheduler });
     ui.c.filterCache.setFeatures("flt2", makeFeatures());
-    const storeSpy = vi.spyOn((manager as any).filterStore, "setFilter");
+    const storeSpy = vi.spyOn(manager, "dispatch");
     const filter = between("value", [1, 5]);
 
     manager.setLayerFilter("flt2", filter);
-    expect(storeSpy).toHaveBeenCalledExactlyOnceWith(
-      "flt2",
-      FILTER_SOURCE.GENERIC,
-      filter,
-    );
+    expect(storeSpy).toHaveBeenCalledExactlyOnceWith({
+      kind: "filter",
+      id: "flt2",
+      source: FILTER_SOURCE.GENERIC,
+      value: filter,
+    });
     expect(queue).toHaveLength(0);
   });
 });

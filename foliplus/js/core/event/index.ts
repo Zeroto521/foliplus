@@ -18,4 +18,9 @@ export type {
   ViewChangeHint,
 } from "./type.js";
 export { EventBus, SettledOperation, publish } from "./eventBus.js";
-export type { DispatchFailure, EventHandler, ListenerPhase } from "./eventBus.js";
+export type {
+  DispatchFailure,
+  EventHandler,
+  EventSubscriptionAPI,
+  ListenerPhase,
+} from "./eventBus.js";

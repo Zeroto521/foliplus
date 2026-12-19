@@ -547,13 +547,17 @@ describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
   it("clears the selected source through the per-source reset", () => {
     const { ctrl, m } = setup();
     m.selectedLayerId = "p1";
-    const reset = vi.spyOn(m.filterStore, "reset");
+    const reset = vi.spyOn(m.layerApi, "dispatch");
 
     resetPanel(ctrl);
 
     // Clear names its source; a whole-layer reset would wipe sibling surfaces.
     expect(reset).toHaveBeenCalledTimes(1);
-    expect(reset).toHaveBeenCalledWith(m.layerId, "p1");
+    expect(reset).toHaveBeenCalledWith({
+      kind: "filterReset",
+      id: m.layerId,
+      source: "p1",
+    });
   });
 
   it("keeps the CONFIG aggregation through a reset with no numeric field", () => {
