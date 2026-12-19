@@ -82,8 +82,11 @@ import {
 } from "./style/styleBag.js";
 import type { LayerUI as LayerUISurface } from "./surface.js";
 import { type EventBus, ensureEvents } from "#core/event/index.js";
-import { type CreateColorAPI, withAggregates } from "#core/layer/index.js";
-import type { OrderView } from "#core/layer/resolve/view.js";
+import {
+  type CreateColorAPI,
+  type OrderView,
+  withAggregates,
+} from "#core/layer/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";

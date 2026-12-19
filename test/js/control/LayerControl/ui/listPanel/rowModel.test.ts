@@ -5,9 +5,9 @@ import {
   type LayerRecord,
   type LayerRole,
   ORDER_KIND,
+  type ProjectedEntry,
   ROLE,
 } from "#core/layer/index.js";
-import type { ProjectedEntry } from "#core/layer/resolve/view.js";
 import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
 type RowsModelInput = Parameters<typeof buildRowsModel>[0];

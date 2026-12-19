@@ -110,6 +110,7 @@ const VALID_CLASSES: readonly SlotClass[] = [
 /** The public type module exports only the contract's own types. Internal  *  snapshot shapes live in their owner modules and are not re-exported here. */ const PUBLIC_TYPE_EXPORTS: readonly string[] =
   [
     "FilterHostRegistration",
+    "LabelAwareLayer",
     "LayerFilterCommandUnion",
     "LayerFilterSlot",
     "LayerAPI",
@@ -124,6 +125,8 @@ const VALID_CLASSES: readonly SlotClass[] = [
     "LayerDetail",
     "LayerViewRow",
     "LayerVisibilityCommand",
+    "OrderView",
+    "ProjectedEntry",
     "StyleProvenance",
     "VisibilityVerdict",
   ];
@@ -189,18 +192,6 @@ const BARREL_TYPE_EXPORTS: Readonly<Record<string, BarrelTypeRow>> = {
   LayerCarrier: {
     kind: "forbidden",
     reason: "internal carrier of the registry row",
-  },
-  LabelAwareLayer: {
-    kind: "forbidden",
-    reason: "internal Leaflet intersection used by the layer runtime",
-  },
-  ProjectedEntry: {
-    kind: "forbidden",
-    reason: "internal resolve row; consume the resolve seam instead",
-  },
-  OrderView: {
-    kind: "forbidden",
-    reason: "internal resolve view; the public projection is LayerView",
   },
   LayerSnapshot: {
     kind: "forbidden",

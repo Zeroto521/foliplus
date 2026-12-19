@@ -38,6 +38,7 @@ import {
   type LayerRecord,
   type LayerRole,
   ORDER_KIND,
+  type ProjectedEntry,
   ROLE,
   ROLE_ORDER,
   folderDocKey,
@@ -47,7 +48,6 @@ import {
   isLeafNode,
   layerKeyOf,
 } from "#core/layer/index.js";
-import type { ProjectedEntry } from "#core/layer/resolve/view.js";
 import { dom } from "#platform/dom.js";
 import { ICON_GLOBE } from "#platform/icon.js";
 import {
