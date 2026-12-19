@@ -275,15 +275,21 @@ describe("persistence kernel", () => {
     const map = {};
     const { port, store } = memoryStorage();
     const seen: unknown[] = [];
-    let handle: { submit: (reducer: (doc: number | undefined) => number) => void };
+
+    // Declared as a function so the hook below can name the handle that is
+    // minted after the kernel exists; it runs at write time, not at setup.
+    function reactToWrite(): void {
+      handle.submit(doc => (doc ?? 0) + 1);
+    }
+
     const record = persistenceKernelOf(map, {
       storage: port,
       beforeWrite: (_key, value) => {
         seen.push(value);
-        handle.submit(doc => (doc ?? 0) + 1);
+        reactToWrite();
       },
     }).registerRecord<{ value: number }>({ key: "r8", version: 1 });
-    handle = record.domain("value", numberCodec);
+    const handle = record.domain("value", numberCodec);
     handle.submit(() => 100);
     expect(record.flush()).toBe(true);
     expect(store.get("r8")).toEqual({ version: 1, value: 100 });
