@@ -331,9 +331,10 @@ interface LayerAPI {
    *  node or a function: a consumer resolves those from `map` by the reported
    *  pane names. */
   getExportFacts: (id: string) => LayerExportFacts | null;
-  /** Register/replace one filter host for (layerId, source). Returns an
-   *  idempotent disposer that removes only the registration it created; a
-   *  replaced host's stale disposer leaves the replacement in place. */
+  /** Register one filter host for (layerId, source). The source is a
+   *  layer-level channel: a second, different host is refused with
+   *  `filter.hostConflict` and the first stays active. Returns an idempotent
+   *  disposer that removes only the registration it created. */
   registerFilterHost: (registration: FilterHostRegistration) => () => void;
   /** Write (or `undefined` to clear) the author declaration of one slot. */
   setFilterDeclaration: (

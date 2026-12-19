@@ -9,7 +9,9 @@
 import type { LayerFilter } from "./filterAst.js";
 
 /** The two built-in filter slots. Kept here (not in filterStore) so the pure
- *  model never depends on the host orchestration module. */
+ *  model never depends on the host orchestration module. Their names are
+ *  reserved: a dynamic source is a layer-level unique channel and must not
+ *  reuse them. */
 const FILTER_SOURCE = {
   MEASURE: "measure",
   GENERIC: "generic",
