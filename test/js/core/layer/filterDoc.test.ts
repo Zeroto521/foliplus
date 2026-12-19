@@ -46,7 +46,7 @@ describe("createLayerDocFilterAdapter", () => {
             overrides: [],
             filter: {
               generic: { value: ATOM, owned: true },
-              "heatmap:points": { value: null, owned: true },
+              "dynamic:points": { value: null, owned: true },
             },
           },
           // A layer with no filter slots contributes nothing.
@@ -57,7 +57,7 @@ describe("createLayerDocFilterAdapter", () => {
       expect(makeDoc().read()).toEqual({
         a: {
           generic: intent(ATOM),
-          "heatmap:points": intent(null),
+          "dynamic:points": intent(null),
         },
       });
     });
