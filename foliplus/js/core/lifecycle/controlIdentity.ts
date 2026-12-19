@@ -97,7 +97,7 @@ class ControlIdentityRegistry {
    *  its handles' release hooks. */
   release(namespace: OwnerNamespace, ownerId: OwnerId): void {
     const entry = this.active.get(namespace);
-    if (!entry || entry.identity.ownerId !== ownerId) return;
+    if (entry?.identity.ownerId !== ownerId) return;
     entry.refs -= 1;
     if (entry.refs > 0) return;
     this.active.delete(namespace);

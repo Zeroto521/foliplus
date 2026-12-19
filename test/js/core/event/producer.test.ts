@@ -127,6 +127,7 @@ describe("control event producer", () => {
   it("rejects an unsafe payload without emitting", () => {
     const { producer, emitted } = harness();
     producer.declare({ channel: "data", payload: "json" });
+
     class Custom {}
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
