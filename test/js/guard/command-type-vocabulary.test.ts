@@ -8,7 +8,7 @@
 // commands to pin the rejection contract.
 import { staleLineAllowlist } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 import {
@@ -32,6 +32,9 @@ const QUERY_TYPE = resolve(ROOT, "foliplus/js/core/layer/query/type.ts");
 const BARREL = resolve(ROOT, "foliplus/js/core/layer/index.ts");
 const JS_ROOT = resolve(ROOT, "foliplus/js");
 const GUIDE = resolve(ROOT, "doc/source/guide/layer-api.md");
+/** Where a vocabulary definition (or a fork of it) could live: the production
+ *  tree plus tests and build scripts, not just foliplus/js. */
+const DEFINITION_ROOTS = ["foliplus/js", "test/js", "script"];
 
 /** The one public command table: the named LAYER_COMMAND members. */
 const commandMembersOf = (src: string): [string, string][] => {
@@ -135,22 +138,47 @@ const commandLiteralScan = (
 };
 
 /** The vocabulary must have exactly one definition. A second LAYER_COMMAND (or
- *  kind list) elsewhere would fork the words without tripping the literal scan,
- *  which only looks at command sites. */
+ *  kind list) anywhere in the JS, test or build tree would fork the words
+ *  without tripping the literal scan, which only looks at command sites. A
+ *  re-export is not a definition: the barrel legitimately forwards the owner. */
 const commandDefinitionProblems = (files: Map<string, string>): string[] => {
   const problems: string[] = [];
   for (const name of ["LAYER_COMMAND", "LAYER_COMMAND_KINDS"]) {
+    const pattern = new RegExp(`^\\s*(?:const|let|var)\\s+${name}\\b`);
     const owners = [...files]
-      .filter(([, src]) => new RegExp(`\\bconst ${name}\\s*=`).test(src))
-      .map(([file]) => file)
+      .flatMap(([file, src]) =>
+        src
+          .split("\n")
+          .flatMap((line, index) =>
+            pattern.test(line) ? [`${file}:${index + 1}`] : [],
+          ),
+      )
       .sort();
-    if (owners.join(",") !== "core/layer/query/public.ts") {
+    if (
+      owners.length !== 1 ||
+      !owners[0].startsWith("foliplus/js/core/layer/query/public.ts:")
+    ) {
       problems.push(
-        `${name} defined in [${owners.join(", ")}], expected core/layer/query/public.ts`,
+        `${name} defined in [${owners.join(", ")}], expected only foliplus/js/core/layer/query/public.ts`,
       );
     }
   }
   return problems;
+};
+
+const definitionFiles = (): Map<string, string> => {
+  const out = new Map<string, string>();
+  for (const root of DEFINITION_ROOTS) {
+    const abs = resolve(ROOT, root);
+    for (const file of globSync({
+      cwd: abs,
+      patterns: ["**/*.{ts,mjs,cjs,js}"],
+      absolute: true,
+    })) {
+      out.set(relative(ROOT, file).replace(/\\/g, "/"), readFileSync(file, "utf8"));
+    }
+  }
+  return out;
 };
 
 const productionFiles = (): Map<string, string> => {
@@ -339,7 +367,10 @@ describe("command type vocabulary", () => {
     const { violations, stale } = commandLiteralScan(files);
     expect(violations, "dispatch LAYER_COMMAND.<MEMBER> instead").toEqual([]);
     expect(stale, "surface-kind allowlist entry no longer matches").toEqual([]);
-    expect(commandDefinitionProblems(files)).toEqual([]);
+  });
+
+  it("declares the command vocabulary once across the JS, test and script trees", () => {
+    expect(commandDefinitionProblems(definitionFiles())).toEqual([]);
   });
 
   it("RED: a raw command kind literal in a control is reported", () => {
@@ -367,14 +398,41 @@ describe("command type vocabulary", () => {
   });
 
   it("RED: a second command vocabulary definition is reported", () => {
-    const files = productionFiles();
+    const files = definitionFiles();
     files.set(
-      "control/LayerControl/probe.ts",
+      "test/js/guard/probe.ts",
       'const LAYER_COMMAND = { FILTER: "filter" } as const;',
     );
-    expect(commandDefinitionProblems(files)).toContain(
-      "LAYER_COMMAND defined in [control/LayerControl/probe.ts, core/layer/query/public.ts], expected core/layer/query/public.ts",
+    const problems = commandDefinitionProblems(files);
+    expect(
+      problems.some(
+        problem =>
+          problem.startsWith("LAYER_COMMAND defined in [") &&
+          problem.includes("test/js/guard/probe.ts:1") &&
+          problem.includes("foliplus/js/core/layer/query/public.ts:"),
+      ),
+    ).toBe(true);
+  });
+
+  it("RED: a let/var fork outside the production tree is reported too", () => {
+    const files = definitionFiles();
+    files.set("script/probe.mjs", "let LAYER_COMMAND_KINDS = [];");
+    expect(
+      commandDefinitionProblems(files).some(
+        problem =>
+          problem.includes("LAYER_COMMAND_KINDS") &&
+          problem.includes("script/probe.mjs:1"),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not treat a re-export as a second definition", () => {
+    const files = definitionFiles();
+    files.set(
+      "test/js/guard/probe.ts",
+      'export { LAYER_COMMAND } from "#core/layer/index.js";',
     );
+    expect(commandDefinitionProblems(files)).toEqual([]);
   });
 
   it("builds every public command from the named members", () => {
