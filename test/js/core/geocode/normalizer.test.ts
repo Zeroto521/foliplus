@@ -273,7 +273,13 @@ describe("normalizer shared Python/TS fixtures", () => {
   it.each(generated.valid.map(entry => [entry.name, entry.spec] as const))(
     "accepts generated %s",
     (_name, spec) => {
-      expect(() => compileNormalizer(rawSpec(spec))).not.toThrow();
+      const compiled = compileNormalizer(rawSpec(spec));
+      // A valid spec must compile AND answer like a normalizer: every declared
+      // slot returns a NormalizeResult for an empty response instead of throwing.
+      for (const slot of ["suggest", "search", "reverse"] as const) {
+        const read = compiled[slot];
+        if (read) expect(read({})).toHaveProperty("ok");
+      }
     },
   );
   it.each(
