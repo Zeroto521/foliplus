@@ -401,10 +401,13 @@ class TestExportMarkerPixelsBrowser:
             name="Points",
             marker=folium.Marker(icon=folium.Icon(color="green")),
         )
+        # No inline JS: the listener writes into a data attribute, read back with
+        # a Playwright attribute call (browser-probe bans inline evaluate strings).
         prelude = (
-            "window.__cspViolations = [];"
-            "document.addEventListener('securitypolicyviolation', e =>"
-            "window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI));"
+            "document.addEventListener('securitypolicyviolation', e => {"
+            "const el = document.documentElement;"
+            "el.dataset.cspViolations = (el.dataset.cspViolations || '')"
+            " + e.violatedDirective + ';'; });"
         )
         csp = "script-src 'self' 'unsafe-inline' https:; object-src 'none'"
         with use_page(
@@ -420,6 +423,5 @@ class TestExportMarkerPixelsBrowser:
             _install_canvas_hook(page)
             _run_export(page)
             _wait_export_canvas_ready(page)
-            violations = page.evaluate("window.__cspViolations")
-            assert violations == [], f"CSP violations: {violations}"
+            assert page.get_attribute("html", "data-csp-violations") is None
             assert not errors, f"JS errors under CSP: {errors}"

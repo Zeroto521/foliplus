@@ -255,13 +255,36 @@ def evaluate(arg: Any) -> Any:
         return arg
     if arg == "None":
         return type(None)
-    namespace = {**vars(builtins), **globals()}
+    # Only type names resolve from the builtin namespace: annotation text must
+    # never hand back a callable like eval/exec/__import__/open.
+    namespace = {
+        **{name: vars(builtins)[name] for name in _ALLOWED_BUILTINS},
+        **{key: value for key, value in globals().items() if not key.startswith("__")},
+    }
     if arg in namespace:
         return namespace[arg]
     try:
         return ast.literal_eval(arg)
     except (ValueError, SyntaxError):
         raise ValueError(f"unsupported union branch annotation: {arg!r}") from None
+
+
+_ALLOWED_BUILTINS = frozenset(
+    {
+        "bool",
+        "bytes",
+        "dict",
+        "float",
+        "frozenset",
+        "int",
+        "list",
+        "object",
+        "set",
+        "str",
+        "tuple",
+        "type",
+    }
+)
 
 
 def is_nullable(hint: Any) -> bool:
