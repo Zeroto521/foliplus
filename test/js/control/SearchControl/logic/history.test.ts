@@ -2,9 +2,10 @@
 // The versioned history storage envelope (the canonical history suite;
 // recording and rendering live in history.record / history.render).
 import { ctx, resetRequestClock } from "./history.fixture.js";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { HISTORY, MODE, RECORD_VERSION } from "#control/SearchControl/const.js";
 import {
+  disposeHistory,
   flushHistory,
   loadHistory,
   saveHistory,
@@ -12,6 +13,9 @@ import {
 import type { SearchHistoryEntry } from "#control/SearchControl/type.js";
 
 beforeEach(resetRequestClock);
+// One record per map is shared across tests through the global map identity:
+// release it after each test so the next seed is read at registration.
+afterEach(disposeHistory);
 
 describe("SearchControl history — versioned envelope", () => {
   describe("saveHistory — writes { version, entries }", () => {
@@ -63,7 +67,7 @@ describe("SearchControl history — versioned envelope", () => {
       expect(loadHistory(ctx())).toEqual(entries);
     });
 
-    it("accepts an older/unknown version value without migrating", () => {
+    it("discards an older/unknown version value instead of migrating", () => {
       const entries: SearchHistoryEntry[] = [
         {
           query: "Paris",
@@ -80,13 +84,13 @@ describe("SearchControl history — versioned envelope", () => {
         HISTORY.STORAGE_KEY,
         JSON.stringify({ version: 999, entries }),
       );
-      expect(loadHistory(ctx())).toEqual(entries);
+      expect(loadHistory(ctx())).toEqual([]);
     });
 
-    it("reads the legacy bare-array shape when the rows are complete", () => {
-      // Pre-envelope shape: a bare array of complete current-format rows. The
-      // envelope is an optional wrapper — C7 drops partial rows, not complete
-      // ones, so a bare array of well-formed entries still loads.
+    it("discards the legacy bare-array shape (no compatibility branch)", () => {
+      // Pre-envelope shape: a bare array of complete current-format rows. It is
+      // not a record of this generation, so it is dropped once rather than
+      // re-read.
       const row: SearchHistoryEntry = {
         query: "",
         type: MODE.ADDR,
@@ -98,7 +102,7 @@ describe("SearchControl history — versioned envelope", () => {
         count: 1,
       };
       window.localStorage.setItem(HISTORY.STORAGE_KEY, JSON.stringify([row]));
-      expect(loadHistory(ctx())).toEqual([row]);
+      expect(loadHistory(ctx())).toEqual([]);
     });
 
     it("returns [] for a corrupt envelope (entries missing)", () => {
@@ -150,7 +154,7 @@ describe("SearchControl history — versioned envelope", () => {
       expect(loadHistory(ctx())).toEqual(entries);
     });
 
-    it("a bare-array record of complete rows is re-wrapped on the next save", () => {
+    it("a bare-array record is discarded and the next save writes the envelope", () => {
       const row: SearchHistoryEntry = {
         query: "",
         type: MODE.ADDR,
@@ -162,14 +166,15 @@ describe("SearchControl history — versioned envelope", () => {
         count: 1,
       };
       window.localStorage.setItem(HISTORY.STORAGE_KEY, JSON.stringify([row]));
-      // Read: bare shape is unwrapped, then re-persisted as the new envelope.
+      // Read: the old shape carries no record, so it reads empty and is
+      // replaced by the new envelope on the next save.
       const loaded = loadHistory(ctx());
+      expect(loaded).toEqual([]);
       saveHistory(ctx(), loaded);
       const stored = JSON.parse(window.localStorage.getItem(HISTORY.STORAGE_KEY)!);
       expect(stored.version).toBe(RECORD_VERSION);
       expect(Array.isArray(stored.entries)).toBe(true);
-      expect(stored.entries).toHaveLength(1);
-      expect(stored.entries[0]).toEqual(row);
+      expect(stored.entries).toEqual([]);
     });
   });
 
@@ -194,7 +199,7 @@ describe("SearchControl history — versioned envelope", () => {
       ];
 
       saveHistory(ctx(), entries);
-      flushHistory(ctx());
+      flushHistory();
 
       const stored = JSON.parse(window.localStorage.getItem(HISTORY.STORAGE_KEY)!);
       expect(stored.version).toBe(RECORD_VERSION);
@@ -220,9 +225,9 @@ describe("SearchControl history — versioned envelope", () => {
         },
       ];
       saveHistory(ctx(), entries);
-      flushHistory(ctx());
+      flushHistory();
       const afterFirst = window.localStorage.getItem(HISTORY.STORAGE_KEY);
-      flushHistory(ctx());
+      flushHistory();
       expect(window.localStorage.getItem(HISTORY.STORAGE_KEY)).toBe(afterFirst);
     });
   });
@@ -241,9 +246,14 @@ describe("SearchControl history — versioned envelope", () => {
       },
     ];
 
-    /** Write partial entries as an older version would have stored them. */
+    /** Write one stored envelope. The kernel reads once per registration, so
+     *  a second seed in the same test gets a fresh mount. */
     const store = (entries: object[]): void => {
-      localStorage.setItem(HISTORY.STORAGE_KEY, JSON.stringify(entries));
+      disposeHistory();
+      localStorage.setItem(
+        HISTORY.STORAGE_KEY,
+        JSON.stringify({ version: RECORD_VERSION, entries }),
+      );
     };
 
     it("drops partial rows an older version wrote instead of filling defaults", () => {
@@ -332,7 +342,10 @@ describe("SearchControl history — versioned envelope", () => {
           count: 1,
         },
       ];
-      localStorage.setItem("foliplus_search_map-other", JSON.stringify(otherRows));
+      localStorage.setItem(
+        "foliplus_search_map-other",
+        JSON.stringify({ version: RECORD_VERSION, entries: otherRows }),
+      );
       expect(loadHistory(ctx()).map(e => e.addrDisplay)).toEqual(
         scopedRows.map(r => r.addrDisplay),
       );
@@ -352,18 +365,29 @@ describe("SearchControl history — versioned envelope", () => {
           count: 1,
         },
       ];
-      localStorage.setItem("foliplus_search_map-a", JSON.stringify(rowsA));
-      localStorage.setItem("foliplus_search_map-b", JSON.stringify(rowsB));
+      localStorage.setItem(
+        "foliplus_search_map-a",
+        JSON.stringify({ version: RECORD_VERSION, entries: rowsA }),
+      );
+      localStorage.setItem(
+        "foliplus_search_map-b",
+        JSON.stringify({ version: RECORD_VERSION, entries: rowsB }),
+      );
       // The container id feeds the scoped key directly; a second map must not
       // inherit the first map's row.
       Object.defineProperty(HISTORY, "STORAGE_KEY", { value: "foliplus_search_map-a" });
+      window.map = { ...window.map };
       const mapA = loadHistory(ctx());
       expect(mapA.map(e => e.addrDisplay)).toEqual(["Scoped"]);
+      disposeHistory();
       Object.defineProperty(HISTORY, "STORAGE_KEY", { value: "foliplus_search_map-b" });
+      window.map = { ...window.map };
       const mapB = loadHistory(ctx());
       expect(mapB.map(e => e.addrDisplay)).toEqual(["Tokyo"]);
       // map-a's store survives map-b's read.
-      expect(JSON.parse(localStorage.getItem("foliplus_search_map-a")!).length).toBe(1);
+      expect(
+        JSON.parse(localStorage.getItem("foliplus_search_map-a")!).entries.length,
+      ).toBe(1);
     });
 
     it("returns empty array for non-array data", () => {
@@ -374,27 +398,24 @@ describe("SearchControl history — versioned envelope", () => {
     it("drops old label-field rows instead of migrating them", () => {
       // C7: label was an old-format display field; rows carrying it are old
       // data and are dropped, not rewritten into coordDisplay/addrDisplay.
-      localStorage.setItem(
-        HISTORY.STORAGE_KEY,
-        JSON.stringify([
-          {
-            query: "Paris",
-            type: "addr",
-            label: "Paris, France",
-            lng: 2.3,
-            lat: 48.8,
-            ts: 1000,
-          },
-          {
-            query: "121.47,31.23",
-            type: "coord",
-            label: "121.4700, 31.2300",
-            lng: 121.47,
-            lat: 31.23,
-            ts: 2000,
-          },
-        ]),
-      );
+      store([
+        {
+          query: "Paris",
+          type: "addr",
+          label: "Paris, France",
+          lng: 2.3,
+          lat: 48.8,
+          ts: 1000,
+        },
+        {
+          query: "121.47,31.23",
+          type: "coord",
+          label: "121.4700, 31.2300",
+          lng: 121.47,
+          lat: 31.23,
+          ts: 2000,
+        },
+      ]);
       expect(loadHistory(ctx())).toEqual([]);
     });
 
@@ -422,72 +443,66 @@ describe("SearchControl history — versioned envelope", () => {
       // complete rows with distinct key strings stay distinct (only exact
       // type:query duplicates merge). Old rows with partial fields were already
       // dropped, but complete rows are kept verbatim.
-      localStorage.setItem(
-        HISTORY.STORAGE_KEY,
-        JSON.stringify([
-          {
-            query: "120, 32",
-            type: "coord",
-            coordDisplay: "120.000000, 32.000000",
-            addrDisplay: "",
-            lng: 120,
-            lat: 32,
-            ts: 111,
-            count: 1,
-          },
-          {
-            query: "120，32",
-            type: "coord",
-            coordDisplay: "120.000000, 32.000000",
-            addrDisplay: "",
-            lng: 120,
-            lat: 32,
-            ts: 222,
-            count: 1,
-          },
-          {
-            query: "120,32",
-            type: "coord",
-            coordDisplay: "120.000000, 32.000000",
-            addrDisplay: "Hangzhou, China",
-            lng: 120,
-            lat: 32,
-            ts: 333,
-            count: 2,
-          },
-        ]),
-      );
+      store([
+        {
+          query: "120, 32",
+          type: "coord",
+          coordDisplay: "120.000000, 32.000000",
+          addrDisplay: "",
+          lng: 120,
+          lat: 32,
+          ts: 111,
+          count: 1,
+        },
+        {
+          query: "120，32",
+          type: "coord",
+          coordDisplay: "120.000000, 32.000000",
+          addrDisplay: "",
+          lng: 120,
+          lat: 32,
+          ts: 222,
+          count: 1,
+        },
+        {
+          query: "120,32",
+          type: "coord",
+          coordDisplay: "120.000000, 32.000000",
+          addrDisplay: "Hangzhou, China",
+          lng: 120,
+          lat: 32,
+          ts: 333,
+          count: 2,
+        },
+      ]);
       const loaded = loadHistory(ctx());
       expect(loaded).toHaveLength(3);
       expect(loaded.map(e => e.query)).toEqual(["120, 32", "120，32", "120,32"]);
     });
 
     it("keeps a coord key exactly as stored (no load-time canonicalization)", () => {
-      localStorage.setItem(
-        HISTORY.STORAGE_KEY,
-        JSON.stringify([
-          {
-            query: "121.47 , 31.23",
-            type: "coord",
-            coordDisplay: "",
-            addrDisplay: "",
-            lng: 121.47,
-            lat: 31.23,
-            ts: 1,
-            count: 1,
-          },
-          {
-            query: "Paris",
-            type: "addr",
-            coordDisplay: "",
-            addrDisplay: "Paris, France",
-            lng: 2.3,
-            lat: 48.8,
-            ts: 2,
-            count: 1,
-          },
-        ]),
-      );
+      store([
+        {
+          query: "121.47 , 31.23",
+          type: "coord",
+          coordDisplay: "",
+          addrDisplay: "",
+          lng: 121.47,
+          lat: 31.23,
+          ts: 1,
+          count: 1,
+        },
+        {
+          query: "Paris",
+          type: "addr",
+          coordDisplay: "",
+          addrDisplay: "Paris, France",
+          lng: 2.3,
+          lat: 48.8,
+          ts: 2,
+          count: 1,
+        },
+      ]);
       const loaded = loadHistory(ctx());
       expect(loaded).toHaveLength(2);
       expect(loaded[0].query).toBe("121.47 , 31.23");
@@ -498,31 +513,28 @@ describe("SearchControl history — versioned envelope", () => {
     it("does not collapse out-of-range coord keys that fail to validate", () => {
       // Out-of-range values pass parseCoord's shape check but fail range validation,
       // so their keys stay as typed and distinct entries stay distinct.
-      localStorage.setItem(
-        HISTORY.STORAGE_KEY,
-        JSON.stringify([
-          {
-            query: "200,32",
-            type: "coord",
-            coordDisplay: "1.000000, 1.000000",
-            addrDisplay: "",
-            lng: 1,
-            lat: 1,
-            ts: 1,
-            count: 1,
-          },
-          {
-            query: "999,32",
-            type: "coord",
-            coordDisplay: "2.000000, 2.000000",
-            addrDisplay: "",
-            lng: 2,
-            lat: 2,
-            ts: 2,
-            count: 1,
-          },
-        ]),
-      );
+      store([
+        {
+          query: "200,32",
+          type: "coord",
+          coordDisplay: "1.000000, 1.000000",
+          addrDisplay: "",
+          lng: 1,
+          lat: 1,
+          ts: 1,
+          count: 1,
+        },
+        {
+          query: "999,32",
+          type: "coord",
+          coordDisplay: "2.000000, 2.000000",
+          addrDisplay: "",
+          lng: 2,
+          lat: 2,
+          ts: 2,
+          count: 1,
+        },
+      ]);
       const loaded = loadHistory(ctx());
       expect(loaded).toHaveLength(2);
       // Stored in insertion order, as loadHistory preserves it
@@ -532,31 +544,28 @@ describe("SearchControl history — versioned envelope", () => {
     });
 
     it("does not collapse a coord and an addr entry that share a key string", () => {
-      localStorage.setItem(
-        HISTORY.STORAGE_KEY,
-        JSON.stringify([
-          {
-            query: "120,32",
-            type: "coord",
-            coordDisplay: "120.000000, 32.000000",
-            addrDisplay: "",
-            lng: 120,
-            lat: 32,
-            ts: 1,
-            count: 1,
-          },
-          {
-            query: "120,32",
-            type: "addr",
-            coordDisplay: "120.000000, 32.000000",
-            addrDisplay: "Somewhere",
-            lng: 120,
-            lat: 32,
-            ts: 2,
-            count: 1,
-          },
-        ]),
-      );
+      store([
+        {
+          query: "120,32",
+          type: "coord",
+          coordDisplay: "120.000000, 32.000000",
+          addrDisplay: "",
+          lng: 120,
+          lat: 32,
+          ts: 1,
+          count: 1,
+        },
+        {
+          query: "120,32",
+          type: "addr",
+          coordDisplay: "120.000000, 32.000000",
+          addrDisplay: "Somewhere",
+          lng: 120,
+          lat: 32,
+          ts: 2,
+          count: 1,
+        },
+      ]);
       const loaded = loadHistory(ctx());
       expect(loaded).toHaveLength(2);
       expect(loaded.filter(e => e.type === "coord")).toHaveLength(1);
