@@ -113,9 +113,7 @@ const layerDocDomainDispose = <D>(
 ): void => {
   const byName = domainsByMap.get(map);
   const existing = byName?.get(name);
-  if (byName === undefined || existing === undefined || existing.codec !== codec) {
-    return;
-  }
+  if (byName === undefined || existing?.codec !== codec) return;
   byName.delete(name);
   existing.handle.dispose();
 };
