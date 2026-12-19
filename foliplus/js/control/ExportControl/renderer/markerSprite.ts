@@ -214,8 +214,14 @@ const spriteGeometryOf = (
   const ratioX = sprite.width / cssW;
   const ratioY = sprite.height / cssH;
   const posParts = (position ?? "0 0").trim().split(/\s+/);
-  const sx = Math.abs(parseFloat(posParts[0]) || 0) * ratioX;
-  const sy = Math.abs(parseFloat(posParts[1]) || 0) * ratioY;
+  // A percentage offsets the image inside the box: (box - image) * pct / 100.
+  // A length is already an offset. Both keep the existing absolute-value rule.
+  const offsetOf = (part: string | undefined, box: number, css: number): number => {
+    const value = parseFloat(part ?? "") || 0;
+    return (part ?? "").trim().endsWith("%") ? ((box - css) * value) / 100 : value;
+  };
+  const sx = Math.abs(offsetOf(posParts[0], w, cssW)) * ratioX;
+  const sy = Math.abs(offsetOf(posParts[1], h, cssH)) * ratioY;
   const sw = w * ratioX;
   const sh = h * ratioY;
   if (sx + sw > sprite.width || sy + sh > sprite.height) return null;
