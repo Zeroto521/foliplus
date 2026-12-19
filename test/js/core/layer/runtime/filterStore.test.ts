@@ -347,6 +347,24 @@ describe("filterStore — invariants", () => {
     expect(store.sources("H2")).toEqual(["points"]);
   });
 
+  it("a prefix-similar layer id is not another layer's host", () => {
+    // Host keys are `layerId\0source`: "L1" must not match "L10"'s host or
+    // record through a bare string prefix.
+    const { store } = createMemoryStore();
+    const host = makeEnumHost(["marker"]);
+    store.registerHost("L10", "points", host);
+    expect(store.hasLayerState("L10")).toBe(true);
+    expect(store.hasLayerState("L1")).toBe(false);
+    store.setFilter("L10", "points", enumFilter("marker"));
+    expect(store.getFilter("L10", "points")).toEqual(enumFilter("marker"));
+    expect(store.getFilter("L1", "points")).toBeUndefined();
+    expect(store.sources("L1")).toEqual([]);
+    store.unregisterHost("L10", "points", host);
+    expect(store.hasLayerState("L1")).toBe(false);
+    // The host is gone but its persisted record still owns L10's state.
+    expect(store.hasLayerState("L10")).toBe(true);
+  });
+
   it("a dynamic source is namespaced in the doc but reads back as its raw name", () => {
     const { store, snapshot } = createMemoryStore();
     store.registerHost("L1", "points", makeEnumHost(["marker"]));
