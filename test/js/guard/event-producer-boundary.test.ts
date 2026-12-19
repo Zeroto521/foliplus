@@ -377,8 +377,9 @@ const loggedErrorProblemsIn = (src: string, file: string): string[] => {
         first.expression.name.text === "msg" &&
         (ts.isIdentifier(first.expression.expression) ||
           ts.isPropertyAccessExpression(first.expression.expression));
-      if (!throughLog)
+      if (!throughLog) {
         problems.push(`${file}:${lineOf(node)}: bare ${node.expression.text}`);
+      }
     }
     if (ts.isCallExpression(node)) {
       const callee = node.expression;

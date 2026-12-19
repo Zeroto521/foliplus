@@ -103,8 +103,9 @@ producer.produce("legend-ready", { bins: 5 });
 owner.release();
 ```
 
-`registerOwner(descriptor, needs)` returns `{ identity, events?, release }`.
-It never accepts an owner id and never exposes the registry. `identity` is
+`registerOwner(descriptor, needs)` is the neutral owner API; `events` is one
+capability it may attach. It returns `{ identity, events?, release }`, never
+accepts an owner id and never exposes the registry. `identity` is
 `{ ownerId, namespace }`: the namespace is the stable declaration, while the
 owner id is allocated per map, is monotonic and is never reused. Instances of
 one provider share the identity and its reference count; the last `release`
@@ -117,9 +118,10 @@ namespace survives that reload.
 - A namespace is one or more dot-separated segments:
   `[a-z][a-z0-9-]*`, at most **64** characters in total. It is fully
   lower-case and never contains `:`. Upper case is rejected, not folded.
-- `foliplus` as the first segment is reserved for core and its built-in owner
-  manifest. Third-party namespaces use their package/reverse-DNS identity,
-  for example `com.acme.foliplus-heatmap`.
+- `foliplus` as the first segment is reserved: public owners and ordinary
+  `BaseControl`/`defineControl` entries are refused; only core's internal
+  owner authority may use it. Third-party namespaces use their
+  package/reverse-DNS identity, for example `com.acme.foliplus-heatmap`.
 - A channel is a local name, `1-48` characters:
   `[a-z][a-z0-9-]*(?::[a-z0-9-]+)*`. The wire name is
   `${namespace}:${channel}`, at most **128** characters. Because a namespace
@@ -139,6 +141,10 @@ any other notification and cannot interrupt the producer's local work.
 | core only | `LAYER_CHANGE`, `LAYER_INTENT_CHANGE`, `LAYER_VIEW_CHANGED`, `LAYER_ITEM_CONTENT_CHANGE`, `LAYER_STYLE_CHANGE`, `LAYER_FILTER_CHANGE`, `LAYER_REMOVED`, `LAYER_DELETED`, `MODE_CHANGE`, `CONTROL_ATTACHED` |
 | component capability | `BEFORE_EXPORT`, `AFTER_EXPORT`, `LAYER_OVERLAY_CLEAR` |
 | third-party custom | `${namespace}:${channel}` after `declare` |
+
+Owner and producer diagnostics carry a `[ControlIdentity]` or
+`[EventProducer]` prefix. A terminal subscriber failure is wrapped once at the
+producer boundary with the original error preserved as `cause`.
 
 ## Event catalog
 

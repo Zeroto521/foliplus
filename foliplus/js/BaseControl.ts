@@ -62,6 +62,11 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("BaseControl");
 
+/** The neutral handle plus the event capability this layer knows how to use. */
+type OwnerWithEvents = OwnerRegistration & {
+  readonly events?: ControlEventProducer;
+};
+
 class BaseControl extends L.Control {
   /** The owner namespace this control type declares in `defineControl`; absent
    *  for anonymous controls, which can only subscribe. */
@@ -96,7 +101,7 @@ class BaseControl extends L.Control {
   private removed = false;
 
   /** Active owner handle for this mounting; null when not registered. */
-  private owner: OwnerRegistration | null = null;
+  private owner: OwnerWithEvents | null = null;
 
   /** The typed capability for component-owned events; null when this control
    *  declares no namespace. Subclasses produce through it, never through the
@@ -237,7 +242,7 @@ class BaseControl extends L.Control {
           : {}),
       },
       events ? { events: true } : {},
-    );
+    ) as OwnerWithEvents;
     this.eventProducer = this.owner.events ?? null;
     for (const claim of Ctor.ownerEvents ?? []) {
       this.eventProducer?.own(claim.name, claim.policy);

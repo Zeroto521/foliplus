@@ -25,6 +25,7 @@ import type {
   OwnerRegistration as CoreOwnerRegistration,
 } from "#core/controlIdentity.js";
 import type {
+  ControlEventProducer as CoreControlEventProducer,
   EventBus as CoreEventBus,
   EventSubscriptionAPI as CoreEventSubscriptionAPI,
 } from "#core/event/index.js";
@@ -293,7 +294,9 @@ declare global {
     registerOwner: (
       descriptor: CoreOwnerDescriptor,
       needs?: CoreOwnerNeeds,
-    ) => CoreOwnerRegistration;
+    ) => CoreOwnerRegistration & {
+      readonly events?: CoreControlEventProducer;
+    };
     /** Optional per-map diagnostic hook: called with the event name and the
      *  error whenever a notification broadcast records a consumer failure,
      *  and when a scheduled style apply fails on a late frame — the event

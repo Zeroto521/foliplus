@@ -61,12 +61,9 @@ interface OwnerEntry {
   refs: number;
 }
 
-/** Capability names a caller can request. Extended by the owning domain. */
-interface OwnerCapabilityNeeds {}
-
-/** Capabilities merged into the registration handle. Extended by the owning
- *  domain, so the neutral handle stays free of event/filter names. */
-interface OwnerCapabilities {}
+/** Capability names a caller can request. The neutral module does not know
+ *  which names exist; a domain registers its factory at runtime. */
+type OwnerCapabilityNeeds = Readonly<Record<string, boolean | undefined>>;
 
 /** What a capability factory receives. `key` is the shared owner entry (a
  *  stable object per active owner), while `isActive` is this handle's view. */
@@ -92,7 +89,7 @@ interface OwnerHandle {
   release(): void;
 }
 
-type OwnerRegistration = OwnerHandle & OwnerCapabilities;
+type OwnerRegistration = OwnerHandle;
 
 const NAMESPACE_MAX_LENGTH = 64;
 const NAMESPACE_SEGMENT = "[a-z][a-z0-9-]*";

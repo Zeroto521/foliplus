@@ -87,9 +87,7 @@ const sourceOfPolicies = source => {
   if (start < 0) return "";
   const satisfies = source.indexOf("satisfies", start);
   const end =
-    satisfies >= 0
-      ? source.indexOf(";", satisfies)
-      : source.indexOf("\n};", start);
+    satisfies >= 0 ? source.indexOf(";", satisfies) : source.indexOf("\n};", start);
   return end > start ? source.slice(start, end) : "";
 };
 

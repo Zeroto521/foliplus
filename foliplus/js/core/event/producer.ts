@@ -396,15 +396,5 @@ const createProducer = (
   return { value: producer, deactivate };
 };
 
-/** Event-side augmentation of the neutral owner types. */
-declare module "../controlIdentity.js" {
-  interface OwnerCapabilityNeeds {
-    readonly events?: boolean;
-  }
-  interface OwnerCapabilities {
-    readonly events?: ControlEventProducer;
-  }
-}
-
 export { createProducer };
 export type { ComponentEventClaim, ControlEventProducer };

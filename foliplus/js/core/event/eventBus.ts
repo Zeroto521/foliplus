@@ -177,7 +177,7 @@ class EventBus {
   /** Drop one owner's claim; the last reference removes the dynamic policy. */
   unclaimEvent(event: string, ownerId: number): void {
     const existing = this.eventClaims.get(event);
-    if (!existing || existing.ownerId !== ownerId) return;
+    if (existing?.ownerId !== ownerId) return;
     existing.refs -= 1;
     if (existing.refs > 0) return;
     this.eventClaims.delete(event);
