@@ -196,8 +196,20 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       // Identity-checked: an old disposer never removes a replacement host.
       store.unregisterHost(layerId, source, host);
     };
-    store.registerHost(layerId, source, host, dispose);
-    return dispose;
+    const accepted = store.registerHost(layerId, source, host, dispose);
+    if (accepted === undefined) {
+      log.warn(
+        `refused filter host for ${layerId}/${source}: the source is already owned by another host`,
+      );
+      map.foliplus?.onError?.(
+        FAIL.HOST_CONFLICT,
+        new Error(
+          `filter host conflict for ${layerId}/${source}: unregister the current host first`,
+        ),
+      );
+      return () => undefined;
+    }
+    return accepted;
   };
 
   const dispatchFilter = (

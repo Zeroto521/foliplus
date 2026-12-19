@@ -90,19 +90,20 @@ interface FilterStore {
    *  so tearing down one control cannot cut another one off. Control teardown
    *  calls this; the store itself has no lifecycle. */
   releaseAdapter(adapter: FilterStoreAdapter): void;
-  /** Register (or re-register) a surface's variant bits for one layer. Keyed
-   *  by (layerId, name), so two surfaces sharing a name on different layers
-   *  never collide; re-registering the same (layerId, name) replaces the host
-   *  idempotently (a control rebuild) and keeps the stored value. `dispose` is
-   *  the registration's own teardown, owned by the store: a whole-layer reset
-   *  runs it so the registration's resources (and its map entry) cannot
-   *  outlive the layer. */
+  /** Register a surface's variant bits for one layer. Keyed by (layerId,
+   *  name), so two surfaces sharing a name on different layers never collide.
+   *  A name is one layer-level channel: a second, different host for the same
+   *  (layerId, name) is refused and the first stays active. Re-registering the
+   *  exact same host is idempotent and returns the existing teardown. The
+   *  returned disposer is the registration's own teardown, owned by the store:
+   *  a whole-layer reset runs it so the registration's resources (and its map
+   *  entry) cannot outlive the layer. `undefined` means refused. */
   registerHost(
     layerId: string,
     name: string,
     host: FilterSourceHost,
     dispose?: () => void,
-  ): void;
+  ): (() => void) | undefined;
   /** Remove a control's host entry without touching the stored value or
    *  declaration. The map-level store outlives a control; leaving the host in
    *  place would retain the destroyed manager (and its scan caches) and let a

@@ -82,6 +82,20 @@ describe("filterStore — write funnel", () => {
     expect(store.sources("L1")).toEqual([FILTER_SOURCE.GENERIC, "measure"]);
   });
 
+  it("re-registers the exact same host idempotently", () => {
+    const { store } = createMemoryStore();
+    const host = makeEnumHost(["marker"]);
+    const release = vi.fn(() =>
+      store.unregisterHost("L1", FILTER_SOURCE.GENERIC, host),
+    );
+    const first = store.registerHost("L1", FILTER_SOURCE.GENERIC, host, release);
+    const second = store.registerHost("L1", FILTER_SOURCE.GENERIC, host);
+    expect(second).toBe(first);
+    second?.();
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(store.hasHost("L1", FILTER_SOURCE.GENERIC)).toBe(false);
+  });
+
   it("a user write takes the slot: normalized value applied, doc written, ownership set", () => {
     const { store, snapshot, writes } = createMemoryStore();
     const host = makeEnumHost(["marker", "distance"]);

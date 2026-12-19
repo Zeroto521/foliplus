@@ -2,7 +2,8 @@
 import * as CONST from "../const.js";
 import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
 import { collapseHeatmapPanel, heatmapClearFocus, resetPanel } from "./focus.js";
-import { type HeatmapControlUI, persist } from "./type.js";
+import { persist } from "./runtime.js";
+import type { HeatmapControlUI } from "./type.js";
 import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
