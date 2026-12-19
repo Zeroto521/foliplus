@@ -87,7 +87,13 @@ const INTENT_CODEC: DomainCodec<LayerIntentDoc> = {
   serialize: doc => doc,
 };
 
-/** The intent domain's one owner capability for this map. */
+/** The intent domain's one owner capability for this map.
+ *
+ *  Unlike the ui domain (which LayerControl disposes at its last instance),
+ *  this handle is intentionally never disposed by its owners: the filter
+ *  runtime's lifetime spans the control's, and the kernel keeps the slice as
+ *  opaque raw after the record's last release, so a later mount parses it
+ *  again. The asymmetry is the lifetime difference, not a leak. */
 const layerIntentDomainOf = (map: MapLike): DomainHandle<LayerIntentDoc> =>
   layerDocDomainOf(map, "intent", INTENT_CODEC);
 
