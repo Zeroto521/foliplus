@@ -12,9 +12,9 @@ import {
   LAYER_REASON,
   type LayerRecord,
   type OrderDoc,
+  type OrderView,
   dispatchCommand,
 } from "#core/layer/index.js";
-import type { OrderView } from "#core/layer/resolve/view.js";
 
 const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerRecord[];
 

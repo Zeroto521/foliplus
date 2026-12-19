@@ -524,3 +524,9 @@ export type {
   LayerFilterSlot,
   VisibilityVerdict,
 };
+
+// Pure projection types owned by resolve/model: the tier barrel is the one
+// type exit, so a plugin imports them here instead of a deep owner module.
+// Type-only on purpose: no runtime value crosses this re-export.
+export type { OrderView, ProjectedEntry } from "../resolve/view.js";
+export type { LabelAwareLayer } from "../model/layer.js";
