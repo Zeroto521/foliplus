@@ -987,6 +987,25 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     expect(recorded.hasLayerState("L1")).toBe(false);
   });
 
+  it("counts only real filter state and rejects an empty layer id", () => {
+    const runtime = runtimeOf(makeMap("filter-state") as never);
+    // A malformed record under the empty id is never droppable state.
+    const malformed = bindFilterPersistence(makeMap("filter-state-empty") as never, {
+      read: () => ({ "": { generic: { touched: true, value: RANGE } } }),
+      write: () => {},
+    });
+    expect(malformed.hasFilterState("")).toBe(false);
+    expect(runtime.hasFilterState("ghost")).toBe(false);
+    // A bare registered host is not droppable state.
+    runtime.registerFilterHost(registration("L1", "p", makeHost()));
+    expect(runtime.hasFilterState("L1")).toBe(false);
+    runtime.setDeclaration("L1", "p", RANGE);
+    expect(runtime.hasFilterState("L1")).toBe(true);
+    const written = runtimeOf(makeMap("filter-state-written") as never);
+    written.restore("R1", "p", USER_RANGE);
+    expect(written.hasFilterState("R1")).toBe(true);
+  });
+
   it("propagates a non-host persistence failure unchanged from the adapter", () => {
     const map = makeMap("adapter-throws");
     const runtime = bindFilterPersistence(map as never, {
