@@ -230,10 +230,11 @@ describe("record authority", () => {
         a: number;
         b: number;
       }>({ key: "probe", version: 1 });
-      handle.domain("a", numberCodec).submit(() => 1);
+      const tag = {};
+      handle.domain("a", numberCodec, tag).submit(() => 1);
       expect(
         handle.transaction(tx => {
-          tx.domain("a", numberCodec, {}).submit(() => 99);
+          tx.domain("a", numberCodec, tag).submit(() => 99);
           tx.domain("b", numberCodec, {}).submit(() => {
             throw new Error("rollback");
           });
@@ -256,11 +257,12 @@ describe("record authority", () => {
       {},
       { storage: port, onFailure: failure => failures.push(failure.error.message) },
     ).registerRecord<{ a: number; b: number }>({ key: "probe", version: 1 });
-    handle.domain("a", numberCodec).submit(() => 1);
+    const tag = {};
+    handle.domain("a", numberCodec, tag).submit(() => 1);
     handle.flush();
     expect(
       handle.transaction(tx => {
-        tx.domain("a", numberCodec, {}).submit(() => {
+        tx.domain("a", numberCodec, tag).submit(() => {
           // Registers and stages `b` while the transaction is already
           // applying, so `b` has no snapshot when the apply loop reaches it.
           tx.domain("b", numberCodec, {}).submit(() => {
@@ -329,16 +331,17 @@ describe("record authority", () => {
     const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
       value: number;
     }>({ key: "probe", version: 1 });
-    const owner = handle.domain("value", numberCodec);
+    const tag = {};
+    const owner = handle.domain("value", numberCodec, tag);
     owner.submit(() => 1);
     handle.flush();
     expect(
       handle.transaction(tx => {
-        tx.domain("value", numberCodec, {}).submit(value => {
+        tx.domain("value", numberCodec, tag).submit(value => {
           owner.dispose();
           return (value ?? 0) + 1;
         });
-        tx.domain("value", numberCodec, {}).submit(value => (value ?? 0) + 10);
+        tx.domain("value", numberCodec, tag).submit(value => (value ?? 0) + 10);
       }),
     ).toBe(true);
     // The dispose serialized the authority (1) before the second staged

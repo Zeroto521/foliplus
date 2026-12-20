@@ -92,6 +92,7 @@ const VERB_CONTRACT = {
       "disposeHistory",
       "disposeHosts",
       "disposeHostsOf",
+      "disposeOwnerPaths",
       "disposePersistence",
       "disposeRailAdapter",
       "disposeSavedBounds",

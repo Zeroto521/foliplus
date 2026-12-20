@@ -28,9 +28,9 @@ const log = createLogger("PersistenceRecord");
  *  parsed value and the raw JSON kept for opaque passthrough. */
 interface DomainState {
   codec: DomainCodec<unknown> | null;
-  owners: number;
-  /** Distinct writer owners currently holding this domain. */
-  ownerSet: Set<number>;
+  /** Live handle count per logical owner: the one owner bookkeeping. A domain
+   *  is multi-owner when this map names anyone besides the writer asking. */
+  readonly ownerCounts: Map<number, number>;
   value: unknown;
   raw: unknown;
 }
@@ -285,8 +285,7 @@ const loadRecordState = (state: RecordState): void => {
     if (name === VERSION_FIELD) continue;
     state.domains.set(name, {
       codec: null,
-      owners: 0,
-      ownerSet: new Set(),
+      ownerCounts: new Map(),
       value: undefined,
       raw,
     });
@@ -327,8 +326,7 @@ const ensureDomain = <D>(
   if (domain === undefined) {
     domain = {
       codec: null,
-      owners: 0,
-      ownerSet: new Set(),
+      ownerCounts: new Map(),
       value: undefined,
       raw: undefined,
     };
@@ -358,20 +356,37 @@ const registerDomain = <D>(
   state: RecordState,
   name: string,
   codec: DomainCodec<D>,
+  owner: number,
 ): DomainState => {
   const domain = ensureDomain(state, name, codec);
-  domain.owners += 1;
+  domain.ownerCounts.set(owner, (domain.ownerCounts.get(owner) ?? 0) + 1);
   return domain;
 };
 
-/** Drop one owner. The last owner unloads the codec but keeps the slice: the
- *  live value is serialized back to raw once, so another component writing the
- *  record later carries it through verbatim instead of losing it. */
-const disposeDomain = (state: RecordState, name: string): void => {
+/** True when a writer other than `owner` still holds `name`. A domain with one
+ *  owner accepts whole-domain writes; with several it accepts paths only. */
+const hasOtherOwner = (state: RecordState, name: string, owner: number): boolean => {
   const domain = state.domains.get(name);
-  if (domain === undefined || domain.owners === 0) return;
-  domain.owners -= 1;
-  if (domain.owners > 0 || domain.codec === null) return;
+  if (domain === undefined) return false;
+  for (const other of domain.ownerCounts.keys()) if (other !== owner) return true;
+  return false;
+};
+
+/** Drop one handle of one owner. The last owner unloads the codec but keeps
+ *  the slice: the live value is serialized back to raw once, so another
+ *  component writing the record later carries it through verbatim instead of
+ *  losing it. */
+const disposeDomain = (state: RecordState, name: string, owner: number): void => {
+  const domain = state.domains.get(name);
+  if (domain === undefined) return;
+  const count = domain.ownerCounts.get(owner);
+  if (count === undefined) return;
+  if (count > 1) {
+    domain.ownerCounts.set(owner, count - 1);
+    return;
+  }
+  domain.ownerCounts.delete(owner);
+  if (domain.ownerCounts.size > 0 || domain.codec === null) return;
   domain.raw =
     domain.value === undefined ? undefined : domain.codec.serialize(domain.value);
   domain.codec = null;
@@ -412,79 +427,126 @@ const serializeRecordState = (state: RecordState): Record<string, unknown> => {
   return out;
 };
 
-/** One merge node: a written leaf, or a branch of deeper writes. */
-type MergeNode =
-  | { kind: "leaf"; value: unknown }
-  | { kind: "branch"; children: Map<string, MergeNode> };
+/** One declared path's value in the reducer's candidate. `present` is false
+ *  when the leaf (or one of its ancestors) is absent: an absent path is not a
+ *  write, so a typo can never delete the authority's value. An explicit
+ *  `undefined` value is present and is the documented delete. */
+interface PathValue {
+  readonly present: boolean;
+  readonly value: unknown;
+}
 
-/** Read one path, or `undefined` when an ancestor is absent. */
-const readPath = (doc: unknown, path: readonly string[]): unknown => {
+/** Read one path from a document, keeping "absent" distinct from an explicit
+ *  `undefined` by walking with own-key checks. */
+const readPathValue = (doc: unknown, path: readonly string[]): PathValue => {
   let node = doc;
   for (const segment of path) {
-    if (node === null || typeof node !== "object") return undefined;
+    if (node === null || typeof node !== "object") {
+      return { present: false, value: undefined };
+    }
+    if (!Object.prototype.hasOwnProperty.call(node, segment)) {
+      return { present: false, value: undefined };
+    }
     node = (node as Record<string, unknown>)[segment];
   }
-  return node;
+  return { present: true, value: node };
 };
 
-/** The merge tree of `paths`, values taken from `source`. A path that is the
- *  prefix of another is dropped: the descendant write already carries the
- *  ancestor's value from the same source. */
-const buildMergeTree = (
-  source: unknown,
-  paths: readonly (readonly string[])[],
-): Map<string, MergeNode> => {
-  // Keep the shallowest path of every prefix chain: the ancestor's value from
-  // the same source already contains the descendant, and writing it also keeps
-  // the ancestor's other children.
-  const kept = paths.filter(
-    (path, index) =>
-      !paths.some(
-        (other, otherIndex) =>
-          otherIndex !== index &&
-          other.length < path.length &&
-          other.every((segment, i) => segment === path[i]),
-      ),
-  );
-  const root = new Map<string, MergeNode>();
-  for (const path of kept) {
-    const value = readPath(source, path);
-    let level = root;
-    for (let i = 0; i < path.length; i += 1) {
-      const segment = path[i]!;
-      if (i === path.length - 1) {
-        level.set(segment, { kind: "leaf", value });
-        break;
-      }
-      let node = level.get(segment);
-      if (node === undefined || node.kind !== "branch") {
-        node = { kind: "branch", children: new Map() };
-        level.set(segment, node);
-      }
-      level = node.children;
-    }
+/** Plain read: absent and explicit `undefined` are the same observation. */
+const readPath = (doc: unknown, path: readonly string[]): unknown =>
+  readPathValue(doc, path).value;
+
+/** True for the two containers a path may be written through. */
+const isContainer = (value: unknown): value is Record<string, unknown> | unknown[] =>
+  value !== null && typeof value === "object";
+
+/** Canonical array index: "0" or a decimal without a leading zero. */
+const isIndexSegment = (segment: string): boolean => /^(0|[1-9]\d*)$/.test(segment);
+
+/** True when `value` can hold `segment` as a child: arrays only take indices,
+ *  objects take any segment. */
+const acceptsSegment = (value: unknown, segment: string): boolean =>
+  isContainer(value) && (!Array.isArray(value) || isIndexSegment(segment));
+
+/** True when the candidate's chain for `path` is writable: every ancestor it
+ *  actually has is a container and an array only holds index segments. A
+ *  scalar ancestor is a contract violation of the reducer, never a no-op that
+ *  is silently dropped. */
+const writableCandidateChain = (after: unknown, path: readonly string[]): boolean => {
+  let node = after;
+  for (let i = 0; i < path.length; i += 1) {
+    const segment = path[i]!;
+    if (node === undefined) return true;
+    if (!isContainer(node)) return false;
+    if (Array.isArray(node) && !isIndexSegment(segment)) return false;
+    if (i === path.length - 1) return true;
+    if (!Object.prototype.hasOwnProperty.call(node, segment)) return true;
+    node = (node as Record<string, unknown>)[segment];
   }
-  return root;
+  return true;
 };
 
-/** Copy `base` with the merge tree applied, copying each ancestor once. */
-const mergeTree = (base: unknown, tree: Map<string, MergeNode>): unknown => {
-  const plain = base !== null && typeof base === "object" ? base : {};
-  const out: Record<string, unknown> | unknown[] = Array.isArray(plain)
-    ? [...plain]
-    : { ...(plain as Record<string, unknown>) };
-  const record = out as Record<string, unknown>;
-  for (const [segment, node] of tree) {
-    if (node.kind === "leaf") {
-      if (node.value === undefined) delete record[segment];
-      else record[segment] = node.value;
-      continue;
-    }
-    const merged = mergeTree(record[segment], node.children);
-    if (merged === undefined) delete record[segment];
-    else record[segment] = merged;
+/** One merge-back's copy-once state. Every ancestor object is cloned at most
+ *  once per pending op, so N paths under one 2000-key parent cost one copy. */
+interface MergeContext {
+  root: unknown;
+  readonly clones: Map<object, unknown>;
+}
+
+const cloneOnce = <T extends object>(context: MergeContext, node: T): T => {
+  const known = context.clones.get(node);
+  if (known !== undefined) return known as T;
+  const copy = (Array.isArray(node) ? [...node] : { ...node }) as T;
+  context.clones.set(node, copy);
+  return copy;
+};
+
+/** Write one present path into the cloned authority. A missing parent is
+ *  created as an empty container of the candidate's kind (the parent chain is
+ *  taken from the candidate, never its undeclared siblings); a parent of a
+ *  different type is a rejection, never a silent coercion. Returns false when
+ *  the path cannot be written, in which case the caller discards the context. */
+const writePath = (
+  context: MergeContext,
+  after: unknown,
+  path: readonly string[],
+  value: unknown,
+): boolean => {
+  let source = after;
+  if (context.root === undefined) {
+    // A first write on an empty domain: the root is an empty container of the
+    // candidate's kind, never the candidate itself (only declared paths land).
+    // A present path already proved the candidate chain is a container.
+    context.root = Array.isArray(source) ? [] : {};
+  } else if (!isContainer(context.root)) {
+    return false;
+  } else {
+    context.root = cloneOnce(context, context.root);
   }
-  return out;
+  let parent = context.root as Record<string, unknown>;
+  for (let i = 0; i < path.length - 1; i += 1) {
+    const segment = path[i]!;
+    let child = parent[segment];
+    if (child === undefined) {
+      const fromCandidate = isContainer(source)
+        ? (source as Record<string, unknown>)[segment]
+        : undefined;
+      child = Array.isArray(fromCandidate) ? [] : {};
+    }
+    if (!acceptsSegment(child, path[i + 1]!)) return false;
+    const cloned = cloneOnce(context, child as object);
+    parent[segment] = cloned;
+    parent = cloned as Record<string, unknown>;
+    source = isContainer(source)
+      ? (source as Record<string, unknown>)[segment]
+      : undefined;
+  }
+  if (!acceptsSegment(parent, path[path.length - 1]!)) return false;
+  const leaf = path[path.length - 1]!;
+  if (Array.isArray(parent)) parent[Number(leaf)] = value;
+  else if (value === undefined) delete (parent as Record<string, unknown>)[leaf];
+  else (parent as Record<string, unknown>)[leaf] = value;
+  return true;
 };
 
 const isEmptyPlainObject = (value: unknown): boolean =>
@@ -493,28 +555,18 @@ const isEmptyPlainObject = (value: unknown): boolean =>
   !Array.isArray(value) &&
   Object.keys(value as object).length === 0;
 
-/** After a deletion at `path`, drop the empty plain-object ancestors it leaves
- *  behind (a filter id removed from a layer entry must not leave `{}`). */
-const pruneEmpty = (root: unknown, path: readonly string[]): unknown => {
-  if (path.length === 0 || root === null || typeof root !== "object") return root;
-  const [head, ...rest] = path;
-  const record = root as Record<string, unknown>;
-  const child = record[head];
-  if (rest.length > 0 && child !== null && typeof child === "object") {
-    const next = pruneEmpty(child, rest);
-    if (Object.is(next, child)) return root;
-    const out: Record<string, unknown> | unknown[] = Array.isArray(root)
-      ? [...root]
-      : { ...(root as Record<string, unknown>) };
-    (out as Record<string, unknown>)[head!] = next;
-    return out;
+/** After a deletion at `path`, drop the empty plain-object ancestors it left
+ *  behind, bottom-up, until one is non-empty or the domain root is reached
+ *  (a filter id removed from a layer entry must not leave `{}`). Array
+ *  elements keep their shape: no index is ever spliced away. */
+const pruneEmptyAncestors = (context: MergeContext, path: readonly string[]): void => {
+  for (let depth = path.length - 1; depth > 0; depth -= 1) {
+    const parent = readPath(context.root, path.slice(0, depth - 1));
+    if (!isContainer(parent) || Array.isArray(parent)) return;
+    const segment = path[depth - 1]!;
+    if (!isEmptyPlainObject(parent[segment])) return;
+    delete parent[segment];
   }
-  if (isEmptyPlainObject(child)) {
-    const out = { ...(root as Record<string, unknown>) };
-    delete out[head!];
-    return out;
-  }
-  return root;
 };
 
 /** Release every path one owner claimed. */
@@ -561,36 +613,54 @@ const restoreOwnership = (
   }
 };
 
-/** Merge the declared paths of `after` into `before` and claim them for
- *  `owner`. The caller has already validated the paths. */
+/** The result of one merge-back: the new authority, or a rejection that must
+ *  isolate the whole entry (nothing written, no path claimed). */
+type MergeOutcome =
+  { readonly ok: true; readonly value: unknown } | { readonly ok: false };
+
+const MERGE_REJECTED: MergeOutcome = { ok: false };
+
+/** Merge the declared paths of `after` into `before` and claim exactly the
+ *  paths that changed for `owner`. The caller has already validated the
+ *  canonical form of every path.
+ *
+ * Semantics: a present path is written with its candidate value; an absent
+ * path is not a write; an explicit `undefined` deletes the key and prunes
+ * emptied plain-object ancestors; a missing parent is created empty from the
+ * candidate's chain; a parent of another type rejects the entry. */
 const mergeDeclared = (
   state: RecordState,
   owner: number,
   before: unknown,
   after: unknown,
   declared: readonly (readonly string[])[],
-): unknown => {
-  // A reducer that returns an equal doc must not dirty the record or claim
-  // paths: compare the declared leaves, which is O(paths).
-  if (
-    declared.every(path => Object.is(readPath(before, path), readPath(after, path)))
-  ) {
-    return before;
+): MergeOutcome => {
+  const context: MergeContext = { root: before, clones: new Map() };
+  // Shallow first, declaration order for equal lengths: a descendant write
+  // lands after its ancestor and wins, as the spec requires.
+  const ordered = declared
+    .map((path, index) => ({ path, index }))
+    .sort((a, b) => a.path.length - b.path.length || a.index - b.index)
+    .map(entry => entry.path);
+  const changed = new Set<string>();
+  for (const path of ordered) {
+    if (!writableCandidateChain(after, path)) return MERGE_REJECTED;
+    const { present, value } = readPathValue(after, path);
+    if (!present) continue;
+    if (Object.is(readPath(context.root, path), value)) continue;
+    if (!writePath(context, after, path, value)) return MERGE_REJECTED;
+    if (value === undefined) pruneEmptyAncestors(context, path);
+    changed.add(pathKey(path));
   }
-  const tree = buildMergeTree(after, declared);
-  let merged: unknown = mergeTree(before, tree);
-  for (const path of declared) {
-    if (readPath(after, path) === undefined) merged = pruneEmpty(merged, path);
-  }
-  for (const path of declared) {
-    const key = pathKey(path);
+  if (changed.size === 0) return { ok: true, value: before };
+  for (const key of changed) {
     const existing = state.ownerPaths.get(owner);
     if (existing?.has(key) === true) continue;
-    ownershipAcquire(state.ownership, path, owner);
+    ownershipAcquire(state.ownership, JSON.parse(key) as string[], owner);
     if (existing === undefined) state.ownerPaths.set(owner, new Set([key]));
     else existing.add(key);
   }
-  return merged;
+  return { ok: true, value: context.root };
 };
 
 /** Apply one pending op to the authority. A throwing or conflicting entry is
@@ -608,14 +678,25 @@ const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
   let groupPaths: Array<readonly string[]> = [];
   const settleGroup = (): void => {
     if (groupPaths.length === 0) return;
-    next = mergeDeclared(state, op.owner, next, groupSource, groupPaths);
+    const outcome = mergeDeclared(state, op.owner, next, groupSource, groupPaths);
+    if (outcome.ok) next = outcome.value;
+    else {
+      reportFailure(
+        state,
+        `persistence path write rejected for ${op.domain}`,
+        new Error(
+          log.msg("a declared path cannot be written through a non-container parent"),
+        ),
+        1,
+      );
+    }
     groupPaths = [];
     groupSource = null;
   };
   for (const entry of op.entries) {
     if (entry.paths === null) {
       settleGroup();
-      if (domain.ownerSet.size > 1) {
+      if (hasOtherOwner(state, op.domain, op.owner)) {
         reportFailure(
           state,
           `persistence whole-domain write rejected for ${op.domain}`,
@@ -730,6 +811,7 @@ const resetRecordState = (state: RecordState): void => {
   state.epoch += 1;
   state.pending = [];
   for (const domain of state.domains.values()) {
+    domain.ownerCounts.clear();
     domain.value = undefined;
     domain.raw = undefined;
   }
@@ -763,6 +845,7 @@ export {
   createRecordState,
   dropRecordState,
   ensureDomain,
+  hasOtherOwner,
   loadRecordState,
   readDomain,
   readRecordState,

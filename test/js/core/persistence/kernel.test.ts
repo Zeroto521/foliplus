@@ -37,6 +37,14 @@ const numberCodec = {
   serialize: (value: number): unknown => value,
 };
 
+const treeCodec = {
+  parse: (raw: unknown): Record<string, unknown> | undefined =>
+    raw !== null && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : undefined,
+  serialize: (value: Record<string, unknown>): unknown => value,
+};
+
 describe("persistence kernel", () => {
   it("reads one record once and gates it on the one envelope version", () => {
     const map = {};
@@ -448,21 +456,32 @@ describe("persistence kernel", () => {
   it("R1/R2 + I1/I2: a multi-owner domain rejects whole-domain writes", () => {
     // The LayerDoc `intent` domain has two owners (the filter runtime and the
     // control). A whole-domain write from either cannot know the other owner's
-    // pending field writes, so it is explicitly rejected; path writes are the
-    // only legal form. The rejection is reported, never applied.
+    // pending field writes, so every whole-domain entry point rejects it
+    // synchronously; path writes are the only legal form.
     const map = {};
-    const { port, store } = memoryStorage();
+    const { port } = memoryStorage();
     const record = persistenceKernelOf(map, { storage: port }).registerRecord<{
-      intent: number;
+      intent: Record<string, unknown>;
     }>({ key: "layer_doc", version: 2 });
-    const filterOwner = record.domain("intent", numberCodec);
-    const controlOwner = record.domain("intent", numberCodec);
-    filterOwner.submit(doc => (doc ?? 0) + 1);
-    controlOwner.submit(doc => (doc ?? 0) * 10);
-    filterOwner.submit(doc => (doc ?? 0) + 2);
-    expect(controlOwner.submitSync(doc => (doc ?? 0) + 3)).toBe(true);
-    expect(store.has("layer_doc")).toBe(false);
-    expect(record.read()?.intent).toBeUndefined();
+    const filterOwner = record.domain("intent", treeCodec);
+    const controlOwner = record.domain("intent", treeCodec);
+    expect(() => filterOwner.submit(doc => ({ ...doc, filter: 1 }))).toThrow(
+      /^\[PersistenceKernel\] a multi-owner domain only accepts path writes/,
+    );
+    expect(() =>
+      controlOwner.submitReplace(doc => ({ ...doc, visible: true })),
+    ).toThrow(/multi-owner/);
+    expect(() => filterOwner.submitSync(doc => ({ ...doc, filter: 2 }))).toThrow(
+      /multi-owner/,
+    );
+    // Path writes remain available and compose across the two owners.
+    filterOwner.patch([["filter"]], doc => ({ ...doc, filter: 1 }));
+    controlOwner.patch([["visible"]], doc => ({ ...doc, visible: true }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()).toEqual({
+      version: 2,
+      intent: { filter: 1, visible: true },
+    });
     record.dispose();
   });
 

@@ -45,6 +45,7 @@ const openValue = (
     onFailure?: (f: any) => void;
   } = {},
 ) => {
+  const tag = {};
   const handle = persistenceKernelOf(
     {},
     {
@@ -54,7 +55,7 @@ const openValue = (
       ...(options.onFailure ? { onFailure: options.onFailure } : {}),
     },
   ).registerRecord<{ value: number; other: number }>({ key: "probe", version: 1 });
-  return { handle, domain: handle.domain("value", numberCodec) };
+  return { handle, domain: handle.domain("value", numberCodec, tag), tag };
 };
 
 describe("persistence queue", () => {
@@ -79,14 +80,28 @@ describe("persistence queue", () => {
   it("rejects whole-domain updates across owners", () => {
     vi.useFakeTimers();
     const storage = flakyStorage();
-    const { handle, domain: first } = openValue(storage);
-    const second = handle.domain("value", numberCodec);
+    const failures: string[] = [];
+    const { handle, domain: first } = openValue(storage, {
+      onFailure: failure => failures.push(failure.error.message),
+    });
     first.submit(value => (value ?? 0) + 1);
-    second.submit(value => (value ?? 0) + 10);
-    first.submit(value => (value ?? 0) + 100);
-    expect(handle.stats().pending).toBe(3);
+    const second = handle.domain("value", numberCodec);
+    // A second owner makes the domain whole-domain-write-free: every entry
+    // point throws synchronously instead of silently reporting later.
+    expect(() => second.submit(value => (value ?? 0) + 10)).toThrow(/multi-owner/);
+    expect(() => second.submitReplace(value => (value ?? 0) + 20)).toThrow(
+      /multi-owner/,
+    );
+    expect(() => second.submitSync(value => (value ?? 0) + 30)).toThrow(/multi-owner/);
+    expect(handle.stats().pending).toBe(1);
     vi.advanceTimersByTime(5);
+    // The queued whole-domain write was accepted while single-owner, but the
+    // second owner registered before it applied: the apply-time backstop
+    // rejects it instead of letting it overwrite the new owner's future writes.
     expect(handle.read()?.value).toBeUndefined();
+    expect(failures).toEqual([
+      "[PersistenceRecord] persistence whole-domain write rejected for value: [PersistenceRecord] a multi-owner domain only accepts path writes",
+    ]);
   });
 
   it("submitReplace collapses an owner's absolute patches to the last one", () => {
@@ -294,7 +309,7 @@ describe("persistence queue", () => {
     // Only its final manual flush restarts the budget.
     vi.useFakeTimers();
     const storage = flakyStorage(99);
-    const { handle, domain } = openValue(storage);
+    const { handle, domain, tag } = openValue(storage);
     domain.submit(() => 1);
     vi.advanceTimersByTime(5); // initial write fails
     vi.advanceTimersByTime(10); // retry 1 fails
@@ -302,7 +317,7 @@ describe("persistence queue", () => {
     expect(storage.counts.writes).toBe(3);
     expect(
       handle.transaction(tx => {
-        tx.domain("value", numberCodec, {}).submit(value => (value ?? 0) + 1);
+        tx.domain("value", numberCodec, tag).submit(value => (value ?? 0) + 1);
       }),
     ).toBe(false);
     // The read-merge flush and the final flush each tried once; the authority

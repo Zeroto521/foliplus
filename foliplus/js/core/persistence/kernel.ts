@@ -18,14 +18,15 @@ import {
   conflictingPath,
   createRecordState,
   disposeDomain,
+  disposeOwnerPaths,
   dropRecordState,
   ensureDomain,
+  hasOtherOwner,
   loadRecordState,
   mergeDeclared,
   readDomain,
   readRecordState,
   registerDomain,
-  disposeOwnerPaths,
   resetRecordState,
   restoreOwnership,
   snapshotOwnership,
@@ -162,32 +163,45 @@ class PersistenceKernel {
     if (typeof codec?.parse !== "function" || typeof codec.serialize !== "function") {
       throw new Error(log.msg(`domain "${name}" needs a parse/serialize codec`));
     }
-    const domainState = registerDomain(state, name, codec);
     let owner: number;
     if (writerTag === undefined) {
       owner = state.nextOwner++;
     } else {
       const known = state.writerOwners.get(writerTag);
       owner = known ?? state.nextOwner++;
+    }
+    registerDomain(state, name, codec, owner);
+    // Refcount only after the domain accepted the codec: a conflicting codec
+    // throws above and must not leave a half-registered writer behind.
+    if (writerTag !== undefined) {
       state.writerOwners.set(writerTag, owner);
       state.ownerRefs.set(owner, (state.ownerRefs.get(owner) ?? 0) + 1);
       state.releasedOwners.delete(owner);
     }
-    domainState.ownerSet.add(owner);
     let disposed = false;
+    /** Whole-domain writes are legal only while this writer is the one owner:
+     *  another writer's pending field writes are invisible to them. */
+    const assertWholeDomain = (): void => {
+      if (hasOtherOwner(state, name, owner)) {
+        throw new Error(log.msg("a multi-owner domain only accepts path writes"));
+      }
+    };
     return {
       name,
       read: () => (disposed ? undefined : (readDomain(state, name) as D | undefined)),
       submit: reducer => {
         if (disposed || state.refs === 0) return;
+        assertWholeDomain();
         enqueue(state, name, owner, reducer as (doc: unknown) => unknown);
       },
       submitReplace: reducer => {
         if (disposed || state.refs === 0) return;
+        assertWholeDomain();
         enqueue(state, name, owner, reducer as (doc: unknown) => unknown, "replace");
       },
       submitSync: reducer => {
         if (disposed || state.refs === 0) return true;
+        assertWholeDomain();
         return submitSyncOp(state, name, owner, reducer as (doc: unknown) => unknown);
       },
       patch: (paths, reducer, mode = "compose") => {
@@ -215,8 +229,7 @@ class PersistenceKernel {
           state.releasedOwners.add(owner);
           disposeOwnerPaths(state, owner);
         }
-        state.domains.get(name)?.ownerSet.delete(owner);
-        disposeDomain(state, name);
+        disposeDomain(state, name, owner);
       },
     };
   }
@@ -288,7 +301,10 @@ class PersistenceKernel {
         const owner = state.writerOwners.get(writerTag) ?? state.nextOwner++;
         state.writerOwners.set(writerTag, owner);
         return {
-          submit: reducer =>
+          submit: reducer => {
+            if (hasOtherOwner(state, name, owner)) {
+              throw new Error(log.msg("a multi-owner domain only accepts path writes"));
+            }
             stage(
               name,
               codec as DomainCodec<unknown>,
@@ -296,7 +312,8 @@ class PersistenceKernel {
               null,
               reducer as (doc: unknown) => unknown,
               "compose",
-            ),
+            );
+          },
           patch: (paths, reducer, mode = "compose") =>
             stage(
               name,
@@ -318,7 +335,7 @@ class PersistenceKernel {
     for (const entry of staged) {
       const slice = state.domains.get(entry.domain);
       if (slice === undefined || slice.codec === null) continue;
-      if (entry.paths === null && slice.owners > 1) {
+      if (entry.paths === null && hasOtherOwner(state, entry.domain, entry.owner)) {
         return reject(
           new Error(log.msg("a multi-owner domain only accepts path writes")),
         );
@@ -333,10 +350,31 @@ class PersistenceKernel {
       }
       try {
         const next = entry.reducer(slice.value);
-        const merged =
-          entry.paths === null
-            ? next
-            : mergeDeclared(state, entry.owner, slice.value, next, entry.paths);
+        if (entry.paths !== null && next === undefined) {
+          return reject(
+            new Error(log.msg("a path reducer must return its domain, not undefined")),
+          );
+        }
+        let merged: unknown = next;
+        if (entry.paths !== null) {
+          const outcome = mergeDeclared(
+            state,
+            entry.owner,
+            slice.value,
+            next,
+            entry.paths,
+          );
+          if (!outcome.ok) {
+            return reject(
+              new Error(
+                log.msg(
+                  "a transaction path cannot be written through a non-container parent",
+                ),
+              ),
+            );
+          }
+          merged = outcome.value;
+        }
         if (!Object.is(merged, slice.value)) {
           slice.value = merged;
           state.dirty.add(entry.domain);

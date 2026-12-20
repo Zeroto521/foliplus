@@ -31,14 +31,19 @@ const memoryStorage = () => {
   };
 };
 
-const open = () => {
+const open = (onFailure?: (error: Error) => void) => {
   const { port, store } = memoryStorage();
-  const record = persistenceKernelOf({}, { storage: port }).registerRecord<{
+  const record = persistenceKernelOf(
+    {},
+    {
+      storage: port,
+      ...(onFailure === undefined
+        ? {}
+        : { onFailure: (failure: { error: Error }) => onFailure(failure.error) }),
+    },
+  ).registerRecord<{
     intent: Tree;
-  }>({
-    key: "tree",
-    version: 1,
-  });
+  }>({ key: "tree", version: 1 });
   return { record, store };
 };
 
@@ -287,5 +292,197 @@ describe("persistence path ownership", () => {
     b.patch([["kept"]], doc => ({ ...doc, kept: 2 }));
     expect(record.flush()).toBe(true);
     expect(record.read()?.intent).toEqual({ kept: 2 });
+  });
+
+  it("rejects a write through a scalar parent instead of coercing it", () => {
+    const failures: string[] = [];
+    const { record } = open(error => failures.push(error.message));
+    const a = record.domain("intent", treeCodec);
+    a.patch([["p"]], () => ({ p: "text" }));
+    expect(record.flush()).toBe(true);
+    a.patch([["p", "q"]], () => ({ p: { q: 1 } }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ p: "text" });
+    // The candidate's parent chain is rejected too: a scalar is never coerced
+    // into an object just because a deeper path was declared.
+    a.patch([["x", "y"]], () => ({ p: "text", x: "scalar" }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ p: "text" });
+    expect(failures).toEqual([
+      "[PersistenceRecord] persistence path write rejected for intent: [PersistenceRecord] a declared path cannot be written through a non-container parent",
+      "[PersistenceRecord] persistence path write rejected for intent: [PersistenceRecord] a declared path cannot be written through a non-container parent",
+    ]);
+  });
+
+  it("writes array indices and rejects a non-index segment under an array", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["arr"]], () => ({ arr: [1, 2] }));
+    expect(record.flush()).toBe(true);
+    a.patch([["arr", "1"]], doc => ({ ...doc, arr: [0, 9] }));
+    expect(record.flush()).toBe(true);
+    // Only the declared index is written: index 0 keeps the authority's value.
+    expect(record.read()?.intent).toEqual({ arr: [1, 9] });
+    a.patch([["arr", "x"]], doc => ({ ...doc, arr: [0, 9, 3] }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ arr: [1, 9] });
+    // The authority's array parent only accepts indices, even when the
+    // candidate describes an object at that path.
+    a.patch([["arr", "x"]], () => ({ arr: { x: 1 } }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ arr: [1, 9] });
+  });
+
+  it("keeps a stored value when the candidate omits its path, deleting only on explicit undefined", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["kept"]], () => ({ kept: 1, other: 2 }));
+    expect(record.flush()).toBe(true);
+    // Only the declared path is written: `other` was never declared.
+    expect(record.read()?.intent).toEqual({ kept: 1 });
+    // A candidate without the declared key is not a delete: the old value stays.
+    a.patch([["kept"]], () => ({ other: 2 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ kept: 1 });
+    // Explicit undefined is the documented delete.
+    a.patch([["kept"]], doc => ({ ...doc, kept: undefined }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({});
+  });
+
+  it("prunes empty ancestors bottom-up after a delete and keeps array length", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["a", "b"]], () => ({ a: { b: 1 } }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ a: { b: 1 } });
+    a.patch([["a", "b"]], doc => ({ ...doc, a: { b: undefined } }));
+    expect(record.flush()).toBe(true);
+    // `a` became empty and is dropped; the domain root itself stays.
+    expect(record.read()?.intent).toEqual({});
+    // An array deletion sets the index to undefined without changing length.
+    a.patch([["arr"]], () => ({ arr: [1, 2, 3] }));
+    expect(record.flush()).toBe(true);
+    a.patch([["arr", "1"]], doc => ({ ...doc, arr: [1, undefined, 3] }));
+    expect(record.flush()).toBe(true);
+    const arr = (record.read()?.intent as Tree).arr as unknown[];
+    expect(arr).toHaveLength(3);
+    expect(arr[1]).toBeUndefined();
+  });
+
+  it("a path reducer that clears the domain root is rejected, in the queue and in a transaction", () => {
+    const failures: string[] = [];
+    const { record } = open(error => failures.push(error.message));
+    const a = record.domain("intent", treeCodec);
+    a.patch([["slot"]], () => undefined);
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toBeUndefined();
+    expect(failures).toEqual([
+      "[PersistenceRecord] persistence path reducer cleared intent: [PersistenceRecord] a path reducer must return its domain, not undefined",
+    ]);
+    expect(
+      record.transaction(tx => {
+        tx.domain("intent", treeCodec, {}).patch([["slot"]], () => undefined);
+      }),
+    ).toBe(false);
+    expect(record.read()?.intent).toBeUndefined();
+  });
+
+  it("deletes a key from a transaction path reducer and prunes its parent", () => {
+    const { record } = open();
+    const tag = {};
+    const a = record.domain("intent", treeCodec, tag);
+    a.patch([["a", "b"]], () => ({ a: { b: 1 } }));
+    expect(record.flush()).toBe(true);
+    expect(
+      record.transaction(tx => {
+        tx.domain("intent", treeCodec, tag).patch([["a", "b"]], doc => ({
+          ...doc,
+          a: { b: undefined },
+        }));
+      }),
+    ).toBe(true);
+    expect(record.read()?.intent).toEqual({});
+  });
+
+  it("claims only paths that changed and treats an equal candidate as a no-op", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.submit(() => ({ left: 1, right: 0 }));
+    expect(record.flush()).toBe(true);
+    expect(record.stats().ownedPaths).toBe(0);
+    const writes = record.stats().writes;
+    // An equal new document is a no-op: no write, no new claim.
+    a.patch([["left"]], () => ({ left: 1, right: 0 }));
+    expect(record.flush()).toBe(true);
+    expect(record.stats().writes).toBe(writes);
+    expect(record.stats().ownedPaths).toBe(0);
+    // Only the changed path of a multi-path patch is claimed: `right` did not
+    // change, so another owner can still take it.
+    a.patch([["left"], ["right"]], doc => ({ ...doc, left: 2 }));
+    expect(record.flush()).toBe(true);
+    expect(record.stats().ownedPaths).toBe(1);
+    const b = record.domain("intent", treeCodec);
+    b.patch([["right"]], doc => ({ ...doc, right: 3 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ left: 2, right: 3 });
+  });
+
+  it("rejects an exact same-path write from another owner", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    const b = record.domain("intent", treeCodec);
+    a.patch([["slot"]], () => ({ slot: 1 }));
+    expect(record.flush()).toBe(true);
+    b.patch([["slot"]], () => ({ slot: 2 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ slot: 1 });
+  });
+
+  it("creates a missing parent for a new layer id and refuses a path the candidate never creates", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    const b = record.domain("intent", treeCodec);
+    a.patch([["layers", "L0", "visible"]], () => ({
+      layers: { L0: { visible: true } },
+    }));
+    expect(record.flush()).toBe(true);
+    b.patch([["layers", "L5", "visible"]], doc => ({
+      ...doc,
+      layers: { ...(doc?.layers as object | undefined), L5: { visible: false } },
+    }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({
+      layers: { L0: { visible: true }, L5: { visible: false } },
+    });
+    // A typo that the reducer does not create is not written: no empty L6.
+    b.patch([["layers", "L6", "visible"]], doc => doc);
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({
+      layers: { L0: { visible: true }, L5: { visible: false } },
+    });
+  });
+
+  it("lets one writer tag with two handles write the whole domain", () => {
+    const { record } = open();
+    const tag = {};
+    const a = record.domain("intent", treeCodec, tag);
+    const b = record.domain("intent", treeCodec, tag);
+    a.submit(() => ({ whole: 1 }));
+    b.patch([["slot"]], doc => ({ ...doc, slot: 2 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ whole: 1, slot: 2 });
+  });
+
+  it("rejects an empty path entry and a path with an empty segment", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([[]], () => ({ hacked: true }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toBeUndefined();
+    a.patch([[""]], () => ({ hacked: true }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toBeUndefined();
+    expect(record.stats().ownedPaths).toBe(0);
   });
 });
