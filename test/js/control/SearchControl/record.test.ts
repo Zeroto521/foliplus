@@ -49,6 +49,21 @@ describe("mergeHistoryEntries", () => {
     expect(merged).toEqual([row({ ts: 200, count: 5, addrDisplay: "Newest" })]);
   });
 
+  it("fills a newer entry's blank display from the older one", () => {
+    const merged = mergeHistoryEntries([
+      row({ ts: 200, coordDisplay: "", addrDisplay: "" }),
+      row({ ts: 100, coordDisplay: "1.0, 2.0", addrDisplay: "Older addr" }),
+    ]);
+    expect(merged).toEqual([
+      row({
+        ts: 200,
+        count: 2,
+        coordDisplay: "1.0, 2.0",
+        addrDisplay: "Older addr",
+      }),
+    ]);
+  });
+
   it("keeps first-seen order and distinct type:query keys apart", () => {
     const merged = mergeHistoryEntries([
       row({ query: "120,32", type: "coord" }),
