@@ -93,7 +93,7 @@ describe("PaneManager", () => {
     // No runtime assertion: this is a compile-time contract. `ensurePane` no
     // longer takes an optional owner, so omitting it is a type error instead
     // of a silent fall-back to the pane name — the "name is ownership" shape
-    // B2 closed. `@ts-expect-error` fails `tsc` if the parameter ever loosens
+    // the pane lease fixed. `@ts-expect-error` fails `tsc` if the parameter ever loosens
     // back to `owner?`, which is exactly what this guards.
     const checkOwnerIsRequired = (pm: PaneManager): void => {
       // `needRenderer` supplied, `owner` explicitly `undefined` — so TS reports

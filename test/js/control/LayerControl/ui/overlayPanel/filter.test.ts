@@ -266,7 +266,7 @@ describe("LayerUI filter panel", () => {
           .querySelector(`.${CONST.CLASSES.FILTER_FIELD}`)!
           .closest(`.${PANEL_CLASS.FORM_ROW}`) as HTMLElement;
         // A picker replaces the read-only cell: a native select bridged by the
-        // shared dropdown, defaulted to the first field (D8: nothing committed).
+        // shared dropdown, defaulted to the first field (nothing committed yet).
         const select = fieldRow.querySelector("select") as HTMLSelectElement;
         expect(select).not.toBeNull();
         expect(select.value).toBe("mag");
@@ -283,7 +283,7 @@ describe("LayerUI filter panel", () => {
         ui.openFilterPanel(item);
 
         // Commit a mag-range write, then switch to depth: the old atom is
-        // cleared (D5) and the body rebuilds on the depth dimension extent.
+        // cleared and the body rebuilds on the depth dimension extent.
         const panel = item.querySelector(
           `.${CONST.CLASSES.FILTER_PANEL}`,
         ) as HTMLElement;
@@ -450,7 +450,7 @@ describe("LayerUI filter panel", () => {
 
       it("falls back to the first field when the committed atom names an unknown field", () => {
         // A persisted atom whose field is not offered falls back to the
-        // first available field (D8) without throwing.
+        // first available field without throwing.
         const owner = makeMultiFieldOwner();
         owner.filterSetter({
           kind: "atom",

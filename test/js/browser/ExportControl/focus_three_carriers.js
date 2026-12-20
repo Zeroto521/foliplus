@@ -9,8 +9,8 @@ fixtures => {
   // to land at ~30%, ~50%, ~70% of the viewport width.
   //
   // Returns the layer id to focus (the canvas), so the GeoJson pane gets
-  // hidden by focus CSS. Before B1, the vectors disappear (visibility
-  // inherits); after B1, they survive.
+  // hidden by focus CSS. Before the export fix, the vectors disappear
+  // (visibility inherits); after it, they survive.
   //
   // Also returns the three window rectangles (in export-canvas pixel coords)
   // for sampling. The export canvas is 1280x720 at scale=2, so CSS pixels

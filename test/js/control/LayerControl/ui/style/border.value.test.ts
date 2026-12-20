@@ -24,7 +24,7 @@ import {
 import { resolveStrokeMode } from "#control/LayerControl/ui/style/strokeValue.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
-describe("value-stroke wiring (C1–C7)", () => {
+describe("value-stroke wiring", () => {
   let manager: LayerController;
   let ui: LayerUI;
 
@@ -42,12 +42,12 @@ describe("value-stroke wiring (C1–C7)", () => {
     delete globalThis.chroma;
   });
 
-  // C1: same value domain on fill and stroke — with the same classify +
+  // Same value domain on fill and stroke — with the same classify +
   // palette, a value-classified fill and a value-classified border paint the
   // same value the same color on both faces. The border owns its value config
   // independently (no cross-face derivation): both faces carry the same
   // explicit config, so the same classify must produce the same color.
-  it("C1 paints the same value domain the same color on fill and stroke", () => {
+  it("paints the same value domain the same color on fill and stroke", () => {
     const leaves = [makeFeatureLeaf(1), makeFeatureLeaf(5), makeFeatureLeaf(9)];
     registerFeatureLayer(manager, ui, "vec1", leaves);
 
@@ -68,8 +68,8 @@ describe("value-stroke wiring (C1–C7)", () => {
     });
   });
 
-  // C2: value mode Reset returns the layer to its authored flat border.
-  it("C2 reset returns the layer to the authored flat border after a value stroke", () => {
+  // Value mode Reset returns the layer to its authored flat border.
+  it("reset returns the layer to the authored flat border after a value stroke", () => {
     const leaves = [makeFeatureLeaf(1), makeFeatureLeaf(9)];
     registerFeatureLayer(manager, ui, "vec1", leaves);
     setIntent(ui, "vec1", "borderValue", countRamp());
@@ -88,9 +88,9 @@ describe("value-stroke wiring (C1–C7)", () => {
     });
   });
 
-  // C3: zero fill opacity does not cross into the stroke — the border stays
+  // Zero fill opacity does not cross into the stroke — the border stays
   // value-classified even when the fill is invisible.
-  it("C3 zero fill opacity leaves the value stroke uncolored", () => {
+  it("zero fill opacity leaves the value stroke uncolored", () => {
     const leaves = [makeFeatureLeaf(1), makeFeatureLeaf(9)];
     registerFeatureLayer(manager, ui, "vec1", leaves);
     setIntent(ui, "vec1", "fillValue", countRamp());
@@ -112,18 +112,18 @@ describe("value-stroke wiring (C1–C7)", () => {
     });
   });
 
-  // C4: mode resolution is symmetric with the fill — a ramp with no explicit
+  // Mode resolution is symmetric with the fill — a ramp with no explicit
   // mode reads as value, and no ramp reads as solid.
-  it("C4 resolves the mode symmetrically with the fill mode", () => {
+  it("resolves the mode symmetrically with the fill mode", () => {
     expect(resolveStrokeMode(undefined, countRamp())).toBe("value");
     expect(resolveStrokeMode(undefined, undefined)).toBe("solid");
     expect(resolveStrokeMode("solid", countRamp())).toBe("solid");
     expect(resolveStrokeMode("value", countRamp())).toBe("value");
   });
 
-  // C5: a config change after the cache was built returns null from the
+  // A config change after the cache was built returns null from the
   // highlight pin — the mouseout replay does not re-apply a stale color.
-  it("C5 drops the highlight replay once the config changes", () => {
+  it("drops the highlight replay once the config changes", () => {
     const leaf = makeFeatureLeaf(5);
     registerFeatureLayer(manager, ui, "vec1", [leaf]);
     setIntent(ui, "vec1", "borderValue", countRamp());
@@ -136,9 +136,9 @@ describe("value-stroke wiring (C1–C7)", () => {
     applyBorderToLayer(ui, "vec1");
   });
 
-  // C6: a leaf the value ramp cannot classify falls back to the author's
+  // A leaf the value ramp cannot classify falls back to the author's
   // color with the stroke flag lit.
-  it("C6 unclassifiable leaf falls back to author color with stroke lit", () => {
+  it("unclassifiable leaf falls back to author color with stroke lit", () => {
     const good = makeFeatureLeaf(5);
     const bad = makeFeatureLeaf(Number.NaN); // no finite value
     registerFeatureLayer(manager, ui, "vec1", [good, bad]);
@@ -155,9 +155,9 @@ describe("value-stroke wiring (C1–C7)", () => {
     expect(badCall).toMatchObject({ color: "#ff0000", stroke: true });
   });
 
-  // C7: pre-wiring regression — the solid path still writes a flat
+  // Pre-wiring regression: the solid path still writes a flat
   // color+weight when no value config is in force.
-  it("C7 the solid path still writes a flat color and weight", () => {
+  it("the solid path still writes a flat color and weight", () => {
     const leaves = [makeFeatureLeaf(1), makeFeatureLeaf(9)];
     registerFeatureLayer(manager, ui, "vec1", leaves);
     setIntent(ui, "vec1", "borderColor", "#0000ff");
@@ -174,7 +174,7 @@ describe("value-stroke wiring (C1–C7)", () => {
     });
   });
 
-  // C8 removed: the border no longer derives the fill ramp (the "follow
+  // The border no longer derives the fill ramp (the "follow
   // fill" cross-face rule is gone). A fill-only classification paints the
   // border nothing — the border paints only its own explicit config.
 });

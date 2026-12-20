@@ -140,8 +140,8 @@ interface FilterPanelState {
   writing: boolean;
   /** A synthetic owner may report several dimensions. The panel renders the
    *  first one; warn once per open panel instead of throwing. */
-  /** The dimension the range body edits. Derived per D8: the committed
-   *  atom's field, else the first dimension — never persisted. */
+  /** The dimension the range body edits. Derived from the committed atom's
+   *  field when there is one, else the first dimension — never persisted. */
   activeField: string | null;
   multiDimWarned: boolean;
 }
@@ -312,7 +312,7 @@ const reconcile = (
   cap: FilterCapability,
 ): void => {
   const model = cap.filterProvider();
-  // D8: the active field is the committed atom's or enum's field, else the first dimension.
+  // The active field is the committed atom's or enum's field, else the first dimension.
   const committedField =
     model?.filter?.kind === FILTER_KIND.ATOM || model?.filter?.kind === FILTER_KIND.ENUM
       ? model.filter.field

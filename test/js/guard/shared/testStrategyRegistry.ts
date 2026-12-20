@@ -77,7 +77,7 @@ const TEST_STRATEGY_REGISTRY: readonly TestStrategyEntry[] = [
     ownerTests: [],
     status: "missing",
     gapReason:
-      "the extensions namespace is deferred to S3; no contract or code exists to isolate yet",
+      "the extensions namespace is deferred; no contract or code exists to isolate yet",
   },
 ];
 

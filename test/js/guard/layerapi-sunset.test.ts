@@ -222,7 +222,7 @@ describe("G5 public DOM surface", () => {
     const where = `${live.context}:${live.token}`;
     const one = (patch: Partial<G5Allowance>): G5Allowance[] => [{ ...live, ...patch }];
 
-    // H3-H5: the declared horizon set is closed, not decorative and a tag.
+    // The declared horizon set is closed, not decorative and a tag.
     expect(horizonProblems([...G5_SUNSETS, "v3.0"])).toContain(
       "v3.0: horizon is decorative",
     );
@@ -231,7 +231,7 @@ describe("G5 public DOM surface", () => {
     );
     expect(horizonProblems(["1.1"])).toContain("1.1: not a horizon tag");
 
-    // H1/H2/H6: entry-level horizon rules; an unknown horizon demands no reason.
+    // Entry-level horizon rules; an unknown horizon demands no reason.
     expect(sunsetProblems(one({ sunset: G5_SUNSET }))).toContain(
       `${where}: a live exemption may not sunset at ${G5_SUNSET}`,
     );
