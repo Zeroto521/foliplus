@@ -1,4 +1,4 @@
-// core/layer/model/persistedFilter — the pure schema gate for a persisted filter AST.
+// core/layer/model/filterParse — the pure schema gate for a persisted filter AST.
 //
 // A stored filter crosses from JSON into the runtime here: one reader owns the
 // shape and the op vocabulary, and every consumer (the intent record, the

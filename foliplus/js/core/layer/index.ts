@@ -238,7 +238,7 @@ export {
   pickFilterField,
   selectIndices,
 } from "./resolve/filterEval.js";
-export { parsePersistedFilter } from "./model/persistedFilter.js";
+export { parsePersistedFilter } from "./model/filterParse.js";
 export {
   STYLE_MODE,
   ICON_KIND,
