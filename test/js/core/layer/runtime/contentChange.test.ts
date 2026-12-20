@@ -102,6 +102,33 @@ describe("ContentChangeChannel", () => {
     expect(revisionStore.get(layerKeyOf("a"), map)).toBe(0);
   });
 
+  it("uses the fallback invalidator and finishes the queue after a failure", () => {
+    const map = makeMap();
+    const order: string[] = [];
+    const channel = contentChangeOf(map);
+    channel.setFallbackInvalidator(id => order.push(`fallback:${id}`));
+    const unbind = channel.onInvalidate(id => order.push(`hook:${id}`));
+    unbind();
+    ensureEvents(map).on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, ({ id }) => {
+      order.push(`event:${id}`);
+      if (id === "a") {
+        channel.notify("b");
+        throw new Error("dispatch boom");
+      }
+    });
+
+    expect(() => channel.notify("a")).toThrow("dispatch boom");
+
+    expect(order).toEqual([
+      "fallback:a",
+      "event:a",
+      "fallback:b",
+      "event:b",
+    ]);
+    expect(channel.revisionOf("a")).toBe(1);
+    expect(channel.revisionOf("b")).toBe(1);
+  });
+
   it("ignores empty and unknown ids on the standalone LayerAPI", () => {
     const map = makeMap();
     const bus = ensureEvents(map);
