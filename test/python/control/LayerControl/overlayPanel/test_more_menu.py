@@ -217,7 +217,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             # Escape finishes the rename and returns focus to the row.
             page.keyboard.press("Escape")
 
-            # Keyboard delete keeps the two-step arm/confirm contract.
+            # Keyboard delete keeps the two-step confirming/confirm contract.
             before = read()["rows"]
             arm("delete-layer")
             page.keyboard.press("Enter")
@@ -285,7 +285,7 @@ class TestMoreMenuScrollBrowser:
                 f"menu clips content: width={result['menuWidth']} "
                 f"scrollWidth={result['scrollWidth']}"
             )
-            # The delete entry is the widest item (its armed label is longer
+            # The delete entry is the widest item (its confirming label is longer
             # than the resting one); it must be present and not clipped. It is
             # identified by its data-action, not its label: the label is
             # localized, so a text match would fail in any non-English locale.

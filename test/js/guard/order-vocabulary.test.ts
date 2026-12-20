@@ -845,7 +845,8 @@ describe("node-record membership tests use own keys", () => {
   // 450 on the merged tree: four modules landed on main after the 446 pin.
   // B4b-1 adds the core ViewChangeChannel on top of that merged tree.
   // B4b-2b adds the core ContentChangeChannel.
-  const PRODUCTION_FILES = 452;
+  // B4b-2a adds the core presence announcement funnel.
+  const PRODUCTION_FILES = 453;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

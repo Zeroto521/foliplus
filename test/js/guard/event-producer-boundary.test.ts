@@ -223,6 +223,11 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason: "core content channel: the only LAYER_ITEM_CONTENT_CHANGE emitter (B4b-2b)",
   },
   {
+    file: "foliplus/js/core/layer/runtime/presenceEvent.ts",
+    reason:
+      "core presence funnel: SettledOperation is the operation handle it announces through (B4b-2a)",
+  },
+  {
     file: "foliplus/js/control/HeatmapControl/manager/composition.ts",
     reason: B4B_REASON,
   },
