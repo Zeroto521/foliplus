@@ -367,6 +367,26 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "S2 appends its reviewed provenance entries to this allowlist; the pin follows main's current blob so a later main hunk in the allowlist resurfaces instead of being suppressed.",
-    "mainBlob": "9e249ee55172cf0bca85c518fd9ef1d30fc99afa"
+    "mainBlob": "523d1e1e99d195cac0c4cb8341096267195a2935"
+  },
+  {
+    "file": "test/js/control/MeasureControl/store.test.ts",
+    "reason": "B4b-2b keeps S2's record assertions and replaces the raw count event with the injected content callback; the pin is the current main blob.",
+    "mainBlob": "4dea46339fde8386673ae33d058c8ed16634fe70"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "The merged production walk is 464: main's S2 pin 463 plus the core content channel. No main hunk is reverted.",
+    "mainBlob": "fe6760348bea9f23456dfd250009915737847053"
+  },
+  {
+    "file": "test/js/guard/controller-size.test.ts",
+    "reason": "B4b-2b deletes the content composite and count listener, so the controller ratchet is the measured 2111.",
+    "mainBlob": "7fb35fc19a12695ebe660b2c4fc3e9a0cebefca2"
+  },
+  {
+    "file": "test/js/guard/listener-guard.test.ts",
+    "reason": "Measure manager listener lines move with the injected content callback; the pin is the measured 472/503.",
+    "mainBlob": "92793a4d144c2489605524e66f6b51254f388b54"
   }
 ]

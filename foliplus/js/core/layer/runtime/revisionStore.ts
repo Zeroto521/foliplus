@@ -11,9 +11,10 @@
 //
 // Page-global by design: this is one module-level store shared by every map and
 // LayerControl on the page. A revision is keyed by (owner, layer scope), where
-// owner is the per-map identity the caller holds (count.ts passes its layer
-// registry): one layer object mounted on two maps therefore keeps one counter
-// per map, and map A forgetting the layer cannot reset map B's counter to zero.
+// owner is the map itself: the standalone LayerAPI and a mounted
+// LayerController share one counter per map, one layer object mounted on two
+// maps keeps one counter per map, and map A forgetting the layer cannot reset
+// map B's counter to zero.
 //
 // clear() is a test-only reset; production never calls it.
 import { type NODE_KEY_PREFIX, layerIdOf } from "#core/layer/model/kind.js";

@@ -97,6 +97,22 @@ const alwaysExists = () => true;
 const neverExists = () => false;
 
 describe("filterRuntime — host lifecycle", () => {
+  it("invalidateContent drops the host memo and replays its committed filter", () => {
+    const runtime = runtimeOf(makeMap() as never);
+    const host = makeHost();
+    const release = runtime.registerFilterHost(registration("L1", "generic", host));
+    runtime.restore("L1", "generic", RANGE);
+
+    runtime.invalidateContent("L1");
+
+    expect(host.invalidate).toHaveBeenCalledTimes(1);
+    expect(host.apply).toHaveBeenCalledWith(RANGE);
+    runtime.invalidateContent("");
+    runtime.invalidateContent("ghost");
+    expect(host.invalidate).toHaveBeenCalledTimes(1);
+    release();
+  });
+
   it("registers a host, reads a frozen pure-data model and disposer removes it", () => {
     const runtime = runtimeOf(makeMap() as never);
     const host = makeHost();

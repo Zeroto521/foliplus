@@ -318,9 +318,6 @@ class HeatmapManager {
   clearHeatmapCanvas(operation?: SettledOperation, keepBins?: boolean): void {
     return this.parts.canvas.clearHeatmapCanvas(operation, keepBins);
   }
-  publishCount(operation?: SettledOperation): void {
-    return this.parts.canvas.publishCount(operation);
-  }
   resetState(config: ConfigHeatmap, scope?: FilterResetScope): void {
     return this.parts.state.resetState(config, scope);
   }

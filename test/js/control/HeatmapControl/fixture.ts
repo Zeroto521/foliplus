@@ -98,6 +98,7 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
       forEachFeature: vi.fn(() => {}),
       dropPersisted: vi.fn(() => true),
       touchLayer: vi.fn(() => true),
+      dataChanged: vi.fn(),
       createCanvas: vi.fn(() => {
         const canvas = document.createElement("canvas");
         return {

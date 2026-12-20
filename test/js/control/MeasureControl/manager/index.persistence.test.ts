@@ -6,7 +6,6 @@ import {
   resetMeasureControlState,
 } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
@@ -15,20 +14,12 @@ import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 afterEach(resetMeasureControlState);
 
 describe("MeasureManager — persistence", () => {
-  it("restoreMeasurements emits LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes count on load", () => {
+  it("restoreMeasurements reports its layer content change on load", () => {
     const { manager } = makeManager();
-    const bus = ensureEvents(manager.map);
-    const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+    const dataChanged = vi.spyOn(manager.map.foliplus!.LayerAPI, "dataChanged");
     // Direct call (after constructor already emitted once).
     manager.restoreMeasurements();
-    expect(handler).toHaveBeenCalledWith(
-      { id: manager.layerId },
-      {
-        origin: { kind: "programmatic", via: "refresh" },
-        revision: expect.any(Number),
-      },
-    );
+    expect(dataChanged).toHaveBeenCalledWith(manager.layerId);
   });
 
   it("nextMeasurementId increments counter and includes type", () => {
@@ -215,7 +206,7 @@ describe("MeasureManager — standalone filter boundary", () => {
         hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
         interaction: { shortcuts: [] as Array<Record<string, unknown>> },
         events: { emit: vi.fn(), publish: vi.fn() },
-        LayerAPI: { createLayers: vi.fn(() => layers) },
+        LayerAPI: { createLayers: vi.fn(() => layers), dataChanged: vi.fn() },
       },
     };
     // No configureTestFilterStore: the manager uses the map-level runtime's

@@ -108,19 +108,23 @@ describe("HeatmapManager — caching & lifecycle", () => {
     expect(canvas.style.opacity).toBe("");
   });
 
-  it("clearHeatmapCanvas emits LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes count to 0", () => {
+  it("clearHeatmapCanvas keeps its visual completion local", () => {
     const m = makeManager();
     const bus = ensureEvents(m.map);
     const handler = vi.fn();
     bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
     m.clearHeatmapCanvas();
-    expect(handler).toHaveBeenCalledWith(
-      { id: m.layerId },
-      {
-        origin: { kind: "programmatic", via: "refresh" },
-        revision: expect.any(Number),
-      },
-    );
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("clearHeatmapCanvas reports a dropped feature set once", () => {
+    const m = makeManager();
+    m.cache.features = [{ type: "Feature" }] as any;
+    const report = vi.spyOn(m.layerApi, "dataChanged");
+    m.clearHeatmapCanvas();
+    expect(report).toHaveBeenCalledTimes(1);
+    m.clearHeatmapCanvas();
+    expect(report).toHaveBeenCalledTimes(1);
   });
 
   it("clearHeatmapCanvas drops the layer id from the stored order so a redraw lands on top", () => {
@@ -379,38 +383,14 @@ describe("renderFeatures", () => {
     expect(m.redrawHeatmap).toHaveBeenCalled();
   });
 
-  it("emits LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes the count column", () => {
+  it("reports a new feature set once through the public dataChanged", () => {
     const m = makeManager();
     m.overlay.register = vi.fn();
     m.redrawHeatmap = vi.fn();
-    const bus = ensureEvents(m.map);
-    const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+    const report = vi.spyOn(m.layerApi, "dataChanged");
     m.renderFeatures([{ type: "Feature" }] as any);
-    expect(handler).toHaveBeenCalledWith(
-      { id: m.layerId },
-      {
-        origin: { kind: "programmatic", via: "refresh" },
-        revision: expect.any(Number),
-      },
-    );
-  });
-
-  it("count broadcast is settled — a thrower does not starve later consumers", () => {
-    const m = makeManager();
-    m.overlay.register = vi.fn();
-    m.redrawHeatmap = vi.fn();
-    const bus = ensureEvents(m.map);
-    const seen: string[] = [];
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, () => {
-      throw new Error("count boom");
-    });
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, payload => seen.push(payload.id));
-
-    expect(() => m.renderFeatures([{ type: "Feature" }] as any)).toThrow("count boom");
-
-    expect(seen).toEqual([m.layerId]);
-    expect(m.cache.features).toEqual([{ type: "Feature" }]);
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(m.layerId);
   });
 });
 

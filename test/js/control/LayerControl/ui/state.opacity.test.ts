@@ -188,14 +188,13 @@ describe("event-driven row refresh", () => {
   });
 
   it("onLayerItemCountChange re-renders the type label and count column", () => {
-    const events = ensureEvents(ui.c.map);
     const info = manager.layerRegistry.get("overlay1")!;
     // A numeric feature-count provider makes the count column render (the
     // fixture's default layers have none).
     info.featureCountProvider = () => 42;
 
     const item = findItem(ui, "overlay1");
-    events.emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
+    manager.dataChanged("overlay1");
 
     expect(item.title).toContain("42");
     expect(item.querySelector(CONST.SEL.COUNT_COL)?.textContent).toContain("42");
