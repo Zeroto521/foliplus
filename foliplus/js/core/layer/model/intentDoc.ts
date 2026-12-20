@@ -7,7 +7,7 @@
 // shared structure only: a string-only rename map, opaque per-layer entries and
 // the filter slot envelope with its AST gate. It never names a control field.
 import { type LayerFilterState, parseFilterState } from "./filterIntent.js";
-import { layerDocDomainOf } from "./layerDoc.js";
+import { layerDocDomainOf } from "./layerDoc/index.js";
 import { parsePersistedFilter } from "./persistedFilter.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";

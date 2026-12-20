@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(".");
 const JS_ROOT = resolve(ROOT, "foliplus/js");
 /** Paths in this file are relative to foliplus/js (the walked root). */
-const LAYER_DOC = "core/layer/model/layerDoc.ts";
+const LAYER_DOC = "core/layer/model/layerDoc/index.ts";
 /** The generic kernel that owns the record's single flush timer. */
 const KERNEL_QUEUE = "core/persistence/queue.ts";
 const SUFFIX = "layer_doc";

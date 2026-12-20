@@ -695,7 +695,7 @@ describe("LayerPersistence", () => {
   describe("embedded version key", () => {
     it("ignores a version key inside the intent domain", () => {
       // The layer_doc record version is the one shape gate (see
-      // core/layer/model/layerDoc); the intent domain carries no version of
+      // core/layer/model/layerDoc/index.ts); the intent domain carries no version of
       // its own, so a stray key is just an unknown key and every dimension
       // still parses.
       seedStorage({

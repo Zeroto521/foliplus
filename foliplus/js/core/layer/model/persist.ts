@@ -12,7 +12,7 @@
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
 import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
-import { layerDocDomainOf } from "./layerDoc.js";
+import { layerDocDomainOf } from "./layerDoc/index.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 

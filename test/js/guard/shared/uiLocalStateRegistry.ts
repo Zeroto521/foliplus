@@ -99,14 +99,14 @@ const UI_LOCAL_STATES: readonly UiLocalState[] = [
   },
   {
     state: "renamedNames",
-    owner: "core/layer/model/layerDoc.ts",
+    owner: "core/layer/model/layerDoc/index.ts",
     disposition: "layer-doc-intent",
     status: "implemented",
     reason: "user rename content in the layer_doc layers domain, not a UI preference",
   },
   {
     state: "layers",
-    owner: "core/layer/model/layerDoc.ts",
+    owner: "core/layer/model/layerDoc/index.ts",
     disposition: "layer-doc-intent",
     status: "implemented",
     reason: "user-authored per-layer intent content, not a UI preference",

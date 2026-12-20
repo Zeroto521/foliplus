@@ -1,4 +1,4 @@
-// core/layer/model/layerDoc — the one map-scoped LayerDoc record (order + intent + ui).
+// core/layer/model/layerDoc/index — the one map-scoped LayerDoc record (order + intent + ui).
 //
 // Design: one storage key holds one record; the domain sub-objects are owned
 // by their modules (order by core/layer/model, intent/ui by the LayerControl

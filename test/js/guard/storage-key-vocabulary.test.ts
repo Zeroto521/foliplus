@@ -71,7 +71,7 @@ const collectLocalSuffixes = (
 };
 
 /** The one module allowed to spell the aggregated record's suffix literal. */
-const LAYER_DOC_OWNER = "core/layer/model/layerDoc.ts";
+const LAYER_DOC_OWNER = "core/layer/model/layerDoc/index.ts";
 const LAYER_DOC_LITERAL = '"layer_doc"';
 
 /** Every file that spells the layer_doc literal, with its occurrence count.
