@@ -837,12 +837,12 @@ describe("node-record membership tests use own keys", () => {
   const JS_ROOT = join(process.cwd(), "foliplus/js");
   /** Exact production module count at the pin: a silently dropped directory is
    *  a reviewed change, not a smaller floor. Update when a module is added. */
-  // 461 on the merged tree = main's 452 (view-change channel, presence
-  // announcement funnel) + S2's nine persistence modules (the six
-  // core/persistence files, core/layer/intentDoc.ts, MeasureControl/record.ts
+  // 462 on the merged tree = main's 453 (view-change channel, presence
+  // announcement funnel, intent channel) + S2's nine persistence modules (the
+  // six core/persistence files, core/layer/intentDoc.ts, MeasureControl/record.ts
   // and SearchControl/record.ts). The number is the measured walk of
   // foliplus/js, never a sum of two pins.
-  const PRODUCTION_FILES = 461;
+  const PRODUCTION_FILES = 462;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

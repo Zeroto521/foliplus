@@ -83,10 +83,6 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
     reason: "author-fact snapshot and repaint revision memo",
   },
   {
-    cache: "foliplus/js/control/LayerControl/ui/apply.ts|intentRevisions",
-    reason: "author-fact snapshot and repaint revision memo",
-  },
-  {
     cache: "foliplus/js/control/LayerControl/ui/index.ts|this.authorDefaults",
     reason:
       "author-default overrides for ids without a registry declaration (color basemap hidden policy)",
@@ -199,6 +195,21 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
   {
     cache: "foliplus/js/core/layer/model/order.ts|intIndex",
     reason: "layer-scope mutable state owned by its module; not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/intentChange.ts|channels",
+    reason:
+      "per-owner intent channel registry; the baseline and revision live inside the channel, not in a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/intentChange.ts|this.baseline",
+    reason:
+      "the last resolved visible intent per layer id; the one diff source, not a derived cache",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/intentChange.ts|this.revisions",
+    reason:
+      "cross-event revision per registry entry; shares the entry's lifetime, not a derived cache",
   },
   {
     cache: "foliplus/js/core/layer/runtime/pane.ts|this.childOwners",
