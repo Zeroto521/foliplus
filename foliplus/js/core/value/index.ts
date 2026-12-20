@@ -26,6 +26,7 @@ export {
   inferFieldKind,
   isCategoryValue,
   isInternalProperty,
+  leafProperties,
   numericPropertiesKeys,
   resolveField,
 } from "./field.js";
