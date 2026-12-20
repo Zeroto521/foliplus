@@ -83,6 +83,7 @@ import {
   OVERLAY_IDS,
   ensureOverlayRegistry,
 } from "#core/overlay/index.js";
+import { leafProperties } from "#core/value/field.js";
 import {
   CATEGORY_SCHEMES,
   CLASS_COUNT,
@@ -459,9 +460,7 @@ const derivedFillColor = (node: StyleSetter): string | undefined => {
   // same chain the fill author snapshot uses.
   const fill = node.options?.fillColor;
   if (fill !== undefined) return fill;
-  const props = (
-    node as StyleSetter & { feature?: { properties?: Record<string, unknown> } }
-  ).feature?.properties;
+  const props = leafProperties(node);
   const propColor = props?.__folium_color;
   if (typeof propColor === "string") return propColor;
   return node.options?.color;

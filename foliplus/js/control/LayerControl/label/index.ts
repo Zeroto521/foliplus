@@ -37,6 +37,7 @@ import {
   walkLeaf,
 } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
+import { leafProperties } from "#core/value/field.js";
 import type { ConfigLayer, LayerData, NumberStyle } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { formatLabelNumber } from "#platform/format.js";
@@ -364,9 +365,7 @@ class LabelManager {
   /** Read a leaf's field value as a string for display.
    *  Returns null when the leaf has no properties object. */
   readFieldValue(leaf: L.Layer, field: string): string | null {
-    const props = (
-      leaf as L.Layer & { feature?: { properties?: Record<string, unknown> } }
-    ).feature?.properties;
+    const props = leafProperties(leaf);
     if (!props || !Object.hasOwn(props, field)) return null;
     return String(props[field]);
   }
