@@ -7,16 +7,16 @@
 // handle, so the layer entry keeps every dimension the other owner wrote.
 // It holds no state and never emits an event.
 import {
-  type LayerIntentDoc,
-  type LayerIntentEntry,
-  layerIntentDomainOf,
-} from "./intentDoc.js";
-import {
   type FilterRecord,
   type LayerFilterState,
   toFilterRecord,
 } from "./filterIntent.js";
 import type { FilterStoreAdapter } from "./filterSource.js";
+import {
+  type LayerIntentDoc,
+  type LayerIntentEntry,
+  layerIntentDomainOf,
+} from "./intentDoc.js";
 import type { MapLike } from "#platform/type.js";
 
 /** A stored layer entry is empty when it carries no override, label or filter:
