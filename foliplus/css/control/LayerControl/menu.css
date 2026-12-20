@@ -76,7 +76,7 @@
     margin: 0;
     /* Width: one fixed width for every overflow menu, so the role, folder,
        layer-group and layer menus read as one surface instead of four widths.
-       Fixed rather than max-content because arming a destructive item swaps
+       Fixed rather than max-content because confirming a destructive item swaps
        the label ("Clean Empty" → "Confirm") and a content-sized menu
        would jump mid-gesture; the token is wide enough for the widest label in
        either language, so nothing clips. max-width still caps it at the shared
@@ -175,10 +175,10 @@
     cursor: default;
   }
 
-  /* ── Armed delete entry ──
+  /* ── Confirming delete entry ──
      The confirming state fills with the accent. For this entry that is
      already the delete color — its rest ink and its shared hover are red —
-     so red reads as "the destructive verb is armed", not as "hover". The
+     so red reads as "the destructive verb is confirming", not as "hover". The
      verb swap on the label carries the meaning; the fill only says the
      entry has changed state. The previous fill was `--foliplus-text-primary`
      (near-black), which was the one color this control never otherwise
@@ -186,7 +186,7 @@
      Every rule that touches the icon also carries the `:hover` leg:
      common/menu.css's `button:not([aria-disabled="true"]):hover svg` is (0,4,2) and would
      otherwise outrank a plain `…delete-pending svg` (0,3,2) and paint a
-     near-black stroke over this fill — that is what made the armed trash
+     near-black stroke over this fill — that is what made the confirming trash
      glyph unreadable. `stroke` is set here too rather than trusting
      `currentColor`, so a later `color` rule cannot desync the glyph. */
   .foliplus-layer-more-menu button.foliplus-layer-more-menu-delete-pending,
