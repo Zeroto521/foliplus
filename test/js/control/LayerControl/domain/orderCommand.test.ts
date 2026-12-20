@@ -27,10 +27,6 @@ const depsFor = (manager: unknown, applySpy = vi.fn()): Deps => {
     },
     enforceOrder: () => {},
     saveOrder: () => {},
-    beginOperation: () =>
-      ({ emit: vi.fn(), emitSuperseding: vi.fn(), throwIfFailed: vi.fn() }) as never,
-    emitLayerChange: () => {},
-    isRetired: () => false,
     canReorderBetween: () => true,
     warn: vi.fn(),
   };

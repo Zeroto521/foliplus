@@ -760,36 +760,30 @@ describe("reset on an id the registry does not know", () => {
   });
 });
 
-describe("reset whose dimension reports no delta", () => {
-  // `reset?` is typed `ProjectionDelta | void`: a dimension runs its own side
-  // effects and is free to report nothing back. Both entry points fall back to
-  // the empty delta for that case, so the publish contract still holds — a
-  // reset that cannot say what moved announces nothing.
+describe("reset whose dimension reports no commit", () => {
+  // `reset?` is typed `VisibilityCommit | null | void`: a dimension runs its own
+  // side effects and is free to report nothing back. Both entry points answer
+  // null for that case and announce nothing — a control cannot synthesize a
+  // commit, only the core projection command produces one.
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("resetLayerOpacity returns the empty delta", () => {
+  it("resetLayerOpacity returns null", () => {
     const { ui } = initFixture({});
     const descriptor = dimensionOf(DIM.OPACITY);
     const resetSpy = vi.spyOn(descriptor, "reset").mockReturnValue(undefined);
 
-    expect(resetLayerOpacity(ui, "overlay1")).toEqual({
-      wroteVisible: false,
-      intentMoved: false,
-    });
+    expect(resetLayerOpacity(ui, "overlay1")).toBeNull();
     expect(resetSpy).toHaveBeenCalledWith(ui, "overlay1");
   });
 
-  it("resetLayerZoomRange returns the empty delta", () => {
+  it("resetLayerZoomRange returns null", () => {
     const { ui } = initFixture({});
     const descriptor = dimensionOf(DIM.ZOOM_RANGE);
     const resetSpy = vi.spyOn(descriptor, "reset").mockReturnValue(undefined);
 
-    expect(resetLayerZoomRange(ui, "overlay1")).toEqual({
-      wroteVisible: false,
-      intentMoved: false,
-    });
+    expect(resetLayerZoomRange(ui, "overlay1")).toBeNull();
     expect(resetSpy).toHaveBeenCalledWith(ui, "overlay1");
   });
 });

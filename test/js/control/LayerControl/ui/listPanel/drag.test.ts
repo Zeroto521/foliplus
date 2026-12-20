@@ -436,7 +436,7 @@ describe("ui/drag", () => {
       manager.unregisterLayer("L1");
 
       const changes: string[] = [];
-      ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+      ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => changes.push(payload.id));
       const before = orderOf(manager);
 
       handleDrop(ui, dragEvent(rowOf(ui, "L0")));
@@ -825,7 +825,7 @@ describe("ui/drag", () => {
   });
 
   describe("commit — a drop runs the controller funnel like any move", () => {
-    it("a drop publishes the reorder signal and the layer CHANGE", () => {
+    it("a drop publishes the reorder signal and no layer CHANGE", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const rebuilds: string[] = [];
@@ -835,15 +835,15 @@ describe("ui/drag", () => {
           rebuilds.push(orderOf(manager).join(","));
         }
       });
-      ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+      ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => changes.push(payload.id));
 
       handleDrop(ui, dragEvent(rowOf(ui, "L0")));
 
       // The signal fires once, after the registry move — a third party
-      // scheduling off it reads the finished arrangement — and the move
-      // announces through the same CHANGE an API reorder does.
+      // scheduling off it reads the finished arrangement. A reorder is not a
+      // map-membership change, so no layer-set event follows.
       expect(rebuilds).toEqual(["L1,L0,L2"]);
-      expect(changes).toEqual(["L1"]);
+      expect(changes).toEqual([]);
       // The in-tree subscriber relocated the row: DOM follows the registry.
       expect(
         Array.from(attachedPanel(ui).querySelectorAll(CONST.SEL.LAYER_ITEM)).map(el =>
@@ -863,7 +863,7 @@ describe("ui/drag", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const changes: string[] = [];
-      ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+      ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => changes.push(payload.id));
 
       handleDrop(ui, dragEvent(rowOf(ui, "L1")));
 
@@ -875,7 +875,7 @@ describe("ui/drag", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       const changes: string[] = [];
-      ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+      ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => changes.push(payload.id));
       ui.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
         throw new Error("observer boom");
       });
@@ -887,7 +887,7 @@ describe("ui/drag", () => {
 
       expect(ui.listPanel.dragEntry).toBeNull();
       expect(orderOf(manager)).toEqual(["L1", "L0", "L2"]);
-      expect(changes).toEqual(["L1"]);
+      expect(changes).toEqual([]);
       expect(ui.listPanel.dragEntry).toBeNull();
       expect(ui.listPanel.lastDragOverItem).toBeNull();
       expect(rowOf(ui, "L1").classList.contains(CONST.CLASSES.DRAGGING)).toBe(false);

@@ -103,7 +103,7 @@ describe("walk", () => {
 describe("startsSanctionedBody", () => {
   it("recognizes a class-method definition with a same-line brace", () => {
     expect(
-      startsSanctionedBody("  replayStoredState(id: string): ProjectionBatch {"),
+      startsSanctionedBody("  replayStoredState(id: string): VisibilityCommitBatch {"),
     ).toBe(true);
   });
 

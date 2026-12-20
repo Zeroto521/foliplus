@@ -342,7 +342,18 @@ export type { ApplyPorts } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command, CommandOutcome } from "./command/dispatch.js";
 export { ViewChangeChannel } from "./runtime/viewChange.js";
-export { intentChangeChannelOf } from "./runtime/intentChange.js";
+export { changeChannelOf } from "./runtime/change.js";
+export {
+  commitVisibility,
+  resolveShown,
+  writeVisibilityIntent,
+} from "./command/visibility.js";
+export type {
+  VisibilityCarrier,
+  VisibilityCommit,
+  VisibilityIntentFact,
+} from "./command/visibility.js";
+export { composeVisibilityPolicy, inZoomRange } from "./command/visibilityPolicy.js";
 export { announceLayerDeleted, announceLayerRemoved } from "./runtime/presenceEvent.js";
 export {
   FILTER_HOST_CONTRACT_VERSION,

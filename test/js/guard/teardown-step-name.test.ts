@@ -78,8 +78,8 @@ describe("teardown step names", () => {
     for (const event of Object.values(EVENTS)) {
       expect(teardownStepName(event).startsWith("foliplus")).toBe(false);
     }
-    expect(teardownStepName("not-prefixed:layer:change")).toBe(
-      "not-prefixed-layer-change",
+    expect(teardownStepName("not-prefixed:layer:shown-changed")).toBe(
+      "not-prefixed-layer-shown-changed",
     );
   });
 });

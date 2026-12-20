@@ -1213,7 +1213,7 @@ it("a bulk toggle-all does not announce a layer a subscriber unregistered", () =
   });
 
   const seen: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     seen.push(payload.id);
     if (payload.id === "alpha") ui.c.layerRegistry.remove("beta");
   });

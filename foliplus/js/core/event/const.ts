@@ -10,29 +10,32 @@ import type { EventPayloadMap } from "./type.js";
 
 // ── Event name dictionary (unified <namespace>:<component>:<action> naming) ──
 const EVENTS = {
-  /** The registry or map membership changed for one layer: registered,
-   *  unregistered, reordered, toggled on/off, or re-attached. Carries the
-   *  layer's id and kind so subscribers never re-query the registry.
-   *
-   *  Semantic scope: this is *effective* visibility — the layer's actual
-   *  map-membership flip after policy (focus, zoom range) has been applied.
-   *  The user's own intent is a separate channel; see LAYER_INTENT_CHANGE. */
-  LAYER_CHANGE: "foliplus:layer:change",
+  /** The effective shown face of a registered layer changed: the carrier
+   *  (Leaflet map membership or the canvas HIDDEN class) landed a write after
+   *  intent and policy were resolved. Carries the layer's id and kind so
+   *  subscribers never re-query the registry. The user's own choice is a
+   *  separate channel; see LAYER_VISIBILITY_INTENT_CHANGED. */
+  LAYER_SHOWN_CHANGED: "foliplus:layer:shown-changed",
+  /** A layer joined, left or re-attached to the registry/map set:
+   *  registration, unregistration and late re-attachment. A reorder is not a
+   *  membership change (it keeps the LAYER_VIEW_CHANGED order hint). Carries
+   *  the layer's id and kind. */
+  LAYER_MEMBERSHIP_CHANGED: "foliplus:layer:membership-changed",
   /** The user's own visibility choice changed (`intent.visible`),
    *  independent of whether the layer's effective map-membership also
    *  changed. Policy (zoom range, focus) may gate the effective flip, so
    *  a user who checks a box while the layer sits outside its zoom range
-   *  fires this event without a LAYER_CHANGE — subscribers that mirror
+   *  fires this event without a LAYER_SHOWN_CHANGED — subscribers that mirror
    *  the user's intent in their own UI (checkboxes, sliders, controls)
-   *  ride this channel, not LAYER_CHANGE. Fires from the executor's
+   *  ride this channel, not LAYER_SHOWN_CHANGED. Fires from the commit's
    *  intent diff, so every write path (API, panel checkbox, bulk toggle)
    *  reaches the bus through one point.
    *
    *  Extensibility rule for future per-dimension intent events (opacity,
    *  zoom range, style): a new public event must follow this same shape
-   *  — independent intent channel, semantic separation from LAYER_CHANGE,
+   *  — independent intent channel, semantic separation from the map events,
    *  emit only when the user's stored choice actually moved. */
-  LAYER_INTENT_CHANGE: "foliplus:layer:intent-change",
+  LAYER_VISIBILITY_INTENT_CHANGED: "foliplus:layer:visibility-intent-changed",
   /** A layer left the registry through the generic teardown
    *  (`unregisterLayer`): the id is gone from the registry but stays
    *  registerable — nothing about a teardown says the user's stored state is
@@ -84,7 +87,7 @@ const EVENTS = {
    *  already re-rendered when this publishes. Observers pull the fresh
    *  model through the same `filterProvider`; the payload is id-only, a
    *  signal rather than a data pipe. This is *not* a public intent
-   *  event — the public intent channel (LAYER_INTENT_CHANGE) carries
+   *  event — the public intent channel (LAYER_VISIBILITY_INTENT_CHANGED) carries
    *  `{visible}` and stays untouched until the full
    *  four-step protocol (LayerOverride / INTENT / LIVE / PARSE_OVERRIDE)
    *  for `filter` as its own dimension. Notification: the owner's local
@@ -128,8 +131,9 @@ type EventName = (typeof EVENTS)[keyof typeof EVENTS];
 const EVENT_POLICY = {
   [EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.CONTROL_ATTACHED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
-  [EVENTS.LAYER_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_INTENT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
+  [EVENTS.LAYER_SHOWN_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
+  [EVENTS.LAYER_MEMBERSHIP_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
+  [EVENTS.LAYER_VISIBILITY_INTENT_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_REMOVED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_DELETED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_ITEM_CONTENT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },

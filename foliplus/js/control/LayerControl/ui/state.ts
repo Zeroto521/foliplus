@@ -17,7 +17,11 @@ import {
   authorFoldedKeys,
   pruneFolderFolds,
 } from "../fold/index.js";
-import { type ProjectionBatch, applyProjection, applyProjectionAll } from "./apply.js";
+import {
+  type VisibilityCommitBatch,
+  applyProjection,
+  applyProjectionAll,
+} from "./apply.js";
 import { applyNameProjection } from "./context.js";
 import { INTENT, getIntent } from "./intent.js";
 import type { LayerUI } from "./surface.js";
@@ -26,6 +30,7 @@ import {
   type LayerRole,
   folderBareOf,
   folderKeyByName,
+  writeVisibilityIntent,
 } from "#core/layer/index.js";
 
 /** Load every persisted dimension in one call. */
@@ -133,7 +138,7 @@ const saveState = (ui: LayerUI) => {
  *   hidden and a missing rename must not write undefined.
  */
 
-const applyIntentState = (ui: LayerUI, id?: string): ProjectionBatch => {
+const applyIntentState = (ui: LayerUI, id?: string): VisibilityCommitBatch => {
   const registry = ui.c.layerRegistry;
   const container = ui.uiContainer;
 
@@ -166,7 +171,7 @@ const applyIntentState = (ui: LayerUI, id?: string): ProjectionBatch => {
     // the map on this replay, and the caller owns the complete operation (the
     // registration entry refreshes the row and the role count first, then
     // publishes so a subscriber reads the settled panel).
-    return [{ id, delta: moved, entry: layerInfo }];
+    return moved ? [moved] : [];
   }
 
   // The registry is the sweep, not the intent store: a layer the user left
@@ -291,16 +296,24 @@ const setVisibleIntent = (
   // the sweep's own record says "I removed this, so I'm allowed to put it
   // back". The first change is what turns the author's default into the
   // user's own state.
-  writeIntent(ui.intentStore, { op: "set", id, key: INTENT.VISIBLE, value: visible });
-  // Visibility is a hidden FACT on the same leaf mask, never a leaf class:
-  // the map member / canvas container already projects it, and writing
-  // FILTER_HIDDEN here would double-hide and corrupt the export channel.
-  // HIDDEN_BIT is a hidden fact: set when the layer is hidden.
-  ui.c.setHiddenFact?.(id, HIDDEN_BIT.Visibility, !visible);
-  // The only user-visibility write funnel: the version is part of the write,
-  // not a caller-side afterthought.
-  ui.bumpPanelVersion();
-  if (persist) saveState(ui);
+  // The write rule (validate, value + provenance, hidden fact, version, save)
+  // is the core command; this supplies the store and DOM adapters.
+  writeVisibilityIntent(id, visible, {
+    has: layerId => ui.c.layerRegistry.has(layerId),
+    setIntent: (layerId, next) =>
+      writeIntent(ui.intentStore, {
+        op: "set",
+        id: layerId,
+        key: INTENT.VISIBLE,
+        value: next,
+      }),
+    setHiddenFact: (layerId, hidden) =>
+      ui.c.setHiddenFact?.(layerId, HIDDEN_BIT.Visibility, hidden),
+    bumpVersion: () => ui.bumpPanelVersion(),
+    persist: () => {
+      if (persist) saveState(ui);
+    },
+  });
 };
 
 /** Get all keyboard-navigable rows: layer items and toggle-all rows, in DOM

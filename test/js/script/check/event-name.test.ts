@@ -148,11 +148,11 @@ describe("event-name guard", () => {
     expect(violations[0].reason).toMatch(/is not `foliplus:<domain>:<action>`/);
   });
 
-  it("accepts the real layer event (foliplus:layer:change)", () => {
-    expect(EVENTS.LAYER_CHANGE).toBe("foliplus:layer:change");
+  it("accepts the real layer event (foliplus:layer:shown-changed)", () => {
+    expect(EVENTS.LAYER_SHOWN_CHANGED).toBe("foliplus:layer:shown-changed");
     expect(
       findEventNameDrift(
-        [{ key: "LAYER_CHANGE", value: EVENTS.LAYER_CHANGE }],
+        [{ key: "LAYER_SHOWN_CHANGED", value: EVENTS.LAYER_SHOWN_CHANGED }],
         knownDomains(),
       ),
     ).toEqual([]);
@@ -174,39 +174,41 @@ describe("event-name guard", () => {
     expect(violations[0].reason).toMatch(/no `foliplus:layer:` event/);
   });
 
-  it("flags a LAYER_ key carrying a non-layer value (LAYER_CHANGE -> foliplus:mode:change)", () => {
+  it("flags a LAYER_ key carrying a non-layer value (LAYER_SHOWN_CHANGED -> foliplus:mode:change)", () => {
     // A hand-edit swaps the domain on a layer event: the shape is fine and
     // "mode" is a published domain, so the shape + known-domain checks pass.
     // The key to domain association is what catches it — a LAYER_ key must carry
     // the foliplus:layer: value prefix.
     const violations = findEventNameDrift(
-      withValue("LAYER_CHANGE", "foliplus:mode:change"),
+      withValue("LAYER_SHOWN_CHANGED", "foliplus:mode:change"),
       knownDomains(),
     );
     expect(
-      violations.some(v => v.key === "LAYER_CHANGE" && /LAYER_ key/.test(v.reason)),
+      violations.some(
+        v => v.key === "LAYER_SHOWN_CHANGED" && /LAYER_ key/.test(v.reason),
+      ),
     ).toBe(true);
   });
 
-  it("flags a LAYER_ key with a typo domain (LAYER_CHANGE -> foliplus:laryer:change)", () => {
+  it("flags a LAYER_ key with a typo domain (LAYER_SHOWN_CHANGED -> foliplus:laryer:change)", () => {
     // A typo in the domain segment: "laryer" is a valid kebab-case segment so
     // the shape passes, but the known-domain check flags it as unpublished and
     // the key to domain association flags the LAYER_ key carrying a non-layer
-    // value — at least one violation names LAYER_CHANGE.
+    // value — at least one violation names LAYER_SHOWN_CHANGED.
     const violations = findEventNameDrift(
-      withValue("LAYER_CHANGE", "foliplus:laryer:change"),
+      withValue("LAYER_SHOWN_CHANGED", "foliplus:laryer:change"),
       knownDomains(),
     );
     expect(violations.length).toBeGreaterThanOrEqual(1);
-    expect(violations.some(v => v.key === "LAYER_CHANGE")).toBe(true);
+    expect(violations.some(v => v.key === "LAYER_SHOWN_CHANGED")).toBe(true);
   });
 
-  it("flags a non-LAYER_ key carrying a layer value (MODE_CHANGE -> foliplus:layer:change)", () => {
+  it("flags a non-LAYER_ key carrying a layer value (MODE_CHANGE -> foliplus:layer:shown-changed)", () => {
     // The reverse direction: a mode event accidentally typed with the layer
     // prefix. The key to domain association catches it — a non-LAYER_ key must
     // not carry the foliplus:layer: value prefix.
     const violations = findEventNameDrift(
-      withValue("MODE_CHANGE", "foliplus:layer:change"),
+      withValue("MODE_CHANGE", "foliplus:layer:shown-changed"),
       knownDomains(),
     );
     expect(
@@ -303,11 +305,13 @@ describe("event catalog guard", () => {
   });
 
   it("turns RED on an EVENTS entry missing from the catalog", () => {
-    const catalog = realCatalog().filter(row => row.value !== EVENTS.LAYER_CHANGE);
+    const catalog = realCatalog().filter(
+      row => row.value !== EVENTS.LAYER_SHOWN_CHANGED,
+    );
     const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
     expect(
       violations.some(
-        v => v.key === "LAYER_CHANGE" && /is not documented/.test(v.reason),
+        v => v.key === "LAYER_SHOWN_CHANGED" && /is not documented/.test(v.reason),
       ),
     ).toBe(true);
   });
@@ -326,11 +330,15 @@ describe("event catalog guard", () => {
 
   it("turns RED on a documented policy that disagrees with EVENT_POLICY", () => {
     const catalog = realCatalog().map(row =>
-      row.value === EVENTS.LAYER_CHANGE ? { ...row, policy: "notification" } : row,
+      row.value === EVENTS.LAYER_SHOWN_CHANGED
+        ? { ...row, policy: "notification" }
+        : row,
     );
     const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
     expect(
-      violations.some(v => v.value === EVENTS.LAYER_CHANGE && /policy/.test(v.reason)),
+      violations.some(
+        v => v.value === EVENTS.LAYER_SHOWN_CHANGED && /policy/.test(v.reason),
+      ),
     ).toBe(true);
   });
 
@@ -494,15 +502,16 @@ describe("public event whitelist", () => {
     return problems;
   };
 
-  it("pins the exact seven public events in order", () => {
+  it("pins the exact eight public events in order", () => {
     expect(PUBLIC).toEqual([
       EVENTS.LAYER_VIEW_CHANGED,
-      EVENTS.LAYER_INTENT_CHANGE,
+      EVENTS.LAYER_VISIBILITY_INTENT_CHANGED,
       EVENTS.LAYER_FILTER_CHANGE,
       EVENTS.LAYER_STYLE_CHANGE,
       EVENTS.LAYER_ITEM_CONTENT_CHANGE,
       EVENTS.CONTROL_ATTACHED,
-      EVENTS.LAYER_CHANGE,
+      EVENTS.LAYER_SHOWN_CHANGED,
+      EVENTS.LAYER_MEMBERSHIP_CHANGED,
     ]);
   });
 

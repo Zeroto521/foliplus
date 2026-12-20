@@ -54,6 +54,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       intentStore: makeStore(),
       bumpPanelVersion: vi.fn(),
       c: {
+        layerRegistry: { has: () => true },
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
@@ -83,6 +84,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       ),
       bumpPanelVersion: vi.fn(),
       c: {
+        layerRegistry: { has: () => true },
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
@@ -765,7 +767,7 @@ it("a full replay announces after the direct style writes have landed", () => {
   ui.intentStore.seedProvenance("overlay1", ["borderColor", "visible"]);
 
   const borderAtDelivery: unknown[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     if (payload.id !== "overlay1") return;
     const writes = setStyle.mock.calls.map(call => call[0] as Record<string, unknown>);
     borderAtDelivery.push(writes.find(write => write.color !== undefined)?.color);

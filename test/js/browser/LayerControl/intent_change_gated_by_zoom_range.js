@@ -3,9 +3,9 @@ data => {
   // zoom range is [15, 18] is policy-hidden. A visibility dispatch (`visible: true`) call
   // flips the user's stored intent from false to true, but the effective
   // visibility stays false because the policy still gates it — so
-  // `LAYER_CHANGE` (which rides the effective flip) never fires.
+  // `LAYER_SHOWN_CHANGED` (which rides the effective flip) never fires.
   //
-  // `LAYER_INTENT_CHANGE` is the channel that lets external controls
+  // `LAYER_VISIBILITY_INTENT_CHANGED` is the channel that lets external controls
   // (a cycling slider, an external checkbox mirror) see the user's
   // intent movement even when policy blocks the effective change.
   //
@@ -48,8 +48,8 @@ data => {
   const changeSeen = [];
   const intentHandler = p => intentSeen.push(p);
   const changeHandler = p => changeSeen.push(p);
-  events.on("foliplus:layer:intent-change", intentHandler);
-  events.on("foliplus:layer:change", changeHandler);
+  events.on("foliplus:layer:visibility-intent-changed", intentHandler);
+  events.on("foliplus:layer:shown-changed", changeHandler);
 
   // The assertion subject: user checks the box while policy still gates.
   const ok = api.dispatch({ kind: "visibility", id: id, visible: true }).ok;
@@ -62,8 +62,8 @@ data => {
   const intentFor = intentSeen.filter(p => p && p.id === id);
   const changeFor = changeSeen.filter(p => p && p.id === id);
 
-  events.off("foliplus:layer:intent-change", intentHandler);
-  events.off("foliplus:layer:change", changeHandler);
+  events.off("foliplus:layer:visibility-intent-changed", intentHandler);
+  events.off("foliplus:layer:shown-changed", changeHandler);
 
   return {
     zoom: map.getZoom(),

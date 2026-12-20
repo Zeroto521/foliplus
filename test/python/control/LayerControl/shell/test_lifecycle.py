@@ -356,10 +356,12 @@ class TestPanelBrowser(LayerControlBrowserBase):
             assert result is not None, result
             assert not errors, f"JS errors: {errors}"
 
-            # Registration itself emits one LAYER_CHANGE (layer entered the map).
-            # That is a distinct lifecycle event from the setVisible writes we
-            # are guarding; the counter is baselined past it.
-            assert result["registerEmits"] == 1, result
+            # Registration itself announces on the membership channel (layer
+            # entered the registry), not the shown channel. That is a distinct
+            # lifecycle event from the setVisible writes we are guarding; the
+            # shown counter is baselined past it.
+            assert result["registerShownEmits"] == 0, result
+            assert result["registerMembershipEmits"] == 1, result
 
             # setVisible(false): canvas gains HIDDEN and one LAYER_CHANGE rides
             # the bus — the canvas carrier flip matching native add/remove.

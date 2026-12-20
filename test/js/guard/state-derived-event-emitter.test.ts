@@ -1,8 +1,8 @@
 // test/js/guard/state-derived-event-emitter - state-derived layer events have
 // exactly one declared emitter per event.
 //
-// The state-derived migration moves LAYER_FILTER_CHANGE / LAYER_INTENT_CHANGE /
-// LAYER_VIEW_CHANGED / LAYER_CHANGE / LAYER_STYLE_CHANGE from their controls
+// The state-derived migration moves LAYER_FILTER_CHANGE / LAYER_VISIBILITY_INTENT_CHANGED /
+// LAYER_VIEW_CHANGED / LAYER_SHOWN_CHANGED / LAYER_STYLE_CHANGE from their controls
 // into core. While the migration is in flight, each event keeps an exact,
 // reasoned list of files still allowed to emit it; the list only shrinks. This
 // guard parses real
@@ -22,9 +22,10 @@ const MIN_FILES = 100;
 /** The state-derived events, by EVENTS member name. */
 const STATE_DERIVED = [
   "LAYER_FILTER_CHANGE",
-  "LAYER_INTENT_CHANGE",
+  "LAYER_VISIBILITY_INTENT_CHANGED",
   "LAYER_VIEW_CHANGED",
-  "LAYER_CHANGE",
+  "LAYER_SHOWN_CHANGED",
+  "LAYER_MEMBERSHIP_CHANGED",
   "LAYER_STYLE_CHANGE",
   "LAYER_ITEM_CONTENT_CHANGE",
   "LAYER_REMOVED",
@@ -98,8 +99,6 @@ const emitsIn = (src: string): StateDerivedEvent[] => {
 
 type Permit = { file: string; reason: string };
 
-const CONTROL_EMITTER_DEBT = "control emitter debt: removed when its core owner lands";
-
 /** Exact current emitters per event. The one owner is first; every other entry
  *  is migration debt that must disappear in the same change that moves it. */
 const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
@@ -130,20 +129,22 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
         "H8 UI-local notification (source selection), not a core filter write; pending a future UI-local channel",
     },
   ],
-  LAYER_INTENT_CHANGE: [
+  LAYER_VISIBILITY_INTENT_CHANGED: [
     {
-      file: "foliplus/js/core/layer/runtime/intentChange.ts",
+      file: "foliplus/js/core/layer/runtime/change.ts",
       reason: "the core-owned intent channel is the only writer of this event",
     },
   ],
-  LAYER_CHANGE: [
+  LAYER_SHOWN_CHANGED: [
     {
-      file: "foliplus/js/control/LayerControl/controller.ts",
-      reason: CONTROL_EMITTER_DEBT,
+      file: "foliplus/js/core/layer/runtime/change.ts",
+      reason: "the core change channel is the only writer of this event",
     },
+  ],
+  LAYER_MEMBERSHIP_CHANGED: [
     {
-      file: "foliplus/js/control/LayerControl/ui/apply.ts",
-      reason: CONTROL_EMITTER_DEBT,
+      file: "foliplus/js/core/layer/runtime/change.ts",
+      reason: "the core change channel is the only writer of this event",
     },
   ],
   LAYER_STYLE_CHANGE: [
@@ -280,9 +281,9 @@ describe("state-derived event emitter", () => {
     for (const event of STATE_DERIVED) {
       observed.set(event, new Set(EMITTERS[event].map(permit => permit.file)));
     }
-    observed.get("LAYER_INTENT_CHANGE")?.clear();
+    observed.get("LAYER_VISIBILITY_INTENT_CHANGED")?.clear();
     expect(violations(observed)).toContain(
-      "foliplus/js/core/layer/runtime/intentChange.ts: stale entry for LAYER_INTENT_CHANGE (no emit remains)",
+      "foliplus/js/core/layer/runtime/change.ts: stale entry for LAYER_VISIBILITY_INTENT_CHANGED (no emit remains)",
     );
   });
 
@@ -315,8 +316,8 @@ describe("state-derived event emitter", () => {
 
   it("does not count subscribers or comments as emitters", () => {
     const source = [
-      "// publish(bus, EVENTS.LAYER_CHANGE, { id, kind });",
-      "bus.on(EVENTS.LAYER_CHANGE, handler);",
+      "// publish(bus, EVENTS.LAYER_SHOWN_CHANGED, { id, kind });",
+      "bus.on(EVENTS.LAYER_SHOWN_CHANGED, handler);",
       "bus.hasListeners(EVENTS.LAYER_VIEW_CHANGED);",
     ].join("\n");
     expect(emitsIn(source)).toEqual([]);
