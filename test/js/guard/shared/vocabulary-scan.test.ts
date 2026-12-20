@@ -5,8 +5,9 @@ import {
   staleLineAllowlist,
   tokenizeStrings,
 } from "./vocabulary-scan.js";
+import { walkFiles } from "./source-scan.js";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 const ROOT = process.cwd();
@@ -125,10 +126,26 @@ const SHARED_CODE_ONLY_GUARDS = [
 /** Guards that must not see string/template contents: a banned token quoted
  *  in a message is not a use, so they import codeOnlyLiterals. */
 const SHARED_CODE_ONLY_LITERAL_GUARDS = [
+  "test/js/guard/dimension-registry.test.ts",
   "test/js/guard/panel-row-sequence.test.ts",
   "test/js/guard/row-frame-commit.test.ts",
   "test/js/guard/row-order-invariance.test.ts",
+  "test/js/guard/skip-todo-allowlist.test.ts",
 ] as const;
+
+/** Every guard that imports the literals stripper, read from disk. The list
+ *  above is the reviewed subset; a guard that migrates without registering is
+ *  exactly the omission this derives against. */
+const literalStripperImporters = (): string[] =>
+  [...walkFiles(resolve(ROOT, "test/js/guard"), { extensions: [".ts"] })]
+    .map(file => relative(ROOT, file).replace(/\\/g, "/"))
+    .filter(rel => rel.endsWith(".test.ts"))
+    .filter(rel =>
+      /^import \{[^}]*\bcodeOnlyLiterals\b[^}]*\} from "\.\/shared\/vocabulary-scan\.js";/m.test(
+        readFileSync(resolve(ROOT, rel), "utf8"),
+      ),
+    )
+    .sort();
 
 type Stripper = "codeOnly" | "codeOnlyLiterals";
 
@@ -175,6 +192,14 @@ describe("codeOnly ownership", () => {
     expect(ownerViolations(sources(), expectedGroups())).toEqual([]);
   });
 
+  it("registers every guard that imports the literals stripper", () => {
+    // A migration that forgets the registry leaves the guard unchecked: the
+    // owned list must equal what the tree actually imports, not a subset.
+    expect(literalStripperImporters()).toEqual(
+      [...SHARED_CODE_ONLY_LITERAL_GUARDS].sort(),
+    );
+  });
+
   it("turns RED on a re-added copy, a dropped import and a wrong primitive", () => {
     const expected = expectedGroups();
     const literal = SHARED_CODE_ONLY_LITERAL_GUARDS[0];
@@ -197,5 +222,19 @@ describe("codeOnly ownership", () => {
     expect(ownerViolations(src, { ...expected, [literal]: "codeOnly" })).toEqual([
       `${literal}: no shared codeOnly import`,
     ]);
+  });
+
+  it("turns RED on a re-added copy in every registered literals guard", () => {
+    const expected = expectedGroups();
+    const src = sources();
+    for (const literal of SHARED_CODE_ONLY_LITERAL_GUARDS) {
+      const withLocalCopy = [
+        src[literal],
+        "const codeOnly = (s: string) => s;",
+      ].join("\n");
+      expect(
+        ownerViolations({ ...src, [literal]: withLocalCopy }, expected),
+      ).toEqual([`${literal}: local codeOnly copy`]);
+    }
   });
 });
