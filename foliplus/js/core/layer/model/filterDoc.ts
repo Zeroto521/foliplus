@@ -10,7 +10,7 @@ import {
   type LayerIntentDoc,
   type LayerIntentEntry,
   layerIntentDomainOf,
-} from "../intentDoc.js";
+} from "./intentDoc.js";
 import {
   type FilterRecord,
   type LayerFilterState,

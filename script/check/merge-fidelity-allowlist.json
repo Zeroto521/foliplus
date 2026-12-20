@@ -361,7 +361,7 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main's pin is 453 after #2399. S2 adds nine production modules of its own (core/persistence six files, core/layer/intentDoc.ts, MeasureControl/record.ts, SearchControl/record.ts), so the measured walk on the merged tree is 462 = 453 + 9. The pin is recomputed from the tree; no main hunk is reverted.",
+    "reason": "Main's pin is 453 after #2399. S2 adds nine production modules of its own (core/persistence six files, core/layer/intentDoc.ts, MeasureControl/record.ts, SearchControl/record.ts), so the measured walk on the merged tree is 463 = 453 + 10 (nine record modules plus the persisted-filter parser sunk into model). The pin is recomputed from the tree; no main hunk is reverted.",
     "mainBlob": "daf16072428640cc8ed7d9ec69748c290fae436e"
   },
   {
