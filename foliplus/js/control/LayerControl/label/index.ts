@@ -110,8 +110,8 @@ const readDeclaredLabel = (raw: DeclaredLabel | undefined): Partial<LabelConfig>
 
 /**
  * LabelManager owns per-layer label state, the per-layer plans and the
- * per-layer canvases. state and persistence are written to LayerPersistence
- * by LayerUI.
+ * per-layer canvases. state and persistence are written to the layer_doc
+ * intent domain through the LayerPersistence projection by LayerUI.
  *
  * Panes are NOT this manager's anymore: the label pane is a declared
  * `role: "label"` PaneSpec of the layer's surface, created when the

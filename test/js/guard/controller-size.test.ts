@@ -63,8 +63,10 @@ const CONTROLLER = resolve(
  *  deleting the pending fields and both controller methods. The B4b-1 FILTER
  *  slice then removed the controller's host filter publish callback (-8), for
  *  the measured 2118. B4b-2b moves the content composite into core and deletes
- *  the count listener and half-funnel methods, for the measured 2111. */
-const BUDGET = 2111;
+ *  the count listener and half-funnel methods, for the measured 2111. The
+ *  LayerPersistence narrowing drops the teardown's persistence dependency and
+ *  its adapter flush/teardown methods, for the measured 2109. */
+const BUDGET = 2109;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

@@ -619,7 +619,6 @@ class LayerController implements LayerAPI {
       panesOf: () => this.panes,
       labelOf: () => this.label,
       filterFrameOf: () => this.filterFrame,
-      persistenceOf: () => this.persistence,
       controlStateOf: () => this.controlState,
       eventsOf: () => this.events,
       logOf: () => this.log,
@@ -884,7 +883,6 @@ class LayerController implements LayerAPI {
       filterCache: this.filterCache,
       layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
       counts: this.counts,
-      persistence: this.persistence,
       label: this.label,
       apply: command => this.applyCommand(command),
       beginOperation: () => this.beginOperation(),
@@ -1779,7 +1777,7 @@ class LayerController implements LayerAPI {
    * a component that clears its own data must not hand the next draw the
    * tuning the user arranged for the previous one.
    *
-   * Deliberately no `flushAll`: `saveState` only schedules a write when order,
+   * Deliberately no flush: `saveState` only schedules a write when order,
    * intent, label or real filter state was actually dropped. The label config
    * is destroyed by this explicit drop-all; the order doc and layer registry
    * entry stay, and a caller can still flush on its own schedule.
