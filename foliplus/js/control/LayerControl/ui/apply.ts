@@ -45,6 +45,7 @@ import {
   PANE_ROLE,
   carrierTargetOf,
   getLayerAlpha,
+  intentChangeChannelOf,
   setLayerAlpha,
 } from "#core/layer/index.js";
 
@@ -421,8 +422,10 @@ type ProjectionBatch = ReadonlyArray<ProjectionDeltaItem>;
 
 /** One layer's last written projection plus the carrier identity it landed
  *  on. Per UI instance (a WeakMap key), dropped with the UI and by
- *  {@link dropApplied} on the delete path. */
-type AppliedRow = Projection & { carrier: unknown };
+ *  {@link dropApplied} on the delete path. The intent half of the diff lives
+ *  in the core-owned {@link intentChangeChannelOf}, so it is not duplicated
+ *  here. */
+type AppliedRow = Omit<Projection, "intent"> & { carrier: unknown };
 
 const appliedRows = new WeakMap<LayerUI, Map<string, AppliedRow>>();
 
@@ -438,6 +441,7 @@ const appliedOf = (ui: LayerUI): Map<string, AppliedRow> => {
 /** Drop one layer's last-write record (delete path). */
 const dropApplied = (ui: LayerUI, id: string): void => {
   appliedRows.get(ui)?.delete(id);
+  intentChangeChannelOf(ui, ui.events).drop(id);
 };
 
 /** Diff one entry's current projection against the last one we wrote, and call
@@ -493,12 +497,6 @@ const projectEntry = (
   const next = projectLayer(ui, layerInfo);
   let prev = appliedOf(ui).get(id);
 
-  // Whether this call is the first projection for this id. Recorded from the
-  // pre-init state of `prev`, because `applyProjection` seeds a baseline
-  // projection into `appliedOf(ui)` on its first run — subsequent calls then
-  // diff against that baseline (see below).
-  const isFirstPass = !prev;
-
   if (!prev) {
     // First pass — the baseline is what the map currently shows, not the
     // author's declared default. A layer that hasn't been added to the map
@@ -516,7 +514,6 @@ const projectEntry = (
     const baselineVisible = layer ? ui.c.map.hasLayer(layer) : intentVisibleOf(ui, id);
     prev = {
       id,
-      intent: { visible: baselineVisible },
       effectiveShown: baselineVisible,
       opacity: undefined,
       carrier: null,
@@ -607,7 +604,10 @@ const projectEntry = (
   //    is not a user action). `prev.intent.visible` is the value we last
   //    recorded — updated by the `setApplied` write below — so a repeated
   //    call with the same intent is a no-op.
-  const intentMoved = !isFirstPass && prev.intent?.visible !== next.intent.visible;
+  const intentMoved = intentChangeChannelOf(ui, ui.events).record(
+    id,
+    next.intent.visible,
+  );
 
   // 4. Submit the new baseline *before* returning. Reentrant callers — an
   //    operation layer that re-projects inside its own notify, or the next
@@ -693,7 +693,8 @@ const emitDelta = (
   // revision is the cross-event gate: if a newer INTENT for this id went out
   // while the CHANGE was delivered, this round's INTENT would duplicate the
   // final state, so it is dropped.
-  const intentRevision = delta.intentMoved ? nextIntentRevision(layerInfo) : null;
+  const intentChannel = intentChangeChannelOf(ui, ui.events);
+  const intentRevision = delta.intentMoved ? intentChannel.claim(layerInfo) : null;
   // Both halves deliver settled: a consumer that throws is recorded and the
   // round continues to the consumers behind it, so one broken subscriber
   // cannot steal the flip from the others — nor, below, the intent half from
@@ -713,22 +714,18 @@ const emitDelta = (
   }
   if (delta.intentMoved) {
     if (!entryStillRegistered(ui, layerInfo)) return failure;
-    if (!isCurrentIntentRevision(layerInfo, intentRevision)) return failure;
     // Superseding, not plain emit: a subscriber that corrects the intent
     // inside this notify fires a reentrant round for the same id, and the
     // outer delivery would otherwise continue handing the subscribers behind
     // it a value the correction has already replaced — final state correct,
     // last payload stale. The round emitted after the reentry wins, and this
     // delivery stops where it was superseded.
-    const intentFailure = ui.events.emitSupersedingSettled(
-      EVENTS.LAYER_INTENT_CHANGE,
+    const intentFailure = intentChannel.publish(
+      layerInfo,
       layerInfo.id,
-      {
-        id: layerInfo.id,
-        kind: layerInfo.kind,
-        intent: { visible: intentVisibleOf(ui, layerInfo.id) },
-      },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
+      layerInfo.kind,
+      intentVisibleOf(ui, layerInfo.id),
+      intentRevision,
     );
     // The CHANGE half's failure is the one to surface: it happened first, and
     // an INTENT that never ran because the CHANGE consumer threw is exactly
@@ -752,30 +749,6 @@ const notifyDelta = (
   const failure = emitDelta(ui, layerInfo, delta);
   if (failure) throw failure.error;
 };
-
-/** One monotonically increasing counter per registry entry, bumped each time an
- *  INTENT for that entry is emitted. It answers "did a newer intent write
- *  happen while this round was between its CHANGE and its INTENT?" — the
- *  cross-event half of the reentrancy contract that same-event superseding
- *  cannot cover.
- *
- *  Stored on the entry itself: the counter shares the entry's lifetime, so a
- *  long-lived map cannot accumulate a row per dynamic id. Unregister, delete,
- *  and same-id replacement need no cleanup — the retired entry loses its
- *  business reachability and the WeakMap lets it go, and a replacement under
- *  the same id starts at its own revision instead of inheriting the old one. */
-const intentRevisions = new WeakMap<LayerRecord, number>();
-
-const nextIntentRevision = (entry: LayerRecord): number => {
-  const next = (intentRevisions.get(entry) ?? 0) + 1;
-  intentRevisions.set(entry, next);
-  return next;
-};
-
-const isCurrentIntentRevision = (
-  entry: LayerRecord,
-  revision: number | null,
-): boolean => revision !== null && intentRevisions.get(entry) === revision;
 
 /** Notify a batch of passes in the order they were swept, without
  *  interleaving. Each item's entry travels with its delta and `emitDelta`

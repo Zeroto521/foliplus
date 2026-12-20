@@ -128,7 +128,10 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     },
   ],
   LAYER_INTENT_CHANGE: [
-    { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_DEBT },
+    {
+      file: "foliplus/js/core/layer/runtime/intentChange.ts",
+      reason: "the core-owned intent channel is the only writer of this event",
+    },
   ],
   LAYER_CHANGE: [
     { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_DEBT },
@@ -242,7 +245,7 @@ describe("state-derived event emitter", () => {
     }
     observed.get("LAYER_INTENT_CHANGE")?.clear();
     expect(violations(observed)).toContain(
-      "foliplus/js/control/LayerControl/ui/apply.ts: stale entry for LAYER_INTENT_CHANGE (no emit remains)",
+      "foliplus/js/core/layer/runtime/intentChange.ts: stale entry for LAYER_INTENT_CHANGE (no emit remains)",
     );
   });
 
