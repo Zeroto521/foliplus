@@ -327,6 +327,7 @@ export {
   parseEvents,
   parseEventCatalog,
   parseEventPolicies,
+  sourceOfPolicies,
   findEventNameDrift,
   findEventCatalogDrift,
   main,

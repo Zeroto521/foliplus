@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
+import { CORE_OWNER_AUTHORITY, ensureOwnerApi } from "#core/controlIdentity.js";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 
@@ -142,6 +142,34 @@ describe("BaseControl", () => {
     ctrl.onAdd();
 
     expect(producer).not.toBeNull();
+    ctrl.onRemove();
+  });
+
+  it("claims owner identity when the event runtime cannot mount", () => {
+    const degraded = { on: vi.fn(), off: vi.fn() } as any;
+    ensureOwnerApi(degraded);
+    const unavailable = vi.fn(() => {
+      throw new Error("events unavailable");
+    });
+    Object.defineProperty(degraded.foliplus, "events", {
+      configurable: true,
+      get: () => undefined,
+      set: unavailable,
+    });
+
+    class IdentityOnlyCtrl extends BaseControl {
+      static ownerNamespace = "acme.identity-only";
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    const ctrl = new IdentityOnlyCtrl();
+    ctrl._map = degraded;
+
+    const container = ctrl.onAdd();
+    expect(container).toBeInstanceOf(HTMLElement);
+    expect(unavailable).toHaveBeenCalled();
+    expect(degraded.foliplus.registerOwner).toBeTypeOf("function");
     ctrl.onRemove();
   });
 
