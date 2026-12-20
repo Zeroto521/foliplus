@@ -61,11 +61,8 @@ const CONTROLLER = resolve(
  *  (+4, the try/finally and its call) for the measured 2179. B4b-1 then moved
  *  the LAYER_VIEW_CHANGED publication seam into the core ViewChangeChannel,
  *  deleting the pending fields and both controller methods, for the measured
- *  2126. The EWB-1 cleanup makes `orderDoc` a private backing field with a
- *  read-only getter (+6 net: the field, its accessor and the JSDoc) so an
- *  external assignment can no longer bypass the apply funnel, for the
- *  measured 2132. */
-const BUDGET = 2132;
+ *  2126. */
+const BUDGET = 2126;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

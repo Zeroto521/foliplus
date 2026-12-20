@@ -189,7 +189,7 @@ const RULES: Rule[] = [
     why: "author-default visible must bump",
   },
   {
-    key: "raw:this._orderDoc =",
+    key: "raw:this.orderDocValue =",
     file: "control/LayerControl/controller.ts",
     funnels: ["setOrderDoc", "applyCommand"],
     versioned: true,

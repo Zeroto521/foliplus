@@ -291,17 +291,11 @@ class LayerController implements LayerAPI {
    *  the single source; this mirror is re-derived on every applyCommand and is
    *  never persisted. Reads go through `folderView` / `folderOf`. */
   private folderViewValue!: FolderView;
-  /** The single order source: the order document. The layout mirror and
-   *  the registry array are DERIVED from it by resolveOrderView,
-   *  so nothing can diverge from the doc by construction. Persisted as the
-   *  bare record (no version); an unknown record is dropped and rebuilt as
-   *  the default. */
-  private _orderDoc!: OrderDoc;
-  /** Read-only view of the order document. The field is private because an
-   *  external assignment would replace the doc behind the one apply funnel;
-   *  every write goes through `setOrderDoc` (boot seed) or `applyCommand`. */
+  /** The single order source (layout mirror and registry array are DERIVED
+   *  from it). Read via orderDoc; write only in setOrderDoc / applyCommand. */
+  private orderDocValue!: OrderDoc;
   get orderDoc(): OrderDoc {
-    return this._orderDoc;
+    return this.orderDocValue;
   }
   /** CONF.data declaration order (the default layout source). */
   private declarations: LayerDeclaration[] = [];
@@ -943,7 +937,7 @@ class LayerController implements LayerAPI {
    *  Only the boot storage seed may call this, before the panel exists; it is
    *  not a general doc-write path and must not be reused as one. */
   private setOrderDoc(doc: OrderDoc): void {
-    this._orderDoc = doc;
+    this.orderDocValue = doc;
   }
 
   /** The single resolve: rows/entries/z from one resolveView call (design note: rows, entries and z come from one single resolveView call
@@ -977,7 +971,7 @@ class LayerController implements LayerAPI {
           current: this.orderDoc,
           layers: this.layerRegistry.layers,
           assign: doc => {
-            this._orderDoc = doc;
+            this.orderDocValue = doc;
           },
           commit: view => {
             this.lastView = view;
