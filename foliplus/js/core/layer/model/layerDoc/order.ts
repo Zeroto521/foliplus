@@ -1,4 +1,4 @@
-// core/layer/model/persist — load/save the `order` domain of the layer_doc record.
+// core/layer/model/layerDoc/order — load/save the `order` domain of the layer_doc record.
 // Transient home; no new logic here.
 //
 // The key is map-scoped through layerDocKeyOf and the domain has NO version field
@@ -11,8 +11,8 @@
 // at the 2000-node ceiling that is roughly 32 KB of extra localStorage, a bounded
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
-import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
-import { layerDocDomainOf } from "./layerDoc/index.js";
+import { type OrderDoc, sanitizeOrderDoc } from "../doc.js";
+import { layerDocDomainOf } from "./index.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
