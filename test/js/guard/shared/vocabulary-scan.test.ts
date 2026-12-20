@@ -1,4 +1,5 @@
 // test/js/guard/shared/vocabulary-scan.test — the scanner kit's contract.
+import { walkFiles } from "./source-scan.js";
 import {
   STRING_MARK,
   codeOnly,
@@ -6,7 +7,7 @@ import {
   tokenizeStrings,
 } from "./vocabulary-scan.js";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 const ROOT = process.cwd();
@@ -125,10 +126,47 @@ const SHARED_CODE_ONLY_GUARDS = [
 /** Guards that must not see string/template contents: a banned token quoted
  *  in a message is not a use, so they import codeOnlyLiterals. */
 const SHARED_CODE_ONLY_LITERAL_GUARDS = [
+  "test/js/guard/dimension-registry.test.ts",
   "test/js/guard/panel-row-sequence.test.ts",
   "test/js/guard/row-frame-commit.test.ts",
   "test/js/guard/row-order-invariance.test.ts",
+  "test/js/guard/skip-todo-allowlist.test.ts",
 ] as const;
+
+/** Guards importing the literals stripper, from source text keyed by repo
+ *  path. A guard may import through any relative path (`./shared/`,
+ *  `../shared/`, `./` from shared/) and a multi-line import, so the specifier
+ *  is resolved against the file's own directory instead of matched as one
+ *  literal string. The list above is the reviewed subset; a guard that
+ *  migrates without registering is exactly the omission this derives against. */
+const literalStripperImporters = (
+  sources: Readonly<Record<string, string>>,
+): string[] =>
+  Object.entries(sources)
+    .filter(([rel]) => rel.endsWith(".test.ts"))
+    .filter(([rel, src]) =>
+      [
+        ...src.matchAll(
+          /^import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["']([^"']+)["']/gm,
+        ),
+      ].some(
+        ([, names, spec]) =>
+          /\bcodeOnlyLiterals\b/.test(names) &&
+          resolve(ROOT, dirname(rel), spec) ===
+            resolve(ROOT, "test/js/guard/shared/vocabulary-scan.js"),
+      ),
+    )
+    .map(([rel]) => rel)
+    .sort();
+
+/** The real guard test tree, keyed by repo path. */
+const guardTestSources = (): Record<string, string> =>
+  Object.fromEntries(
+    [...walkFiles(resolve(ROOT, "test/js/guard"), { extensions: [".ts"] })]
+      .map(file => relative(ROOT, file).replace(/\\/g, "/"))
+      .filter(rel => rel.endsWith(".test.ts"))
+      .map(rel => [rel, readFileSync(resolve(ROOT, rel), "utf8")]),
+  );
 
 type Stripper = "codeOnly" | "codeOnlyLiterals";
 
@@ -175,6 +213,38 @@ describe("codeOnly ownership", () => {
     expect(ownerViolations(sources(), expectedGroups())).toEqual([]);
   });
 
+  it("registers every guard that imports the literals stripper", () => {
+    // A migration that forgets the registry leaves the guard unchecked: the
+    // owned list must equal what the tree actually imports, not a subset.
+    const actual = literalStripperImporters(guardTestSources());
+    expect(actual.length).toBeGreaterThanOrEqual(5);
+    expect(actual).toEqual([...SHARED_CODE_ONLY_LITERAL_GUARDS].sort());
+  });
+
+  it("derives importers through multi-line and any relative path", () => {
+    const sources = {
+      "test/js/guard/multi-line.test.ts": [
+        "import {",
+        "  codeOnly,",
+        "  codeOnlyLiterals,",
+        '} from "./shared/vocabulary-scan.js";',
+      ].join("\n"),
+      "test/js/guard/nested/deep.test.ts":
+        'import { codeOnlyLiterals } from "../shared/vocabulary-scan.js";',
+      "test/js/guard/shared/local.test.ts":
+        'import { codeOnlyLiterals } from "./vocabulary-scan.js";',
+      "test/js/guard/comment-only.test.ts":
+        'import { codeOnly } from "./shared/vocabulary-scan.js";',
+      "test/js/guard/fixture.test.ts":
+        "const text = 'import { codeOnlyLiterals } from \"./shared/vocabulary-scan.js\";';",
+    };
+    expect(literalStripperImporters(sources)).toEqual([
+      "test/js/guard/multi-line.test.ts",
+      "test/js/guard/nested/deep.test.ts",
+      "test/js/guard/shared/local.test.ts",
+    ]);
+  });
+
   it("turns RED on a re-added copy, a dropped import and a wrong primitive", () => {
     const expected = expectedGroups();
     const literal = SHARED_CODE_ONLY_LITERAL_GUARDS[0];
@@ -197,5 +267,18 @@ describe("codeOnly ownership", () => {
     expect(ownerViolations(src, { ...expected, [literal]: "codeOnly" })).toEqual([
       `${literal}: no shared codeOnly import`,
     ]);
+  });
+
+  it("turns RED on a re-added copy in every registered literals guard", () => {
+    const expected = expectedGroups();
+    const src = sources();
+    for (const literal of SHARED_CODE_ONLY_LITERAL_GUARDS) {
+      const withLocalCopy = [src[literal], "const codeOnly = (s: string) => s;"].join(
+        "\n",
+      );
+      expect(ownerViolations({ ...src, [literal]: withLocalCopy }, expected)).toEqual([
+        `${literal}: local codeOnly copy`,
+      ]);
+    }
   });
 });
