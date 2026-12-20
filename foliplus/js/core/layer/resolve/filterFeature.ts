@@ -44,8 +44,11 @@ import {
   filterKey,
   filterStep,
 } from "./filterEval.js";
-import type { FeatureCarrier } from "#core/value/index.js";
-import { isFiniteNumber, isInternalProperty } from "#core/value/index.js";
+import {
+  type FeatureCarrier,
+  isFiniteNumber,
+  isInternalProperty,
+} from "#core/value/index.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean
  *  (boolean is stored raw — never stringified, so bool true and string

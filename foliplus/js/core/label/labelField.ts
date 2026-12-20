@@ -4,8 +4,7 @@
 // offers, and which one to fall back to when the user has not chosen — so the
 // answers live here rather than drifting apart per component.
 import { walkLeaf } from "../layer/runtime/walkLeaf.js";
-import { isInternalProperty } from "../value/index.js";
-import { leafProperties } from "#core/value/index.js";
+import { isInternalProperty, leafProperties } from "#core/value/index.js";
 
 /**
  * One labelable field found on a layer's features.

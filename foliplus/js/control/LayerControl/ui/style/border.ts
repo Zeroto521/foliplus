@@ -83,7 +83,6 @@ import {
   OVERLAY_IDS,
   ensureOverlayRegistry,
 } from "#core/overlay/index.js";
-import { leafProperties } from "#core/value/index.js";
 import {
   CATEGORY_SCHEMES,
   CLASS_COUNT,
@@ -91,6 +90,7 @@ import {
   VALUE_KIND,
   getColorScale,
   inferFieldKind,
+  leafProperties,
 } from "#core/value/index.js";
 import {
   type DisplayModeSpec,
