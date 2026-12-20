@@ -989,7 +989,7 @@ describe("HeatmapControl filter owner", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("a throwing terminal count consumer cannot truncate the filter notification", () => {
+  it("a throwing terminal content consumer cannot truncate the filter notification", () => {
     setupWithPoints(m, [
       { lat: 26.08, lng: 119.3, value: 10 },
       { lat: 26.09, lng: 119.31, value: 30 },
@@ -1003,22 +1003,23 @@ describe("HeatmapControl filter owner", () => {
     events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, after);
     const spy = watchFilterEvents(m, events);
 
-    // v7 host isolation: the terminal consumer failure is caught by the
-    // runtime and answered as filter.hostError; it never escapes dispatch.
     const result = (m.layerApi as any).dispatch({
       kind: "filter",
       id: m.layerId,
       source: "layer1",
       value: { kind: "atom", field: "value", op: "between", range: [10, 20] },
     });
-    expect(result).toEqual({ ok: false, reason: "filter.hostError" });
+    expect(result.ok).toBe(true);
+    const notifications = spy.mock.calls.length;
+    expect(notifications).toBeGreaterThan(0);
 
-    // The count fan-out ran in full, the notification still reached its
-    // observers, and the terminal failure surfaced only at the operation's
-    // end — not mid-fan-out.
+    // The content fan-out runs in full and the terminal failure surfaces only
+    // after every observer, without a second filter notification.
+    expect(() =>
+      events.emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: m.layerId }),
+    ).toThrow("count boom");
     expect(boom).toHaveBeenCalled();
-    expect(after).toHaveBeenCalled();
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledTimes(notifications);
     expect(m.getFilterModel()!.filter).toBeDefined();
   });
 

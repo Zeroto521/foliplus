@@ -29,7 +29,10 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { INTENT, setIntent } from "#control/LayerControl/ui/intent.js";
-import { claimLayerControlEntry } from "#control/LayerControl/ui/lifecycle.js";
+import {
+  claimLayerControlEntry,
+  onLayerItemCountChange,
+} from "#control/LayerControl/ui/lifecycle.js";
 import {
   rebuildList,
   toggleAll,
@@ -252,7 +255,8 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const item = findItem(ui, "overlay1");
       item.removeAttribute(CONST.DATA.TITLE);
 
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
+      vi.spyOn((manager as any).counts, "getFeatureCount").mockReturnValue(7);
+      onLayerItemCountChange(ui, "overlay1");
 
       expect(item.title).toContain("7");
     });

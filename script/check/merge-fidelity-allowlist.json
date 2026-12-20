@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The strict-mode branch updates three pins it owns (the dead-export script, the deleted ledger and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled. This pin follows the current main blob after main itself edited the allowlist.",
-    "mainBlob": "e88775a43f325fa54f59215f867c327e4ba8621f"
+    "mainBlob": "9e249ee55172cf0bca85c518fd9ef1d30fc99afa"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -350,13 +350,18 @@
     "mainBlob": "677ce7699bace07a39d62468795adb84de16c185"
   },
   {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "B4b-2b adds core/layer/runtime/contentChange.ts on top of the merged tree. Main also carries its own intentChange.ts, so the merged pin is 454 against main's 453. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "mainBlob": "daf16072428640cc8ed7d9ec69748c290fae436e"
+  },
+  {
     "file": "test/js/guard/state-derived-event-emitter.test.ts",
     "reason": "B4b-2a adds LAYER_REMOVED/LAYER_DELETED to the exact permit table and derives the name pre-filter from the same list. Main's hunks are preserved verbatim (the diff against main only adds); the file cannot be byte-identical because the new events must be declared.",
     "mainBlob": "2b105e6e002011db6598e357435a8e9d7445f007"
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "B4b-1 (#2399) adds core/layer/runtime/intentChange.ts on top of main #2398's presenceEvent: the measured production module count on the merged tree is 453 (main's 452 plus this PR's one module), so the exact pin cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
-    "mainBlob": "677ce7699bace07a39d62468795adb84de16c185"
+    "reason": "B4b-1 (#2399) adds core/layer/runtime/intentChange.ts on top of main #2398's presenceEvent, and B4b-2b adds contentChange.ts: the measured production module count on the merged tree is 454. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "mainBlob": "daf16072428640cc8ed7d9ec69748c290fae436e"
   }
 ]
