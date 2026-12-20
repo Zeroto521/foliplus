@@ -249,6 +249,46 @@ describe("persistence queue", () => {
     expect(storage.counts.writes).toBe(5);
   });
 
+  it("a retry flush after a hook-driven reflush does not schedule another retry", () => {
+    // The terminal failure is reported just before the record is parked. An
+    // owner hook that flushes synchronously re-enters the queue while the
+    // outer call is still un-terminal: the inner manual flush restarts the
+    // budget and schedules one retry, then the outer call parks the record.
+    // That already-scheduled retry must not schedule a second one.
+    vi.useFakeTimers();
+    const storage = flakyStorage(99);
+    let flushedFromHook = false;
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: storage.port,
+        debounceMs: 5,
+        retryDelaysMs: [10, 20],
+        onFailure: () => {
+          if (flushedFromHook) return;
+          flushedFromHook = true;
+          handle.flush();
+        },
+      },
+    ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => 1);
+    vi.advanceTimersByTime(5); // initial write fails
+    vi.advanceTimersByTime(10); // retry 1 fails
+    vi.advanceTimersByTime(20); // retry 2 fails -> hook reflushes -> terminal
+    expect(storage.counts.writes).toBe(4);
+    expect(flushedFromHook).toBe(true);
+    // The retry the inner flush scheduled still runs, and its own budget is
+    // the fresh one, so it backs off once more before the record is parked.
+    vi.advanceTimersByTime(10);
+    expect(storage.counts.writes).toBe(5);
+    vi.advanceTimersByTime(20);
+    expect(storage.counts.writes).toBe(6);
+    vi.advanceTimersByTime(1000);
+    expect(storage.counts.writes).toBe(6);
+    expect(handle.read()!.value).toBe(1);
+  });
+
   it("isolates one throwing reducer inside a merged owner update", () => {
     const storage = flakyStorage();
     const failures: any[] = [];

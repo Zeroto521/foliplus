@@ -464,4 +464,70 @@ describe("persistence kernel", () => {
     expect(record.read()?.intent).toBe(15);
     record.dispose();
   });
+
+  it("resetForTests cancels the pending write and starts a fresh envelope", () => {
+    vi.useFakeTimers();
+    try {
+      const { port, store } = memoryStorage();
+      const map = {};
+      const handle = persistenceKernelOf(map, {
+        storage: port,
+        debounceMs: 10,
+      }).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+      const domain = handle.domain("value", numberCodec);
+      domain.submit(() => 1);
+      persistenceKernelOf(map).resetForTests();
+      vi.advanceTimersByTime(10);
+      // The debounced flush was cancelled: nothing reached storage.
+      expect(store.has("probe")).toBe(false);
+      expect(handle.read()).toBeNull();
+      expect(handle.stats().pending).toBe(0);
+      // The registration survives: the same handle writes again.
+      domain.submit(() => 2);
+      expect(handle.flush()).toBe(true);
+      expect(store.get("probe")).toEqual({ version: 1, value: 2 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports a non-Error transaction throw and tolerates a throwing hook", () => {
+    const { port } = memoryStorage();
+    const failures: Array<{ message: string; event?: string; cause?: unknown }> = [];
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: port,
+        onFailure: failure => {
+          failures.push({
+            message: failure.error.message,
+            event: failure.event,
+            cause: failure.error.cause,
+          });
+          throw new Error("broken hook");
+        },
+      },
+    ).registerRecord<{ value: number }>({
+      key: "tx",
+      version: 1,
+      failureEvent: "TX_FAILED",
+    });
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", numberCodec).submit(() => {
+          // eslint-disable-next-line no-throw-literal -- pinning the non-Error catch path
+          throw "plain string";
+        });
+      }),
+    ).toBe(false);
+    expect(failures).toEqual([
+      {
+        message: "[PersistenceKernel] persistence transaction failed",
+        event: "TX_FAILED",
+        cause: undefined,
+      },
+    ]);
+    // The hook's own throw was swallowed: the record still answers.
+    expect(handle.read()).toBeNull();
+  });
 });

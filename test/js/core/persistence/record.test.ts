@@ -1,0 +1,242 @@
+// test/js/core/persistence/record — the in-memory authority behind one
+// registered record, exercised through the kernel's public capability.
+//
+// These tests target the authority's edge transitions rather than the happy
+// path (kernel.test.ts owns that): epoch invalidation of captured updates, the
+// codec/owner lifecycle, reducer isolation, and the rollback bookkeeping a
+// failed transaction leaves behind.
+import { describe, expect, it, vi } from "vitest";
+import { persistenceKernelOf } from "#core/persistence/index.js";
+
+/** Minimal in-memory port: JSON-shaped store, three boolean-returning methods. */
+const memoryStorage = (seed: Record<string, unknown> = {}) => {
+  const store = new Map<string, unknown>(Object.entries(seed));
+  return {
+    store,
+    port: {
+      read: (key: string): unknown =>
+        store.has(key) ? structuredClone(store.get(key)) : null,
+      write: (key: string, value: unknown): boolean => {
+        store.set(key, structuredClone(value));
+        return true;
+      },
+      remove: (key: string): boolean => store.delete(key),
+    },
+  };
+};
+
+const numberCodec = {
+  parse: (raw: unknown): number => raw as number,
+  serialize: (value: number): unknown => value,
+};
+
+describe("record authority", () => {
+  it("discards a pending update captured before a drop (epoch)", () => {
+    vi.useFakeTimers();
+    try {
+      const { port, store } = memoryStorage();
+      const handle = persistenceKernelOf(
+        {},
+        { storage: port, debounceMs: 10 },
+      ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+      const domain = handle.domain("value", numberCodec);
+      const applied = vi.fn(() => 1);
+      domain.submit(applied);
+      handle.drop();
+      vi.advanceTimersByTime(10);
+      // The debounced flush fired, but the update belongs to the old epoch.
+      expect(applied).not.toHaveBeenCalled();
+      expect(store.has("probe")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("skips a pending update whose domain lost its codec", () => {
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => 1);
+    // The last owner unloads the codec; the queued update can no longer apply.
+    domain.dispose();
+    expect(handle.flush()).toBe(true);
+    expect(store.has("probe")).toBe(false);
+    expect(handle.read()).toBeNull();
+  });
+
+  it("a drop from inside a reducer discards the rest of that flush", () => {
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+      other: number;
+    }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    const later = vi.fn((value: number | undefined) => (value ?? 0) + 2);
+    // A second domain keeps the two updates in separate pending entries: the
+    // drop runs inside the first one's reducer, before the second applies.
+    domain.submit(() => {
+      handle.drop();
+      return 1;
+    });
+    handle.domain("other", numberCodec).submit(later);
+    handle.flush();
+    expect(later).not.toHaveBeenCalled();
+    // The first reducer still changed the authority, so the flush that ran the
+    // drop wrote it afterwards; the discarded update never contributed.
+    expect(store.get("probe")).toEqual({ version: 1, value: 1 });
+    expect(handle.read()).toEqual({ version: 1, value: 1 });
+  });
+
+  it("isolates a throwing reducer without reverting or swallowing its neighbours", () => {
+    const { port } = memoryStorage();
+    const failures: Array<{ message: string; event?: string; attempts: number }> = [];
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: port,
+        onFailure: failure =>
+          failures.push({
+            message: failure.error.message,
+            event: failure.event,
+            attempts: failure.attempts,
+          }),
+      },
+    ).registerRecord<{ value: number }>({
+      key: "probe",
+      version: 1,
+      failureEvent: "RECORD_WRITE_FAILED",
+    });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => 1);
+    handle.flush();
+    domain.submit(value => (value ?? 0) + 2);
+    domain.submit(() => {
+      throw new Error("boom");
+    });
+    domain.submit(value => (value ?? 0) + 3);
+    handle.flush();
+    expect(handle.read()!.value).toBe(6);
+    expect(failures).toEqual([
+      {
+        message: "[PersistenceRecord] persistence reducer failed for value: boom",
+        event: "RECORD_WRITE_FAILED",
+        attempts: 1,
+      },
+    ]);
+  });
+
+  it("reports a non-Error reducer throw without a cause", () => {
+    const { port } = memoryStorage();
+    const failures: Error[] = [];
+    const handle = persistenceKernelOf(
+      {},
+      { storage: port, onFailure: failure => failures.push(failure.error) },
+    ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => {
+      // eslint-disable-next-line no-throw-literal -- pinning the non-Error catch path
+      throw "plain string";
+    });
+    handle.flush();
+    expect(failures).toHaveLength(1);
+    expect(failures[0]!.message).toBe(
+      "[PersistenceRecord] persistence reducer failed for value",
+    );
+    expect(failures[0]!.cause).toBeUndefined();
+  });
+
+  it("keeps working when the owner's failure hook throws", () => {
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: port,
+        onFailure: () => {
+          throw new Error("broken hook");
+        },
+      },
+    ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => 1);
+    handle.flush();
+    domain.submit(value => (value ?? 0) + 2);
+    handle.flush();
+    // The hook's throw never reaches the record: the update still landed.
+    expect(handle.read()!.value).toBe(3);
+  });
+
+  it("keeps a domain dirty before the transaction dirty after its rollback", () => {
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      a: number;
+      b: number;
+    }>({ key: "probe", version: 1 });
+    handle.domain("a", numberCodec).submit(() => 1);
+    handle.flush();
+    expect(
+      handle.transaction(tx => {
+        tx.domain("a", numberCodec).submit(() => 99);
+        tx.domain("b", numberCodec).submit(() => {
+          throw new Error("rollback");
+        });
+      }),
+    ).toBe(false);
+    // `a` was dirty before the transaction, so the rollback keeps it dirty;
+    // `b` only became dirty inside it, so the rollback clears it.
+    expect(handle.read()).toEqual({ version: 1, a: 1 });
+    expect(handle.flush()).toBe(true);
+    expect(store.get("probe")).toEqual({ version: 1, a: 1 });
+  });
+
+  it("backs up a domain first registered inside a transaction reducer", () => {
+    const { port, store } = memoryStorage();
+    const failures: string[] = [];
+    const handle = persistenceKernelOf(
+      {},
+      { storage: port, onFailure: failure => failures.push(failure.error.message) },
+    ).registerRecord<{ a: number; b: number }>({ key: "probe", version: 1 });
+    handle.domain("a", numberCodec).submit(() => 1);
+    handle.flush();
+    expect(
+      handle.transaction(tx => {
+        tx.domain("a", numberCodec).submit(() => {
+          // Registers and stages `b` while the transaction is already
+          // applying, so `b` has no snapshot when the apply loop reaches it.
+          tx.domain("b", numberCodec).submit(() => {
+            throw new Error("b failed");
+          });
+          return 2;
+        });
+      }),
+    ).toBe(false);
+    // The rollback restored `b` to the value the lazy snapshot saw (nothing):
+    // without that snapshot `b` would keep a value the transaction never
+    // committed.
+    expect(handle.read()).toEqual({ version: 1, a: 1 });
+    expect(failures).toEqual([
+      "[PersistenceKernel] persistence transaction failed: b failed",
+    ]);
+    expect(handle.flush()).toBe(true);
+    expect(store.get("probe")).toEqual({ version: 1, a: 1 });
+    // A later owner can still write `b` cleanly.
+    handle.domain("b", numberCodec).submit(() => 5);
+    expect(handle.flush()).toBe(true);
+    expect(store.get("probe")).toEqual({ version: 1, a: 1, b: 5 });
+  });
+
+  it("counts an unreadable leftover domain as state when storage is already empty", () => {
+    const seeded = { version: 1, opaque: { kept: true } };
+    const { port } = memoryStorage({ probe: seeded });
+    const map = {};
+    const handle = persistenceKernelOf(map, { storage: port }).registerRecord({
+      key: "probe",
+      version: 1,
+    });
+    // Nothing was written yet: storage.remove reports false, but the loaded
+    // raw domain is state the drop had to discard, so the drop still succeeds.
+    expect(handle.drop()).toBe(true);
+    expect(handle.read()).toBeNull();
+  });
+});
