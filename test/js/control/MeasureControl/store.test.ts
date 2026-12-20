@@ -3,30 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/MeasureControl/const.js";
 import { MeasureStore } from "#control/MeasureControl/store.js";
 
-// Mock Storage + ensureEvents so the store is tested in isolation — the store's
-// own contract is array + id + persist/emit, not the localStorage I/O (covered
-// by platform/storage tests) or the event bus wiring (covered by manager tests).
-const storage = vi.hoisted(() => ({
-  loadRecord: vi.fn(),
-  saveRecord: vi.fn(),
-  loadVersioned: vi.fn(),
-  saveVersioned: vi.fn(),
-  createPersisted: vi.fn(),
-}));
+// The generic kernel owns the storage adapter, so the store is exercised
+// against the real jsdom localStorage (cleared before every test by the global
+// setup) instead of a mocked helper. The content report is injected: the
+// store's own contract is array + id + persist/report, not the LayerAPI wiring.
 const layerApi = vi.hoisted(() => ({
   dataChanged: vi.fn(),
-}));
-
-vi.mock("#platform/storage.js", async importOriginal => ({
-  // Keep the real key builder: CONST.STORAGE.KEY is derived from
-  // scopedStorageKey at import time, so the store persists under the same
-  // per-map key the production code computes.
-  ...(await importOriginal<typeof import("#platform/storage.js")>()),
-  loadRecord: storage.loadRecord,
-  saveRecord: storage.saveRecord,
-  loadVersioned: storage.loadVersioned,
-  saveVersioned: storage.saveVersioned,
-  createPersisted: storage.createPersisted,
 }));
 
 vi.mock("#core/overlay/hint.js", () => ({
@@ -39,93 +21,112 @@ vi.mock("#core/overlay/hint.js", () => ({
 // the store's T() scoped to whatever name setup.ts installed.
 window.CONFIG.name = "MeasureControl";
 
-/** Store bound to a map carrying a spy on its hint channel. */
-const makeStore = () => {
+/** Store bound to a map carrying a spy on its hint channel. Pass `map` to put
+ *  two stores on one map (the durable record is per map, not per instance). */
+const makeStore = (sharedMap?: L.Map) => {
   const showHint = vi.fn();
-  const map = {
-    foliplus: {
-      hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
-    },
-  } as unknown as L.Map;
+  const map =
+    sharedMap ??
+    ({
+      foliplus: {
+        hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
+      },
+    } as unknown as L.Map);
   return {
     store: new MeasureStore(map, makeControlEnv(), layerApi.dataChanged),
     showHint,
   };
 };
 
+/** A fresh map object: a fresh kernel and a fresh owner count. */
+const makeMap = (): L.Map =>
+  ({
+    foliplus: {
+      hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
+    },
+  }) as unknown as L.Map;
+
+/** Seed one stored envelope before a store mounts (the kernel reads once). */
+const seedRecord = (items: unknown, version: number = CONST.RECORD_VERSION) =>
+  window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify({ version, items }));
+
+/** The envelope of the last write, exactly as the kernel serialized it. */
+const lastEnvelope = (): { version: number; items: MeasureData[] } =>
+  JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!) as {
+    version: number;
+    items: MeasureData[];
+  };
+
+/** Spy the one storage primitive the kernel's port calls, and make it throw so
+ *  the port reports a rejected write. */
+const rejectWrites = () =>
+  vi
+    .spyOn(Object.getPrototypeOf(window.localStorage), "setItem")
+    .mockImplementation(() => {
+      throw new Error("quota");
+    });
+
 beforeEach(() => {
-  storage.loadRecord.mockReset();
-  // Versioned helpers: absent data falls through to the store's ?? [].
-  storage.loadVersioned.mockReset();
-  // Default success — a failure is an explicit per-test mock.
-  storage.saveVersioned.mockReset();
-  storage.saveVersioned.mockReturnValue(true);
-  // createPersisted: return a binding whose schedule() calls the mocked
-  // saveVersioned. This preserves the test's ability to assert on saveVersioned
-  // call arguments and return values while going through the binding layer.
-  storage.createPersisted.mockReset();
-  storage.createPersisted.mockImplementation(
-    ({
-      save,
-      onFlushError,
-    }: {
-      save: () => boolean;
-      onFlushError?: (err: unknown) => void;
-    }) => ({
-      schedule: () => {
-        const ok = save();
-        if (!ok) onFlushError?.(new Error("persist write failed"));
-      },
-      flush: () => {},
-      cancel: () => {},
-    }),
-  );
   layerApi.dataChanged.mockReset();
 });
 
 describe("MeasureStore — load", () => {
-  it("returns the persisted array", () => {
+  it("returns the persisted array read at registration", () => {
     const data = [{ id: "a", type: "marker" }];
-    storage.loadVersioned.mockReturnValue(data);
+    seedRecord(data);
     const store = makeStore().store;
-    expect(store.load()).toBe(data);
-    expect(storage.loadVersioned).toHaveBeenCalledWith(CONST.STORAGE.KEY, {
-      name: "MeasureControl",
-      dataField: "items",
-    });
+    expect(store.load()).toEqual(data);
   });
 
-  it("falls back to [] when the envelope holds no item array", () => {
-    // The helper rejects an envelope whose dataField is not an array, so
-    // the store only ever has to defend against an absent record.
-    storage.loadVersioned.mockReturnValue(null);
+  it("falls back to [] when the record holds no item array", () => {
+    seedRecord("not-an-array");
     expect(makeStore().store.load()).toEqual([]);
   });
 
-  it("falls back to [] when storage is null", () => {
-    storage.loadVersioned.mockReturnValue(null);
+  it("falls back to [] when the record is absent", () => {
     expect(makeStore().store.load()).toEqual([]);
+  });
+
+  it("discards a pre-envelope bare array instead of migrating it", () => {
+    // No compatibility branch: the old shape is not a record of this
+    // generation, so it is dropped once (release note) rather than re-wrapped.
+    window.localStorage.setItem(CONST.STORAGE.KEY, JSON.stringify([{ id: "a" }]));
+    expect(makeStore().store.load()).toEqual([]);
+  });
+
+  it("discards an older/unknown envelope version", () => {
+    seedRecord([{ id: "a" }], CONST.RECORD_VERSION + 1);
+    expect(makeStore().store.load()).toEqual([]);
+  });
+
+  it("discards a corrupt payload but writes nothing on read", () => {
+    seedRecord({ not: "an array" });
+    expect(makeStore().store.load()).toEqual([]);
+    // A refused domain is dropped on the next write, not rewritten by a read.
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBe(
+      JSON.stringify({ version: CONST.RECORD_VERSION, items: { not: "an array" } }),
+    );
   });
 });
 
 describe("MeasureStore — hydrate + all + count", () => {
   it("hydrate replaces the backing array without persisting", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a" }, { id: "b" }]);
+    store.hydrate([{ id: "a" }, { id: "b" }] as MeasureData[]);
     expect(store.all()).toHaveLength(2);
     expect(store.count()).toBe(2);
-    expect(storage.saveVersioned).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
   });
 
   it("all returns the live backing array reference", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a" }]);
+    store.hydrate([{ id: "a" }] as MeasureData[]);
     expect(store.all()).toBe(store.all());
   });
 
   it("hydrating the same data twice is idempotent and keeps the backing array", () => {
     const store = makeStore().store;
-    const entries = [{ id: "a" }, { id: "b" }];
+    const entries = [{ id: "a" }, { id: "b" }] as MeasureData[];
     store.hydrate(entries);
     const backing = store.all();
     store.hydrate(entries);
@@ -143,16 +144,16 @@ describe("MeasureStore — hydrate + all + count", () => {
 describe("MeasureStore — add", () => {
   it("appends a measurement, persists, and emits count", () => {
     const store = makeStore().store;
-    store.add({ id: "a", type: "marker" });
+    store.add({ id: "a", type: "marker" } as MeasureData);
     expect(store.all()).toHaveLength(1);
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(1);
+    expect(lastEnvelope().items).toHaveLength(1);
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("keeps order of insertion", () => {
     const store = makeStore().store;
-    store.add({ id: "a", type: "marker" });
-    store.add({ id: "b", type: "marker" });
+    store.add({ id: "a", type: "marker" } as MeasureData);
+    store.add({ id: "b", type: "marker" } as MeasureData);
     expect(store.all().map(m => m.id)).toEqual(["a", "b"]);
   });
 });
@@ -160,47 +161,49 @@ describe("MeasureStore — add", () => {
 describe("MeasureStore — remove", () => {
   it("filters out the id and persists", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a" }, { id: "b" }]);
-    storage.saveVersioned.mockClear();
+    store.hydrate([{ id: "a" }, { id: "b" }] as MeasureData[]);
     layerApi.dataChanged.mockClear();
     store.remove("a");
     expect(store.all().map(m => m.id)).toEqual(["b"]);
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(1);
+    expect(lastEnvelope().items).toEqual([{ id: "b" }]);
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("is a no-op persist when id is absent (still safe)", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a" }]);
-    storage.saveVersioned.mockClear();
+    store.hydrate([{ id: "a" }] as MeasureData[]);
     store.remove("missing");
     expect(store.all()).toHaveLength(1);
     // persist runs unconditionally — the contract is "remove then persist"
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(1);
+    expect(lastEnvelope().items).toEqual([{ id: "a" }]);
   });
 });
 
 describe("MeasureStore — update", () => {
   it("merges a patch into the matched measurement and persists", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a", type: "marker", lng: 1, lat: 2 }]);
-    storage.saveVersioned.mockClear();
+    store.hydrate([{ id: "a", type: "marker", lng: 1, lat: 2 }] as MeasureData[]);
     layerApi.dataChanged.mockClear();
     store.update("a", { lat: 9, address: "x" });
     const m = store.all()[0];
     expect(m.lat).toBe(9);
     expect(m.address).toBe("x");
     expect(m.lng).toBe(1); // untouched
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(1);
+    expect(lastEnvelope().items[0]).toEqual({
+      id: "a",
+      type: "marker",
+      lng: 1,
+      lat: 9,
+      address: "x",
+    });
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("is a no-op when id is not found (no persist)", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a" }]);
-    storage.saveVersioned.mockClear();
+    store.hydrate([{ id: "a" }] as MeasureData[]);
     store.update("missing", { lat: 9 });
-    expect(storage.saveVersioned).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
     expect(store.all()[0].lat).toBeUndefined();
   });
 });
@@ -208,8 +211,7 @@ describe("MeasureStore — update", () => {
 describe("MeasureStore — mutate", () => {
   it("applies fn to the matched measurement without persisting", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a", lng: 1, lat: 2 }] as any);
-    storage.saveVersioned.mockClear();
+    store.hydrate([{ id: "a", lng: 1, lat: 2 }] as MeasureData[]);
     layerApi.dataChanged.mockClear();
     store.mutate("a", m => {
       m.lng = 99;
@@ -217,42 +219,40 @@ describe("MeasureStore — mutate", () => {
     });
     expect(store.all()[0].lng).toBe(99);
     expect(store.all()[0].lat).toBe(98);
-    expect(storage.saveVersioned).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
     expect(layerApi.dataChanged).not.toHaveBeenCalled();
   });
 
   it("is a no-op when id is not found (fn is not called)", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a" }] as any);
+    store.hydrate([{ id: "a" }] as MeasureData[]);
     const fn = vi.fn();
     store.mutate("missing", fn);
     expect(fn).not.toHaveBeenCalled();
-    expect(storage.saveVersioned).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
   });
 });
 
 describe("MeasureStore — mutateAndPersist", () => {
   it("applies fn and persists + emits count", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a", lng: 1 }] as any);
-    storage.saveVersioned.mockClear();
+    store.hydrate([{ id: "a", lng: 1 }] as MeasureData[]);
     layerApi.dataChanged.mockClear();
     store.mutateAndPersist("a", m => {
       m.lng = 42;
     });
     expect(store.all()[0].lng).toBe(42);
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(1);
+    expect(lastEnvelope().items[0].lng).toBe(42);
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("is a no-op when id is not found (fn not called, no persist)", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a" }] as any);
+    store.hydrate([{ id: "a" }] as MeasureData[]);
     const fn = vi.fn();
-    storage.saveVersioned.mockClear();
     store.mutateAndPersist("missing", fn);
     expect(fn).not.toHaveBeenCalled();
-    expect(storage.saveVersioned).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
   });
 });
 
@@ -260,22 +260,21 @@ describe("MeasureStore — persistence precision compatibility", () => {
   it("writes a loaded legacy-rounded record back verbatim (no re-rounding/rewrite)", () => {
     // Old records stored 6-decimal rounded coordinates. New records keep
     // full precision; a legacy value is a valid low-precision original and
-    // must round-trip unchanged — the store serializes what it holds.
-    const store = makeStore().store;
+    // must round-trip unchanged — the record serializes what it holds.
     const legacy = { id: "m_legacy", type: "marker", lng: 121.987654, lat: 31.123457 };
-    store.hydrate([legacy]);
-    storage.saveVersioned.mockClear();
-    store.add({ id: "m_new", type: "marker", lng: 121.987654321, lat: 31.123456789 });
-
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(1);
-    const [, envelope] = storage.saveVersioned.mock.calls[0];
-    expect(envelope.data[0]).toEqual({
-      id: "m_legacy",
+    seedRecord([legacy]);
+    const store = makeStore().store;
+    store.hydrate(store.load());
+    store.add({
+      id: "m_new",
       type: "marker",
-      lng: 121.987654,
-      lat: 31.123457,
-    });
-    expect(envelope.data[1]).toEqual({
+      lng: 121.987654321,
+      lat: 31.123456789,
+    } as MeasureData);
+
+    const items = lastEnvelope().items;
+    expect(items[0]).toEqual(legacy);
+    expect(items[1]).toEqual({
       id: "m_new",
       type: "marker",
       lng: 121.987654321,
@@ -287,25 +286,35 @@ describe("MeasureStore — persistence precision compatibility", () => {
 describe("MeasureStore — clear", () => {
   it("empties the list and persists", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a" }, { id: "b" }]);
-    storage.saveVersioned.mockClear();
+    store.hydrate([{ id: "a" }, { id: "b" }] as MeasureData[]);
     layerApi.dataChanged.mockClear();
     store.clear();
     expect(store.all()).toEqual([]);
     expect(store.count()).toBe(0);
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(1);
+    expect(lastEnvelope().items).toEqual([]);
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("MeasureStore — persist failure", () => {
+  beforeEach(() => {
+    // A rejected write schedules the kernel's retry backoff; a fake clock
+    // keeps that timer from firing into a later test.
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
   it("hints once when writes are rejected, and keeps emitting the count", () => {
-    // The quota-exhausted state is environmental, so it is reported once rather
-    // than on every click.
-    storage.saveVersioned.mockReturnValue(false);
+    rejectWrites();
     const { store, showHint } = makeStore();
-    store.add({ id: "a", type: "marker" });
-    store.add({ id: "b", type: "marker" });
+    store.add({ id: "a", type: "marker" } as MeasureData);
+    store.add({ id: "b", type: "marker" } as MeasureData);
 
     // PERSIST: the hint stays until the user dismisses it rather than vanishing
     // mid-session, since the condition does not clear on its own.
@@ -316,23 +325,21 @@ describe("MeasureStore — persist failure", () => {
       "MeasureControl.err_not_saved",
       { duration: 0 },
     );
-    // Every change still writes and still refreshes the LayerControl count column.
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(2);
+    // Every change still attempts a write and still refreshes the count column.
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(2);
   });
 
   it("does not hint when the write succeeds", () => {
     const { store, showHint } = makeStore();
-    store.add({ id: "a", type: "marker" });
+    store.add({ id: "a", type: "marker" } as MeasureData);
     expect(showHint).not.toHaveBeenCalled();
   });
 
   it("surfaces every failure path, not only add", () => {
-    storage.saveVersioned.mockReturnValue(false);
+    rejectWrites();
     const { store, showHint } = makeStore();
-    store.hydrate([{ id: "a" }] as any);
+    store.hydrate([{ id: "a" }] as MeasureData[]);
 
-    storage.saveVersioned.mockClear();
     layerApi.dataChanged.mockClear();
     showHint.mockClear();
     store.remove("a");
@@ -340,7 +347,6 @@ describe("MeasureStore — persist failure", () => {
     store.update("missing", { lat: 1 });
 
     expect(showHint).toHaveBeenCalledTimes(1);
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(2);
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(2);
   });
 
@@ -348,25 +354,25 @@ describe("MeasureStore — persist failure", () => {
     // The flag is per store, not per module: a second layer panel on the same
     // page builds a fresh MeasureStore and must be able to warn too. A module
     // flag would suppress it forever.
-    storage.saveVersioned.mockReturnValue(false);
+    rejectWrites();
     const first = makeStore();
     const second = makeStore();
 
-    first.store.add({ id: "a" });
-    second.store.add({ id: "a" });
+    first.store.add({ id: "a" } as MeasureData);
+    second.store.add({ id: "a" } as MeasureData);
 
     expect(first.showHint).toHaveBeenCalledTimes(1);
     expect(second.showHint).toHaveBeenCalledTimes(1);
   });
 
   it("does not throw when the map has no hint surface", () => {
-    storage.saveVersioned.mockReturnValue(false);
+    rejectWrites();
     const store = new MeasureStore(
       {} as unknown as L.Map,
       makeControlEnv(),
       layerApi.dataChanged,
     );
-    expect(() => store.add({ id: "a", type: "marker" })).not.toThrow();
+    expect(() => store.add({ id: "a", type: "marker" } as MeasureData)).not.toThrow();
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 });
@@ -376,18 +382,18 @@ describe("MeasureStore — emitCount", () => {
     const store = makeStore().store;
     store.emitCount();
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
-    expect(storage.saveVersioned).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
   });
 });
 
 describe("MeasureStore — hydrate reference stability", () => {
   it("keeps the all() reference stable across hydrate calls", () => {
     const store = makeStore().store;
-    store.hydrate([{ id: "a" }] as any);
+    store.hydrate([{ id: "a" }] as MeasureData[]);
     const ref = store.all();
-    store.hydrate([{ id: "b" }] as any);
+    store.hydrate([{ id: "b" }] as MeasureData[]);
     expect(store.all()).toBe(ref);
-    expect(store.all()).toEqual([{ id: "b" }] as any);
+    expect(store.all()).toEqual([{ id: "b" }]);
   });
 });
 
@@ -408,70 +414,52 @@ describe("MeasureStore — nextId", () => {
 });
 
 describe("MeasureStore.persist — versioned envelope", () => {
-  it("delegates every write to saveVersioned with (key, {data, version, name, dataField})", () => {
+  it("writes the one envelope (key, {version, items})", () => {
     const store = makeStore().store;
-    store.add({ id: "a", type: "marker" } as any);
+    store.add({ id: "a", type: "marker" } as MeasureData);
 
-    expect(storage.saveVersioned).toHaveBeenCalledWith(CONST.STORAGE.KEY, {
-      data: store.all(),
+    expect(lastEnvelope()).toEqual({
       version: CONST.RECORD_VERSION,
-      name: "MeasureControl",
-      dataField: "items",
+      items: store.all(),
     });
   });
 
-  it("delegates an empty clear to saveVersioned with an empty list", () => {
+  it("writes an empty list on clear", () => {
     const store = makeStore().store;
     store.clear();
-    expect(storage.saveVersioned).toHaveBeenCalledWith(CONST.STORAGE.KEY, {
-      data: [],
-      version: CONST.RECORD_VERSION,
-      name: "MeasureControl",
-      dataField: "items",
-    });
-  });
-});
-
-describe("MeasureStore.load — envelope + legacy bare array + corrupt", () => {
-  it("reads whatever loadVersioned returns", () => {
-    const items = [{ id: "a" }];
-    storage.loadVersioned.mockReturnValue(items);
-    expect(makeStore().store.load()).toBe(items);
-  });
-
-  it("tolerates an older/unknown version value without migrating", () => {
-    // The envelope reader is tolerant forever: an old record stays readable
-    // and is only re-wrapped on the next save.
-    const items = [{ id: "a" }];
-    storage.loadVersioned.mockReturnValue(items);
-    expect(makeStore().store.load()).toBe(items);
-  });
-
-  it("falls back to [] when loadVersioned reports nothing", () => {
-    storage.loadVersioned.mockReturnValue(null);
-    expect(makeStore().store.load()).toEqual([]);
+    expect(lastEnvelope()).toEqual({ version: CONST.RECORD_VERSION, items: [] });
   });
 });
 
 describe("round-trip through the versioned envelope", () => {
   it("save then load returns the same measurements (envelope is transparent)", () => {
     const store = makeStore().store;
-    store.add({ id: "a", type: "marker" } as any);
-    store.add({ id: "b", type: "distance" } as any);
-    expect(storage.saveVersioned).toHaveBeenCalledTimes(2);
+    store.add({ id: "a", type: "marker" } as MeasureData);
+    store.add({ id: "b", type: "distance" } as MeasureData);
 
-    // A fresh store reads whatever the previous one wrote: the write-through
-    // is transparent to callers, so load() surfaces the items list the writer
-    // last handed to saveVersioned.
-    const [key, opts] = storage.saveVersioned.mock.calls.at(-1)! as [
-      string,
-      { data: unknown; version: number; name: string; dataField: string },
-    ];
-    expect(key).toBe(CONST.STORAGE.KEY);
-    expect(opts.version).toBe(CONST.RECORD_VERSION);
-    expect(opts.name).toBe("MeasureControl");
-    expect(opts.dataField).toBe("items");
-    storage.loadVersioned.mockReturnValue(opts.data);
+    // A fresh store reads what the previous one wrote: the write-through is
+    // transparent to callers.
     expect(makeStore().store.load()).toHaveLength(2);
+  });
+});
+
+describe("MeasureStore — one record per map", () => {
+  it("shares the authority and releases the record only with the last owner", () => {
+    const map = makeMap();
+    const first = makeStore(map).store;
+    const second = makeStore(map).store;
+    first.add({ id: "a", type: "marker" } as MeasureData);
+    // The second instance reads the same authority, not a private copy.
+    expect(second.load()).toHaveLength(1);
+    first.dispose();
+    // Still registered: the surviving owner keeps writing.
+    second.hydrate(second.load());
+    second.add({ id: "b", type: "marker" } as MeasureData);
+    expect(lastEnvelope().items).toHaveLength(2);
+    second.dispose();
+    // The last owner released the codec; a remount parses the stored slice.
+    const third = makeStore(map).store;
+    expect(third.load()).toHaveLength(2);
+    third.dispose();
   });
 });

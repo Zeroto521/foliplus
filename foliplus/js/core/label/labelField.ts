@@ -4,7 +4,7 @@
 // offers, and which one to fall back to when the user has not chosen — so the
 // answers live here rather than drifting apart per component.
 import { walkLeaf } from "../layer/runtime/walkLeaf.js";
-import { isInternalProperty } from "../value/index.js";
+import { isInternalProperty, leafProperties } from "#core/value/index.js";
 
 /**
  * One labelable field found on a layer's features.
@@ -16,11 +16,6 @@ interface LabelField {
    *  which only changes the picture for numbers. */
   numeric: boolean;
 }
-
-/** A leaf's `feature.properties`, when it has any. */
-const leafProperties = (leaf: L.Layer): Record<string, unknown> | null =>
-  (leaf as L.Layer & { feature?: { properties?: Record<string, unknown> } }).feature
-    ?.properties ?? null;
 
 /**
  * Whether a property value can be a label.

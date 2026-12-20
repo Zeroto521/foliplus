@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The strict-mode branch updates three pins it owns (the dead-export script, the deleted ledger and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled. This pin follows the current main blob after main itself edited the allowlist.",
-    "mainBlob": "9e249ee55172cf0bca85c518fd9ef1d30fc99afa"
+    "mainBlob": "523d1e1e99d195cac0c4cb8341096267195a2935"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -311,8 +311,8 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted. Main #2355 later re-pinned the attr.ts/extract.ts allowlist line numbers in this file; the merge carries those exactly (the only head delta is PRODUCTION_FILES 445 vs main's 444, from this PR's normalizer.ts), so the pin is refreshed to main's current blob.",
-    "mainBlob": "d4cb9544617bfd1d1c62fe23b293d3ae0bdf9c7d"
+    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted. Main #2355 later re-pinned the attr.ts/extract.ts allowlist line numbers in this file; the merge carries those exactly (the only head delta is PRODUCTION_FILES 445 vs main's 444, from this PR's normalizer.ts), so the pin is refreshed to main's current blob. S2 then added nine production modules of its own (core/persistence six files, core/layer/intentDoc.ts, MeasureControl/record.ts and SearchControl/record.ts) on top of main's 448, so the measured pin is 457 = main 448 + 9; no main hunk is reverted.",
+    "mainBlob": "6c64107f144ce31f601c1140ebd6da3bba5f919c"
   },
   {
     "file": "foliplus/js/control/LayerControl/domain/queryWalk.ts",
@@ -328,6 +328,11 @@
     "file": "test/js/core/layer/command/effect.test.ts",
     "reason": "B3 moves OrderView off the resolve owner module and onto the canonical public type exit (#core/layer/index.js); main #2388 rewrites the same import to the `import type` style. The merge keeps both intents: main's type-import style and B3's barrel source. The remaining delta from main is only that import line.",
     "mainBlob": "ca654d4483050bb5d7a4b9fb69d040415c200a78"
+  },
+  {
+    "file": "foliplus/js/core/layer/model/layerDoc.ts",
+    "reason": "S2 PersistenceKernel: the layer_doc record is re-based on the generic kernel in core/persistence. The envelope version gate, the in-memory authority, the one debounce value and the one storage write moved into the kernel; the public facade (layerDocKeyOf/read/save/queue/flush) and the record shape are unchanged. Main's latest hunk here is the shared MapLike import (#2389), which the merge keeps. The remaining difference is this reviewed ownership move, not a reverted main change.",
+    "mainBlob": "4b90bca07592476dc2e6e2bbed8769af9c62b3ff"
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
@@ -361,22 +366,612 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "B4b-1 (#2399) adds core/layer/runtime/intentChange.ts on top of main #2398's presenceEvent, and B4b-2b adds contentChange.ts: the measured production module count on the merged tree is 454. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
-    "mainBlob": "daf16072428640cc8ed7d9ec69748c290fae436e"
+    "reason": "Main (S2) pins the measured walk at 463 after its persistence modules. B4b-2b adds core/layer/runtime/contentChange.ts, so the merged walk is 464. The pin is recomputed from the tree; no main hunk is reverted.",
+    "mainBlob": "fe6760348bea9f23456dfd250009915737847053"
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "reason": "B4b-2b deletes the content composite and count listener, so the controller ratchet is recomputed to the measured 2111. No main hunk is reverted.",
+    "reason": "B4b-2b deletes the content composite and count listener, so the controller ratchet is recomputed to the measured value. No main hunk is reverted.",
     "mainBlob": "7fb35fc19a12695ebe660b2c4fc3e9a0cebefca2"
   },
   {
     "file": "test/js/guard/listener-guard.test.ts",
-    "reason": "Measure manager listener pins shift with the injected content callback; the measured raw listener lines are 472 and 503. No main hunk is reverted.",
+    "reason": "Measure manager listener pins shift with the injected content callback; the pin is the measured raw listener line list. No main hunk is reverted.",
     "mainBlob": "92793a4d144c2489605524e66f6b51254f388b54"
   },
   {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "B4b-2b appends its reviewed provenance entries to this allowlist; the pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
+    "mainBlob": "523d1e1e99d195cac0c4cb8341096267195a2935"
+  },
+  {
     "file": "CHANGELOG.md",
-    "reason": "The merge commit de5968da dropped main's #2403 changelog line; the immediately following commit restores main's exact CHANGELOG, so no main change is lost.",
-    "mainBlob": "68406743f843090d82e59ddab1de59db0060464c"
+    "reason": "A prior merge dropped main's #2403 changelog line; the following commit restores main's exact CHANGELOG, so no main change is lost.",
+    "mainBlob": "c7ddd437488d890b5f4b74d0b5d7e95a993ffd93"
+  },
+  {
+    "file": "foliplus/js/control/ExportControl/composition.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "8f73fb57ddcd1b41f1ace8ee3f9abda810f730e9"
+  },
+  {
+    "file": "foliplus/js/control/ExportControl/host.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "9781f3be1391abef05ca45c6693c35cbb6e6d6df"
+  },
+  {
+    "file": "foliplus/js/control/ExportControl/index.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "dba003de6acdf4ab220c2a22ed57436481e482b3"
+  },
+  {
+    "file": "foliplus/js/control/ExportControl/manager.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "805952ef56e46a57a73fa020f7997905768e41c2"
+  },
+  {
+    "file": "foliplus/js/control/ExportControl/persistence.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "8a40ac4b30de64159471a3949304ee41e97c3fe5"
+  },
+  {
+    "file": "foliplus/js/control/HeatmapControl/index.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "87e2eabff275806578c088199015a06ffff54319"
+  },
+  {
+    "file": "foliplus/js/control/HeatmapControl/manager/composition.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "cd0c77bf1c950962ac770a9224d541c78e3a64ac"
+  },
+  {
+    "file": "foliplus/js/control/HeatmapControl/manager/core.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "b8afcfc0e6ca3cf34479d74b3bea941d3f64d304"
+  },
+  {
+    "file": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "ee59489b1534a753bfae562f1bb65931a23d8f6f"
+  },
+  {
+    "file": "foliplus/js/control/HeatmapControl/manager/state.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "bc524a4adac7b25cb78b5248ecb74a4c803d5da7"
+  },
+  {
+    "file": "foliplus/js/control/HeatmapControl/manager/type.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "838dd430875448c9f9c29b353bd54c2e70e86218"
+  },
+  {
+    "file": "foliplus/js/control/HeatmapControl/render/init.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "e8045cf2020bf04a70f53ea3b9ae4b8443b1b963"
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/domain/filterHost.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "d89e1fc344b08cd6610e2b26be0b4c7aa9597c23"
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/label/index.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "7526c7eb2b4029949ffb1070121ecf71cac33cc7"
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/persistence/controlState.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "b8e5f5d8d94d87ecbab9d80fbd7831b87617d9bb"
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/persistence/index.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "cd14d8dceff8a511291bd58a582d498f49acd6b0"
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/ui/style/border.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "2245987473258cee201d35d846f7633b46d5f1de"
+  },
+  {
+    "file": "foliplus/js/control/MeasureControl/manager/index.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "62bcee2a85ea1656c5776a55c88a5285a72ff909"
+  },
+  {
+    "file": "foliplus/js/control/MeasureControl/record.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "8ed06d29f2ba41df47330d22c3d18151e6aedf0b"
+  },
+  {
+    "file": "foliplus/js/control/MeasureControl/store.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "30b274e8bdf816b3156ec4ddc51ab38b5c924600"
+  },
+  {
+    "file": "foliplus/js/control/SearchControl/logic/history.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "fd5e391e41530aecb1fb6d0691946dfe56331a70"
+  },
+  {
+    "file": "foliplus/js/control/SearchControl/logic/index.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "e82fd34d36137ce96b5995bc309a032ba7d00465"
+  },
+  {
+    "file": "foliplus/js/control/SearchControl/logic/lifecycle.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "38e31717c05ff77d898462a999e14660e7b569a9"
+  },
+  {
+    "file": "foliplus/js/control/SearchControl/record.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "80b3680ccfcfe3805466797c96b796e8284761fc"
+  },
+  {
+    "file": "foliplus/js/core/label/labelField.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "45f3539df5c20b3865104e3cca3f2113cd30813a"
+  },
+  {
+    "file": "foliplus/js/core/layer/api.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "1d9a79f7758e66de3cf56c01236386bcc48dcc5a"
+  },
+  {
+    "file": "foliplus/js/core/layer/index.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "cea7bfbdeee9b2f07a76f6cee604fa1eb38b80e8"
+  },
+  {
+    "file": "foliplus/js/core/layer/model/filterDoc.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "e34e0cebcb258893c4f5edadc4fd1ce772d4e61a"
+  },
+  {
+    "file": "foliplus/js/core/layer/model/intentDoc.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "995e727ae055fa6b10be7f978ee9081edc648f37"
+  },
+  {
+    "file": "foliplus/js/core/layer/model/layerDoc.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "c5f01f17bda6e81c46b4be7269c636b8e10b5bc9"
+  },
+  {
+    "file": "foliplus/js/core/layer/model/persist.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "bb51f717533712eb6d91fdaeaf86708dccb3f46b"
+  },
+  {
+    "file": "foliplus/js/core/layer/model/persistedFilter.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "185656fa181c1e7cdc8cc2f115a24c5f1ef8f528"
+  },
+  {
+    "file": "foliplus/js/core/layer/paint/authorFill.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "fda66fc5533463d6bf7ace6feec06393e146f804"
+  },
+  {
+    "file": "foliplus/js/core/layer/resolve/filterEval.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "8ed380bd9364d3d25126970bae439c3a26882608"
+  },
+  {
+    "file": "foliplus/js/core/layer/resolve/filterFeature.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "9aa1f4a16092cc7cd6b4c8257450fcf6fece1121"
+  },
+  {
+    "file": "foliplus/js/core/persistence/index.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "5c09ff75e882a99eb4474c3ec221d031d0972a8a"
+  },
+  {
+    "file": "foliplus/js/core/persistence/kernel.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "d611980d74baa0e47514a1f35a2754a4584195ad"
+  },
+  {
+    "file": "foliplus/js/core/persistence/queue.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "801aed7a6fd8d84a87e680c77adb63adfd611284"
+  },
+  {
+    "file": "foliplus/js/core/persistence/record.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "87e942ebf8e71a428ec8670a2e025496fda6e12b"
+  },
+  {
+    "file": "foliplus/js/core/persistence/storage.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "79efedf9ca60ce426cbb42f211165eeff6c53535"
+  },
+  {
+    "file": "foliplus/js/core/persistence/type.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "3f3fffa4b738dba6746990373570a253fd80d112"
+  },
+  {
+    "file": "foliplus/js/core/value/field.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "fe6f66ce43059ca1ea07aae32223342e17c64107"
+  },
+  {
+    "file": "foliplus/js/core/value/index.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "9f730382598cf8c33f7e72779230b3cc169d1305"
+  },
+  {
+    "file": "foliplus/js/core/value/ramp.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "8dde31bc6e5b2744dfe88457cbdfd5c43eb418f5"
+  },
+  {
+    "file": "foliplus/js/platform/storage.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "83178fabc95c51656503ef756225b36a7d3de4f9"
+  },
+  {
+    "file": "foliplus/js/platform/type.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "8a62b08527b872c7265dde739e04e85d0ff7c886"
+  },
+  {
+    "file": "test/js/browser/MeasureControl/seed_circle_storage.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "8a2ef7a5d81f1399ea9d5cdb650d688528d2b1c0"
+  },
+  {
+    "file": "test/js/browser/MeasureControl/seed_distance_storage.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "2eef611cac7f762736268a2b790df4b4f242d78c"
+  },
+  {
+    "file": "test/js/browser/MeasureControl/seed_marker_nulladdr_storage.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "59fdd52527398484adf1c3879bf7cb37650ddbc2"
+  },
+  {
+    "file": "test/js/browser/MeasureControl/seed_marker_popup_storage.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "f81327c3b175ea8b7a82a2e55d35d00b5be30022"
+  },
+  {
+    "file": "test/js/browser/MeasureControl/seed_marker_storage.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "93b4b589a6b077346b607695af45be18b53f82f1"
+  },
+  {
+    "file": "test/js/browser/MeasureControl/seed_polygon_storage.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "376568d5e4ae803523c40fabb84938d0abcc400a"
+  },
+  {
+    "file": "test/js/browser/SearchControl/seed_history_entry.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "3c78a53147918daa71ac35c829b80f83d4b2277d"
+  },
+  {
+    "file": "test/js/browser/SearchControl/seed_many_history.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "3d2999de6a57ad6ba9956bc82821800ce2251cff"
+  },
+  {
+    "file": "test/js/browser/SearchControl/seed_scrollable_history.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "35524c13343fa9aa1047df7875e14c123e013bd5"
+  },
+  {
+    "file": "test/js/control/ExportControl/composition.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "63109a5fe46511bf8e17a8868ea9cf432e90a692"
+  },
+  {
+    "file": "test/js/control/ExportControl/persistence.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "c0f139372aca0ca53ad23fca6847231adcdfa906"
+  },
+  {
+    "file": "test/js/control/HeatmapControl/manager/composition.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "0ab469fa7305ee7cf928adb539e09f825436d219"
+  },
+  {
+    "file": "test/js/control/HeatmapControl/manager/index.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "022fd57704491494f15899ffc7d644e1bea7b067"
+  },
+  {
+    "file": "test/js/control/HeatmapControl/manager/persistence.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "3fd8a95f7e617a4ac26f3fc8eccabd60f572084c"
+  },
+  {
+    "file": "test/js/control/HeatmapControl/manager/state.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "b054b2103c684f19b0bb89c6493496b480943dfd"
+  },
+  {
+    "file": "test/js/control/HeatmapControl/ui/index.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "fe21db3a9998c5ecf485b3ce49ca30daece5f28c"
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.delete.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "834e70ad49102bd2f2e7ea95ce48aef69afbc5d6"
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.fixture.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "e18143e676ca1c053a6ff77050515287aa253728"
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.lifecycle.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "9366de94783b456e82e4d3e15f4644bf752ca7cb"
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.name.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "f455bd5b3cba4cd2cb67aba88c5ca850f329b6ff"
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.order.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "47d64ba3265361bc82c5f8e0f044c6b5695b15e0"
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.persistence.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "af8ec0b52e0d349ea73212a52d5875d4b3e90a36"
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.standalone.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "7e66408fc2fcb0d9c2974381dda6825d0114cb29"
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.teardown.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "578526b68e5f0b9693b50c8f4e642f968b4511a9"
+  },
+  {
+    "file": "test/js/control/LayerControl/persistence/controlState.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "c28752f49a2b55ccffba7e772a796223b0f27f7e"
+  },
+  {
+    "file": "test/js/control/LayerControl/persistence/index.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "a20edd37feeb21436ab0b12f4734751b4b9dff1e"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/fixture.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "cfc6b1c7b938dd1bce97bfa110a038ece2fc0822"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/listPanel/visibility.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "948df2583e608f0ffd0081e82b739fb4a29cccf5"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/overlayPanel/rename.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "bd9a60337c9a024dc5dc952c15f9b88b732ef2b6"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/panelOpen.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "e7521c36a44baf398c381183f0723ec7a26bb1c6"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/state.persist.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "e381a19b55a03100ed9666760e68d5431b161e41"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/state.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "9fc2125c14ed7d22bb70bd3646367e4fe13feb5b"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/style/fill.category.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "9633e33692a0c73eb8b09ee5bfc1939b9de9f99b"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/style/fill.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "796a72a61fc95dbb54e5e50d15dd0a0212b8ce01"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/style/size.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "4f8f23dc3dd7542cd12f28ac951b753911fd3f9e"
+  },
+  {
+    "file": "test/js/control/MeasureControl/manager/index.persistence.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "02bb5eddc7c072903755366aa2e5aead18f0ed2a"
+  },
+  {
+    "file": "test/js/control/MeasureControl/store.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "4dea46339fde8386673ae33d058c8ed16634fe70"
+  },
+  {
+    "file": "test/js/control/SearchControl/logic/history.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "858ba8e7c4bf13312fada44d4e2ddbb1d134f838"
+  },
+  {
+    "file": "test/js/core/layer/model/filterDoc.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "2529e98476196185dd6938a9e7bd0c32312ffe09"
+  },
+  {
+    "file": "test/js/core/layer/model/intentDoc.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "e692c621b29dd62d7fd99b09ca1395cac42c60af"
+  },
+  {
+    "file": "test/js/core/layer/model/layerDoc.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "07f606879ab2e5d8b903a3310e325aab1c1da30d"
+  },
+  {
+    "file": "test/js/core/layer/model/persist.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "b26e680a98ac87b5fe90b4c91de25fe164dbdf64"
+  },
+  {
+    "file": "test/js/core/layer/model/persistedFilter.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "9a43673a0d39d701ce53c198d2c25fb7be66b80f"
+  },
+  {
+    "file": "test/js/core/layer/resolve/filterEval.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "0be5af8d33d9565a533b4a061813e674629a298c"
+  },
+  {
+    "file": "test/js/core/layer/resolve/view.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "5a998e6a514da09ca804a0256d788c98d346d713"
+  },
+  {
+    "file": "test/js/core/persistence/kernel.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "07c0b98cf2d6f17c4f47bc56593a9d550b3a6da9"
+  },
+  {
+    "file": "test/js/core/persistence/queue.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "be9cf5c10cea65d90f6e32dca39ba87e5e003d1b"
+  },
+  {
+    "file": "test/js/filter-store.fixture.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "b109eacb53ed556d4ff6c6fedadf72821bea57bb"
+  },
+  {
+    "file": "test/js/fixture.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "4badfc94a9cd5820a04150b53a2ef0a1941f414b"
+  },
+  {
+    "file": "test/js/guard/file-header.canonical.json",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "2b8d9d1dd936e4dd5f88de4600e0cd670994710c"
+  },
+  {
+    "file": "test/js/guard/filter-condition-ownership.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "7514b40d041d41a8b6e768c5c62b362b7265a259"
+  },
+  {
+    "file": "test/js/guard/filter-op-vocabulary.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "b7f16f6641e9397ea1c9dc98cd17f41682545e2b"
+  },
+  {
+    "file": "test/js/guard/layer-public-surface.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "136d9e0da2124a1a45fd03f7a41e092a7d7e64bc"
+  },
+  {
+    "file": "test/js/guard/layerdoc-single-record.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "5d55b0c16018888e86259d1028aca5ef423ff713"
+  },
+  {
+    "file": "test/js/guard/lifecycle-verb-vocabulary.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "4410b0a694bf7693a02ebdb035dd120e5404cb04"
+  },
+  {
+    "file": "test/js/guard/persisted-state-ownership.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "1af95917cda693918656ca6be70cae8d38c10b39"
+  },
+  {
+    "file": "test/js/guard/persistence-kernel-ownership.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "9e7e035730cfa2bddc465e7cfa1ecde2b476f38d"
+  },
+  {
+    "file": "test/js/guard/prototype-assembly.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "6b54453b1c78c54b7caf40552c1dade3dbff21ed"
+  },
+  {
+    "file": "test/js/guard/shared/cacheExemptions.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "69d532509ef7b41d2964b03a39f30d8397d1c021"
+  },
+  {
+    "file": "test/js/guard/shared/guardTreeSubjects.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "36cd4c182ca8adfdf0dab20e395e71c4a1d163f2"
+  },
+  {
+    "file": "test/js/guard/single-source-primitives.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "305a243fd2e69d3ca725b30ca0480cb2034c3a66"
+  },
+  {
+    "file": "test/js/guard/storage-key-scope.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "7cff207286c4edf9b8e3c44684aeaf244193884e"
+  },
+  {
+    "file": "test/js/guard/test-path-mirror.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "873e52aed4895e9f7384afe1405b5b92f996ad47"
+  },
+  {
+    "file": "test/js/perf/persistenceKernel.bench.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "78c5977251a1d057d744d98f38ab1b34bc6530cb"
+  },
+  {
+    "file": "test/js/perf/persistenceKernel.legacy.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "bffc5e0143c7efedcda8b634123b9f2c4c733908"
+  },
+  {
+    "file": "test/js/platform/storage.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "7b3f9201c122f3fac9d35055bf9d31295cc02e77"
+  },
+  {
+    "file": "test/js/script/filter-store-single-source.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "592690e85fd771822b3ce26da3ecf0cf4f54406f"
+  },
+  {
+    "file": "test/js/script/import-boundary.test.ts",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "fec34ff5330c7fa4cf4579571b3a31c43d4b1c1a"
+  },
+  {
+    "file": "test/js/snippet/SearchControl/seed_search_history.js",
+    "reason": "PR #2404 merged main 5ffd3fc38 and later main commits changed this file; the pin is refreshed to the current main blob so no main hunk is suppressed. Recompute, never widen.",
+    "mainBlob": "7dfce827ba763f45371e00dc96d5b538c44b0cbf"
+  },
+  {
+    "file": "foliplus/js/core/layer/filterDoc.ts",
+    "reason": "Main deleted this file after the merge parent; the entry pins null (absent at main) so only the deletion is excused and a later recreation resurfaces.",
+    "mainBlob": null
+  },
+  {
+    "file": "test/js/core/layer/filterDoc.test.ts",
+    "reason": "Main deleted this file after the merge parent; the entry pins null (absent at main) so only the deletion is excused and a later recreation resurfaces.",
+    "mainBlob": null
   }
 ]

@@ -50,6 +50,9 @@ export const seedControlFold = (
       ui: { foldedRoles, foldedFolders },
     }),
   );
+  // A fresh map identity is a fresh mount: the next read loads the seed
+  // instead of answering from the previous mount's kernel authority.
+  window.map = { ...window.map };
 };
 
 export const TEST_ENV = {
@@ -497,6 +500,9 @@ const initFixture = (
       CONST.STORAGE.KEY,
       JSON.stringify({ version: 2, intent: options.seed }),
     );
+    // A fresh map identity is a fresh mount: the controller below reads the
+    // seed instead of a previous mount's kernel authority.
+    window.map = { ...window.map };
   }
   // The OLD order seeds ({blocks,roles} tree, layout mirror, or flat order)
   // translate into the NEW layer_doc order domain so tests seed the same

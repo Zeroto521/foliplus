@@ -253,8 +253,8 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "unit test of the internal store implementation; the store is deliberately absent from the public barrel after v7",
   },
   {
-    file: "core/layer/filterDoc.test.ts",
-    spec: "#core/layer/filterDoc.js",
+    file: "core/layer/model/filterDoc.test.ts",
+    spec: "#core/layer/model/filterDoc.js",
     reason:
       "unit test of the filter segment writer; it is internal plumbing behind the core filter face, so the public barrel does not export it",
   },
@@ -673,6 +673,60 @@ describe("JS import boundaries", () => {
       v => v[2] === "non-control layer imports #control/*",
     );
     expect(violations, violations.map(v => v.join(" ")).join("\n")).toEqual([]);
+  });
+
+  // The generic persistence kernel is schema-agnostic shared infrastructure:
+  // it must never depend on the layer domain or a control, or it stops being
+  // reusable and creates a core/persistence -> core/layer -> core/persistence
+  // cycle. The reverse direction (layer -> persistence) is the intended one.
+  const isForbiddenKernelSpec = (spec: string): boolean =>
+    spec.startsWith("#core/layer") ||
+    spec.startsWith("#control/") ||
+    /(^|\/)\.\.\/layer\//.test(spec) ||
+    /(^|\/)\.\.\/(\.\.\/)?control\//.test(spec);
+
+  const kernelBoundaryViolations = (
+    sources: ReadonlyArray<readonly [string, string]>,
+  ): string[] => {
+    const violations: string[] = [];
+    for (const [rel, src] of sources) {
+      for (const spec of readImports(src)) {
+        if (isForbiddenKernelSpec(spec)) violations.push(`${rel}: ${spec}`);
+      }
+    }
+    return violations;
+  };
+
+  it("core/persistence imports neither the layer domain nor a control", () => {
+    const files = walkOnce(join(JS_ROOT, "core/persistence"));
+    // Empty-scan protection: a moved/renamed kernel directory must fail here,
+    // not pass because there was nothing to scan.
+    expect(files.length).toBeGreaterThanOrEqual(5);
+    const violations = kernelBoundaryViolations(
+      files.map(file => [relative(REPO_ROOT, file), sourceOf(file)] as const),
+    );
+    expect(violations, violations.join("\n")).toEqual([]);
+  });
+
+  it("the kernel layering guard is live (injected layer/control imports are RED)", () => {
+    expect(
+      kernelBoundaryViolations([
+        ["injected.ts", 'import { x } from "#core/layer/runtime/filterStore.js";'],
+        [
+          "injected.ts",
+          'import { y } from "../../control/LayerControl/controller.js";',
+        ],
+      ]),
+    ).toEqual([
+      "injected.ts: #core/layer/runtime/filterStore.js",
+      "injected.ts: ../../control/LayerControl/controller.js",
+    ]);
+    expect(
+      kernelBoundaryViolations([
+        ["injected.ts", 'import { z } from "#core/persistence/record.js";'],
+        ["injected.ts", 'import type { OrderDoc } from "#platform/storage.js";'],
+      ]),
+    ).toEqual([]);
   });
 
   it("tiers depend only downward (platform -> ui -> core)", () => {

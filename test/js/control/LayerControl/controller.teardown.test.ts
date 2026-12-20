@@ -462,7 +462,7 @@ describe("LayerController", () => {
     expect(save).toHaveBeenCalledWith(
       layerDocKeyOf(map),
       expect.anything(),
-      "LayerControl",
+      "LayerDoc",
     );
     const doc = (save.mock.calls[0]![1] as any).order;
     const rootIds = Object.entries(doc.nodes as Record<string, any>)
@@ -497,7 +497,7 @@ describe("LayerController", () => {
           layers: { a: { visible: false, overrides: ["visible"] } },
         }),
       }),
-      "LayerControl",
+      "LayerDoc",
     );
   });
 });

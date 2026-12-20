@@ -33,6 +33,7 @@ const FILTER_MODULES = [
   "foliplus/js/core/layer/model/filterSource.ts",
   "foliplus/js/core/layer/model/filterIntent.ts",
   "foliplus/js/core/layer/model/filterAst.ts",
+  "foliplus/js/core/layer/model/persistedFilter.ts",
   "foliplus/js/core/layer/resolve/filterEval.ts",
   "foliplus/js/core/layer/query/public.ts",
 ];

@@ -1,12 +1,7 @@
 // control/HeatmapControl/manager/state — local helpers take the manager as their first argument; persistence helpers are aliased as-is.
 import * as CONST from "../const.js";
 import type { HeatmapManager } from "./core.js";
-import {
-  applySavedConfig,
-  clearSavedConfig,
-  loadSavedConfig,
-  resolveClassifyMethod,
-} from "./persistence.js";
+import { applySavedConfig, resolveClassifyMethod } from "./persistence.js";
 import type { FilterResetScope } from "./type.js";
 import { LAYER_COMMAND } from "#core/layer/index.js";
 import type { ConfigHeatmap } from "#foliplus/config-schema.js";
@@ -65,12 +60,13 @@ const saveConfig = (m: HeatmapManager) => {
   // pick changed: re-resolve on the next read instead of trusting a value
   // computed before the pick moved.
   m.invalidateEffectiveField();
-  m.persist.schedule();
+  m.saved.save(m);
 };
 
-/** Flush any pending write through the binding — idempotent and teardown-safe. */
-const flush = (m: HeatmapManager) => {
-  m.persist.flush();
+/** Teardown: flush this instance's dirty state, then release the record. */
+const disposePersistence = (m: HeatmapManager) => {
+  m.saved.flush();
+  m.saved.dispose();
 };
 
 /** Drop the LayerControl-side record this draw left behind — visibility,
@@ -120,10 +116,8 @@ const syncSourceMeta = (m: HeatmapManager) => {
 
 const stateMethods = {
   resetState,
-  loadSavedConfig,
   saveConfig,
-  flush,
-  clearSavedConfig,
+  disposePersistence,
   clearLayerState,
   syncSourceMeta,
   applySavedConfig,

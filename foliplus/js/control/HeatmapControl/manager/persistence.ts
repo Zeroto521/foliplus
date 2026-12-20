@@ -1,7 +1,12 @@
-// control/HeatmapControl/manager/persistence — loading, applying, and clearing saved heatmap
+// control/HeatmapControl/manager/persistence — the heatmap durable record (codec, handle) and its application to the manager
 import * as CONST from "../const.js";
 import { AGG } from "../const.js";
 import type { SavedConfig } from "../type.js";
+import {
+  type DomainCodec,
+  type DomainHandle,
+  persistenceKernelOf,
+} from "#core/persistence/index.js";
 import {
   METHOD as CLASSIFY_METHOD,
   CLASS_COUNT,
@@ -9,7 +14,7 @@ import {
   isClassifyMethod,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
-import * as Storage from "#platform/storage.js";
+import type { MapLike } from "#platform/type.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 
 // configuration from localStorage. Pure functions over the manager's public
@@ -181,32 +186,60 @@ const toSavedConfig = (mgr: ManagerLike): SavedConfig =>
     field: mgr.field,
   }) satisfies Record<(typeof SAVED_FIELDS)[number], unknown>;
 
-/** Load saved configuration from localStorage, through the runtime schema.
- *
- *  Only the current envelope version is a record: a pre-envelope or
- *  older/unknown-version record is discarded (the upgrade drops old
- *  preferences once) instead of being migrated. The payload still goes
- *  through the read schema — a record can hold values a later write must not
- *  trust (an empty `field`, a clamped-out number). */
-const loadSavedConfig = (): SavedConfig | null => {
-  const loaded = Storage.loadVersionedObject<unknown>(CONST.STORAGE.KEY, {
-    version: CONST.RECORD_VERSION,
-    name: CONFIG.name,
-  });
-  return loaded === null ? null : parseSavedConfig(loaded);
+/** The record's one payload codec. A slice that is not an object carries no
+ *  user choice at all: it parses to `undefined`, the kernel treats the domain
+ *  as missing and drops it from the next envelope write (no migration, no
+ *  dual read). A present object always parses to a record: an invalid field
+ *  reads as "no opinion" and is discarded on the next write. */
+const HEATMAP_CODEC: DomainCodec<SavedConfig> = {
+  parse: raw => parseSavedConfig(raw) ?? undefined,
+  serialize: value => value,
 };
 
-/** Remove persisted configuration from localStorage. */
-/** Persist the current manager state behind the versioned envelope. */
-const saveSavedConfig = (mgr: ManagerLike): boolean =>
-  Storage.saveVersionedObject(CONST.STORAGE.KEY, {
+/** The one owner capability on the heatmap record. The component owns the
+ *  codec and the key; the generic kernel owns the in-memory authority, the
+ *  ordered queue and the single storage write. */
+interface SavedConfigRecord {
+  load(): SavedConfig | null;
+  save(mgr: ManagerLike): boolean;
+  clear(): void;
+  flush(): void;
+  dispose(): void;
+}
+
+/** The record's typed domain map: one slice, named as the stored envelope
+ *  field so the physical shape is unchanged. */
+type HeatmapDomains = { data: SavedConfig };
+
+/** Open (or join) the per-map heatmap record. Every manager instance on one
+ *  map shares the kernel record; the kernel refcount releases it when the last
+ *  instance disposes. Multi-map pages stay isolated through the scoped key. */
+const openSavedConfigRecord = (owner: MapLike): SavedConfigRecord => {
+  const record = persistenceKernelOf(owner).registerRecord<HeatmapDomains>({
+    key: CONST.STORAGE.KEY,
     version: CONST.RECORD_VERSION,
-    data: toSavedConfig(mgr),
     name: CONFIG.name,
   });
-
-const clearSavedConfig = (): void => {
-  Storage.removeRecord(CONST.STORAGE.KEY, CONFIG.name);
+  const domain: DomainHandle<SavedConfig> = record.domain("data", HEATMAP_CODEC);
+  return {
+    load: () => domain.read() ?? null,
+    // Write-through, as before: the absolute projection supersedes every
+    // still-pending update of this owner and writes immediately. The
+    // projection is canonicalised through the read schema, so the authority
+    // never holds a value a reload would reject (an empty field, a
+    // clamped-out number).
+    save: mgr => domain.submitSync(() => parseSavedConfig(toSavedConfig(mgr)) ?? {}),
+    clear: () => {
+      record.drop();
+    },
+    flush: () => {
+      record.flush();
+    },
+    dispose: () => {
+      domain.dispose();
+      record.dispose();
+    },
+  };
 };
 
 /** Apply a loaded config object to the manager's state.
@@ -246,10 +279,5 @@ const applySavedConfig = (mgr: ManagerLike, raw: SavedConfig): void => {
   mgr.selectedLayerId = saved.layerId ?? null;
 };
 
-export {
-  applySavedConfig,
-  clearSavedConfig,
-  loadSavedConfig,
-  resolveClassifyMethod,
-  saveSavedConfig,
-};
+export { applySavedConfig, openSavedConfigRecord, resolveClassifyMethod };
+export type { SavedConfigRecord };

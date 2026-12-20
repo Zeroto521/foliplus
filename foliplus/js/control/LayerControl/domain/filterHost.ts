@@ -27,6 +27,7 @@ import {
   isFilterableValue,
 } from "#core/layer/index.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
+import { leafProperties } from "#core/value/index.js";
 import type { FrameBatch } from "#platform/frameBatch.js";
 
 type ProbeCache = Map<string, { revision: number; has: boolean }>;
@@ -107,8 +108,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
       }
       seen++;
       if ((node as LabelAwareLayer).isLabel) return false;
-      const props = (node as { feature?: { properties?: Record<string, unknown> } })
-        .feature?.properties;
+      const props = leafProperties(node);
       if (!props) return false;
       for (const raw of Object.values(props)) {
         if (isFilterableValue(raw)) {

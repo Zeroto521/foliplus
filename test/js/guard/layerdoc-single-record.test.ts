@@ -1,7 +1,7 @@
 // test/js/guard/layerdoc-single-record — the aggregated LayerDoc record keeps
-// one key, one timer and one debounce value. A second storage suffix or a
-// second debounce construction is a regression: the whole point of the
-// aggregation is that one record owns the order/intent/ui domains.
+// one key, one debounce value and exactly one flush timer, owned by the generic
+// persistence kernel. A second storage suffix, a second debounce value or a
+// second timer construction is a regression: one record owns order/intent/ui.
 import { walkProductionTs } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
@@ -12,6 +12,8 @@ const ROOT = resolve(".");
 const JS_ROOT = resolve(ROOT, "foliplus/js");
 /** Paths in this file are relative to foliplus/js (the walked root). */
 const LAYER_DOC = "core/layer/model/layerDoc.ts";
+/** The generic kernel that owns the record's single flush timer. */
+const KERNEL_QUEUE = "core/persistence/queue.ts";
 const SUFFIX = "layer_doc";
 
 /** Read one production module by its foliplus/js-relative path. */
@@ -123,11 +125,15 @@ describe("LayerDoc stays one record", () => {
     );
   });
 
-  it("builds the record's timer once and declares its value once", () => {
-    expect(timerSites(readJs(LAYER_DOC))).toEqual({ debounce: 1, setTimeout: 0 });
+  it("declares the debounce value once and leaves the one timer to the kernel", () => {
+    // The LayerDoc facade owns the value, the generic kernel owns the timer.
+    expect(timerSites(readJs(LAYER_DOC))).toEqual({ debounce: 0, setTimeout: 0 });
     expect(debounceValueDeclarations(sources)).toEqual([
       { file: LAYER_DOC, value: "100" },
     ]);
+    expect(
+      readJs(KERNEL_QUEUE).match(/timers\.timeout\(\s*FLUSH_TIMER/g)?.length ?? 0,
+    ).toBe(1);
   });
 
   it("turns RED on a second layer_doc suffix", () => {
@@ -141,20 +147,25 @@ describe("LayerDoc stays one record", () => {
     );
   });
 
-  it("turns RED on a second timer or a second debounce value", () => {
+  it("turns RED on an injected timer or a second debounce value", () => {
     expect(
       timerSites(`${readJs(LAYER_DOC)}\nconst t = debounce(fn, 1);`).debounce,
-    ).toBe(2);
+    ).toBe(1);
     expect(
       timerSites(
         `${readJs(LAYER_DOC)}\nimport { debounce as later } from "#platform/debounce.js";\nlater(fn, 1);`,
       ).debounce,
-    ).toBe(2);
+    ).toBe(1);
     expect(
       timerSites(`${readJs(LAYER_DOC)}\nwindow.setTimeout(fn, 1);`).setTimeout,
     ).toBe(1);
     const injected = new Map(sources);
     injected.set("control/LayerControl/fake.ts", "const SAVE_DEBOUNCE_MS = 50;");
     expect(debounceValueDeclarations(injected)).toHaveLength(2);
+    expect(
+      `${readJs(KERNEL_QUEUE)}\nstate.timers.timeout(FLUSH_TIMER, () => {}, 1);`.match(
+        /timers\.timeout\(\s*FLUSH_TIMER/g,
+      )?.length,
+    ).toBe(2);
   });
 });

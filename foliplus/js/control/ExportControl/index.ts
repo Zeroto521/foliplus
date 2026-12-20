@@ -74,6 +74,9 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
     // only caller that can outlive the pipeline, so it must retire them all.
     this.manager?.abortExport();
     this.manager?.unregisterShortcuts();
+    // Flush and release the export-rectangle record capability; the last
+    // ExportControl instance on the map unregisters it.
+    this.manager?.disposeSavedBounds();
     // Last, and after the abort: the preview's auto-dismiss is the manager's own
     // timer, and a destroyed control must not have it fire.
     this.manager?.timers.dispose();
