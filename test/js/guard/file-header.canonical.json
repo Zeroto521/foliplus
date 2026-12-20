@@ -109,6 +109,7 @@
   "core/layer/runtime/filterStore",
   "core/layer/runtime/filterRuntime",
   "core/layer/runtime/contentChange",
+  "core/layer/runtime/intentChange",
   "core/layer/runtime/leafClassDiff",
   "core/layer/runtime/leafHiddenState",
   "core/layer/const",

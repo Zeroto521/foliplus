@@ -846,7 +846,8 @@ describe("node-record membership tests use own keys", () => {
   // B4b-1 adds the core ViewChangeChannel on top of that merged tree.
   // B4b-2b adds the core ContentChangeChannel.
   // B4b-2a adds the core presence announcement funnel.
-  const PRODUCTION_FILES = 453;
+  // B4b-2a adds the core presence announcement funnel; B4b-1 adds the intent channel.
+  const PRODUCTION_FILES = 454;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
