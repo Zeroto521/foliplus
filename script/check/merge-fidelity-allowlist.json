@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The strict-mode branch updates three pins it owns (the dead-export script, the deleted ledger and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled. This pin follows the current main blob after main itself edited the allowlist.",
-    "mainBlob": "43cf192873f372dbd02840ee91077740f0e2c372"
+    "mainBlob": "6f87a77e0a972d2dbae9ba11a5ccb80540890d0a"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -333,5 +333,10 @@
     "file": "foliplus/js/core/layer/model/layerDoc.ts",
     "reason": "S2 PersistenceKernel: the layer_doc record is re-based on the generic kernel in core/persistence. The envelope version gate, the in-memory authority, the one debounce value and the one storage write moved into the kernel; the public facade (layerDocKeyOf/read/save/queue/flush) and the record shape are unchanged. Main's latest hunk here is the shared MapLike import (#2389), which the merge keeps. The remaining difference is this reviewed ownership move, not a reverted main change.",
     "mainBlob": "4b90bca07592476dc2e6e2bbed8769af9c62b3ff"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main pins the production module count at 450 on 5ccc7c7. S2 adds nine production modules (the six core/persistence files, core/layer/intentDoc.ts, MeasureControl/record.ts and SearchControl/record.ts), so the measured walk on the merged tree is 459 = main 450 + 9. The pin is recomputed from the tree, and no main hunk is reverted.",
+    "mainBlob": "cd0b17a02367e2121a47daf1316aeb0bbf0e7c8e"
   }
 ]

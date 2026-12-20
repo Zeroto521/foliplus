@@ -24,3 +24,4 @@ export type {
   EventSubscriptionAPI,
   ListenerPhase,
 } from "./eventBus.js";
+export type { ComponentEventClaim, ControlEventProducer } from "./producer.js";

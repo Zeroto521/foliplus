@@ -3,9 +3,10 @@
 // mode locks, progress and blocked paths) live here; a single concern belongs
 // in its own mirrored test (crop/session/persistence/interaction/...). Close to
 // the 1200-line cap by design - split by concern, not by line count.
-import { makeManager, makeMapMock } from "./fixture.js";
+import { makeManager, makeMapMock, makeProducer } from "./fixture.js";
 import { readFileSync } from "fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureEvents } from "#core/event/index.js";
 import { ensureHint } from "#core/overlay/index.js";
 import * as downloadMod from "#platform/download.js";
 import { ExportManager } from "#control/ExportControl/manager.js";
@@ -414,7 +415,8 @@ describe("ExportManager — export progress", () => {
       name: "ExportControl",
       timeout: 7500,
     };
-    manager = new ExportManager(makeMapMock());
+    const map = makeMapMock();
+    manager = new ExportManager(map, makeProducer(map).producer);
     manager.showCropBox = vi.fn();
     manager.lockCropBox = vi.fn();
     manager.unlockCropBox = vi.fn();
@@ -830,7 +832,8 @@ const makePhaseMap = () => {
 
 const makePhaseManager = () => {
   window.CONFIG = { ...window.CONFIG, name: "ExportControl", timeout: 7500 };
-  return new ExportManager(makePhaseMap());
+  const map = makePhaseMap();
+  return new ExportManager(map, makeProducer(map as never).producer);
 };
 
 /** Arm a crop box the way showCropBox would, without building the DOM. */
@@ -895,9 +898,12 @@ describe("ExportControl — the export phase owns the mode registration", () => 
 
   it("MODE_CHANGE reports exporting once, not exporting then null", () => {
     const seen: Array<string | null> = [];
-    phaseManager.events.on("foliplus:mode:change", (p: { mode: string | null }) => {
-      seen.push(p.mode);
-    });
+    ensureEvents(phaseManager.map).on(
+      "foliplus:mode:change",
+      (p: { mode: string | null }) => {
+        seen.push(p.mode);
+      },
+    );
 
     phaseManager.setExportPhase("exporting");
     phaseManager.setExportPhase("idle");

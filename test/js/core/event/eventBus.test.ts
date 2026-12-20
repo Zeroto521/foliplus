@@ -742,12 +742,16 @@ it("hasListeners reports a watched channel and clears with its last listener", (
 });
 
 describe("event constants", () => {
-  it("declares a policy for every event", () => {
+  it("declares a static policy only for core-owned events", () => {
     const declared = new Set(Object.keys(EVENT_POLICY));
-    for (const name of Object.values(EVENTS)) {
-      expect(declared.has(name)).toBe(true);
+    const all = new Set(Object.values(EVENTS));
+    for (const name of declared) {
+      expect(all.has(name as never)).toBe(true);
     }
-    expect(declared.size).toBe(Object.keys(EVENTS).length);
+    expect(declared.has(EVENTS.BEFORE_EXPORT)).toBe(false);
+    expect(declared.has(EVENTS.AFTER_EXPORT)).toBe(false);
+    expect(declared.has(EVENTS.LAYER_OVERLAY_CLEAR)).toBe(false);
+    expect(declared.size).toBeLessThan(all.size);
   });
 
   it("all constants are distinct non-empty strings", () => {

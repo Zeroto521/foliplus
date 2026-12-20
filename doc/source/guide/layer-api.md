@@ -119,10 +119,11 @@ without a version bump.
 `on(name, handler)` returns an unsubscribe function, `off(name, handler)`
 removes one handler, and `hasListeners(name)` / `revision` / `eventCount` /
 `listenerCount` are diagnostics. `emit`, `publish` and the rest of the internal
-bus are not on the public face: producers (first-party included) obtain the
-internal bus with `ensureEvents(map)` from `core/event`; plugins broadcast
-content changes through `dataChanged(id)` rather than emitting. First-party
-code can coalesce deliveries into one animation frame with
+bus are not on the public face. A component-owned or custom producer claims a
+namespace with `map.foliplus.registerOwner(...)` and emits through the returned
+typed capability (see {doc}`event-bus`); plugins broadcast content changes
+through `dataChanged(id)` rather than emitting. First-party code can coalesce
+deliveries into one animation frame with
 `subscribe(map, selector, handler, opts)` from `core/event`; it is a view over
 the same bus, not a second subscription mechanism. Handlers receive
 `(payload, meta)`: `meta.origin` says who initiated

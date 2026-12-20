@@ -6,6 +6,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import type { OpenSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
+import { closeOverlays } from "#control/LayerControl/ui/teardown.js";
 
 // focusLayer() reaches guardBlocked() through a free import rather than a
 // `map.foliplus` reference, so it has to be mocked to flip the block on.
@@ -334,5 +335,18 @@ describe("LayerUI overlay mutual exclusion", () => {
     ui.openStylePanel("overlay1");
 
     expect(ui.overlayPanel.stylePanelLayerId).toBe("overlay1");
+  });
+
+  it("closeOverlays produces LAYER_OVERLAY_CLEAR through the owner capability", () => {
+    const { ui } = initFixture();
+    const origins: unknown[] = [];
+    ui.events.on(
+      EVENTS.LAYER_OVERLAY_CLEAR,
+      (_payload: unknown, meta?: { origin?: unknown }) => origins.push(meta?.origin),
+    );
+
+    closeOverlays(ui);
+
+    expect(origins).toEqual([{ kind: "programmatic", via: "self" }]);
   });
 });

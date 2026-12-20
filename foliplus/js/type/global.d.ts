@@ -20,6 +20,12 @@ import type * as ChromaJs from "chroma-js";
 import type * as GeoJSON from "geojson";
 import type * as Leaflet from "leaflet";
 import type {
+  OwnerDescriptor as CoreOwnerDescriptor,
+  OwnerCapabilityNeeds as CoreOwnerNeeds,
+  OwnerRegistration as CoreOwnerRegistration,
+} from "#core/controlIdentity.js";
+import type {
+  ControlEventProducer as CoreControlEventProducer,
   EventBus as CoreEventBus,
   EventSubscriptionAPI as CoreEventSubscriptionAPI,
 } from "#core/event/index.js";
@@ -282,6 +288,15 @@ declare global {
     hint: CoreHintAPI;
     /** Public read-only event subscription façade (emit/publish are internal). */
     events: CoreEventSubscriptionAPI;
+    /** Public owner registration for third-party event producers. The
+     *  registry behind it stays internal: callers receive one typed
+     *  capability and a release function, never an owner id or the registry. */
+    registerOwner: (
+      descriptor: CoreOwnerDescriptor,
+      needs?: CoreOwnerNeeds,
+    ) => CoreOwnerRegistration & {
+      readonly events?: CoreControlEventProducer;
+    };
     /** Optional per-map diagnostic hook: called with the event name and the
      *  error whenever a notification broadcast records a consumer failure,
      *  and when a scheduled style apply fails on a late frame — the event

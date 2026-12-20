@@ -7,6 +7,7 @@ import {
   releasePseudo,
   toggleFullscreen,
 } from "./logic.js";
+import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { ensureHint } from "#core/overlay/index.js";
 import type { ConfigFullscreen } from "#foliplus/config-schema.js";
@@ -17,6 +18,7 @@ const config = CONFIG as ConfigFullscreen;
 
 const FullscreenControl = defineControl<unknown, ConfigFullscreen>({
   config,
+  ...coreOwnerNamespace("foliplus.fullscreen"),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_MAXIMIZE,
   setup: () => ensureHint(map),

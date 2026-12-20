@@ -2,6 +2,7 @@ import * as CONST from "./const.js";
 import * as SVGs from "./icon.js";
 import { HeatmapManager } from "./manager/index.js";
 import { bindControls, initScan, onPanelCollapse, onPanelExpand } from "./ui/index.js";
+import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { ensureLayerAPI } from "#core/layer/index.js";
 import {
   bindControlZoomRange,
@@ -17,6 +18,7 @@ import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
 
 class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
   config: CONFIG as ConfigHeatmap,
+  ...coreOwnerNamespace("foliplus.heatmap"),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_HEXAGON,
   setup: () => ensureLayerAPI(map),
