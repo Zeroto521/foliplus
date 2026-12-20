@@ -42,16 +42,29 @@ import type { Timers } from "./type.js";
 // `clear` or `dispose` is a no-op, so a shared teardown path cannot
 // double-release.
 
-/** One arm-able timer: the id and how to release it. */
+/** One arm-able timer: the id and how to release it. A timeout also keeps its
+ *  callback and the one dispatcher, so re-arming a live name reuses them
+ *  instead of allocating a handle and two closures per call. */
+type TimeoutHandle = {
+  readonly kind: "timeout";
+  /** The one dispatcher: it leaves the map first (so a re-schedule from inside
+   *  the callback is not cancelled by its own release) and calls the latest
+   *  `fn`. */
+  readonly fire: () => void;
+  fn: () => void;
+  id?: ReturnType<typeof setTimeout>;
+};
+
 type TimerHandle =
-  | { readonly kind: "timeout"; readonly id: ReturnType<typeof setTimeout> }
+  | TimeoutHandle
   | { readonly kind: "interval"; readonly id: ReturnType<typeof setInterval> }
   | { readonly kind: "raf"; readonly id: number };
 
 /** Release a handle whatever kind it is. */
 const cancel = (handle: TimerHandle): void => {
-  if (handle.kind === "timeout") clearTimeout(handle.id);
-  else if (handle.kind === "interval") clearInterval(handle.id);
+  if (handle.kind === "timeout") {
+    if (handle.id !== undefined) clearTimeout(handle.id);
+  } else if (handle.kind === "interval") clearInterval(handle.id);
   else cancelAnimationFrame(handle.id);
 };
 
@@ -80,15 +93,26 @@ const createTimers = (): Timers => {
       return disposed;
     },
     timeout(name, fn, ms) {
-      schedule(name, () => ({
+      if (disposed) return;
+      const existing = live.get(name);
+      if (existing?.kind === "timeout") {
+        // Re-arm in place: a debounce resets the same timer on every patch.
+        if (existing.id !== undefined) clearTimeout(existing.id);
+        existing.fn = fn;
+        existing.id = setTimeout(existing.fire, ms);
+        return;
+      }
+      if (existing) release(name);
+      const handle: TimeoutHandle = {
         kind: "timeout",
-        id: setTimeout(() => {
-          // Leave the map first: a re-schedule from inside the callback must
-          // not be cancelled by the callback's own release.
+        fn,
+        fire: () => {
           live.delete(name);
-          fn();
-        }, ms),
-      }));
+          handle.fn();
+        },
+      };
+      handle.id = setTimeout(handle.fire, ms);
+      live.set(name, handle);
     },
     interval(name, fn, ms) {
       schedule(name, () => ({ kind: "interval", id: setInterval(fn, ms) }));
