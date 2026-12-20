@@ -17,8 +17,14 @@
 // so walks below descend `eachLayer` first and treat a setter as a leaf.
 import type { LayerUI } from "../surface.js";
 import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
-import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
-import { DIM, findLeaf, isArealStyleLeaf, walkLeaf } from "#core/layer/index.js";
+import { EVENTS, INTENT_VIA, ORIGIN_KIND } from "#core/event/index.js";
+import {
+  DIM,
+  announceStyleChange as announceCommittedStyle,
+  findLeaf,
+  isArealStyleLeaf,
+  walkLeaf,
+} from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import { throttleRaf } from "#platform/throttle.js";
 
@@ -548,12 +554,10 @@ const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
   if (box.source === EVENTS.LAYER_ITEM_CONTENT_CHANGE) return;
   const bus = (owner as Partial<LayerUI>).events;
   if (!bus) return;
-  publish(
-    bus,
-    EVENTS.LAYER_STYLE_CHANGE,
-    { id: box.layerId },
-    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-  );
+  announceCommittedStyle(bus, box.layerId, {
+    kind: ORIGIN_KIND.INTENT,
+    via: INTENT_VIA.PANEL,
+  });
 };
 /** Execute one box: reclaim the entry first, run inside the boundary
  *  second. The ordering is the whole contract — see the region header. The
