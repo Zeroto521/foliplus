@@ -49,7 +49,7 @@ const RECORD_KEY_LITERAL = /["'`](heatmap|measure|search|export_rect|layer_doc)[
 
 /** S2-owned modules whose thrown or reported errors must name a logger prefix. */
 const ATTRIBUTED_ERROR_FILES = [
-  "core/layer/model/layerDoc/index.ts",
+  "core/layer/model/layerDoc/record.ts",
   "core/persistence/kernel.ts",
   "core/persistence/record.ts",
 ];
@@ -106,7 +106,7 @@ const OWNERS = [
   "control/HeatmapControl/manager/persistence.ts",
   "control/MeasureControl/record.ts",
   "control/SearchControl/record.ts",
-  "core/layer/model/layerDoc/index.ts",
+  "core/layer/model/layerDoc/record.ts",
 ].sort();
 
 /** The one component a foliplus/js-relative production path belongs to, or

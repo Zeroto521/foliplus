@@ -152,7 +152,7 @@ export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export { derivePresenceIndex } from "./runtime/presence.js";
 export { resolveOrderView, withAggregates } from "./resolve/view.js";
-export { loadOrderDoc, saveOrderDoc } from "./model/layerDoc/order.js";
+export { loadOrderDoc, saveOrderDoc } from "./model/layerDoc/index.js";
 // The order command library is published from its one implementation module:
 // the old pure `order/` barrel was folded into this barrel. An explicit list,
 // not `export *`, keeps the public surface exactly the 14 commands operation.ts
@@ -353,6 +353,6 @@ export {
   layerDocDomainDispose,
   layerDocKeyOf,
 } from "./model/layerDoc/index.js";
-export { layerIntentDomainOf } from "./model/layerDoc/intent.js";
-export type { LayerIntentDoc, LayerIntentEntry } from "./model/layerDoc/intent.js";
+export { layerIntentDomainOf } from "./model/layerDoc/index.js";
+export type { LayerIntentDoc, LayerIntentEntry } from "./model/layerDoc/index.js";
 export { createLayerDocFilterAdapter } from "./runtime/filterPersistence.js";

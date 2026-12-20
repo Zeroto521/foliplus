@@ -163,6 +163,8 @@
   "core/layer/runtime/filterPersistence",
   "core/layer/model/layerDoc/index",
   "core/layer/model/layerDoc/intent",
+  "core/layer/model/layerDoc/record",
+  "core/layer/model/layerDoc/type",
   "core/layer/model/persistedFilter",
   "core/layer/model/kind",
   "core/layer/model/merge",

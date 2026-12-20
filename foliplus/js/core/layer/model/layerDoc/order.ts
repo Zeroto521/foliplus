@@ -12,7 +12,7 @@
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
 import { type OrderDoc, sanitizeOrderDoc } from "../doc.js";
-import { layerDocDomainOf } from "./index.js";
+import { layerDocDomainOf } from "./record.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
@@ -38,4 +38,4 @@ const loadOrderDoc = (map: MapLike): OrderDoc | null =>
 const saveOrderDoc = (map: MapLike, doc: OrderDoc): boolean =>
   orderDomainOf(map).submitSync(() => doc);
 
-export { loadOrderDoc, saveOrderDoc };
+export { ORDER_CODEC, orderDomainOf, loadOrderDoc, saveOrderDoc };

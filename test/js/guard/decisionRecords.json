@@ -5,7 +5,7 @@
       "id": "9-1",
       "section": "9",
       "status": "decided",
-      "ref": "foliplus/js/core/layer/model/layerDoc/index.ts:28 - one LayerDoc owns all persisted intent"
+      "ref": "foliplus/js/core/layer/model/layerDoc/index.ts:1 - one LayerDoc owns all persisted intent"
     },
     {
       "id": "9-2",

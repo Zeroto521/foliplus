@@ -181,11 +181,11 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
     reason: "style application bookkeeping owned by the style bag",
   },
   {
-    cache: "foliplus/js/core/layer/model/layerDoc/index.ts|recordsByMap",
+    cache: "foliplus/js/core/layer/model/layerDoc/record.ts|recordsByMap",
     reason: "layer-scope mutable state owned by its module; not a derived cache",
   },
   {
-    cache: "foliplus/js/core/layer/model/layerDoc/index.ts|domainsByMap",
+    cache: "foliplus/js/core/layer/model/layerDoc/record.ts|domainsByMap",
     reason: "layer-scope mutable state owned by its module; not a derived cache",
   },
   {

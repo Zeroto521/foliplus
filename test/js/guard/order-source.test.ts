@@ -351,7 +351,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
     // A scan over an empty tree would pass every toEqual([]) below vacuously.
     expect(files.length).toBeGreaterThan(0);
     const allowRank = "core/layer/model/order.ts";
-    const allowStorage = "core/layer/model/layerDoc/index.ts";
+    const allowStorage = "core/layer/model/layerDoc/record.ts";
     const rankLiteral = /["'`]a0["'`]/g;
     const storageLiteral = /["'`]layer_doc["'`]/g;
     const hits: string[] = [];
@@ -364,7 +364,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
       }
       const keys = (code.match(storageLiteral) ?? []).length;
       if (keys > 0 && rel !== allowStorage) {
-        hits.push(`${rel}: LayerDoc key literal x${keys} (layerDoc.ts owns the keys)`);
+        hits.push(`${rel}: LayerDoc key literal x${keys} (record.ts owns the keys)`);
       }
     }
     const owners: Record<string, RegExp> = {

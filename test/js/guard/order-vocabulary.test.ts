@@ -843,7 +843,8 @@ describe("node-record membership tests use own keys", () => {
   // and SearchControl/record.ts). The number is the measured walk of
   // foliplus/js, never a sum of two pins.
   // B4b-2b adds the core ContentChangeChannel: 464.
-  const PRODUCTION_FILES = 464;
+  // The LayerDoc layout split adds record.ts and types.ts: 466.
+  const PRODUCTION_FILES = 466;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
