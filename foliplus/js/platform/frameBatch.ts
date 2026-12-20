@@ -13,11 +13,11 @@ type FrameScheduler = {
 };
 
 type FrameBatch<K, V> = {
-  /** Record the last value for a key and arm one flush if none is armed. */
+  /** Record the last value for a key and schedule one flush if none is pending. */
   add: (key: K, value: V) => void;
-  /** Cancel the armed frame and apply every pending key synchronously. */
+  /** Cancel the scheduled frame and apply every pending key synchronously. */
   flushNow: () => void;
-  /** Cancel the armed frame and drop pending writes (owner is going away). */
+  /** Cancel the scheduled frame and drop pending writes (owner is going away). */
   dispose: () => void;
   /** Diagnostics only: how many keys are waiting for the next flush. */
   pending: () => number;
@@ -44,25 +44,25 @@ const createFrameBatch = <K, V>(
   scheduler: FrameScheduler = createDefaultScheduler(),
 ): FrameBatch<K, V> => {
   const pending = new Map<K, V>();
-  let armed = false;
+  let flushScheduled = false;
   let handle: unknown;
   const stop = (): void => {
-    if (armed && handle !== undefined) scheduler.cancel(handle);
-    armed = false;
+    if (flushScheduled && handle !== undefined) scheduler.cancel(handle);
+    flushScheduled = false;
     handle = undefined;
   };
   const flush = (): void => {
     const entries = [...pending.entries()];
     pending.clear();
-    armed = false;
+    flushScheduled = false;
     handle = undefined;
     for (const [key, value] of entries) apply(key, value);
   };
   return {
     add: (key, value) => {
       pending.set(key, value);
-      if (!armed) {
-        armed = true;
+      if (!flushScheduled) {
+        flushScheduled = true;
         handle = scheduler.schedule(flush);
       }
     },
