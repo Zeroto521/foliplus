@@ -76,18 +76,17 @@ describe("persistence queue", () => {
     expect(handle.stats()).toMatchObject({ serializes: 1, writes: 1, pending: 0 });
   });
 
-  it("never merges updates across owners", () => {
+  it("rejects whole-domain updates across owners", () => {
     vi.useFakeTimers();
     const storage = flakyStorage();
-    const { handle } = openValue(storage);
-    const first = handle.domain("value", numberCodec);
+    const { handle, domain: first } = openValue(storage);
     const second = handle.domain("value", numberCodec);
     first.submit(value => (value ?? 0) + 1);
     second.submit(value => (value ?? 0) + 10);
     first.submit(value => (value ?? 0) + 100);
     expect(handle.stats().pending).toBe(3);
     vi.advanceTimersByTime(5);
-    expect(handle.read()!.value).toBe(111);
+    expect(handle.read()?.value).toBeUndefined();
   });
 
   it("submitReplace collapses an owner's absolute patches to the last one", () => {
@@ -132,8 +131,8 @@ describe("persistence queue", () => {
 
   it("writes once per flush for every dirty domain", () => {
     const storage = flakyStorage();
-    const { handle } = openValue(storage);
-    handle.domain("value", numberCodec).submit(() => 1);
+    const { handle, domain } = openValue(storage);
+    domain.submit(() => 1);
     handle.domain("other", numberCodec).submit(() => 2);
     expect(handle.flush()).toBe(true);
     expect(storage.counts.writes).toBe(1);

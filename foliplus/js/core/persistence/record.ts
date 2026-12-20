@@ -510,6 +510,15 @@ const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
   const declared: Array<readonly string[]> = [];
   for (const entry of op.entries) {
     if (entry.paths === null) {
+      if (domain.owners > 1) {
+        reportFailure(
+          state,
+          `persistence whole-domain write rejected for ${op.domain}`,
+          new Error(log.msg("a multi-owner domain only accepts path writes")),
+          1,
+        );
+        continue;
+      }
       try {
         const candidate = entry.reducer(next);
         if (!Object.is(candidate, next)) next = candidate;

@@ -220,6 +220,7 @@ describe("persistence kernel", () => {
       expect(store.has("probe")).toBe(false);
       expect(handle.read()).toBeNull();
       expect(domain.read()).toBeUndefined();
+      domain.dispose();
       const fresh = handle.domain("value", numberCodec);
       fresh.submit(() => 7);
       expect(handle.flush()).toBe(true);
@@ -442,11 +443,11 @@ describe("persistence kernel", () => {
     record.dispose();
   });
 
-  it("R1/R2 + I1/I2: interleaved owners of one domain keep submission order", () => {
+  it("R1/R2 + I1/I2: a multi-owner domain rejects whole-domain writes", () => {
     // The LayerDoc `intent` domain has two owners (the filter runtime and the
-    // control). Each patch must apply in submission order over the latest
-    // authority: neither owner's pending write may be lost, and a synchronous
-    // owner must see every earlier pending patch before it writes.
+    // control). A whole-domain write from either cannot know the other owner's
+    // pending field writes, so it is explicitly rejected; path writes are the
+    // only legal form. The rejection is reported, never applied.
     const map = {};
     const { port, store } = memoryStorage();
     const record = persistenceKernelOf(map, { storage: port }).registerRecord<{
@@ -454,17 +455,12 @@ describe("persistence kernel", () => {
     }>({ key: "layer_doc", version: 2 });
     const filterOwner = record.domain("intent", numberCodec);
     const controlOwner = record.domain("intent", numberCodec);
-    // R1: a pending filter patch, then a control write, keeps the filter.
     filterOwner.submit(doc => (doc ?? 0) + 1);
     controlOwner.submit(doc => (doc ?? 0) * 10);
-    // R2: a pending control patch, then a filter write, keeps the control.
     filterOwner.submit(doc => (doc ?? 0) + 2);
-    // I1/I2: the synchronous owner reads the authority with every pending
-    // patch already applied, then writes its own.
     expect(controlOwner.submitSync(doc => (doc ?? 0) + 3)).toBe(true);
-    // ((0 + 1) * 10 + 2) + 3
-    expect(store.get("layer_doc")).toEqual({ version: 2, intent: 15 });
-    expect(record.read()?.intent).toBe(15);
+    expect(store.has("layer_doc")).toBe(false);
+    expect(record.read()?.intent).toBeUndefined();
     record.dispose();
   });
 
