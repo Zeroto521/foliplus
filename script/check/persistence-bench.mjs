@@ -1,16 +1,25 @@
-// script/check/persistence-bench — runs the persistence kernel benchmark in
-// several independent processes and reports per-cadence distributions instead
-// of one lucky run. CI is report-only (exit 0 unless a run fails); `--release`
+// script/check/persistence-bench — runs the persistence kernel benchmarks (the
+// legacy whole-domain comparison and the C2 path-write workload) in several
+// independent processes and reports per-cadence distributions instead of one
+// lucky run. CI is report-only (exit 0 unless a run fails); `--release`
 // applies the documented admission bars against a saved baseline, so a noisy
 // single process can never fake or block a merge on its own. It never invents
 // numbers: a failed or unparsable child is reported as missing.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const BENCH = "test/js/perf/persistenceKernel.bench.test.ts";
+/** Repo root, so the script works from any working directory. */
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const VITEST = resolve(ROOT, "node_modules/vitest/vitest.mjs");
+/** The legacy whole-domain comparison and the C2 path-write workload. */
+const BENCHES = [
+  "test/js/perf/persistenceKernel.bench.test.ts",
+  "test/js/perf/persistenceKernel.c2.bench.test.ts",
+];
 const LINE =
-  /\[persistence bench\]\s+(\d+) patches\/flush: old min ([\d.]+)ms [^|]*\| kernel min ([\d.]+)ms [^|]*\| ratio ([\d.]+)x/;
+  /\[persistence bench\]\s+(?:(\w+) )?(\d+) patches\/flush: old (?:min|med) ([\d.]+)ms [^|]*\| kernel (?:min|med) ([\d.]+)ms [^|]*\| ratio ([\d.]+)x/;
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -20,6 +29,12 @@ const option = (name, fallback) => {
 const flag = name => args.includes(name);
 
 const processes = Number(option("--processes", "8"));
+if (!Number.isInteger(processes) || processes < 1) {
+  console.error(
+    `[persistence-bench] --processes needs a positive integer, got ${option("--processes", "")}`,
+  );
+  process.exit(2);
+}
 const baselinePath = option("--baseline", "");
 const saveBaselinePath = option("--save-baseline", "");
 const release = flag("--release");
@@ -34,11 +49,11 @@ const round = value => (value === null ? null : Number(value.toFixed(3)));
 
 /** One child process; returns parsed rows or null after reporting why. */
 const runOnce = index => {
-  const result = spawnSync(
-    process.execPath,
-    ["node_modules/vitest/vitest.mjs", "run", BENCH],
-    { encoding: "utf8", timeout: 15 * 60 * 1000 },
-  );
+  const result = spawnSync(process.execPath, [VITEST, "run", ...BENCHES], {
+    cwd: ROOT,
+    encoding: "utf8",
+    timeout: 15 * 60 * 1000,
+  });
   if (result.error !== undefined || result.status !== 0) {
     const reason = result.error?.message ?? result.signal ?? `exit ${result.status}`;
     console.error(`[process ${index + 1}/${processes}] failed: ${reason}`);
@@ -49,10 +64,11 @@ const runOnce = index => {
     new RegExp(LINE.source, "g"),
   )) {
     rows.push({
-      cadence: Number(match[1]),
-      oldMin: Number(match[2]),
-      kernelMin: Number(match[3]),
-      ratio: Number(match[4]),
+      workload: match[1] ?? "",
+      cadence: Number(match[2]),
+      oldMin: Number(match[3]),
+      kernelMin: Number(match[4]),
+      ratio: Number(match[5]),
     });
   }
   if (rows.length === 0) {
@@ -67,7 +83,7 @@ for (let index = 0; index < processes; index += 1) {
   const rows = runOnce(index);
   if (rows !== null) runs.push(rows);
 }
-if (runs.length < 2) {
+if (runs.length < Math.min(2, processes)) {
   console.error(
     `[persistence-bench] only ${runs.length} usable process(es); no distribution to report`,
   );
@@ -78,14 +94,18 @@ if (runs.length < 2) {
 const byCadence = new Map();
 for (const rows of runs) {
   for (const row of rows) {
-    const list = byCadence.get(row.cadence) ?? [];
+    const key =
+      row.workload === "" ? String(row.cadence) : `${row.workload}:${row.cadence}`;
+    const list = byCadence.get(key) ?? [];
     list.push(row.ratio);
-    byCadence.set(row.cadence, list);
+    byCadence.set(key, list);
   }
 }
 const cadences = {};
-for (const [cadence, ratios] of [...byCadence].sort((a, b) => a[0] - b[0])) {
-  cadences[String(cadence)] = {
+for (const [key, ratios] of [...byCadence].sort((a, b) =>
+  a[0].localeCompare(b[0], undefined, { numeric: true }),
+)) {
+  cadences[key] = {
     samples: ratios.length,
     median: round(median(ratios)),
     min: round(Math.min(...ratios)),
@@ -115,20 +135,33 @@ if (baselinePath !== "") {
     process.exit(release ? 2 : 0);
   }
   const baseline = JSON.parse(readFileSync(resolve(baselinePath), "utf8"));
-  const bars = { 1: 0.85, 10: 0.85, 100: 0.85, 1000: 0.9 };
+  /** Admission bar by cadence: a 1000/flush row may not fall more than 10%
+   *  behind its baseline ratio, the 1/10/100 rows more than 15%. */
+  const barFor = key => (Number(key.split(":").pop()) >= 1000 ? 0.9 : 0.85);
+  const keys = [
+    ...new Set([...Object.keys(cadences), ...Object.keys(baseline.cadences ?? {})]),
+  ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   let pass = true;
-  for (const [cadence, bar] of Object.entries(bars)) {
-    const now = cadences[cadence]?.median;
-    const before = baseline.cadences?.[cadence]?.median;
-    if (now == null || before == null) {
-      console.log(`[persistence-bench] ${cadence}/flush: missing sample (skip)`);
+  for (const key of keys) {
+    const bar = barFor(key);
+    const now = cadences[key]?.median;
+    const before = baseline.cadences?.[key]?.median;
+    if (now == null) {
+      // A row the baseline knows and this run lost (a failed child) is not a
+      // silent pass: release admission needs every saved row measured.
+      console.log(`[persistence-bench] ${key}: no sample this run`);
+      pass = false;
+      continue;
+    }
+    if (before == null) {
+      console.log(`[persistence-bench] ${key}: no baseline sample (skip)`);
       continue;
     }
     const keep = now / before;
     const ok = keep >= bar;
     if (!ok) pass = false;
     console.log(
-      `[persistence-bench] ${cadence}/flush: ratio ${now}x vs baseline ${before}x = ${(keep * 100).toFixed(1)}% (bar ${(bar * 100).toFixed(0)}%) ${ok ? "OK" : "BELOW"}`,
+      `[persistence-bench] ${key}: ratio ${now}x vs baseline ${before}x = ${(keep * 100).toFixed(1)}% (bar ${(bar * 100).toFixed(0)}%) ${ok ? "OK" : "BELOW"}`,
     );
   }
   if (release && !pass) {
