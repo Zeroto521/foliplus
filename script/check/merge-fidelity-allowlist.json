@@ -346,12 +346,22 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main's pin is 451 after #2394. S2 adds nine production modules of its own (core/persistence six files, core/layer/intentDoc.ts, MeasureControl/record.ts, SearchControl/record.ts), so the measured walk on the merged tree is 460 = 451 + 9. The pin is recomputed from the tree; no main hunk is reverted.",
+    "reason": "B4b-2a adds core/layer/runtime/presenceEvent.ts on top of the merged tree, so the exact production-module pin is 452 instead of main's 451. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "caa9244e8f1fc2d35b1c03062bdbffc388c57bfc"
+  },
+  {
+    "file": "test/js/guard/state-derived-event-emitter.test.ts",
+    "reason": "B4b-2a adds LAYER_REMOVED/LAYER_DELETED to the exact permit table and derives the name pre-filter from the same list. Main's hunks are preserved verbatim (the diff against main only adds); the file cannot be byte-identical because the new events must be declared.",
+    "mainBlob": "2b105e6e002011db6598e357435a8e9d7445f007"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main's pin is 452 after #2398. S2 adds nine production modules of its own (core/persistence six files, core/layer/intentDoc.ts, MeasureControl/record.ts, SearchControl/record.ts), so the measured walk on the merged tree is 461 = 452 + 9. The pin is recomputed from the tree; no main hunk is reverted.",
+    "mainBlob": "677ce7699bace07a39d62468795adb84de16c185"
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "S2 appends its reviewed provenance entries to this allowlist; the pin follows main's current blob so a later main hunk in the allowlist resurfaces instead of being suppressed.",
-    "mainBlob": "8f46eea4e121e39c6b178d621b3f5bdc54d3f271"
+    "mainBlob": "e88775a43f325fa54f59215f867c327e4ba8621f"
   }
 ]
