@@ -597,6 +597,8 @@ describe("label write side (D2)", () => {
     manager.registerLayer({ id: "wm", name: "WM", role: "overlay", layer });
     declareLabelCapability(manager, "wm");
     silenceLabelSideEffects(ui);
+    const setConfig = vi.spyOn(ui.c.label, "setConfig");
+    const clearConfig = vi.spyOn(ui.c.label, "clearConfig");
     const real = dimensionRegistry.getDimension;
     vi.spyOn(dimensionRegistry, "getDimension").mockImplementation(((key: string) =>
       key === DIM.BORDER
@@ -616,7 +618,44 @@ describe("label write side (D2)", () => {
 
     // No silent partial commit: the label write was undone and nothing was
     // announced.
+    expect(setConfig).toHaveBeenCalled();
+    expect(clearConfig).toHaveBeenCalledWith("wm");
     expect(ui.c.label.hasConfig("wm")).toBe(false);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("restores an existing label record when the border owner throws", () => {
+    // The previous case leaves its dimension spy installed; restore before
+    // capturing the real resolver for this one.
+    vi.restoreAllMocks();
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "wn", name: "WN", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "wn", name: "WN", role: "overlay", layer });
+    declareLabelCapability(manager, "wn");
+    silenceLabelSideEffects(ui);
+    expect(manager.setLabelFromPanel("wn", { color: "#123456" })).toBe(true);
+    const before = ui.c.label.getConfig("wn");
+    const real = dimensionRegistry.getDimension;
+    vi.spyOn(dimensionRegistry, "getDimension").mockImplementation(((key: string) =>
+      key === DIM.BORDER
+        ? {
+            gate: () => true,
+            value: () => ({}),
+            write: () => {
+              throw new Error("border boom");
+            },
+          }
+        : real(key as never)) as never);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(() =>
+      manager.setStyle("wn", { label: { show: true }, border: { weight: 2 } }),
+    ).toThrow("border boom");
+
+    expect(ui.c.label.getConfig("wn")).toEqual(before);
     expect(publish).not.toHaveBeenCalled();
   });
 });
