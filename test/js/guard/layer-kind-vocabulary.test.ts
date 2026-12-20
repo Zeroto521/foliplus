@@ -70,7 +70,7 @@ describe("layer kind vocabulary", () => {
   // The kind faces are isBranchKind / isLeafKind / isFolderKind
   // (model/kind.ts, derived from ORDER_KIND_DESCRIPTOR): a caller that
   // compares a kind to any ORDER_KIND member re-derives the descriptor answer
-  // by hand. The audit's K1 batch unified the leaf comparisons; this scan now
+  // by hand. An earlier pass unified the leaf comparisons; this scan now
   // covers every member, so a folder compare cannot hide behind a leaf-only
   // scan.
   //
@@ -103,7 +103,7 @@ describe("layer kind vocabulary", () => {
   };
 
   const KIND_PREDICATE_ALLOWED: Record<string, { count: number; reason: string }> = {
-    // K1: every leaf/branch question in the projection and command layer now
+    // Every leaf/branch question in the projection and command layer now
     // asks the descriptor faces (isLeafKind / isLeafNode / isBranchKind). These rows are the
     // legal closed-set discriminants that remain, one row per file with the
     // exact count; converting a site must update this table.
