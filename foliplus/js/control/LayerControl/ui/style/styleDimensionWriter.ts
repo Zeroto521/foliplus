@@ -34,7 +34,8 @@ const writeDimension = <D>(
   if (dimension.write === undefined) {
     throw new Error(`style dimension "${key}" has no write`);
   }
-  dimension.write(ui, layerId, value, context);
+  if (context === undefined) dimension.write(ui, layerId, value);
+  else dimension.write(ui, layerId, value, context);
 };
 
 /** Reset one style dimension, returning its projection delta when it has one. */
