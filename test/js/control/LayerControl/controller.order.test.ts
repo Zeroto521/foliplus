@@ -16,6 +16,7 @@ import {
   type OrderDoc,
   ROLE,
   defaultDoc,
+  flushLayerDoc,
   layerDocKeyOf,
   mergeOrderDocs,
 } from "#core/layer/index.js";
@@ -367,7 +368,7 @@ describe("LayerController", () => {
         role: "base",
       });
       m.registerLayer({ id: "X", name: "X", role: "overlay" });
-      m.persistence.flushAll();
+      flushLayerDoc(window.map);
 
       const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!) as {
         order?: string[] | null;
@@ -633,7 +634,7 @@ describe("LayerController", () => {
       ]);
       m.unregisterLayer("H");
       m.forgetSavedOrder("H");
-      m.persistence.flushAll();
+      flushLayerDoc(window.map);
 
       // The layer_doc order domain no longer ranks H, so a reload builds the
       // default from the remaining declarations and H is not resurrected.
@@ -709,7 +710,7 @@ describe("LayerController", () => {
       ]);
       m.unregisterLayer("H");
       m.forgetSavedOrder("H");
-      m.persistence.flushAll();
+      flushLayerDoc(window.map);
 
       // Simulate reload: a fresh manager reads the record and gets neighbors
       // in the same relative order.
@@ -821,7 +822,7 @@ describe("LayerController", () => {
       }) as any;
       m.unregisterLayer("H");
       m.dropPersistedLayerState("H");
-      m.persistence.flushAll();
+      flushLayerDoc(window.map);
 
       const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)
         .intent as {

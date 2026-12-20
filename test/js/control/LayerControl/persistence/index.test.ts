@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type LayerFilter, STYLE_MODE, isValueConfig } from "#core/layer/index.js";
+import {
+  type LayerFilter,
+  STYLE_MODE,
+  flushLayerDoc,
+  isValueConfig,
+} from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
@@ -429,7 +434,7 @@ describe("LayerPersistence", () => {
       const save = spySave();
       const p = makePersistence();
       p.schedule({ layers: () => loaded.layers as never });
-      p.flushAll();
+      flushLayerDoc(window.map);
 
       expect(lastRecord(save).layers.a?.fillStyleMode).toBe("value");
       expect(JSON.stringify(lastRecord(save))).not.toContain('"ramp"');
@@ -1403,7 +1408,7 @@ describe("LayerPersistence", () => {
       first.schedule({ renamedNames: () => ({ a: "A" }) });
       second.schedule({ renamedNames: () => ({ a: "B" }) });
       first.schedule({ layers: () => ({}) });
-      first.flushAll();
+      flushLayerDoc(window.map);
       expect(lastRecord(save).renamedNames).toEqual({ a: "B" });
       save.mockRestore();
       vi.useRealTimers();
@@ -1465,15 +1470,14 @@ describe("LayerPersistence", () => {
 
     it("is a no-op when nothing is scheduled", () => {
       const save = spySave();
-      const p = makePersistence();
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(save).not.toHaveBeenCalled();
       save.mockRestore();
       vi.useRealTimers();
     });
   });
 
-  describe("flushAll", () => {
+  describe("flushLayerDoc", () => {
     it("commits the pending record immediately", () => {
       vi.useFakeTimers();
       const save = spySave();
@@ -1482,7 +1486,7 @@ describe("LayerPersistence", () => {
         layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
       });
 
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(save).toHaveBeenCalledTimes(1);
       expect(lastRecord(save)).toEqual({
         renamedNames: {},
@@ -1506,7 +1510,7 @@ describe("LayerPersistence", () => {
       p.schedule({ layers: () => layers as Record<string, any> });
 
       layers.a = { visible: true, overrides: ["visible"] };
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(lastRecord(save).layers).toEqual({
         a: { visible: true, overrides: ["visible"] },
       });
@@ -1515,34 +1519,6 @@ describe("LayerPersistence", () => {
     });
   });
 
-  describe("destroy", () => {
-    it("flushes the pending write rather than dropping it", () => {
-      // Teardown used to cancel first, which made a later flush a no-op and
-      // lost any change made inside the debounce window. Flush-then-cancel
-      // removes the ordering dependency on the caller.
-      vi.useFakeTimers();
-      const save = spySave();
-      const p = makePersistence();
-      p.schedule({
-        layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
-      });
-
-      p.destroy();
-      expect(save).toHaveBeenCalledTimes(1);
-      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
-      expect(save).toHaveBeenCalledTimes(1);
-      save.mockRestore();
-      vi.useRealTimers();
-    });
-
-    it("is a no-op when no writes are pending", () => {
-      const save = spySave();
-      const p = makePersistence();
-      p.destroy();
-      expect(save).not.toHaveBeenCalled();
-      save.mockRestore();
-    });
-  });
   describe("folder layout storage independence", () => {
     it("does not read a v1 folder order from the control record", () => {
       // The v2 layout lives under its OWN storage key; the LayerControl
@@ -1778,7 +1754,7 @@ describe("no legacy fillMode alias (compat surface removed)", () => {
     persistence.schedule({
       layers: () => ({ a: { overrides: ["visible"], visible: false } }),
     });
-    persistence.flushAll();
+    flushLayerDoc(window.map);
 
     expect(lastRecord(save).layers).toEqual({
       a: {

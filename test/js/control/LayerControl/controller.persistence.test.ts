@@ -61,7 +61,6 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
 
     expect(manager.deleteLayer("base1")).toBe(true);
-    manager.persistence.flushAll();
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toBeUndefined();
@@ -84,7 +83,6 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
 
     expect(manager.dropPersisted("base1", "all")).toBe(true);
-    manager.persistence.flushAll();
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toBeUndefined();
@@ -106,7 +104,6 @@ describe("LayerControl persistence — absent live rows never revive stale field
 
     writeIntent(manager.ui!.intentStore, { op: "clear", id: "base1", key: "visible" });
     manager.ui!.saveState();
-    manager.persistence.flushAll();
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toEqual({
@@ -129,7 +126,6 @@ describe("LayerControl persistence — absent live rows never revive stale field
       color: "#445566",
     } as never);
     expect(manager.dropPersisted("base1", "all")).toBe(true);
-    manager.persistence.flushAll();
     flushLayerDoc(map);
     expect(storedLayer(map)).toBeUndefined();
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
@@ -144,7 +140,6 @@ describe("LayerControl persistence — absent live rows never revive stale field
     });
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
     expect(manager.dropPersisted("base1", "all")).toBe(true);
-    manager.persistence.flushAll();
     flushLayerDoc(map);
     expect(storedLayer(map)).toBeUndefined();
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
@@ -199,7 +194,6 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(manager.getFilterValue("base1", "measure")).toEqual(RANGE);
 
     expect(manager.deleteLayer("base1")).toBe(true);
-    manager.persistence.flushAll();
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toBeUndefined();

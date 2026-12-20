@@ -14,6 +14,7 @@ import {
   type LayerRecord,
   ORDER_KIND,
   ROLE,
+  flushLayerDoc,
   layerDocKeyOf,
 } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -255,9 +256,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     expect(childKeys(ui)).toEqual(orderBefore);
     // saveOrder snapshots on every user reorder — flush the debounced write
     // and compare the record with the live registry.
-    (
-      manager as unknown as { persistence: { flushAll(): void } }
-    ).persistence.flushAll();
+    flushLayerDoc(window.map);
     expect(orderDocRoots(map)).toEqual(manager.layers.map(l => l.id));
     expect(orderDocRoots(map)).toEqual(registryBefore);
   });
@@ -943,9 +942,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         ),
       ).map(el => el.getAttribute(CONST.DATA.LAYER_ID));
       expect(domOrder, via).toEqual(order);
-      (
-        manager as unknown as { persistence: { flushAll(): void } }
-      ).persistence.flushAll();
+      flushLayerDoc(window.map);
       // The persisted snapshot is the full registry, color basemap included.
       expect(orderDocRoots(map), via).toEqual(manager.layers.map(l => l.id));
     }
