@@ -15,16 +15,20 @@ import {
 } from "./queue.js";
 import {
   type RecordState,
+  conflictingPath,
   createRecordState,
   disposeDomain,
   dropRecordState,
   ensureDomain,
   loadRecordState,
+  mergeDeclared,
   readDomain,
   readRecordState,
   registerDomain,
   releaseOwnerPaths,
   resetRecordState,
+  restoreOwnership,
+  snapshotOwnership,
 } from "./record.js";
 import { platformStorage } from "./storage.js";
 import type {
@@ -32,6 +36,7 @@ import type {
   DomainHandle,
   DomainMap,
   KernelOptions,
+  PatchMode,
   PersistenceStats,
   RecordHandle,
   RecordSpec,
@@ -213,8 +218,8 @@ class PersistenceKernel {
   }
 
   /** Apply one owner transaction atomically: reducers run against the current
-   *  authority, a throw rolls back every staged domain, and the envelope is
-   *  written once at the end. */
+   *  authority, a throw or a rejected path rolls back every staged domain and
+   *  the path ownership, and the envelope is written once at the end. */
   private transaction(
     state: RecordState,
     run: (tx: TransactionHandle) => void,
@@ -227,53 +232,114 @@ class PersistenceKernel {
     flushQueue(state, false);
     const backup = new Map<string, { value: unknown; raw: unknown }>();
     const dirtyBefore = new Set(state.dirty);
-    const staged: Array<{ domain: string; reducer: (doc: unknown) => unknown }> = [];
+    const ownershipBefore = snapshotOwnership(state);
+    const staged: Array<{
+      domain: string;
+      owner: number;
+      paths: readonly (readonly string[])[] | null;
+      reducer: (doc: unknown) => unknown;
+      mode: PatchMode;
+    }> = [];
+    const stage = (
+      name: string,
+      codec: DomainCodec<unknown>,
+      owner: number,
+      paths: readonly (readonly string[])[] | null,
+      reducer: (doc: unknown) => unknown,
+      mode: PatchMode,
+    ): void => {
+      // Snapshot before ensureDomain: its one-time parse may set the value
+      // or drop an unreadable raw slice, and a rollback must undo both.
+      const known = state.domains.get(name);
+      if (known !== undefined && !backup.has(name)) {
+        backup.set(name, { value: known.value, raw: known.raw });
+      }
+      ensureDomain(state, name, codec);
+      if (!backup.has(name)) backup.set(name, { value: undefined, raw: undefined });
+      staged.push({ domain: name, owner, paths, reducer, mode });
+    };
+    const rollback = (): void => {
+      for (const [name, saved] of backup) {
+        const target = state.domains.get(name);
+        if (target === undefined) continue;
+        target.value = saved.value;
+        target.raw = saved.raw;
+      }
+      for (const name of backup.keys()) {
+        if (!dirtyBefore.has(name)) state.dirty.delete(name);
+      }
+      restoreOwnership(state, ownershipBefore);
+    };
+    const reject = (error: unknown): false => {
+      state.inTransaction = false;
+      rollback();
+      reportTransactionFailure(state, error);
+      return false;
+    };
     const tx: TransactionHandle = {
-      domain: <D>(name: string, codec: DomainCodec<D>) => ({
-        submit: reducer => {
-          // Snapshot before ensureDomain: its one-time parse may set the value
-          // or drop an unreadable raw slice, and a rollback must undo both.
-          const known = state.domains.get(name);
-          if (known !== undefined && !backup.has(name)) {
-            backup.set(name, { value: known.value, raw: known.raw });
-          }
-          ensureDomain(state, name, codec);
-          if (!backup.has(name)) backup.set(name, { value: undefined, raw: undefined });
-          staged.push({ domain: name, reducer: reducer as (doc: unknown) => unknown });
-        },
-      }),
+      domain: <D>(name: string, codec: DomainCodec<D>, writerTag: object) => {
+        if (writerTag === null || typeof writerTag !== "object") {
+          throw new Error(log.msg("a transaction domain needs a writer tag"));
+        }
+        const owner = state.writerOwners.get(writerTag) ?? state.nextOwner++;
+        state.writerOwners.set(writerTag, owner);
+        return {
+          submit: reducer =>
+            stage(
+              name,
+              codec as DomainCodec<unknown>,
+              owner,
+              null,
+              reducer as (doc: unknown) => unknown,
+              "compose",
+            ),
+          patch: (paths, reducer, mode = "compose") =>
+            stage(
+              name,
+              codec as DomainCodec<unknown>,
+              owner,
+              paths,
+              reducer as (doc: unknown) => unknown,
+              mode,
+            ),
+        };
+      },
     };
     state.inTransaction = true;
     try {
       run(tx);
     } catch (error) {
-      state.inTransaction = false;
-      reportTransactionFailure(state, error);
-      return false;
+      return reject(error);
     }
-    for (const { domain, reducer } of staged) {
-      const slice = state.domains.get(domain);
+    for (const entry of staged) {
+      const slice = state.domains.get(entry.domain);
       if (slice === undefined || slice.codec === null) continue;
-      if (!backup.has(domain)) {
-        backup.set(domain, { value: slice.value, raw: slice.raw });
+      if (entry.paths === null && slice.owners > 1) {
+        return reject(
+          new Error(log.msg("a multi-owner domain only accepts path writes")),
+        );
+      }
+      if (
+        entry.paths !== null &&
+        conflictingPath(state, entry.owner, entry.paths) !== null
+      ) {
+        return reject(
+          new Error(log.msg("a transaction path is owned by another writer")),
+        );
       }
       try {
-        slice.value = reducer(slice.value);
-        state.dirty.add(domain);
-        state.present = true;
+        const next = entry.reducer(slice.value);
+        const merged =
+          entry.paths === null
+            ? next
+            : mergeDeclared(state, entry.owner, slice.value, next, entry.paths);
+        if (!Object.is(merged, slice.value)) {
+          slice.value = merged;
+          state.dirty.add(entry.domain);
+          state.present = true;
+        }
       } catch (error) {
-        for (const [name, saved] of backup) {
-          const target = state.domains.get(name);
-          if (target === undefined) continue;
-          target.value = saved.value;
-          target.raw = saved.raw;
-        }
-        for (const name of backup.keys()) {
-          if (!dirtyBefore.has(name)) state.dirty.delete(name);
-        }
-        state.inTransaction = false;
-        reportTransactionFailure(state, error);
-        return false;
+        return reject(error);
       }
     }
     state.inTransaction = false;

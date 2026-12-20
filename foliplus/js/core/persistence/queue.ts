@@ -25,9 +25,15 @@ const DEFAULT_DEBOUNCE_MS = 100;
  *  drop are discarded by their epoch; a disposing owner's domain is no longer
  *  registered, so its update is skipped instead of recreating it. */
 const applyPending = (state: RecordState): void => {
-  const ops = state.pending;
-  state.pending = [];
-  for (const op of ops) applyPendingOp(state, op);
+  if (state.applying) return;
+  state.applying = true;
+  try {
+    const ops = state.pending;
+    state.pending = [];
+    for (const op of ops) applyPendingOp(state, op);
+  } finally {
+    state.applying = false;
+  }
 };
 
 /** The one timer name per record: the timer owner replaces a live timer under
@@ -124,6 +130,9 @@ const scheduleRetry = (state: RecordState): void => {
 /** Apply the queue and write once. `manual` is the owner-driven flush: it may
  *  retry after the terminal failure and restarts the backoff budget. */
 const flushQueue = (state: RecordState, manual: boolean): boolean => {
+  // A reducer that flushes re-entrantly must not recurse: its nested write is
+  // queued and applied by the next flush.
+  if (state.applying) return false;
   cancel(state);
   applyPending(state);
   if (state.dirty.size === 0) return true;

@@ -302,7 +302,7 @@ describe("persistence queue", () => {
     expect(storage.counts.writes).toBe(3);
     expect(
       handle.transaction(tx => {
-        tx.domain("value", numberCodec).submit(value => (value ?? 0) + 1);
+        tx.domain("value", numberCodec, {}).submit(value => (value ?? 0) + 1);
       }),
     ).toBe(false);
     // The read-merge flush and the final flush each tried once; the authority

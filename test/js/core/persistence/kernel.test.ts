@@ -177,8 +177,10 @@ describe("persistence kernel", () => {
     };
     expect(
       handle.transaction(tx => {
-        tx.domain("order", orderCodec).submit(doc => ({ rank: (doc?.rank ?? 0) + 10 }));
-        tx.domain("intent", intentCodec).submit(doc => ({ n: (doc?.n ?? 0) + 10 }));
+        tx.domain("order", orderCodec, {}).submit(doc => ({
+          rank: (doc?.rank ?? 0) + 10,
+        }));
+        tx.domain("intent", intentCodec, {}).submit(doc => ({ n: (doc?.n ?? 0) + 10 }));
       }),
     ).toBe(true);
     expect(handle.read()).toEqual({
@@ -189,8 +191,8 @@ describe("persistence kernel", () => {
     const before = store.get("probe");
     expect(
       handle.transaction(tx => {
-        tx.domain("order", orderCodec).submit(() => ({ rank: 99 }));
-        tx.domain("intent", intentCodec).submit(() => {
+        tx.domain("order", orderCodec, {}).submit(() => ({ rank: 99 }));
+        tx.domain("intent", intentCodec, {}).submit(() => {
           throw new Error("boom");
         });
       }),
@@ -291,7 +293,7 @@ describe("persistence kernel", () => {
     // A transaction may open a domain that was never stored.
     expect(
       handle.transaction(tx => {
-        tx.domain("intent", numberCodec).submit(doc => (doc ?? 0) + 1);
+        tx.domain("intent", numberCodec, {}).submit(doc => (doc ?? 0) + 1);
       }),
     ).toBe(true);
     expect(store.get("tx")).toEqual({ version: 1, intent: 1 });
@@ -513,7 +515,7 @@ describe("persistence kernel", () => {
     });
     expect(
       handle.transaction(tx => {
-        tx.domain("value", numberCodec).submit(() => {
+        tx.domain("value", numberCodec, {}).submit(() => {
           // eslint-disable-next-line no-throw-literal -- pinning the non-Error catch path
           throw "plain string";
         });

@@ -200,6 +200,9 @@ interface RecordState {
   retries: number;
   terminal: boolean;
   inTransaction: boolean;
+  /** A flush is applying pending ops: nested writes only enqueue, nested
+   *  flushes are ignored (no recursion). */
+  applying: boolean;
 }
 
 /** Resolve the kernel-wide defaults once, at record creation. */
@@ -259,6 +262,7 @@ const createRecordState = (
     retries: 0,
     terminal: false,
     inTransaction: false,
+    applying: false,
   };
 };
 
@@ -504,6 +508,64 @@ const releaseOwnerPaths = (state: RecordState, owner: number): void => {
   state.ownerPaths.delete(owner);
 };
 
+/** The first declared path that is malformed or owned by another owner. */
+const conflictingPath = (
+  state: RecordState,
+  owner: number,
+  paths: readonly (readonly string[])[],
+): readonly string[] | null =>
+  paths.find(
+    path => !isCanonicalPath(path) || ownershipConflict(state.ownership, path, owner),
+  ) ?? null;
+
+/** A restorable copy of every claimed path. */
+const snapshotOwnership = (state: RecordState): Array<[number, string[]]> =>
+  [...state.ownerPaths].map(([owner, keys]) => [owner, [...keys]]);
+
+/** Restore a snapshot taken before a failed transaction. */
+const restoreOwnership = (
+  state: RecordState,
+  snapshot: Array<[number, string[]]>,
+): void => {
+  state.ownership.owner = undefined;
+  state.ownership.children.clear();
+  state.ownership.subtreeOwners.clear();
+  state.ownerPaths.clear();
+  for (const [owner, keys] of snapshot) {
+    for (const key of keys) {
+      ownershipAcquire(state.ownership, JSON.parse(key) as string[], owner);
+      const paths = state.ownerPaths.get(owner);
+      if (paths === undefined) state.ownerPaths.set(owner, new Set([key]));
+      else paths.add(key);
+    }
+  }
+};
+
+/** Merge the declared paths of `after` into `before` and claim them for
+ *  `owner`. The caller has already validated the paths. */
+const mergeDeclared = (
+  state: RecordState,
+  owner: number,
+  before: unknown,
+  after: unknown,
+  declared: readonly (readonly string[])[],
+): unknown => {
+  const tree = buildMergeTree(after, declared);
+  let merged: unknown = mergeTree(before, tree);
+  for (const path of declared) {
+    if (readPath(after, path) === undefined) merged = pruneEmpty(merged, path);
+  }
+  for (const path of declared) {
+    const key = pathKey(path);
+    const existing = state.ownerPaths.get(owner);
+    if (existing?.has(key) === true) continue;
+    ownershipAcquire(state.ownership, path, owner);
+    if (existing === undefined) state.ownerPaths.set(owner, new Set([key]));
+    else existing.add(key);
+  }
+  return merged;
+};
+
 /** Apply one pending op to the authority. A throwing or conflicting entry is
  *  isolated: it changes nothing, the failure is reported, and the queue keeps
  *  going with the next entry. */
@@ -573,19 +635,7 @@ const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
     state.present = true;
     return true;
   }
-  const tree = buildMergeTree(next, declared);
-  let merged: unknown = mergeTree(domain.value, tree);
-  for (const path of declared) {
-    if (readPath(next, path) === undefined) merged = pruneEmpty(merged, path);
-  }
-  for (const path of declared) {
-    const key = pathKey(path);
-    const existing = state.ownerPaths.get(op.owner);
-    if (existing?.has(key) === true) continue;
-    ownershipAcquire(state.ownership, path, op.owner);
-    if (existing === undefined) state.ownerPaths.set(op.owner, new Set([key]));
-    else existing.add(key);
-  }
+  const merged = mergeDeclared(state, op.owner, domain.value, next, declared);
   if (Object.is(merged, domain.value)) return false;
   domain.value = merged;
   state.dirty.add(op.domain);
@@ -675,6 +725,10 @@ export {
   loadRecordState,
   readDomain,
   readRecordState,
+  mergeDeclared,
+  conflictingPath,
+  restoreOwnership,
+  snapshotOwnership,
   registerDomain,
   releaseOwnerPaths,
   disposeDomain,

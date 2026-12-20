@@ -151,4 +151,80 @@ describe("persistence path ownership", () => {
     expect(record.flush()).toBe(true);
     expect(record.read()?.intent).toEqual({ slot: 3 });
   });
+
+  it("applies a transaction patch and claims its path", () => {
+    const { record } = open();
+    const tag = {};
+    expect(
+      record.transaction(tx => {
+        tx.domain("intent", treeCodec, tag).patch([["slot"]], doc => ({
+          ...doc,
+          slot: 1,
+        }));
+      }),
+    ).toBe(true);
+    expect(record.read()?.intent).toEqual({ slot: 1 });
+    expect(record.stats().ownedPaths).toBe(1);
+  });
+
+  it("rolls back a transaction's value and ownership on a throw", () => {
+    const { record } = open();
+    const tag = {};
+    expect(
+      record.transaction(tx => {
+        tx.domain("intent", treeCodec, tag).patch([["slot"]], doc => ({
+          ...doc,
+          slot: 1,
+        }));
+        throw new Error("boom");
+      }),
+    ).toBe(false);
+    expect(record.read()?.intent).toBeUndefined();
+    expect(record.stats().ownedPaths).toBe(0);
+  });
+
+  it("rolls back a transaction when one staged path is rejected", () => {
+    const { record } = open();
+    const tag = {};
+    expect(
+      record.transaction(tx => {
+        tx.domain("intent", treeCodec, tag).patch([["ok"]], doc => ({
+          ...doc,
+          ok: 1,
+        }));
+        tx.domain("intent", treeCodec, tag).patch([["__proto__"]], doc => doc);
+      }),
+    ).toBe(false);
+    expect(record.read()?.intent).toBeUndefined();
+    expect(record.stats().ownedPaths).toBe(0);
+  });
+
+  it("rejects a whole-domain transaction write on a multi-owner domain", () => {
+    const { record } = open();
+    record.domain("intent", treeCodec);
+    record.domain("intent", treeCodec);
+    expect(
+      record.transaction(tx => {
+        tx.domain("intent", treeCodec, {}).submit(doc => ({ ...doc, slot: 1 }));
+      }),
+    ).toBe(false);
+  });
+
+  it("queues nested writes and ignores nested flushes", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    let nestedFlush: boolean | undefined;
+    let seenInside: unknown;
+    a.patch([["slot"]], doc => {
+      seenInside = doc;
+      nestedFlush = record.flush();
+      a.patch([["later"]], inner => ({ ...inner, later: 2 }));
+      return { ...doc, slot: 1 };
+    });
+    expect(record.flush()).toBe(true);
+    expect(nestedFlush).toBe(false);
+    expect(record.flush()).toBe(true);
+    expect(seenInside).toBeUndefined();
+    expect(record.read()?.intent).toEqual({ slot: 1, later: 2 });
+  });
 });

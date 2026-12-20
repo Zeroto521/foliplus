@@ -196,8 +196,8 @@ describe("record authority", () => {
     handle.flush();
     expect(
       handle.transaction(tx => {
-        tx.domain("a", numberCodec).submit(() => 99);
-        tx.domain("b", numberCodec).submit(() => {
+        tx.domain("a", numberCodec, {}).submit(() => 99);
+        tx.domain("b", numberCodec, {}).submit(() => {
           throw new Error("rollback");
         });
       }),
@@ -233,8 +233,8 @@ describe("record authority", () => {
       handle.domain("a", numberCodec).submit(() => 1);
       expect(
         handle.transaction(tx => {
-          tx.domain("a", numberCodec).submit(() => 99);
-          tx.domain("b", numberCodec).submit(() => {
+          tx.domain("a", numberCodec, {}).submit(() => 99);
+          tx.domain("b", numberCodec, {}).submit(() => {
             throw new Error("rollback");
           });
         }),
@@ -260,10 +260,10 @@ describe("record authority", () => {
     handle.flush();
     expect(
       handle.transaction(tx => {
-        tx.domain("a", numberCodec).submit(() => {
+        tx.domain("a", numberCodec, {}).submit(() => {
           // Registers and stages `b` while the transaction is already
           // applying, so `b` has no snapshot when the apply loop reaches it.
-          tx.domain("b", numberCodec).submit(() => {
+          tx.domain("b", numberCodec, {}).submit(() => {
             throw new Error("b failed");
           });
           return 2;
@@ -334,11 +334,11 @@ describe("record authority", () => {
     handle.flush();
     expect(
       handle.transaction(tx => {
-        tx.domain("value", numberCodec).submit(value => {
+        tx.domain("value", numberCodec, {}).submit(value => {
           owner.dispose();
           return (value ?? 0) + 1;
         });
-        tx.domain("value", numberCodec).submit(value => (value ?? 0) + 10);
+        tx.domain("value", numberCodec, {}).submit(value => (value ?? 0) + 10);
       }),
     ).toBe(true);
     // The dispose serialized the authority (1) before the second staged

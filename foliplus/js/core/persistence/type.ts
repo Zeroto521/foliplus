@@ -106,7 +106,13 @@ interface DomainHandle<D> {
 
 /** The write-only capability a transaction hands out. */
 interface TransactionHandle {
-  domain<D>(name: string, codec: DomainCodec<D>): Pick<DomainHandle<D>, "submit">;
+  /** `writerTag` is the logical writer's identity: a transaction inherits the
+   *  path ownership of that writer's handles. */
+  domain<D>(
+    name: string,
+    codec: DomainCodec<D>,
+    writerTag: object,
+  ): Pick<DomainHandle<D>, "patch" | "submit">;
 }
 
 /** The domain map a record's typed handle is parameterized by. */
