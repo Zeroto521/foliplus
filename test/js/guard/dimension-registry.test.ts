@@ -18,6 +18,7 @@ import {
   DIMENSION_REGISTRY,
   INTENT,
   PUBLIC_STYLE_PATCH,
+  type StylePatchDomain,
   dimensionOfIntentKey,
 } from "#core/layer/index.js";
 import {
@@ -927,5 +928,13 @@ describe("public style patch contract", () => {
         rows,
       ),
     ).toContain("setLabel: retired public style setter is back");
+  });
+
+  it("keeps the domain union closed at compile time", () => {
+    const real: StylePatchDomain = DIM.LABEL;
+    expect(PUBLIC_STYLE_PATCH.has(real)).toBe(true);
+    // @ts-expect-error - "fill" is not a LayerStylePatch domain
+    const ghost: StylePatchDomain = "fill";
+    expect(ghost).toBe("fill");
   });
 });

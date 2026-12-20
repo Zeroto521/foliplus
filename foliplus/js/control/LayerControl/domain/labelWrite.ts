@@ -69,6 +69,7 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     if (!supplied) return { status: "noop", commit: () => false };
     const label = labelOf();
     const current = label.getConfig(id);
+    const hadConfig = label.hasConfig(id);
     const next = labelPatch(current, patch);
     // A wholly wrong-typed patch is not a choice: refuse the whole write
     // instead of stamping an intent record that only repeats the value.
@@ -83,6 +84,15 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
         label.renderLabels(id);
         ui.saveState();
         return true;
+      },
+      // A later owner in the same setStyle may throw after this landed; the
+      // orchestrator calls this so a failed multi-domain write does not leave
+      // a silent label commit behind.
+      revert: () => {
+        if (hadConfig) label.setConfig(id, current);
+        else label.clearConfig(id);
+        label.renderLabels(id);
+        ui.saveState();
       },
     };
   };

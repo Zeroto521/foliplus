@@ -15,6 +15,7 @@ import {
   type LayerRegistry,
   type LayerStylePatch,
   PUBLIC_STYLE_PATCH,
+  type StylePatchDomain,
   announceStyleChange,
   borderPatch,
   commitStyle,
@@ -28,6 +29,12 @@ interface StyleWriteDeps {
   borderWrite: ReturnType<typeof createBorderWritePart>;
 }
 
+/** The registry projection is the one list of public domains; this predicate
+ *  is the single narrowing point for a runtime key (an unknown key is refused
+ *  before any owner sees the patch). */
+const isStylePatchDomain = (key: string): key is StylePatchDomain =>
+  (PUBLIC_STYLE_PATCH as ReadonlyMap<string, unknown>).has(key);
+
 /** Zero-state part: one public style write over the per-domain owner seams. */
 const createStyleWritePart = (deps: StyleWriteDeps) => {
   const { uiOf, registryOf, labelWrite, borderWrite } = deps;
@@ -35,13 +42,14 @@ const createStyleWritePart = (deps: StyleWriteDeps) => {
     commit(id: string, patch: LayerStylePatch, origin: EventOrigin): boolean {
       const layerInfo = registryOf().get(id);
       if (!layerInfo || !patch || typeof patch !== "object") return false;
-      const domains = Object.keys(patch);
+      const domains: StylePatchDomain[] = [];
+      for (const key of Object.keys(patch)) {
+        if (!isStylePatchDomain(key)) return false;
+        domains.push(key);
+      }
       if (domains.length === 0) return false;
-      // The registry projection is the one list of public domains: an unknown
-      // key is refused before any owner sees the patch.
-      if (domains.some(key => !PUBLIC_STYLE_PATCH.has(key))) return false;
-      for (const key of domains) {
-        const value = (patch as Record<string, unknown>)[key];
+      for (const domain of domains) {
+        const value: unknown = patch[domain];
         if (
           value !== undefined &&
           (value === null || typeof value !== "object" || Array.isArray(value))
@@ -83,7 +91,17 @@ const createStyleWritePart = (deps: StyleWriteDeps) => {
       }
       let changed = false;
       if (labelChanged) changed = labelPlan!.commit() || changed;
-      if (borderChanged) changed = borderPlan!.commit() || changed;
+      if (borderChanged) {
+        try {
+          changed = borderPlan!.commit() || changed;
+        } catch (error) {
+          // The border owner threw after the label owner landed: undo the
+          // label so the failed call leaves no silent partial commit, then
+          // rethrow. The border owner's own partial write is its contract.
+          if (labelChanged) labelPlan!.revert?.();
+          throw error;
+        }
+      }
       if (changed && events) announceStyleChange(events, id, origin);
       return changed;
     },

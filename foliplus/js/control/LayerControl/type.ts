@@ -34,6 +34,9 @@ type StyleWriteStatus = "invalid" | "noop" | "changed";
 type StyleWritePlan = {
   readonly status: StyleWriteStatus;
   commit: () => boolean;
+  /** Undo an already-committed write when a later owner in the same call
+   *  throws; absent when the write has nothing to restore. */
+  revert?: () => void;
 };
 
 /** Metadata one dimension write forwards to its real commit point: the

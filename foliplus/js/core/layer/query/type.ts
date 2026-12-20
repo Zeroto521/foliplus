@@ -249,6 +249,11 @@ type LayerStylePatch = {
   border?: Partial<{ color: string; weight: number }>;
 };
 
+/** The public style-write domain names, derived from the one patch shape. The
+ *  dimension registry types its `publicPatch` rows with this union, so a row
+ *  cannot name a domain the public contract does not carry. */
+type StylePatchDomain = keyof LayerStylePatch;
+
 interface LayerAPI {
   /**
    * Null/undefined convention for the methods below that look a layer up
@@ -314,9 +319,10 @@ interface LayerAPI {
    *    PROGRAMMATIC/SELF; the panel's own rows use INTENT/PANEL. A patch whose
    *    domains are all no-ops returns false and publishes nothing.
    *  - An owner apply that throws propagates unchanged and publishes nothing.
-   *    The write is not transactional across domains: a throw after an
-   *    earlier domain landed leaves that domain written (no rollback is
-   *    promised).
+   *    On the owned label+border pair the orchestrator reverts the label write
+   *    when the border owner throws, so the failed call leaves no silent
+   *    partial commit; the throwing owner's own partial write is its contract
+   *    and no broader cross-owner rollback is promised.
    *
    *  Read back through {@link LayerAPI.getStyle}; this is a write surface,
    *  never a read channel.
@@ -539,6 +545,7 @@ export type {
   StyleProvenance,
   LayerStyleSnapshot,
   LayerStylePatch,
+  StylePatchDomain,
   FilterHostRegistration,
   LayerFilterCommandUnion,
   LayerFilterSlot,

@@ -2,7 +2,8 @@
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import type { LabelConfig } from "#core/layer/index.js";
+import { DIM, type LabelConfig } from "#core/layer/index.js";
+import * as dimensionRegistry from "#control/LayerControl/ui/style/dimensionRegistry.js";
 import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -584,6 +585,38 @@ describe("label write side (D2)", () => {
     expect(manager.setStyle("wl", { label: "nope" } as never)).toBe(false);
     expect(manager.setStyle("wl", { border: [] } as never)).toBe(false);
 
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("reverts the label when the border owner throws", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "wm", name: "WM", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "wm", name: "WM", role: "overlay", layer });
+    declareLabelCapability(manager, "wm");
+    silenceLabelSideEffects(ui);
+    const real = dimensionRegistry.getDimension;
+    vi.spyOn(dimensionRegistry, "getDimension").mockImplementation(((key: string) =>
+      key === DIM.BORDER
+        ? {
+            gate: () => true,
+            value: () => ({}),
+            write: () => {
+              throw new Error("border boom");
+            },
+          }
+        : real(key as never)) as never);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(() =>
+      manager.setStyle("wm", { label: { show: true }, border: { weight: 2 } }),
+    ).toThrow("border boom");
+
+    // No silent partial commit: the label write was undone and nothing was
+    // announced.
+    expect(ui.c.label.hasConfig("wm")).toBe(false);
     expect(publish).not.toHaveBeenCalled();
   });
 });

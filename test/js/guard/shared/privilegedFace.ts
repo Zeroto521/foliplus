@@ -127,6 +127,7 @@ const VALID_CLASSES: readonly SlotClass[] = [
     "LayerVisibilityCommand",
     "OrderView",
     "ProjectedEntry",
+    "StylePatchDomain",
     "StyleProvenance",
     "VisibilityVerdict",
   ];

@@ -67,6 +67,7 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () =>
         ({
           getConfig: vi.fn(() => base),
+          hasConfig: () => true,
           setConfig,
           renderLabels: vi.fn(),
         }) as unknown as LabelManager,
@@ -106,6 +107,7 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () =>
         ({
           getConfig: () => ({ show: false }),
+          hasConfig: () => true,
           setConfig: vi.fn(),
           renderLabels: vi.fn(),
         }) as unknown as LabelManager,

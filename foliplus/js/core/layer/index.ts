@@ -334,6 +334,7 @@ export type {
   ProjectedEntry,
   LayerStyleSnapshot,
   LayerStylePatch,
+  StylePatchDomain,
   StyleProvenance,
   VisibilityVerdict,
 } from "./query/type.js";
