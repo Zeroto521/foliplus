@@ -363,5 +363,20 @@
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "B4b-1 (#2399) adds core/layer/runtime/intentChange.ts on top of main #2398's presenceEvent, and B4b-2b adds contentChange.ts: the measured production module count on the merged tree is 454. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "daf16072428640cc8ed7d9ec69748c290fae436e"
+  },
+  {
+    "file": "test/js/guard/controller-size.test.ts",
+    "reason": "B4b-2b deletes the content composite and count listener, so the controller ratchet is recomputed to the measured 2111. No main hunk is reverted.",
+    "mainBlob": "7fb35fc19a12695ebe660b2c4fc3e9a0cebefca2"
+  },
+  {
+    "file": "test/js/guard/listener-guard.test.ts",
+    "reason": "Measure manager listener pins shift with the injected content callback; the measured raw listener lines are 472 and 503. No main hunk is reverted.",
+    "mainBlob": "92793a4d144c2489605524e66f6b51254f388b54"
+  },
+  {
+    "file": "CHANGELOG.md",
+    "reason": "The merge commit de5968da dropped main's #2403 changelog line; the immediately following commit restores main's exact CHANGELOG, so no main change is lost.",
+    "mainBlob": "68406743f843090d82e59ddab1de59db0060464c"
   }
 ]
