@@ -274,8 +274,9 @@ class TestExportFocusBrowser:
         Markers (not in foliplus panes) and canvas (renderPaneCanvas doesn't
         check visibility) survive regardless.
 
-        B1 peels the pane's inline visibility before reading computed styles,
-        so all three carriers survive. Before B1, vectors ≈ 0; after, all > 0.
+        The export peels the pane's inline visibility before reading computed
+        styles, so all three carriers survive. Before that fix, vectors ≈ 0;
+        after, all > 0.
 
         Three non-overlapping windows: left (GeoJson vector), center (marker),
         right (heatmap canvas). Focusing the canvas layer hides the vector pane.

@@ -1,6 +1,7 @@
 import * as CONST from "./const.js";
 import { readDeclaredFilter } from "./declared/index.js";
 import { createAttributionPart } from "./domain/attribution.js";
+import { createBorderWritePart } from "./domain/borderWrite.js";
 import { createCounts } from "./domain/count.js";
 import { FilterCache } from "./domain/filterCache.js";
 import {
@@ -14,6 +15,7 @@ import { createPresenceRegister } from "./domain/presence/register.js";
 import { createPresenceRetire } from "./domain/presence/retire.js";
 import { type PointLeaf, createQueryWalk } from "./domain/queryWalk.js";
 import { createStyleQuery } from "./domain/styleQuery.js";
+import { createStyleWritePart } from "./domain/styleWrite.js";
 import { createVisibilityPart, reject } from "./domain/visibility.js";
 import { type LayerControllerEnv, NO_OP_ENV } from "./env.js";
 import type { FolderCreateResult, FolderRenameResult } from "./folderRefusal.js";
@@ -45,7 +47,6 @@ import {
   type CreateColorOpts,
   type CreateLayersAPI,
   type CreateLayersOpts,
-  DIM,
   FILTER_SOURCE,
   type FilterHostRegistration,
   type FolderView,
@@ -72,6 +73,7 @@ import {
   type LayerRecord,
   LayerRegistry,
   type LayerRole,
+  type LayerStylePatch,
   type LayerStyleSnapshot,
   type LayerSurface,
   type LayerView,
@@ -83,6 +85,7 @@ import {
   ROLE,
   ROLE_ORDER,
   type RegisterLayerOpts,
+  STYLE_ORIGIN,
   type StyleApply,
   SurfaceIndex,
   UI_INTENT,
@@ -90,7 +93,6 @@ import {
   type VisibilityQuery,
   type VisibilityVerdict,
   applyLeafClass,
-  borderPatch,
   buildFilterFeatures,
   contentChangeOf,
   createHiddenFilterQuery,
@@ -118,7 +120,6 @@ import {
   createFrameBatch,
 } from "#platform/frameBatch.js";
 import type { Logger } from "#platform/type.js";
-import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 
 // The public surface is LayerAPI (core/layer/query/type.ts); this class
 // implements it and narrowLayerApi mounts the facade. The interface, the doc
@@ -189,8 +190,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   unregisterLayer: id => ctrl.unregisterLayer(id),
   deleteLayer: id => ctrl.deleteLayer(id),
   dropPersisted: (id, scope) => ctrl.dropPersisted(id, scope),
-  setLabel: (id, patch) => ctrl.setLabel(id, patch),
-  setBorder: (id, patch) => ctrl.setBorder(id, patch),
+  setStyle: (id, patch) => ctrl.setStyle(id, patch),
   view: () => ctrl.view(),
   getLayer: id => ctrl.getLayer(id),
   dispatch: command => ctrl.dispatch(command),
@@ -312,6 +312,10 @@ class LayerController implements LayerAPI {
   private readonly styleQuery: ReturnType<typeof createStyleQuery>;
   /** Label write part: controller keeps only the LayerAPI forwarding. */
   private readonly labelWrite: ReturnType<typeof createLabelWritePart>;
+  /** Border write part: controller keeps only the LayerAPI forwarding. */
+  private readonly borderWrite: ReturnType<typeof createBorderWritePart>;
+  /** Public style write part: one commit across the domain owners. */
+  private readonly styleWrite: ReturnType<typeof createStyleWritePart>;
   /** Registration entry points: controller keeps only the LayerAPI forwarding. */
   private presenceRegister!: ReturnType<typeof createPresenceRegister>;
   /** Retirement/delete transaction: controller keeps only the LayerAPI forwarding. */
@@ -530,11 +534,26 @@ class LayerController implements LayerAPI {
       labelOf: () => this.label,
       warn: (message, ...args) => this.log.warn(message, ...args),
     });
+    // One warning sink for the style owners: the same dependency instance,
+    // so a detached-panel warning is covered by either owner's path.
+    const warn = (message: string, ...args: unknown[]): void =>
+      this.log.warn(message, ...args);
     this.labelWrite = createLabelWritePart({
       uiOf: () => this.ui,
       registryOf: () => this.layerRegistry,
       labelOf: () => this.label,
-      warn: (message, ...args) => this.log.warn(message, ...args),
+      warn,
+    });
+    this.borderWrite = createBorderWritePart({
+      uiOf: () => this.ui,
+      registryOf: () => this.layerRegistry,
+      warn,
+    });
+    this.styleWrite = createStyleWritePart({
+      uiOf: () => this.ui,
+      registryOf: () => this.layerRegistry,
+      labelWrite: this.labelWrite,
+      borderWrite: this.borderWrite,
     });
     this.visibility = createVisibilityPart({
       uiOf: () => this.ui,
@@ -1525,72 +1544,23 @@ class LayerController implements LayerAPI {
   }
 
   /**
-   * Programmatically set a layer's label config — the same write the panel's
-   * Label rows perform: the patch is merged in the core label seam over the
-   * layer's resolved value, stored as user intent, the labels are repainted
-   * and the preference is persisted, so it survives a reload. This is the one
-   * write entry for the label dimension; a host that wants labels on a layer
-   * never has to synthesize a change event against a panel row it does not
-   * own.
-   *
-   * Two owners are served behind this one entry. An owned label surface
-   * merges the patch, stores it as intent, repaints and persists. A delegated
-   * layer (Heatmap/Measure) hands the validated patch to its single
-   * styleApply hook, which owns the value, the repaint and its own storage;
-   * the read side still reports the component's value through getStyle.
-   * An unregistered id, a detached panel, a surface whose capability slot
-   * declares no label dimension, and a patch naming no known field all
-   * return false.
-   *
-   * @param {string} id - Layer id previously passed to registerLayer().
-   * @param {object} patch - Partial label config (show / field / color / size /
-   *   format / collide); unknown or wrong-typed keys are dropped.
-   * @returns {boolean} true if a label field was written.
+   * The single public style write: one patch grouped by style domain, one
+   * commit, one announcement (see LayerAPI.setStyle for the full semantics).
+   * This public entry is PROGRAMMATIC/SELF; the panel's rows call the
+   * FromPanel entries below for INTENT/PANEL.
    */
-  setLabel(id: string, patch: Partial<LabelConfig>): boolean {
-    return this.labelWrite.setLabel(id, patch);
+  setStyle(id: string, patch: LayerStylePatch): boolean {
+    return this.styleWrite.commit(id, patch, STYLE_ORIGIN.PROGRAMMATIC);
   }
 
-  /**
-   * Programmatically set a layer's border (stroke) — the public write entry
-   * for the border dimension, and the delegated counterpart of the vector
-   * border row. The patch is validated by the core border seam; an owned
-   * vector layer records it as intent and repaints through the border
-   * dimension, while a delegated layer (HeatmapControl) hands it to the
-   * component's styleApply hook so the canvas repaint and the component's own
-   * persistence stay in one place.
-   *
-   * An unregistered id, a detached panel (owned path only), a surface whose
-   * capability slot declares no stroke dimension, and a patch naming no known
-   * field all return false.
-   *
-   * Downstream-consumer note: this is a write surface for host pages, not a read channel —
-   * the read contract stays LayerAPI.getStyle(id), which merges the same
-   * provider. Heatmap/Measure keep reading View/labels only.
-   *
-   * @param {string} id - Layer id previously passed to registerLayer().
-   * @param {object} patch - Partial border (color / weight); unknown or
-   *   wrong-typed keys are dropped.
-   * @returns {boolean} true if a border field was written.
-   */
-  setBorder(id: string, patch: BorderPatch): boolean {
-    const layerInfo = this.layerRegistry.get(id);
-    if (!layerInfo) return false;
-    const next = borderPatch({}, patch);
-    if (!next.changed) return false;
-    const apply = layerInfo.styleApply;
-    if (typeof apply === "function") {
-      apply({ border: next.value });
-      return true;
-    }
-    if (!this.ui) {
-      this.log.warn("setBorder called before the panel is attached; no-op");
-      return false;
-    }
-    const dim = getDimension(DIM.BORDER);
-    if (!dim?.write || !dim.gate(this.ui, id)) return false;
-    dim.write(this.ui, id, next.value);
-    return true;
+  /** The panel's label-row write (user intent). */
+  setLabelFromPanel(id: string, patch: Partial<LabelConfig>): boolean {
+    return this.labelWrite.setLabel(id, patch, STYLE_ORIGIN.PANEL);
+  }
+
+  /** The panel's delegated border-row write (user intent). */
+  setBorderFromPanel(id: string, patch: BorderPatch): boolean {
+    return this.borderWrite.commit(id, patch, STYLE_ORIGIN.PANEL);
   }
 
   /**

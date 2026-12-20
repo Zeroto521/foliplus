@@ -104,8 +104,8 @@ describe("LayerUI style panel", () => {
     const btn = panel.querySelector(".foliplus-style-reset-btn") as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
 
-    // A label write is the one path that does not publish LAYER_STYLE_CHANGE:
-    // the panel refreshes the footer itself.
+    // A label write now publishes LAYER_STYLE_CHANGE through the core funnel;
+    // the panel still refreshes its footer synchronously.
     const toggle = panel.querySelector(
       ".foliplus-style-toggle-input",
     ) as HTMLInputElement;

@@ -114,6 +114,7 @@ export { buildRoleAggregates } from "./resolve/aggregate.js";
 export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
+export { commitStyle, STYLE_ORIGIN } from "./runtime/styleCommit.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
 export {
   labelOf,
@@ -237,7 +238,7 @@ export {
   pickFilterField,
   selectIndices,
 } from "./resolve/filterEval.js";
-export { parsePersistedFilter } from "./model/persistedFilter.js";
+export { parsePersistedFilter } from "./model/filterParse.js";
 export {
   STYLE_MODE,
   ICON_KIND,
@@ -247,6 +248,7 @@ export {
 } from "./intent.js";
 export {
   DIMENSION_REGISTRY,
+  PUBLIC_STYLE_PATCH,
   dimensionOfIntentKey,
 } from "./command/dimensionRegistry.js";
 export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
@@ -328,6 +330,8 @@ export type {
   OrderView,
   ProjectedEntry,
   LayerStyleSnapshot,
+  LayerStylePatch,
+  StylePatchDomain,
   StyleProvenance,
   VisibilityVerdict,
 } from "./query/type.js";

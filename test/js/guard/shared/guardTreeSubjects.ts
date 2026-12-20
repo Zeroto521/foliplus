@@ -7,7 +7,7 @@
 
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "event-producer-boundary":
-    "component-owned and custom wire events only leave through the owner capability; raw bus imports stay an exact, shrinking B4b debt list",
+    "component-owned and custom wire events only leave through the owner capability; raw bus imports stay an exact, shrinking migration debt list",
   "codecov-config-single-source":
     "the codecov thresholds have one source; a fallback constant would be a second place that can disagree",
   "visibility-aggregate-single-call":
@@ -59,7 +59,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "event-payload-contract":
     "the event dictionary, the typed payload map and the policy table name exactly the same events; an event added to one without the others is RED",
   "state-derived-event-emitter":
-    "each state-derived layer event has exactly one declared emitter per file (a shrinking B4b debt list), so a control cannot keep a raw bus write beside the core owner",
+    "each state-derived layer event has exactly one declared emitter per file (a shrinking migration debt list), so a control cannot keep a raw bus write beside the core owner",
   "skip-todo-allowlist":
     "every skipped or todo test is a reviewed baseline entry; a new skip or a removed one must update the baseline",
   "presence-command":
@@ -85,7 +85,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "label-read-funnel":
     "the label merge and delegated provider-key translation live only in core/layer/resolve/dimension/label; no second table or hand-written label field list",
   "label-write-funnel":
-    "every user label write goes through LayerAPI.setLabel and the core intent seam; only the controller write and the load-time seed touch the config manager",
+    "every user label write goes through the label owner and the core intent seam; only the controller write and the load-time seed touch the config manager",
   "fold-store-accessor":
     "fold opinions live on ListPanel; consumers read and write them only through its accessor methods, never the raw maps",
   "layerapi-contract":

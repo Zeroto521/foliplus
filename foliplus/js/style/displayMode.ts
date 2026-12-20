@@ -99,7 +99,8 @@ const resolveDisplay = (spec: DisplayModeSpec): StyleMode => {
 };
 
 /** Resolve the display mode for one paint dimension (convenience access to
- *  `resolveDisplayAndDetail(spec).display` — the S3 signature is unchanged). */
+ *  `resolveDisplayAndDetail(spec).display`; the underlying signature is
+ *  unchanged). */
 const resolveDisplayMode = (spec: DisplayModeSpec): StyleMode => resolveDisplay(spec);
 
 /** Resolve both the display mode and the detail-render mode for one paint

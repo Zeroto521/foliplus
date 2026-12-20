@@ -102,7 +102,7 @@ describe("HeatmapManager — style delegation", () => {
     expect(saveSpy).toHaveBeenCalled();
   });
 
-  it("labelShow styleApply patch touches the layer and emits LAYER_STYLE_CHANGE", () => {
+  it("labelShow styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     // makeManager builds a bare map stub; the styleApply patch reaches LayerAPI through
     // this.map.foliplus (makeCtrl wires the same object).
@@ -111,35 +111,25 @@ describe("HeatmapManager — style delegation", () => {
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    opts.styleApply!({ label: { show: true } });
+    expect(opts.styleApply!({ label: { show: true } })).toBe(true);
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
-    expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_STYLE_CHANGE,
-      {
-        id: m.layerId,
-      },
-      { kind: "intent", via: "panel" },
-    );
+    // LayerAPI.setLabel wraps this hook in core/layer/runtime/styleCommit; the
+    // component must not publish a second LAYER_STYLE_CHANGE.
+    expect(emitSpy).not.toHaveBeenCalled();
   });
 
-  it("labelFormat styleApply patch touches the layer and emits LAYER_STYLE_CHANGE", () => {
+  it("labelFormat styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
     const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    opts.styleApply!({ label: { format: "comma" } });
+    expect(opts.styleApply!({ label: { format: "comma" } })).toBe(true);
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
-    expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_STYLE_CHANGE,
-      {
-        id: m.layerId,
-      },
-      { kind: "intent", via: "panel" },
-    );
+    expect(emitSpy).not.toHaveBeenCalled();
   });
 
   it("styleDefaultsProvider returns the Python CONFIG snapshot for the drawer Reset", () => {
@@ -317,23 +307,17 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.borderWeight).toBe(1.5);
   });
 
-  it("borderWeight styleApply patch touches the layer and emits LAYER_STYLE_CHANGE", () => {
+  it("borderWeight styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
     const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    opts.styleApply!({ border: { weight: 2.5 } });
+    expect(opts.styleApply!({ border: { weight: 2.5 } })).toBe(true);
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
-    expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_STYLE_CHANGE,
-      {
-        id: m.layerId,
-      },
-      { kind: "intent", via: "panel" },
-    );
+    expect(emitSpy).not.toHaveBeenCalled();
   });
 
   it("borderColor styleApply patch updates state, re-renders and persists", () => {
@@ -360,23 +344,17 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.borderColor).toBe("#aabbcc");
   });
 
-  it("borderColor styleApply patch touches the layer and emits LAYER_STYLE_CHANGE", () => {
+  it("borderColor styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
     const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    opts.styleApply!({ border: { color: "#00ff00" } });
+    expect(opts.styleApply!({ border: { color: "#00ff00" } })).toBe(true);
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
-    expect(emitSpy).toHaveBeenCalledWith(
-      EVENTS.LAYER_STYLE_CHANGE,
-      {
-        id: m.layerId,
-      },
-      { kind: "intent", via: "panel" },
-    );
+    expect(emitSpy).not.toHaveBeenCalled();
   });
 });
 

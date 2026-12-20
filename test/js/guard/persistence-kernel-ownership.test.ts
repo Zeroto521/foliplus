@@ -47,14 +47,14 @@ const COMPONENT_WORDS =
 /** Record keys the kernel must never spell: they belong to their owner. */
 const RECORD_KEY_LITERAL = /["'`](heatmap|measure|search|export_rect|layer_doc)["'`]/g;
 
-/** S2-owned modules whose thrown or reported errors must name a logger prefix. */
+/** persistence-kernel modules whose thrown or reported errors must name a logger prefix. */
 const ATTRIBUTED_ERROR_FILES = [
   "core/layer/model/layerDoc.ts",
   "core/persistence/kernel.ts",
   "core/persistence/record.ts",
 ];
 
-/** Reviewed exceptions to the attribution rule. Empty: no S2 persistence error
+/** Reviewed exceptions to the attribution rule. Empty: no persistence-kernel error
  *  message may be unattributed, and adding one here requires a reason. */
 const ERROR_ALLOWED: readonly { file: string; snippet: string; reason: string }[] = [];
 
@@ -150,7 +150,7 @@ const crossComponentImports = (sources: Map<string, string>): string[] => {
 };
 
 /** `new Error(...)` sites whose argument is not a `log.msg(...)` attribution,
- *  plus any direct console write in the S2-owned persistence modules. */
+ *  plus any direct console write in the persistence-kernel modules. */
 const unattributedErrors = (sources: Map<string, string>): string[] =>
   ATTRIBUTED_ERROR_FILES.flatMap(file => {
     const code = codeOnly(sources.get(file) ?? "");
@@ -221,7 +221,7 @@ describe("persistence kernel ownership", () => {
     expect(crossComponentImports(sources)).toEqual([]);
   });
 
-  it("attributes every S2 persistence error through the module logger", () => {
+  it("attributes every persistence-kernel error through the module logger", () => {
     expect(unattributedErrors(sources)).toEqual([]);
     expect(staleErrorAllows(sources, ERROR_ALLOWED)).toEqual([]);
   });

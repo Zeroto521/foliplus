@@ -18,7 +18,7 @@
 // source of truth; this reader mirrors them exactly (locked by the parity
 // test), so the row presence never changes when a dim joins the projection.
 // The per-dimension gates are now `capabilityGate` over this projection (the
-// S2 gate move); other consumers of the old gate aliases migrate separately.
+// gate move); other consumers of the old gate aliases migrate separately.
 import type { LayerUI } from "../surface.js";
 import {
   EMPTY_DIMS,

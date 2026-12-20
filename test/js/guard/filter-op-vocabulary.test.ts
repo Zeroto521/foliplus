@@ -23,7 +23,7 @@ const VOCAB = "foliplus/js/core/layer/model/filterAst.ts";
  *  owner. */
 const EVALUATOR = "foliplus/js/core/layer/resolve/filterEval.ts";
 /** The persisted-record schema gate owns the one runtime op set. */
-const PERSISTED_PARSER = "foliplus/js/core/layer/model/persistedFilter.ts";
+const PERSISTED_PARSER = "foliplus/js/core/layer/model/filterParse.ts";
 
 /** Exact file|source-line exemptions: only the four value declarations. */
 const ALLOWED_RAW_OPS: Record<string, string> = {

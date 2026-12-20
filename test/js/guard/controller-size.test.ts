@@ -58,15 +58,18 @@ const CONTROLLER = resolve(
  *  compresses it back to 2175: core owns the filter persistence binding and
  *  the controller keeps only the delegating slots. The filter-source
  *  uniqueness contract disposes this control's generic hosts on destroy
- *  (+4, the try/finally and its call) for the measured 2179. B4b-1 then moved
+ *  (+4, the try/finally and its call) for the measured 2179. The view-change work then moved
  *  the LAYER_VIEW_CHANGED publication seam into the core ViewChangeChannel,
- *  deleting the pending fields and both controller methods. The B4b-1 FILTER
+ *  deleting the pending fields and both controller methods. The filter
  *  slice then removed the controller's host filter publish callback (-8), for
- *  the measured 2118. B4b-2b moves the content composite into core and deletes
- *  the count listener and half-funnel methods, for the measured 2111. The
- *  LayerPersistence narrowing drops the teardown's persistence dependency and
- *  its adapter flush/teardown methods, for the measured 2109. */
-const BUDGET = 2109;
+ *  the measured 2118. The content-channel work moves the content composite into core and deletes
+ *  the count listener and half-funnel methods (-7); this PR then moves the
+ *  border and public style writes into domain/borderWrite and
+ *  domain/styleWrite, leaving only the forwarding slots (and one shared
+ *  warning sink), for the measured 2081. The LayerPersistence narrowing then
+ *  drops the teardown's persistence dependency and its adapter flush/teardown
+ *  methods (-2), for the measured 2079. */
+const BUDGET = 2079;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

@@ -549,8 +549,8 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // A stored range has to come back with its layer: without this pass a layer
     // that was out of range on the previous load would join the map at its
     // author default instead of staying inside the range the user chose.
-    // With Option A, the zoomRange resolves through the visible op — the
-    // layer's options are never written.
+    // The zoomRange resolves through the visible op, so the layer's options
+    // are never written.
     manager.registerLayer({ id: "grid1", name: "Grid", layer: new GridLayer() });
     const li = manager.layerRegistry.get("grid1")!;
     ui.setAuthorVisible("grid1", true); // author default: visible

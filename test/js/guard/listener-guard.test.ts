@@ -231,8 +231,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 472,
-    lines: [472, 503],
+    line: 482,
+    lines: [482, 513],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {

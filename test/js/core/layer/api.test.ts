@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureEvents } from "#core/event/index.js";
 import apiSource from "#core/layer/api?raw";
 import {
   LAYER_API_CAPABILITIES,
@@ -128,9 +129,19 @@ describe("ensureLayerAPI", () => {
     expect(typeof layers.addLayer).toBe("function");
   });
 
-  it("lightweight setBorder is a no-op with a false result", () => {
+  it("lightweight setStyle is a no-op with a false result", () => {
     const api = ensureLayerAPI(map);
-    expect(api.setBorder?.("ghost", { color: "#ffffff" })).toBe(false);
+    expect(api.setStyle?.("ghost", { border: { color: "#ffffff" } })).toBe(false);
+  });
+
+  it("lightweight setStyle never announces a style change", () => {
+    const api = ensureLayerAPI(map);
+    const publish = vi.spyOn(ensureEvents(map), "publish");
+    expect(api.setStyle?.("ghost", { label: { show: true } })).toBe(false);
+    expect(api.setStyle?.("ghost", { border: { color: "#ffffff" } })).toBe(false);
+    // Standalone core has no style owner: a refused write commits nothing, so
+    // the funnel is never reached and no event is fabricated.
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it("createCanvas returns a valid CreateCanvasAPI", () => {
@@ -282,7 +293,7 @@ describe("ensureLayerAPI", () => {
     expect(api.capabilities).toBe(LAYER_API_CAPABILITIES);
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
-    expect(api.capabilities.version).toBe(7);
+    expect(api.capabilities.version).toBe(8);
     expect(api.capabilities.filter).toEqual({ hostContract: 1 });
   });
 

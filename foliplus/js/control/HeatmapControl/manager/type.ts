@@ -74,7 +74,7 @@ interface HeatmapHost {
   labelSize: number;
   labelFormat: NumberStyle;
   styleProvider: () => Record<string, unknown>;
-  styleApply: (patch: DelegatedStylePatch) => void;
+  styleApply: (patch: DelegatedStylePatch) => boolean;
   valueFallbackWarned: boolean;
   overlay: CanvasAPI;
   sourceMeta: Record<string, string | number>;

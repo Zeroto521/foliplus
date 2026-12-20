@@ -43,13 +43,13 @@
   },
   "foliplus/js/control/HeatmapControl/manager/core.ts": {
     "DelegatedStylePatch": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
+      "reason": "filter store and delegated style types are public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
     }
   },
   "foliplus/js/control/HeatmapControl/manager/type.ts": {
     "DelegatedStylePatch": {
-      "reason": "filter store and delegated style types are S2 public sub-contracts; admitted until they are on the public doc table tracked in #1776",
+      "reason": "filter store and delegated style types are public sub-contracts; admitted until they are on the public doc table tracked in #1776",
       "card": "#1776"
     }
   },

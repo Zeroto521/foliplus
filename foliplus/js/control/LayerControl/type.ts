@@ -12,6 +12,7 @@
 import type { ProjectionDelta } from "./ui/apply.js";
 import type { SchedulerFace } from "./ui/style/styleBag.js";
 import type { LayerUI } from "./ui/surface.js";
+import type { EventOrigin } from "#core/event/index.js";
 import type {
   IntentKey,
   LayerDimKey,
@@ -21,6 +22,30 @@ import type {
   STYLE_PROVENANCE,
   StyleProvenance,
 } from "#core/layer/index.js";
+
+/** How one named LayerStylePatch domain landed in pre-validation. `invalid`
+ *  rejects the whole patch, `noop` is a valid domain with nothing to write,
+ *  `changed` has work for `commit`. */
+type StyleWriteStatus = "invalid" | "noop" | "changed";
+
+/** One pre-validated style-domain write. `status` is known before anything is
+ *  written; `commit` performs the write (a no-op for the other statuses) and
+ *  reports whether it landed. */
+type StyleWritePlan = {
+  readonly status: StyleWriteStatus;
+  commit: () => boolean;
+  /** Undo an already-committed write when a later owner in the same call
+   *  throws; absent when the write has nothing to restore. */
+  revert?: () => void;
+};
+
+/** Metadata one dimension write forwards to its real commit point: the
+ *  event origin and whether that commit announces (the unified setStyle
+ *  suppresses the per-domain announcement because it publishes once). */
+type StyleWriteContext = {
+  readonly origin?: EventOrigin;
+  readonly announce?: boolean;
+};
 
 export type {
   LabelConfig,
@@ -144,7 +169,12 @@ type LayerDimension<D = unknown> = {
    *  Style-value dimensions only: a *content* dimension (label) writes through
    *  its own config manager, not LayerIntentStore keys, so it omits this slot
    *  by design (see the registry.ts header for the slot model). */
-  write?: (ui: LayerUI, layerId: string, patch: Partial<D> | D) => void;
+  write?: (
+    ui: LayerUI,
+    layerId: string,
+    patch: Partial<D> | D,
+    context?: StyleWriteContext,
+  ) => void;
   /** Cohesive reset: drop the dimension's LayerIntentStore rows (values +
    *  provenance) and restore the author's styleBag face. May return the
    *  projection delta the reset produced, so the complete reset entry can
@@ -200,4 +230,6 @@ export type {
   DimensionValueSource,
   LayerDimension,
   LayerPersistedRecord,
+  StyleWriteContext,
+  StyleWritePlan,
 };

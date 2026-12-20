@@ -1,4 +1,4 @@
-// test/js/core/layer/model/persistedFilter — the persisted filter AST schema gate.
+// test/js/core/layer/model/filterParse — the persisted filter AST schema gate.
 import { describe, expect, it } from "vitest";
 import { parsePersistedFilter } from "#core/layer/index.js";
 
