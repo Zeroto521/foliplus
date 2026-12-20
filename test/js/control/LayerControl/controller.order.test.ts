@@ -880,4 +880,16 @@ describe("LayerController", () => {
     expect(manager.layerRegistry.firstBaseIdx).toBe(firstBase);
     expect(manager.layers[0].id).toBe("B");
   });
+
+  it("orderDoc is read-only: a write must go through the apply funnel", () => {
+    // Type-level teeth: the @ts-expect-error is only satisfied while the
+    // property has no setter; adding one makes typecheck report an unused
+    // directive. Runtime teeth: a getter-only assignment throws in strict
+    // mode instead of silently replacing the doc behind applyCommand.
+    const write = () => {
+      // @ts-expect-error orderDoc is read-only: writes go through the funnel.
+      manager.orderDoc = manager.orderDoc;
+    };
+    expect(write).toThrow(TypeError);
+  });
 });

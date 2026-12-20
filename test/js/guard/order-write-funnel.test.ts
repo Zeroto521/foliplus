@@ -44,14 +44,14 @@ const enclosing = (node: ts.Node, sf: ts.SourceFile): string => {
 const isOrderDoc = (node: ts.Expression): boolean =>
   ts.isPropertyAccessExpression(node) &&
   isThis(node.expression) &&
-  node.name.text === "orderDoc";
+  ["orderDoc", "orderDocValue"].includes(node.name.text);
 
 const isNodeWriteTarget = (node: ts.Expression): boolean =>
   ts.isElementAccessExpression(node) &&
   ts.isPropertyAccessExpression(node.expression) &&
   isThis(node.expression.expression) &&
-  node.expression.name.text === "orderDoc" &&
-  node.expression.getText().endsWith(".orderDoc.nodes");
+  ["orderDoc", "orderDocValue"].includes(node.expression.name.text) &&
+  node.expression.getText().endsWith(".nodes");
 
 const violations = (files: Record<string, string>): string[] => {
   const out: string[] = [];
@@ -150,7 +150,7 @@ describe("order write funnel", () => {
     expect(map[ORDER_COMMANDS]).toContain(ANCHOR);
     map[ORDER_COMMANDS] = map[ORDER_COMMANDS].replace(
       ANCHOR,
-      `${ANCHOR}\n    this.orderDoc = { nodes: {} };`,
+      `${ANCHOR}\n    this.orderDocValue = { nodes: {} };`,
     );
     expect(violations(map).some(h => h.includes("direct order doc assignment"))).toBe(
       true,
