@@ -121,26 +121,37 @@ if (runs.length < Math.min(2, processes)) {
   process.exit(release ? 2 : 0);
 }
 
-/** cadence -> all ratio samples across processes. */
+/** cadence -> every sample across processes, per side and as a ratio. The
+ *  admission value is the ratio of the per-side medians, not the median of
+ *  per-process ratios: a single process can pair a lucky baseline round with
+ *  an unlucky path round, and its ratio then swings several fold (observed
+ *  0.47x..2.41x for one row) while each side's median stays put. */
 const byCadence = new Map();
 for (const rows of runs) {
   for (const row of rows) {
     const key =
       row.workload === "" ? String(row.cadence) : `${row.workload}:${row.cadence}`;
-    const list = byCadence.get(key) ?? [];
-    list.push(row.ratio);
-    byCadence.set(key, list);
+    const bucket = byCadence.get(key) ?? { ratios: [], old: [], kernel: [] };
+    bucket.ratios.push(row.ratio);
+    bucket.old.push(row.oldMin);
+    bucket.kernel.push(row.kernelMin);
+    byCadence.set(key, bucket);
   }
 }
 const cadences = {};
-for (const [key, ratios] of [...byCadence].sort((a, b) =>
+for (const [key, bucket] of [...byCadence].sort((a, b) =>
   a[0].localeCompare(b[0], undefined, { numeric: true }),
 )) {
+  const oldMedian = median(bucket.old);
+  const kernelMedian = median(bucket.kernel);
   cadences[key] = {
-    samples: ratios.length,
-    median: round(median(ratios)),
-    min: round(Math.min(...ratios)),
-    max: round(Math.max(...ratios)),
+    samples: bucket.ratios.length,
+    ratio: round(oldMedian / kernelMedian),
+    median: round(median(bucket.ratios)),
+    min: round(Math.min(...bucket.ratios)),
+    max: round(Math.max(...bucket.ratios)),
+    oldMedian: round(oldMedian),
+    kernelMedian: round(kernelMedian),
   };
 }
 const report = {
@@ -166,6 +177,12 @@ if (baselinePath !== "") {
     process.exit(release ? 2 : 0);
   }
   const baseline = JSON.parse(readFileSync(resolve(baselinePath), "utf8"));
+  if (baseline.cadences?.[Object.keys(baseline.cadences ?? {})[0]]?.ratio == null) {
+    console.error(
+      `[persistence-bench] baseline ${baselinePath} predates the aggregated ratio; re-save it with this script version`,
+    );
+    process.exit(release ? 2 : 0);
+  }
   /** Admission bar by cadence: a 1000/flush row may not fall more than 10%
    *  behind its baseline ratio, the 1/10/100 rows more than 15%. */
   const barFor = key => (Number(key.split(":").pop()) >= 1000 ? 0.9 : 0.85);
@@ -175,8 +192,8 @@ if (baselinePath !== "") {
   let pass = true;
   for (const key of keys) {
     const bar = barFor(key);
-    const now = cadences[key]?.median;
-    const before = baseline.cadences?.[key]?.median;
+    const now = cadences[key]?.ratio;
+    const before = baseline.cadences?.[key]?.ratio;
     if (now == null) {
       // A row the baseline knows and this run lost (a failed child) is not a
       // silent pass: release admission needs every saved row measured.
