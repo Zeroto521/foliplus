@@ -1,4 +1,4 @@
-// control/LayerControl/persistence/index — the layer_doc intent domain: read/parse every persisted layer dimension at load and write them behind one debounced save.
+// control/LayerControl/persistence/index — the panel projection over the layer_doc intent domain: parse every persisted layer dimension at load and merge a live panel change back into it.
 import {
   OVERRIDE_VALUES,
   PARSE_OVERRIDE,
@@ -12,7 +12,6 @@ import type {
 import {
   type LayerIntentDoc,
   type LayerIntentEntry,
-  flushLayerDoc,
   layerIntentDomainOf,
 } from "#core/layer/index.js";
 
@@ -170,10 +169,11 @@ const mergeFields = (record: LayerIntentDoc, fields: LiveState): LayerIntentDoc 
  * Single entry point for LayerControl's intent persistence (the `intent`
  * domain of the one map-scoped layer_doc record).
  *
- * The domain holds every intent dimension -- names, label config, and the
- * per-layer values -- behind the shared debounced record write, so a teardown
- * flush is one call instead of a per-dimension list and adding a dimension
- * cannot silently lose its last write.
+ * This is the panel-projection adapter of that domain, not its owner: it only
+ * projects a stored slice into panel shape ({@link load}) and merges a live
+ * panel change back into it ({@link schedule}). Storage, the write queue,
+ * debounce, flush, retry and transactions all belong to `core/persistence`;
+ * teardown flushes go straight to `flushLayerDoc(map)`.
  *
  * Reads go through {@link load}, writes through {@link schedule}; both sides
  * name every dimension explicitly (parseRecord and mergeFields), so a new one
@@ -235,22 +235,6 @@ class LayerPersistence {
     // in submission order, so a second write of another dimension never
     // replays an older getter over a newer owner's value.
     layerIntentDomainOf(map).submit(record => mergeFields(record ?? {}, fields));
-  }
-
-  /**
-   * Write the pending record. Teardown calls this before the timer is cleared --
-   * the write is debounced at 100ms, wide enough for the control to be removed
-   * before the timer fires, so flush must come first or the last toggle,
-   * reorder, or rename is dropped.
-   */
-  flushAll() {
-    flushLayerDoc(map);
-  }
-
-  destroy() {
-    // The timer lives in the shared record writer; flushing is enough here
-    // (the ui domain flushes after this step in the teardown order).
-    this.flushAll();
   }
 }
 

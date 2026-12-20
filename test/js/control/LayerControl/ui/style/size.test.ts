@@ -1,7 +1,7 @@
 import { findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
-import { DIM } from "#core/layer/index.js";
+import { DIM, flushLayerDoc } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/panel/className.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -341,7 +341,7 @@ describe("SIZE_DIMENSION.write", () => {
 
   it("persists under layers[id].size with its provenance marker", () => {
     commitSize(ui, "overlay1", 30);
-    ui.c.persistence.flushAll();
+    flushLayerDoc(window.map);
     const rec = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
     expect(rec.layers.overlay1.size).toBe(30);
     expect(rec.layers.overlay1.overrides).toContain("size");
@@ -349,7 +349,7 @@ describe("SIZE_DIMENSION.write", () => {
 
   it("only writes the radius key", () => {
     commitSize(ui, "overlay1", 30);
-    ui.c.persistence.flushAll();
+    flushLayerDoc(window.map);
     const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent
       .layers.overlay1;
     expect(entry).toEqual({ size: 30, overrides: ["size"] });
@@ -426,7 +426,7 @@ describe("resetLayerSize", () => {
     commitSize(ui, "overlay1", 40);
     flushSize("overlay1");
     resetLayerSize(ui, "overlay1");
-    ui.c.persistence.flushAll();
+    flushLayerDoc(window.map);
     expect(layer.getRadius()).toBe(12);
     expect(getIntent(ui, "overlay1", "size")).toBeUndefined();
     expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(false);
