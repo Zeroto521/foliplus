@@ -56,15 +56,19 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
       if (!normalized.changed) return { status: "invalid", commit: () => false };
       // The component's own provider keys are its declared capability: a
       // field it never publishes has no owner to paint it, so the domain is
-      // invalid instead of being silently ignored by styleApply.
-      const current = labelPatchFromProvider(layerInfo.styleProvider?.() ?? {});
+      // invalid instead of being silently ignored by styleApply. A component
+      // with no provider keeps the full delegated vocabulary (it declared
+      // nothing to narrow against).
+      const provider = layerInfo.styleProvider;
+      const current = provider ? labelPatchFromProvider(provider()) : undefined;
       if (
         current === null ||
-        Object.keys(normalized.value).some(key => !Object.hasOwn(current, key))
+        (current !== undefined &&
+          Object.keys(normalized.value).some(key => !Object.hasOwn(current, key)))
       ) {
         return { status: "invalid", commit: () => false };
       }
-      if (isNoop(normalized.value, current)) {
+      if (current !== undefined && isNoop(normalized.value, current)) {
         return { status: "noop", commit: () => false };
       }
       return {

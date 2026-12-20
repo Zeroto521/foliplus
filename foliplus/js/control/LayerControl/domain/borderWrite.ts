@@ -68,15 +68,18 @@ const createBorderWritePart = (deps: BorderWriteDeps) => {
     if (typeof apply === "function") {
       // The component's provider keys are its declared capability: a border
       // it never publishes (Measure) is refused before styleApply can ignore
-      // it and still report a painted change.
-      const current = borderPatchFromProvider(layerInfo.styleProvider?.() ?? {});
+      // it and still report a painted change. No provider = no declaration to
+      // narrow against, so the full delegated vocabulary stays available.
+      const provider = layerInfo.styleProvider;
+      const current = provider ? borderPatchFromProvider(provider()) : undefined;
       if (
         current === null ||
-        Object.keys(normalized.value).some(key => !Object.hasOwn(current, key))
+        (current !== undefined &&
+          Object.keys(normalized.value).some(key => !Object.hasOwn(current, key)))
       ) {
         return { status: "invalid", commit: () => false };
       }
-      if (isNoop(normalized.value, current)) {
+      if (current !== undefined && isNoop(normalized.value, current)) {
         return { status: "noop", commit: () => false };
       }
       return {
