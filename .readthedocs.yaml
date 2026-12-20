@@ -26,6 +26,8 @@ build:
 sphinx:
   configuration: doc/source/conf.py
   builder: html
+  # Existing policy: docs warnings are reported but do not block the build.
+  # Turning this on requires a warning-free build first (separate change).
   fail_on_warning: false
 
 python:
