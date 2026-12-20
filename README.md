@@ -87,6 +87,6 @@ The Make and npm entry points share names but not scope (authoritative: `Makefil
 
 - `make lint` runs `lint-py` (pre-commit: ruff, mypy, codespell and the repo guards) plus `lint-js`.
 - `npm run lint` runs only the JS guard chain (`script/check/*` and ESLint).
-- `make test` builds the dev JS and runs the JS suite; `npm test` runs Vitest with coverage. Python tests are separate: `make test-python` (full) or `make test-python-fast`.
+- `make test` builds the dev JS, runs the JS suite, verifies the build and runs the full Python suite; `npm test` runs Vitest with coverage only. The Python half alone is also available as `make test-python` (full) or `make test-python-fast` (no browser).
 
 The docs build keeps `fail_on_warning: false` in `.readthedocs.yaml`: warnings are reported but do not fail the build. Enabling it would require a warning-free build first, which is a separate change.
