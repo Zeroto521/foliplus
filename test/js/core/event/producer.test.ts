@@ -448,6 +448,21 @@ describe("public map registration", () => {
     second.release();
   });
 
+  it("releases a claim after the bus was cleared on map unload", () => {
+    const map = bareMap();
+    const bus = ensureEvents(map);
+    const registration = map.foliplus!.registerOwner(
+      { namespace: "com.acme.unload", displayName: "Acme Unload" },
+      { events: true },
+    );
+    registration.events!.own(EVENTS.AFTER_EXPORT, { kind: "terminal" });
+    bus.clear();
+
+    registration.release();
+
+    expect(registration.events!.active).toBe(false);
+  });
+
   it("isolates contracts across maps with the same namespace", () => {
     const firstMap = bareMap();
     const secondMap = bareMap();
