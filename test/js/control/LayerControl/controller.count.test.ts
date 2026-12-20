@@ -326,7 +326,7 @@ describe("LayerController", () => {
       // forgetCount deletes both maps' entries for the departed id, so a
       // re-add recomputes and a long session does not grow them forever.
       expect(cache.has("gone")).toBe(false);
-      expect(layerMod.revisionStore.get("layer:gone", manager.layerRegistry)).toBe(0);
+      expect(layerMod.revisionStore.get("layer:gone", manager.map)).toBe(0);
     });
 
     it("counts only data features when a label sub-group is nested under mainLayer", () => {
@@ -499,7 +499,7 @@ describe("LayerController", () => {
       expect(handler).toHaveBeenCalledWith(
         { id: "rc1" },
         {
-          origin: { kind: "programmatic" },
+          origin: { kind: "programmatic", via: "self" },
           revision: expect.any(Number),
         },
       );
@@ -544,7 +544,7 @@ describe("LayerController", () => {
       expect(handler).toHaveBeenCalledWith(
         { id: "rt" },
         {
-          origin: { kind: "programmatic" },
+          origin: { kind: "programmatic", via: "self" },
           revision: expect.any(Number),
         },
       );
@@ -552,18 +552,13 @@ describe("LayerController", () => {
       expect(manager.layerRegistry.get("rt")?.type).toBeNull();
     });
 
-    it("emits for an unknown layer id (no-op subscriber; defensive)", () => {
+    it("ignores an unknown layer id", () => {
       const bus = map.foliplus!.events;
       const handler = vi.fn();
       bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
       manager.refreshCount("ghost");
-      expect(handler).toHaveBeenCalledWith(
-        { id: "ghost" },
-        {
-          origin: { kind: "programmatic" },
-          revision: expect.any(Number),
-        },
-      );
+      expect(handler).not.toHaveBeenCalled();
+      expect(layerMod.revisionStore.get("layer:ghost", manager.map)).toBe(0);
     });
 
     it("dataChanged is the single layer revision bump and publishes the content-change event", () => {
@@ -571,18 +566,19 @@ describe("LayerController", () => {
       const bus = map.foliplus!.events;
       const handler = vi.fn();
       bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      manager.registerLayer({ id: "alpha", name: "Alpha", layer: { options: {} } });
       manager.dataChanged("alpha");
-      expect(layerMod.revisionStore.get("layer:alpha", manager.layerRegistry)).toBe(1);
+      expect(layerMod.revisionStore.get("layer:alpha", manager.map)).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith(
         { id: "alpha" },
         {
-          origin: { kind: "programmatic" },
+          origin: { kind: "programmatic", via: "self" },
           revision: expect.any(Number),
         },
       );
       manager.dataChanged("alpha");
-      expect(layerMod.revisionStore.get("layer:alpha", manager.layerRegistry)).toBe(2);
+      expect(layerMod.revisionStore.get("layer:alpha", manager.map)).toBe(2);
     });
 
     it("the count cache follows the funnel revision, not a private version map", () => {
@@ -607,13 +603,14 @@ describe("LayerController", () => {
       const bus = map.foliplus!.events;
       const handler = vi.fn();
       bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      manager.registerLayer({ id: "once", name: "Once", layer: { options: {} } });
       manager.refreshCount("once");
-      expect(layerMod.revisionStore.get("layer:once", manager.layerRegistry)).toBe(1);
+      expect(layerMod.revisionStore.get("layer:once", manager.map)).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith(
         { id: "once" },
         {
-          origin: { kind: "programmatic" },
+          origin: { kind: "programmatic", via: "self" },
           revision: expect.any(Number),
         },
       );
@@ -689,27 +686,10 @@ describe("LayerController", () => {
       expect(rowCount()).toBe("1");
 
       count = 5;
-      m.countChanged("dyn");
+      m.dataChanged("dyn");
 
       expect(rowCount()).toBe("5");
       expect(derived).not.toHaveBeenCalled();
-    });
-
-    it("countChanged bumps the count revision but not the content revision", () => {
-      const { manager: m, ui } = initFixture({
-        data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
-      });
-      const dataRevision = ui.c.filterCache.getRevision("dyn");
-      const countRevision = layerMod.revisionStore.get("layer:dyn", m.layerRegistry);
-
-      m.countChanged("dyn");
-
-      // R1: the count-only entry never touches the content revision the filter
-      // snapshot is keyed by, and it does move the count revision.
-      expect(ui.c.filterCache.getRevision("dyn")).toBe(dataRevision);
-      expect(layerMod.revisionStore.get("layer:dyn", m.layerRegistry)).toBeGreaterThan(
-        countRevision,
-      );
     });
 
     it("keeps the count handler out of the content funnel (injected RED)", () => {
@@ -734,11 +714,11 @@ describe("LayerController", () => {
         resolve(process.cwd(), "foliplus/js/control/LayerControl/controller.ts"),
         "utf8",
       );
-      const start = controllerSrc.indexOf("countChanged(id: string): void {");
+      const start = controllerSrc.indexOf("dataChanged(id: string): void {");
       expect(start).toBeGreaterThan(-1);
       const body = controllerSrc.slice(start, controllerSrc.indexOf("}", start));
+      expect(body).toContain("this.contentChange.notify(id)");
       expect(funnelRefs(body)).toEqual([]);
-      expect(funnelRefs(`${body}this.filterHost.contentChanged(id);`)).not.toEqual([]);
     });
   });
 });

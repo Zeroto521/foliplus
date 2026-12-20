@@ -109,9 +109,9 @@ const bindMapEvents = (m: HeatmapHost) => {
   // LAYER_CHANGE: membership is unchanged, only the data moved. The heatmap
   // draws that data, so the selected source's signal has to invalidate the
   // extraction/snapshot/bins pipeline — without it the next render keeps
-  // painting the old snapshot. Filter `m.layerId` out: this manager
-  // publishes the same event for its own output row after every render, and
-  // consuming it would make the render self-trigger.
+  // painting the old snapshot. Filter `m.layerId` out: this manager reports
+  // the same event for its own output row when its feature set changes, and
+  // consuming it would make that report self-trigger.
   m.onSourceContentChange = debounce(() => {
     if (!m.selectedLayerId) return;
     // A clearLayers retires the source: the registry no longer carries the

@@ -13,7 +13,6 @@
 // leaf belongs to it — any mix or unrecognised leaf is unknown
 // (getGeometryType: point / line / polygon / empty / unknown, no mixed value).
 // Both read core/layer/geometry.
-import { EVENTS, type EventBus, ORIGIN_KIND, publish } from "#core/event/index.js";
 import {
   GEOM_TYPE,
   type LayerRecord,
@@ -27,7 +26,7 @@ import {
 import { isGroupLike } from "#core/leafletAdapter.js";
 
 interface CountsDeps {
-  eventsOf: () => EventBus;
+  mapOf: () => L.Map;
   registryOf: () => LayerRegistry;
   surfaceOf: (id: string) => LayerSurface | undefined;
   layerOf: (info: LayerRecord) => L.Layer | null;
@@ -40,7 +39,7 @@ interface CountsDeps {
  *  methods keep the derived-write guard's funnel attribution intact. */
 const createCounts = (deps: CountsDeps) => {
   const {
-    eventsOf,
+    mapOf,
     registryOf,
     surfaceOf,
     layerOf,
@@ -52,25 +51,9 @@ const createCounts = (deps: CountsDeps) => {
     string,
     { count: number | null | undefined; dataVersion: number }
   >();
-  let changeOff: (() => void) | null = null;
-
   return {
     /** Diagnostic view of the instance-owned cache; no second writer. */
     countCache,
-
-    /** Single source of count invalidation: content changes bump the layer's
-     *  content version; style changes never do. The terminal event is consumed
-     *  by the one narrow row repaint in ui/lifecycle.ts, which reads the View and
-     *  writes no state. count is DERIVED from content: this handler must never
-     *  call back into the content funnel (guarded by content-change-subscription). */
-    dataChanged(id: string): void {
-      publish(
-        eventsOf(),
-        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-        { id },
-        { kind: ORIGIN_KIND.PROGRAMMATIC },
-      );
-    },
 
     /** Geometry type is a snapshot of the surface probe (the geometry-family
      *  icon rule, never the count); this is its single writer. */
@@ -122,7 +105,7 @@ const createCounts = (deps: CountsDeps) => {
       const layerInfo = registryOf().get(id);
       if (!layerInfo) return null;
       if (layerInfo.role === ROLE.BASE) return undefined;
-      const dataVersion = revisionStore.get(layerKeyOf(id), registryOf());
+      const dataVersion = revisionStore.get(layerKeyOf(id), mapOf());
       const cached = countCache.get(id);
       if (cached?.dataVersion === dataVersion) return cached.count;
       const count = this.computeFeatureCount(id, layerInfo);
@@ -153,35 +136,7 @@ const createCounts = (deps: CountsDeps) => {
     /** Remove one layer's count-cache state on unregister. */
     forgetCount(id: string): void {
       countCache.delete(id);
-      revisionStore.delete(layerKeyOf(id), registryOf());
-    },
-
-    /** Emit-only provider notification; the one subscriber enters dataChanged. */
-    refreshCount(id: string): void {
-      if (registryOf().get(id)?.role === ROLE.BASE) return;
-      this.dataChanged(id);
-    },
-
-    /** Wire the legacy count event into the single content funnel, at the same
-     *  init point the controller used before the relocation. */
-    listen(): void {
-      if (changeOff) return;
-      changeOff = eventsOf().on(
-        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-        ({ id }: { id: string }) => {
-          // The terminal content event is the single revision write point: the
-          // registry is the per-map identity, so a layer id shared by two maps
-          // keeps one revision row per map, and both this control's facts and
-          // another control's flow through here.
-          revisionStore.bump(layerKeyOf(id), registryOf());
-        },
-        "internal",
-      );
-    },
-
-    dispose(): void {
-      changeOff?.();
-      changeOff = null;
+      revisionStore.delete(layerKeyOf(id), mapOf());
     },
   };
 };

@@ -24,6 +24,7 @@ const STATE_DERIVED = [
   "LAYER_INTENT_CHANGE",
   "LAYER_VIEW_CHANGED",
   "LAYER_CHANGE",
+  "LAYER_ITEM_CONTENT_CHANGE",
   "LAYER_REMOVED",
   "LAYER_DELETED",
 ] as const;
@@ -137,6 +138,12 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_DEBT },
     { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_DEBT },
   ],
+  LAYER_ITEM_CONTENT_CHANGE: [
+    {
+      file: "foliplus/js/core/layer/runtime/contentChange.ts",
+      reason: "the core-owned content channel is the only writer of this event",
+    },
+  ],
   LAYER_REMOVED: [
     {
       file: "foliplus/js/core/layer/runtime/presenceEvent.ts",
@@ -235,6 +242,22 @@ describe("state-derived event emitter", () => {
     observed.get("LAYER_VIEW_CHANGED")?.add("Probe.ts");
     expect(violations(observed)).toContain(
       "Probe.ts: undeclared LAYER_VIEW_CHANGED emitter",
+    );
+  });
+
+  it("RED: a second raw content emitter is detected", () => {
+    const rogue = [
+      'import { EVENTS, publish } from "#core/event/index.js";',
+      "const bus = {} as never;",
+      "publish(bus, EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: 'a' });",
+    ].join("\n");
+    expect(emitsIn(rogue)).toEqual(["LAYER_ITEM_CONTENT_CHANGE"]);
+    const observed = new Map<StateDerivedEvent, Set<string>>(
+      [...production].map(([event, files]) => [event, new Set(files)]),
+    );
+    observed.get("LAYER_ITEM_CONTENT_CHANGE")?.add("Probe.ts");
+    expect(violations(observed)).toContain(
+      "Probe.ts: undeclared LAYER_ITEM_CONTENT_CHANGE emitter",
     );
   });
 

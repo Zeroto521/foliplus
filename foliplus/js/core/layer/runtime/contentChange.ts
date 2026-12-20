@@ -1,0 +1,109 @@
+// core/layer/runtime/contentChange — the one LAYER_ITEM_CONTENT_CHANGE emitter.
+//
+// A content change is one fact with three ordered effects: invalidate the
+// filter-derived snapshot, bump the per-map content revision, and publish the
+// terminal event. The revision owner is the map, not the LayerControl registry,
+// so the standalone LayerAPI and a mounted LayerController share one row.
+//
+// Reentrant calls are queued: a subscriber may report another content change
+// while the current one is dispatching. A report for an id already in flight
+// or queued is dropped (one delivery per id per drain), different ids stay in
+// FIFO order, and the queue drains after the current notification instead of
+// nesting a second dispatch.
+import { layerKeyOf } from "../model/default.js";
+import { revisionStore } from "./revisionStore.js";
+import {
+  EVENTS,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  ensureEvents,
+  publish,
+} from "#core/event/index.js";
+
+type Invalidate = (id: string) => void;
+
+class ContentChangeChannel {
+  private readonly map: L.Map;
+  private fallbackInvalidate: Invalidate | null = null;
+  private invalidate: Invalidate | null = null;
+  private readonly queue: string[] = [];
+  private readonly queued = new Set<string>();
+  private draining = false;
+
+  constructor(map: L.Map) {
+    this.map = map;
+  }
+
+  /** The standalone invalidation strategy, used until a mounted owner
+   *  registers its own. */
+  setFallbackInvalidator(handler: Invalidate): void {
+    this.fallbackInvalidate = handler;
+  }
+
+  /** Register the active filter invalidation hook. There is one active hook
+   *  per map: a later registration replaces the earlier one silently. The
+   *  returned function unbinds only its own hook, restoring the fallback if it
+   *  is still the active one. */
+  onInvalidate(handler: Invalidate): () => void {
+    this.invalidate = handler;
+    return () => {
+      if (this.invalidate === handler) this.invalidate = null;
+    };
+  }
+
+  /** The current content revision of one layer scope on this map. */
+  revisionOf(id: string): number {
+    return revisionStore.get(layerKeyOf(id), this.map);
+  }
+
+  /** Report one content change. Empty ids are ignored by the public adapters;
+   *  this channel itself is the single ordered funnel. */
+  notify(id: string): void {
+    if (this.queued.has(id)) return;
+    this.queue.push(id);
+    this.queued.add(id);
+    if (this.draining) return;
+    this.draining = true;
+    let firstError: unknown;
+    try {
+      while (this.queue.length > 0) {
+        const next = this.queue.shift()!;
+        try {
+          this.process(next);
+        } catch (error) {
+          firstError ??= error;
+        } finally {
+          this.queued.delete(next);
+        }
+      }
+    } finally {
+      this.draining = false;
+    }
+    if (firstError !== undefined) throw firstError;
+  }
+
+  private process(id: string): void {
+    (this.invalidate ?? this.fallbackInvalidate)?.(id);
+    revisionStore.bump(layerKeyOf(id), this.map);
+    publish(
+      ensureEvents(this.map),
+      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+      { id },
+      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
+    );
+  }
+}
+
+const channels = new WeakMap<L.Map, ContentChangeChannel>();
+
+/** The map's one content-change channel. */
+const contentChangeOf = (map: L.Map): ContentChangeChannel => {
+  let channel = channels.get(map);
+  if (channel === undefined) {
+    channel = new ContentChangeChannel(map);
+    channels.set(map, channel);
+  }
+  return channel;
+};
+
+export { contentChangeOf };

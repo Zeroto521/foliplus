@@ -1,24 +1,17 @@
 // MeasureControl store — single entry point for measurement data lifecycle.
 //
 // Encapsulates the measurements array, id counter, persistence (localStorage),
-// and LAYER_ITEM_CONTENT_CHANGE emission. Call sites (modes, ui, export) go
+// and the public content-change report. Call sites (modes, ui, export) go
 // through this store, mirroring LayerControl's persistence.ts convention: one store
 // class, keys in const.ts STORAGE, no direct Storage access outside.
 import * as CONST from "./const.js";
 import { type MeasureRecord, openMeasureRecord } from "./record.js";
-import {
-  EVENTS,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
-  ensureEvents,
-  publish,
-} from "#core/event/index.js";
 import type { ControlEnv } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 
 /** Central store for all measurements. Owns the array, the id counter, the
- * persist-failure notification, and LAYER_ITEM_CONTENT_CHANGE emission. Callers
+ * persist-failure notification, and the content-change report. Callers
  * use the typed API (add/remove/update/all/clear) — no direct Storage access. */
 class MeasureStore {
   private list: MeasureData[] = [];
@@ -26,15 +19,15 @@ class MeasureStore {
   private readonly map: L.Map;
   private readonly config: ConfigMeasure;
   private readonly T: (key: string) => string;
-  private readonly layerId: string;
+  private readonly onContentChanged: () => void;
   private warned = false;
   private readonly record: MeasureRecord;
 
-  constructor(map: L.Map, env: ControlEnv, layerId: string) {
+  constructor(map: L.Map, env: ControlEnv, onContentChanged: () => void) {
     this.map = map;
     this.config = env.config as ConfigMeasure;
     this.T = env.T;
-    this.layerId = layerId;
+    this.onContentChanged = onContentChanged;
     // The component codec joins the generic record: the kernel owns the
     // authority, the queue and the one write; this store owns the list.
     this.record = openMeasureRecord(map, this.config.name);
@@ -66,7 +59,7 @@ class MeasureStore {
     this.list.splice(0, this.list.length, ...data);
   }
 
-  /** Persist current list to localStorage and emit LAYER_ITEM_CONTENT_CHANGE so
+  /** Persist current list to localStorage and report the content change so
    *  LayerControl refreshes its count column.
    *
    *  A rejected write is surfaced, because this list is unbounded — unlike the
@@ -99,18 +92,10 @@ class MeasureStore {
     this.record.dispose();
   }
 
-  /** Emit LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes the count column
+  /** Report the content change so LayerControl refreshes the count column
    *  without a write (e.g. after restore). */
   emitCount(): void {
-    const events = ensureEvents(this.map);
-    publish(
-      events,
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-      {
-        id: this.layerId,
-      },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-    );
+    this.onContentChanged();
   }
 
   // ── Id generation ──────────────────────────────────────────────────

@@ -370,6 +370,9 @@ describe("persistence kernel", () => {
     expect(handle.drop()).toBe(false);
     expect(handle.transaction(() => {})).toBe(false);
     expect(() => handle.domain("value", numberCodec)).toThrow(/disposed/);
+    // A second dispose is a no-op, not a second refcount release.
+    handle.dispose();
+    expect(handle.read()).toBeNull();
     expect(store.get("gone")).toEqual({ version: 1, value: 1 });
   });
 
@@ -464,4 +467,83 @@ describe("persistence kernel", () => {
     expect(record.read()?.intent).toBe(15);
     record.dispose();
   });
+
+  it("resetForTests cancels the pending write and starts a fresh envelope", () => {
+    vi.useFakeTimers();
+    try {
+      const { port, store } = memoryStorage();
+      const map = {};
+      const handle = persistenceKernelOf(map, {
+        storage: port,
+        debounceMs: 10,
+      }).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+      const domain = handle.domain("value", numberCodec);
+      domain.submit(() => 1);
+      persistenceKernelOf(map).resetForTests();
+      vi.advanceTimersByTime(10);
+      // The debounced flush was cancelled: nothing reached storage.
+      expect(store.has("probe")).toBe(false);
+      expect(handle.read()).toBeNull();
+      expect(handle.stats().pending).toBe(0);
+      // The registration survives: the same handle writes again.
+      domain.submit(() => 2);
+      expect(handle.flush()).toBe(true);
+      expect(store.get("probe")).toEqual({ version: 1, value: 2 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports a non-Error transaction throw and tolerates a throwing hook", () => {
+    const { port } = memoryStorage();
+    const failures: Array<{ message: string; event?: string; cause?: unknown }> = [];
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: port,
+        onFailure: failure => {
+          failures.push({
+            message: failure.error.message,
+            event: failure.event,
+            cause: failure.error.cause,
+          });
+          throw new Error("broken hook");
+        },
+      },
+    ).registerRecord<{ value: number }>({
+      key: "tx",
+      version: 1,
+      failureEvent: "TX_FAILED",
+    });
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", numberCodec).submit(() => {
+          // eslint-disable-next-line no-throw-literal -- pinning the non-Error catch path
+          throw "plain string";
+        });
+      }),
+    ).toBe(false);
+    expect(failures).toEqual([
+      {
+        message: "[PersistenceKernel] persistence transaction failed",
+        event: "TX_FAILED",
+        cause: undefined,
+      },
+    ]);
+    // The hook's own throw was swallowed: the record still answers.
+    expect(handle.read()).toBeNull();
+  });
+
+  // Documented-but-unreachable defensive branches (nothing is ignored and no
+  // `// v8 ignore` is used):
+  // - kernel.ts:224's `slice === undefined` half and :235
+  //   (`target === undefined`): a record's domain map only ever grows (no
+  //   `domains.delete` in record.ts or kernel.ts), so a staged domain and every
+  //   backup key always resolve. (The `slice.codec === null` half of :224 is
+  //   reachable through a reducer that disposes its own domain; record.test.ts
+  //   pins it.)
+  // - kernel.ts:225-226 (lazy backup): `tx.domain(...).submit` writes a backup
+  //   entry for its domain before staging (kernel.ts:200-211) and `backup` is
+  //   never cleared inside one transaction, so `!backup.has(domain)` cannot be
+  //   true when a staged entry applies.
 });
