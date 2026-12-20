@@ -220,11 +220,6 @@ const initFilterHost = (m: HeatmapHost) => {
     apply: () => {
       const operation = new SettledOperation(m.events);
       m.renderHexagons(operation);
-      operation.emit(
-        EVENTS.LAYER_FILTER_CHANGE,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
       operation.throwIfFailed();
     },
     dimensions: () => {

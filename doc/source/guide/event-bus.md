@@ -193,7 +193,7 @@ the payload.
 
 ```javascript
 map.foliplus.events.on("foliplus:layer:style-change", ({ id }) => {
-  const layer = map.foliplus.LayerAPI.findLayer(id);
+  const layer = map.foliplus.LayerAPI.getLayer(id);
   if (!layer) return;
   // read the fresh style from the layer, not from the payload
   syncMyExternalLegend(layer);
@@ -208,7 +208,7 @@ controls) ride this channel, not `foliplus:layer:change`.
 ```javascript
 map.foliplus.events.on("foliplus:layer:intent-change", ({ id, intent }) => {
   if (!intent.visible) return;
-  const layer = map.foliplus.LayerAPI.findLayer(id);
+  const layer = map.foliplus.LayerAPI.getLayer(id);
   if (layer) bringToFront(layer);
 });
 ```

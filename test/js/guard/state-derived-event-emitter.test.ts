@@ -107,21 +107,25 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     },
   ],
   LAYER_FILTER_CHANGE: [
-    { file: "foliplus/js/control/HeatmapControl/manager/state.ts", reason: B4B_DEBT },
-    { file: "foliplus/js/control/HeatmapControl/render/canvas.ts", reason: B4B_DEBT },
-    { file: "foliplus/js/control/HeatmapControl/render/init.ts", reason: B4B_DEBT },
     {
-      file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
-      reason: B4B_DEBT,
+      file: "foliplus/js/core/layer/runtime/filterRuntime.ts",
+      reason: "the core filter runtime is the only writer for committed filter writes",
     },
-    { file: "foliplus/js/control/HeatmapControl/ui/control.ts", reason: B4B_DEBT },
-    { file: "foliplus/js/control/HeatmapControl/ui/field.ts", reason: B4B_DEBT },
-    { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_DEBT },
     {
-      file: "foliplus/js/control/LayerControl/domain/filterHost.ts",
-      reason: B4B_DEBT,
+      file: "foliplus/js/control/HeatmapControl/render/canvas.ts",
+      reason:
+        "UI-local content-change repaint only (never when the core runtime already emitted for the same render); B4b-2b CONTENT/dataChanged ownership will absorb it",
     },
-    { file: "foliplus/js/control/MeasureControl/manager/index.ts", reason: B4B_DEBT },
+    {
+      file: "foliplus/js/control/HeatmapControl/ui/control.ts",
+      reason:
+        "H6/H7 UI-local notification (aggregation/field selection), not a core filter write; pending a future UI-local channel",
+    },
+    {
+      file: "foliplus/js/control/HeatmapControl/ui/field.ts",
+      reason:
+        "H8 UI-local notification (source selection), not a core filter write; pending a future UI-local channel",
+    },
   ],
   LAYER_INTENT_CHANGE: [
     {

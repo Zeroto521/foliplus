@@ -3,7 +3,6 @@ import * as CONST from "../const.js";
 import type { HeatmapManager } from "./core.js";
 import { applySavedConfig, resolveClassifyMethod } from "./persistence.js";
 import type { FilterResetScope } from "./type.js";
-import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 import { LAYER_COMMAND } from "#core/layer/index.js";
 import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 
@@ -20,19 +19,6 @@ const resetState = (
   // Capture the source before the selection is dropped: Clear resets only the
   // source it was showing, never a sibling surface's intent.
   const sourceId = m.selectedLayerId;
-  // A whole-layer reset drops the record without repainting, so it owns the
-  // notification. A per-source reset is announced by the host's apply.
-  const sources = new Set<string>([
-    ...(sourceId ? [sourceId] : []),
-    ...m.pointLayers.map(layer => layer.id),
-    ...m.filterHostDisposers.keys(),
-  ]);
-  const clearedFilter =
-    scope === "all" &&
-    [...sources].some(src => {
-      const slot = m.layerApi.getFilterSlot(m.layerId, src);
-      return slot !== null && (slot.owned || slot.value !== undefined);
-    });
   m.selectedLayerId = null;
   m.agg = config.agg;
   m.field = "";
@@ -63,14 +49,6 @@ const resetState = (
   // re-select the single (or declared) layer and redraw it, making Clear look
   // dead. The selected source's intent is gone (its declaration may re-seed);
   // a layer delete drops the record entirely.
-  if (clearedFilter) {
-    publish(
-      m.events,
-      EVENTS.LAYER_FILTER_CHANGE,
-      { id: m.layerId },
-      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-    );
-  }
 };
 
 /** Save the current manager state to localStorage through the write-through
