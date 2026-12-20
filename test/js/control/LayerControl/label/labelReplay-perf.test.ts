@@ -9,38 +9,44 @@
 // and it measured the host, not the code: this rebuild takes ~4.5ms on an idle
 // box, 22.6ms while other builds were running on it, and 26.55ms with a 16-core
 // burner saturated — so the bar failed while the code was untouched. What the
-// per-layer replay exists to keep is a *ratio*: one
-// layer's content replay must stay far cheaper than the paint-then-refresh-all
-// round it replaced (renderLabels' own comment: "one final paint of this
-// layer's canvas, never a paint-[]-then-refresh-all pair"). That naive round is
-// still reachable through the map's own event contract — the settled-zoom
-// repaint (zoomend → showLabels → refresh) plans and paints EVERY label canvas
-// — so both sides are timed in the same process, on the same map, back to back:
-// both are synchronous and CPU-bound, host speed and scheduler contention scale
-// them together, and only their ratio is asserted.
+// per-layer replay exists to keep is a *ratio*: one layer's content replay must
+// stay far cheaper than the paint-then-refresh-all round it replaced
+// (renderLabels' own comment: "one final paint of this layer's canvas, never a
+// paint-[]-then-refresh-all pair"). That naive round is still reachable through
+// the map's own event contract — the settled-zoom repaint (zoomend → showLabels
+// → refresh) plans and paints EVERY label canvas — so both sides are timed in
+// the same process, on the same map, back to back: both are synchronous and
+// CPU-bound, host speed and scheduler contention scale them together, and only
+// their ratio is asserted.
 //
-// Measured on a 16-core Windows box (one median per process run, both
-// densities, the 12-layer map below): 8.4–20.8× idle and 8.2–63.3× with 16 CPU
-// burners. Both tops are single-run spikes a second pass could not reproduce
-// (the burner ceiling there was 14.4×), so they describe the shape of the noise
-// and are never headroom. The load-bearing number is the worst run
-// measured anywhere — 6.79× in an isolated harness — because the gate has to
-// survive the floor. On a shared CI runner host noise is NOT one-directional:
-// #1679 observed 3.97× with the code unchanged, so untimed warmups now settle
-// JIT/GC before the timed rounds instead of assuming noise only raises the
-// ratio. REPAINT_DIVISOR = 4 stays unchanged; do not tighten it to chase
-// resolution. The regression this guards is
-// the documented fall-back — a content change that also refreshes every layer
-// — which measures 0.9–1.4×, ~3× past the gate.
+// Estimator: the best block of per-side fastest samples. Wall-clock noise here
+// is one-sided: a GC pause or a preemption slice only ADDS time to whichever
+// side it lands on, and performance.now never runs backwards, so an observed
+// ratio sits at or below the true one. The old median of per-round ratios
+// inherited the pause distribution instead of rejecting it, and allocation
+// asymmetry biased it: one repaint allocates ~12 layers' worth of candidates
+// while one replay allocates one, so GC lands on the repaint window more often
+// than on the replay window. Measured on an unchanged build: ten independent
+// processes gave medians of 3.7–21.4× at n=500 (one red at 3.7×) and 4.3–33.7×
+// at n=2000, while per-side fastest samples in the same processes read ~5–6×.
+// CI run 50619694223 read 4.2× and 4.0× and went red. Per-side minima are the
+// least contaminated observation of each side, and one block keeps both minima
+// from the same few hundred ms of host state, so their ratio cannot mix a fast
+// epoch of one side with a slow epoch of the other. The largest of several
+// block ratios is the best available lower bound on the true ratio.
 //
-// What the number deliberately does not buy is resolution. The median over nine
-// rounds filters the one GC pause that lands inside a measurement, and it also
-// hides a single slow replay round: a replay that occasionally doubles still
-// passes. Resolution is ~2× on the aggregate (a replay that is twice as
-// expensive lands at ~3.5×), and tightening the divisor to chase more (5–6)
-// makes the gate red on the floor above, so 2× is the trade, not a knob. That
-// is still a better trade than the old absolute bar: ~4× resolution on an idle
-// host (4.5ms measured against a 20ms budget) and none at all on a loaded one.
+// The mock canvas retains every planned array it is handed unless the test
+// drops them, so the timed loop settles them each round: otherwise the heap
+// grows monotonically for the whole measurement and major GCs land inside the
+// timed rounds (measured: repaint p50 11ms → 170ms+ on an unchanged build).
+//
+// REPAINT_DIVISOR = 4 is unchanged. Healthy fastest-sample ratios measure
+// ~5–6× without coverage and ~4.6–5.6× under the v8 coverage CI runs (median
+// ~4.9 over twenty runs), so the gate keeps ≈1.2–1.5× margin; a replay that
+// regresses 2× lands at ~2.4–2.7× and fails, and the documented fall-back
+// (0.9–1.4×) fails by a wide margin. Do not tighten the divisor to chase
+// resolution: with a ~5× ratio a tighter bar spends the margin fall-back
+// detection needs.
 //
 // jsdom + stub canvas is a LOWER bound: real canvas painting costs more, so the
 // absolute ms is not a browser promise. Nothing here asserts one.
@@ -78,35 +84,59 @@ vi.mock("#control/LayerControl/label/canvas.js", () => ({
 const LAYER_COUNT = 12;
 
 /** How much cheaper than one full repaint a single layer's replay has to be.
- *  The worst run measured is 6.79×, so this sits ≈1.7× under that floor; see
- *  the header for the measurements and why a tighter divisor is not free. */
+ *  Fastest-sample ratios measure ~5–6× (~4.6–5.6× under CI coverage), so this
+ *  keeps ≈1.2–1.5× margin; see the header for why the old median estimator
+ *  read higher and why that was not headroom. */
 const REPAINT_DIVISOR = 4;
 
-/** Median of the per-round ratios of two operations timed back to back.
+/** Rounds per block and blocks per density. A round buys a paired sample;
+ *  the fastest sample of each side inside a block is the least contaminated
+ *  estimate of that side, and the block keeps both minima in one host epoch.
+ *  Blocks are the cheap part (a block at n=2000 is ~100 ms) and the gate takes
+ *  the best one, so more blocks only widen the chance of observing a clean
+ *  epoch; a real regression is red in every block. */
+const ROUNDS = 15;
+const BLOCKS = 9;
+
+/** Per-block repaint/replay ratios of the fastest sample on each side.
  *
  *  Timing both in the same round is what makes the ratio independent of load:
- *  one contention window applies to both, so it cancels. The median over the
- *  rounds then filters the GC pause that does land inside one measurement. */
-const medianRepaintRatio = (repaint: () => void, replay: () => void): number => {
-  // Keep the divisor intact: warm both sides so a cold JIT/GC pass cannot
-  // land inside the nine timed rounds. CI observed 3.97× with the old two
-  // warmups on a shared runner, so use four untimed rounds per side here and
-  // four more at the call site before the structure assertions.
-  const warmup = 4;
-  const rounds = 9;
-  for (let i = 0; i < warmup; i++) {
-    repaint();
-    replay();
-  }
+ *  one contention window applies to both, so it cancels. `settle` drops the
+ *  mock canvas's retained plans between rounds (see the header), and the order
+ *  alternates so a pause caused by the first side's allocations is charged to
+ *  the second side only half the time. */
+const blockRatios = (
+  repaint: () => void,
+  replay: () => void,
+  settle: () => void,
+): number[] => {
   const ratios: number[] = [];
-  for (let i = 0; i < rounds; i++) {
-    const t0 = performance.now();
-    repaint();
-    const t1 = performance.now();
-    replay();
-    ratios.push((t1 - t0) / (performance.now() - t1));
+  for (let block = 0; block < BLOCKS; block++) {
+    const repaints: number[] = [];
+    const replays: number[] = [];
+    for (let i = 0; i < ROUNDS; i++) {
+      settle();
+      if ((block * ROUNDS + i) % 2 === 0) {
+        const t0 = performance.now();
+        repaint();
+        const t1 = performance.now();
+        replay();
+        const t2 = performance.now();
+        repaints.push(t1 - t0);
+        replays.push(t2 - t1);
+      } else {
+        const t0 = performance.now();
+        replay();
+        const t1 = performance.now();
+        repaint();
+        const t2 = performance.now();
+        repaints.push(t2 - t1);
+        replays.push(t1 - t0);
+      }
+    }
+    ratios.push(Math.min(...repaints) / Math.min(...replays));
   }
-  return ratios.sort((a, b) => a - b)[Math.floor(ratios.length / 2)];
+  return ratios;
 };
 
 /** A map with LAYER_COUNT labelled layers of `n` point features each.
@@ -193,7 +223,7 @@ describe("label replay cost", () => {
 
         // Warm both public paths before the timed rounds: four untimed
         // repaint/replay pairs settle JIT inlining and first-use GC, so the
-        // 9-round median measures the steady state rather than cold-start
+        // timed rounds measure the steady state rather than cold-start
         // asymmetry on a shared CI runner.
         for (let i = 0; i < 4; i++) {
           repaint();
@@ -240,13 +270,18 @@ describe("label replay cost", () => {
           "the baseline must hand a non-empty plan to every canvas",
         ).toBe(true);
 
-        const ratio = medianRepaintRatio(repaint, () => mgr.renderLabels("L0"));
+        const blocks = blockRatios(repaint, () => mgr.renderLabels("L0"), clearPaints);
+        const ratio = Math.max(...blocks);
         console.log(
-          `[perf] label replay n=${n}: ${ratio.toFixed(1)}x cheaper than a full repaint`,
+          `[perf] label replay n=${n}: ${ratio.toFixed(1)}x cheaper than a full repaint (blocks: ${blocks
+            .map(r => r.toFixed(1))
+            .join(", ")})`,
         );
         expect(
           ratio,
-          `one layer's replay must stay ${REPAINT_DIVISOR}× cheaper than one settled-zoom repaint of all ${LAYER_COUNT} layers; got ${ratio.toFixed(1)}×`,
+          `one layer's replay must stay ${REPAINT_DIVISOR}× cheaper than one settled-zoom repaint of all ${LAYER_COUNT} layers; got ${ratio.toFixed(1)}× (blocks: ${blocks
+            .map(r => r.toFixed(1))
+            .join(", ")})`,
         ).toBeGreaterThanOrEqual(REPAINT_DIVISOR);
       }
     },
