@@ -220,7 +220,7 @@ const portViolations = (body: string, applySrc: string): string[] => {
   const portWiring: Record<string, RegExp> = {
     current: /current: this\.orderDoc/,
     layers: /layers: this\.layerRegistry\.layers/,
-    assign: /assign: doc => \{ this\.orderDoc = doc; \}/,
+    assign: /assign: doc => \{ this\.orderDocValue = doc; \}/,
     commit:
       /commit: view => \{ this\.lastView = view; this\.folderViewValue = view\.folderView; this\.ui\?\.bumpPanelVersion\(\); \}/,
     normalizeGroups: /normalizeGroups: z => this\.layerRegistry\.normalizeGroups\(z\)/,
