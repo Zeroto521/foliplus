@@ -228,7 +228,7 @@ class PaneManager {
    *    constant for a pane no surface owns. **Required**, and the point of
    *    the whole lease model: a pane name is not ownership, so the old
    *    `owner ?? paneName` fallback let a caller book a pane under a name it
-   *    did not own — the exact "name is ownership" bug B2 closed. The
+   *    did not own — the exact "name is ownership" bug the pane lease fixed. The
    *    compiler is the gate, not a convention, so this stays required.
    *
    *    `needRenderer` lost its `= true` default for that: TypeScript forbids a
