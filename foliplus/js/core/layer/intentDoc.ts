@@ -10,7 +10,7 @@ import { type LayerFilterState, parseFilterState } from "./model/filterIntent.js
 import { layerDocDomainOf } from "./model/layerDoc.js";
 import { parsePersistedFilter } from "./resolve/filterEval.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
-import type { MapLike } from "#platform/storage.js";
+import type { MapLike } from "#platform/type.js";
 
 /** One layer entry: the filter slice is parsed; every other dimension stays
  *  opaque to core and is owned by the component that wrote it. */

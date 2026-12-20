@@ -247,8 +247,8 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "unit test of the internal store implementation; the store is deliberately absent from the public barrel after v7",
   },
   {
-    file: "core/layer/filterDoc.test.ts",
-    spec: "#core/layer/filterDoc.js",
+    file: "core/layer/model/filterDoc.test.ts",
+    spec: "#core/layer/model/filterDoc.js",
     reason:
       "unit test of the filter segment writer; it is internal plumbing behind the core filter face, so the public barrel does not export it",
   },

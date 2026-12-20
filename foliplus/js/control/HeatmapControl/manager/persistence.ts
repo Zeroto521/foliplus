@@ -14,7 +14,7 @@ import {
   isClassifyMethod,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
-import type { MapLike } from "#platform/storage.js";
+import type { MapLike } from "#platform/type.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 
 // configuration from localStorage. Pure functions over the manager's public

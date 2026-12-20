@@ -85,17 +85,6 @@ const saveConfig = (m: HeatmapManager) => {
   m.saved.save(m);
 };
 
-/** Flush any pending write through the binding — idempotent and teardown-safe. */
-const flush = (m: HeatmapManager) => {
-  m.saved.flush();
-};
-
-/** Load the durable record through the owner handle. */
-const loadSavedConfig = (m: HeatmapManager) => m.saved.load();
-
-/** Drop the durable record (the panel's Clear owns this decision). */
-const clearSavedConfig = (m: HeatmapManager) => m.saved.clear();
-
 /** Teardown: flush this instance's dirty state, then release the record. */
 const disposePersistence = (m: HeatmapManager) => {
   m.saved.flush();
@@ -149,10 +138,7 @@ const syncSourceMeta = (m: HeatmapManager) => {
 
 const stateMethods = {
   resetState,
-  loadSavedConfig,
   saveConfig,
-  flush,
-  clearSavedConfig,
   disposePersistence,
   clearLayerState,
   syncSourceMeta,

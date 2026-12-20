@@ -36,10 +36,14 @@ import type {
   RecordSpec,
   TransactionHandle,
 } from "./type.js";
+import { createLogger } from "#platform/log.js";
 
 /** One kernel per map (or any other per-session owner object). Weak so a
  * dropped map leaves nothing behind. */
 const kernels = new WeakMap<object, PersistenceKernel>();
+
+/** Module diagnostics prefix for every message this module throws. */
+const log = createLogger("PersistenceKernel");
 
 /** The options one kernel was created with, resolved once. */
 type ResolvedOptions = {
@@ -78,7 +82,9 @@ class PersistenceKernel {
     if (existing !== undefined) {
       if (existing.version !== spec.version) {
         throw new Error(
-          `record "${spec.key}" is already registered at version ${existing.version}, not ${spec.version}`,
+          log.msg(
+            `record "${spec.key}" is already registered at version ${existing.version}, not ${spec.version}`,
+          ),
         );
       }
       existing.refs += 1;
@@ -113,7 +119,7 @@ class PersistenceKernel {
         name: K,
         codec: DomainCodec<Domains[K]>,
       ): DomainHandle<Domains[K]> => {
-        if (disposed) throw new Error(`record "${state.key}" is disposed`);
+        if (disposed) throw new Error(log.msg(`record "${state.key}" is disposed`));
         return this.domainHandle<Domains[K]>(state, name, codec);
       },
       transaction: run => {
@@ -146,7 +152,7 @@ class PersistenceKernel {
     codec: DomainCodec<D>,
   ): DomainHandle<D> {
     if (typeof codec?.parse !== "function" || typeof codec.serialize !== "function") {
-      throw new Error(`domain "${name}" needs a parse/serialize codec`);
+      throw new Error(log.msg(`domain "${name}" needs a parse/serialize codec`));
     }
     registerDomain(state, name, codec);
     const owner = state.nextOwner++;
@@ -181,7 +187,9 @@ class PersistenceKernel {
     state: RecordState,
     run: (tx: TransactionHandle) => void,
   ): boolean {
-    if (state.inTransaction) throw new Error("nested persistence transaction");
+    if (state.inTransaction) {
+      throw new Error(log.msg("nested persistence transaction"));
+    }
     // Read-merge-write: pending updates are part of the document this
     // transaction reads, so it can never overwrite an owner's earlier change.
     flushQueue(state, false);
@@ -245,10 +253,13 @@ const reportTransactionFailure = (state: RecordState, error: unknown): void => {
   const failure = {
     key: state.key,
     ...(state.failureEvent !== undefined ? { event: state.failureEvent } : {}),
-    error:
-      error instanceof Error
-        ? new Error(`persistence transaction failed: ${error.message}`)
-        : new Error("persistence transaction failed"),
+    error: new Error(
+      log.msg(
+        error instanceof Error
+          ? `persistence transaction failed: ${error.message}`
+          : "persistence transaction failed",
+      ),
+    ),
     attempts: 1,
   };
   try {

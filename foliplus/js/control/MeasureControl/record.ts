@@ -11,7 +11,7 @@ import {
   type DomainHandle,
   persistenceKernelOf,
 } from "#core/persistence/index.js";
-import type { MapLike } from "#platform/storage.js";
+import type { MapLike } from "#platform/type.js";
 
 /** The record's typed domain map: one slice, named as the stored envelope
  *  field so the physical shape (`{version, items}`) is unchanged. */

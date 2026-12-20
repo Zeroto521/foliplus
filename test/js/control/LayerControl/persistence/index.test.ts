@@ -1391,6 +1391,24 @@ describe("LayerPersistence", () => {
       vi.useRealTimers();
     });
 
+    it("never replays an older instance's dimension over a newer write", () => {
+      // Two LayerPersistence instances share the intent domain. The first
+      // scheduled a rename, the second overwrote it, and the first then
+      // writes an unrelated dimension: an accumulated projection would
+      // replay the stale rename getter over the newer value.
+      vi.useFakeTimers();
+      const save = spySave();
+      const first = makePersistence();
+      const second = makePersistence();
+      first.schedule({ renamedNames: () => ({ a: "A" }) });
+      second.schedule({ renamedNames: () => ({ a: "B" }) });
+      first.schedule({ layers: () => ({}) });
+      first.flushAll();
+      expect(lastRecord(save).renamedNames).toEqual({ a: "B" });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
     it("writes the whole record to the single key", () => {
       vi.useFakeTimers();
       const save = spySave();
@@ -1405,7 +1423,7 @@ describe("LayerPersistence", () => {
           version: 2,
           intent: expect.any(Object),
         }),
-        "LayerControl",
+        "LayerDoc",
       );
       save.mockRestore();
       vi.useRealTimers();

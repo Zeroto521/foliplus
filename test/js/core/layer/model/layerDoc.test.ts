@@ -114,7 +114,34 @@ describe("layerDoc", () => {
     const codec = opaqueCodec();
     const first = layerDocDomainOf(map, "ui", codec);
     expect(layerDocDomainOf(map, "ui", codec)).toBe(first);
-    expect(() => layerDocDomainOf(map, "ui", opaqueCodec())).toThrow(/another codec/);
+    expect(() => layerDocDomainOf(map, "ui", opaqueCodec())).toThrow(
+      /^\[LayerDoc\] layer_doc domain "ui" is already registered by another codec/,
+    );
+  });
+
+  it("names itself LayerDoc in storage diagnostics, never a control name", () => {
+    // `RecordSpec.name` is only the log prefix (never the key or payload). The
+    // core record's identity is the document, not the control that mounts it.
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const proto = Object.getPrototypeOf(window.localStorage);
+    const setItem = vi.spyOn(proto, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    try {
+      layerDocDomainOf(map, "order", opaqueCodec()).submitSync(() => "order");
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(/^\[LayerDoc\] failed to save data/),
+        expect.any(Error),
+      );
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringMatching(/\[LayerControl\]/),
+        expect.anything(),
+      );
+    } finally {
+      setItem.mockRestore();
+      vi.clearAllTimers();
+    }
   });
 
   it("releases a domain so a later owner can register its own codec", () => {

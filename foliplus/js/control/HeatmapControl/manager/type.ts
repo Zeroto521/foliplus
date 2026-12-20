@@ -1,5 +1,5 @@
 // control/HeatmapControl/manager/type — manager construction types and the narrow collaborator host.
-import type { SavedConfig, SelectedPoint, StyleDefaults } from "../type.js";
+import type { SelectedPoint, StyleDefaults } from "../type.js";
 import type { HeatmapControlUI } from "../ui/index.js";
 import type { HeatmapCache, HeatmapSharedState } from "./host.js";
 import type { SavedConfigRecord } from "./persistence.js";
@@ -122,9 +122,7 @@ interface HeatmapHost {
   syncSourceMeta(): void;
   effectiveField(): string;
   getSelectedPoints(): SelectedPoint[];
-  flush(): void;
   disposePersistence(): void;
-  loadSavedConfig(): SavedConfig | null;
 }
 
 export type { FilterResetScope, HeatmapHost, HeatmapManagerEnv, PointLayerInfo };

@@ -47,6 +47,17 @@ const COMPONENT_WORDS =
 /** Record keys the kernel must never spell: they belong to their owner. */
 const RECORD_KEY_LITERAL = /["'`](heatmap|measure|search|export_rect|layer_doc)["'`]/g;
 
+/** S2-owned modules whose thrown or reported errors must name a logger prefix. */
+const ATTRIBUTED_ERROR_FILES = [
+  "core/layer/model/layerDoc.ts",
+  "core/persistence/kernel.ts",
+  "core/persistence/record.ts",
+];
+
+/** Reviewed exceptions to the attribution rule. Empty: no S2 persistence error
+ *  message may be unattributed, and adding one here requires a reason. */
+const ERROR_ALLOWED: readonly { file: string; snippet: string; reason: string }[] = [];
+
 /** Import specifiers in one source's code (comments already stripped). */
 const importSpecifiers = (code: string): string[] =>
   [...code.matchAll(/(?:import|export)\s[^;]*?from\s+["']([^"']+)["']/g)].map(
@@ -138,6 +149,33 @@ const crossComponentImports = (sources: Map<string, string>): string[] => {
   return out;
 };
 
+/** `new Error(...)` sites whose argument is not a `log.msg(...)` attribution,
+ *  plus any direct console write in the S2-owned persistence modules. */
+const unattributedErrors = (sources: Map<string, string>): string[] =>
+  ATTRIBUTED_ERROR_FILES.flatMap(file => {
+    const code = codeOnly(sources.get(file) ?? "");
+    const out: string[] = [];
+    for (const match of code.matchAll(/new Error\(/g)) {
+      const after = code.slice(match.index + match[0].length).trimStart();
+      if (!after.startsWith("log.msg(")) {
+        out.push(`${file}: unattributed error at offset ${match.index}`);
+      }
+    }
+    for (const match of code.matchAll(/console\.(?:log|warn|error|debug)\s*\(/g)) {
+      out.push(`${file}: direct console write at offset ${match.index}`);
+    }
+    return out;
+  });
+
+/** Allowlist entries that no longer match a violation (a silent exemption). */
+const staleErrorAllows = (
+  sources: Map<string, string>,
+  allowed: readonly { file: string; snippet: string }[],
+): string[] =>
+  allowed
+    .filter(entry => !(sources.get(entry.file) ?? "").includes(entry.snippet))
+    .map(entry => `${entry.file}: stale error allowlist entry ${entry.snippet}`);
+
 describe("persistence kernel ownership", () => {
   const sources = productionSources();
 
@@ -158,6 +196,11 @@ describe("persistence kernel ownership", () => {
 
   it("keeps every control independent: no cross-component import", () => {
     expect(crossComponentImports(sources)).toEqual([]);
+  });
+
+  it("attributes every S2 persistence error through the module logger", () => {
+    expect(unattributedErrors(sources)).toEqual([]);
+    expect(staleErrorAllows(sources, ERROR_ALLOWED)).toEqual([]);
   });
 
   it("turns RED on component vocabulary or a record key injected into the kernel", () => {
@@ -199,6 +242,24 @@ describe("persistence kernel ownership", () => {
     expect(crossComponentImports(injected)).toEqual([
       "control/HeatmapControl/fake.ts: imports #control/MeasureControl/record.js",
       "control/HeatmapControl/fake.ts: imports ../MeasureControl/record.js",
+    ]);
+  });
+
+  it("turns RED on a bare error or console write in the persistence modules", () => {
+    const injected = new Map(sources);
+    injected.set(
+      "core/persistence/record.ts",
+      `${sources.get("core/persistence/record.ts")}\nthrow new Error("bare");\nconsole.warn("bare");`,
+    );
+    const violations = unattributedErrors(injected);
+    expect(violations.filter(v => v.includes("unattributed error"))).toHaveLength(1);
+    expect(violations.filter(v => v.includes("direct console write"))).toHaveLength(1);
+  });
+
+  it("turns RED on a stale error allowlist entry", () => {
+    const stale = [{ file: "core/persistence/kernel.ts", snippet: "not in source" }];
+    expect(staleErrorAllows(sources, stale)).toEqual([
+      "core/persistence/kernel.ts: stale error allowlist entry not in source",
     ]);
   });
 });

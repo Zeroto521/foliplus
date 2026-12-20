@@ -17,8 +17,8 @@ import {
   persistenceKernelOf,
 } from "#core/persistence/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
-import type { MapLike } from "#platform/storage.js";
 import { nextFrame } from "#platform/throttle.js";
+import type { MapLike } from "#platform/type.js";
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 const T = createScopedTranslator(CONFIG);

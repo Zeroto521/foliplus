@@ -14,7 +14,7 @@
 import { type OrderDoc, sanitizeOrderDoc } from "./doc.js";
 import { layerDocDomainOf } from "./layerDoc.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
-import type { MapLike } from "#platform/storage.js";
+import type { MapLike } from "#platform/type.js";
 
 /** The order domain codec: the parse is the one structural repair/refusal
  *  (`sanitizeOrderDoc`), the serialize is identity (an order doc is already

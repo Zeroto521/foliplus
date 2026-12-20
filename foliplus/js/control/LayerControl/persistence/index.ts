@@ -183,12 +183,6 @@ const mergeFields = (record: LayerIntentDoc, fields: LiveState): LayerIntentDoc 
  * importing this module.
  */
 class LayerPersistence {
-  /** Live sources registered so far, merged across calls and never cleared.
-   *  Every write therefore re-reads every dimension ever scheduled, which is
-   *  what stops one caller from writing a record the other caller's dimension
-   *  is missing from — a saved value cannot regress to an older one. */
-  private fields: LiveState = {};
-
   // ── Read ───────────────────────────────────────────────────────────
 
   /**
@@ -236,13 +230,11 @@ class LayerPersistence {
    * read. A dimension never scheduled in this session is copied through as-is.
    */
   schedule(fields: LiveState): void {
-    Object.assign(this.fields, fields);
-    // One shared debounce for the whole record; the reducer runs against the
-    // latest authority, so a batch collapses to its final state and the other
-    // intent owner's slice is copied through.
-    layerIntentDomainOf(map).submitReplace(record =>
-      mergeFields(record ?? {}, this.fields),
-    );
+    // Incremental, not accumulated: only the dimensions this call supplied are
+    // overlaid on the latest authority. `submit` composes consecutive updates
+    // in submission order, so a second write of another dimension never
+    // replays an older getter over a newer owner's value.
+    layerIntentDomainOf(map).submit(record => mergeFields(record ?? {}, fields));
   }
 
   /**

@@ -19,10 +19,19 @@ import {
   type RecordHandle,
   persistenceKernelOf,
 } from "#core/persistence/index.js";
-import { type MapLike, scopedStorageKey } from "#platform/storage.js";
+import { createLogger } from "#platform/log.js";
+import { scopedStorageKey } from "#platform/storage.js";
+import type { MapLike } from "#platform/type.js";
 
 /** The single storage-key suffix for the aggregated record. */
 const STORAGE_SUFFIX = "layer_doc" as const;
+
+/** Diagnostic identity for storage logs. It is a log prefix, never part of the
+ *  key, the version or the payload. */
+const LAYER_DOC_LOG_NAME = "LayerDoc" as const;
+
+/** Module diagnostics prefix for every message this module throws. */
+const log = createLogger("LayerDoc");
 
 /** The one shape gate: a record with any other version is discarded whole.
  *  v2 renamed the node delete marker `hidden` to `tombstone`; an old record is
@@ -58,7 +67,8 @@ const recordOf = (map: MapLike): RecordHandle => {
     record = persistenceKernelOf(map).registerRecord({
       key: layerDocKeyOf(map),
       version: RECORD_VERSION,
-      name: "LayerControl",
+      // Diagnostic prefix only; it never reaches the key or the payload.
+      name: LAYER_DOC_LOG_NAME,
       debounceMs: SAVE_DEBOUNCE_MS,
     });
     recordsByMap.set(map, record);
@@ -82,7 +92,7 @@ const registeredDomainOf = <D>(
   if (existing !== undefined) {
     if (existing.codec !== codec) {
       throw new Error(
-        `layer_doc domain "${name}" is already registered by another codec`,
+        log.msg(`layer_doc domain "${name}" is already registered by another codec`),
       );
     }
     return existing.handle as DomainHandle<D>;

@@ -13,11 +13,15 @@ import type {
   RecordSpec,
   StoragePort,
 } from "./type.js";
+import { createLogger } from "#platform/log.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 
 /** The envelope member every record owns; never a domain. */
 const VERSION_FIELD = "version" as const;
+
+/** Module diagnostics prefix for every message this module throws or reports. */
+const log = createLogger("PersistenceRecord");
 
 /** One domain slice: its registered codec (null while nobody owns it), the
  *  parsed value and the raw JSON kept for opaque passthrough. */
@@ -95,9 +99,11 @@ const createRecordState = (
     beforeWrite?: KernelOptions["beforeWrite"];
   },
 ): RecordState => {
-  if (spec.key === "") throw new Error("persistence record needs a storage key");
+  if (spec.key === "") {
+    throw new Error(log.msg("persistence record needs a storage key"));
+  }
   if (!Number.isInteger(spec.version) || spec.version < 1) {
-    throw new Error(`persistence record ${spec.key} needs a positive version`);
+    throw new Error(log.msg(`persistence record ${spec.key} needs a positive version`));
   }
   return {
     key: spec.key,
@@ -176,7 +182,7 @@ const ensureDomain = <D>(
   codec: DomainCodec<D>,
 ): DomainState => {
   if (name === VERSION_FIELD) {
-    throw new Error(`"${VERSION_FIELD}" is the envelope member`);
+    throw new Error(log.msg(`"${VERSION_FIELD}" is the envelope member`));
   }
   let domain = state.domains.get(name);
   if (domain === undefined) {
@@ -184,7 +190,9 @@ const ensureDomain = <D>(
     state.domains.set(name, domain);
   }
   if (domain.codec !== null && domain.codec !== (codec as DomainCodec<unknown>)) {
-    throw new Error(`codec conflict for domain "${name}" of record "${state.key}"`);
+    throw new Error(
+      log.msg(`codec conflict for domain "${name}" of record "${state.key}"`),
+    );
   }
   if (domain.codec === null) {
     domain.codec = codec as DomainCodec<unknown>;
@@ -295,10 +303,11 @@ const reportFailure = (
   cause: unknown,
   attempts: number,
 ): void => {
-  const error =
-    cause instanceof Error
-      ? new Error(`${message}: ${cause.message}`)
-      : new Error(message);
+  const detail = cause instanceof Error ? `${message}: ${cause.message}` : message;
+  const error = new Error(
+    log.msg(detail),
+    cause instanceof Error ? { cause } : undefined,
+  );
   const failure: PersistenceFailure = {
     key: state.key,
     ...(state.failureEvent !== undefined ? { event: state.failureEvent } : {}),

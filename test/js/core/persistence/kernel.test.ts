@@ -71,7 +71,7 @@ describe("persistence kernel", () => {
     const kernel = persistenceKernelOf(map, { storage: port });
     kernel.registerRecord({ key: "conflict", version: 2 });
     expect(() => kernel.registerRecord({ key: "conflict", version: 3 })).toThrow(
-      /already registered at version 2/,
+      /^\[PersistenceKernel\] record "conflict" is already registered at version 2/,
     );
   });
 
@@ -283,7 +283,9 @@ describe("persistence kernel", () => {
         throw new Error("body boom");
       }),
     ).toBe(false);
-    expect(failures).toEqual(["persistence transaction failed: body boom"]);
+    expect(failures).toEqual([
+      "[PersistenceKernel] persistence transaction failed: body boom",
+    ]);
     expect(store.has("tx")).toBe(false);
     // A transaction may open a domain that was never stored.
     expect(
@@ -319,22 +321,32 @@ describe("persistence kernel", () => {
 
   it("isolates a throwing domain parser and counts the miss", () => {
     const { port } = memoryStorage({ probe: { version: 1, intent: { n: 1 } } });
-    const failures: string[] = [];
+    const boom = new Error("parse boom");
+    const failures: { message: string; cause?: unknown }[] = [];
     const handle = persistenceKernelOf(
       {},
       {
         storage: port,
-        onFailure: failure => failures.push(failure.error.message),
+        onFailure: failure =>
+          failures.push({
+            message: failure.error.message,
+            cause: failure.error.cause,
+          }),
       },
     ).registerRecord<{ intent: number }>({ key: "probe", version: 1 });
     const domain = handle.domain("intent", {
       parse: () => {
-        throw new Error("parse boom");
+        throw boom;
       },
       serialize: value => value,
     });
     expect(domain.read()).toBeUndefined();
-    expect(failures).toEqual(["persistence parse failed for intent: parse boom"]);
+    expect(failures).toEqual([
+      {
+        message: "[PersistenceRecord] persistence parse failed for intent: parse boom",
+        cause: boom,
+      },
+    ]);
     expect(handle.stats().parseMisses).toBe(1);
   });
 

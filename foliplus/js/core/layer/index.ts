@@ -351,4 +351,4 @@ export {
 } from "./model/layerDoc.js";
 export { layerIntentDomainOf } from "./intentDoc.js";
 export type { LayerIntentDoc, LayerIntentEntry } from "./intentDoc.js";
-export { createLayerDocFilterAdapter } from "./filterDoc.js";
+export { createLayerDocFilterAdapter } from "./model/filterDoc.js";

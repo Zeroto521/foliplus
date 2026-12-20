@@ -325,19 +325,19 @@ class HeatmapManager {
     return this.parts.state.resetState(config, scope);
   }
   loadSavedConfig(): SavedConfig | null {
-    return this.parts.state.loadSavedConfig();
+    return this.saved.load();
   }
   saveConfig(): void {
     return this.parts.state.saveConfig();
   }
   flush(): void {
-    return this.parts.state.flush();
+    return this.saved.flush();
   }
   disposePersistence(): void {
     return this.parts.state.disposePersistence();
   }
   clearSavedConfig(): void {
-    return this.parts.state.clearSavedConfig();
+    return this.saved.clear();
   }
   clearLayerState(): void {
     return this.parts.state.clearLayerState();

@@ -3,11 +3,7 @@
 // Imported as `#platform/storage.js` (a namespace import by components).
 // Stateless over window.localStorage, so it is safe to inline per-component.
 import { createLogger } from "./log.js";
-
-/** A minimal structural view of a Leaflet map: only the container id is needed
- *  to scope a storage key. Components pass their `map` (or a fake in tests);
- *  the helper never touches the map beyond `getContainer().id`. */
-type MapLike = { getContainer: () => { id: string } };
+import type { MapLike } from "./type.js";
 
 /** Build the per-map localStorage key for one record. Every persisted record
  *  is scoped to its map container (`foliplus_<suffix>_<mapId>`), so multi-map
@@ -72,4 +68,3 @@ const saveRecord = (key: string, data: unknown, name = "foliplus"): boolean => {
 };
 
 export { loadRecord, removeRecord, saveRecord, scopedStorageKey };
-export type { MapLike };

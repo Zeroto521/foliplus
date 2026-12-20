@@ -49,6 +49,11 @@ interface Floating {
 
 type LocaleTables = Record<string, Record<string, string>>;
 
+/** A minimal structural view of a Leaflet map: only the container id is needed
+ *  to scope a storage key. Callers pass their `map` (or a fake in tests); no
+ *  helper touches the map beyond `getContainer().id`. */
+type MapLike = { getContainer: () => { id: string } };
+
 type RafLoop = {
   start(key?: string): void;
   stop(): void;
@@ -83,6 +88,7 @@ export type {
   Floating,
   LocaleTables,
   Logger,
+  MapLike,
   RafLoop,
   Timers,
 };
