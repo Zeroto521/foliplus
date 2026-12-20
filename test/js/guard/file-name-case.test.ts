@@ -9,6 +9,11 @@ import { describe, expect, it } from "vitest";
 // kebab-case tooling mirrors and dotted aspect tests are established naming,
 // owned by test-path-mirror, not by this case guard). index/barrel, the
 // generated registry and .d.ts declaration files are explicit exemptions.
+// script/** entry modules are scanned too: MJS/TS/CJS names must be kebab-case
+// or lower-camelCase (no underscores, no doubled hyphens, no uppercase start).
+// Python checkers under script/check stay snake_case by language convention and
+// are out of this scan. test/js/script tooling mirrors stay owned by
+// test-path-mirror, and browser fixtures keep their snake_case data naming.
 // index.ts barrels are exempt at any depth (including control/<Name>/index.ts):
 // a barrel forwards symbols, it does not consume them.
 // Every allowlisted file MUST be deleted or renamed by the tracked burn-down
@@ -23,6 +28,12 @@ const TEST_REL = "test/js";
 // Tooling mirrors of script/** keep their own kebab/Make naming; they are not
 // foliplus/js modules and have no production counterpart to case-match.
 const TOOLING_PREFIX = "test/js/script/";
+const SCRIPT_DIR = resolve(ROOT, "script");
+// Kebab-case or lower-camelCase, one style per name (no fooBar-baz mixes, no
+// doubled hyphens): script entry names are not modules with a fixed style.
+const SCRIPT_MODULE = /^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*|[a-z][A-Za-z0-9]*)$/;
+const scriptNameOk = (name: string): boolean =>
+  SCRIPT_MODULE.test(name.replace(/\.(mjs|ts|cjs)$/, ""));
 
 const MODULE = /^[a-z][A-Za-z0-9]*$/;
 const PROD_EXEMPT = new Set(["index.ts", "config-schema.ts", "_shared-registry.ts"]);
@@ -93,5 +104,36 @@ describe("file-name case", () => {
       return issues;
     });
     expect(problems).toEqual([]);
+  });
+
+  it("script entry names stay kebab-case or lower-camelCase", () => {
+    const files = [
+      ...walkFiles(SCRIPT_DIR, { extensions: [".mjs", ".ts", ".cjs"] }),
+    ].map(relOf);
+    expect(files.length, "script/ scan must not be empty").toBeGreaterThan(40);
+    expect(
+      files.some(rel => rel.endsWith(".py")),
+      "Python checkers are snake_case and out of scope",
+    ).toBe(false);
+    const bad = files.filter(rel => !scriptNameOk(basename(rel)));
+    expect(bad, "script entry name must be kebab-case or lower-camelCase").toEqual([]);
+  });
+
+  it("the script name rule rejects the shapes it exists to catch", () => {
+    const rejected = [
+      "bad_name.mjs",
+      "Bad.mjs",
+      "foo--bar.mjs",
+      "fooBar-baz.mjs",
+      "foo-.mjs",
+    ];
+    expect(rejected.filter(scriptNameOk)).toEqual([]);
+    const accepted = [
+      "args.mjs",
+      "build.mjs",
+      "bundle-size-check.mjs",
+      "prPresence.ts",
+    ];
+    expect(accepted.filter(name => !scriptNameOk(name))).toEqual([]);
   });
 });
