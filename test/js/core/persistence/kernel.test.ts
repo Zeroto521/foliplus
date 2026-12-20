@@ -533,4 +533,14 @@ describe("persistence kernel", () => {
     // The hook's own throw was swallowed: the record still answers.
     expect(handle.read()).toBeNull();
   });
+
+  // Documented-but-unreachable defensive branches (nothing is ignored and no
+  // `// v8 ignore` is used):
+  // - kernel.ts:224 (`slice === undefined`) and :235 (`target === undefined`):
+  //   a record's domain map only ever grows (no `domains.delete` in record.ts
+  //   or kernel.ts), so a staged domain and every backup key always resolve.
+  // - kernel.ts:225-226 (lazy backup): `tx.domain(...).submit` writes a backup
+  //   entry for its domain before staging (record.ts:204-210) and `backup` is
+  //   never cleared inside one transaction, so `!backup.has(domain)` cannot be
+  //   true when a staged entry applies.
 });

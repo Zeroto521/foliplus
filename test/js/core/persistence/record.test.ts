@@ -31,7 +31,7 @@ const numberCodec = {
 };
 
 describe("record authority", () => {
-  it("discards a pending update captured before a drop (epoch)", () => {
+  it("discards a pending update when the record is dropped", () => {
     vi.useFakeTimers();
     try {
       const { port, store } = memoryStorage();
@@ -44,7 +44,10 @@ describe("record authority", () => {
       domain.submit(applied);
       handle.drop();
       vi.advanceTimersByTime(10);
-      // The debounced flush fired, but the update belongs to the old epoch.
+      // The drop clears the pending queue, so the already-scheduled flush
+      // finds nothing to apply and writes nothing. (The epoch check itself is
+      // pinned by the drop-inside-a-reducer test below, where the op is still
+      // in the local batch when the epoch moves.)
       expect(applied).not.toHaveBeenCalled();
       expect(store.has("probe")).toBe(false);
     } finally {
@@ -284,15 +287,45 @@ describe("record authority", () => {
 
   it("counts an unreadable leftover domain as state when storage is already empty", () => {
     const seeded = { version: 1, opaque: { kept: true } };
-    const { port } = memoryStorage({ probe: seeded });
-    const map = {};
-    const handle = persistenceKernelOf(map, { storage: port }).registerRecord({
+    const { port, store } = memoryStorage({ probe: seeded });
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord({
       key: "probe",
       version: 1,
     });
-    // Nothing was written yet: storage.remove reports false, but the loaded
-    // raw domain is state the drop had to discard, so the drop still succeeds.
+    // Remove the stored key behind the record's back: storage.remove now
+    // reports false, so only the loaded raw domain can make the drop succeed.
+    store.delete("probe");
     expect(handle.drop()).toBe(true);
     expect(handle.read()).toBeNull();
   });
+
+  it("counts a never-written value as state when the drop cannot remove anything", () => {
+    // The write is rejected, so nothing reached storage and remove reports
+    // false; the in-memory authority held a value, so the drop still succeeds.
+    vi.useFakeTimers();
+    try {
+      const store = new Map<string, unknown>();
+      const port = {
+        read: (): unknown => null,
+        write: (): boolean => false,
+        remove: (key: string): boolean => store.delete(key),
+      };
+      const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+        value: number;
+      }>({ key: "probe", version: 1 });
+      expect(handle.domain("value", numberCodec).submitSync(() => 5)).toBe(false);
+      expect(handle.drop()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Documented-but-unreachable defensive branches (nothing is ignored and no
+  // `// v8 ignore` is used):
+  // - record.ts:227 (`disposeDomain` early return): the only caller is a
+  //   domain handle's own dispose (kernel.ts:178), which guards a second call
+  //   with its `disposed` flag, and a handle always registered its domain, so
+  //   neither `domain === undefined` nor `owners === 0` can happen.
+  // - record.ts:326 (`writeRecordState` empty-dirty early return): its only
+  //   production caller is queue.ts:98, which checks `dirty.size` first.
 });
