@@ -19,6 +19,7 @@ const PANE = "foliplus/js/core/layer/runtime/pane.ts";
 const ALPHA = "foliplus/js/core/layer/paint/canvasAlpha.ts";
 const CAPABILITY = "foliplus/js/core/layer/runtime/capabilityProbe.ts";
 const REVISION = "foliplus/js/core/layer/runtime/revisionStore.ts";
+const CONTENT = "foliplus/js/core/layer/runtime/contentChange.ts";
 const EVENT = "foliplus/js/core/event/const.ts";
 
 /** One invalidation expression and the functions allowed to contain it. */
@@ -147,7 +148,7 @@ export const DERIVED_CACHES: readonly DerivedCacheDecl[] = [
     invalidation: {
       kind: "funnel",
       sites: [
-        { file: COUNT, expr: "revisionStore.bump", owners: ["listen"] },
+        { file: CONTENT, expr: "revisionStore.bump", owners: ["process"] },
         { file: COUNT, expr: "revisionStore.delete", owners: ["forgetCount"] },
       ],
     },

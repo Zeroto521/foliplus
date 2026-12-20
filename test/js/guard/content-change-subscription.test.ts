@@ -55,17 +55,13 @@ const stateWritesInCountHandler = (src: string): string[] => {
   ].filter(token => body.includes(token));
 };
 
-/** The composite boundary runs the content fact before the count fact. */
-const contentBeforeCount = (src: string): boolean => {
+/** The controller hands the whole boundary to the one core channel. */
+const controllerDelegates = (src: string): boolean => {
   const body = bodyAfter(src, "dataChanged(id: string): void {");
-  const content = body.indexOf("this.contentChanged");
-  const count = body.indexOf("this.countChanged");
-  if (!(content >= 0 && count >= 0 && content < count)) return false;
-  const contentHalf = bodyAfter(src, "contentChanged(id: string): void {");
-  const countHalf = bodyAfter(src, "countChanged(id: string): void {");
   return (
-    contentHalf.includes("this.filterHost.contentChanged") &&
-    countHalf.includes("this.counts.dataChanged")
+    body.includes("this.contentChange.notify(id)") &&
+    !body.includes("filterHost") &&
+    !body.includes("counts.")
   );
 };
 
@@ -88,8 +84,8 @@ describe("content-change subscription", () => {
     expect(stateWritesInCountHandler(sources[LIFECYCLE])).toEqual([]);
   });
 
-  it("runs the content fact before the derived count fact", () => {
-    expect(contentBeforeCount(sources[CONTROLLER])).toBe(true);
+  it("delegates the whole content boundary to the core channel", () => {
+    expect(controllerDelegates(sources[CONTROLLER])).toBe(true);
   });
 
   it("turns RED on an injected second subscriber and a count -> content edge", () => {

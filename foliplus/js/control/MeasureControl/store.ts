@@ -5,13 +5,6 @@
 // through this store, mirroring LayerControl's persistence.ts convention: one store
 // class, keys in const.ts STORAGE, no direct Storage access outside.
 import * as CONST from "./const.js";
-import {
-  EVENTS,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
-  ensureEvents,
-  publish,
-} from "#core/event/index.js";
 import type { ControlEnv } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
@@ -31,15 +24,15 @@ class MeasureStore {
   private readonly map: L.Map;
   private readonly config: ConfigMeasure;
   private readonly T: (key: string) => string;
-  private readonly layerId: string;
+  private readonly onContentChanged: () => void;
   private warned = false;
   private readonly persistBinding: Persisted;
 
-  constructor(map: L.Map, env: ControlEnv, layerId: string) {
+  constructor(map: L.Map, env: ControlEnv, onContentChanged: () => void) {
     this.map = map;
     this.config = env.config as ConfigMeasure;
     this.T = env.T;
-    this.layerId = layerId;
+    this.onContentChanged = onContentChanged;
     // Write-through binding: the array is durable the moment a mutation lands,
     // so teardown flush is a no-op safety net. Failure surfaces through the
     // quota hint below rather than through the return value.
@@ -113,15 +106,7 @@ class MeasureStore {
   /** Emit LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes the count column
    *  without a write (e.g. after restore). */
   emitCount(): void {
-    const events = ensureEvents(this.map);
-    publish(
-      events,
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-      {
-        id: this.layerId,
-      },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-    );
+    this.onContentChanged();
   }
 
   // ── Id generation ──────────────────────────────────────────────────

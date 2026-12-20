@@ -54,10 +54,10 @@ interface LegacySite {
 // entry and fails too. Reasons name the action, not an internal id.
 const LEGACY: LegacySite[] = [
   {
-    file: "control/LayerControl/domain/count.ts",
+    file: "core/layer/runtime/contentChange.ts",
     key: "revisionStore.bump",
     count: 1,
-    why: "the single layer-content funnel; every reader follows this bump",
+    why: "the single per-map content funnel; every reader follows this bump",
   },
   {
     file: "control/LayerControl/domain/count.ts",
@@ -338,14 +338,9 @@ const classifyContentChangeRefs = (
 // G4: LAYER_ITEM_CONTENT_CHANGE is the one content terminal for all three
 // controls (the count event is retired). These are the registered sites; a new
 // emitter/subscriber outside these lists stays red (R7).
-const CONTENT_EMITTERS = [
-  "control/HeatmapControl/render/canvas.ts",
-  "control/LayerControl/domain/count.ts",
-  "control/MeasureControl/store.ts",
-] as const;
+const CONTENT_EMITTERS = ["core/layer/runtime/contentChange.ts"] as const;
 const CONTENT_SUBSCRIBERS = [
   "control/HeatmapControl/render/lifecycle.ts",
-  "control/LayerControl/domain/count.ts",
   "control/LayerControl/ui/lifecycle.ts",
   "control/LayerControl/ui/overlayPanel/attr.ts",
   "control/LayerControl/ui/overlayPanel/filter.ts",
@@ -404,18 +399,23 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
   ];
 
   const controller = codeOf(sources, "control/LayerControl/controller.ts");
+  const channel = codeOf(sources, "core/layer/runtime/contentChange.ts");
+  const invalidateAt = channel.indexOf(
+    "(this.invalidate ?? this.fallbackInvalidate)?.(id)",
+  );
+  const bumpAt = channel.indexOf("revisionStore.bump(layerKeyOf(id), this.map)");
+  const publishAt = channel.indexOf("publish(", bumpAt);
   const orderedBoundary =
-    /dataChanged\(id: string\): void \{\s*this\.contentChanged\(id\);\s*this\.countChanged\(id\);\s*\}/.test(
+    /dataChanged\(id: string\): void \{\s*if \(!this\.layerRegistry\.get\(id\)\) return;\s*this\.contentChange\.notify\(id\);\s*\}/.test(
       controller,
     ) &&
-    /contentChanged\(id: string\): void \{\s*this\.filterHost\.contentChanged\(id\);\s*\}/.test(
-      controller,
-    ) &&
-    /countChanged\(id: string\): void \{\s*this\.counts\.dataChanged\(id\);\s*\}/.test(
-      controller,
-    );
+    invalidateAt >= 0 &&
+    invalidateAt < bumpAt &&
+    bumpAt < publishAt;
   if (!orderedBoundary) {
-    problems.push("dataChanged is not the ordered filterHost -> counts boundary");
+    problems.push(
+      "dataChanged is not the registry-gated invalidate -> bump -> publish funnel",
+    );
   }
 
   const host = codeOf(sources, "control/LayerControl/domain/filterHost.ts");
@@ -506,19 +506,18 @@ describe("content-change boundary", () => {
   });
 
   it("rejects a reordered dataChanged boundary", () => {
-    const controller = real["control/LayerControl/controller.ts"].replace(
-      /\r\n/g,
-      "\n",
+    const channel = real["core/layer/runtime/contentChange.ts"].replace(/\r\n/g, "\n");
+    const reordered = channel.replace(
+      "(this.invalidate ?? this.fallbackInvalidate)?.(id);\n    revisionStore.bump(layerKeyOf(id), this.map);",
+      "revisionStore.bump(layerKeyOf(id), this.map);\n    (this.invalidate ?? this.fallbackInvalidate)?.(id);",
     );
+    expect(reordered).not.toBe(channel);
     const sources = {
       ...real,
-      "control/LayerControl/controller.ts": controller.replace(
-        "this.contentChanged(id);\n    this.countChanged(id);",
-        "this.countChanged(id);\n    this.contentChanged(id);",
-      ),
+      "core/layer/runtime/contentChange.ts": reordered,
     };
     expect(contentBoundaryProblems(sources)).toContain(
-      "dataChanged is not the ordered filterHost -> counts boundary",
+      "dataChanged is not the registry-gated invalidate -> bump -> publish funnel",
     );
   });
 });

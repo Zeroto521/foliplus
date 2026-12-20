@@ -64,6 +64,11 @@ interface FilterStore {
    *  lightweight LayerAPI uses it as the layer-existence predicate for filter
    *  commands when no LayerController registry is mounted. */
   hasLayerState(layerId: string): boolean;
+  /** Drop each host's memo and replay the committed filter for one layer.
+   *  Content changes invalidate the feature snapshot behind every source;
+   *  the store owns the host callbacks, so the caller does not need to know
+   *  which surfaces are registered. */
+  invalidateLayer(layerId: string): void;
   /** The registered source names for one layer, in registration order,
    *  followed by record-only names (a restored intent before host setup). */
   sources(layerId: string): readonly string[];

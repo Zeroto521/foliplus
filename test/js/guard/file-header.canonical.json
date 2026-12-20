@@ -108,6 +108,7 @@
   "core/layer/runtime/carrier",
   "core/layer/runtime/filterStore",
   "core/layer/runtime/filterRuntime",
+  "core/layer/runtime/contentChange",
   "core/layer/runtime/leafClassDiff",
   "core/layer/runtime/leafHiddenState",
   "core/layer/const",

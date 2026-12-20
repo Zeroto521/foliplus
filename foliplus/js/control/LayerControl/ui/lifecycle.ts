@@ -830,7 +830,6 @@ interface PanelHostDeps {
   };
   registryOf: () => LayerRegistry;
   panesOf: () => PaneManager;
-  countsOf: () => { listen: () => void; dispose: () => void };
   labelOf: () => LabelManager;
   filterFrameOf: () => FrameBatch<string, LayerFilter | undefined>;
   persistenceOf: () => LayerPersistence;
@@ -1001,10 +1000,6 @@ const createPanelHost = (deps: PanelHostDeps) => {
       },
       "internal",
     );
-    // Legacy count events are notification-only: they enter the same funnel
-    // as every other content change, so the bump still lives in one place.
-    // The rename batch retires LAYER_ITEM_CONTENT_CHANGE entirely.
-    deps.countsOf().listen();
     // Ensure the lightweight LayerAPI exists (consumers always have a valid
     // LayerAPI even without LayerControl), then upgrade to the full version.
     // LayerController itself implements LayerAPI, so it becomes the map's API.
@@ -1043,7 +1038,6 @@ const createPanelHost = (deps: PanelHostDeps) => {
         ],
         ["detach-layerremove", () => deps.mapOf().off("layerremove", onLayerRemove)],
         ["cancel-enforce", () => deps.debouncedEnforceOf()?.cancel()],
-        ["off-count-change", () => deps.countsOf().dispose()],
         // Flush before destroy: the writes are debounced at 100ms, wide enough
         // for the control to be removed before the timer fires. unbindEvents
         // also flushes, but it only runs when a panel is attached.

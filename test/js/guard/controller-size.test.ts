@@ -61,8 +61,9 @@ const CONTROLLER = resolve(
  *  (+4, the try/finally and its call) for the measured 2179. B4b-1 then moved
  *  the LAYER_VIEW_CHANGED publication seam into the core ViewChangeChannel,
  *  deleting the pending fields and both controller methods, for the measured
- *  2126. */
-const BUDGET = 2126;
+ *  2126. B4b-2b moves the content composite into core and deletes the count
+ *  listener and half-funnel methods, for the measured 2119. */
+const BUDGET = 2119;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

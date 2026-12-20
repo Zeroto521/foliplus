@@ -125,6 +125,7 @@ function makeManager(opts?: {
       LayerAPI: {
         createLayers: vi.fn(() => layers),
         dropPersisted: vi.fn(() => true),
+        dataChanged: vi.fn(),
       },
     },
   };

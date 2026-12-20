@@ -16,9 +16,7 @@ import {
   EVENTS,
   INTENT_VIA,
   ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
   SettledOperation,
-  publish,
 } from "#core/event/index.js";
 import {
   filterKey,
@@ -191,8 +189,6 @@ const clearHeatmapCanvas = (
   // would put the redrawn heatmap back where it was, not on top.
   m.map.foliplus?.LayerAPI?.dropPersisted(m.layerId, "order");
   m.ui?.schemePicker?.close({ restoreFocus: false });
-  // Notify LayerControl to refresh the count column (now 0).
-  m.publishCount(operation);
 };
 
 const aggregateData = (
@@ -217,26 +213,6 @@ const aggregateData = (
   );
 };
 
-/** Publish this row's count signal. Routed through the caller's operation
- *  when one exists so a later notification on the same operation still
- *  fans out before the terminal count failure is raised. */
-const publishCount = (m: HeatmapManager, operation?: SettledOperation) => {
-  if (operation) {
-    operation.emit(
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-      { id: m.layerId },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-    );
-  } else {
-    publish(
-      m.events,
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-      { id: m.layerId },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-    );
-  }
-};
-
 const renderFeatures = (
   m: HeatmapManager,
   features: HexFeature[],
@@ -249,10 +225,6 @@ const renderFeatures = (
   m.cache.features = features;
   m.overlay.register();
   m.redrawHeatmap();
-  // Notify LayerControl to refresh the count column for this layer. Queued
-  // on the caller's operation when there is one, so a throwing terminal
-  // consumer cannot cut off the filter notification that follows.
-  m.publishCount(operation);
 };
 
 /** Resolve label styling from the shared --foliplus-label-* tokens (cached once). The
@@ -301,7 +273,6 @@ const canvasMethods = {
   redrawHeatmap,
   clearHeatmapCanvas,
   aggregateData,
-  publishCount,
   renderFeatures,
   resolveLabelStyle,
   drawHexLabel,

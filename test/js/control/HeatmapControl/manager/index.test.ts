@@ -898,7 +898,6 @@ const MANAGER_SURFACE = [
   "loadSavedConfig",
   "onAfterExport",
   "onBeforeExport",
-  "publishCount",
   "queueFilter",
   "redrawHeatmap",
   "renderFeatures",

@@ -24,6 +24,7 @@ const STATE_DERIVED = [
   "LAYER_INTENT_CHANGE",
   "LAYER_VIEW_CHANGED",
   "LAYER_CHANGE",
+  "LAYER_ITEM_CONTENT_CHANGE",
 ] as const;
 
 type StateDerivedEvent = (typeof STATE_DERIVED)[number];
@@ -128,6 +129,12 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_DEBT },
     { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_DEBT },
   ],
+  LAYER_ITEM_CONTENT_CHANGE: [
+    {
+      file: "foliplus/js/core/layer/runtime/contentChange.ts",
+      reason: "the core-owned content channel is the only writer of this event",
+    },
+  ],
 };
 
 /** Every disagreement between the observed emitters and the exact table, as
@@ -160,7 +167,7 @@ const violations = (
 };
 
 const CANDIDATE_EVENT =
-  /LAYER_(?:FILTER_CHANGE|INTENT_CHANGE|VIEW_CHANGED|CHANGE)\b|foliplus:layer:(?:filter-change|intent-change|view-changed|change)\b/;
+  /LAYER_(?:FILTER_CHANGE|INTENT_CHANGE|VIEW_CHANGED|CHANGE|ITEM_CONTENT_CHANGE)\b|foliplus:layer:(?:filter-change|intent-change|view-changed|change|item-content-change)\b/;
 
 const OBSERVED = (): Map<StateDerivedEvent, Set<string>> => {
   const observed = new Map<StateDerivedEvent, Set<string>>();
@@ -211,6 +218,22 @@ describe("state-derived event emitter", () => {
     observed.get("LAYER_VIEW_CHANGED")?.add("Probe.ts");
     expect(violations(observed)).toContain(
       "Probe.ts: undeclared LAYER_VIEW_CHANGED emitter",
+    );
+  });
+
+  it("RED: a second raw content emitter is detected", () => {
+    const rogue = [
+      'import { EVENTS, publish } from "#core/event/index.js";',
+      "const bus = {} as never;",
+      "publish(bus, EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: 'a' });",
+    ].join("\n");
+    expect(emitsIn(rogue)).toEqual(["LAYER_ITEM_CONTENT_CHANGE"]);
+    const observed = new Map<StateDerivedEvent, Set<string>>(
+      [...production].map(([event, files]) => [event, new Set(files)]),
+    );
+    observed.get("LAYER_ITEM_CONTENT_CHANGE")?.add("Probe.ts");
+    expect(violations(observed)).toContain(
+      "Probe.ts: undeclared LAYER_ITEM_CONTENT_CHANGE emitter",
     );
   });
 

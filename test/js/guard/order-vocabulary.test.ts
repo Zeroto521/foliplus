@@ -231,7 +231,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/composition.ts",
-    nearLine: 84,
+    nearLine: 82,
     lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
     contextAnchor:
       'invalidateEffectiveField: () => extractMethods.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => extractMethods.warnDeclaration(host, kind, name),',
@@ -844,7 +844,8 @@ describe("node-record membership tests use own keys", () => {
   // B4b-1 adds the core ViewChangeChannel (the LAYER_VIEW_CHANGED emitter).
   // 450 on the merged tree: four modules landed on main after the 446 pin.
   // B4b-1 adds the core ViewChangeChannel on top of that merged tree.
-  const PRODUCTION_FILES = 451;
+  // B4b-2b adds the core ContentChangeChannel.
+  const PRODUCTION_FILES = 452;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

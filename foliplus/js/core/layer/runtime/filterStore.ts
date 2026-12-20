@@ -215,6 +215,18 @@ const createFilterStore = (
       if ((declarations.get(layerId)?.size ?? 0) > 0) return true;
       return readFilters()?.[layerId] !== undefined;
     },
+    invalidateLayer(layerId) {
+      const prefix = `${layerId}\u0000`;
+      for (const [hostKey, host] of [...hosts]) {
+        if (!hostKey.startsWith(prefix)) continue;
+        const source = hostKey.slice(prefix.length);
+        invokeHost(layerId, source, "invalidate", () => host.invalidate());
+        const current = store.getFilter(layerId, source);
+        if (current !== undefined) {
+          invokeHost(layerId, source, "apply", () => host.apply(current));
+        }
+      }
+    },
     setAdapter(next) {
       // A controller binding over a standalone in-memory session inherits that
       // session's pending writes; a second controller binding over another

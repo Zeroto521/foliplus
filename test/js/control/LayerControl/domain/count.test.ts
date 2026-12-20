@@ -1,6 +1,5 @@
 // test/js/control/LayerControl/domain/count - two count instances share the page-global revision store; an external bump must miss, never hit.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { EventBus } from "#core/event/index.js";
 import {
   type LayerRecord,
   type LayerRegistry,
@@ -17,8 +16,7 @@ const registryOf = (infos: Map<string, LayerRecord>): LayerRegistry =>
   ({ get: (id: string) => infos.get(id) }) as unknown as LayerRegistry;
 
 const depsOf = (registry: LayerRegistry) => ({
-  eventsOf: () =>
-    ({ publish: vi.fn(), on: vi.fn(() => () => {}) }) as unknown as EventBus,
+  mapOf: () => registry as unknown as L.Map,
   registryOf: () => registry,
   surfaceOf: () => undefined,
   layerOf: () => null,
@@ -76,18 +74,14 @@ describe("counts over the shared revision store", () => {
         }),
       ],
     ]);
-    const publish = vi.fn();
     const counts = createCounts({
       ...depsOf(registryOf(infos)),
-      eventsOf: () => ({ publish, on: vi.fn(() => () => {}) }) as unknown as EventBus,
     });
     expect(counts.getFeatureCount("layer-a")).toBe(3);
-    publish.mockClear();
     counts.invalidateType("layer-a");
     // A geometry-type reset is a cache drop: the caller's content funnel owns
     // the one terminal event, so the factory's invalidate + notify pair bumps
     // once instead of twice.
-    expect(publish).not.toHaveBeenCalled();
     expect(counts.getFeatureCount("layer-a")).toBe(3);
     expect(calls).toBe(2);
   });
