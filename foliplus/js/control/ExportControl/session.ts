@@ -6,13 +6,7 @@ import type { ExportHost } from "./host.js";
 import { ExportRenderer, isCorsBlocked } from "./renderer/index.js";
 import type { CropRect } from "./type.js";
 import { resolveExportBackground } from "./util.js";
-import {
-  EVENTS,
-  INTENT_VIA,
-  ORIGIN_KIND,
-  SettledOperation,
-  publish,
-} from "#core/event/index.js";
+import { EVENTS } from "#core/event/index.js";
 import { type GeoBounds, boundsToRect } from "#core/geo/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -66,12 +60,7 @@ const doExport = (m: ExportHost) => {
   // Every render this pipeline starts belongs to this generation; abortExport()
   // bumps it, so callbacks from a retired render are dropped.
   const token = ++m.renderToken;
-  publish(
-    m.events,
-    EVENTS.BEFORE_EXPORT,
-    { component: CONFIG.name },
-    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-  );
+  m.eventProducer.produce(EVENTS.BEFORE_EXPORT, { component: CONFIG.name });
   const r = Object.assign({}, m.cropState.rect);
   const geoBounds = m.cropState.geoBounds;
   if (geoBounds) {
@@ -379,15 +368,12 @@ const endExport = (m: ExportHost) => {
   // a subscriber throws. AFTER_EXPORT is terminal — every listener runs, then
   // the first failure is raised (MODE_CHANGE here is a notification and
   // cannot derail the cleanup).
-  const operation = new SettledOperation(m.events);
+  const operation = m.eventProducer.begin();
   m.setExportPhase("idle");
   m.removeExportOverlay();
-  operation.emit(
-    EVENTS.AFTER_EXPORT,
-    { component: CONFIG.name },
-    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-  );
-  operation.throwIfFailed();
+  operation.produce(EVENTS.AFTER_EXPORT, { component: CONFIG.name });
+  const outcome = operation.settle();
+  if (!outcome.ok) throw outcome.error;
 };
 
 /**

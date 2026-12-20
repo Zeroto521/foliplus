@@ -81,7 +81,11 @@ import {
   setStyleApplyFailureReporter,
 } from "./style/styleBag.js";
 import type { LayerUI as LayerUISurface } from "./surface.js";
-import { type EventBus, ensureEvents } from "#core/event/index.js";
+import {
+  type ControlEventProducer,
+  type EventBus,
+  ensureEvents,
+} from "#core/event/index.js";
 import {
   type CreateColorAPI,
   type OrderView,
@@ -106,6 +110,8 @@ class LayerUI implements LayerUISurface {
   /** Per-map event bus — bound once in the constructor (ensure-style getters
    *  return the cached instance, so hold it like the logger does). */
   events: EventBus;
+  /** Owner capability for component-owned events; null in bare test hosts. */
+  eventProducer: ControlEventProducer | null;
   /** Component config — carried on the instance so the ui/* modules read it
    *  from `ui.config` instead of a module-level free variable. */
   config: ConfigLayer;
@@ -198,10 +204,12 @@ class LayerUI implements LayerUISurface {
       _: (key: string) => string;
       log: Logger;
       config: ConfigLayer;
+      eventProducer?: ControlEventProducer | null;
     },
   ) {
     this.controller = controller;
     this.events = ensureEvents(this.c.map);
+    this.eventProducer = env.eventProducer ?? null;
     this.config = env.config;
     this.T = env.T;
     this._ = env._;

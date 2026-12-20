@@ -16,6 +16,7 @@
 // addTo records the control without running onAdd -- buildDOM needs the full
 // Leaflet runtime and is covered by the browser suite; the lazy getter and
 // destroy() do not.
+import { makeProducer } from "./fixture.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 type CapturedControl = {
@@ -140,6 +141,12 @@ describe("ExportControl entry -- destroying mid-export", () => {
     await import("#control/ExportControl/index.js");
     expect(captured, "the IIFE should have mounted the control").not.toBeNull();
     ctrl = captured as CapturedControl;
+    // This unit test reaches the lazy manager without onAdd, so the base
+    // class never binds the producer. Install the same capability the mount
+    // would, before the getter runs.
+    (ctrl as unknown as { eventProducer: unknown }).eventProducer = makeProducer(
+      mockMap as never,
+    ).producer;
   });
 
   it("removes the blocker, unlocks the map and releases the mode", () => {

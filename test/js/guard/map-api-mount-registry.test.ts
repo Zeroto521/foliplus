@@ -444,6 +444,7 @@ describe("mapApi mount registry", () => {
       },
       { field: "hint", owners: ["core/overlay/hint.ts"] },
       { field: "events", owners: ["core/event/eventBus.ts"] },
+      { field: "registerOwner", owners: ["core/controlIdentity.ts"] },
       { field: "geocodeProvider", owners: ["control/SearchControl/index.ts"] },
     ]);
     // v7 removed the public store object entirely.
@@ -460,6 +461,7 @@ describe("mapApi mount registry", () => {
       ["LayerAPI", "CONTRACT"],
       ["hint", "PUBLIC_ACTION"],
       ["events", "PUBLIC_READ"],
+      ["registerOwner", "PUBLIC_ACTION"],
       ["geocodeProvider", "DATA"],
     ]);
   });

@@ -36,6 +36,16 @@ describe("defineControl — bare shell", () => {
     expect(ctrl.manager).toBeUndefined();
     expect(ctrl.mgr).toBeUndefined();
   });
+
+  it("refuses the reserved owner root without the internal authority", () => {
+    const Ctrl = defineControl({
+      config: makeConfig(),
+      ownerNamespace: "foliplus.evil",
+    });
+    const ctrl = new Ctrl();
+    ctrl._map = { on: vi.fn(), off: vi.fn() } as never;
+    expect(() => ctrl.onAdd()).toThrow(/\[ControlIdentity\].*reserved/);
+  });
 });
 
 describe("defineControl — optional spec arms", () => {
