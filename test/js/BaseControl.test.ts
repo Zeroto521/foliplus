@@ -71,6 +71,36 @@ describe("BaseControl", () => {
     expect(seen[0]).toMatchObject({ component: "TestCtrl" });
   });
 
+  it("resolves CONTROL_ATTACHED through the declared name, not the class name", () => {
+    const seen: unknown[] = [];
+    ensureEvents(map).on(EVENTS.CONTROL_ATTACHED, p => seen.push(p));
+
+    class Declared extends BaseControl {
+      static componentName = "acme.declared";
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    const declared = new Declared();
+    declared._map = map;
+    declared.onAdd();
+
+    class LegacyName extends BaseControl {
+      readonly config = { name: "MeasureControl" };
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    const legacy = new LegacyName();
+    legacy._map = map;
+    legacy.onAdd();
+
+    expect(seen).toEqual([
+      { component: "acme.declared" },
+      { component: "MeasureControl" },
+    ]);
+  });
+
   it("binds the declared owner producer before buildDOM and releases it on remove", () => {
     let producer: unknown = null;
 

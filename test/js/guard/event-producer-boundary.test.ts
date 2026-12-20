@@ -187,6 +187,168 @@ const rawEmitsIn = (src: string, file = "Probe.ts"): string[] => {
   return problems;
 };
 
+/** The four core payloads that name their component. */
+const COMPONENT_PAYLOAD_EVENTS = new Set([
+  "MODE_CHANGE",
+  "BEFORE_EXPORT",
+  "AFTER_EXPORT",
+  "CONTROL_ATTACHED",
+]);
+/** The one resolver every component payload must come from. */
+const COMPONENT_NAME_HELPER = "componentNameOf";
+
+/** One dispatch of a component-carrying event: file + event member name. */
+interface ComponentPayloadSite {
+  readonly file: string;
+  readonly event: string;
+}
+
+/** Strip the type-only wrappers a payload may carry. */
+const unwrap = (expr: ts.Expression): ts.Expression => {
+  let node = expr;
+  while (
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isParenthesizedExpression(node)
+  ) {
+    node = node.expression;
+  }
+  return node;
+};
+
+/** Local names bound to a componentNameOf(...) result in one source. An alias
+ *  still carries the helper's value; a literal does not. */
+const helperBoundNames = (sf: ts.SourceFile): Set<string> => {
+  const names = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
+      const init = unwrap(node.initializer);
+      if (
+        ts.isCallExpression(init) &&
+        ts.isIdentifier(init.expression) &&
+        init.expression.text === COMPONENT_NAME_HELPER
+      ) {
+        names.add(node.name.text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return names;
+};
+
+/** The event member a dispatch call carries, or null: `publish(bus, EVENTS.X, …)`
+ *  and `<bus|operation|producer>.{emit,publish,produce}(EVENTS.X, …)`. */
+const dispatchedEventOf = (node: ts.CallExpression): string | null => {
+  const callee = node.expression;
+  let event: ts.Node | undefined;
+  if (ts.isIdentifier(callee) && callee.text === "publish") {
+    event = node.arguments[1];
+  } else if (
+    ts.isPropertyAccessExpression(callee) &&
+    ["emit", "publish", "produce"].includes(callee.name.text)
+  ) {
+    event = node.arguments[0];
+  }
+  if (!event) return null;
+  const unwrapped = unwrap(event as ts.Expression);
+  return ts.isPropertyAccessExpression(unwrapped) &&
+    ts.isIdentifier(unwrapped.expression) &&
+    unwrapped.expression.text === "EVENTS"
+    ? unwrapped.name.text
+    : null;
+};
+
+/** The payload object literal of a dispatch, if it has one. */
+const payloadObjectOf = (
+  node: ts.CallExpression,
+): ts.ObjectLiteralExpression | null => {
+  for (const arg of node.arguments) {
+    const unwrapped = unwrap(arg);
+    if (ts.isObjectLiteralExpression(unwrapped)) return unwrapped;
+  }
+  return null;
+};
+
+/** Every component-carrying dispatch in one source. */
+const componentPayloadSitesIn = (src: string, file: string): ComponentPayloadSite[] => {
+  const sf = parse(file, src);
+  const sites: ComponentPayloadSite[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const event = dispatchedEventOf(node);
+      if (event && COMPONENT_PAYLOAD_EVENTS.has(event) && payloadObjectOf(node)) {
+        sites.push({ file, event });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return sites;
+};
+
+/** Component-carrying dispatches whose payload component does not come from
+ *  the one helper. */
+const componentPayloadProblemsIn = (src: string, file = "Probe.ts"): string[] => {
+  const sf = parse(file, src);
+  const bound = helperBoundNames(sf);
+  const problems: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const event = dispatchedEventOf(node);
+      if (event && COMPONENT_PAYLOAD_EVENTS.has(event)) {
+        const payload = payloadObjectOf(node);
+        if (!payload) {
+          problems.push(`${file}:${event} has no payload object`);
+        } else {
+          let component:
+            ts.PropertyAssignment | ts.ShorthandPropertyAssignment | undefined;
+          for (const prop of payload.properties) {
+            if (
+              (ts.isPropertyAssignment(prop) ||
+                ts.isShorthandPropertyAssignment(prop)) &&
+              prop.name.getText(sf) === "component"
+            ) {
+              component = prop;
+              break;
+            }
+          }
+          if (!component) {
+            problems.push(`${file}:${event} payload has no component`);
+          } else if (ts.isShorthandPropertyAssignment(component)) {
+            problems.push(
+              `${file}:${event} component must come from ${COMPONENT_NAME_HELPER}`,
+            );
+          } else if (!isHelperValue(component.initializer, bound)) {
+            problems.push(
+              `${file}:${event} component must come from ${COMPONENT_NAME_HELPER}`,
+            );
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return problems;
+};
+
+/** Whether one payload value is the helper's result (directly or via a local
+ *  alias). */
+const isHelperValue = (expr: ts.Expression, bound: ReadonlySet<string>): boolean => {
+  const value = unwrap(expr);
+  if (ts.isIdentifier(value)) return bound.has(value.text);
+  return (
+    ts.isCallExpression(value) &&
+    ts.isIdentifier(value.expression) &&
+    value.expression.text === COMPONENT_NAME_HELPER
+  );
+};
+
 const newBusIn = (src: string, file = "Probe.ts"): string[] => {
   const sf = parse(file, src);
   const problems: string[] = [];
@@ -460,6 +622,22 @@ describe("event producer boundary", () => {
     expect(problems).toEqual([]);
   });
 
+  it("derives every component payload through the one helper", () => {
+    const sites = files.flatMap(file => componentPayloadSitesIn(read(file), file));
+    // Exact pin: a new dispatch site, or a silently skipped one, is a reviewed
+    // change. Four dispatches carry a component today.
+    expect(sites.map(site => `${site.file}:${site.event}`).sort()).toEqual([
+      "foliplus/js/BaseControl.ts:CONTROL_ATTACHED",
+      "foliplus/js/control/ExportControl/session.ts:AFTER_EXPORT",
+      "foliplus/js/control/ExportControl/session.ts:BEFORE_EXPORT",
+      "foliplus/js/core/lifecycle/mode.ts:MODE_CHANGE",
+    ]);
+    const problems = files.flatMap(file =>
+      componentPayloadProblemsIn(read(file), file),
+    );
+    expect(problems).toEqual([]);
+  });
+
   it("constructs the EventBus only in its owner", () => {
     const problems = files.flatMap(file => newBusIn(read(file), file));
     expect(problems).toEqual([]);
@@ -514,6 +692,27 @@ describe("event producer boundary", () => {
       "Probe.ts:publish raw-emits component-owned BEFORE_EXPORT",
     );
     expect(rawEmitsIn(read("foliplus/js/core/event/producer.ts"))).toEqual([]);
+  });
+
+  it("RED: a component payload that bypasses the helper is detected", () => {
+    const bypasses = [
+      'publish(bus, EVENTS.MODE_CHANGE, { component: "MeasureControl", mode: null });',
+      "publish(bus, EVENTS.CONTROL_ATTACHED, { component: this.constructor.name });",
+      "operation.produce(EVENTS.AFTER_EXPORT, { component: CONFIG.name });",
+      "publish(bus, EVENTS.MODE_CHANGE, { component, mode });",
+      "publish(bus, EVENTS.BEFORE_EXPORT, {});",
+    ];
+    for (const rogue of bypasses) {
+      expect(componentPayloadProblemsIn(rogue), rogue).not.toEqual([]);
+    }
+    expect(
+      componentPayloadProblemsIn(
+        [
+          "const owner = componentNameOf(component);",
+          "publish(bus, EVENTS.MODE_CHANGE, { component: owner, mode });",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
   });
 
   it("RED: a raw custom wire emit is detected", () => {
