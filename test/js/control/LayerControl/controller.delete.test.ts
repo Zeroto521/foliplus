@@ -276,7 +276,7 @@ describe("LayerController", () => {
     expect(save).toHaveBeenCalledWith(
       layerDocKeyOf(map),
       expect.anything(),
-      "LayerControl",
+      "LayerDoc",
     );
     const doc = save.mock.calls.find(c => c[0] === layerDocKeyOf(map))?.[1] as any;
     expect(doc.order.nodes["layer:overlay1"].tombstone).toBe(true);
