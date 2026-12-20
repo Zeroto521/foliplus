@@ -485,4 +485,15 @@ describe("persistence path ownership", () => {
     expect(record.read()?.intent).toBeUndefined();
     expect(record.stats().ownedPaths).toBe(0);
   });
+
+  it("serializes a domain once per flush however many patches it holds", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["left"]], doc => ({ ...doc, left: 1 }));
+    a.patch([["right"]], doc => ({ ...doc, right: 2 }));
+    const before = record.stats().serializes;
+    expect(record.flush()).toBe(true);
+    expect(record.stats().serializes).toBe(before + 1);
+    expect(record.read()?.intent).toEqual({ left: 1, right: 2 });
+  });
 });

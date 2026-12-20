@@ -1,10 +1,13 @@
 // test/js/perf/persistenceKernel.c2.bench.test.ts
 //
 // C2 path-write workload: the same 10k one-field updates through the kernel,
-// once as a whole-domain submitReplace (baseline) and once as a path patch.
-// The reducer body is identical on both sides, so the reported ratio isolates
-// the kernel's merge-back cost (a whole-domain write serializes the full
-// domain; a path write merges one field into one owner's slice).
+// once as whole-domain submits (baseline) and once as path patches. Both sides
+// use `compose`, so every entry's reducer runs on both sides and the reported
+// ratio isolates the kernel's merge-back and ownership cost (a whole-domain
+// write assigns the full domain; a path write merges one field into one
+// owner's slice). `submitReplace` is deliberately not the baseline: it
+// collapses an owner's pending updates to one reducer per flush, so the ratio
+// would mostly measure reducer count instead of merge-back.
 //
 // Wall-clock is REPORTED, never gated here: rows feed
 // script/check/persistence-bench.mjs, which aggregates independent processes
@@ -93,7 +96,7 @@ const runRound = (cadence: number, patch: boolean): { ms: number; owned: number 
           update(doc, i),
         );
       } else {
-        domain.submitReplace(doc => update(doc, i));
+        domain.submit(doc => update(doc, i));
       }
       if ((i + 1) % cadence === 0) handle.flush();
     }

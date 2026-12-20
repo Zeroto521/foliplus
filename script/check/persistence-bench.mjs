@@ -3,10 +3,11 @@
 // independent processes and reports per-cadence distributions instead of one
 // lucky run. CI is report-only (exit 0 unless a run fails); `--release`
 // applies the documented admission bars against a saved baseline, so a noisy
-// single process can never fake or block a merge on its own. It never invents
-// numbers: a failed or unparsable child is reported as missing.
+// single process can never fake or block a merge on its own. Release admission
+// requires at least 8 processes: a 4-process median swings more than the bars.
+// It never invents numbers: a failed or unparsable child is reported as missing.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +29,25 @@ const option = (name, fallback) => {
 };
 const flag = name => args.includes(name);
 
+const USAGE = `usage: node script/check/persistence-bench.mjs [options]
+
+Runs the persistence kernel benchmarks in independent processes and reports
+per-cadence ratio distributions (median/min/max across processes).
+
+  --processes <n>         independent processes (default 8; --release needs >= 8)
+  --save-baseline <file>  write this run's report as the admission baseline
+  --baseline <file>       compare against a saved baseline
+  --release               apply the admission bars; exits 1 when a row is BELOW
+  --help                  this text
+
+Without --release the run is report-only. The C2 rows ("c2:<cadence>") compare
+whole-domain submits with path patches at the same cadence.`;
+
+if (flag("--help") || flag("-h")) {
+  console.log(USAGE);
+  process.exit(0);
+}
+
 const processes = Number(option("--processes", "8"));
 if (!Number.isInteger(processes) || processes < 1) {
   console.error(
@@ -38,6 +58,17 @@ if (!Number.isInteger(processes) || processes < 1) {
 const baselinePath = option("--baseline", "");
 const saveBaselinePath = option("--save-baseline", "");
 const release = flag("--release");
+if (release && processes < 8) {
+  console.error(
+    `[persistence-bench] --release needs at least 8 processes (got ${processes}): a smaller run's median swings more than the admission bars. Re-run with --processes 8, or drop --release for a report-only run.`,
+  );
+  process.exit(2);
+}
+if (saveBaselinePath !== "") {
+  // Create the parent before the (possibly minutes-long) run: a missing
+  // directory must not throw away the measurements at the last step.
+  mkdirSync(dirname(resolve(saveBaselinePath)), { recursive: true });
+}
 
 const median = values => {
   if (values.length === 0) return null;
@@ -155,6 +186,15 @@ if (baselinePath !== "") {
     }
     if (before == null) {
       console.log(`[persistence-bench] ${key}: no baseline sample (skip)`);
+      continue;
+    }
+    if (release && current.samples < 8) {
+      // One sample per process: a row averaged over fewer than eight swings
+      // more than the bars, so it is not admission evidence.
+      console.log(
+        `[persistence-bench] ${key}: only ${current.samples} sample(s), need 8 for release`,
+      );
+      pass = false;
       continue;
     }
     const keep = now / before;
