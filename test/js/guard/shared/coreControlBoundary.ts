@@ -95,7 +95,9 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     topic: "label rendering",
     owner: "split",
     readSeam: {
-      path: "foliplus/js/control/LayerControl/ui/style/dimensionRegistry.ts",
+      label: "View.layer(id).label (target)",
+      reason:
+        "the label read is an accessor across the priority chain (dimension registry + invariant #5), not one module",
     },
     writeEntry: "label command -> dimension registry",
     event: "LAYER_VIEW_CHANGED",
@@ -111,7 +113,9 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     topic: "focus session",
     owner: "split",
     readSeam: {
-      path: "foliplus/js/control/LayerControl/ui/focus/focusController.ts",
+      label: "FocusSession snapshot",
+      reason:
+        "the session fields are still spread across FocusController and the overlay entry; B3 unifies them first",
     },
     writeEntry: "focus/cancel command",
     event: "semantic focus event",

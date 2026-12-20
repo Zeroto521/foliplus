@@ -104,7 +104,34 @@ describe("core/control boundary manifest", () => {
     );
   });
 
+  it("does not pass vacuously when no row is planned", () => {
+    expect(
+      BOUNDARY_ENTRIES.some(entry => entry.enforcement.kind === "planned"),
+    ).toBe(true);
+    const allRules = BOUNDARY_ENTRIES.map(entry => ({
+      ...entry,
+      enforcement: {
+        kind: "rules" as const,
+        rules: ["core-never-imports-control"],
+      },
+    }));
+    expect(boundaryProblems(allRules, BOUNDARY_RULES)).toContain(
+      "B3: planned batch has no row",
+    );
+  });
+
+  it("rejects a read-seam label without a reason (negative fixture)", () => {
+    const [first] = BOUNDARY_ENTRIES;
+    const fake = [{ ...first, readSeam: { label: "concept", reason: "short" } }];
+    expect(boundaryProblems(fake, BOUNDARY_RULES)).toContain(
+      `#${first.id}: read seam label reason too short`,
+    );
+  });
+
   it("names a read seam that still exists", () => {
+    // Both forms are real in the table, so neither branch is vacuous.
+    expect(BOUNDARY_ENTRIES.some(entry => "path" in entry.readSeam)).toBe(true);
+    expect(BOUNDARY_ENTRIES.some(entry => "label" in entry.readSeam)).toBe(true);
     expect(
       missingReadSeamPaths(BOUNDARY_ENTRIES, path => existsSync(resolve(ROOT, path))),
     ).toEqual([]);
