@@ -72,13 +72,16 @@ const declaredFolderOf = (
     return null;
   }
   // The author's spelling is returned untouched: the cap above is judged on
-  // the normalised length, but this reader never rewrites the string. That
-  // is a pre-existing asymmetry with Python - normalise_folder returns the
-  // folded+trimmed name, so a CONF arriving from Python is already normalised
-  // and the raw spelling survives only when an author calls the JS API
-  // directly. Display is trim-only on the JS side (folderDisplayName), so an
-  // internal whitespace run can render differently from Python; identity does
-  // not depend on display - normalizeFolderName owns the shared-fold key.
+  // the normalised length, but this reader never rewrites the string. That is
+  // an intentional asymmetry with Python: normalise_folder
+  // (foliplus/_declaration/folder.py) returns the NFC/fold/trim name, so a CONF
+  // arriving from Python is already normalised, while a direct JS API call
+  // keeps its raw spelling for both storage and display (declaredFolderNode in
+  // core/layer/command/present.ts writes it as the folder node's name;
+  // FolderEntry.name in core/layer/resolve/folderView.ts is that first-seen
+  // spelling, not a trimmed copy). Identity is not affected: both stacks meet
+  // in normalizeFolderName (core/layer/model/folderName.ts), which is pinned by
+  // layerRegistry.test.ts and the Python twin-literal guard.
   return opts.folder;
 };
 
