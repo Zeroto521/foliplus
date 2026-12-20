@@ -353,5 +353,15 @@
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "B4b-1 (#2399) adds core/layer/runtime/intentChange.ts on top of main #2398's presenceEvent: the measured production module count on the merged tree is 453 (main's 452 plus this PR's one module), so the exact pin cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "677ce7699bace07a39d62468795adb84de16c185"
+  },
+  {
+    "file": "test/js/guard/controller-size.test.ts",
+    "reason": "B4b-2c moves the border write funnel into domain/borderWrite on top of main's B4b-1 FILTER slice, so the exact controller ratchet is 2116 instead of main's 2118. The recorded history note explains the recomputation; no main hunk is reverted.",
+    "mainBlob": "7fb35fc19a12695ebe660b2c4fc3e9a0cebefca2"
+  },
+  {
+    "file": "test/js/guard/listener-guard.test.ts",
+    "reason": "B4b-2c makes MeasureControl/manager/index.ts styleApply return whether it painted, which shifts its two raw-listener lines to 480/511 from main's 470/501. No main hunk is reverted; the pin is recomputed from the merged file.",
+    "mainBlob": "92793a4d144c2489605524e66f6b51254f388b54"
   }
 ]
