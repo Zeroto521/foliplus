@@ -123,14 +123,14 @@ const commitVisibility = (
   const intentMoved = ports.change.record(entry.id, resolved.intent);
   return {
     ok: true,
-    commit: {
+    commit: Object.freeze({
       id: entry.id,
       kind: entry.kind,
       entry,
       wroteVisible,
       intentMoved,
       intentVisible: resolved.intent,
-    },
+    }),
   };
 };
 

@@ -407,7 +407,7 @@
   ,
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "reason": "The controller line ratchet is an exact pin: after merging main, this branch re-pins it to the measured 2079 (main's 2081 minus the two lines the LayerPersistence narrowing removes from the teardown deps). Main's full provenance note is kept and extended; no main hunk is reverted.",
-    "mainBlob": "d76bfec189d535266c4f1dd1563015394cb27bd3"
+    "reason": "The controller line ratchet is an exact pin: this branch merges main's LayerPersistence narrowing with its own visibility change slice, then re-pins it to the measured 2058. Main's full provenance note is kept and extended; no main hunk is reverted.",
+    "mainBlob": "2a05de465aba57d919fc8c8dc35872970418fa79"
   }
 ]
