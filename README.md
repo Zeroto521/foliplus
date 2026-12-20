@@ -80,3 +80,13 @@ All of this happens without manual wiring — foliplus handles it internally.
 Requires `folium>=0.15.0`. Leaflet is not a Python dependency — the TypeScript controls run against the Leaflet Folium injects into the page.
 
 CI runs the full suite on Folium's Leaflet (1.9.3) and a bring-up smoke on Leaflet 1.0.0 for pages that load a different pin.
+
+## Local checks
+
+The Make and npm entry points share names but not scope (authoritative: `Makefile` and `package.json`):
+
+- `make lint` runs `lint-py` (pre-commit: ruff, mypy, codespell and the repo guards) plus `lint-js`.
+- `npm run lint` runs only the JS guard chain (`script/check/*` and ESLint).
+- `make test` builds the dev JS and runs the JS suite; `npm test` runs Vitest with coverage. Python tests are separate: `make test-python` (full) or `make test-python-fast`.
+
+The docs build keeps `fail_on_warning: false` in `.readthedocs.yaml`: warnings are reported but do not fail the build. Enabling it would require a warning-free build first, which is a separate change.
