@@ -299,9 +299,13 @@ interface LayerAPI {
    *  a delegated component surface (Heatmap/Measure).
    *
    *  Semantics:
-   *  - An empty patch, an unknown domain key, a domain carrying no valid
+   *  - An empty patch, an unknown domain key, a domain carrying no accepted
    *    field, an unregistered id, a detached panel, or a surface with no
    *    capability for a named domain returns false and writes nothing.
+   *  - A named domain whose accepted fields already equal the current value is
+   *    a no-op: it is valid, writes nothing, and does not block another
+   *    changed domain. A domain mixing accepted and rejected fields commits
+   *    the accepted ones (the core seam drops the rest).
    *  - Every named domain is validated before any domain is written: a
    *    second invalid domain leaves the first unwritten.
    *  - When at least one domain actually changed, the changed domains are

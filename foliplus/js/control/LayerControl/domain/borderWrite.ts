@@ -5,7 +5,7 @@
 // layers (HeatmapControl/MeasureControl) commit synchronously through their
 // styleApply hook and the core funnel announces once. The part owns no state:
 // every controller fact is an explicit dependency, so the controller keeps
-// only the forwarding. It exposes a pre-validated plan (the unified setStyle
+// only the forwarding. It exposes a tri-state plan (the unified setStyle
 // checks every domain before writing any) and the single-domain commit.
 import type { StyleWritePlan } from "../type.js";
 import type { LayerUI } from "../ui/index.js";
@@ -17,6 +17,7 @@ import {
   DIM,
   type LayerRegistry,
   borderPatch,
+  borderPatchFromProvider,
   commitStyle,
 } from "#core/layer/index.js";
 
@@ -26,14 +27,26 @@ interface BorderWriteDeps {
   warn: (message: string, ...args: unknown[]) => void;
 }
 
+/** The border keys a patch actually carries, for a no-op comparison. */
+const suppliedKeys = (patch: BorderPatch): (keyof BorderPatch)[] =>
+  Object.keys(patch).filter(
+    key => (patch as Record<string, unknown>)[key] !== undefined,
+  ) as (keyof BorderPatch)[];
+
+/** True when every supplied key already equals the owner's current value. */
+const isNoop = (patch: BorderPatch, current: BorderPatch): boolean =>
+  suppliedKeys(patch).every(key => patch[key] === current[key]);
+
 /** Zero-state part: one write funnel over injected controller accessors. */
 const createBorderWritePart = (deps: BorderWriteDeps) => {
   const { uiOf, registryOf, warn } = deps;
 
   /** Validate the patch against the same seam the write uses, without writing.
-   *  Null = refused (unknown id, detached panel, no capability, no valid
-   *  field). `announce` decides whether the owned styleBag flush publishes;
-   *  the unified setStyle passes false because it announces once itself. */
+   *  Null = unsupported (unknown id, detached panel, no capability); otherwise
+   *  the tri-state tells an invalid domain (no field accepted) from a no-op
+   *  (accepted fields already at their value) and a changed one. `announce`
+   *  decides whether the owned styleBag flush publishes; the unified setStyle
+   *  passes false because it announces once itself. */
   const plan = (
     id: string,
     patch: BorderPatch,
@@ -42,28 +55,36 @@ const createBorderWritePart = (deps: BorderWriteDeps) => {
   ): StyleWritePlan | null => {
     const layerInfo = registryOf().get(id);
     if (!layerInfo) return null;
-    const next = borderPatch({}, patch);
-    if (!next.changed) return null;
+    const supplied = suppliedKeys(patch).length > 0;
+    const normalized = borderPatch({}, patch);
+    if (!supplied) return { status: "noop", commit: () => false };
+    if (!normalized.changed) return { status: "invalid", commit: () => false };
     const apply = layerInfo.styleApply;
     if (typeof apply === "function") {
+      const current = borderPatchFromProvider(layerInfo.styleProvider?.() ?? {}) ?? {};
+      if (isNoop(normalized.value, current)) {
+        return { status: "noop", commit: () => false };
+      }
       return {
-        changed: true,
-        announces: true,
-        commit: () => apply({ border: next.value }),
+        status: "changed",
+        commit: () => apply({ border: normalized.value }),
       };
     }
     const ui = uiOf();
     if (!ui) {
-      warn("setBorder called before the panel is attached; no-op");
+      warn("border write called before the panel is attached; no-op");
       return null;
     }
     const dim = getDimension(DIM.BORDER);
     if (!dim?.write || !dim.gate(ui, id)) return null;
+    const current = (dim.value(ui, id) ?? {}) as BorderPatch;
+    if (isNoop(normalized.value, current)) {
+      return { status: "noop", commit: () => false };
+    }
     return {
-      changed: true,
-      announces: false,
+      status: "changed",
       commit: () => {
-        writeDimension(DIM.BORDER, ui, id, next.value, { origin, announce });
+        writeDimension(DIM.BORDER, ui, id, normalized.value, { origin, announce });
         return true;
       },
     };
@@ -73,9 +94,10 @@ const createBorderWritePart = (deps: BorderWriteDeps) => {
     plan,
     commit(id: string, patch: BorderPatch, origin: EventOrigin): boolean {
       const write = plan(id, patch, origin, true);
-      if (!write) return false;
+      if (write?.status !== "changed") return false;
       const events = uiOf()?.events;
-      return write.announces && events
+      const delegated = typeof registryOf().get(id)?.styleApply === "function";
+      return delegated && events
         ? commitStyle(events, id, write.commit, origin)
         : write.commit();
     },

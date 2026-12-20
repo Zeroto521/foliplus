@@ -23,22 +23,23 @@ import type {
   StyleProvenance,
 } from "#core/layer/index.js";
 
-/** One pre-validated style-domain write. `changed` is known before anything
- *  is written (the domain accepted at least one field); `commit` performs the
- *  write and reports whether it landed;
- *  `announces` says whether the commit path publishes the style event itself
- *  (`true` = the caller wraps it in the core funnel, `false` = a deferred
- *  owner such as the styleBag flush announces later). */
-export type StyleWritePlan = {
-  readonly changed: boolean;
-  readonly announces: boolean;
+/** How one named LayerStylePatch domain landed in pre-validation. `invalid`
+ *  rejects the whole patch, `noop` is a valid domain with nothing to write,
+ *  `changed` has work for `commit`. */
+type StyleWriteStatus = "invalid" | "noop" | "changed";
+
+/** One pre-validated style-domain write. `status` is known before anything is
+ *  written; `commit` performs the write (a no-op for the other statuses) and
+ *  reports whether it landed. */
+type StyleWritePlan = {
+  readonly status: StyleWriteStatus;
   commit: () => boolean;
 };
 
 /** Metadata one dimension write forwards to its real commit point: the
  *  event origin and whether that commit announces (the unified setStyle
  *  suppresses the per-domain announcement because it publishes once). */
-export type StyleWriteContext = {
+type StyleWriteContext = {
   readonly origin?: EventOrigin;
   readonly announce?: boolean;
 };
@@ -226,4 +227,6 @@ export type {
   DimensionValueSource,
   LayerDimension,
   LayerPersistedRecord,
+  StyleWriteContext,
+  StyleWritePlan,
 };

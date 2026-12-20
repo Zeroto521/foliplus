@@ -3,9 +3,9 @@
 // The public patch is grouped by style domain (LayerStylePatch). The domain
 // keys are the core dimension registry's `publicPatch` projection, so the
 // public surface and the owner routing cannot drift; each domain's owner seam
-// (labelWrite / borderWrite) validates and applies it. The announcement is the
-// core style funnel's: exactly one LAYER_STYLE_CHANGE when at least one domain
-// actually changed, none for a no-op or a throw.
+// (labelWrite / borderWrite) pre-validates it with a tri-state plan. The
+// announcement is the core style funnel's: exactly one LAYER_STYLE_CHANGE when
+// at least one domain changed, none for an all-noop patch or a throw.
 import type { LayerUI } from "../ui/index.js";
 import type { createBorderWritePart } from "./borderWrite.js";
 import type { createLabelWritePart } from "./labelWrite.js";
@@ -49,37 +49,41 @@ const createStyleWritePart = (deps: StyleWriteDeps) => {
           return false;
         }
       }
-      const events = uiOf()?.events;
-      const apply = layerInfo.styleApply;
-      if (typeof apply === "function") {
-        // One component call for the whole patch: normalise each named domain
-        // through the core seam, then let the component paint once.
-        const label =
-          patch.label === undefined
-            ? undefined
-            : labelPatch({} as LabelConfig, patch.label);
-        const border =
-          patch.border === undefined ? undefined : borderPatch({}, patch.border);
-        if (patch.label !== undefined && !label?.changed) return false;
-        if (patch.border !== undefined && !border?.changed) return false;
-        const write = (): boolean =>
-          apply({ label: label?.value, border: border?.value });
-        return events ? commitStyle(events, id, write, origin) : write();
-      }
-      // Owned surface: pre-validate both domains before the first write, then
-      // land them and announce once for the whole patch.
+      // Pre-validate every named domain. An unsupported/invalid domain rejects
+      // the whole patch before the first write; a no-op domain is valid and
+      // does not block the other domain.
       const labelPlan =
         patch.label === undefined ? null : labelWrite.plan(id, patch.label);
-      if (patch.label !== undefined && !labelPlan) return false;
+      if (patch.label !== undefined && (!labelPlan || labelPlan.status === "invalid")) {
+        return false;
+      }
       const borderPlan =
         patch.border === undefined
           ? null
           : borderWrite.plan(id, patch.border, origin, false);
-      if (patch.border !== undefined && !borderPlan) return false;
-      if (!labelPlan?.changed && !borderPlan?.changed) return false;
+      if (
+        patch.border !== undefined &&
+        (!borderPlan || borderPlan.status === "invalid")
+      ) {
+        return false;
+      }
+      const labelChanged = labelPlan?.status === "changed";
+      const borderChanged = borderPlan?.status === "changed";
+      if (!labelChanged && !borderChanged) return false;
+      const events = uiOf()?.events;
+      if (typeof layerInfo.styleApply === "function") {
+        // One component call carrying exactly the changed domains, normalised
+        // through the core seams; the component paints once.
+        const label = labelChanged
+          ? labelPatch({} as LabelConfig, patch.label!).value
+          : undefined;
+        const border = borderChanged ? borderPatch({}, patch.border!).value : undefined;
+        const write = (): boolean => layerInfo.styleApply!({ label, border });
+        return events ? commitStyle(events, id, write, origin) : write();
+      }
       let changed = false;
-      if (labelPlan?.changed) changed = labelPlan.commit() || changed;
-      if (borderPlan?.changed) changed = borderPlan.commit() || changed;
+      if (labelChanged) changed = labelPlan!.commit() || changed;
+      if (borderChanged) changed = borderPlan!.commit() || changed;
       if (changed && events) announceStyleChange(events, id, origin);
       return changed;
     },

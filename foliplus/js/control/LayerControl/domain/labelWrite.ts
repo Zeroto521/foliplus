@@ -1,6 +1,6 @@
 // control/LayerControl/domain/labelWrite — the single label write funnel: merge in the core seam, then land intent, repaint and storage in order.
 //
-// Pure relocation of the controller's setLabel body. The part owns no state: every controller fact (panel, registry, label manager, warning sink) is an explicit dependency, so the public write path has exactly one owner. It exposes a pre-validated plan (used by the unified setStyle so every domain is checked before any is written) and the single-domain commit. The announcement is the core style funnel's (core/layer/runtime/styleCommit): the origin is the caller's, never a default.
+// Pure relocation of the controller's setLabel body. The part owns no state: every controller fact (panel, registry, label manager, warning sink) is an explicit dependency, so the public write path has exactly one owner. It exposes a tri-state plan (used by the unified setStyle so every domain is checked before any is written) and the single-domain commit. The announcement is the core style funnel's (core/layer/runtime/styleCommit): the origin is the caller's, never a default.
 import type { LabelManager } from "../label/index.js";
 import type { StyleWritePlan } from "../type.js";
 import type { LayerUI } from "../ui/index.js";
@@ -12,6 +12,7 @@ import {
   type LayerRegistry,
   commitStyle,
   labelPatch,
+  labelPatchFromProvider,
 } from "#core/layer/index.js";
 
 interface LabelWriteDeps {
@@ -21,42 +22,62 @@ interface LabelWriteDeps {
   warn: (message: string, ...args: unknown[]) => void;
 }
 
+/** The label keys a patch actually carries, for a no-op comparison. */
+const suppliedKeys = (patch: Partial<LabelConfig>): (keyof LabelConfig)[] =>
+  Object.keys(patch).filter(
+    key => (patch as Record<string, unknown>)[key] !== undefined,
+  ) as (keyof LabelConfig)[];
+
+/** True when every supplied key already equals the owner's current value. */
+const isNoop = (patch: Partial<LabelConfig>, current: Partial<LabelConfig>): boolean =>
+  suppliedKeys(patch).every(key => patch[key] === current[key]);
+
 /** Zero-state part: one write funnel over injected controller accessors. */
 const createLabelWritePart = (deps: LabelWriteDeps) => {
   const { uiOf, registryOf, labelOf, warn } = deps;
 
   /** Validate the patch against the same seam the write uses, without writing.
-   *  Null = refused (unknown id, detached panel, no capability, no valid
-   *  field); a plan with `changed: false` is a valid no-op. */
+   *  Null = unsupported (unknown id, detached panel, no capability); otherwise
+   *  the tri-state tells an invalid domain (no field accepted) from a no-op
+   *  (accepted fields already at their value) and a changed one. */
   const plan = (id: string, patch: Partial<LabelConfig>): StyleWritePlan | null => {
     const layerInfo = registryOf().get(id);
     if (!layerInfo) return null;
+    const supplied = suppliedKeys(patch).length > 0;
     const apply = layerInfo.styleApply;
     if (typeof apply === "function") {
-      const patchOf = labelPatch({} as LabelConfig, patch);
-      if (!patchOf.changed) return null;
+      const normalized = labelPatch({} as LabelConfig, patch);
+      if (!supplied) return { status: "noop", commit: () => false };
+      if (!normalized.changed) return { status: "invalid", commit: () => false };
+      const current = labelPatchFromProvider(layerInfo.styleProvider?.() ?? {}) ?? {};
+      if (isNoop(normalized.value, current)) {
+        return { status: "noop", commit: () => false };
+      }
       return {
-        changed: true,
-        announces: true,
-        commit: () => apply({ label: patchOf.value }),
+        status: "changed",
+        commit: () => apply({ label: normalized.value }),
       };
     }
     const ui = uiOf();
     if (!ui) {
-      warn("setLabel called before the panel is attached; no-op");
+      warn("label write called before the panel is attached; no-op");
       return null;
     }
     // Same two-layer gate the panel row and getStyle use: a surface that
     // cannot carry labels must not accept a write it can never paint.
     if (!(getDimension(DIM.LABEL)?.gate(ui, id) ?? false)) return null;
+    if (!supplied) return { status: "noop", commit: () => false };
     const label = labelOf();
-    const next = labelPatch(label.getConfig(id), patch);
-    // An empty or wholly wrong-typed patch is not a choice: refuse the whole
-    // write instead of stamping an intent record that only repeats the value.
-    if (!next.changed) return null;
+    const current = label.getConfig(id);
+    const next = labelPatch(current, patch);
+    // A wholly wrong-typed patch is not a choice: refuse the whole write
+    // instead of stamping an intent record that only repeats the value.
+    if (!next.changed) return { status: "invalid", commit: () => false };
+    if (isNoop(next.value, current)) {
+      return { status: "noop", commit: () => false };
+    }
     return {
-      changed: true,
-      announces: true,
+      status: "changed",
       commit: () => {
         label.setConfig(id, next.value);
         label.renderLabels(id);
@@ -70,7 +91,7 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     plan,
     setLabel(id: string, patch: Partial<LabelConfig>, origin: EventOrigin): boolean {
       const write = plan(id, patch);
-      if (!write || !write.changed) return false;
+      if (write?.status !== "changed") return false;
       const events = uiOf()?.events;
       return events ? commitStyle(events, id, write.commit, origin) : write.commit();
     },
