@@ -3,13 +3,7 @@ import * as SVGs from "../icon.js";
 import { saveSavedConfig as saveSavedConfigFn } from "../manager/persistence.js";
 import type { HeatmapHost } from "../manager/type.js";
 import type { StyleDefaults } from "../type.js";
-import {
-  EVENTS,
-  INTENT_VIA,
-  ORIGIN_KIND,
-  SettledOperation,
-  ensureEvents,
-} from "#core/event/index.js";
+import { EVENTS, SettledOperation, ensureEvents } from "#core/event/index.js";
 import {
   FILTER_KIND,
   dropStaleFilter,
@@ -219,11 +213,6 @@ const initFilterHost = (m: HeatmapHost) => {
     apply: () => {
       const operation = new SettledOperation(m.events);
       m.renderHexagons(operation);
-      operation.emit(
-        EVENTS.LAYER_FILTER_CHANGE,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
       operation.throwIfFailed();
     },
     dimensions: () => {

@@ -80,7 +80,7 @@ Example:
 
 ```javascript
 map.foliplus.events.on("foliplus:layer:style-change", ({ id }) => {
-  const layer = map.foliplus.LayerAPI.findLayer(id);
+  const layer = map.foliplus.LayerAPI.getLayer(id);
   if (!layer) return;
   // read the fresh style from the layer, not from the payload
   syncMyExternalLegend(layer);
@@ -148,4 +148,4 @@ outside its zoom range fires `intent-change` without a
 - The bus is per-map. Two maps on one page have independent buses, so an
   id is only meaningful within the map that published the event.
 - A style change on a layer that is not (or no longer) registered still
-  publishes with its id; guard `LayerAPI.findLayer(id)` returning null.
+  publishes with its id; guard `LayerAPI.getLayer(id)` returning null.

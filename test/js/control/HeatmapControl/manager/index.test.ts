@@ -557,7 +557,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     expect(filterSpy).toHaveBeenCalledTimes(1);
     expect(filterSpy).toHaveBeenCalledWith(
       { id: mgr.layerId },
-      { origin: { kind: "intent", via: "panel" }, revision: expect.any(Number) },
+      { origin: { kind: "programmatic", via: "self" }, revision: expect.any(Number) },
     );
   });
 
