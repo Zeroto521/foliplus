@@ -296,7 +296,13 @@ class LayerController implements LayerAPI {
    *  so nothing can diverge from the doc by construction. Persisted as the
    *  bare record (no version); an unknown record is dropped and rebuilt as
    *  the default. */
-  orderDoc!: OrderDoc;
+  private _orderDoc!: OrderDoc;
+  /** Read-only view of the order document. The field is private because an
+   *  external assignment would replace the doc behind the one apply funnel;
+   *  every write goes through `setOrderDoc` (boot seed) or `applyCommand`. */
+  get orderDoc(): OrderDoc {
+    return this._orderDoc;
+  }
   /** CONF.data declaration order (the default layout source). */
   private declarations: LayerDeclaration[] = [];
   /** The last derived OrderView (rows/entries/z). Set by every applyCommand + the boot;
@@ -937,7 +943,7 @@ class LayerController implements LayerAPI {
    *  Only the boot storage seed may call this, before the panel exists; it is
    *  not a general doc-write path and must not be reused as one. */
   private setOrderDoc(doc: OrderDoc): void {
-    this.orderDoc = doc;
+    this._orderDoc = doc;
   }
 
   /** The single resolve: rows/entries/z from one resolveView call (design note: rows, entries and z come from one single resolveView call
@@ -971,7 +977,7 @@ class LayerController implements LayerAPI {
           current: this.orderDoc,
           layers: this.layerRegistry.layers,
           assign: doc => {
-            this.orderDoc = doc;
+            this._orderDoc = doc;
           },
           commit: view => {
             this.lastView = view;

@@ -12,7 +12,7 @@ const LAYER_CONTROL_PREFIX = "foliplus/js/control/LayerControl/";
 const MEASURE_MANAGER = "foliplus/js/control/MeasureControl/manager/index.ts";
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 const BANNED = [
-  { label: "order doc write", re: /\borderDoc\s*=/ },
+  { label: "order doc write", re: /\b_?orderDoc\s*=/ },
   { label: "filter write", re: /filterStore\.(setFilter|reset)\s*\(/ },
   { label: "command dispatch", re: /dispatchCommand\s*\(/ },
   {
@@ -76,7 +76,7 @@ describe("query read facade boundary", () => {
 
   it("goes RED on an order doc write in the facade", () => {
     const files = current();
-    files.api += "\nconst bypass = () => { this.orderDoc = next; };\n";
+    files.api += "\nconst bypass = () => { this._orderDoc = next; };\n";
     expect(violations(files.api, files.ctrl)).toContain(`${API}: order doc write`);
   });
 
