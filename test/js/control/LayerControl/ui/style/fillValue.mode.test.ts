@@ -77,7 +77,7 @@ describe("resolveFillMode", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// mode resolution migration contract — shared mode resolver (S1) and convergence
+// mode resolution migration contract — shared mode resolver and convergence
 // symbols. The original concept-name contract file was split by module (per
 // user rule: name tests after the logic under test): fillValue.test.ts owns
 // the fill side + the shared resolveModeByValue; strokeValue.test.ts owns the
@@ -171,7 +171,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
     );
   });
 
-  it("resolveModeByValue reproduces every parity row (S1)", () => {
+  it("resolveModeByValue reproduces every parity row", () => {
     for (const { mode, hasValue, expect: expected } of PARITY) {
       expect(resolveModeByValue(mode, hasValue ? makeRamp() : undefined)).toBe(
         expected,
@@ -179,7 +179,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
     }
   });
 
-  it("resolveModeByValue matches the live fill resolver on every row (S1)", () => {
+  it("resolveModeByValue matches the live fill resolver on every row", () => {
     for (const { mode, hasValue } of PARITY) {
       setIntentValues({});
       if (mode !== undefined) setIntentValues({ fillStyleMode: mode });

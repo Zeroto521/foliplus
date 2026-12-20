@@ -58,12 +58,12 @@ const CONTROLLER = resolve(
  *  compresses it back to 2175: core owns the filter persistence binding and
  *  the controller keeps only the delegating slots. The filter-source
  *  uniqueness contract disposes this control's generic hosts on destroy
- *  (+4, the try/finally and its call) for the measured 2179. B4b-1 then moved
+ *  (+4, the try/finally and its call) for the measured 2179. The view-change work then moved
  *  the LAYER_VIEW_CHANGED publication seam into the core ViewChangeChannel,
- *  deleting the pending fields and both controller methods. The B4b-1 FILTER
+ *  deleting the pending fields and both controller methods. The filter
  *  slice then removed the controller's host filter publish callback (-8), for
- *  the measured 2118. B4b-2b moves the content composite into core and deletes
- *  the count listener and half-funnel methods (-7); B4b-2c then moves the
+ *  the measured 2118. The content-channel work moves the content composite into core and deletes
+ *  the count listener and half-funnel methods (-7); this PR then moves the
  *  border and public style writes into domain/borderWrite and
  *  domain/styleWrite, leaving only the forwarding slots, for the measured
  *  2077. */

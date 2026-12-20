@@ -1,7 +1,7 @@
 // test/js/guard/state-derived-event-emitter - state-derived layer events have
 // exactly one declared emitter per event.
 //
-// The B4b migration moves LAYER_FILTER_CHANGE / LAYER_INTENT_CHANGE /
+// The state-derived migration moves LAYER_FILTER_CHANGE / LAYER_INTENT_CHANGE /
 // LAYER_VIEW_CHANGED / LAYER_CHANGE / LAYER_STYLE_CHANGE from their controls
 // into core. While the migration is in flight, each event keeps an exact,
 // reasoned list of files still allowed to emit it; the list only shrinks. This
@@ -19,7 +19,7 @@ const ROOT = resolve(".");
 const JS_ROOT = resolve(ROOT, "foliplus/js");
 const MIN_FILES = 100;
 
-/** The B4b events, by EVENTS member name. */
+/** The state-derived events, by EVENTS member name. */
 const STATE_DERIVED = [
   "LAYER_FILTER_CHANGE",
   "LAYER_INTENT_CHANGE",
@@ -98,7 +98,7 @@ const emitsIn = (src: string): StateDerivedEvent[] => {
 
 type Permit = { file: string; reason: string };
 
-const B4B_DEBT = "B4b-1 debt: the control emitter is removed when its core owner lands";
+const CONTROL_EMITTER_DEBT = "control emitter debt: removed when its core owner lands";
 
 /** Exact current emitters per event. The one owner is first; every other entry
  *  is migration debt that must disappear in the same change that moves it. */
@@ -117,7 +117,7 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     {
       file: "foliplus/js/control/HeatmapControl/render/canvas.ts",
       reason:
-        "UI-local content-change repaint only (never when the core runtime already emitted for the same render); B4b-2b CONTENT/dataChanged ownership will absorb it",
+        "UI-local content-change repaint only (never when the core runtime already emitted for the same render); CONTENT/dataChanged ownership will absorb it",
     },
     {
       file: "foliplus/js/control/HeatmapControl/ui/control.ts",
@@ -137,8 +137,14 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     },
   ],
   LAYER_CHANGE: [
-    { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_DEBT },
-    { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_DEBT },
+    {
+      file: "foliplus/js/control/LayerControl/controller.ts",
+      reason: CONTROL_EMITTER_DEBT,
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/apply.ts",
+      reason: CONTROL_EMITTER_DEBT,
+    },
   ],
   LAYER_STYLE_CHANGE: [
     {
@@ -206,7 +212,7 @@ const OBSERVED = (): Map<StateDerivedEvent, Set<string>> => {
   for (const abs of walkProductionTs(JS_ROOT)) {
     const file = relOf(abs);
     const src = read(file);
-    // Cheap pre-filter only: most files cannot name a B4b event, and parsing
+    // Cheap pre-filter only: most files cannot name a state-derived event, and parsing
     // every production file with the AST is the expensive part. The AST below
     // stays the authority for what counts as an emit.
     if (!CANDIDATE_EVENT.test(src)) continue;

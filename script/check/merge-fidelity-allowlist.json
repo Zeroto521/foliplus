@@ -311,7 +311,7 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted. Main #2355 later re-pinned the attr.ts/extract.ts allowlist line numbers in this file; the merge carries those exactly (the only head delta is PRODUCTION_FILES 445 vs main's 444, from this PR's normalizer.ts), so the pin is refreshed to main's current blob. S2 then added nine production modules of its own (core/persistence six files, core/layer/intentDoc.ts, MeasureControl/record.ts and SearchControl/record.ts) on top of main's 448, so the measured pin is 457 = main 448 + 9; no main hunk is reverted.",
+    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted. Main #2355 later re-pinned the attr.ts/extract.ts allowlist line numbers in this file; the merge carries those exactly (the only head delta is PRODUCTION_FILES 445 vs main's 444, from this PR's normalizer.ts), so the pin is refreshed to main's current blob. The persistence kernel then added nine production modules of its own (core/persistence six files, core/layer/intentDoc.ts, MeasureControl/record.ts and SearchControl/record.ts) on top of main's 448, so the measured pin is 457 = main 448 + 9; no main hunk is reverted.",
     "mainBlob": "6c64107f144ce31f601c1140ebd6da3bba5f919c"
   },
   {
@@ -331,47 +331,47 @@
   },
   {
     "file": "foliplus/js/core/layer/model/layerDoc.ts",
-    "reason": "S2 PersistenceKernel: the layer_doc record is re-based on the generic kernel in core/persistence. The envelope version gate, the in-memory authority, the one debounce value and the one storage write moved into the kernel; the public facade (layerDocKeyOf/read/save/queue/flush) and the record shape are unchanged. Main's latest hunk here is the shared MapLike import (#2389), which the merge keeps. The remaining difference is this reviewed ownership move, not a reverted main change.",
+    "reason": "The persistence kernel: the layer_doc record is re-based on the generic kernel in core/persistence. The envelope version gate, the in-memory authority, the one debounce value and the one storage write moved into the kernel; the public facade (layerDocKeyOf/read/save/queue/flush) and the record shape are unchanged. Main's latest hunk here is the shared MapLike import (#2389), which the merge keeps. The remaining difference is this reviewed ownership move, not a reverted main change.",
     "mainBlob": "4b90bca07592476dc2e6e2bbed8769af9c62b3ff"
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "B4a merged main through 9d5fd5e; the measured production module count on the merged tree is 450, so the ratchet pin moved from 448 to 450. Main's entries are preserved and no main hunk was reverted.",
+    "reason": "After merging main through 9d5fd5e, the measured production module count on the merged tree is 450, so the ratchet pin moved from 448 to 450. Main's entries are preserved and no main hunk was reverted.",
     "mainBlob": "6c64107f144ce31f601c1140ebd6da3bba5f919c"
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "B4b-1 (#2394) adds core/layer/runtime/viewChange.ts on the merged tree: main's exact production-module pin is 450 and this branch measures 451, so the merge resolution cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "reason": "The view-change channel (#2394) adds core/layer/runtime/viewChange.ts on the merged tree: main's exact production-module pin is 450 and this branch measures 451, so the merge resolution cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "cd0b17a02367e2121a47daf1316aeb0bbf0e7c8e"
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "B4b-2a adds core/layer/runtime/presenceEvent.ts on top of the merged tree, so the exact production-module pin is 452 instead of main's 451. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "reason": "The presence funnel adds core/layer/runtime/presenceEvent.ts on top of the merged tree, so the exact production-module pin is 452 instead of main's 451. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "caa9244e8f1fc2d35b1c03062bdbffc388c57bfc"
   },
   {
     "file": "test/js/guard/state-derived-event-emitter.test.ts",
-    "reason": "B4b-2a adds LAYER_REMOVED/LAYER_DELETED to the exact permit table and derives the name pre-filter from the same list. Main's hunks are preserved verbatim (the diff against main only adds); the file cannot be byte-identical because the new events must be declared.",
+    "reason": "The presence funnel adds LAYER_REMOVED/LAYER_DELETED to the exact permit table and derives the name pre-filter from the same list. Main's hunks are preserved verbatim (the diff against main only adds); the file cannot be byte-identical because the new events must be declared.",
     "mainBlob": "2b105e6e002011db6598e357435a8e9d7445f007"
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "B4b-1 (#2399) adds core/layer/runtime/intentChange.ts on top of main #2398's presenceEvent: the measured production module count on the merged tree is 453 (main's 452 plus this PR's one module), so the exact pin cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "reason": "The intent channel (#2399) adds core/layer/runtime/intentChange.ts on top of main #2398's presenceEvent: the measured production module count on the merged tree is 453 (main's 452 plus this PR's one module), so the exact pin cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "677ce7699bace07a39d62468795adb84de16c185"
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "reason": "B4b-2c moves the border and public style writes into domain/borderWrite and domain/styleWrite, so the exact controller ratchet is 2084 instead of main's value. The recorded history note explains the recomputation; no main hunk is reverted.",
+    "reason": "This PR moves the border and public style writes into domain/borderWrite and domain/styleWrite, so the exact controller ratchet is 2084 instead of main's value. The recorded history note explains the recomputation; no main hunk is reverted.",
     "mainBlob": "7fb35fc19a12695ebe660b2c4fc3e9a0cebefca2"
   },
   {
     "file": "test/js/guard/listener-guard.test.ts",
-    "reason": "B4b-2c makes MeasureControl/manager/index.ts styleApply return whether it painted, which shifts its two raw-listener lines from main's pinned ones. No main hunk is reverted; the pin is recomputed from the merged file.",
+    "reason": "This PR makes MeasureControl/manager/index.ts styleApply return whether it painted, which shifts its two raw-listener lines from main's pinned ones. No main hunk is reverted; the pin is recomputed from the merged file.",
     "mainBlob": "92793a4d144c2489605524e66f6b51254f388b54"
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main's pin is 463 after #2395. B4b-2c adds three production modules of its own (the core style funnel, the border write part and the style write part), so the measured walk on the merged tree is 466. The pin is recomputed from the tree; no main hunk is reverted.",
+    "reason": "Main's pin is 463 after #2395. This PR adds three production modules of its own (the core style funnel, the border write part and the style write part), so the measured walk on the merged tree is 466. The pin is recomputed from the tree; no main hunk is reverted.",
     "mainBlob": "fe6760348bea9f23456dfd250009915737847053"
   },
   {
@@ -381,27 +381,27 @@
   },
   {
     "file": "test/js/control/MeasureControl/store.test.ts",
-    "reason": "B4b-2b keeps S2's record assertions and replaces the raw count event with the injected content callback; the pin is the current main blob.",
+    "reason": "The content channel keeps the persistence record assertions and replaces the raw count event with the injected content callback; the pin is the current main blob.",
     "mainBlob": "c6b203e4f4fd4c6025a46dd30dbd74feaad2e59b"
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "The merged production walk is 467: main's 464 (S2 persistence plus the core content channel) plus B4b-2c's three style modules. No main hunk is reverted.",
+    "reason": "The merged production walk is 467: main's 464 (the persistence kernel plus the core content channel) plus this PR's three style modules. No main hunk is reverted.",
     "mainBlob": "d5745ae3fa2ba4bc9ef7fcf9a383929e309105ee"
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "reason": "B4b-2c removes the public setLabel/setBorder bodies and moves the style writes into domain parts, so the controller ratchet is the measured 2077 on top of main's 2111.",
+    "reason": "This PR removes the public setLabel/setBorder bodies and moves the style writes into domain parts, so the controller ratchet is the measured 2077 on top of main's 2111.",
     "mainBlob": "5bc97e56f178bcb8419f29e6308d5cc2d1e97a0a"
   },
   {
     "file": "test/js/guard/listener-guard.test.ts",
-    "reason": "Measure manager listener lines move with both the injected content callback and B4b-2c's styleApply change; the pin is the measured 482/513.",
+    "reason": "Measure manager listener lines move with both the injected content callback and this PR's styleApply change; the pin is the measured 482/513.",
     "mainBlob": "61c3f78a1cc0db925d56f3080183b76bc21a5acb"
   },
   {
     "file": "test/js/guard/state-derived-event-emitter.test.ts",
-    "reason": "B4b-2c adds LAYER_STYLE_CHANGE to the exact permit table while main adds LAYER_ITEM_CONTENT_CHANGE; the merged table declares both, each with one core permit. No main hunk is reverted.",
+    "reason": "This PR adds LAYER_STYLE_CHANGE to the exact permit table while main adds LAYER_ITEM_CONTENT_CHANGE; the merged table declares both, each with one core permit. No main hunk is reverted.",
     "mainBlob": "0dde90d35810150d25da7d408e6c6c8834bad002"
   }
 ]
