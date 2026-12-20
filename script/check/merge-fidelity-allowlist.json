@@ -404,4 +404,10 @@
     "reason": "This PR adds LAYER_STYLE_CHANGE to the exact permit table while main adds LAYER_ITEM_CONTENT_CHANGE; the merged table declares both, each with one core permit. No main hunk is reverted.",
     "mainBlob": "0dde90d35810150d25da7d408e6c6c8834bad002"
   }
+  ,
+  {
+    "file": "test/js/guard/controller-size.test.ts",
+    "reason": "The controller line ratchet is an exact pin: after merging main, this branch re-pins it to the measured 2079 (main's 2081 minus the two lines the LayerPersistence narrowing removes from the teardown deps). Main's full provenance note is kept and extended; no main hunk is reverted.",
+    "mainBlob": "d76bfec189d535266c4f1dd1563015394cb27bd3"
+  }
 ]

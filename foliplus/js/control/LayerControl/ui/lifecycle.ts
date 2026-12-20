@@ -6,7 +6,6 @@ import * as CONST from "../const.js";
 import { handleMoreClick, registerInteractions } from "../interaction.js";
 import type { LabelManager } from "../label/index.js";
 import type { ControlStatePersistence } from "../persistence/controlState.js";
-import type { LayerPersistence } from "../persistence/index.js";
 import {
   type VisibilityCommit,
   announceCommit,
@@ -96,6 +95,7 @@ import {
   ROLE,
   ensureLayerAPI,
   findLayer,
+  flushLayerDoc,
   hasLayerControl,
   layerControlOf,
   layerIdOf,
@@ -751,7 +751,7 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
     ui.geometryMarqueeCleanup = null;
   });
   // Flush the last pending write before the timer is cleared.
-  scope.step("flush-persistence", () => ui.c.persistence.flushAll());
+  scope.step("flush-persistence", () => flushLayerDoc(map));
   scope.step("flush-control-state", () => ui.c.controlState.flushAll());
   scope.step("reset-handlers", () => {
     ui.onChange = ui.onClick = null;
@@ -832,7 +832,6 @@ interface PanelHostDeps {
   panesOf: () => PaneManager;
   labelOf: () => LabelManager;
   filterFrameOf: () => FrameBatch<string, LayerFilter | undefined>;
-  persistenceOf: () => LayerPersistence;
   controlStateOf: () => ControlStatePersistence;
   eventsOf: () => EventBus;
   logOf: () => Logger;
@@ -1043,11 +1042,11 @@ const createPanelHost = (deps: PanelHostDeps) => {
         // also flushes, but it only runs when a panel is attached.
         ["flush-filter-frame", () => deps.filterFrameOf().flushNow()],
         ["dispose-filter-frame", () => deps.filterFrameOf().dispose()],
-        ["flush-persistence", () => deps.persistenceOf().flushAll()],
+        ["flush-persistence", () => flushLayerDoc(map)],
         ["flush-control-state", () => deps.controlStateOf().flushAll()],
         ["destroy-label", () => deps.labelOf().destroy()],
         ["unbind-ui", () => deps.uiOf()?.unbindEvents()],
-        ["destroy-persistence", () => deps.persistenceOf().destroy()],
+        ["flush-persistence-final", () => flushLayerDoc(map)],
         ["destroy-control-state", () => deps.controlStateOf().destroy()],
         [
           "clear-container",

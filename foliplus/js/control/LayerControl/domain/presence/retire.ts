@@ -30,6 +30,7 @@ import {
   announceLayerRemoved,
   type createLeafElementCache,
   type createLeafHiddenIndex,
+  flushLayerDoc,
   invalidateFilterLeafSet,
   isLeafKind,
   layerIdOf,
@@ -40,7 +41,6 @@ import type { Logger } from "#platform/type.js";
 import { finishSlidersIn } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
-import type { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   type CursorRef,
@@ -66,7 +66,6 @@ interface PresenceRetireDeps {
   filterCache: FilterCache;
   layerApiOf: () => LayerAPI;
   counts: ReturnType<typeof createCounts>;
-  persistence: LayerPersistence;
   label: LabelManager;
   apply: (cmd: Command) => void;
   beginOperation: () => SettledOperation;
@@ -100,7 +99,6 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     filterCache,
     layerApiOf,
     counts,
-    persistence,
     label,
     apply,
     beginOperation,
@@ -177,7 +175,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     });
     // Flush before any fan-out: the registry is already updated, and a
     // throwing consumer must not leave the persisted order listing the id.
-    persistence.flushAll();
+    flushLayerDoc(map);
     announceRetirement(retired.layerInfo, operation);
     // A map-teardown error captured by retireEntry surfaces only after the
     // local ledger (persistence, events) has converged.
@@ -423,7 +421,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       // order source) so a re-add lands by baseInsert rather than a stale rank.
       const orderDropped = dropOrderSlot(id);
       if (host.ui && (orderDropped || intentDropped)) host.ui.saveState();
-      persistence.flushAll();
+      flushLayerDoc(map);
       operation.throwIfFailed();
       return true;
     }
@@ -435,7 +433,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       const retired = retireEntry(id);
       if (!retired) return false;
       const operation = beginOperation();
-      persistence.flushAll();
+      flushLayerDoc(map);
       const announced = announceRetirement(retired.layerInfo, operation);
       if (host.ui && announced) {
         host.ui.resetSolidBasemap();
@@ -449,7 +447,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
           { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
         );
       }
-      persistence.flushAll();
+      flushLayerDoc(map);
       if (retired.error) throw retired.error;
       operation.throwIfFailed();
       return true;
@@ -503,7 +501,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       if (orderDropped || intentDropped) host.ui.saveState();
       if (nameCleared) host.ui.saveNamesState();
     }
-    persistence.flushAll();
+    flushLayerDoc(map);
 
     // Drop the controller-side filter caches with the layer: a departed id
     // must not leave a probe/features-revision entry behind, or a later

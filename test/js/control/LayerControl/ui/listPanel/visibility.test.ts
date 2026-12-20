@@ -8,7 +8,7 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { HIDDEN, ROLE } from "#core/layer/index.js";
+import { HIDDEN, ROLE, flushLayerDoc } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
@@ -304,7 +304,7 @@ describe("applyVisibility", () => {
   it("persists the hidden set so the choice survives a reload", () => {
     expect(applyVisibility(ui, "overlay1", false)).toBe(true);
     // The write is debounced; flush the funnel and read the key back.
-    manager.persistence.flushAll();
+    flushLayerDoc(window.map);
     const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
     expect(stored).not.toBeNull();
     expect(JSON.parse(stored!).intent.layers.overlay1).toEqual({
@@ -325,7 +325,7 @@ describe("applyVisibility", () => {
   it("keeps the entry when a layer is shown again, but records visible:true", () => {
     applyVisibility(ui, "overlay1", false);
     applyVisibility(ui, "overlay1", true);
-    manager.persistence.flushAll();
+    flushLayerDoc(window.map);
 
     // Old assertion: the persisted hidden set was `[]` ?"hidden" was an
     // absolute list, so re-showing deleted the id. The record cannot express

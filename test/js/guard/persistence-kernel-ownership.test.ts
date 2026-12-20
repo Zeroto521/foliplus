@@ -176,6 +176,29 @@ const staleErrorAllows = (
     .filter(entry => !(sources.get(entry.file) ?? "").includes(entry.snippet))
     .map(entry => `${entry.file}: stale error allowlist entry ${entry.snippet}`);
 
+/** The LayerControl intent adapter is a projection over the kernel: it reads a
+ *  stored slice into panel shape and merges a live panel change back into it.
+ *  Storage, timers and flush/teardown entry points belong to core/persistence. */
+const INTENT_ADAPTER = "control/LayerControl/persistence/index.ts";
+
+/** Forbidden in the adapter, as [label, pattern] pairs. */
+const ADAPTER_FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
+  ["localStorage", /\blocalStorage\b/],
+  ["timer", /\bsetTimeout\b/],
+  ["storage helper", /\bStorage\./],
+  ["flush entry", /\bflushAll\b/],
+  ["destroy entry", /\bdestroy\s*\(/],
+];
+
+/** Adapter-role violations, judged on code with comments stripped (the class
+ *  doc is allowed to name what the kernel owns). */
+const adapterViolations = (sources: Map<string, string>): string[] => {
+  const code = codeOnly(sources.get(INTENT_ADAPTER) ?? "");
+  return ADAPTER_FORBIDDEN.flatMap(([label, pattern]) =>
+    pattern.test(code) ? [`${INTENT_ADAPTER}: ${label}`] : [],
+  );
+};
+
 describe("persistence kernel ownership", () => {
   const sources = productionSources();
 
@@ -260,6 +283,29 @@ describe("persistence kernel ownership", () => {
     const stale = [{ file: "core/persistence/kernel.ts", snippet: "not in source" }];
     expect(staleErrorAllows(sources, stale)).toEqual([
       "core/persistence/kernel.ts: stale error allowlist entry not in source",
+    ]);
+  });
+
+  it("keeps the LayerControl intent adapter a projection, not a storage owner", () => {
+    expect(sources.has(INTENT_ADAPTER), INTENT_ADAPTER).toBe(true);
+    expect(adapterViolations(sources)).toEqual([]);
+  });
+
+  it("turns RED on storage, a timer or a flush entry point injected into the adapter", () => {
+    const injected = new Map(sources);
+    injected.set(
+      INTENT_ADAPTER,
+      `${sources.get(INTENT_ADAPTER)}
+window.localStorage; setTimeout(() => {}, 0); Storage.loadRecord("k");
+function flushAll() {}
+function destroy() {}`,
+    );
+    expect(adapterViolations(injected)).toEqual([
+      `${INTENT_ADAPTER}: localStorage`,
+      `${INTENT_ADAPTER}: timer`,
+      `${INTENT_ADAPTER}: storage helper`,
+      `${INTENT_ADAPTER}: flush entry`,
+      `${INTENT_ADAPTER}: destroy entry`,
     ]);
   });
 });
