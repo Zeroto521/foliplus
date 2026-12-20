@@ -487,6 +487,10 @@ type StyleApplySchedule = {
   /** Who initiated the write that scheduled this walk. Omitted means a panel
    *  write; the public LayerAPI passes its programmatic origin. */
   origin?: EventOrigin;
+  /** Whether this box's flush publishes LAYER_STYLE_CHANGE. Defaults true;
+   *  the unified setStyle passes false because it announces once for the
+   *  whole patch itself. */
+  announce?: boolean;
 };
 
 type ApplyBox = {
@@ -497,6 +501,7 @@ type ApplyBox = {
   raf: ReturnType<typeof throttleRaf>;
   owner: StyleApplyOwner;
   origin?: EventOrigin;
+  announce: boolean;
 };
 
 /** Pending boxes, partitioned by the UI that scheduled them. Keyed by owner
@@ -558,6 +563,7 @@ const applyKey = (face: SchedulerFace, layerId: string): string => `${face}:${la
  *  default, programmatic from the public LayerAPI), so the box carries it
  *  across the frame instead of guessing at flush time. */
 const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
+  if (!box.announce) return;
   if (box.source === EVENTS.LAYER_ITEM_CONTENT_CHANGE) return;
   const bus = (owner as Partial<LayerUI>).events;
   if (!bus) return;
@@ -612,6 +618,7 @@ const scheduleStyleDimApply = (
   const owner = opts.owner ?? GLOBAL_STYLE_OWNER;
   const source = opts.source ?? STYLE_APPLY_SOURCE;
   const origin = opts.origin;
+  const announce = opts.announce ?? true;
   const boxes = boxesFor(owner);
   const key = applyKey(face, layerId);
   let box = boxes.get(key);
@@ -620,7 +627,7 @@ const scheduleStyleDimApply = (
     // `created.raf` is populated before throttleRaf's callback can run. The
     // single widening cast starts the object one field short; a double
     // assertion here would trip the narrow-cast guard (test/tsconfig).
-    const created = { run, face, layerId, source, owner, origin } as ApplyBox;
+    const created = { run, face, layerId, source, owner, origin, announce } as ApplyBox;
     created.raf = throttleRaf(() => runBox(owner, boxes, key, created));
     box = created;
     boxes.set(key, box);
@@ -628,6 +635,7 @@ const scheduleStyleDimApply = (
   box.run = run;
   box.source = source;
   box.origin = origin;
+  box.announce = announce;
   box.raf();
 };
 

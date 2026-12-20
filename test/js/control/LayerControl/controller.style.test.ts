@@ -735,7 +735,7 @@ describe("label write side (D2)", () => {
 
   it("returns false for an unregistered id", () => {
     const { manager } = initFixture();
-    expect(manager.setLabel("ghost", { show: true })).toBe(false);
+    expect(manager.setStyle("ghost", { label: { show: true } })).toBe(false);
   });
 
   it("returns false before attach", () => {
@@ -746,7 +746,7 @@ describe("label write side (D2)", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "w4", name: "W4", role: "overlay", layer });
     manager.ui = null;
-    expect(manager.setLabel("w4", { show: true })).toBe(false);
+    expect(manager.setStyle("w4", { label: { show: true } })).toBe(false);
   });
 
   it("returns false for a surface with no label dimension", () => {
@@ -763,7 +763,7 @@ describe("label write side (D2)", () => {
       capabilities: Record<string, unknown>;
     };
     surface.capabilities = { ...surface.capabilities, label: "none" };
-    expect(manager.setLabel("w0", { show: true })).toBe(false);
+    expect(manager.setStyle("w0", { label: { show: true } })).toBe(false);
     expect(manager.getStyle("w0")!.provenance.label).toBe("none");
   });
 
@@ -784,7 +784,7 @@ describe("label write side (D2)", () => {
       format: "int" as const,
       collide: false,
     };
-    expect(manager.setLabel("w1", patch)).toBe(true);
+    expect(manager.setStyle("w1", { label: patch })).toBe(true);
     expect(rendered).toHaveBeenCalledWith("w1");
     expect(saved).toHaveBeenCalledTimes(1);
     const snap = manager.getStyle("w1")!;
@@ -812,7 +812,7 @@ describe("label write side (D2)", () => {
     silenceLabelSideEffects(ui);
     // The patch names only size: the declaration's field/color must survive,
     // and the write must not persist a default-shadowing full record.
-    expect(manager.setLabel("w2", { size: 15 })).toBe(true);
+    expect(manager.setStyle("w2", { label: { size: 15 } })).toBe(true);
     const snap = manager.getStyle("w2")!;
     expect(snap.label).toMatchObject({
       show: true,
@@ -845,8 +845,10 @@ describe("label write side (D2)", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "w3", name: "W3", role: "overlay", layer });
     declareLabelCapability(manager, "w3");
-    expect(manager.setLabel("w3", {})).toBe(false);
-    expect(manager.setLabel("w3", { field: 42 as unknown as string })).toBe(false);
+    expect(manager.setStyle("w3", { label: {} })).toBe(false);
+    expect(manager.setStyle("w3", { label: { field: 42 as unknown as string } })).toBe(
+      false,
+    );
     expect(manager.getStyle("w3")!.provenance.label).toBe("author");
   });
 
@@ -862,7 +864,7 @@ describe("label write side (D2)", () => {
     // A host may pass a wider object (JSON payload, spread of defaults): the
     // known key lands, the unknown key is dropped rather than persisted.
     const mixed = { show: true, bogus: "x" } as unknown as Partial<LabelConfig>;
-    expect(manager.setLabel("w5", mixed)).toBe(true);
+    expect(manager.setStyle("w5", { label: mixed })).toBe(true);
     expect(manager.getStyle("w5")!.label?.show).toBe(true);
     expect(manager.getStyle("w5")!.provenance.label).toBe("intent");
     const stored = ui.c.label.getConfig("w5");
@@ -895,7 +897,7 @@ describe("label write side (D2)", () => {
       capabilities: Record<string, unknown>;
     };
     surface.capabilities = { ...surface.capabilities, label: "pane" };
-    expect(manager.setLabel("w6", { show: false })).toBe(true);
+    expect(manager.setStyle("w6", { label: { show: false } })).toBe(true);
     expect(apply).toHaveBeenCalledWith({ label: { show: false } });
     expect(ui.c.label.hasConfig("w6")).toBe(false);
     // The component's own write never reaches the dimension read: the seam
@@ -918,7 +920,7 @@ describe("label write side (D2)", () => {
     const seen: string[] = [];
     ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => seen.push(payload.id));
 
-    expect(manager.setLabel("w7", { show: true })).toBe(true);
+    expect(manager.setStyle("w7", { label: { show: true } })).toBe(true);
 
     expect(seen).toEqual(["w7"]);
     expect(publish).toHaveBeenCalledTimes(1);
@@ -940,7 +942,7 @@ describe("label write side (D2)", () => {
     silenceLabelSideEffects(ui);
     const publish = vi.spyOn(ui.events, "publish");
 
-    expect(manager.setLabel("w8", {})).toBe(false);
+    expect(manager.setStyle("w8", { label: {} })).toBe(false);
 
     expect(publish).not.toHaveBeenCalled();
   });
@@ -963,7 +965,7 @@ describe("label write side (D2)", () => {
     surface.capabilities = { ...surface.capabilities, label: "pane" };
     const publish = vi.spyOn(ui.events, "publish");
 
-    expect(manager.setLabel("w9", { show: false })).toBe(true);
+    expect(manager.setStyle("w9", { label: { show: false } })).toBe(true);
     expect(publish).toHaveBeenLastCalledWith(
       "foliplus:layer:style-change",
       { id: "w9" },
@@ -997,7 +999,9 @@ describe("label write side (D2)", () => {
     surface.capabilities = { ...surface.capabilities, label: "pane" };
     const publish = vi.spyOn(ui.events, "publish");
 
-    expect(() => manager.setLabel("wa", { show: false })).toThrow("delegated boom");
+    expect(() => manager.setStyle("wa", { label: { show: false } })).toThrow(
+      "delegated boom",
+    );
 
     expect(publish).not.toHaveBeenCalled();
   });
@@ -1015,7 +1019,7 @@ describe("label write side (D2)", () => {
     surface.capabilities = { ...surface.capabilities, stroke: "native" };
     const publish = vi.spyOn(ui.events, "publish");
 
-    expect(manager.setBorder("wb", { weight: 3 })).toBe(true);
+    expect(manager.setStyle("wb", { border: { weight: 3 } })).toBe(true);
     flushStyleDimApply(FACE.STROKE, "wb", ui);
 
     expect(publish).toHaveBeenCalledTimes(1);
@@ -1024,5 +1028,99 @@ describe("label write side (D2)", () => {
       { id: "wb" },
       { kind: "programmatic", via: "self" },
     );
+  });
+
+  it("writes label and border in one patch and announces exactly once", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "wc", name: "WC", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "wc", name: "WC", role: "overlay", layer });
+    declareLabelCapability(manager, "wc");
+    const surface = manager.surfaceFor(manager.layerRegistry.get("wc")!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, stroke: "native" };
+    silenceLabelSideEffects(ui);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(
+      manager.setStyle("wc", {
+        label: { show: true },
+        border: { color: "#102030", weight: 3 },
+      }),
+    ).toBe(true);
+    flushStyleDimApply(FACE.STROKE, "wc", ui);
+
+    expect(manager.getStyle("wc")!.border).toMatchObject({
+      color: "#102030",
+      weight: 3,
+    });
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith(
+      "foliplus:layer:style-change",
+      { id: "wc" },
+      { kind: "programmatic", via: "self" },
+    );
+  });
+
+  it("keeps a field-less patch silent", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "wd", name: "WD", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "wd", name: "WD", role: "overlay", layer });
+    declareLabelCapability(manager, "wd");
+    silenceLabelSideEffects(ui);
+    const publish = vi.spyOn(ui.events, "publish");
+    expect(manager.setStyle("wd", { label: {} })).toBe(false);
+
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("does not write the first domain when the second is invalid", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "we", name: "WE", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "we", name: "WE", role: "overlay", layer });
+    declareLabelCapability(manager, "we");
+    const surface = manager.surfaceFor(manager.layerRegistry.get("we")!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, stroke: "native" };
+    silenceLabelSideEffects(ui);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(
+      manager.setStyle("we", {
+        label: { show: true },
+        border: { weight: "wide" as never },
+      }),
+    ).toBe(false);
+
+    expect(ui.c.label.hasConfig("we")).toBe(false);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown domain key and an invalid value without a write", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "wf", name: "WF", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "wf", name: "WF", role: "overlay", layer });
+    declareLabelCapability(manager, "wf");
+    silenceLabelSideEffects(ui);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(manager.setStyle("wf", { bogus: {} } as never)).toBe(false);
+    expect(manager.setStyle("wf", { label: { size: "huge" as never } })).toBe(false);
+
+    expect(ui.c.label.hasConfig("wf")).toBe(false);
+    expect(publish).not.toHaveBeenCalled();
   });
 });

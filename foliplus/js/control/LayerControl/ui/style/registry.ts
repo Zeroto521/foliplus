@@ -44,7 +44,7 @@
 // provenance and the delegated provider-key translation live in
 // core/layer/resolve/dimension/label, which getStyle and this descriptor's
 // `value` both read. Its write side is single-sourced too (D2): every user
-// write goes through LayerAPI.setLabel, which merges the patch in the same core
+// write goes through the label owner, which merges the patch in the same core
 // seam and lands intent + repaint + persistence in one place. The intent-key
 // slots (`write` / `reset` / `valueSource`) still stay omitted: label keeps its
 // own config manager, not LayerIntentStore keys, and `reset` deletes the config

@@ -81,6 +81,12 @@ interface DimensionSpec {
    *  table is keyed by exactly these entries, so registering the flag and
    *  implementing the reader are one compile-time step. */
   snapshot?: true;
+  /** The LayerStylePatch domain key this dimension serves on the public
+   *  `LayerAPI.setStyle` surface. Absent = the dimension is panel-internal
+   *  only. The public patch type and this table are pinned to each other by
+   *  test/js/guard/dimension-registry, so a new public domain cannot exist on
+   *  one face alone. */
+  publicPatch?: string;
 }
 
 const DIMENSION_REGISTRY = [
@@ -106,6 +112,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.BORDER,
     capability: "stroke",
     snapshot: true,
+    publicPatch: "border",
     read: {
       module: null,
       reason: "border effective read is not owned; borderPatch is the write merge",
@@ -168,6 +175,7 @@ const DIMENSION_REGISTRY = [
   {
     key: DIM.LABEL,
     capability: "label",
+    publicPatch: "label",
     intent: [{ key: INTENT.LABEL, provenance: false, live: "any" }],
     read: { module: "label", fn: "labelOf" },
   },
@@ -192,5 +200,18 @@ const INTENT_DIMENSION: ReadonlyMap<IntentKey, DimensionSpec["key"]> = new Map(
 const dimensionOfIntentKey = (key: IntentKey): DimensionSpec["key"] | undefined =>
   INTENT_DIMENSION.get(key);
 
-export { DIMENSION_REGISTRY, dimensionOfIntentKey };
+/** LayerStylePatch domain key -> the dimension that owns it. The public style
+ *  write surface is exactly this projection: a domain that is not here is not
+ *  writable through LayerAPI.setStyle, and a dimension that declares no
+ *  `publicPatch` stays panel-internal. */
+const publicPatchOf = (dimension: DimensionSpec): string | undefined =>
+  Object.hasOwn(dimension, "publicPatch") ? dimension.publicPatch : undefined;
+const PUBLIC_STYLE_PATCH: ReadonlyMap<string, DimensionSpec["key"]> = new Map(
+  DIMENSION_REGISTRY.flatMap(dimension => {
+    const publicPatch = publicPatchOf(dimension);
+    return publicPatch === undefined ? [] : [[publicPatch, dimension.key] as const];
+  }),
+);
+
+export { DIMENSION_REGISTRY, PUBLIC_STYLE_PATCH, dimensionOfIntentKey };
 export type { IntentSpec, LiveRule };

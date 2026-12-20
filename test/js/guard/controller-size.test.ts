@@ -62,10 +62,10 @@ const CONTROLLER = resolve(
  *  the LAYER_VIEW_CHANGED publication seam into the core ViewChangeChannel,
  *  deleting the pending fields and both controller methods. The B4b-1 FILTER
  *  slice then removed the controller's host filter publish callback (-8), for
- *  the measured 2118. B4b-2c then moves the border write funnel into
- *  domain/borderWrite and keeps the style-commit origin at the forwarding
- *  boundary, for the measured 2116. */
-const BUDGET = 2116;
+ *  the measured 2118. B4b-2c then moves the border and public style writes
+ *  into domain/borderWrite and domain/styleWrite, leaving only the forwarding
+ *  slots, for the measured 2084. */
+const BUDGET = 2084;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

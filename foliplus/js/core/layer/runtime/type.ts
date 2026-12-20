@@ -244,8 +244,8 @@ type DelegatedStylePatch = {
   border?: { color?: string; weight?: number };
 };
 
-/** The component's single delegated-style write. LayerAPI.setLabel /
- *  setBorder validate the patch against the core seams and hand it here; the
+/** The component's single delegated-style write. LayerAPI.setStyle
+ *  validates the patch against the core seams and hands it here; the
  *  component owns the value, the repaint and its own persistence, and returns
  *  whether it painted anything. It does not announce: the LayerAPI funnel
  *  (core/layer/runtime/styleCommit) publishes LAYER_STYLE_CHANGE once for an
@@ -344,7 +344,7 @@ interface RegisterLayerOpts {
    *  the registry owns itself (GeoJson / vector layers). */
   styleProvider?: (() => Record<string, unknown>) | null;
   /** The one delegated-style write hook (see {@link StyleApply}). Replaces the
-   *  old per-key setter map: the drawer calls LayerAPI.setLabel/setBorder and
+   *  old per-key setter map: the drawer calls the style contract and
    *  this hook lands the validated patch on the component. */
   styleApply?: StyleApply | null;
   /** Python CONFIG defaults for the delegated style fields. The drawer's Reset

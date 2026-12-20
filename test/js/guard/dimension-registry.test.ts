@@ -17,6 +17,7 @@ import {
   DIM,
   DIMENSION_REGISTRY,
   INTENT,
+  PUBLIC_STYLE_PATCH,
   dimensionOfIntentKey,
 } from "#core/layer/index.js";
 import {
@@ -148,6 +149,23 @@ const tableKeys = (): string[] =>
   [...tableBody().matchAll(/key: (?:DIM\.(\w+)|"([^"]+)")/g)].map(match =>
     match[1] ? DIM[match[1] as keyof typeof DIM] : match[2],
   );
+
+/** The public patch domains declared by `type LayerStylePatch = { ... }`.
+ *  Anchored on the declaration so a comment or an unrelated object cannot
+ *  satisfy the scan. */
+const layerStylePatchKeys = (src: string): string[] => {
+  const block = /type LayerStylePatch = \{([\s\S]*?)\n\};/.exec(src)?.[1];
+  if (block === undefined) return [];
+  return [...block.matchAll(/^\s{2}(\w+)\??:/gm)].map(match => match[1]!);
+};
+
+/** The style-related members of the public LayerAPI interface. */
+const layerApiStyleMembers = (src: string): string[] => {
+  const block = /interface LayerAPI \{([\s\S]*?)\n\}/.exec(src)?.[1] ?? "";
+  return [...block.matchAll(/^\s{2}(\w+)\??[:(]/gm)]
+    .map(match => match[1]!)
+    .filter(name => /style/i.test(name));
+};
 
 describe("dimension registry table", () => {
   it("has one row per DIM key plus the non-panel dimensions", () => {
@@ -809,5 +827,105 @@ describe("intentKeysOf is the R3 projection of the declared intents", () => {
 
   it("returns [] for an unknown key instead of throwing", () => {
     expect(intentKeysOf("not-a-dimension")).toEqual([]);
+  });
+});
+
+describe("public style patch contract", () => {
+  const QTYPE = "foliplus/js/core/layer/query/type.ts";
+  const qtype = readFileSync(resolve(ROOT, QTYPE), "utf8");
+  const patchKeys = layerStylePatchKeys(qtype);
+  const apiStyleMembers = layerApiStyleMembers(qtype);
+  const rows = DIMENSION_REGISTRY as ReadonlyArray<{
+    key: string;
+    publicPatch?: string;
+  }>;
+
+  const domainProblems = (
+    keys: readonly string[],
+    registry: ReadonlyMap<string, string>,
+    members: readonly string[],
+    declaredRows: typeof rows,
+  ): string[] => {
+    const hits: string[] = [];
+    if (keys.length === 0) hits.push("anti-vacuous: no LayerStylePatch domain");
+    const registryKeys = [...registry.keys()].sort();
+    if ([...keys].sort().join() !== registryKeys.join()) {
+      hits.push(`LayerStylePatch domains [${keys}] != registry [${registryKeys}]`);
+    }
+    const declared = declaredRows
+      .map(row => row.publicPatch)
+      .filter((key): key is string => key !== undefined);
+    if (new Set(declared).size !== declared.length) {
+      hits.push("duplicate publicPatch row");
+    }
+    const dims = new Set<unknown>(Object.values(DIM));
+    for (const [domain, dim] of registry) {
+      if (!dims.has(dim)) hits.push(`${domain}: owner ${dim} is not a DIM member`);
+    }
+    const styleMembers = members.filter(name => /style/i.test(name)).sort();
+    if (styleMembers.join() !== "getStyle,setStyle") {
+      hits.push(`style surface must be getStyle+setStyle, got [${styleMembers}]`);
+    }
+    for (const retired of ["setLabel", "setBorder"]) {
+      if (members.includes(retired)) {
+        hits.push(`${retired}: retired public style setter is back`);
+      }
+    }
+    return hits;
+  };
+
+  it("has one patch domain per registry row and one style read/write pair", () => {
+    expect(patchKeys.length).toBeGreaterThan(0);
+    expect(apiStyleMembers.length).toBeGreaterThan(0);
+    expect(
+      domainProblems(patchKeys, PUBLIC_STYLE_PATCH, apiStyleMembers, rows),
+    ).toEqual([]);
+  });
+
+  it("turns RED on a missing, ghost or unowned domain", () => {
+    expect(
+      domainProblems(["label"], PUBLIC_STYLE_PATCH, apiStyleMembers, rows),
+    ).toContain("LayerStylePatch domains [label] != registry [border,label]");
+    expect(
+      domainProblems(
+        ["label", "border", "ghost"],
+        PUBLIC_STYLE_PATCH,
+        apiStyleMembers,
+        rows,
+      ),
+    ).toContain(
+      "LayerStylePatch domains [label,border,ghost] != registry [border,label]",
+    );
+    expect(
+      domainProblems(
+        patchKeys,
+        new Map([
+          ["label", "ghost"],
+          ["border", "border"],
+        ]),
+        apiStyleMembers,
+        rows,
+      ).some(problem => /is not a DIM member/.test(problem)),
+    ).toBe(true);
+  });
+
+  it("turns RED on a duplicated registry domain", () => {
+    expect(
+      domainProblems(patchKeys, PUBLIC_STYLE_PATCH, apiStyleMembers, [
+        ...rows,
+        { key: DIM.FILL, publicPatch: "label" },
+      ]),
+    ).toContain("duplicate publicPatch row");
+  });
+
+  it("turns RED when setLabel / setBorder come back", () => {
+    expect(
+      domainProblems(
+        patchKeys,
+        PUBLIC_STYLE_PATCH,
+        [...apiStyleMembers, "setLabel", "setBorder"],
+        rows,
+      ),
+    ).toContain("setLabel: retired public style setter is back");
   });
 });

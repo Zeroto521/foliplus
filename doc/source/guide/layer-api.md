@@ -9,9 +9,9 @@ empty/false/null on the stub, and there is no optional fallback to branch on.
 
 ## Version and capabilities
 
-`api.capabilities.version` is the API contract version (currently `7`), independent of
-the foliplus package version. It is the numeric literal type `7`
-(`LAYER_API_VERSION = 7 as const`); the persisted `RECORD_VERSION` is numeric as
+`api.capabilities.version` is the API contract version (currently `8`), independent of
+the foliplus package version. It is the numeric literal type `8`
+(`LAYER_API_VERSION = 8 as const`); the persisted `RECORD_VERSION` is numeric as
 well, while semver, build and schema fingerprints stay strings - do not compare
 across those domains. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
@@ -56,7 +56,7 @@ validated action API.
 - Changing or removing an existing slot, its parameters, or its return shape: bump and mark the CHANGELOG entry **Breaking** (under the pre-v0.5.0 exception, implement directly without a deprecation window).
 - Internal-only changes (no LayerAPI member and no published capability): no bump.
 - Consumers gate on `capabilities.version >= N` or on the slot itself, never on a capability bit that predates the slot.
-- v6 and v7 have no optional slots: a slot is either implemented by both the controller and the stub, or it is not part of the contract.
+- The contract has no optional slots: a slot is either implemented by both the controller and the stub, or it is not part of the contract.
 
 ## Reason codes
 
@@ -84,8 +84,7 @@ carry their family prefix. Branch on the value, never on a message.
 | `unregisterLayer`      | write   | Remove a layer from the registry without erasing its stored user state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `deleteLayer`          | write   | Remove a layer and drop every persisted value the user set for it. The single destructive deletion path.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `dropPersisted`        | write   | Drop persisted state for one id with an explicit scope: `order` drops only the stored order slot, `all` drops every persisted user value without unregistering (style intents and provenance, visibility/opacity/zoom, the layer'''s label config, and every filter slot including declarations). `all` is reachable from an explicit user action only. Returns true when something was dropped.                                                                                                                                                                                                                                                        |
-| `setLabel`             | write   | Write a label patch through the core label seam; false when no owned surface accepts it. Style-intent write, not an order-document write: it assembles a style command for the apply funnel or hands a delegated layer's patch to its `styleApply` hook (the delegated branch does not touch `LayerDoc`). Not a second command semantics; the only public style read is `getStyle(id)`. Exception owner: the same-named controller method; card `#2347`.                                                                                                                                                                                                |
-| `setBorder`            | write   | The single public border write; a delegated layer receives the validated patch from its style hook. Same style-intent exception as `setLabel` (card `#2347`): the delegated branch does not write `LayerDoc`. Read back with `getStyle(id)`.                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `setStyle`             | write   | The single public style write: one `LayerStylePatch` grouped by style domain (`label`, `border`), committed once. Validates every named domain before writing any; returns false and writes nothing for an empty patch, an unknown domain, a domain with no valid field, an unregistered id, a detached panel or a missing capability. When at least one domain changed it writes them, returns true and publishes exactly one `LAYER_STYLE_CHANGE` (origin `PROGRAMMATIC/SELF`; the panel's own rows use `INTENT/PANEL`). An all-no-op patch returns false with no event; an owner throw propagates with no event (no cross-domain rollback is promised). Read back with `getStyle(id)`. |
 | `view`                 | read    | The ordered, read-only layer view derived from the same resolve facade as the panel rows. Both implementations provide it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `getLayer`             | read    | One layer's view row by id, or `null` when unregistered. Both implementations provide it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `dispatch`             | write   | Submit a command through the one apply funnel (`capabilities.commands` lists `visibility`, `uiIntent`, `filter`, `filterReset`, `filterDrop`, `filterRevalidate`, all named by `LAYER_COMMAND`); returns `{ ok: true, changed? }` or `{ ok: false, reason }`. `visibility`/`uiIntent` reject with `LAYER_REASON.dispatch.*`; filter commands reject with `LAYER_REASON.filter.*` (`unknownLayer`, `unknownSource`, `notHostOwner`, `invalidValue`, `hostError`). `changed` is reported for filter writes and revalidation. The `uiIntent` arm reveals a row without touching visibility or document state.                                              |
@@ -344,6 +343,34 @@ may be stale; the map paint is authoritative for what is actually drawn.
 Writes go through the named
 methods above; they are the only supported way to change layer state, and they
 share the panel's funnel so the persisted document, map and panel stay in sync.
+
+### Style sub-contract
+
+`setStyle(id, patch)` is the one public style write and `getStyle(id)` the one
+public style read. `patch` is a `LayerStylePatch`: an object grouped by style
+domain, each domain optional.
+
+```typescript
+type LayerStylePatch = {
+  label?: Partial<LabelConfig>; // show, field, color, size, format, collide
+  border?: Partial<{ color: string; weight: number }>; // stroke
+};
+```
+
+One call is one commit: every named domain is validated before any is written;
+when at least one changed, exactly one `LAYER_STYLE_CHANGE` is published and
+the call returns true. An empty or wholly invalid patch, a no-op patch, an
+unknown id, a detached panel or a missing capability returns false and
+publishes nothing. Read the fresh value back through `getStyle(id)` - the
+payload stays `{ id }`.
+
+Extension is additive, never a new method: a future label field (for example a
+label position) only extends `LabelConfig`; a new style domain adds one key to
+`LayerStylePatch` and one `publicPatch` row to the core dimension registry
+(`core/layer/command/dimensionRegistry.ts`), which is the single table that
+routes a public patch domain to its owning dimension. `fill`, `icon`, `size`
+and `zoomRange` are panel-owned today and are deliberately **not** exposed on
+this patch until their programmatic write semantics are designed.
 
 ## Adding a consumer
 

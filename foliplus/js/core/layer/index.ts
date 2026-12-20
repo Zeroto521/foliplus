@@ -251,6 +251,7 @@ export {
 } from "./intent.js";
 export {
   DIMENSION_REGISTRY,
+  PUBLIC_STYLE_PATCH,
   dimensionOfIntentKey,
 } from "./command/dimensionRegistry.js";
 export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
@@ -332,6 +333,7 @@ export type {
   OrderView,
   ProjectedEntry,
   LayerStyleSnapshot,
+  LayerStylePatch,
   StyleProvenance,
   VisibilityVerdict,
 } from "./query/type.js";

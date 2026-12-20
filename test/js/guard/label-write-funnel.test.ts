@@ -1,14 +1,14 @@
-// test/js/guard/label-write-funnel — every user label write goes through LayerAPI.setLabel and the core intent seam; no module writes the label config manager directly.
+// test/js/guard/label-write-funnel — every user label write goes through the label owner and the core intent seam; no module writes the label config manager directly.
 //
-// D2 made setLabel the single write entry: it merges the patch in
+// D2 made the label owner the single write entry: it merges the patch in
 // core/layer/resolve/dimension/label and lands intent + repaint + storage in
 // one place. A second setConfig call would create a write path that skips the
 // merge, provenance and persistence order this guard pins. The load-time seed
 // in the style panel is the one allowed exception: it applies the persisted
 // snapshot once, before any user intent exists.
 //
-// I3 moves the write body to control/LayerControl/domain/labelWrite.ts while
-// the public LayerAPI.setLabel method stays a one-line forwarder. The allowlist
+// I3 moves the write body to control/LayerControl/domain/labelWrite.ts; the
+// public style contract (LayerAPI.setStyle) reaches it through the owner. The allowlist
 // follows the writer, not the controller; the three injected negatives prove
 // the scan can see a second call, a second writer stem and a deleted writer.
 import { walkFiles } from "./shared/source-scan.js";
@@ -84,7 +84,7 @@ describe("label write funnel", () => {
   it("only the domain writer and the load-time seed write the config", () =>
     assertWriters(files));
 
-  it("LayerAPI.setLabel forwards to one writer that uses the core seam", () =>
+  it("the label owner is one writer that uses the core seam", () =>
     assertWriterBody(files));
 
   it("no retired applyPatch wrapper survives", () => {
@@ -92,7 +92,7 @@ describe("label write funnel", () => {
   });
 
   // D3: the delegated write is now one styleApply(patch) hook reached through
-  // LayerAPI.setLabel / setBorder. A surviving styleSetters identifier would be
+  // the style contract. A surviving styleSetters identifier would be
   // a second, untyped write channel that bypasses both seams, so the whole
   // production tree must be clean (comments included — a stale name invites
   // the hook to come back).

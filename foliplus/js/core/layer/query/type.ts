@@ -232,6 +232,23 @@ interface LayerExportFacts {
   };
 }
 
+/** One public style write through {@link LayerAPI.setStyle}. Writes are
+ *  grouped by the domain that owns them and every domain is optional: a call
+ *  naming no domain writes nothing.
+ *
+ *  `label` is the label config patch (the same fields the panel's Label rows
+ *  write). `border` is the stroke colour / width patch.
+ *
+ *  Extension rule: a future label field (for example a label position) only
+ *  extends {@link LabelConfig} - no new API method. A new style domain adds a
+ *  key here plus one `publicPatch` row in the core dimension registry
+ *  (`core/layer/command/dimensionRegistry.ts`), so the public surface and the
+ *  owner routing stay one table. */
+type LayerStylePatch = {
+  label?: Partial<LabelConfig>;
+  border?: Partial<{ color: string; weight: number }>;
+};
+
 interface LayerAPI {
   /**
    * Null/undefined convention for the methods below that look a layer up
@@ -277,34 +294,31 @@ interface LayerAPI {
    *  discriminants: neither is persisted nor enters an event payload.
    *  @returns true when something was dropped. */
   dropPersisted: (id: string, scope: "order" | "all") => boolean;
-  /**
-   * Programmatically set a layer's label config — the same write the panel's
-   * Label rows perform: the patch is merged in the core label seam over the
-   * layer's resolved value, stored as user intent, the labels are repainted
-   * and the choice is persisted so it survives a reload. This closes the
-   * write side of the label dimension: a host that wants labels on a layer
-   * never has to synthesize a change event against a panel row it does not
-   * own.
+  /** The single public style write: one patch grouped by style domain, one
+   *  commit, one announcement. The same call serves an owned vector layer and
+   *  a delegated component surface (Heatmap/Measure).
    *
-   * Only an owned label surface accepts the write. An unregistered id, a
-   * detached panel, a surface whose capability slot declares no label
-   * dimension, and a patch naming no known field all return false. Delegated
-   * delegated layer (Heatmap/Measure) hands the patch to its styleApply hook
-   * instead of storing intent, so the caller sees the same boolean.
+   *  Semantics:
+   *  - An empty patch, an unknown domain key, a domain carrying no valid
+   *    field, an unregistered id, a detached panel, or a surface with no
+   *    capability for a named domain returns false and writes nothing.
+   *  - Every named domain is validated before any domain is written: a
+   *    second invalid domain leaves the first unwritten.
+   *  - When at least one domain actually changed, the changed domains are
+   *    written, the call returns true, and exactly one LAYER_STYLE_CHANGE is
+   *    published through the core style funnel. This public entry is
+   *    PROGRAMMATIC/SELF; the panel's own rows use INTENT/PANEL. A patch whose
+   *    domains are all no-ops returns false and publishes nothing.
+   *  - An owner apply that throws propagates unchanged and publishes nothing.
+   *    The write is not transactional across domains: a throw after an
+   *    earlier domain landed leaves that domain written (no rollback is
+   *    promised).
    *
-   * @returns true if a label field was written.
-   */
-  setLabel: (id: string, patch: Partial<LabelConfig>) => boolean;
-  /** The single public border write. Owned vector layers record intent and
-   *  repaint through the border dimension; a delegated layer (Heatmap) hands
-   *  the validated patch to its styleApply hook. Read back via getStyle(id).
+   *  Read back through {@link LayerAPI.getStyle}; this is a write surface,
+   *  never a read channel.
    *
-   *  Downstream-consumer rule: a write surface only — Heatmap/Measure keep reading View/labels;
-   *  this never becomes a read channel.
-   *
-   * @returns true if a border field was written.
-   */
-  setBorder: (id: string, patch: Partial<{ color: string; weight: number }>) => boolean;
+   *  @returns true when at least one style field was written. */
+  setStyle: (id: string, patch: LayerStylePatch) => boolean;
   /** One read-only projection derived from the same resolveOrderViewOf facade
    *  as the panel rows. Both implementations provide it; the lightweight stub
    *  returns an empty view, so a consumer never has to guard the slot. */
@@ -520,6 +534,7 @@ export type {
   LayerVisibilityCommand,
   StyleProvenance,
   LayerStyleSnapshot,
+  LayerStylePatch,
   FilterHostRegistration,
   LayerFilterCommandUnion,
   LayerFilterSlot,

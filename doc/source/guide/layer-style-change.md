@@ -26,8 +26,8 @@ bus through one core funnel, so the list is by entry point, not by component:
   writes are coalesced by `styleBag`, which announces once per committed
   frame batch.
 - The opacity projection -- an opacity write that moved the stored intent.
-- `LayerAPI.setLabel` / `LayerAPI.setBorder` -- the public write entries,
-  owned or delegated. A delegated component (`HeatmapControl`,
+- `LayerAPI.setStyle` -- the one public write entry, owned or delegated
+  through its `label` / `border` patch domains. A delegated component (`HeatmapControl`,
   `MeasureControl`) updates its own value and repaints, then the funnel
   announces once; the component never publishes the event itself.
 

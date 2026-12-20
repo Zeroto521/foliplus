@@ -1,6 +1,6 @@
 // Delegated style panel — for layers that own their style via the styleApply
 // hook (third-party canvas layers: heatmap, measure). Writes go through
-// LayerAPI.setLabel / setBorder; live values still come from the component's
+// the setStyle contract; live values still come from the component's
 // styleProvider read seam (the deprecated boundary: read-only, never a write
 // channel), while the border swatch reads the public getStyle snapshot. This
 // drawer holds no second value and calls no per-key setter. Moved verbatim from
@@ -59,7 +59,7 @@ const declaredKeys = (values: Record<string, unknown> | null): Set<string> =>
 
 /** Build the border-style row for a delegated layer (only HeatmapControl
  *  publishes border provisioning today). The row reads the effective values
- *  through LayerAPI.getStyle and writes through LayerAPI.setBorder — the same
+ *  through LayerAPI.getStyle and writes through the panel style entries — the same
  *  pair a host page uses — so the drawer and the public API cannot drift.
  *  Returns null when the layer publishes no delegated border. */
 const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
@@ -178,7 +178,7 @@ const renderDelegatedStylePanel = (
   // the same gate sweep the label panel uses. One collection decides
   // both the heading and the rows, so the two cannot drift. The
   // delegated-only border row is prepended before the registry sweep: it is
-  // not a registry dimension for this drawer (it writes through setBorder, the
+  // not a registry dimension for this drawer (it writes through the border entry, the
   // public sibling of the vector border descriptor).
   const rows = gatedRows(ui, layerId, DELEGATED_DIM_ORDER);
   if (borderRow || rows.length > 0) {

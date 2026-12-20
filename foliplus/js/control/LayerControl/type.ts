@@ -23,6 +23,26 @@ import type {
   StyleProvenance,
 } from "#core/layer/index.js";
 
+/** One pre-validated style-domain write. `changed` is known before anything
+ *  is written (the domain accepted at least one field); `commit` performs the
+ *  write and reports whether it landed;
+ *  `announces` says whether the commit path publishes the style event itself
+ *  (`true` = the caller wraps it in the core funnel, `false` = a deferred
+ *  owner such as the styleBag flush announces later). */
+export type StyleWritePlan = {
+  readonly changed: boolean;
+  readonly announces: boolean;
+  commit: () => boolean;
+};
+
+/** Metadata one dimension write forwards to its real commit point: the
+ *  event origin and whether that commit announces (the unified setStyle
+ *  suppresses the per-domain announcement because it publishes once). */
+export type StyleWriteContext = {
+  readonly origin?: EventOrigin;
+  readonly announce?: boolean;
+};
+
 export type {
   LabelConfig,
   IntentRow,
@@ -149,7 +169,7 @@ type LayerDimension<D = unknown> = {
     ui: LayerUI,
     layerId: string,
     patch: Partial<D> | D,
-    origin?: EventOrigin,
+    context?: StyleWriteContext,
   ) => void;
   /** Cohesive reset: drop the dimension's LayerIntentStore rows (values +
    *  provenance) and restore the author's styleBag face. May return the
