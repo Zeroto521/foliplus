@@ -161,7 +161,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/index.ts",
-    nearLine: 464,
+    nearLine: 457,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag, not the order kind',
@@ -844,7 +844,9 @@ describe("node-record membership tests use own keys", () => {
   // foliplus/js, never a sum of two pins.
   // The core content channel adds one: 464.
   // This PR adds the core style funnel plus the border and style write parts.
-  const PRODUCTION_FILES = 467;
+  // The visibility change slice replaces intentChange with the change channel
+  // and adds the visibility command and policy: 469.
+  const PRODUCTION_FILES = 469;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
