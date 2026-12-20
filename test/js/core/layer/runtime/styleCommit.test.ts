@@ -1,7 +1,7 @@
 // test/js/core/layer/runtime/styleCommit.test.ts
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS, type EventBus } from "#core/event/index.js";
-import { STYLE_ORIGIN, announceStyleChange, commitStyle } from "#core/layer/index.js";
+import { STYLE_ORIGIN, commitStyle } from "#core/layer/index.js";
 
 const busOf = () =>
   ({ publish: vi.fn() }) as unknown as EventBus & {
@@ -11,7 +11,7 @@ const busOf = () =>
 describe("styleCommit", () => {
   it("announces one committed change with its origin", () => {
     const bus = busOf();
-    announceStyleChange(bus, "L1", STYLE_ORIGIN.PANEL);
+    commitStyle(bus, "L1", () => true, STYLE_ORIGIN.PANEL);
     expect(bus.publish).toHaveBeenCalledTimes(1);
     expect(bus.publish).toHaveBeenCalledWith(
       EVENTS.LAYER_STYLE_CHANGE,

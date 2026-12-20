@@ -131,7 +131,7 @@ describe("label write funnel", () => {
   it("a delegated write that refuses the patch commits nothing", () => {
     const applied: unknown[] = [];
     const part = createLabelWritePart({
-      uiOf: () => null,
+      uiOf: () => ({ events: { publish: () => {} } }) as never,
       registryOf: () =>
         ({
           get: () => ({
@@ -139,6 +139,7 @@ describe("label write funnel", () => {
               applied.push(patch);
               return true;
             },
+            styleProvider: () => ({ labelShow: true }),
           }),
         }) as never,
       labelOf: () => {
@@ -153,7 +154,7 @@ describe("label write funnel", () => {
     ).toBe(false);
     expect(applied).toEqual([]);
     // Non-vacuous: the same branch commits one valid patch.
-    expect(part.setLabel("delegated", { show: true }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(part.setLabel("delegated", { show: false }, STYLE_ORIGIN.PANEL)).toBe(true);
     expect(applied).toHaveLength(1);
   });
 });

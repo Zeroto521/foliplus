@@ -21,7 +21,7 @@ import { EVENTS, type EventOrigin } from "#core/event/index.js";
 import {
   DIM,
   STYLE_ORIGIN,
-  announceStyleChange as announceCommittedStyle,
+  commitStyle,
   findLeaf,
   isArealStyleLeaf,
   walkLeaf,
@@ -567,7 +567,9 @@ const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
   if (box.source === EVENTS.LAYER_ITEM_CONTENT_CHANGE) return;
   const bus = (owner as Partial<LayerUI>).events;
   if (!bus) return;
-  announceCommittedStyle(bus, box.layerId, box.origin ?? STYLE_ORIGIN.PANEL);
+  // The batch apply already ran; the thunk reports it landed so the funnel
+  // owns the changed -> announced pairing.
+  commitStyle(bus, box.layerId, () => true, box.origin ?? STYLE_ORIGIN.PANEL);
 };
 /** Execute one box: reclaim the entry first, run inside the boundary
  *  second. The ordering is the whole contract — see the region header. The

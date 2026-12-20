@@ -160,12 +160,27 @@ const layerStylePatchKeys = (src: string): string[] => {
   return [...block.matchAll(/^\s{2}(\w+)\??:/gm)].map(match => match[1]!);
 };
 
+/** The public style surface: the one read and the one write. */
+const STYLE_SURFACE = ["getStyle", "setStyle"];
+
+/** A member that names the style surface or any DIM dimension, by the DIM
+ *  vocabulary rather than a hand-kept name list: a future `setFill` /
+ *  `setIcon` cannot slip past a `/style/` filter. */
+const looksStyleMember = (name: string): boolean => {
+  const lower = name.toLowerCase();
+  return (
+    lower.includes("style") ||
+    Object.values(DIM).some(dim => lower.includes(String(dim).toLowerCase()))
+  );
+};
+
 /** The style-related members of the public LayerAPI interface. */
 const layerApiStyleMembers = (src: string): string[] => {
   const block = /interface LayerAPI \{([\s\S]*?)\n\}/.exec(src)?.[1] ?? "";
   return [...block.matchAll(/^\s{2}(\w+)\??[:(]/gm)]
     .map(match => match[1]!)
-    .filter(name => /style/i.test(name));
+    .filter(looksStyleMember)
+    .sort();
 };
 
 describe("dimension registry table", () => {
@@ -863,8 +878,8 @@ describe("public style patch contract", () => {
     for (const [domain, dim] of registry) {
       if (!dims.has(dim)) hits.push(`${domain}: owner ${dim} is not a DIM member`);
     }
-    const styleMembers = members.filter(name => /style/i.test(name)).sort();
-    if (styleMembers.join() !== "getStyle,setStyle") {
+    const styleMembers = members.filter(looksStyleMember).sort();
+    if (styleMembers.join() !== STYLE_SURFACE.join()) {
       hits.push(`style surface must be getStyle+setStyle, got [${styleMembers}]`);
     }
     for (const retired of ["setLabel", "setBorder"]) {
@@ -928,6 +943,19 @@ describe("public style patch contract", () => {
         rows,
       ),
     ).toContain("setLabel: retired public style setter is back");
+  });
+
+  it("turns RED on a future style setter with a non-style name", () => {
+    expect(
+      domainProblems(
+        patchKeys,
+        PUBLIC_STYLE_PATCH,
+        [...apiStyleMembers, "setFill"],
+        rows,
+      ),
+    ).toContain(
+      "style surface must be getStyle+setStyle, got [getStyle,setFill,setStyle]",
+    );
   });
 
   it("keeps the domain union closed at compile time", () => {

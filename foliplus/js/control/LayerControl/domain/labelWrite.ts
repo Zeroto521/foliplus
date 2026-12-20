@@ -43,13 +43,27 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
   const plan = (id: string, patch: Partial<LabelConfig>): StyleWritePlan | null => {
     const layerInfo = registryOf().get(id);
     if (!layerInfo) return null;
+    const ui = uiOf();
+    if (!ui) {
+      warn("label write called before the panel is attached; no-op");
+      return null;
+    }
     const supplied = suppliedKeys(patch).length > 0;
     const apply = layerInfo.styleApply;
     if (typeof apply === "function") {
-      const normalized = labelPatch({} as LabelConfig, patch);
+      const normalized = labelPatch({}, patch);
       if (!supplied) return { status: "noop", commit: () => false };
       if (!normalized.changed) return { status: "invalid", commit: () => false };
-      const current = labelPatchFromProvider(layerInfo.styleProvider?.() ?? {}) ?? {};
+      // The component's own provider keys are its declared capability: a
+      // field it never publishes has no owner to paint it, so the domain is
+      // invalid instead of being silently ignored by styleApply.
+      const current = labelPatchFromProvider(layerInfo.styleProvider?.() ?? {});
+      if (
+        current === null ||
+        Object.keys(normalized.value).some(key => !Object.hasOwn(current, key))
+      ) {
+        return { status: "invalid", commit: () => false };
+      }
       if (isNoop(normalized.value, current)) {
         return { status: "noop", commit: () => false };
       }
@@ -57,11 +71,6 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
         status: "changed",
         commit: () => apply({ label: normalized.value }),
       };
-    }
-    const ui = uiOf();
-    if (!ui) {
-      warn("label write called before the panel is attached; no-op");
-      return null;
     }
     // Same two-layer gate the panel row and getStyle use: a surface that
     // cannot carry labels must not accept a write it can never paint.

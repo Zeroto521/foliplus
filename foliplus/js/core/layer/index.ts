@@ -113,11 +113,7 @@ export { buildRoleAggregates } from "./resolve/aggregate.js";
 export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
-export {
-  announceStyleChange,
-  commitStyle,
-  STYLE_ORIGIN,
-} from "./runtime/styleCommit.js";
+export { commitStyle, STYLE_ORIGIN } from "./runtime/styleCommit.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
 export {
   labelOf,

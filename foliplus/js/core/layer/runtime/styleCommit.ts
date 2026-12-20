@@ -23,8 +23,9 @@ const STYLE_ORIGIN = {
   PROGRAMMATIC: { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
 } as const satisfies Record<string, EventOrigin>;
 
-/** Announce one committed style change for a layer. Callers must have already
- *  accepted the write: a no-op or a failed write announces nothing. */
+/** Announce one committed style change for a layer. Module-private: only
+ *  commitStyle is exported, so nobody can announce without reporting a
+ *  changed write. */
 const announceStyleChange = (
   events: EventBus,
   id: string,
@@ -48,4 +49,4 @@ const commitStyle = (
   return changed;
 };
 
-export { announceStyleChange, commitStyle, STYLE_ORIGIN };
+export { commitStyle, STYLE_ORIGIN };

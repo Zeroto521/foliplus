@@ -88,12 +88,17 @@ describe("createLabelWritePart edge gates", () => {
     const part = createLabelWritePart({
       uiOf: () => ({ saveState }) as unknown as LayerUI,
       registryOf: () =>
-        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerRegistry,
+        ({
+          get: () => ({
+            styleApply: apply,
+            styleProvider: () => ({ labelShow: true }),
+          }),
+        }) as unknown as LayerRegistry,
       labelOf: () => ({ setConfig }) as unknown as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(true);
-    expect(apply).toHaveBeenCalledWith({ label: { show: true } });
+    expect(part.setLabel("x", { show: false }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(apply).toHaveBeenCalledWith({ label: { show: false } });
     expect(setConfig).not.toHaveBeenCalled();
     expect(saveState).not.toHaveBeenCalled();
   });
@@ -142,6 +147,7 @@ describe("createLabelWritePart edge gates", () => {
       registryOf: () =>
         ({
           get: () => ({
+            styleProvider: () => ({ labelShow: true }),
             styleApply: () => {
               throw new Error("style boom");
             },
@@ -150,9 +156,9 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
     });
-    expect(() => part.setLabel("x", { show: true }, STYLE_ORIGIN.PROGRAMMATIC)).toThrow(
-      "style boom",
-    );
+    expect(() =>
+      part.setLabel("x", { show: false }, STYLE_ORIGIN.PROGRAMMATIC),
+    ).toThrow("style boom");
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -166,5 +172,23 @@ describe("createLabelWritePart edge gates", () => {
     });
     expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(false);
     expect(warn).toHaveBeenCalled();
+  });
+
+  it("refuses a delegated write with no panel", () => {
+    const apply = vi.fn(() => true);
+    const part = createLabelWritePart({
+      uiOf: () => null,
+      registryOf: () =>
+        ({
+          get: () => ({
+            styleApply: apply,
+            styleProvider: () => ({ labelShow: true }),
+          }),
+        }) as unknown as LayerRegistry,
+      labelOf: () => ({}) as LabelManager,
+      warn: vi.fn(),
+    });
+    expect(part.setLabel("x", { show: false }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(apply).not.toHaveBeenCalled();
   });
 });

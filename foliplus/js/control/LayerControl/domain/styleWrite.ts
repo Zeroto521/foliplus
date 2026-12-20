@@ -11,12 +11,10 @@ import type { createBorderWritePart } from "./borderWrite.js";
 import type { createLabelWritePart } from "./labelWrite.js";
 import type { EventOrigin } from "#core/event/index.js";
 import {
-  type LabelConfig,
   type LayerRegistry,
   type LayerStylePatch,
   PUBLIC_STYLE_PATCH,
   type StylePatchDomain,
-  announceStyleChange,
   borderPatch,
   commitStyle,
   labelPatch,
@@ -82,28 +80,30 @@ const createStyleWritePart = (deps: StyleWriteDeps) => {
       if (typeof layerInfo.styleApply === "function") {
         // One component call carrying exactly the changed domains, normalised
         // through the core seams; the component paints once.
-        const label = labelChanged
-          ? labelPatch({} as LabelConfig, patch.label!).value
-          : undefined;
+        const label = labelChanged ? labelPatch({}, patch.label!).value : undefined;
         const border = borderChanged ? borderPatch({}, patch.border!).value : undefined;
         const write = (): boolean => layerInfo.styleApply!({ label, border });
         return events ? commitStyle(events, id, write, origin) : write();
       }
-      let changed = false;
-      if (labelChanged) changed = labelPlan!.commit() || changed;
-      if (borderChanged) {
-        try {
-          changed = borderPlan!.commit() || changed;
-        } catch (error) {
-          // The border owner threw after the label owner landed: undo the
-          // label so the failed call leaves no silent partial commit, then
-          // rethrow. The border owner's own partial write is its contract.
-          if (labelChanged) labelPlan!.revert?.();
-          throw error;
+      const land = (): boolean => {
+        let wrote = false;
+        if (labelChanged) wrote = labelPlan!.commit() || wrote;
+        if (borderChanged) {
+          try {
+            wrote = borderPlan!.commit() || wrote;
+          } catch (error) {
+            // The border owner threw after the label owner landed: undo the
+            // label so the failed call leaves no silent partial commit, then
+            // rethrow. The border owner's own partial write is its contract.
+            if (labelChanged) labelPlan!.revert?.();
+            throw error;
+          }
         }
-      }
-      if (changed && events) announceStyleChange(events, id, origin);
-      return changed;
+        return wrote;
+      };
+      // One funnel call for the whole patch: the announcement happens only
+      // after `land` reports a real write, and a throw skips it.
+      return events ? commitStyle(events, id, land, origin) : land();
     },
   };
 };

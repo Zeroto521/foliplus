@@ -571,6 +571,51 @@ describe("label write side (D2)", () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
+  it("refuses a delegated domain the component does not declare", () => {
+    const { manager, ui } = initFixture();
+    manager.map.hasLayer.mockReturnValue(true);
+    const apply = vi.fn(() => true);
+    manager.registerLayer({
+      id: "wo",
+      name: "WO",
+      role: "overlay",
+      layer: { options: {} },
+      // Label-only component (the Measure shape): no border provider key.
+      styleProvider: () => ({ labelShow: true }),
+      styleApply: apply,
+    } as never);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(
+      manager.setStyle("wo", { label: { show: false }, border: { weight: 5 } }),
+    ).toBe(false);
+    expect(apply).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+
+    // The declared domain alone still commits.
+    expect(manager.setStyle("wo", { label: { show: false } })).toBe(true);
+    expect(apply).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a delegated label field the component does not declare", () => {
+    const { manager, ui } = initFixture();
+    manager.map.hasLayer.mockReturnValue(true);
+    const apply = vi.fn(() => true);
+    manager.registerLayer({
+      id: "wp",
+      name: "WP",
+      role: "overlay",
+      layer: { options: {} },
+      styleProvider: () => ({ labelShow: true }),
+      styleApply: apply,
+    } as never);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(manager.setStyle("wp", { label: { color: "#ffffff" } })).toBe(false);
+    expect(apply).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+  });
+
   it("rejects a domain value that is not an object", () => {
     const layer = wrap(makeLeaf({ value: 1 }));
     const { manager, ui } = initFixture({
