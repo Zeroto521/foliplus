@@ -14,6 +14,7 @@ import {
 } from "./draw.js";
 import {
   EVENTS,
+  INTENT_VIA,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   SettledOperation,
