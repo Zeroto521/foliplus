@@ -17,11 +17,18 @@ type BoundaryEnforcement =
   | { readonly kind: "rules"; readonly rules: readonly string[] }
   | { readonly kind: "planned"; readonly batch: string; readonly reason: string };
 
+/** Where a boundary is read from. A real module is a repo path whose
+ *  existence the guard asserts; a concept spread over several files is a
+ *  label with the reason it cannot name one path. */
+type ReadSeam =
+  | { readonly path: string }
+  | { readonly label: string; readonly reason: string };
+
 type BoundaryEntry = {
   readonly id: number;
   readonly topic: string;
   readonly owner: BoundaryOwner;
-  readonly readSeam: string;
+  readonly readSeam: ReadSeam;
   readonly writeEntry: string;
   readonly event: string;
   readonly enforcement: BoundaryEnforcement;
@@ -42,7 +49,7 @@ type BoundaryRule = {
 
 const OWNERS: readonly BoundaryOwner[] = ["core", "control", "split"];
 /** B1 is this guard; later batches are the only legal deferrals. */
-const PLANNED_BATCHES = ["B2", "B3", "B4", "B5", "B6", "B7"] as const;
+const PLANNED_BATCHES = ["B3", "B4", "B5", "B6"] as const;
 
 /** The eight rows, in the note's order. */
 const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
@@ -50,7 +57,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     id: 1,
     topic: "panel DOM",
     owner: "control",
-    readSeam: "ui/panelController.ts createPanel/attachPanel",
+    readSeam: { path: "foliplus/js/control/LayerControl/ui/panelController.ts" },
     writeEntry: "control/LayerControl/ui/** DOM builders",
     event: "LAYER_OVERLAY_CLEAR",
     enforcement: {
@@ -62,7 +69,9 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     id: 2,
     topic: "overlay/surface state",
     owner: "split",
-    readSeam: "ui.overlayPanel.surface",
+    readSeam: {
+      path: "foliplus/js/control/LayerControl/ui/overlayPanel/openSurface.ts",
+    },
     writeEntry: "openSurface/closeSurface/clearSurface",
     event: "LAYER_OVERLAY_CLEAR",
     enforcement: { kind: "rules", rules: ["overlay-open-single-writer"] },
@@ -71,7 +80,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     id: 3,
     topic: "filter condition input",
     owner: "split",
-    readSeam: "LayerFilterModel",
+    readSeam: { path: "foliplus/js/core/layer/model/filterAst.ts" },
     writeEntry: "filter command -> applyCommand",
     event: "LAYER_FILTER_CHANGE",
     enforcement: {
@@ -85,7 +94,9 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     id: 4,
     topic: "label rendering",
     owner: "split",
-    readSeam: "View.layer(id).label (target)",
+    readSeam: {
+      path: "foliplus/js/control/LayerControl/ui/style/dimensionRegistry.ts",
+    },
     writeEntry: "label command -> dimension registry",
     event: "LAYER_VIEW_CHANGED",
     enforcement: {
@@ -99,7 +110,9 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     id: 5,
     topic: "focus session",
     owner: "split",
-    readSeam: "FocusSession snapshot",
+    readSeam: {
+      path: "foliplus/js/control/LayerControl/ui/focus/focusController.ts",
+    },
     writeEntry: "focus/cancel command",
     event: "semantic focus event",
     enforcement: {
@@ -113,7 +126,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     id: 6,
     topic: "export clipping",
     owner: "control",
-    readSeam: "export session state",
+    readSeam: { path: "foliplus/js/control/ExportControl/session.ts" },
     writeEntry: "ExportControl crop/session",
     event: "BEFORE_EXPORT/AFTER_EXPORT",
     enforcement: {
@@ -127,7 +140,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     id: 7,
     topic: "timer owner",
     owner: "split",
-    readSeam: "owner scope timer handle",
+    readSeam: { path: "foliplus/js/platform/timer.ts" },
     writeEntry: "platform timer primitive",
     event: "none",
     enforcement: { kind: "rules", rules: ["raw-timers-only-in-platform"] },
@@ -136,7 +149,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     id: 8,
     topic: "event bus wiring",
     owner: "split",
-    readSeam: "map.foliplus.events",
+    readSeam: { path: "foliplus/js/core/event/eventBus.ts" },
     writeEntry: "publish()",
     event: "EVENTS.*",
     enforcement: { kind: "rules", rules: ["event-bus-single-instance"] },
@@ -343,12 +356,24 @@ const boundaryProblems = (
   for (const entry of entries) {
     const fields: [string, string][] = [
       ["topic", entry.topic],
-      ["readSeam", entry.readSeam],
       ["writeEntry", entry.writeEntry],
       ["event", entry.event],
     ];
     for (const [label, value] of fields) {
       if (value.trim().length === 0) problems.push(`#${entry.id}: empty ${label}`);
+    }
+    const seam = entry.readSeam;
+    if ("path" in seam) {
+      if (!seam.path.startsWith("foliplus/js/")) {
+        problems.push(`#${entry.id}: read seam path must live under foliplus/js`);
+      }
+    } else {
+      if (seam.label.trim().length === 0) {
+        problems.push(`#${entry.id}: empty read seam label`);
+      }
+      if (seam.reason.trim().length < 20) {
+        problems.push(`#${entry.id}: read seam label reason too short`);
+      }
     }
     if (!OWNERS.includes(entry.owner)) {
       problems.push(`#${entry.id}: unknown owner ${entry.owner}`);
@@ -372,6 +397,14 @@ const boundaryProblems = (
       }
     }
   }
+  const usedBatches = new Set(
+    entries.flatMap(entry =>
+      entry.enforcement.kind === "planned" ? [entry.enforcement.batch] : [],
+    ),
+  );
+  for (const batch of PLANNED_BATCHES) {
+    if (!usedBatches.has(batch)) problems.push(`${batch}: planned batch has no row`);
+  }
   for (const rule of rules) {
     if (!referenced.has(rule.id)) problems.push(`${rule.id}: rule has no owning row`);
     if (rule.statement.trim().length === 0) {
@@ -393,5 +426,24 @@ const boundaryProblems = (
   return problems;
 };
 
-export { BOUNDARY_ENTRIES, BOUNDARY_RULES, boundaryProblems, ruleViolations };
-export type { BoundaryEntry, BoundaryRule };
+/** Read-seam paths the tree no longer has. `exists` is injected so the guard
+ *  can prove the check with a fake path instead of trusting the real tree. */
+const missingReadSeamPaths = (
+  entries: readonly BoundaryEntry[],
+  exists: (path: string) => boolean,
+): string[] =>
+  entries.flatMap(entry => {
+    const seam = entry.readSeam;
+    return "path" in seam && !exists(seam.path)
+      ? [`#${entry.id}: missing read seam ${seam.path}`]
+      : [];
+  });
+
+export {
+  BOUNDARY_ENTRIES,
+  BOUNDARY_RULES,
+  boundaryProblems,
+  missingReadSeamPaths,
+  ruleViolations,
+};
+export type { BoundaryEntry, BoundaryRule, ReadSeam };

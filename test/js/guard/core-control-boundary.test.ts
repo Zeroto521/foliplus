@@ -9,10 +9,11 @@ import {
   BOUNDARY_ENTRIES,
   BOUNDARY_RULES,
   boundaryProblems,
+  missingReadSeamPaths,
   ruleViolations,
 } from "./shared/coreControlBoundary.js";
 import { walkProductionTs } from "./shared/source-scan.js";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -76,6 +77,45 @@ describe("core/control boundary manifest", () => {
     expect(boundaryProblems(broken, BOUNDARY_RULES)).toContain(
       `#${planned.id}: unknown batch B99`,
     );
+  });
+
+  it("rejects a planned batch that no row defers to (stale)", () => {
+    // The legal-batch list is a claim about the table: a value left in it after
+    // its row moved to another batch would silently widen what counts as planned.
+    const planned = BOUNDARY_ENTRIES.find(
+      entry => entry.enforcement.kind === "planned",
+    );
+    if (planned === undefined) throw new Error("no planned row");
+    const stale = planned.enforcement.kind === "planned" ? planned.enforcement.batch : "";
+    const moved = BOUNDARY_ENTRIES.map(entry =>
+      entry.id === planned.id
+        ? {
+            ...entry,
+            enforcement: {
+              kind: "planned" as const,
+              batch: stale === "B3" ? "B4" : "B3",
+              reason: "a reason long enough to pass the length check",
+            },
+          }
+        : entry,
+    );
+    expect(boundaryProblems(moved, BOUNDARY_RULES)).toContain(
+      `${stale}: planned batch has no row`,
+    );
+  });
+
+  it("names a read seam that still exists", () => {
+    expect(
+      missingReadSeamPaths(BOUNDARY_ENTRIES, path => existsSync(resolve(ROOT, path))),
+    ).toEqual([]);
+  });
+
+  it("rejects a read seam path that no longer exists (negative fixture)", () => {
+    const [first] = BOUNDARY_ENTRIES;
+    const fake = [{ ...first, readSeam: { path: "foliplus/js/gone.ts" } }];
+    expect(missingReadSeamPaths(fake, () => false)).toEqual([
+      `#${first.id}: missing read seam foliplus/js/gone.ts`,
+    ]);
   });
 });
 
