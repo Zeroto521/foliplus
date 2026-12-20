@@ -24,6 +24,14 @@ const CONTRACT: Record<string, string[]> = {
   "data-foliplus-export": ["core/exportContract.ts"],
 };
 
+/** Whether `text` spells `attr` as a whole attribute token. Attribute names
+ *  continue with letters, digits, `_` and `-`, so `data-role-name` is a
+ *  different attribute from `data-role` - a substring test conflates them. */
+const mentionsAttribute = (text: string, attr: string): boolean =>
+  new RegExp(
+    `(?<![\\w-])${attr.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`,
+  ).test(text);
+
 /** Bare contract-attribute spellings outside their owner, keyed by file:line. */
 const bareAttributeSites = (
   sources: { rel: string; src: string }[],
@@ -36,12 +44,7 @@ const bareAttributeSites = (
       .forEach((line, i) => {
         for (const attr of Object.keys(contract)) {
           if (contract[attr].includes(rel)) continue;
-          if (
-            line.includes(`"${attr}"`) ||
-            line.includes(`'${attr}'`) ||
-            line.includes(`\`${attr}\``) ||
-            line.includes(attr)
-          ) {
+          if (mentionsAttribute(line, attr)) {
             found.push(`${rel}:${i + 1}: bare "${attr}"`);
           }
         }
@@ -61,7 +64,7 @@ const staleContractEntries = (
       const source = sources.find(s => s.rel === owner);
       // Comments are not executable: a renamed constant whose old name survives
       // only in a comment is stale, not live (same strip the bare-site scan uses).
-      if (!source || !stripComments(source.src).includes(attr)) {
+      if (!source || !mentionsAttribute(stripComments(source.src), attr)) {
         stale.push(`${attr}: ${owner}`);
       }
     }
@@ -129,6 +132,30 @@ describe("data-attribute contract", () => {
         { "data-probe": ["control/LayerControl/const.ts"] },
       ),
     ).toEqual([]);
+  });
+
+  it("does not read a longer attribute name as a shorter one", () => {
+    // `data-role-name` contains `data-role`: a substring check would both
+    // report the longer name as a bare short site and keep the short entry
+    // live after its owner stopped spelling it.
+    const longer = [
+      {
+        rel: "control/LayerControl/ui/listPanel/cursor.ts",
+        src: 'el.getAttribute("data-role-name");',
+      },
+    ];
+    expect(bareAttributeSites(longer, CONTRACT)).toEqual([]);
+    expect(
+      staleContractEntries(
+        [
+          {
+            rel: "control/LayerControl/const.ts",
+            src: 'const ROLE_NAME = "data-role-name";',
+          },
+        ],
+        { "data-role": ["control/LayerControl/const.ts"] },
+      ),
+    ).toEqual(["data-role: control/LayerControl/const.ts"]);
   });
 
   it("PaintDimension.key is the closed dimension vocabulary, not string", () => {
