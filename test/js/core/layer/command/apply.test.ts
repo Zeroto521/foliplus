@@ -87,6 +87,17 @@ describe("applyOrder", () => {
     ]);
   });
 
+  it("an equal but new document is not a no-op: the reference is the contract", () => {
+    // No deep compare by design: a port returning a fresh object with equal
+    // content re-runs every step, so the port contract is "same reference
+    // while unchanged" and `force` is the only replay hook.
+    const current = doc();
+    const equalCopy = doc();
+    const { p, calls } = ports(current);
+    expect(applyOrder(equalCopy, { persist: true }, p)).not.toBeNull();
+    expect(calls[0]).toBe("assign");
+  });
+
   it("skips persist but still publishes when persist is false", () => {
     const current = doc();
     const { p, calls } = ports(current);

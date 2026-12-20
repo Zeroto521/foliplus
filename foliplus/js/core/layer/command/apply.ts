@@ -15,10 +15,22 @@ import type { ViewChangeHint } from "#core/event/index.js";
 interface ApplyOpts {
   /** `auto` persists only when the run step actually changed the doc. */
   persist: boolean | "auto";
+  /** Replay the whole sequence even when `next` is the current reference.
+   *  Reserved for an explicit recalculation; an ordinary command leaves it
+   *  unset so a pure doc→doc no-op stays free. */
   force?: boolean;
 }
 
 interface ApplyPorts {
+  /** The exact document reference last committed through this port.
+   *
+   *  Apply's no-op gate is reference equality (`next === current`), not a
+   *  deep compare: a deep compare costs O(doc) on every command and can call
+   *  two different documents "equal" when their identity is what the
+   *  persistence and view layers rely on. A port must therefore return the
+   *  same reference while nothing changed; a fresh object with equal content
+   *  is treated as a real change and re-runs the sequence. `opts.force` is
+   *  the controlled replay hook for a caller that needs the sequence anyway. */
   current: OrderDoc;
   layers: readonly LayerRecord[];
   assign(doc: OrderDoc): void;
