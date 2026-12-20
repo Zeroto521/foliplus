@@ -1,4 +1,4 @@
-// test/js/core/layer/model/intentDoc — the intent domain codec: shared structure, filter gate, opaque dimensions.
+// test/js/core/layer/model/layerDoc/intent — the intent domain codec: shared structure, filter gate, opaque dimensions.
 import { describe, expect, it } from "vitest";
 import { layerDocKeyOf, layerIntentDomainOf } from "#core/layer/index.js";
 

@@ -16,7 +16,7 @@ import {
   type LayerIntentDoc,
   type LayerIntentEntry,
   layerIntentDomainOf,
-} from "./intentDoc.js";
+} from "./layerDoc/intent.js";
 import type { MapLike } from "#platform/type.js";
 
 /** A stored layer entry is empty when it carries no override, label or filter:

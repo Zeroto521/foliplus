@@ -1,4 +1,4 @@
-// core/layer/model/intentDoc — the `intent` domain of the one LayerDoc record.
+// core/layer/model/layerDoc/intent — the `intent` domain of the one LayerDoc record.
 //
 // The domain has two owners: the filter runtime (core) owns
 // layers[id].filter[namespace], and LayerControl owns renamedNames plus the
@@ -6,9 +6,9 @@
 // module-level codec, so one parser owns the slice. The codec understands the
 // shared structure only: a string-only rename map, opaque per-layer entries and
 // the filter slot envelope with its AST gate. It never names a control field.
-import { type LayerFilterState, parseFilterState } from "./filterIntent.js";
-import { layerDocDomainOf } from "./layerDoc/index.js";
-import { parsePersistedFilter } from "./persistedFilter.js";
+import { type LayerFilterState, parseFilterState } from "../filterIntent.js";
+import { layerDocDomainOf } from "./index.js";
+import { parsePersistedFilter } from "../persistedFilter.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 

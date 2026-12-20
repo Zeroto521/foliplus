@@ -162,7 +162,7 @@
   "core/layer/model/doc",
   "core/layer/model/filterDoc",
   "core/layer/model/layerDoc/index",
-  "core/layer/model/intentDoc",
+  "core/layer/model/layerDoc/intent",
   "core/layer/model/persistedFilter",
   "core/layer/model/kind",
   "core/layer/model/merge",

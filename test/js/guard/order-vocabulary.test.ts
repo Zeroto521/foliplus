@@ -839,7 +839,7 @@ describe("node-record membership tests use own keys", () => {
    *  a reviewed change, not a smaller floor. Update when a module is added. */
   // 463 on the merged tree = main's 453 (view-change channel, presence
   // announcement funnel, intent channel) + S2's nine persistence modules (the
-  // six core/persistence files, core/layer/intentDoc.ts, MeasureControl/record.ts
+  // six core/persistence files, core/layer/model/layerDoc/intent.ts, MeasureControl/record.ts
   // and SearchControl/record.ts). The number is the measured walk of
   // foliplus/js, never a sum of two pins.
   // B4b-2b adds the core ContentChangeChannel: 464.
