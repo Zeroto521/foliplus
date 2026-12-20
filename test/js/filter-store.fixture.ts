@@ -10,9 +10,9 @@ import {
   type FilterRecord,
   type LayerFilter,
   type LayerFilterState,
+  createLayerDocFilterAdapter,
   flushLayerDoc,
-  readLayerDoc,
-  saveLayerDoc,
+  layerIntentDomainOf,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 
@@ -36,7 +36,7 @@ type PersistedIntent = {
 };
 
 const recordOf = (map: MapWithFoliplus): PersistedIntent =>
-  (readLayerDoc(map as never)?.intent ?? {}) as PersistedIntent;
+  (layerIntentDomainOf(map as never).read() ?? {}) as PersistedIntent;
 
 const runtimes = new WeakMap<MapWithFoliplus, FilterRuntime>();
 
@@ -104,30 +104,12 @@ const installFilterApi = (map: MapWithFoliplus, runtime: FilterRuntime): void =>
 
 const configureTestFilterStore = (map: MapWithFoliplus): void => {
   map.foliplus ??= {};
-  const runtime = bindFilterPersistence(map as never, {
-    read: () => filterRecordOf(map),
-    write: (next: FilterRecord | undefined) => {
-      const record = recordOf(map);
-      const layers: Record<string, PersistedLayer> = {};
-      for (const [layerId, state] of Object.entries(record.layers ?? {})) {
-        if (state.filter === undefined) {
-          layers[layerId] = state;
-          continue;
-        }
-        const { filter: _dropped, ...rest } = state;
-        layers[layerId] = rest;
-      }
-      for (const [layerId, byNamespace] of Object.entries(next ?? {})) {
-        const state = layers[layerId] ?? { overrides: [] };
-        const filter: LayerFilterState = { ...state.filter };
-        for (const [namespace, intent] of Object.entries(byNamespace)) {
-          filter[namespace] = { value: intent.value, owned: true };
-        }
-        layers[layerId] = { ...state, filter };
-      }
-      saveLayerDoc(map as never, { intent: { ...record, layers } });
-    },
-  });
+  // The production adapter is the one LayerDoc filter writer: the fixture must
+  // not keep a second copy of its merge rules.
+  const runtime = bindFilterPersistence(
+    map as never,
+    createLayerDocFilterAdapter(map as never),
+  );
   runtimes.set(map, runtime);
   installFilterApi(map, runtime);
 };

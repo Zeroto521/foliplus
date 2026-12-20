@@ -232,12 +232,17 @@ describe("persist", () => {
     expect(loadOrderDoc(map)).toEqual(d);
     expect(layerDocKeyOf(map)).toContain("layer_doc");
     window.localStorage.removeItem(layerDocKeyOf(map));
-    expect(loadOrderDoc(map)).toBeNull();
+    // A new map identity is a new mount: the kernel reads storage again
+    // instead of answering from the authority it already loaded.
+    expect(loadOrderDoc(mapLike())).toBeNull();
   });
 
   it("returns null for an invalid shape (no migration)", () => {
     const map = mapLike();
-    saveOrderDoc(map, { version: 2, nodes: { x: 1 } } as unknown as OrderDoc);
+    window.localStorage.setItem(
+      layerDocKeyOf(map),
+      JSON.stringify({ version: 2, order: { version: 2, nodes: { x: 1 } } }),
+    );
     expect(loadOrderDoc(map)).toBeNull();
     window.localStorage.removeItem(layerDocKeyOf(map));
   });
@@ -277,7 +282,10 @@ describe("persist", () => {
         "layer:x": { kind: ORDER_KIND.LAYER, parent: "folder:overlay:d", rank: "a0" },
       },
     };
-    saveOrderDoc(map, over);
+    window.localStorage.setItem(
+      layerDocKeyOf(map),
+      JSON.stringify({ version: 2, order: over }),
+    );
     const loaded = loadOrderDoc(map);
     expect(loaded).not.toBeNull();
     // x is preserved and re-hung on the nearest legal container (b); the

@@ -1,7 +1,8 @@
 // control/HeatmapControl/manager/type — manager construction types and the narrow collaborator host.
-import type { SavedConfig, SelectedPoint, StyleDefaults } from "../type.js";
+import type { SelectedPoint, StyleDefaults } from "../type.js";
 import type { HeatmapControlUI } from "../ui/index.js";
 import type { HeatmapCache, HeatmapSharedState } from "./host.js";
+import type { SavedConfigRecord } from "./persistence.js";
 import type { EventBus, SettledOperation } from "#core/event/index.js";
 import type {
   DelegatedStylePatch,
@@ -14,7 +15,6 @@ import type { ClassifyMethod } from "#core/value/index.js";
 import type { ConfigHeatmap, NumberStyle } from "#foliplus/config-schema.js";
 import type { Debounced } from "#platform/debounce.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
-import type { Persisted } from "#platform/storage.js";
 import type { Logger } from "#platform/type.js";
 
 /** A point layer collected from LayerControl. */
@@ -96,7 +96,7 @@ interface HeatmapHost {
   removeLayerDeletedListener: () => void;
   removeContentChangeListener: () => void;
   removeExportListener: () => void;
-  persist: Persisted;
+  saved: SavedConfigRecord;
   // cross-part methods — called via the host so prototype spies still intercept
   initPersistence(): void;
   initStyleDelegation(): StyleDefaults;
@@ -122,8 +122,7 @@ interface HeatmapHost {
   syncSourceMeta(): void;
   effectiveField(): string;
   getSelectedPoints(): SelectedPoint[];
-  flush(): void;
-  loadSavedConfig(): SavedConfig | null;
+  disposePersistence(): void;
 }
 
 export type { FilterResetScope, HeatmapHost, HeatmapManagerEnv, PointLayerInfo };

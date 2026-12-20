@@ -6,7 +6,7 @@
 // not here, so removing the control left them floating. Teardown now withdraws
 // the request gates first (a late provider response settles inert), then runs the
 // named steps over the resources the control actually owns.
-import { flushHistory } from "./history.js";
+import { disposeHistory, flushHistory } from "./history.js";
 import { releaseOwnedLayers } from "./owned.js";
 import { removePanel } from "./panel.js";
 import { invalidateRequests } from "./request.js";
@@ -37,7 +37,8 @@ const destroyControl = (ctrl: DestroyableControl): void => {
       ["cancel-fetch", () => ctrl.debouncedFetch?.cancel()],
       ["abort-suggest", () => ctrl.suggestAbortController?.abort()],
       ["release-layers", () => releaseOwnedLayers(ctrl)],
-      ["flush-history", () => flushHistory(ctrl)],
+      ["flush-history", () => flushHistory()],
+      ["dispose-history", () => disposeHistory()],
       ["release-timers", () => ctrl.timers.dispose()],
       ["detach-mode-btn", () => (ctrl.modeBtn.onclick = null)],
       ["detach-clear-btn", () => (ctrl.clearBtn.onclick = null)],

@@ -6,11 +6,19 @@ import {
   FILTER_SOURCE,
   type LayerAPI,
   type LayerFilter,
+  type LayerIntentDoc,
   ensureLayerAPI,
   flushLayerDoc,
-  readLayerDoc,
-  saveLayerDoc,
+  layerDocKeyOf,
+  layerIntentDomainOf,
 } from "#core/layer/index.js";
+
+const storedIntent = (map: unknown): Record<string, any> | undefined =>
+  (
+    JSON.parse(window.localStorage.getItem(layerDocKeyOf(map as never)) ?? "null") as {
+      intent?: Record<string, any>;
+    } | null
+  )?.intent;
 
 const RANGE: LayerFilter = {
   kind: "atom",
@@ -82,11 +90,10 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
     expect(manager.getFilterSlot("overlay1", "points")?.owned).toBe(true);
     expect(manager.getFilterModel("overlay1", "points")?.filter).toEqual(USER_RANGE);
     flushLayerDoc(map as never);
-    expect(
-      (readLayerDoc(map as never)?.intent as any)?.layers?.overlay1?.filter?.[
-        "dynamic:points"
-      ],
-    ).toEqual({ value: USER_RANGE, owned: true });
+    expect(storedIntent(map)?.layers?.overlay1?.filter?.["dynamic:points"]).toEqual({
+      value: USER_RANGE,
+      owned: true,
+    });
 
     // Later operations on the controller land in the host and the cached stub
     // reads the same runtime (no stale API object).
@@ -131,17 +138,18 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
     const { manager, map } = initFixture({
       beforeController: m => {
         (window as unknown as { map: unknown }).map = m;
-        saveLayerDoc(m, {
-          intent: {
-            renamedNames: {},
-            layers: {
-              base1: {
-                overrides: [],
-                filter: { generic: { value: RANGE, owned: true } },
+        layerIntentDomainOf(m as never).submitSync(
+          () =>
+            ({
+              renamedNames: {},
+              layers: {
+                base1: {
+                  overrides: [],
+                  filter: { generic: { value: RANGE, owned: true } },
+                },
               },
-            },
-          },
-        } as never);
+            }) as LayerIntentDoc,
+        );
       },
     });
     // base1 is a base layer: no generic host is registered for it.
@@ -156,8 +164,6 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
     expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.owned).toBe(false);
     flushLayerDoc(map as never);
-    expect(
-      (readLayerDoc(map as never)?.intent as any)?.layers?.base1?.filter,
-    ).toBeUndefined();
+    expect(storedIntent(map)?.layers?.base1?.filter).toBeUndefined();
   });
 });

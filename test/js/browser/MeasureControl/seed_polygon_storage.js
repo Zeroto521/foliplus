@@ -16,5 +16,8 @@
       area: 500000,
     },
   ];
-  localStorage.setItem(window.__measureStorageKey, JSON.stringify(data));
+  localStorage.setItem(
+    window.__measureStorageKey,
+    JSON.stringify({ version: 1, items: data }),
+  );
 };

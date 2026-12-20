@@ -649,6 +649,10 @@ class MeasureManager {
             }
           },
         ],
+        // Flush and release this instance's measure record capability; the
+        // last instance on the map unregisters the record. Stored measurements
+        // stay, so a re-add restores them.
+        ["dispose-measure-record", () => this.store.dispose()],
       ],
       failure => this.log.warn(`destroy step "${failure.name}" threw`, failure.error),
     );

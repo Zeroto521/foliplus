@@ -2,6 +2,7 @@
 // Each part factory in composition.ts binds one host; the manager implements this
 // interface structurally (its explicit class methods are the cross-part calls), so a
 // part never imports the manager class and there is no cycle.
+import type { ExportBoundsRecord } from "./persistence.js";
 import type {
   CropRect,
   ExportPhase,
@@ -64,6 +65,8 @@ interface ExportHost {
   nudgeActiveKey?: string;
   pixelOverLimit: boolean;
   savedBounds: SavedBounds | null;
+  /** The export-rectangle durable-record capability (see persistence.ts). */
+  boundsRecord: ExportBoundsRecord;
   exportOverlay: HTMLElement | null;
   exportOverlayCleanup?: (() => void) | null;
   isExporting: boolean;

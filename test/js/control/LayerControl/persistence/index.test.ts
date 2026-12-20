@@ -20,9 +20,12 @@ const seedStorage = (record: unknown) => {
     CONST.STORAGE.KEY,
     JSON.stringify({ version: 2, intent: record }),
   );
+  // A fresh map identity is a fresh mount: the persistence kernel reads the
+  // seeded record instead of answering from the previous seed's authority.
+  window.map = { ...window.map };
 };
 
-/** Spy `Storage.saveVersionedObject` so a test can count writes without touching
+/** Spy `Storage.saveRecord` so a test can count writes without touching
  *  localStorage -- the record under assertion is the payload the spy received. */
 const spySave = () => vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
 
@@ -1357,6 +1360,55 @@ describe("LayerPersistence", () => {
       vi.useRealTimers();
     });
 
+    it("carries a dimension another owner wrote on the same layer entry", () => {
+      // The intent codec keeps dimensions it does not own verbatim (a future
+      // other owner on layers[id]). This projection is authoritative for
+      // LayerControl's dimensions only: a rename write, and a live layers
+      // projection that dropped the id, must both carry the opaque dimension.
+      seedStorage({
+        layers: {
+          a: { overrides: [], futureDimension: "kept" },
+          b: { futureDimension: 7 },
+        },
+      });
+      vi.useFakeTimers();
+      const save = spySave();
+      const p = makePersistence();
+      p.schedule({ renamedNames: () => ({ a: "A" }) });
+
+      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
+
+      expect(lastRecord(save).layers.a).toEqual({ futureDimension: "kept" });
+      expect(lastRecord(save).layers.b).toEqual({ futureDimension: 7 });
+
+      p.schedule({ layers: () => ({}) });
+      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
+      expect(lastRecord(save).layers).toEqual({
+        a: { futureDimension: "kept" },
+        b: { futureDimension: 7 },
+      });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it("never replays an older instance's dimension over a newer write", () => {
+      // Two LayerPersistence instances share the intent domain. The first
+      // scheduled a rename, the second overwrote it, and the first then
+      // writes an unrelated dimension: an accumulated projection would
+      // replay the stale rename getter over the newer value.
+      vi.useFakeTimers();
+      const save = spySave();
+      const first = makePersistence();
+      const second = makePersistence();
+      first.schedule({ renamedNames: () => ({ a: "A" }) });
+      second.schedule({ renamedNames: () => ({ a: "B" }) });
+      first.schedule({ layers: () => ({}) });
+      first.flushAll();
+      expect(lastRecord(save).renamedNames).toEqual({ a: "B" });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
     it("writes the whole record to the single key", () => {
       vi.useFakeTimers();
       const save = spySave();
@@ -1371,7 +1423,7 @@ describe("LayerPersistence", () => {
           version: 2,
           intent: expect.any(Object),
         }),
-        "LayerControl",
+        "LayerDoc",
       );
       save.mockRestore();
       vi.useRealTimers();

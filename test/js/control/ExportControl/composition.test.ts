@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ExportManager } from "#control/ExportControl/manager.js";
 
 // Prototype-surface contract: the explicit-composition refactor keeps the
-// exact same 38-name public surface. The 34 delegated names are now partitioned
+// exact same 39-name public surface. The 35 delegated names are now partitioned
 // across three composed parts; the class body owns each name as a one-line
 // delegate, and no declare skeleton or prototype table may come back.
 const CLASS_METHODS = [
@@ -22,6 +22,7 @@ const EXPORT_MANAGER_SURFACE = [
   "checkPixelLimit",
   "claimDownload",
   "defaultRect",
+  "disposeSavedBounds",
   "doExport",
   "doRender",
   "downloadGeoTiff",
@@ -75,7 +76,7 @@ const duplicateOwners = (groups: ReadonlyArray<ReadonlyArray<string>>): string[]
 };
 
 describe("ExportManager prototype surface (explicit composition)", () => {
-  it("the prototype contract equals the 38-name snapshot (both directions)", () => {
+  it("the prototype contract equals the 39-name snapshot (both directions)", () => {
     expect(prototypeNames(ExportManager.prototype)).toEqual(EXPORT_MANAGER_SURFACE);
   });
 

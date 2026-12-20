@@ -4,14 +4,26 @@ import {
   type OrderDoc,
   PLACEMENT_SOURCE,
   assignmentOf,
+  flushLayerDoc,
   folderKeyByName,
+  layerDocDomainOf,
   layerDocKeyOf,
   loadOrderDoc,
   saveOrderDoc,
 } from "#core/layer/index.js";
 import { saveRecord } from "#platform/storage.js";
 
-const map = { getContainer: () => ({ id: "persist-probe" }) };
+/** A domain payload that is already parsed JSON, for the cross-domain write in
+ *  the drop test (the real ui codec belongs to LayerControl). */
+const OPAQUE_CODEC = {
+  parse: (value: unknown): unknown => value,
+  serialize: (value: unknown): unknown => value,
+};
+
+// A fresh map identity per test: the persistence kernel reads a record once
+// per mount, so a test that seeds storage must look like a new page.
+const newMap = () => ({ getContainer: () => ({ id: "persist-probe" }) });
+let map = newMap();
 const savedNode = (assignment?: string) => ({
   nodes: {
     "layer:a": {
@@ -24,7 +36,10 @@ const savedNode = (assignment?: string) => ({
 });
 
 describe("loadOrderDoc", () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    window.localStorage.clear();
+    map = newMap();
+  });
 
   it("repairs an illegal saved assignment instead of discarding the layout", () => {
     saveRecord(
@@ -76,6 +91,27 @@ describe("loadOrderDoc", () => {
       "LayerControl",
     );
     expect(loadOrderDoc(map)).toBeNull();
+  });
+
+  it("drops an unreadable order slice from the next written envelope", () => {
+    // The order codec refused the stored slice: the domain is missing from now
+    // on, so a later write of another domain must not resurrect the bad raw
+    // value (the drop is the documented policy, not a silent merge).
+    saveRecord(
+      layerDocKeyOf(map),
+      { version: 2, order: { nodes: "nope" }, ui: { panelOpen: true } },
+      "LayerControl",
+    );
+    expect(loadOrderDoc(map)).toBeNull();
+    layerDocDomainOf(map, "ui", OPAQUE_CODEC).submitSync(() => ({
+      panelOpen: false,
+    }));
+    flushLayerDoc(map);
+    const stored = JSON.parse(
+      window.localStorage.getItem(layerDocKeyOf(map)) ?? "null",
+    ) as Record<string, unknown>;
+    expect(stored.order).toBeUndefined();
+    expect(stored.ui).toEqual({ panelOpen: false });
   });
 
   it("round-trips a renamed folder and its suffixed sibling", () => {

@@ -4,45 +4,113 @@
 import * as CONST from "./const.js";
 import type { ExportHost } from "./host.js";
 import type { SavedBounds } from "./type.js";
-import { type GeoBounds, boundsToRect, isCoordInBounds } from "#core/geo/index.js";
+import {
+  type GeoBounds,
+  type LatLngPoint,
+  boundsToRect,
+  isCoordInBounds,
+} from "#core/geo/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
+import {
+  type DomainCodec,
+  type DomainHandle,
+  persistenceKernelOf,
+} from "#core/persistence/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
-import * as Storage from "#platform/storage.js";
 import { nextFrame } from "#platform/throttle.js";
+import type { MapLike } from "#platform/type.js";
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 const T = createScopedTranslator(CONFIG);
 
+/** The record's typed domain map: one slice, named as the stored envelope
+ *  field so the physical shape (`{version, data}`) is unchanged. */
+type ExportDomains = { data: SavedBounds };
+
+/** Read a stored rectangle only when both corners are objects with finite
+ *  numbers: a hand-edited or older payload carries whatever it likes. */
+const asBounds = (raw: unknown): SavedBounds | undefined => {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const { nw, se } = raw as { nw?: unknown; se?: unknown };
+  const corner = (value: unknown): LatLngPoint | undefined => {
+    if (value === null || typeof value !== "object") return undefined;
+    const { lat, lng } = value as { lat?: unknown; lng?: unknown };
+    if (typeof lat !== "number" || typeof lng !== "number") return undefined;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return undefined;
+    return { lat, lng };
+  };
+  const nwPoint = corner(nw);
+  const sePoint = corner(se);
+  if (!nwPoint || !sePoint) return undefined;
+  if (
+    !isCoordInBounds(nwPoint.lng, nwPoint.lat) ||
+    !isCoordInBounds(sePoint.lng, sePoint.lat)
+  ) {
+    return undefined;
+  }
+  return { nw: nwPoint, se: sePoint };
+};
+
+/** The one rectangle codec. A payload it refuses reads as a missing domain and
+ *  is dropped from the next envelope write (no migration); a record of another
+ *  version never reaches it (the kernel's version gate discards it whole). */
+const BOUNDS_CODEC: DomainCodec<SavedBounds> = {
+  parse: asBounds,
+  serialize: bounds => bounds,
+};
+
+/** One owner capability on the export-rectangle record. */
+interface ExportBoundsRecord {
+  read(): SavedBounds | null;
+  write(bounds: SavedBounds): boolean;
+  dispose(): void;
+}
+
+/** Open (or join) the per-map export-rectangle record. */
+const openExportBoundsRecord = (owner: MapLike, name: string): ExportBoundsRecord => {
+  const record = persistenceKernelOf(owner).registerRecord<ExportDomains>({
+    key: CONST.STORAGE.KEY,
+    version: CONST.STORAGE.VERSION,
+    name,
+  });
+  const domain: DomainHandle<SavedBounds> = record.domain("data", BOUNDS_CODEC);
+  return {
+    read: () => domain.read() ?? null,
+    write: bounds => domain.submitSync(() => bounds),
+    dispose: () => {
+      record.flush();
+      domain.dispose();
+      record.dispose();
+    },
+  };
+};
+
 const loadSavedBounds = (m: ExportHost) => {
   // Only the current envelope version is a record; a pre-envelope flat record
-  // is discarded (the upgrade drops old preferences once) instead of migrated.
-  const data = Storage.loadVersionedObject<SavedBounds | null>(CONST.STORAGE.KEY, {
-    version: CONST.STORAGE.VERSION,
-    name: CONFIG.name,
-  });
+  // is discarded by the kernel version gate (the upgrade drops old preferences
+  // once) instead of migrated.
+  const data = m.boundsRecord.read();
   if (!data?.nw || !data.se) return;
-  const nw = data.nw;
-  const se = data.se;
-  if (!isCoordInBounds(nw.lng, nw.lat) || !isCoordInBounds(se.lng, se.lat)) return;
   const mapB = m.map.getBounds();
   const overlap =
-    nw.lat >= mapB.getSouth() &&
-    se.lat <= mapB.getNorth() &&
-    nw.lng <= mapB.getEast() &&
-    se.lng >= mapB.getWest();
+    data.nw.lat >= mapB.getSouth() &&
+    data.se.lat <= mapB.getNorth() &&
+    data.nw.lng <= mapB.getEast() &&
+    data.se.lng >= mapB.getWest();
   if (!overlap) return;
   m.savedBounds = data;
 };
 
 const saveBounds = (m: ExportHost, bounds: GeoBounds) => {
-  Storage.saveVersionedObject(CONST.STORAGE.KEY, {
-    version: CONST.STORAGE.VERSION,
-    data: {
-      nw: { lat: bounds.nw.lat, lng: bounds.nw.lng },
-      se: { lat: bounds.se.lat, lng: bounds.se.lng },
-    },
-    name: CONFIG.name,
+  m.boundsRecord.write({
+    nw: { lat: bounds.nw.lat, lng: bounds.nw.lng },
+    se: { lat: bounds.se.lat, lng: bounds.se.lng },
   });
+};
+
+/** Teardown: flush and release this manager's capability. */
+const disposeSavedBounds = (m: ExportHost): void => {
+  m.boundsRecord.dispose();
 };
 
 /** Restore and lock crop box from saved geo bounds. */
@@ -99,6 +167,7 @@ const unlockMap = (m: ExportHost) => {
 
 /** Function table bound to one host by composition.ts. */
 const persistenceMethods = {
+  disposeSavedBounds,
   loadSavedBounds,
   lockMap,
   onMapChange,
@@ -107,4 +176,5 @@ const persistenceMethods = {
   unlockMap,
 };
 
-export { persistenceMethods };
+export { openExportBoundsRecord, persistenceMethods };
+export type { ExportBoundsRecord };

@@ -7,11 +7,7 @@ import { makeManager } from "../fixture.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import {
-  applySavedConfig,
-  loadSavedConfig,
-  saveSavedConfig,
-} from "#control/HeatmapControl/manager/persistence.js";
+import { openSavedConfigRecord } from "#control/HeatmapControl/manager/persistence.js";
 
 /** A manager-like state that satisfies ManagerLike with every field at a
  *  non-default value, so a round-trip on each field actually changes it. */
@@ -44,12 +40,14 @@ const withState = (
 
 /** The envelope payload exactly as the write side saved it, before parsing. */
 const savedData = (mgr: ReturnType<typeof makeManager>): Record<string, unknown> => {
-  expect(saveSavedConfig(mgr)).toBe(true);
-  const data = Storage.loadVersionedObject<Record<string, unknown>>(CONST.STORAGE.KEY, {
-    version: CONST.RECORD_VERSION,
-  });
-  expect(data).not.toBeNull();
-  return data!;
+  mgr.saveConfig();
+  const stored = Storage.loadRecord<{
+    version?: number;
+    data?: Record<string, unknown>;
+  }>(CONST.STORAGE.KEY);
+  expect(stored?.version).toBe(CONST.RECORD_VERSION);
+  expect(stored?.data).toBeDefined();
+  return stored!.data!;
 };
 
 beforeEach(() => {
@@ -63,7 +61,7 @@ describe("saved-config round-trip", () => {
     const written = savedData(mgr);
     // Guards the fixture itself: every field really is overridden.
     expect(Object.keys(written).sort()).toEqual(Object.keys(NON_DEFAULT).sort());
-    const loaded = loadSavedConfig() as Record<string, unknown>;
+    const loaded = mgr.loadSavedConfig() as Record<string, unknown>;
     // A field toSavedConfig writes but SAVED_FIELDS omits is dropped by the
     // parse whitelist, so this loop is the drift counterexample.
     for (const [key, value] of Object.entries(written)) {
@@ -75,12 +73,17 @@ describe("saved-config round-trip", () => {
     const mgr = makeManager();
     withState(mgr, NON_DEFAULT);
     const written = savedData(mgr);
-    Storage.saveVersionedObject(CONST.STORAGE.KEY, {
-      version: CONST.RECORD_VERSION,
-      data: { ...written, bogus: 1 },
-      name: "HeatmapControl",
-    });
-    const loaded = loadSavedConfig() as Record<string, unknown>;
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      JSON.stringify({
+        version: CONST.RECORD_VERSION,
+        data: { ...written, bogus: 1 },
+      }),
+    );
+    // The kernel parsed the envelope when the record was registered; a raw
+    // rewrite after that is not re-read until the next page load.
+    const reloaded = makeManager();
+    const loaded = reloaded.loadSavedConfig() as Record<string, unknown>;
     expect(loaded).not.toHaveProperty("bogus");
     expect(Object.keys(loaded).sort()).toEqual(Object.keys(written).sort());
   });
@@ -90,7 +93,27 @@ describe("saved-config round-trip", () => {
     withState(mgr, NON_DEFAULT);
     const before = savedData(mgr);
     const fresh = makeManager();
-    applySavedConfig(fresh, loadSavedConfig()!);
+    fresh.applySavedConfig(fresh.loadSavedConfig()!);
     expect(savedData(fresh)).toEqual(before);
+  });
+});
+
+describe("saved-config record ownership", () => {
+  it("shares one record per map and releases it only with the last owner", () => {
+    const map = { getContainer: () => ({ id: "shared-map" }) } as never;
+    const mgr = withState(makeManager(), NON_DEFAULT);
+    const first = openSavedConfigRecord(map);
+    const second = openSavedConfigRecord(map);
+    first.save(mgr);
+    // The second instance reads the same authority, not a private copy.
+    expect(second.load()).toEqual(first.load());
+    first.dispose();
+    // Still registered: the surviving owner keeps writing.
+    second.save(mgr);
+    second.dispose();
+    // The last owner released the codec; a remount parses the stored slice.
+    const third = openSavedConfigRecord(map);
+    expect(third.load()).not.toBeNull();
+    third.dispose();
   });
 });

@@ -6,12 +6,14 @@ import { makeDerivedUI } from "./ui/fixture.js";
 import { vi } from "vitest";
 import {
   type LayerFilterFeatures,
+  type LayerIntentDoc,
   type LayerRecord,
   type OrderDoc,
   layerDocKeyOf,
+  layerIntentDomainOf,
   rankBetween,
   rankFirst,
-  saveLayerDoc,
+  saveOrderDoc,
 } from "#core/layer/index.js";
 import { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
@@ -62,14 +64,14 @@ export const readOrderTreeStorage = (map: any): OrderDoc | null => {
  *  (the new persistence protocol). Each id becomes a root layer node with a
  *  sequential rank. */
 export const seedOrderDoc = (map: any, order: readonly string[]): void => {
-  const nodes: Record<string, unknown> = {};
+  const nodes: OrderDoc["nodes"] = {};
   let prev: string | null = null;
   for (const id of order) {
     const rank: string = prev === null ? rankFirst() : rankBetween(prev, null);
     nodes[`layer:${id}`] = { kind: "layer", parent: null, rank };
     prev = rank;
   }
-  saveLayerDoc(map, { order: { nodes } });
+  saveOrderDoc(map, { nodes });
 };
 
 /** Read the persisted order document for a map (null when never written). */
@@ -99,7 +101,7 @@ export const makeStore = (
  *  LayerPersistence class owns the IIFE-global map (the test's window.map), not
  *  the per-test controller map, so the seed must target the same record. */
 export const seedStorage = (_map: any, record: Record<string, unknown>) => {
-  saveLayerDoc(window.map as any, { intent: record });
+  layerIntentDomainOf(window.map as any).submitSync(() => record as LayerIntentDoc);
 };
 
 // Leaflet models a TileLayer as a GridLayer subclass, and the manager relies on
