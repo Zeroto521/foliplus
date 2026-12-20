@@ -160,7 +160,7 @@
   "core/layer/command/presenceState",
   "core/layer/model/default",
   "core/layer/model/doc",
-  "core/layer/model/filterDoc",
+  "core/layer/runtime/filterPersistence",
   "core/layer/model/layerDoc/index",
   "core/layer/model/layerDoc/intent",
   "core/layer/model/persistedFilter",

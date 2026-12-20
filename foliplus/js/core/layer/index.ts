@@ -355,4 +355,4 @@ export {
 } from "./model/layerDoc/index.js";
 export { layerIntentDomainOf } from "./model/layerDoc/intent.js";
 export type { LayerIntentDoc, LayerIntentEntry } from "./model/layerDoc/intent.js";
-export { createLayerDocFilterAdapter } from "./model/filterDoc.js";
+export { createLayerDocFilterAdapter } from "./runtime/filterPersistence.js";

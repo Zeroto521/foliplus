@@ -1,4 +1,4 @@
-// core/layer/model/filterDoc — the filter segment of the one LayerDoc intent record.
+// core/layer/runtime/filterPersistence — the filter segment of the one LayerDoc intent record.
 //
 // The filter runtime hands back a whole FilterRecord; its one persisted home is
 // layers[id].filter[namespace] = { value, owned } inside the LayerDoc intent
@@ -10,13 +10,13 @@ import {
   type FilterRecord,
   type LayerFilterState,
   toFilterRecord,
-} from "./filterIntent.js";
-import type { FilterStoreAdapter } from "./filterSource.js";
+} from "../model/filterIntent.js";
+import type { FilterStoreAdapter } from "../model/filterSource.js";
 import {
   type LayerIntentDoc,
   type LayerIntentEntry,
   layerIntentDomainOf,
-} from "./layerDoc/intent.js";
+} from "../model/layerDoc/intent.js";
 import type { MapLike } from "#platform/type.js";
 
 /** A stored layer entry is empty when it carries no override, label or filter:
