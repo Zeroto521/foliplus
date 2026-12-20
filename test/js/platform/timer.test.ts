@@ -192,4 +192,90 @@ describe("createTimers", () => {
     expect(runs).toEqual([0, 1, 2]);
     expect(timers.names()).toEqual([]);
   });
+
+  it("re-arms the same name in place: only the latest callback runs", () => {
+    const timers = createTimers();
+    const first = vi.fn();
+    const second = vi.fn();
+
+    // No time passes between the arms: the first timeout must be cancelled by
+    // the re-arm itself, not by reaching its deadline.
+    timers.timeout("paint", first, 100);
+    timers.timeout("paint", second, 100);
+    expect(timers.names()).toEqual(["paint"]);
+
+    vi.advanceTimersByTime(100);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps different names on independent deadlines while one re-arms", () => {
+    const timers = createTimers();
+    const short = vi.fn();
+    const long = vi.fn();
+    const rearmed = vi.fn();
+
+    timers.timeout("short", short, 10);
+    timers.timeout("long", long, 100);
+    vi.advanceTimersByTime(8);
+    timers.timeout("short", rearmed, 10);
+
+    vi.advanceTimersByTime(2);
+    // The re-arm restarted "short"; the untouched "long" keeps its deadline.
+    expect(short).not.toHaveBeenCalled();
+    expect(rearmed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(8);
+    expect(rearmed).toHaveBeenCalledTimes(1);
+    expect(long).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    expect(long).toHaveBeenCalledTimes(1);
+  });
+
+  it("replaces a pending interval with a timeout under the same name", () => {
+    const timers = createTimers();
+    const tick = vi.fn();
+    const once = vi.fn();
+
+    timers.interval("job", tick, 10);
+    timers.timeout("job", once, 50);
+    vi.advanceTimersByTime(50);
+
+    // One name, one kind: the interval was released when the timeout armed.
+    expect(tick).not.toHaveBeenCalled();
+    expect(once).toHaveBeenCalledTimes(1);
+    expect(timers.names()).toEqual([]);
+  });
+
+  it("drops a throwing one-shot from the map so its name can be re-armed", () => {
+    const timers = createTimers();
+    const boom = vi.fn(() => {
+      throw new Error("boom");
+    });
+    const after = vi.fn();
+
+    timers.timeout("save", boom, 10);
+    expect(() => vi.advanceTimersByTime(10)).toThrow("boom");
+    // The dispatcher leaves the map before calling the callback: a throw is
+    // not a live timer, and the name is free for the next arm.
+    expect(timers.names()).toEqual([]);
+
+    timers.timeout("save", after, 10);
+    vi.advanceTimersByTime(10);
+    expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it("restarts a name after an explicit clear", () => {
+    const timers = createTimers();
+    const dropped = vi.fn();
+    const restarted = vi.fn();
+
+    timers.timeout("opacity:L1", dropped, 100);
+    timers.clear("opacity:L1");
+    timers.timeout("opacity:L1", restarted, 100);
+    vi.advanceTimersByTime(100);
+
+    expect(dropped).not.toHaveBeenCalled();
+    expect(restarted).toHaveBeenCalledTimes(1);
+    expect(timers.names()).toEqual([]);
+  });
 });
