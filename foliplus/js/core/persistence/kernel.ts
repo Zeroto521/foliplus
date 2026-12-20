@@ -172,10 +172,24 @@ class PersistenceKernel {
         if (disposed || state.refs === 0) return true;
         return submitSyncOp(state, name, owner, reducer as (doc: unknown) => unknown);
       },
+      patch: (paths, reducer, mode = "compose") => {
+        if (disposed || state.refs === 0) return;
+        enqueue(state, name, owner, reducer as (doc: unknown) => unknown, mode, paths);
+      },
+      patchSync: (paths, reducer) => {
+        if (disposed || state.refs === 0) return true;
+        return submitSyncOp(
+          state,
+          name,
+          owner,
+          reducer as (doc: unknown) => unknown,
+          paths,
+        );
+      },
       dispose: () => {
         if (disposed) return;
         disposed = true;
-        disposeDomain(state, name);
+        disposeDomain(state, name, owner);
       },
     };
   }
@@ -271,7 +285,14 @@ const reportTransactionFailure = (state: RecordState, error: unknown): void => {
 
 /** A frozen observation of one record's counters. */
 const statsOf = (state: RecordState): PersistenceStats =>
-  Object.freeze({ ...state.stats, pending: state.pending.length });
+  Object.freeze({
+    ...state.stats,
+    pending: state.pending.length,
+    ownedPaths: [...state.ownerPaths.values()].reduce(
+      (sum, paths) => sum + paths.size,
+      0,
+    ),
+  });
 
 /** The map's kernel, created on first use. The first caller's options win:
  *  a later mount of another component joins the same kernel instead of

@@ -13,7 +13,7 @@ import {
   reportFailure,
   writeRecordState,
 } from "./record.js";
-import type { DomainReducer } from "./type.js";
+import type { DomainReducer, LayerPath, PatchMode } from "./type.js";
 
 /** The accepted I6 policy: 100ms, 1s, 10s, at most three retries. A transient
  *  quota/lock recovers; a permanently rejecting backend stops burning timers
@@ -47,25 +47,57 @@ const cancel = (state: RecordState): void => {
 /** Submit one owner update. Consecutive updates of the same owner and domain
  *  compose (pure reducers); a different owner or domain keeps its own entry so
  *  the apply order is exactly the submission order. */
+/** True when one path is the same as, an ancestor of, or a descendant of the
+ *  other. */
+const pathsOverlap = (a: readonly string[], b: readonly string[]): boolean => {
+  const shorter = a.length <= b.length ? a : b;
+  const longer = a.length <= b.length ? b : a;
+  return shorter.every((segment, i) => segment === longer[i]);
+};
+
 const enqueue = (
   state: RecordState,
   domain: string,
   owner: number,
   reducer: DomainReducer<unknown>,
-  mode: "compose" | "replace" = "compose",
+  mode: PatchMode = "compose",
+  paths: readonly LayerPath[] | null = null,
 ): void => {
   // A new update gets a fresh retry budget: the failure belonged to the
   // previous write, not to this one.
   state.retries = 0;
   state.terminal = false;
+  if (mode === "replace") {
+    // Replace only this owner's pending entries whose write scope overlaps the
+    // new one. A partially overlapping entry is narrowed, never replayed.
+    for (const op of state.pending) {
+      if (op.domain !== domain || op.owner !== owner) continue;
+      for (let i = op.entries.length - 1; i >= 0; i -= 1) {
+        const entry = op.entries[i]!;
+        if (entry.paths === null || paths === null) {
+          op.entries.splice(i, 1);
+          continue;
+        }
+        const kept = entry.paths.filter(
+          path => !paths.some(next => pathsOverlap(path, next)),
+        );
+        if (kept.length === 0) op.entries.splice(i, 1);
+        else if (kept.length !== entry.paths.length)
+          op.entries[i] = { ...entry, paths: kept };
+      }
+    }
+    state.pending = state.pending.filter(op => op.entries.length > 0);
+  }
   const last = state.pending[state.pending.length - 1];
   if (last?.domain === domain && last.owner === owner && last.epoch === state.epoch) {
-    // An absolute patch supersedes the earlier ones from the same owner: only
-    // the last reducer can contribute. An incremental one still composes.
-    if (mode === "replace") last.reducers.length = 0;
-    last.reducers.push(reducer);
+    last.entries.push({ paths, reducer, mode });
   } else {
-    state.pending.push({ domain, owner, epoch: state.epoch, reducers: [reducer] });
+    state.pending.push({
+      domain,
+      owner,
+      epoch: state.epoch,
+      entries: [{ paths, reducer, mode }],
+    });
   }
   schedule(state, state.debounceMs);
 };
@@ -117,8 +149,9 @@ const submitSyncOp = (
   domain: string,
   owner: number,
   reducer: DomainReducer<unknown>,
+  paths: readonly LayerPath[] | null = null,
 ): boolean => {
-  enqueue(state, domain, owner, reducer);
+  enqueue(state, domain, owner, reducer, "compose", paths);
   return flushQueue(state, true);
 };
 

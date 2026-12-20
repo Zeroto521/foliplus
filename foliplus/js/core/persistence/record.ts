@@ -9,6 +9,7 @@ import type {
   DomainCodec,
   DomainReducer,
   KernelOptions,
+  PatchMode,
   PersistenceFailure,
   RecordSpec,
   StoragePort,
@@ -32,6 +33,14 @@ interface DomainState {
   raw: unknown;
 }
 
+/** One pending update: a reducer plus the field paths it may write. `paths`
+ *  null is a whole-domain update, legal only while its domain has one owner. */
+interface PatchEntry {
+  readonly paths: readonly (readonly string[])[] | null;
+  readonly reducer: DomainReducer<unknown>;
+  readonly mode: PatchMode;
+}
+
 /** One ordered pending update. `owner` is the handle identity: only
  *  consecutive updates of the same owner and domain may merge, so two owners
  *  sharing a domain can never be composed into one reducer. */
@@ -39,11 +48,115 @@ interface PendingOp {
   readonly domain: string;
   readonly owner: number;
   readonly epoch: number;
-  /** The merged pure reducers, applied in submission order. An array, not a
+  /** The merged updates, applied in submission order. An array, not a
    *  composed closure: 10k coalesced updates must not build a 10k-deep call
    *  chain at flush. */
-  readonly reducers: DomainReducer<unknown>[];
+  readonly entries: PatchEntry[];
 }
+
+/** One path-ownership trie node. `owner` owns exactly this path; every node's
+ *  `subtreeOwners` is the union below it, so an ancestor write can see an owned
+ *  descendant (and vice versa) in O(depth). */
+interface OwnerNode {
+  owner: number | undefined;
+  readonly children: Map<string, OwnerNode>;
+  readonly subtreeOwners: Set<number>;
+}
+
+const createOwnerNode = (): OwnerNode => ({
+  owner: undefined,
+  children: new Map(),
+  subtreeOwners: new Set(),
+});
+
+/** Canonical identity of one path. */
+const pathKey = (path: readonly string[]): string => JSON.stringify(path);
+
+/** Validate one declared path: non-empty, non-empty segments, and no segment
+ *  that could reach a prototype. */
+const isCanonicalPath = (path: readonly string[]): boolean =>
+  path.length > 0 &&
+  path.every(
+    segment =>
+      segment !== "" &&
+      segment !== "__proto__" &&
+      segment !== "constructor" &&
+      segment !== "prototype",
+  );
+
+/** True when any node at or below `path` is owned by a different owner. */
+const ownershipConflict = (
+  root: OwnerNode,
+  path: readonly string[],
+  owner: number,
+): boolean => {
+  let node = root;
+  for (const segment of path) {
+    if (node.owner !== undefined && node.owner !== owner) return true;
+    const child = node.children.get(segment);
+    if (child === undefined) return false;
+    node = child;
+  }
+  for (const other of node.subtreeOwners) if (other !== owner) return true;
+  return false;
+};
+
+/** Claim one path for `owner` (the caller has already checked the conflict). */
+const ownershipAcquire = (
+  root: OwnerNode,
+  path: readonly string[],
+  owner: number,
+): void => {
+  let node = root;
+  node.subtreeOwners.add(owner);
+  for (const segment of path) {
+    let child = node.children.get(segment);
+    if (child === undefined) {
+      child = createOwnerNode();
+      node.children.set(segment, child);
+    }
+    child.subtreeOwners.add(owner);
+    node = child;
+  }
+  node.owner = owner;
+};
+
+/** Release one path and prune the branch it leaves empty. */
+const ownershipRelease = (
+  root: OwnerNode,
+  path: readonly string[],
+  owner: number,
+): void => {
+  const trail: Array<{ parent: OwnerNode; segment: string; node: OwnerNode }> = [];
+  let node = root;
+  for (const segment of path) {
+    const child = node.children.get(segment);
+    if (child === undefined) return;
+    trail.push({ parent: node, segment, node: child });
+    node = child;
+  }
+  if (node.owner === owner) node.owner = undefined;
+  for (let i = trail.length - 1; i >= 0; i -= 1) {
+    const { parent, segment, node: current } = trail[i]!;
+    const owners = new Set<number>();
+    if (current.owner !== undefined) owners.add(current.owner);
+    for (const child of current.children.values()) {
+      for (const id of child.subtreeOwners) owners.add(id);
+    }
+    current.subtreeOwners.clear();
+    for (const id of owners) current.subtreeOwners.add(id);
+    if (current.owner === undefined && current.children.size === 0) {
+      parent.children.delete(segment);
+    }
+    const parentOwners = new Set<number>();
+    if (parent.owner !== undefined) parentOwners.add(parent.owner);
+    for (const child of parent.children.values()) {
+      for (const id of child.subtreeOwners) parentOwners.add(id);
+    }
+    parent.subtreeOwners.clear();
+    for (const id of parentOwners) parent.subtreeOwners.add(id);
+  }
+};
 
 /** The mutable counters behind the read-only stats snapshot. */
 interface MutableStats {
@@ -71,6 +184,9 @@ interface RecordState {
   readonly timers: Timers;
   readonly domains: Map<string, DomainState>;
   readonly dirty: Set<string>;
+  readonly ownership: OwnerNode;
+  /** Reverse index of the ownership trie: owner -> claimed path keys. */
+  readonly ownerPaths: Map<number, Set<string>>;
   readonly stats: MutableStats;
   pending: PendingOp[];
   present: boolean;
@@ -118,6 +234,8 @@ const createRecordState = (
     timers: createTimers(),
     domains: new Map(),
     dirty: new Set(),
+    ownership: createOwnerNode(),
+    ownerPaths: new Map(),
     stats: {
       reads: 0,
       domainParses: 0,
@@ -222,9 +340,10 @@ const registerDomain = <D>(
 /** Drop one owner. The last owner unloads the codec but keeps the slice: the
  *  live value is serialized back to raw once, so another component writing the
  *  record later carries it through verbatim instead of losing it. */
-const disposeDomain = (state: RecordState, name: string): void => {
+const disposeDomain = (state: RecordState, name: string, owner: number): void => {
   const domain = state.domains.get(name);
   if (domain === undefined || domain.owners === 0) return;
+  releaseOwnerPaths(state, owner);
   domain.owners -= 1;
   if (domain.owners > 0 || domain.codec === null) return;
   domain.raw =
@@ -267,29 +386,194 @@ const serializeRecordState = (state: RecordState): Record<string, unknown> => {
   return out;
 };
 
-/** Apply one pending reducer to the authority. A throwing reducer is isolated:
- *  this update changes nothing, the failure is reported, and the queue keeps
- *  going with the next owner's update. */
+/** One merge node: a written leaf, or a branch of deeper writes. */
+type MergeNode =
+  | { kind: "leaf"; value: unknown }
+  | { kind: "branch"; children: Map<string, MergeNode> };
+
+/** Read one path, or `undefined` when an ancestor is absent. */
+const readPath = (doc: unknown, path: readonly string[]): unknown => {
+  let node = doc;
+  for (const segment of path) {
+    if (node === null || typeof node !== "object") return undefined;
+    node = (node as Record<string, unknown>)[segment];
+  }
+  return node;
+};
+
+/** The merge tree of `paths`, values taken from `source`. A path that is the
+ *  prefix of another is dropped: the descendant write already carries the
+ *  ancestor's value from the same source. */
+const buildMergeTree = (
+  source: unknown,
+  paths: readonly (readonly string[])[],
+): Map<string, MergeNode> => {
+  const kept = paths.filter(
+    (path, index) =>
+      !paths.some(
+        (other, otherIndex) =>
+          otherIndex !== index &&
+          other.length > path.length &&
+          path.every((segment, i) => segment === other[i]),
+      ),
+  );
+  const root = new Map<string, MergeNode>();
+  for (const path of kept) {
+    const value = readPath(source, path);
+    let level = root;
+    for (let i = 0; i < path.length; i += 1) {
+      const segment = path[i]!;
+      if (i === path.length - 1) {
+        level.set(segment, { kind: "leaf", value });
+        break;
+      }
+      let node = level.get(segment);
+      if (node === undefined || node.kind !== "branch") {
+        node = { kind: "branch", children: new Map() };
+        level.set(segment, node);
+      }
+      level = node.children;
+    }
+  }
+  return root;
+};
+
+/** Copy `base` with the merge tree applied, copying each ancestor once. */
+const mergeTree = (base: unknown, tree: Map<string, MergeNode>): unknown => {
+  const plain = base !== null && typeof base === "object" ? base : {};
+  const out: Record<string, unknown> | unknown[] = Array.isArray(plain)
+    ? [...plain]
+    : { ...(plain as Record<string, unknown>) };
+  const record = out as Record<string, unknown>;
+  for (const [segment, node] of tree) {
+    if (node.kind === "leaf") {
+      if (node.value === undefined) delete record[segment];
+      else record[segment] = node.value;
+      continue;
+    }
+    const merged = mergeTree(record[segment], node.children);
+    if (merged === undefined) delete record[segment];
+    else record[segment] = merged;
+  }
+  return out;
+};
+
+const isEmptyPlainObject = (value: unknown): boolean =>
+  value !== null &&
+  typeof value === "object" &&
+  !Array.isArray(value) &&
+  Object.keys(value as object).length === 0;
+
+/** After a deletion at `path`, drop the empty plain-object ancestors it leaves
+ *  behind (a filter id removed from a layer entry must not leave `{}`). */
+const pruneEmpty = (root: unknown, path: readonly string[]): unknown => {
+  if (path.length === 0 || root === null || typeof root !== "object") return root;
+  const [head, ...rest] = path;
+  const record = root as Record<string, unknown>;
+  const child = record[head];
+  if (rest.length > 0 && child !== null && typeof child === "object") {
+    const next = pruneEmpty(child, rest);
+    if (Object.is(next, child)) return root;
+    const out: Record<string, unknown> | unknown[] = Array.isArray(root)
+      ? [...root]
+      : { ...(root as Record<string, unknown>) };
+    (out as Record<string, unknown>)[head!] = next;
+    return out;
+  }
+  if (isEmptyPlainObject(child)) {
+    const out = { ...(root as Record<string, unknown>) };
+    delete out[head!];
+    return out;
+  }
+  return root;
+};
+
+/** Release every path one owner claimed. */
+const releaseOwnerPaths = (state: RecordState, owner: number): void => {
+  const paths = state.ownerPaths.get(owner);
+  if (paths === undefined) return;
+  for (const key of paths) {
+    const path = JSON.parse(key) as string[];
+    ownershipRelease(state.ownership, path, owner);
+  }
+  state.ownerPaths.delete(owner);
+};
+
+/** Apply one pending op to the authority. A throwing or conflicting entry is
+ *  isolated: it changes nothing, the failure is reported, and the queue keeps
+ *  going with the next entry. */
 const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
   if (op.epoch !== state.epoch) return false;
   const domain = state.domains.get(op.domain);
   if (domain === undefined || domain.codec === null) return false;
   let next = domain.value;
-  let changed = false;
-  for (const reducer of op.reducers) {
-    // Each merged reducer is isolated: one throwing update neither reverts the
-    // updates before it nor swallows the ones after it.
+  const declared: Array<readonly string[]> = [];
+  for (const entry of op.entries) {
+    if (entry.paths === null) {
+      try {
+        const candidate = entry.reducer(next);
+        if (!Object.is(candidate, next)) next = candidate;
+      } catch (error) {
+        reportFailure(state, `persistence reducer failed for ${op.domain}`, error, 1);
+      }
+      continue;
+    }
+    const paths = entry.paths;
+    const bad = paths.find(
+      path =>
+        !isCanonicalPath(path) || ownershipConflict(state.ownership, path, op.owner),
+    );
+    if (bad !== undefined) {
+      reportFailure(
+        state,
+        `persistence path conflict for ${op.domain}`,
+        new Error(
+          log.msg(`path ${pathKey(bad)} is invalid or owned by another writer`),
+        ),
+        1,
+      );
+      continue;
+    }
     try {
-      const candidate = reducer(next);
+      const candidate = entry.reducer(next);
+      if (candidate === undefined) {
+        reportFailure(
+          state,
+          `persistence path reducer cleared ${op.domain}`,
+          new Error(log.msg("a path reducer must return its domain, not undefined")),
+          1,
+        );
+        continue;
+      }
       if (Object.is(candidate, next)) continue;
       next = candidate;
-      changed = true;
+      for (const path of paths) declared.push(path);
     } catch (error) {
       reportFailure(state, `persistence reducer failed for ${op.domain}`, error, 1);
     }
   }
-  if (!changed) return false;
-  domain.value = next;
+  if (declared.length === 0) {
+    if (Object.is(next, domain.value)) return false;
+    domain.value = next;
+    state.dirty.add(op.domain);
+    state.present = true;
+    return true;
+  }
+  const tree = buildMergeTree(next, declared);
+  let merged: unknown = mergeTree(domain.value, tree);
+  for (const path of declared) {
+    if (readPath(next, path) === undefined) merged = pruneEmpty(merged, path);
+  }
+  for (const path of declared) {
+    const key = pathKey(path);
+    const existing = state.ownerPaths.get(op.owner);
+    if (existing?.has(key) === true) continue;
+    ownershipAcquire(state.ownership, path, op.owner);
+    if (existing === undefined) state.ownerPaths.set(op.owner, new Set([key]));
+    else existing.add(key);
+  }
+  if (Object.is(merged, domain.value)) return false;
+  domain.value = merged;
   state.dirty.add(op.domain);
   state.present = true;
   return true;
@@ -349,6 +633,10 @@ const resetRecordState = (state: RecordState): void => {
   state.present = false;
   state.retries = 0;
   state.terminal = false;
+  state.ownership.owner = undefined;
+  state.ownership.children.clear();
+  state.ownership.subtreeOwners.clear();
+  state.ownerPaths.clear();
 };
 
 /** Drop the record's content from the authority and from storage. */

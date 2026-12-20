@@ -19,6 +19,15 @@ interface DomainCodec<D> {
  *  envelope. */
 type DomainReducer<D> = (doc: D | undefined) => D | undefined;
 
+/** One field path inside a domain value: non-empty string segments. A patch
+ *  declares the paths it may write; the kernel owns the rest of the domain. */
+type LayerPath = readonly string[];
+
+/** How a submitted update relates to an owner's still-pending ones. `compose`
+ *  keeps them in submission order; `replace` drops this owner's pending updates
+ *  whose paths overlap the new one. */
+type PatchMode = "compose" | "replace";
+
 /** The kernel's only I/O seam. The production port wraps the platform storage
  *  helpers; tests inject an in-memory fake with counters. */
 interface StoragePort {
@@ -69,6 +78,8 @@ interface PersistenceStats {
   readonly failures: number;
   readonly pending: number;
   readonly retries: number;
+  /** Paths this record's domains currently have an owner for. */
+  readonly ownedPaths: number;
 }
 
 /** One owner's typed capability on one domain. Two handles for the same domain
@@ -83,6 +94,13 @@ interface DomainHandle<D> {
    *  `submit` keeps composing for incremental reducers. */
   submitReplace(reducer: DomainReducer<D>): void;
   submitSync(reducer: DomainReducer<D>): boolean;
+  /** Write only `paths`: the reducer sees the whole doc and the kernel merges
+   *  back exactly those paths. A path that is owned by another handle (equal,
+   *  ancestor or descendant) is a contract violation: the update is isolated
+   *  and reported, and nothing is written. */
+  patch(paths: readonly LayerPath[], reducer: DomainReducer<D>, mode?: PatchMode): void;
+  /** Synchronous form: returns whether the write reached storage. */
+  patchSync(paths: readonly LayerPath[], reducer: DomainReducer<D>): boolean;
   dispose(): void;
 }
 
@@ -117,6 +135,8 @@ export type {
   DomainMap,
   DomainReducer,
   KernelOptions,
+  LayerPath,
+  PatchMode,
   PersistenceFailure,
   PersistenceStats,
   RecordHandle,
