@@ -338,5 +338,15 @@
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "B4b-1 (#2394) adds core/layer/runtime/viewChange.ts on the merged tree: main's exact production-module pin is 450 and this branch measures 451, so the merge resolution cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "cd0b17a02367e2121a47daf1316aeb0bbf0e7c8e"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "B4b-2a adds core/layer/runtime/presenceEvent.ts on top of the merged tree, so the exact production-module pin is 452 instead of main's 451. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "mainBlob": "caa9244e8f1fc2d35b1c03062bdbffc388c57bfc"
+  },
+  {
+    "file": "test/js/guard/state-derived-event-emitter.test.ts",
+    "reason": "B4b-2a adds LAYER_REMOVED/LAYER_DELETED to the exact permit table and derives the name pre-filter from the same list. Main's hunks are preserved verbatim (the diff against main only adds); the file cannot be byte-identical because the new events must be declared.",
+    "mainBlob": "2b105e6e002011db6598e357435a8e9d7445f007"
   }
 ]
