@@ -29,6 +29,8 @@ const log = createLogger("PersistenceRecord");
 interface DomainState {
   codec: DomainCodec<unknown> | null;
   owners: number;
+  /** Distinct writer owners currently holding this domain. */
+  ownerSet: Set<number>;
   value: unknown;
   raw: unknown;
 }
@@ -191,6 +193,8 @@ interface RecordState {
   writerOwners: WeakMap<object, number>;
   /** Live handle count per owner; ownership is released at zero. */
   readonly ownerRefs: Map<number, number>;
+  /** Owners whose last handle was released: their queued ops never land. */
+  readonly releasedOwners: Set<number>;
   readonly stats: MutableStats;
   pending: PendingOp[];
   present: boolean;
@@ -245,6 +249,7 @@ const createRecordState = (
     ownerPaths: new Map(),
     writerOwners: new WeakMap(),
     ownerRefs: new Map(),
+    releasedOwners: new Set(),
     stats: {
       reads: 0,
       domainParses: 0,
@@ -278,7 +283,13 @@ const loadRecordState = (state: RecordState): void => {
   state.present = true;
   for (const [name, raw] of Object.entries(envelope)) {
     if (name === VERSION_FIELD) continue;
-    state.domains.set(name, { codec: null, owners: 0, value: undefined, raw });
+    state.domains.set(name, {
+      codec: null,
+      owners: 0,
+      ownerSet: new Set(),
+      value: undefined,
+      raw,
+    });
   }
 };
 
@@ -314,7 +325,13 @@ const ensureDomain = <D>(
   }
   let domain = state.domains.get(name);
   if (domain === undefined) {
-    domain = { codec: null, owners: 0, value: undefined, raw: undefined };
+    domain = {
+      codec: null,
+      owners: 0,
+      ownerSet: new Set(),
+      value: undefined,
+      raw: undefined,
+    };
     state.domains.set(name, domain);
   }
   if (domain.codec !== null && domain.codec !== (codec as DomainCodec<unknown>)) {
@@ -417,13 +434,16 @@ const buildMergeTree = (
   source: unknown,
   paths: readonly (readonly string[])[],
 ): Map<string, MergeNode> => {
+  // Keep the shallowest path of every prefix chain: the ancestor's value from
+  // the same source already contains the descendant, and writing it also keeps
+  // the ancestor's other children.
   const kept = paths.filter(
     (path, index) =>
       !paths.some(
         (other, otherIndex) =>
           otherIndex !== index &&
-          other.length > path.length &&
-          path.every((segment, i) => segment === other[i]),
+          other.length < path.length &&
+          other.every((segment, i) => segment === path[i]),
       ),
   );
   const root = new Map<string, MergeNode>();
@@ -550,6 +570,13 @@ const mergeDeclared = (
   after: unknown,
   declared: readonly (readonly string[])[],
 ): unknown => {
+  // A reducer that returns an equal doc must not dirty the record or claim
+  // paths: compare the declared leaves, which is O(paths).
+  if (
+    declared.every(path => Object.is(readPath(before, path), readPath(after, path)))
+  ) {
+    return before;
+  }
   const tree = buildMergeTree(after, declared);
   let merged: unknown = mergeTree(before, tree);
   for (const path of declared) {
@@ -571,13 +598,24 @@ const mergeDeclared = (
  *  going with the next entry. */
 const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
   if (op.epoch !== state.epoch) return false;
+  // A released writer's queued updates never land and never re-claim a path,
+  // even while another owner keeps the codec loaded.
+  if (state.releasedOwners.has(op.owner)) return false;
   const domain = state.domains.get(op.domain);
   if (domain === undefined || domain.codec === null) return false;
   let next = domain.value;
-  const declared: Array<readonly string[]> = [];
+  let groupSource: unknown = null;
+  let groupPaths: Array<readonly string[]> = [];
+  const settleGroup = (): void => {
+    if (groupPaths.length === 0) return;
+    next = mergeDeclared(state, op.owner, next, groupSource, groupPaths);
+    groupPaths = [];
+    groupSource = null;
+  };
   for (const entry of op.entries) {
     if (entry.paths === null) {
-      if (domain.owners > 1) {
+      settleGroup();
+      if (domain.ownerSet.size > 1) {
         reportFailure(
           state,
           `persistence whole-domain write rejected for ${op.domain}`,
@@ -595,11 +633,17 @@ const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
       continue;
     }
     const paths = entry.paths;
-    const bad = paths.find(
-      path =>
-        !isCanonicalPath(path) || ownershipConflict(state.ownership, path, op.owner),
-    );
-    if (bad !== undefined) {
+    if (paths.length === 0) {
+      reportFailure(
+        state,
+        `persistence path write rejected for ${op.domain}`,
+        new Error(log.msg("a path write needs at least one path")),
+        1,
+      );
+      continue;
+    }
+    const bad = conflictingPath(state, op.owner, paths);
+    if (bad !== null) {
       reportFailure(
         state,
         `persistence path conflict for ${op.domain}`,
@@ -611,7 +655,10 @@ const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
       continue;
     }
     try {
-      const candidate = entry.reducer(next);
+      // Fold consecutive path entries on one candidate, then merge them into
+      // the authority once: a whole-domain entry in between settles the group.
+      const base = groupPaths.length > 0 ? groupSource : next;
+      const candidate = entry.reducer(base);
       if (candidate === undefined) {
         reportFailure(
           state,
@@ -621,23 +668,16 @@ const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
         );
         continue;
       }
-      if (Object.is(candidate, next)) continue;
-      next = candidate;
-      for (const path of paths) declared.push(path);
+      if (Object.is(candidate, base)) continue;
+      groupSource = candidate;
+      groupPaths.push(...paths);
     } catch (error) {
       reportFailure(state, `persistence reducer failed for ${op.domain}`, error, 1);
     }
   }
-  if (declared.length === 0) {
-    if (Object.is(next, domain.value)) return false;
-    domain.value = next;
-    state.dirty.add(op.domain);
-    state.present = true;
-    return true;
-  }
-  const merged = mergeDeclared(state, op.owner, domain.value, next, declared);
-  if (Object.is(merged, domain.value)) return false;
-  domain.value = merged;
+  settleGroup();
+  if (Object.is(next, domain.value)) return false;
+  domain.value = next;
   state.dirty.add(op.domain);
   state.present = true;
   return true;
@@ -703,6 +743,7 @@ const resetRecordState = (state: RecordState): void => {
   state.ownerPaths.clear();
   state.writerOwners = new WeakMap();
   state.ownerRefs.clear();
+  state.releasedOwners.clear();
 };
 
 /** Drop the record's content from the authority and from storage. */

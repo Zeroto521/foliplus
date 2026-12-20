@@ -162,7 +162,7 @@ class PersistenceKernel {
     if (typeof codec?.parse !== "function" || typeof codec.serialize !== "function") {
       throw new Error(log.msg(`domain "${name}" needs a parse/serialize codec`));
     }
-    registerDomain(state, name, codec);
+    const domainState = registerDomain(state, name, codec);
     let owner: number;
     if (writerTag === undefined) {
       owner = state.nextOwner++;
@@ -171,7 +171,9 @@ class PersistenceKernel {
       owner = known ?? state.nextOwner++;
       state.writerOwners.set(writerTag, owner);
       state.ownerRefs.set(owner, (state.ownerRefs.get(owner) ?? 0) + 1);
+      state.releasedOwners.delete(owner);
     }
+    domainState.ownerSet.add(owner);
     let disposed = false;
     return {
       name,
@@ -210,8 +212,10 @@ class PersistenceKernel {
         if (refs > 0) state.ownerRefs.set(owner, refs);
         else {
           state.ownerRefs.delete(owner);
+          state.releasedOwners.add(owner);
           releaseOwnerPaths(state, owner);
         }
+        state.domains.get(name)?.ownerSet.delete(owner);
         disposeDomain(state, name);
       },
     };

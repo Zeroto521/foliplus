@@ -261,11 +261,31 @@ describe("persistence path ownership", () => {
     expect(record.stats().ownedPaths).toBe(1);
   });
 
-  it("keeps the deepest path when one patch declares an ancestor and a descendant", () => {
+  it("keeps an ancestor's other children when a patch declares both", () => {
     const { record } = open();
     const a = record.domain("intent", treeCodec);
-    a.patch([["a"], ["a", "b"]], () => ({ a: { b: 2 } }));
+    a.patch([["a"], ["a", "b"]], () => ({ a: { b: 2, c: 3 } }));
     expect(record.flush()).toBe(true);
-    expect(record.read()?.intent).toEqual({ a: { b: 2 } });
+    expect(record.read()?.intent).toEqual({ a: { b: 2, c: 3 } });
+  });
+
+  it("rejects a patch that declares no path", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([], () => ({ hacked: true }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toBeUndefined();
+    expect(record.stats().ownedPaths).toBe(0);
+  });
+
+  it("drops a released owner's queued patch even while another owner holds the codec", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    const b = record.domain("intent", treeCodec);
+    a.patch([["slot"]], doc => ({ ...doc, slot: 1 }));
+    a.dispose();
+    b.patch([["kept"]], doc => ({ ...doc, kept: 2 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ kept: 2 });
   });
 });
