@@ -23,6 +23,7 @@ import {
   readDomain,
   readRecordState,
   registerDomain,
+  releaseOwnerPaths,
   resetRecordState,
 } from "./record.js";
 import { platformStorage } from "./storage.js";
@@ -118,9 +119,10 @@ class PersistenceKernel {
       domain: <K extends keyof Domains & string>(
         name: K,
         codec: DomainCodec<Domains[K]>,
+        writerTag?: object,
       ): DomainHandle<Domains[K]> => {
         if (disposed) throw new Error(log.msg(`record "${state.key}" is disposed`));
-        return this.domainHandle<Domains[K]>(state, name, codec);
+        return this.domainHandle<Domains[K]>(state, name, codec, writerTag);
       },
       transaction: run => {
         if (disposed) return false;
@@ -150,12 +152,21 @@ class PersistenceKernel {
     state: RecordState,
     name: string,
     codec: DomainCodec<D>,
+    writerTag?: object,
   ): DomainHandle<D> {
     if (typeof codec?.parse !== "function" || typeof codec.serialize !== "function") {
       throw new Error(log.msg(`domain "${name}" needs a parse/serialize codec`));
     }
     registerDomain(state, name, codec);
-    const owner = state.nextOwner++;
+    let owner: number;
+    if (writerTag === undefined) {
+      owner = state.nextOwner++;
+    } else {
+      const known = state.writerOwners.get(writerTag);
+      owner = known ?? state.nextOwner++;
+      state.writerOwners.set(writerTag, owner);
+      state.ownerRefs.set(owner, (state.ownerRefs.get(owner) ?? 0) + 1);
+    }
     let disposed = false;
     return {
       name,
@@ -189,7 +200,14 @@ class PersistenceKernel {
       dispose: () => {
         if (disposed) return;
         disposed = true;
-        disposeDomain(state, name, owner);
+        const refs =
+          writerTag === undefined ? 0 : (state.ownerRefs.get(owner) ?? 1) - 1;
+        if (refs > 0) state.ownerRefs.set(owner, refs);
+        else {
+          state.ownerRefs.delete(owner);
+          releaseOwnerPaths(state, owner);
+        }
+        disposeDomain(state, name);
       },
     };
   }

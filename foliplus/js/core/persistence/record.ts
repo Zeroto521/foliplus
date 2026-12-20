@@ -187,6 +187,10 @@ interface RecordState {
   readonly ownership: OwnerNode;
   /** Reverse index of the ownership trie: owner -> claimed path keys. */
   readonly ownerPaths: Map<number, Set<string>>;
+  /** Logical writer -> kernel owner id. One owner may hold several handles. */
+  writerOwners: WeakMap<object, number>;
+  /** Live handle count per owner; ownership is released at zero. */
+  readonly ownerRefs: Map<number, number>;
   readonly stats: MutableStats;
   pending: PendingOp[];
   present: boolean;
@@ -236,6 +240,8 @@ const createRecordState = (
     dirty: new Set(),
     ownership: createOwnerNode(),
     ownerPaths: new Map(),
+    writerOwners: new WeakMap(),
+    ownerRefs: new Map(),
     stats: {
       reads: 0,
       domainParses: 0,
@@ -340,10 +346,9 @@ const registerDomain = <D>(
 /** Drop one owner. The last owner unloads the codec but keeps the slice: the
  *  live value is serialized back to raw once, so another component writing the
  *  record later carries it through verbatim instead of losing it. */
-const disposeDomain = (state: RecordState, name: string, owner: number): void => {
+const disposeDomain = (state: RecordState, name: string): void => {
   const domain = state.domains.get(name);
   if (domain === undefined || domain.owners === 0) return;
-  releaseOwnerPaths(state, owner);
   domain.owners -= 1;
   if (domain.owners > 0 || domain.codec === null) return;
   domain.raw =
@@ -646,6 +651,8 @@ const resetRecordState = (state: RecordState): void => {
   state.ownership.children.clear();
   state.ownership.subtreeOwners.clear();
   state.ownerPaths.clear();
+  state.writerOwners = new WeakMap();
+  state.ownerRefs.clear();
 };
 
 /** Drop the record's content from the authority and from storage. */
@@ -669,6 +676,7 @@ export {
   readDomain,
   readRecordState,
   registerDomain,
+  releaseOwnerPaths,
   disposeDomain,
   reportFailure,
   resetRecordState,

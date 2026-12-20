@@ -121,6 +121,10 @@ interface RecordHandle<Domains extends DomainMap = DomainMap> {
   domain<K extends keyof Domains & string>(
     name: K,
     codec: DomainCodec<Domains[K]>,
+    /** The logical writer's identity. Handles that pass the same tag share one
+     *  kernel owner (and therefore one path-ownership record); omitting it
+     *  mints a fresh owner per handle. */
+    writerTag?: object,
   ): DomainHandle<Domains[K]>;
   transaction(run: (tx: TransactionHandle) => void): boolean;
   flush(): boolean;

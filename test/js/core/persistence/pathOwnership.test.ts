@@ -132,4 +132,23 @@ describe("persistence path ownership", () => {
     record.drop();
     expect(record.stats().ownedPaths).toBe(0);
   });
+
+  it("shares one owner across handles of a writer tag and releases at the last", () => {
+    const { record } = open();
+    const tag = {};
+    const a = record.domain("intent", treeCodec, tag);
+    const b = record.domain("intent", treeCodec, tag);
+    a.patch([["slot"]], doc => ({ ...doc, slot: 1 }));
+    expect(record.flush()).toBe(true);
+    a.dispose();
+    // b still holds the owner, so another writer cannot take the path yet.
+    const c = record.domain("intent", treeCodec);
+    c.patch([["slot"]], doc => ({ ...doc, slot: 2 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ slot: 1 });
+    b.dispose();
+    c.patch([["slot"]], doc => ({ ...doc, slot: 3 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ slot: 3 });
+  });
 });
