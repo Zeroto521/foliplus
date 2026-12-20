@@ -970,7 +970,7 @@ class Slider {
     // Past the switch this key is really the control's, which makes it real
     // input: the readout may be shown again. Clearing the marker before the
     // switch would let any unrelated key (a keystroke in a neighbouring field)
-    // re-arm the bubble the interrupt just cleared.
+    // reschedule the bubble timer the interrupt just cleared.
     this.interrupted = false;
     // The key is the control's: prevent the page default, but let it bubble.
     // foliplus' shared dispatcher already stands aside for `role="slider"`
