@@ -448,7 +448,8 @@ const createFilterStore = (
     drop(layerId, source) {
       const filters = readFilters();
       const hadValue =
-        store.isOwned(layerId, source) || store.getFilter(layerId, source) !== undefined;
+        store.isOwned(layerId, source) ||
+        store.getFilter(layerId, source) !== undefined;
       // A departed source is gone: its declaration is stale and must not
       // re-seed a future re-add of the same id. The host must leave the
       // registry too, or an eager-registered surface (a layer's generic

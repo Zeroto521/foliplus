@@ -2,6 +2,7 @@
 // single LAYER_FILTER_CHANGE emitter: one notification per top-level changed
 // command, none for a no-op/invalid/unchanged one, and one for a nested write.
 import { describe, expect, it, vi } from "vitest";
+import { EVENTS, ensureEvents } from "#core/event/index.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
   type FilterRecord,
@@ -9,7 +10,6 @@ import {
   type LayerFilter,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
-import { EVENTS, ensureEvents } from "#core/event/index.js";
 
 type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 
@@ -68,9 +68,11 @@ const filter = (source: string, value: LayerFilter | undefined) =>
   >[0];
 
 const command = (kind: string, source?: string) =>
-  ({ kind, id: "L1", ...(source === undefined ? {} : { source }) }) as unknown as Parameters<
-    FilterRuntime["dispatchFilter"]
-  >[0];
+  ({
+    kind,
+    id: "L1",
+    ...(source === undefined ? {} : { source }),
+  }) as unknown as Parameters<FilterRuntime["dispatchFilter"]>[0];
 
 describe("filterRuntime - one filter-change notification", () => {
   it("emits once for a changed write and never for a repeat, an invalid value or a no-op", () => {

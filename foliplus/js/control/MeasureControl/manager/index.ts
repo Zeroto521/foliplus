@@ -10,11 +10,7 @@ import * as Util from "../util.js";
 import { commitFilter, filterMethods } from "./filter.js";
 import { type EditHandle, editMethods } from "./handleEdit.js";
 import { labelMethods } from "./label.js";
-import {
-  EVENTS,
-  type EventBus,
-  ensureEvents,
-} from "#core/event/index.js";
+import { EVENTS, type EventBus, ensureEvents } from "#core/event/index.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
   FILTER_SOURCE,
