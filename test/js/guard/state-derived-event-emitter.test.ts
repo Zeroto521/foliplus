@@ -1,10 +1,11 @@
 // test/js/guard/state-derived-event-emitter - state-derived layer events have
 // exactly one declared emitter per event.
 //
-// The B4b migration moves LAYER_FILTER_CHANGE / LAYER_INTENT_CHANGE /
-// LAYER_VIEW_CHANGED / LAYER_CHANGE from their controls into core. While the
-// migration is in flight, each event keeps an exact, reasoned list of files
-// still allowed to emit it; the list only shrinks. This guard parses real
+// The state-derived migration moves LAYER_FILTER_CHANGE / LAYER_INTENT_CHANGE /
+// LAYER_VIEW_CHANGED / LAYER_CHANGE / LAYER_STYLE_CHANGE from their controls
+// into core. While the migration is in flight, each event keeps an exact,
+// reasoned list of files still allowed to emit it; the list only shrinks. This
+// guard parses real
 // production sources with the TypeScript AST (comments and subscribers never
 // count) and proves each rule can fail with injected RED.
 import { walkProductionTs } from "./shared/source-scan.js";
@@ -18,12 +19,13 @@ const ROOT = resolve(".");
 const JS_ROOT = resolve(ROOT, "foliplus/js");
 const MIN_FILES = 100;
 
-/** The B4b events, by EVENTS member name. */
+/** The state-derived events, by EVENTS member name. */
 const STATE_DERIVED = [
   "LAYER_FILTER_CHANGE",
   "LAYER_INTENT_CHANGE",
   "LAYER_VIEW_CHANGED",
   "LAYER_CHANGE",
+  "LAYER_STYLE_CHANGE",
   "LAYER_ITEM_CONTENT_CHANGE",
   "LAYER_REMOVED",
   "LAYER_DELETED",
@@ -96,7 +98,7 @@ const emitsIn = (src: string): StateDerivedEvent[] => {
 
 type Permit = { file: string; reason: string };
 
-const B4B_DEBT = "B4b-1 debt: the control emitter is removed when its core owner lands";
+const CONTROL_EMITTER_DEBT = "control emitter debt: removed when its core owner lands";
 
 /** Exact current emitters per event. The one owner is first; every other entry
  *  is migration debt that must disappear in the same change that moves it. */
@@ -115,7 +117,7 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     {
       file: "foliplus/js/control/HeatmapControl/render/canvas.ts",
       reason:
-        "UI-local content-change repaint only (never when the core runtime already emitted for the same render); B4b-2b CONTENT/dataChanged ownership will absorb it",
+        "UI-local content-change repaint only (never when the core runtime already emitted for the same render); CONTENT/dataChanged ownership will absorb it",
     },
     {
       file: "foliplus/js/control/HeatmapControl/ui/control.ts",
@@ -135,8 +137,20 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     },
   ],
   LAYER_CHANGE: [
-    { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_DEBT },
-    { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_DEBT },
+    {
+      file: "foliplus/js/control/LayerControl/controller.ts",
+      reason: CONTROL_EMITTER_DEBT,
+    },
+    {
+      file: "foliplus/js/control/LayerControl/ui/apply.ts",
+      reason: CONTROL_EMITTER_DEBT,
+    },
+  ],
+  LAYER_STYLE_CHANGE: [
+    {
+      file: "foliplus/js/core/layer/runtime/styleCommit.ts",
+      reason: "the core style funnel is the only writer of this event",
+    },
   ],
   LAYER_ITEM_CONTENT_CHANGE: [
     {
@@ -198,7 +212,7 @@ const OBSERVED = (): Map<StateDerivedEvent, Set<string>> => {
   for (const abs of walkProductionTs(JS_ROOT)) {
     const file = relOf(abs);
     const src = read(file);
-    // Cheap pre-filter only: most files cannot name a B4b event, and parsing
+    // Cheap pre-filter only: most files cannot name a state-derived event, and parsing
     // every production file with the AST is the expensive part. The AST below
     // stays the authority for what counts as an emit.
     if (!CANDIDATE_EVENT.test(src)) continue;
@@ -269,6 +283,33 @@ describe("state-derived event emitter", () => {
     observed.get("LAYER_INTENT_CHANGE")?.clear();
     expect(violations(observed)).toContain(
       "foliplus/js/core/layer/runtime/intentChange.ts: stale entry for LAYER_INTENT_CHANGE (no emit remains)",
+    );
+  });
+
+  it("RED: a second raw emit of the core-owned style event is detected", () => {
+    const rogue = [
+      'import { EVENTS, publish } from "#core/event/index.js";',
+      "const bus = {} as never;",
+      'publish(bus, EVENTS.LAYER_STYLE_CHANGE, { id: "L1" }, { kind: "intent", via: "panel" });',
+    ].join("\n");
+    expect(emitsIn(rogue)).toEqual(["LAYER_STYLE_CHANGE"]);
+    const observed = new Map<StateDerivedEvent, Set<string>>(
+      [...production].map(([event, files]) => [event, new Set(files)]),
+    );
+    observed.get("LAYER_STYLE_CHANGE")?.add("Probe.ts");
+    expect(violations(observed)).toContain(
+      "Probe.ts: undeclared LAYER_STYLE_CHANGE emitter",
+    );
+  });
+
+  it("RED: a stale style permit is detected when the core emit is deleted", () => {
+    const observed = new Map<StateDerivedEvent, Set<string>>();
+    for (const event of STATE_DERIVED) {
+      observed.set(event, new Set(EMITTERS[event].map(permit => permit.file)));
+    }
+    observed.get("LAYER_STYLE_CHANGE")?.clear();
+    expect(violations(observed)).toContain(
+      "foliplus/js/core/layer/runtime/styleCommit.ts: stale entry for LAYER_STYLE_CHANGE (no emit remains)",
     );
   });
 

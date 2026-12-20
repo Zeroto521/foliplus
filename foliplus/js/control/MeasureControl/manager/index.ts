@@ -381,8 +381,18 @@ class MeasureManager {
       }),
       styleApply: patch => {
         const label = patch.label ?? {};
-        if (typeof label.show === "boolean") this.setLabelsVisible(label.show);
-        if (typeof label.collide === "boolean") this.setLabelCollide(label.collide);
+        let painted = false;
+        if (typeof label.show === "boolean") {
+          this.setLabelsVisible(label.show);
+          painted = true;
+        }
+        if (typeof label.collide === "boolean") {
+          this.setLabelCollide(label.collide);
+          painted = true;
+        }
+        // The announcement is the LayerAPI funnel's; the component only
+        // reports whether it repainted.
+        return painted;
       },
       // Snapshot taken at construction — Reset restores these, never the
       // live runtime toggles.

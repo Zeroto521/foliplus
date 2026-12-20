@@ -61,14 +61,10 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
     ctrl.mgr.syncFilterField();
     ctrl.mgr.renderHexagons();
     persist(ctrl);
-    publish(
-      ctrl.mgr.events,
-      EVENTS.LAYER_STYLE_CHANGE,
-      {
-        id: ctrl.mgr.layerId,
-      },
-      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-    );
+    // The field is data config, not a style commit: the filter event below is
+    // the one refresh signal. No LAYER_STYLE_CHANGE here (a style change only
+    // comes from a real style-commit funnel), so subscribers are not woken by
+    // a repaint they cannot observe.
     publish(
       ctrl.mgr.events,
       EVENTS.LAYER_FILTER_CHANGE,

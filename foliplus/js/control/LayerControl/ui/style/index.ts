@@ -157,7 +157,7 @@ const bindStylePanel = (
     ) as HTMLInputElement | null;
     if (colorEl) {
       bindLiveColor(colorEl, value => {
-        ui.c.setLabel(layerId, { color: normalizeHexColor(value) });
+        ui.c.setLabelFromPanel(layerId, { color: normalizeHexColor(value) });
       });
     }
     const sizeEl = panel.querySelector(
@@ -168,7 +168,7 @@ const bindStylePanel = (
         min: LABEL_SIZE.SIZE_MIN,
         max: LABEL_SIZE.SIZE_MAX,
         fallback: LABEL_SIZE.SIZE_DEFAULT,
-        onCommit: value => ui.c.setLabel(layerId, { size: value }),
+        onCommit: value => ui.c.setLabelFromPanel(layerId, { size: value }),
       });
     }
   }
@@ -207,12 +207,12 @@ const bindStylePanel = (
       if (fmtRow) {
         syncFormatRow(fields, fmtRow, resolveSelectedField(chosen, fields));
       }
-      ui.c.setLabel(layerId, { show });
+      ui.c.setLabelFromPanel(layerId, { show });
     } else if (
       t instanceof HTMLInputElement &&
       t.classList.contains(CONST.CLASSES.STYLE_COLLIDE_INPUT)
     ) {
-      ui.c.setLabel(layerId, { collide: t.checked });
+      ui.c.setLabelFromPanel(layerId, { collide: t.checked });
     } else if (
       t instanceof HTMLSelectElement &&
       t.classList.contains(CONST.CLASSES.STYLE_FIELD_SELECT)
@@ -230,7 +230,7 @@ const bindStylePanel = (
       const fmtSel = panel.querySelector(
         `.${CONST.CLASSES.STYLE_FORMAT_SELECT}`,
       ) as HTMLSelectElement | null;
-      ui.c.setLabel(layerId, {
+      ui.c.setLabelFromPanel(layerId, {
         field: t.value,
         ...(fmtSel ? { format: fmtSel.value as NumberStyle } : {}),
       });
@@ -238,13 +238,13 @@ const bindStylePanel = (
       t instanceof HTMLSelectElement &&
       t.classList.contains(CONST.CLASSES.STYLE_FORMAT_SELECT)
     ) {
-      ui.c.setLabel(layerId, { format: t.value as NumberStyle });
+      ui.c.setLabelFromPanel(layerId, { format: t.value as NumberStyle });
     } else {
       return;
     }
-    // A label write is the one style edit that does not publish
-    // LAYER_STYLE_CHANGE (its owner keeps a separate config map), so the
-    // footer's state is refreshed here.
+    // The label write now goes through the core style funnel, which publishes
+    // LAYER_STYLE_CHANGE; the footer is still refreshed synchronously here so
+    // the open panel never waits a dispatch for its own edit.
     syncResetButton(ui, layerId, resetButton);
     // Only the label panel's change reaches here (delegated label controls
     // stop the shared root). Stop the change from bubbling to the map: a

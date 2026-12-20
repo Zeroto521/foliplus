@@ -9,7 +9,7 @@
 // non-null assertion.
 import type { LayerUI } from "../surface.js";
 import { getDimension } from "./dimensionRegistry.js";
-import type { LayerDimension } from "#control/LayerControl/type.js";
+import type { LayerDimension, StyleWriteContext } from "#control/LayerControl/type.js";
 
 /** The registered descriptor for `key`; a missing key fails with its name. */
 const registeredDimension = <D>(key: string): LayerDimension<D> => {
@@ -20,18 +20,22 @@ const registeredDimension = <D>(key: string): LayerDimension<D> => {
   return dimension;
 };
 
-/** Write one style dimension; a missing key or write slot names both. */
+/** Write one style dimension; a missing key or write slot names both.
+ *  `context` carries the caller's commit metadata (origin, announce) and is
+ *  forwarded to the descriptor so its styleBag commit lands honestly. */
 const writeDimension = <D>(
   key: string,
   ui: LayerUI,
   layerId: string,
   value: Partial<D> | D,
+  context?: StyleWriteContext,
 ): void => {
   const dimension = registeredDimension<D>(key);
   if (dimension.write === undefined) {
     throw new Error(`style dimension "${key}" has no write`);
   }
-  dimension.write(ui, layerId, value);
+  if (context === undefined) dimension.write(ui, layerId, value);
+  else dimension.write(ui, layerId, value, context);
 };
 
 /** Reset one style dimension, returning its projection delta when it has one. */

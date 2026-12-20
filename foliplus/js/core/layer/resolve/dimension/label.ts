@@ -39,11 +39,16 @@ type LabelResolution = {
   provenance: StyleProvenance;
 };
 
-/** One user patch merged into a complete label record. `changed` is false when
- *  the patch carried no valid field, so a caller can refuse to record an empty
- *  intent. */
+/** One user patch merged into a label record. `changed` is false when the
+ *  patch carried no valid field, so a caller can refuse to record an empty
+ *  intent. The value is complete over a complete base and partial over a
+ *  partial one (the delegated provider's declared keys). */
 type LabelPatchResult = {
   value: LabelConfig;
+  changed: boolean;
+};
+type PartialLabelPatchResult = {
+  value: Partial<LabelConfig>;
   changed: boolean;
 };
 
@@ -102,10 +107,15 @@ const LABEL_PROVIDER_KEYS: readonly LabelProviderSpec[] = [
  *  records, and a partial write must not shadow the author's declaration for
  *  the keys it never touched. `changed` is false when the patch supplied no
  *  valid field, so a caller can refuse to record an empty intent. */
-const labelPatch = (
-  base: LabelConfig,
+function labelPatch(base: LabelConfig, patch: Partial<LabelConfig>): LabelPatchResult;
+function labelPatch(
+  base: Partial<LabelConfig>,
   patch: Partial<LabelConfig>,
-): LabelPatchResult => {
+): PartialLabelPatchResult;
+function labelPatch(
+  base: Partial<LabelConfig>,
+  patch: Partial<LabelConfig>,
+): PartialLabelPatchResult {
   let value = base;
   if (typeof patch.show === "boolean") {
     value = { ...value, show: patch.show };
@@ -126,7 +136,7 @@ const labelPatch = (
     value = { ...value, collide: patch.collide };
   }
   return { value, changed: value !== base };
-};
+}
 
 /** Translate a component's delegated style-provider values into a label
  *  patch through the one provider-key table above. Null when the provider

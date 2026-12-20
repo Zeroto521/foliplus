@@ -26,13 +26,13 @@ describe("tableProblems", () => {
     expect(tableProblems(spec([{ id: "a" }, { id: "b" }]))).toEqual([]);
   });
 
-  it("RED-S1: rejects a missing row", () => {
+  it("RED: rejects a missing row", () => {
     expect(tableProblems(spec([{ id: "a" }]))).toContain(
       "probe table: b expected once, found 0",
     );
   });
 
-  it("RED-S2: rejects a duplicated row", () => {
+  it("RED: rejects a duplicated row", () => {
     expect(tableProblems(spec([{ id: "a" }, { id: "a" }, { id: "b" }]))).toContain(
       "probe table: a expected once, found 2",
     );

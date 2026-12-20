@@ -630,9 +630,9 @@ describe("apply ownership", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// mode resolution migration contract — styleBag side. solidColorOf is the S2 symbol;
-// B3 behavioural criteria are skipIf until S2 exports it. The B0 source guard
-// for solidColorOf moves to the S2 PR (staged per Lead m16122).
+// mode resolution migration contract — styleBag side. solidColorOf is the shared symbol;
+// its behavioural criteria are skipIf until it is exported. The source guard
+// for solidColorOf moves with that export.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Whether a module exports a name (inline or trailing export block). */

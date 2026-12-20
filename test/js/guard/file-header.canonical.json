@@ -180,6 +180,7 @@
   "core/layer/runtime/presence",
   "core/layer/runtime/presenceEvent",
   "core/layer/runtime/revisionStore",
+  "core/layer/runtime/styleCommit",
   "core/layer/runtime/viewChange",
   "core/layer/runtime/type",
   "core/layer/resolve/aggregate",

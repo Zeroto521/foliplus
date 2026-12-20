@@ -113,6 +113,7 @@ import {
 import * as CONST from "#control/LayerControl/const.js";
 import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
 import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
+import type { StyleWriteContext } from "#control/LayerControl/type.js";
 
 /** Shared border-row shell. Two callers — the vector `buildBorderRow`
  *  (which supplies `setStyle` chrome + hooks) and the delegated drawer's
@@ -645,9 +646,14 @@ const applyBorderToLayer = (ui: LayerUI, layerId: string): void => {
 /** Shared apply scheduler (styleBag, face=`stroke`): one walk per frame.
  *  The wrapper exists only to bind this face's apply fn — flush / drop /
  *  has go straight to styleBag at the call site. */
-const scheduleBorderApply = (ui: LayerUI, layerId: string): void => {
+const scheduleBorderApply = (
+  ui: LayerUI,
+  layerId: string,
+  context?: StyleWriteContext,
+): void => {
   scheduleStyleDimApply(FACE.STROKE, layerId, () => applyBorderToLayer(ui, layerId), {
     owner: ui,
+    ...context,
   });
 };
 
@@ -1319,7 +1325,7 @@ const BORDER_DIMENSION = defineDimension<{
   bind: bindBorderRow,
   /** Intent+persist + schedule the stroke face landing. `patch` is already
    *  normalized. Omitted keys leave that sub-dimension alone. */
-  write: (ui, layerId, patch) => {
+  write: (ui, layerId, patch, context) => {
     const { color, weight, mode, value } = patch;
     const writes: Array<readonly [IntentKey, unknown]> = [];
     if (color !== undefined) writes.push([INTENT.BORDER_COLOR, color]);
@@ -1329,7 +1335,7 @@ const BORDER_DIMENSION = defineDimension<{
     // stored border mode alone (no cross-face derivation exists any more).
     if (mode !== undefined) writes.push([INTENT.BORDER_STYLE_MODE, mode]);
     if (!writeIntentKeys(ui, layerId, writes)) return;
-    scheduleBorderApply(ui, layerId);
+    scheduleBorderApply(ui, layerId, context);
   },
   /** Cohesive reset: cancel trailing apply, clear all border overrides
    *  (color/weight/mode/value), save, restore the author's stroke face from
