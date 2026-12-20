@@ -7,7 +7,7 @@
 // No second cache, no second write point, no chrome vocabulary in core.
 import type { LayerUI } from "../ui/index.js";
 import type { FilterCache } from "./filterCache.js";
-import { type EventBus } from "#core/event/index.js";
+import type { EventBus } from "#core/event/index.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
   FILTER_SOURCE,
