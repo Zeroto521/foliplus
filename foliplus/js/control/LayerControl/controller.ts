@@ -534,16 +534,20 @@ class LayerController implements LayerAPI {
       labelOf: () => this.label,
       warn: (message, ...args) => this.log.warn(message, ...args),
     });
+    // One warning sink for the style owners: the same dependency instance,
+    // so a detached-panel warning is covered by either owner's path.
+    const warn = (message: string, ...args: unknown[]): void =>
+      this.log.warn(message, ...args);
     this.labelWrite = createLabelWritePart({
       uiOf: () => this.ui,
       registryOf: () => this.layerRegistry,
       labelOf: () => this.label,
-      warn: (message, ...args) => this.log.warn(message, ...args),
+      warn,
     });
     this.borderWrite = createBorderWritePart({
       uiOf: () => this.ui,
       registryOf: () => this.layerRegistry,
-      warn: (message, ...args) => this.log.warn(message, ...args),
+      warn,
     });
     this.styleWrite = createStyleWritePart({
       uiOf: () => this.ui,

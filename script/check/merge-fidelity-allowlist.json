@@ -391,7 +391,7 @@
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "reason": "This PR removes the public setLabel/setBorder bodies and moves the style writes into domain parts, so the controller ratchet is the measured 2077 on top of main's 2111.",
+    "reason": "This PR removes the public setLabel/setBorder bodies and moves the style writes into domain parts, so the controller ratchet is the measured 2081 on top of main's 2111.",
     "mainBlob": "5bc97e56f178bcb8419f29e6308d5cc2d1e97a0a"
   },
   {

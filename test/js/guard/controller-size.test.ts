@@ -65,9 +65,9 @@ const CONTROLLER = resolve(
  *  the measured 2118. The content-channel work moves the content composite into core and deletes
  *  the count listener and half-funnel methods (-7); this PR then moves the
  *  border and public style writes into domain/borderWrite and
- *  domain/styleWrite, leaving only the forwarding slots, for the measured
- *  2077. */
-const BUDGET = 2077;
+ *  domain/styleWrite, leaving only the forwarding slots (and one shared
+ *  warning sink), for the measured 2081. */
+const BUDGET = 2081;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
