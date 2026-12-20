@@ -19,6 +19,8 @@ const seedRecord = (data: Record<string, unknown>) => {
       },
     }),
   );
+  // A fresh map identity is a fresh mount, so the seeded record is read.
+  window.map = { ...window.map };
 };
 
 const storedData = (): Record<string, unknown> =>

@@ -129,9 +129,16 @@ const firstArg = (src: string, openIdx: number): string => {
 const isStorageImplFile = (filePath: string): boolean =>
   filePath.replace(/\\/g, "/").endsWith("platform/storage.ts");
 
+/** The generic persistence kernel's adapter forwards a key its record owner
+ *  supplied: it derives no key of its own, so there is no literal to judge
+ *  here. The companion test below keeps the exemption narrow - a key literal
+ *  appearing in the adapter still fails. */
+const isKernelStorageAdapter = (filePath: string): boolean =>
+  filePath.replace(/\\/g, "/").endsWith("core/persistence/storage.ts");
+
 /** Find storage call sites and their FIRST key argument (skips platform/storage.ts). */
 const findStorageCalls = (src: string, filePath: string): Call[] => {
-  if (isStorageImplFile(filePath)) return [];
+  if (isStorageImplFile(filePath) || isKernelStorageAdapter(filePath)) return [];
   const calls: Call[] = [];
   const re =
     /\b(?:loadRecord|saveRecord|loadVersioned|saveVersioned|removeRecord)\s*\(/g;
@@ -279,5 +286,14 @@ describe("storage keys are scoped to the map container", () => {
     expect(
       isScopedArg("`foliplus_heatmap_${map.getContainer().id}`", chains, [], empty),
     ).toBe(false);
+  });
+
+  it("keeps the kernel adapter exemption narrow: it forwards, never derives", () => {
+    // Stale-proof: a moved/renamed adapter makes this read throw.
+    const src = readFileSync(resolve(JS_ROOT, "core/persistence/storage.ts"), "utf-8");
+    // No key literal and no key derivation of its own: every key arrives from
+    // the record owner through the port argument.
+    expect(src).not.toMatch(/foliplus_[A-Za-z0-9_$]/);
+    expect(src).not.toMatch(/scopedStorageKey|layerDocKeyOf/);
   });
 });

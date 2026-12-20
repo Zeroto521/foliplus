@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The strict-mode branch updates three pins it owns (the dead-export script, the deleted ledger and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled. This pin follows the current main blob after main itself edited the allowlist.",
-    "mainBlob": "132fe0df248ed957bf0c417d25e9ec6112b76272"
+    "mainBlob": "6f87a77e0a972d2dbae9ba11a5ccb80540890d0a"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -311,8 +311,8 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted. Main #2355 later re-pinned the attr.ts/extract.ts allowlist line numbers in this file; the merge carries those exactly (the only head delta is PRODUCTION_FILES 445 vs main's 444, from this PR's normalizer.ts), so the pin is refreshed to main's current blob.",
-    "mainBlob": "d4cb9544617bfd1d1c62fe23b293d3ae0bdf9c7d"
+    "reason": "Main #2353 raised PRODUCTION_FILES from 443 to 444 for its new core/geocode/runtime.ts; this branch had independently raised it to 444 for its new core/geocode/normalizer.ts. The merged tree contains both new production modules, so the pin is recomputed to the measured 445. The #2353 module addition is retained and no main hunk is reverted. Main #2355 later re-pinned the attr.ts/extract.ts allowlist line numbers in this file; the merge carries those exactly (the only head delta is PRODUCTION_FILES 445 vs main's 444, from this PR's normalizer.ts), so the pin is refreshed to main's current blob. S2 then added nine production modules of its own (core/persistence six files, core/layer/intentDoc.ts, MeasureControl/record.ts and SearchControl/record.ts) on top of main's 448, so the measured pin is 457 = main 448 + 9; no main hunk is reverted.",
+    "mainBlob": "6c64107f144ce31f601c1140ebd6da3bba5f919c"
   },
   {
     "file": "foliplus/js/control/LayerControl/domain/queryWalk.ts",
@@ -328,6 +328,11 @@
     "file": "test/js/core/layer/command/effect.test.ts",
     "reason": "B3 moves OrderView off the resolve owner module and onto the canonical public type exit (#core/layer/index.js); main #2388 rewrites the same import to the `import type` style. The merge keeps both intents: main's type-import style and B3's barrel source. The remaining delta from main is only that import line.",
     "mainBlob": "ca654d4483050bb5d7a4b9fb69d040415c200a78"
+  },
+  {
+    "file": "foliplus/js/core/layer/model/layerDoc.ts",
+    "reason": "S2 PersistenceKernel: the layer_doc record is re-based on the generic kernel in core/persistence. The envelope version gate, the in-memory authority, the one debounce value and the one storage write moved into the kernel; the public facade (layerDocKeyOf/read/save/queue/flush) and the record shape are unchanged. Main's latest hunk here is the shared MapLike import (#2389), which the merge keeps. The remaining difference is this reviewed ownership move, not a reverted main change.",
+    "mainBlob": "4b90bca07592476dc2e6e2bbed8769af9c62b3ff"
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
@@ -356,12 +361,22 @@
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
-    "reason": "B4b-2c moves the border write funnel into domain/borderWrite on top of main's B4b-1 FILTER slice, so the exact controller ratchet is 2116 instead of main's 2118. The recorded history note explains the recomputation; no main hunk is reverted.",
+    "reason": "B4b-2c moves the border and public style writes into domain/borderWrite and domain/styleWrite, so the exact controller ratchet is 2084 instead of main's value. The recorded history note explains the recomputation; no main hunk is reverted.",
     "mainBlob": "7fb35fc19a12695ebe660b2c4fc3e9a0cebefca2"
   },
   {
     "file": "test/js/guard/listener-guard.test.ts",
-    "reason": "B4b-2c makes MeasureControl/manager/index.ts styleApply return whether it painted, which shifts its two raw-listener lines to 480/511 from main's 470/501. No main hunk is reverted; the pin is recomputed from the merged file.",
+    "reason": "B4b-2c makes MeasureControl/manager/index.ts styleApply return whether it painted, which shifts its two raw-listener lines from main's pinned ones. No main hunk is reverted; the pin is recomputed from the merged file.",
     "mainBlob": "92793a4d144c2489605524e66f6b51254f388b54"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main's pin is 463 after #2395. B4b-2c adds three production modules of its own (the core style funnel, the border write part and the style write part), so the measured walk on the merged tree is 466. The pin is recomputed from the tree; no main hunk is reverted.",
+    "mainBlob": "fe6760348bea9f23456dfd250009915737847053"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "Both sides append reviewed provenance entries to this allowlist; the merged file keeps every entry and the pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
+    "mainBlob": "523d1e1e99d195cac0c4cb8341096267195a2935"
   }
 ]

@@ -1,6 +1,6 @@
 // control/HeatmapControl/render/init — arrow functions that take the manager as their first argument.
 import * as SVGs from "../icon.js";
-import { saveSavedConfig as saveSavedConfigFn } from "../manager/persistence.js";
+import { openSavedConfigRecord } from "../manager/persistence.js";
 import type { HeatmapHost } from "../manager/type.js";
 import type { StyleDefaults } from "../type.js";
 import { EVENTS, SettledOperation, ensureEvents } from "#core/event/index.js";
@@ -14,17 +14,15 @@ import {
 import { isFiniteNumber } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
-import { createPersisted } from "#platform/storage.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
 const initPersistence = (m: HeatmapHost) => {
-  // Write-through binding: config is durable the moment a UI change lands,
-  // so there is nothing to coalesce. Flush on teardown stays idempotent.
-  m.persist = createPersisted({
-    save: () => saveSavedConfigFn(m),
-  });
+  // The component owns its codec and key; the generic kernel owns the
+  // authority, the queue and the single write. Write-through is preserved by
+  // the handle's submitSync, so a UI change is durable the moment it lands.
+  m.saved = openSavedConfigRecord(m.map);
 };
 
 const initStyleDelegation = (m: HeatmapHost) => {

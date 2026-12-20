@@ -223,7 +223,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 257,
+    nearLine: 255,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     reason:
@@ -837,18 +837,13 @@ describe("node-record membership tests use own keys", () => {
   const JS_ROOT = join(process.cwd(), "foliplus/js");
   /** Exact production module count at the pin: a silently dropped directory is
    *  a reviewed change, not a smaller floor. Update when a module is added. */
-  // Main's safeEval removal added normalizer.ts (445); Q-FILTER-1 adds the
-  // per-map filter runtime and the frozen-AST model (447 on the merged tree).
-  // 447 on the merged tree; the core-owned filter persistence retires two files
-  // (the private internal entry, the control filter document writer) and adds one.
-  // B4b-1 adds the core ViewChangeChannel (the LAYER_VIEW_CHANGED emitter).
-  // 450 on the merged tree: four modules landed on main after the 446 pin.
-  // B4b-1 adds the core ViewChangeChannel on top of that merged tree.
-  // B4b-2a adds the core presence announcement funnel.
-  // B4b-2a adds the core presence announcement funnel; B4b-1 adds the intent
-  // channel; B4b-2c adds the core style funnel plus the border and style write
-  // parts.
-  const PRODUCTION_FILES = 456;
+  // 463 on the merged tree = main's 453 (view-change channel, presence
+  // announcement funnel, intent channel) + S2's nine persistence modules (the
+  // six core/persistence files, core/layer/intentDoc.ts, MeasureControl/record.ts
+  // and SearchControl/record.ts). The number is the measured walk of
+  // foliplus/js, never a sum of two pins.
+  // B4b-2c adds the core style funnel plus the border and style write parts.
+  const PRODUCTION_FILES = 466;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

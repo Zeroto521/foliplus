@@ -15,6 +15,7 @@ export { destroyControl } from "./lifecycle.js";
 export { releaseMarkerLayers } from "./owned.js";
 
 export {
+  disposeHistory,
   flushHistory,
   loadHistory,
   recordHistorySearch,

@@ -264,6 +264,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           },
         }),
       );
+      window.map = { ...window.map };
       const { map } = makeTestMap();
       const m = createController(map, [
         {
@@ -330,6 +331,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           },
         }),
       );
+      window.map = { ...window.map };
       const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
         { id: "base1", name: "B", role: "base", layer: new TileLayer() },
@@ -361,6 +363,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           },
         }),
       );
+      window.map = { ...window.map };
       const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
@@ -392,6 +395,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           },
         }),
       );
+      window.map = { ...window.map };
       const m = createController(map, [
         { id: "a", name: "A", role: "overlay", layer: testPolyLayer },
         { id: "b", name: "B", role: "overlay", layer: testPolyLayer },
@@ -440,6 +444,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
     it("ignores non-array/corrupt storage data", () => {
       const { map } = makeTestMap();
       window.localStorage.setItem(CONST.STORAGE.KEY, "not-json");
+      window.map = { ...window.map };
       const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
@@ -670,6 +675,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           },
         }),
       );
+      window.map = { ...window.map };
       const { ui, map } = attachFixture([
         { id: "overlay1", name: "O", role: "overlay", layer: poly },
         {
@@ -741,6 +747,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           },
         }),
       );
+      window.map = { ...window.map };
       const { ui, map } = attachFixture([
         { id: "overlay1", name: "O", role: "overlay", layer: poly },
         {
@@ -870,6 +877,7 @@ describe("label config seed — read order (write-new / read-old)", () => {
         },
       }),
     );
+    window.map = { ...window.map };
     const { ui } = initFixture();
     loadPersistedState(ui);
 

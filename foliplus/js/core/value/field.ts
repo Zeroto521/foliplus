@@ -12,10 +12,14 @@ import { walkLeaf } from "../layer/runtime/walkLeaf.js";
 import { isFiniteNumber } from "./finite.js";
 import { VALUE_KIND, type ValueKind } from "./valueKind.js";
 
-/** A leaf's `feature.properties`, when it has any. */
-const leafProperties = (leaf: L.Layer): Record<string, unknown> | null =>
-  (leaf as L.Layer & { feature?: { properties?: Record<string, unknown> } }).feature
-    ?.properties ?? null;
+/** A leaf-like object: the feature bag Leaflet's GeoJSON layers carry. */
+type FeatureCarrier = { feature?: { properties?: Record<string, unknown> } };
+
+/** A leaf's `feature.properties`, when it has any. The one reader every
+ *  domain uses (label fields, value fields, filter probes, stroke author
+ *  colour): a second cast would drift from this optional-chain shape. */
+const leafProperties = (leaf: unknown): Record<string, unknown> | null =>
+  (leaf as FeatureCarrier | null | undefined)?.feature?.properties ?? null;
 
 /** Collect distinct numeric property keys across a layer's leaves, in
  *  first-seen order. Each key is sampled once; a later leaf that carries
@@ -193,6 +197,8 @@ export {
   inferFieldKind,
   isCategoryValue,
   isInternalProperty,
+  leafProperties,
   numericPropertiesKeys,
   resolveField,
 };
+export type { FeatureCarrier };

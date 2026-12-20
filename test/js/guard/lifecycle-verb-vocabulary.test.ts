@@ -85,12 +85,17 @@ const VERB_CONTRACT = {
     names: [
       "disposeAllHandles",
       "disposeBorderRow",
+      "disposeDomain",
       "disposeEventProducer",
       "disposeFillRow",
       "disposeFilterFrame",
+      "disposeHistory",
       "disposeHosts",
       "disposeHostsOf",
+      "disposePersistence",
       "disposeRailAdapter",
+      "disposeSavedBounds",
+      "disposeUiDomain",
     ],
   },
   retire: {

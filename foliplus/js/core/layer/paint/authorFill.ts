@@ -9,6 +9,7 @@
 // It never writes and never touches the DOM.
 import { isArealStyleLeaf } from "../runtime/capabilityProbe.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
+import { leafProperties } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 
 /** folium's per-feature color property. */
@@ -33,8 +34,7 @@ const readFeatureFillColors = (layer: unknown): AuthorFillSnapshot => {
   const snapshot: AuthorFillSnapshot = new Map();
   walkLeaf(layer, leaf => {
     if (!isArealStyleLeaf(leaf)) return;
-    const props = (leaf as { feature?: { properties?: Record<string, unknown> } })
-      .feature?.properties;
+    const props = leafProperties(leaf);
     snapshot.set(leaf, normalizeFillColor(props?.[FOLIUM_COLOR_PROP]));
   });
   return snapshot;

@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/persistence/controlState — the layer_doc ui domain: map-scoped control-local fold + panel-open state.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { flushLayerDoc, layerDocDomainOf, saveOrderDoc } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { ControlStatePersistence } from "#control/LayerControl/persistence/controlState.js";
@@ -24,6 +25,9 @@ const seedControl = (data: unknown) => {
       },
     }),
   );
+  // A fresh map identity is a fresh mount: the persistence kernel reads the
+  // seeded record instead of answering from the previous seed's authority.
+  window.map = { ...window.map };
 };
 
 const spySave = () => vi.spyOn(Storage, "saveRecord").mockImplementation(() => true);
@@ -31,15 +35,33 @@ const spySave = () => vi.spyOn(Storage, "saveRecord").mockImplementation(() => t
 const lastData = (save: ReturnType<typeof spySave>) =>
   (save.mock.calls.at(-1)![1] as { ui?: unknown }).ui;
 
+const storedUi = (): unknown =>
+  (
+    JSON.parse(window.localStorage.getItem(CONTROL_STORAGE.KEY) ?? "null") as {
+      ui?: unknown;
+    } | null
+  )?.ui;
+
+/** A codec with no relation to the ui owner: registering it on the same slice
+ *  is refused while the owner is registered and accepted after release. */
+const foreignCodec = () => ({
+  parse: (value: unknown): unknown => value,
+  serialize: (value: unknown): unknown => value,
+});
+
 describe("ControlStatePersistence", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    // A fresh map identity per test = a fresh kernel and a fresh owner count.
+    window.map = { ...window.map };
     vi.useRealTimers();
     window.CONFIG = { ...window.CONFIG, name: "LayerControl" };
   });
 
   afterEach(() => {
-    vi.clearAllMocks();
+    // Restore, not just clear: a failed assertion before mockRestore() must not
+    // leak a mocked storage writer into the next test.
+    vi.restoreAllMocks();
     vi.useRealTimers();
     window.localStorage.clear();
   });
@@ -93,6 +115,8 @@ describe("ControlStatePersistence", () => {
         CONTROL_STORAGE.KEY,
         JSON.stringify({ version: 2, ui: { foldedRoles: { overlay: true } } }),
       );
+      // A fresh map identity is a fresh mount, so the seeded record is read.
+      window.map = { ...window.map };
       expect(makePersistence().load()).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: {},
@@ -188,6 +212,28 @@ describe("ControlStatePersistence", () => {
       vi.useRealTimers();
     });
 
+    it("never replays an older intent over a newer owner's write", () => {
+      // Two instances share the ui slice. The first one scheduled an open
+      // intent, the second closed it, and the first then schedules an
+      // unrelated dimension: an accumulated projection would replay the stale
+      // open intent, while per-call updates keep the submission order.
+      vi.useFakeTimers();
+      const save = spySave();
+      const first = makePersistence();
+      const second = makePersistence();
+      first.schedule({ panelOpen: () => true });
+      second.schedule({ panelOpen: () => false });
+      first.schedule({ foldedRoles: () => ({ overlay: true }) });
+      first.flushAll();
+      expect(lastData(save)).toEqual({
+        foldedRoles: { overlay: true },
+        foldedFolders: {},
+        panelOpen: false,
+      });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
     it("flushAll and destroy settle the pending write once", () => {
       vi.useFakeTimers();
       const save = spySave();
@@ -198,6 +244,127 @@ describe("ControlStatePersistence", () => {
       expect(save).toHaveBeenCalledTimes(1);
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       expect(save).toHaveBeenCalledTimes(1);
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+  });
+
+  describe("ui domain ownership", () => {
+    it("shares one module-level codec across instances", () => {
+      vi.useFakeTimers();
+      const save = spySave();
+      const first = makePersistence();
+      const second = makePersistence();
+      first.schedule({ foldedRoles: () => ({ overlay: true }) });
+      first.flushAll();
+      second.schedule({ foldedFolders: () => ({ a: true }) });
+      second.flushAll();
+      // A per-instance codec would have been rejected by the kernel: one
+      // parser per slice is the identity rule. The second write reads the
+      // first's authority, so nothing is lost between instances.
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(lastData(save)).toEqual({
+        foldedRoles: { overlay: true },
+        foldedFolders: { a: true },
+        panelOpen: undefined,
+      });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it("parses the stored slice when the owner is constructed", () => {
+      window.localStorage.setItem(
+        CONTROL_STORAGE.KEY,
+        JSON.stringify({
+          version: 2,
+          ui: { foldedRoles: { overlay: true }, unknownField: 1 },
+        }),
+      );
+      const p = makePersistence();
+      // The owner registered at construction: a foreign codec is refused
+      // before any load could have happened.
+      expect(() => layerDocDomainOf(window.map as never, "ui", foreignCodec())).toThrow(
+        /another codec/,
+      );
+      expect(p.load().foldedRoles).toEqual({ overlay: true });
+    });
+
+    it("releases the codec only when the last owner is destroyed", () => {
+      window.localStorage.setItem(
+        CONTROL_STORAGE.KEY,
+        JSON.stringify({
+          version: 2,
+          ui: { foldedRoles: { overlay: true }, panelOpen: true },
+        }),
+      );
+      const first = makePersistence();
+      const second = makePersistence();
+      first.destroy();
+      second.destroy();
+      // Released: another codec may own the slice again (it would be refused
+      // with "another codec" while the ui codec is still registered).
+      layerDocDomainOf(window.map as never, "ui", foreignCodec()).submitSync(() => ({
+        foldedRoles: { base: true },
+      }));
+      flushLayerDoc(window.map as never);
+      expect(storedUi()).toEqual({ foldedRoles: { base: true } });
+    });
+
+    it("a remount parses the slice the previous owner released", () => {
+      window.localStorage.setItem(
+        CONTROL_STORAGE.KEY,
+        JSON.stringify({
+          version: 2,
+          ui: { foldedRoles: { overlay: true }, panelOpen: true },
+        }),
+      );
+      makePersistence().destroy();
+      const remounted = makePersistence();
+      expect(remounted.load()).toEqual({
+        foldedRoles: { overlay: true },
+        foldedFolders: {},
+        panelOpen: true,
+      });
+      remounted.destroy();
+    });
+
+    it("a write of another domain keeps an unregistered ui slice verbatim", () => {
+      const seeded = { foldedRoles: { overlay: true }, futureField: [1, 2] };
+      window.localStorage.setItem(
+        CONTROL_STORAGE.KEY,
+        JSON.stringify({ version: 2, ui: seeded }),
+      );
+      saveOrderDoc(window.map as never, { nodes: {} });
+      const stored = JSON.parse(
+        window.localStorage.getItem(CONTROL_STORAGE.KEY) ?? "null",
+      ) as { ui?: unknown; order?: unknown };
+      expect(stored.ui).toEqual(seeded);
+      expect(stored.order).toEqual({ nodes: {} });
+    });
+
+    it("rewrites a corrupt slice as the dimensions it understands", () => {
+      vi.useFakeTimers();
+      window.localStorage.setItem(
+        CONTROL_STORAGE.KEY,
+        JSON.stringify({
+          version: 2,
+          ui: { foldedRoles: { overlay: true }, panelOpen: "yes", junk: 7 },
+        }),
+      );
+      const save = spySave();
+      const p = makePersistence();
+      expect(p.load()).toEqual({
+        foldedRoles: { overlay: true },
+        foldedFolders: {},
+        panelOpen: undefined,
+      });
+      p.schedule({ panelOpen: () => true });
+      p.flushAll();
+      expect(lastData(save)).toEqual({
+        foldedRoles: { overlay: true },
+        foldedFolders: {},
+        panelOpen: true,
+      });
       save.mockRestore();
       vi.useRealTimers();
     });

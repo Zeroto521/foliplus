@@ -639,6 +639,8 @@ describe("panel integration", () => {
         intent: { layers: { overlay1: { size: 30, overrides: ["size"] } } },
       }),
     );
+    // A fresh map identity is a fresh mount, so the seeded record is read.
+    window.map = { ...window.map };
     ({ manager, ui } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],
     }));

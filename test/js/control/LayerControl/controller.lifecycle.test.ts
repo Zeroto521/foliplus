@@ -16,7 +16,7 @@ import {
 } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { FILTER_SOURCE, ROLE, readLayerDoc } from "#core/layer/index.js";
+import { FILTER_SOURCE, ROLE, layerDocKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
@@ -852,7 +852,7 @@ it("a filter write after destroy stays in memory and never rewrites the order do
     value: filter("a"),
   });
   manager.destroy();
-  const atDestroy = JSON.stringify(readLayerDoc(map));
+  const atDestroy = window.localStorage.getItem(layerDocKeyOf(map));
   expect(
     manager.dispatch({
       kind: "filter",
@@ -861,6 +861,6 @@ it("a filter write after destroy stays in memory and never rewrites the order do
       value: filter("b"),
     }),
   ).toEqual({ ok: true, changed: true });
-  expect(JSON.stringify(readLayerDoc(map))).toBe(atDestroy);
+  expect(window.localStorage.getItem(layerDocKeyOf(map))).toBe(atDestroy);
   expect(manager.getFilterValue("m1", FILTER_SOURCE.MEASURE)).toEqual(filter("b"));
 });

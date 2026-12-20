@@ -154,6 +154,8 @@ describe("LayerController user-assigned names", () => {
       CONST.STORAGE.KEY,
       JSON.stringify({ version: 2, intent: { renamedNames: { ext: "My Layer" } } }),
     );
+    // A fresh map identity is a fresh mount, so the seeded record is read.
+    window.map = { ...window.map };
     fresh.attachUI(document.createElement("div"));
 
     // The registry is the projection, so the sweep pushes the rename into it
@@ -180,6 +182,7 @@ describe("LayerController user-assigned names", () => {
         intent: { renamedNames: { heatmap1: "POI Density" } },
       }),
     );
+    window.map = { ...window.map };
     fresh.attachUI(document.createElement("div"));
 
     // The heatmap registers late, still advertising its own title.
@@ -211,6 +214,7 @@ describe("LayerController user-assigned names", () => {
         intent: { renamedNames: { "no-such-id": "Ghost" } },
       }),
     );
+    window.map = { ...window.map };
     manager.ui!.loadPersistedState();
 
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

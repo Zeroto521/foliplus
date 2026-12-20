@@ -20,7 +20,7 @@ import {
 } from "./composition.js";
 import { NO_OP_ENV } from "./env.js";
 import type { HeatmapCache, HeatmapSharedState } from "./host.js";
-import { resolveClassifyMethod } from "./persistence.js";
+import { type SavedConfigRecord, resolveClassifyMethod } from "./persistence.js";
 import type { FilterResetScope, HeatmapManagerEnv, PointLayerInfo } from "./type.js";
 import type { EventBus, SettledOperation } from "#core/event/index.js";
 import {
@@ -36,7 +36,6 @@ import type { ConfigHeatmap, NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
 import type { Debounced } from "#platform/debounce.js";
 import { createFrameBatch } from "#platform/frameBatch.js";
-import type { Persisted } from "#platform/storage.js";
 import type { Logger } from "#platform/type.js";
 import { type CanvasLabelStyle, clampLabelSize } from "#ui/index.js";
 
@@ -176,11 +175,10 @@ class HeatmapManager {
   /** The layer id used to register this manager's heatmap canvas. */
   layerId: string;
 
-  /** Persisted-config binding — write-through (no debounce window). Owns the
-   *  save entry point so teardown flush is idempotent. The flat inline-version
-   *  record stays as-is (no envelope), matching the pre-existing shape. */
+  /** The durable-record capability: the component's codec over the generic
+   *  kernel record. Write-through, one owner per mounted manager. */
   /** Internal: read by the mixin modules in this directory. */
-  declare persist: Persisted;
+  declare saved: SavedConfigRecord;
 
   /** Explicit collaborators, assembled once in the constructor. */
   readonly parts: {
@@ -328,16 +326,19 @@ class HeatmapManager {
     return this.parts.state.resetState(config, scope);
   }
   loadSavedConfig(): SavedConfig | null {
-    return this.parts.state.loadSavedConfig();
+    return this.saved.load();
   }
   saveConfig(): void {
     return this.parts.state.saveConfig();
   }
   flush(): void {
-    return this.parts.state.flush();
+    return this.saved.flush();
+  }
+  disposePersistence(): void {
+    return this.parts.state.disposePersistence();
   }
   clearSavedConfig(): void {
-    return this.parts.state.clearSavedConfig();
+    return this.saved.clear();
   }
   clearLayerState(): void {
     return this.parts.state.clearLayerState();

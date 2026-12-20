@@ -238,10 +238,10 @@ export {
   filtersEqual,
   matchesValues,
   normalizeFilter,
-  parsePersistedFilter,
   pickFilterField,
   selectIndices,
 } from "./resolve/filterEval.js";
+export { parsePersistedFilter } from "./model/persistedFilter.js";
 export {
   STYLE_MODE,
   ICON_KIND,
@@ -355,8 +355,10 @@ export {
 export {
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,
+  layerDocDomainOf,
+  layerDocDomainDispose,
   layerDocKeyOf,
-  queueLayerDoc,
-  readLayerDoc,
-  saveLayerDoc,
 } from "./model/layerDoc.js";
+export { layerIntentDomainOf } from "./model/intentDoc.js";
+export type { LayerIntentDoc, LayerIntentEntry } from "./model/intentDoc.js";
+export { createLayerDocFilterAdapter } from "./model/filterDoc.js";

@@ -86,7 +86,7 @@ const DECLARE_ALLOWED: DeclareAllowance[] = [
       "removeLayerDeletedListener",
       "removeContentChangeListener",
       "removeExportListener",
-      "persist",
+      "saved",
     ],
     reason:
       "constructor-assigned state, delegates and teardown hooks; a new declare field must be reviewed here",

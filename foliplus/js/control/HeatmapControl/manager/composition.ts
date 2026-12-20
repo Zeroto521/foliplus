@@ -105,10 +105,8 @@ const createHeatmapFilter = (host: HeatmapManager) => ({
 const createHeatmapState = (host: HeatmapManager) => ({
   resetState: (config: ConfigHeatmap, scope?: FilterResetScope) =>
     stateMethods.resetState(host, config, scope),
-  loadSavedConfig: () => stateMethods.loadSavedConfig(),
   saveConfig: () => stateMethods.saveConfig(host),
-  flush: () => stateMethods.flush(host),
-  clearSavedConfig: () => stateMethods.clearSavedConfig(),
+  disposePersistence: () => stateMethods.disposePersistence(host),
   clearLayerState: () => stateMethods.clearLayerState(host),
   syncSourceMeta: () => stateMethods.syncSourceMeta(host),
   applySavedConfig: (saved: SavedConfig) => stateMethods.applySavedConfig(host, saved),

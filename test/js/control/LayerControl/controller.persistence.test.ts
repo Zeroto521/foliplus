@@ -6,9 +6,10 @@ import { describe, expect, it, vi } from "vitest";
 import {
   FILTER_SOURCE,
   type LayerFilter,
+  type LayerIntentDoc,
   flushLayerDoc,
-  readLayerDoc,
-  saveLayerDoc,
+  layerDocKeyOf,
+  layerIntentDomainOf,
 } from "#core/layer/index.js";
 import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
@@ -32,13 +33,21 @@ const seedStale =
   (layerState: unknown) =>
   (m: any): void => {
     (window as unknown as { map: unknown }).map = m;
-    saveLayerDoc(m, {
-      intent: { renamedNames: {}, layers: { base1: layerState } },
-    } as never);
+    layerIntentDomainOf(m as never).submitSync(
+      () =>
+        ({
+          renamedNames: {},
+          layers: { base1: layerState },
+        }) as LayerIntentDoc,
+    );
   };
 
 const storedLayer = (map: any): unknown =>
-  (readLayerDoc(map as never)?.intent as any)?.layers?.base1;
+  (
+    JSON.parse(window.localStorage.getItem(layerDocKeyOf(map as never)) ?? "null") as {
+      intent?: { layers?: Record<string, unknown> };
+    } | null
+  )?.intent?.layers?.base1;
 
 describe("LayerControl persistence — absent live rows never revive stale fields", () => {
   it("deleteLayer removes a layer that has overrides, label and a persisted filter", () => {

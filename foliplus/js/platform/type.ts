@@ -49,23 +49,14 @@ interface Floating {
 
 type LocaleTables = Record<string, Record<string, string>>;
 
+/** A minimal structural view of a Leaflet map: only the container id is needed
+ *  to scope a storage key. Callers pass their `map` (or a fake in tests); no
+ *  helper touches the map beyond `getContainer().id`. */
+type MapLike = { getContainer: () => { id: string } };
+
 type RafLoop = {
   start(key?: string): void;
   stop(): void;
-};
-
-type Persisted = {
-  /** Queue a write. Immediate when debounceMs is 0, otherwise coalesced. */
-  schedule: () => void;
-  /**
-   * Write any pending state now. No-op when nothing is pending (write-through
-   * components, or a caller that has not scheduled since the last write).
-   * Idempotent and teardown-safe — the timer is null after flush, so calling
-   * flush twice is equivalent to calling it once.
-   */
-  flush: () => void;
-  /** Drop any pending write without writing. */
-  cancel: () => void;
 };
 
 /**
@@ -89,12 +80,6 @@ interface Timers {
   dispose(): void;
 }
 
-type PersistedOpts = {
-  save: () => boolean;
-  debounceMs?: number;
-  onFlushError?: (err: unknown) => void;
-};
-
 export type {
   Debounced,
   FinalizeFailure,
@@ -103,8 +88,7 @@ export type {
   Floating,
   LocaleTables,
   Logger,
-  Persisted,
-  PersistedOpts,
+  MapLike,
   RafLoop,
   Timers,
 };

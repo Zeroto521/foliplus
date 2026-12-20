@@ -13,5 +13,5 @@
       count: 1,
     });
   }
-  localStorage.setItem(KEY, JSON.stringify({ version: 2, entries: items }));
+  localStorage.setItem(KEY, JSON.stringify({ version: 1, entries: items }));
 };

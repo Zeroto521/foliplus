@@ -2,10 +2,11 @@
 import type { ControlStateRecord } from "../type.js";
 import {
   flushLayerDoc,
+  layerDocDomainDispose,
+  layerDocDomainOf,
   layerDocKeyOf,
-  queueLayerDoc,
-  readLayerDoc,
 } from "#core/layer/index.js";
+import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
  *  dimension it touched; an omitted dimension is copied through from the record
@@ -74,6 +75,43 @@ const mergeFields = (
   panelOpen: fields.panelOpen ? fields.panelOpen() : record.panelOpen,
 });
 
+/** The ui domain codec. Module-level identity: every LayerControl instance on
+ *  every map registers this same object, and the kernel rejects a second
+ *  parser for one slice. A present slice always parses to a record (a corrupt
+ *  field reads as no opinion); an absent slice stays absent. Serialization
+ *  emits only the dimensions this owner knows, so a field from an unknown
+ *  generation is dropped on the next ui write (no migration). */
+const UI_CODEC: DomainCodec<ControlStateRecord> = {
+  parse: raw => parseRecord(raw),
+  serialize: record => record,
+};
+
+const uiDomainOf = (): DomainHandle<ControlStateRecord> =>
+  layerDocDomainOf(map, "ui", UI_CODEC);
+
+/** Mounted ui owners per map. The codec is shared; only the last owner
+ *  unregisters it, so an unrelated component's save keeps the slice and a
+ *  later mount parses it again. */
+const uiMounts = new WeakMap<object, number>();
+
+const acquireUiDomain = (): void => {
+  const mounted = uiMounts.get(map) ?? 0;
+  uiMounts.set(map, mounted + 1);
+  // First owner: bind the codec now, before anyone can read the slice.
+  if (mounted === 0) uiDomainOf();
+};
+
+/** Teardown never throws: a repeated release is a no-op. */
+const disposeUiDomain = (): void => {
+  const mounted = uiMounts.get(map) ?? 0;
+  if (mounted > 1) {
+    uiMounts.set(map, mounted - 1);
+    return;
+  }
+  uiMounts.delete(map);
+  layerDocDomainDispose(map, "ui", UI_CODEC);
+};
+
 /** The single owner of the layer_doc record's `ui` domain.
  *
  *  This domain is the only truth for the control's UI-local preferences (fold
@@ -90,15 +128,26 @@ class ControlStatePersistence {
     return layerDocKeyOf(map);
   }
 
-  private fields: ControlLiveState = {};
+  constructor() {
+    // The domain must be bound before the panel's first load (index.ts reads
+    // panelOpenOptions while building the DOM), so the earliest owner point
+    // does it.
+    acquireUiDomain();
+  }
 
   load(): ControlStateRecord {
-    return parseRecord(readLayerDoc(map)?.ui);
+    return uiDomainOf().read() ?? emptyControlStateRecord();
   }
 
   schedule(fields: ControlLiveState): void {
-    Object.assign(this.fields, fields);
-    queueLayerDoc(map, { ui: () => mergeFields(this.load(), this.fields) });
+    // Incremental, not accumulated: this call applies only the dimensions it
+    // supplied over the authority. Replaying every dimension ever scheduled
+    // would let an old instance's panel intent overwrite a newer one from
+    // another owner; the kernel orders same-owner updates and never merges
+    // across owners.
+    uiDomainOf().submit(record =>
+      mergeFields(record ?? emptyControlStateRecord(), fields),
+    );
   }
 
   flushAll(): void {
@@ -107,6 +156,7 @@ class ControlStatePersistence {
 
   destroy(): void {
     this.flushAll();
+    disposeUiDomain();
   }
 }
 

@@ -1,6 +1,11 @@
 // SearchControl history logic — persistence, CRUD and history rendering. Moved
 // from logic.ts; search/suggestions live in ./search.ts.
-import { HISTORY, MODE, RECORD_VERSION, SOURCE } from "../const.js";
+import { HISTORY, MODE, SOURCE } from "../const.js";
+import {
+  type SearchHistoryRecord,
+  mergeHistoryEntries,
+  openSearchHistoryRecord,
+} from "../record.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
 import { ownLayer } from "./owned.js";
 import { attachSearchDelIcon, removePanel, renderResults } from "./panel.js";
@@ -9,111 +14,39 @@ import { fromWgs84 } from "#core/geo/index.js";
 import { createLocationMarker } from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
 import * as Icons from "#platform/icon.js";
-import { createPersisted, loadVersioned, saveVersioned } from "#platform/storage.js";
 
-/** Dedup key. Type is part of it: typing "120,32" in addr mode yields a
- * geocode result whose key string can collide with a coord entry's, and those
- * are two distinct searches that must both be kept. */
-const historyKey = (entry: Pick<SearchHistoryEntry, "type" | "query">): string =>
-  `${entry.type}:${entry.query}`;
+/** The mounted history record. One per control bundle; the kernel record it
+ *  joins is per map and shared with every other SearchControl instance. */
+let historyRecord: SearchHistoryRecord | null = null;
 
-/**
- * Merge history entries by key. Repeated searches accumulate into a single
- * entry: the most recent one wins for timestamp and coordinates, counts are
- * summed, and an empty display field falls back to an older entry's value.
- * Map re-set keeps a key's insertion slot, so the result preserves first-seen
- * order without re-sorting the caller's list.
- */
-const mergeHistoryEntries = (entries: SearchHistoryEntry[]): SearchHistoryEntry[] => {
-  const byKey = new Map<string, SearchHistoryEntry>();
-  for (const entry of entries) {
-    const key = historyKey(entry);
-    const existing = byKey.get(key);
-    if (!existing) {
-      byKey.set(key, { ...entry });
-      continue;
-    }
-    const [newer, older] =
-      existing.ts >= entry.ts ? [existing, entry] : [entry, existing];
-    newer.count = existing.count + entry.count;
-    newer.coordDisplay = newer.coordDisplay || older.coordDisplay;
-    newer.addrDisplay = newer.addrDisplay || older.addrDisplay;
-    // newer may be the incoming entry (not the one in the map) when
-    // existing.ts < entry.ts, so we must update the map reference.
-    byKey.set(key, newer);
-  }
-  return Array.from(byKey.values());
+/** Open on first use: loadHistory runs from the control's initState, before
+ *  any save, and a unit caller may save first. */
+const recordOf = (ctrl: SearchControlCtx): SearchHistoryRecord => {
+  historyRecord ??= openSearchHistoryRecord(map, ctrl.config.name);
+  return historyRecord;
 };
-
-type StoredHistoryEntry = Partial<SearchHistoryEntry> & { label?: string };
-
-// Module-level write-through binding over the search history record. The save
-// closure reads `pendingHistory` (set by saveHistory before scheduling), so the
-// binding is stateless from the caller's point of view — saveHistory is still
-// the public entry point. Load is explicit via loadHistory() below.
-// `persistName` is set by saveHistory/flushHistory before schedule/flush so the
-// closure reads the correct component name without a module-level CONFIG free variable.
-let persistName = "";
-const historyPersist = createPersisted({
-  save: () =>
-    saveVersioned(HISTORY.STORAGE_KEY, {
-      data: pendingHistory,
-      version: RECORD_VERSION,
-      name: persistName,
-      dataField: "entries",
-    }),
-});
-
-let pendingHistory: SearchHistoryEntry[] = [];
 
 const loadHistory = (ctrl: SearchControlCtx): SearchHistoryEntry[] =>
-  loadHistoryRows(
-    loadVersioned<StoredHistoryEntry>(HISTORY.STORAGE_KEY, {
-      name: ctrl.config.name,
-      dataField: "entries",
-    }),
-  );
-
-/** Parse one history payload into current-format rows; [] for a corrupt,
- *  non-array, or all-legacy store. Old-version rows are dropped, not migrated. */
-const loadHistoryRows = (data: StoredHistoryEntry[] | null): SearchHistoryEntry[] => {
-  if (!Array.isArray(data)) return [];
-  // Old-version tolerance removed: only complete current-format rows are
-  // kept; partial or legacy rows (older bare-array shape, label-field rows,
-  // missing fields) are dropped as old data rather than migrated. Non-object
-  // rows ([null], strings, numbers) a corrupted store can produce are dropped
-  // too — reading `row.type` on them would throw.
-  const rows = data.filter(
-    (row): row is SearchHistoryEntry =>
-      row != null &&
-      typeof row === "object" &&
-      typeof row.query === "string" &&
-      (row.type === MODE.COORD || row.type === MODE.ADDR) &&
-      typeof row.coordDisplay === "string" &&
-      typeof row.addrDisplay === "string" &&
-      typeof row.lng === "number" &&
-      typeof row.lat === "number" &&
-      typeof row.ts === "number" &&
-      typeof row.count === "number",
-  );
-  // Collapse any same-key duplicates the store still holds.
-  return mergeHistoryEntries(rows);
-};
+  recordOf(ctrl).read();
 
 const saveHistory = (ctrl: SearchControlCtx, entries: SearchHistoryEntry[]): void => {
-  pendingHistory = entries;
-  persistName = ctrl.config.name;
-  historyPersist.schedule();
+  recordOf(ctrl).write(entries);
 };
 
-/** Write the current history through the binding. Idempotent no-op when
+/** Write the current history through the record. Idempotent no-op when
  *  nothing is pending (write-through). Called by destroy before the in-memory
  *  array is cleared, so a last search before unmount is durable. */
-const flushHistory = (ctrl: SearchControlCtx): void => {
-  persistName = ctrl.config.name;
-  historyPersist.flush();
+const flushHistory = (): void => {
+  historyRecord?.flush();
 };
 
+/** Teardown: flush, then release this control's capability. The last instance
+ *  on the map unregisters the record; stored history stays. */
+const disposeHistory = (): void => {
+  if (historyRecord === null) return;
+  historyRecord.dispose();
+  historyRecord = null;
+};
 // ── Search History CRUD ──────────────────────────────────────────
 
 const addHistoryEntry = (ctrl: SearchControlCtx, entry: SearchHistoryEntry): void => {
@@ -212,4 +145,11 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
   renderResults(ctrl, items);
 };
 
-export { flushHistory, loadHistory, recordHistorySearch, renderHistory, saveHistory };
+export {
+  disposeHistory,
+  flushHistory,
+  loadHistory,
+  recordHistorySearch,
+  renderHistory,
+  saveHistory,
+};

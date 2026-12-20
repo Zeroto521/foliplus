@@ -825,20 +825,19 @@ describe("HeatmapManager mixin split", () => {
     }
   });
 
-  it("keeps load/clear manager methods spy-able after zero-arg part dispatch", () => {
+  it("manager load/clear/flush read the owner handle directly", () => {
     const m = makeManager();
-    const loadPart = vi.spyOn(stateMethods, "loadSavedConfig");
-    const clearPart = vi.spyOn(stateMethods, "clearSavedConfig");
-    const loadManager = vi.spyOn(m, "loadSavedConfig");
-    const clearManager = vi.spyOn(m, "clearSavedConfig");
+    const load = vi.spyOn(m.saved, "load");
+    const clear = vi.spyOn(m.saved, "clear");
+    const flush = vi.spyOn(m.saved, "flush");
 
     m.loadSavedConfig();
     m.clearSavedConfig();
+    m.flush();
 
-    expect(loadManager).toHaveBeenCalledOnce();
-    expect(clearManager).toHaveBeenCalledOnce();
-    expect(loadPart).toHaveBeenCalledWith();
-    expect(clearPart).toHaveBeenCalledWith();
+    expect(load).toHaveBeenCalledOnce();
+    expect(clear).toHaveBeenCalledOnce();
+    expect(flush).toHaveBeenCalledOnce();
     vi.restoreAllMocks();
   });
 });
@@ -856,6 +855,7 @@ const MANAGER_SURFACE = [
   "collectFields",
   "computeBounds",
   "disposeFilterFrame",
+  "disposePersistence",
   "drawHexagon",
   "drawHexLabel",
   "effectiveField",
@@ -971,7 +971,14 @@ const factoryKeySets = (src: string): Record<string, string[]> => {
 };
 
 /** The six collaborator factories partition the surface: their union is
- *  MANAGER_SURFACE minus init, and no key belongs to two factories. */
+ *  MANAGER_SURFACE minus the methods that read the owner handle directly, and
+ *  no key belongs to two factories. */
+const DIRECT_METHODS = new Set([
+  "init",
+  "loadSavedConfig",
+  "clearSavedConfig",
+  "flush",
+]);
 const factoryProblems = (src: string, surface: readonly string[]): string[] => {
   const sets = factoryKeySets(src);
   const problems: string[] = [];
@@ -979,7 +986,7 @@ const factoryProblems = (src: string, surface: readonly string[]): string[] => {
   if (factories.length !== 6) {
     problems.push(`expected six factories, found ${factories.length}`);
   }
-  const expected = new Set(surface.filter(name => name !== "init"));
+  const expected = new Set(surface.filter(name => !DIRECT_METHODS.has(name)));
   const owner = new Map<string, string>();
   for (const name of factories) {
     for (const key of sets[name]) {

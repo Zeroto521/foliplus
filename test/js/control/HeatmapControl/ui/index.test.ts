@@ -1184,10 +1184,10 @@ describe("updateFieldSelector — concrete field resolution", () => {
     const { m } = seed({ sales: 5, price: 10 });
     expect(m.effectiveField()).toBe("sales");
     // The agg change that ran the scan did write a record (it persists the
-    // aggregation), but the field key is the empty sentinel: nothing guessed
-    // its way in, and the loaded record carries no field at all.
+    // aggregation), but the field key is absent: nothing guessed its way in,
+    // and the loaded record carries no field at all.
     const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!);
-    expect(stored.data.field).toBe("");
+    expect(stored.data.field).toBeUndefined();
     expect(m.loadSavedConfig()?.field).toBeUndefined();
   });
 
