@@ -19,10 +19,11 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const VOCAB = "foliplus/js/core/layer/model/filterAst.ts";
-/** The evaluator and the persisted-record validator: they derive from the
- *  vocabulary, so the runtime set and the op switches live here, not in the
+/** The evaluator: its op switches derive from the vocabulary, not from the
  *  owner. */
 const EVALUATOR = "foliplus/js/core/layer/resolve/filterEval.ts";
+/** The persisted-record schema gate owns the one runtime op set. */
+const PERSISTED_PARSER = "foliplus/js/core/layer/model/persistedFilter.ts";
 
 /** Exact file|source-line exemptions: only the four value declarations. */
 const ALLOWED_RAW_OPS: Record<string, string> = {
@@ -68,8 +69,8 @@ describe("filter op vocabulary", () => {
     expect(vocabSrc).toContain(
       "type FilterOp = (typeof FILTER_OP)[keyof typeof FILTER_OP];",
     );
-    const evalSrc = readFileSync(resolve(ROOT, EVALUATOR), "utf8");
-    expect(evalSrc).toContain("new Set<string>(Object.values(FILTER_OP));");
+    const parserSrc = readFileSync(resolve(ROOT, PERSISTED_PARSER), "utf8");
+    expect(parserSrc).toContain("new Set<string>(Object.values(FILTER_OP));");
   });
 
   it("uses no raw filter op literal in production modules", () => {
