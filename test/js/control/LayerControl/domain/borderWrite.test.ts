@@ -140,4 +140,68 @@ describe("createBorderWritePart", () => {
       part.plan("x", { weight: "wide" as never }, STYLE_ORIGIN.PANEL, true)?.status,
     ).toBe("invalid");
   });
+
+  it("accepts the full delegated vocabulary when the component has no provider", () => {
+    // No provider means nothing was declared to narrow against: the patch is
+    // committed instead of being refused as an unknown capability.
+    const publish = vi.fn();
+    const apply = vi.fn(() => true);
+    const part = createBorderWritePart({
+      uiOf: () => uiOf(publish),
+      registryOf: () =>
+        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerRegistry,
+      warn: vi.fn(),
+    });
+    expect(part.commit("x", { weight: 2 }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(apply).toHaveBeenCalledWith({ border: { weight: 2 } });
+    expect(publish).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an owned write when the dimension has no write slot", () => {
+    vi.spyOn(registry, "getDimension").mockReturnValue({
+      gate: () => true,
+    } as never);
+    const part = createBorderWritePart({
+      uiOf: () => uiOf(),
+      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      warn: vi.fn(),
+    });
+    expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
+  });
+
+  it("refuses an owned write when the dimension gate rejects the layer", () => {
+    const write = vi.fn();
+    vi.spyOn(registry, "getDimension").mockReturnValue({
+      gate: () => false,
+      write,
+    } as never);
+    const part = createBorderWritePart({
+      uiOf: () => uiOf(),
+      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      warn: vi.fn(),
+    });
+    expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("compares against an empty border when the dimension has no current value", () => {
+    const write = vi.fn();
+    vi.spyOn(registry, "getDimension").mockReturnValue({
+      gate: () => true,
+      value: () => undefined,
+      write,
+    } as never);
+    const part = createBorderWritePart({
+      uiOf: () => uiOf(),
+      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      warn: vi.fn(),
+    });
+    expect(part.commit("x", { weight: 3 }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(write).toHaveBeenCalledWith(
+      expect.anything(),
+      "x",
+      { weight: 3 },
+      { origin: STYLE_ORIGIN.PANEL, announce: true },
+    );
+  });
 });
