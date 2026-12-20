@@ -70,6 +70,9 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     const label = labelOf();
     const current = label.getConfig(id);
     const hadConfig = label.hasConfig(id);
+    // One landing point for the config manager: the commit and its revert both
+    // go through it, so a second raw write cannot appear unnoticed.
+    const writeConfig = (value: LabelConfig): void => label.setConfig(id, value);
     const next = labelPatch(current, patch);
     // A wholly wrong-typed patch is not a choice: refuse the whole write
     // instead of stamping an intent record that only repeats the value.
@@ -80,7 +83,7 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     return {
       status: "changed",
       commit: () => {
-        label.setConfig(id, next.value);
+        writeConfig(next.value);
         label.renderLabels(id);
         ui.saveState();
         return true;
@@ -89,7 +92,7 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
       // orchestrator calls this so a failed multi-domain write does not leave
       // a silent label commit behind.
       revert: () => {
-        if (hadConfig) label.setConfig(id, current);
+        if (hadConfig) writeConfig(current);
         else label.clearConfig(id);
         label.renderLabels(id);
         ui.saveState();
