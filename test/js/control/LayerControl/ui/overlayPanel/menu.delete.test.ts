@@ -418,7 +418,7 @@ describe("LayerUI menu", () => {
     it("confirms on the first click and deletes on the second for a component layer's clear entry", () => {
       // Component layers (Measure, Heatmap) render the clear branch of
       // confirmDelete / disconfirmDelete: isClear=true flows through the confirm
-      // label, the tooltip, and the disarm text. Exercising the delete-mode
+      // label, the tooltip, and the disconfirm text. Exercising the delete-mode
       // path alone leaves those branches partial.
       manager.registerLayer({
         id: "measure1",
@@ -483,7 +483,7 @@ describe("LayerUI menu", () => {
       // Two LayerControls on one page are a supported rendering model: each
       // control owns its confirming state, so one control confirming or closing its
       // delete entry never walks back the other's. This used to be module-level
-      // state, so the second control's confirm/close silently disarmed the
+      // state, so the second control's confirm/close silently reset the
       // first one's pending delete.
       //
       // A document has a single focus owner, so two live menus cannot stay open
@@ -511,7 +511,7 @@ describe("LayerUI menu", () => {
         "LayerControl.delete_confirm",
       );
 
-      // Closing B's menu disarms B only.
+      // Closing B's menu resets B's confirmation only.
       second.ui.closeMoreMenu(false);
       expect(deleteB.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(false);
       expect(deleteA.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(true);
@@ -541,7 +541,7 @@ describe("LayerUI menu", () => {
           true,
         );
 
-        // A's deadline is 1000ms before B's, so A disarms alone.
+        // A's deadline is 1000ms before B's, so A resets alone.
         vi.advanceTimersByTime(2100);
         expect(deleteA.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(
           false,
@@ -560,7 +560,7 @@ describe("LayerUI menu", () => {
       }
     });
 
-    it("teardown disarms a pending confirm and leaves no timer behind", () => {
+    it("teardown resets a pending confirmation and leaves no timer behind", () => {
       const item = findItem(ui, "overlay1");
       ui.openMoreMenu(item);
       const deleteLi = deleteEntryOf(item);
@@ -800,7 +800,7 @@ describe("LayerUI menu", () => {
         const folderLi = folderRow.querySelector(
           `button[data-action="${CONST.ACTION.DELETE_FOLDER}"]`,
         ) as HTMLLIElement;
-        // Arm, then confirm: the confirm is the no-op, not the confirming step.
+        // Enter the confirming state, then confirm: the confirm is the no-op, not the confirming step.
         folderLi.click();
         folderLi.click();
         expect(folderSpy).not.toHaveBeenCalled();
