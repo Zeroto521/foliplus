@@ -1,13 +1,15 @@
 // control/LayerControl/domain/labelWrite — the single LayerAPI.setLabel write funnel: merge in the core seam, then land intent, repaint and storage in order.
 //
-// Pure relocation of the controller's setLabel body. The part owns no state: every controller fact (panel, registry, label manager, warning sink) is an explicit dependency, so the public LayerAPI method stays a one-line forwarder and the write path has exactly one owner.
+// Pure relocation of the controller's setLabel body. The part owns no state: every controller fact (panel, registry, label manager, warning sink) is an explicit dependency, so the public LayerAPI method stays a one-line forwarder and the write path has exactly one owner. The announcement is the core style funnel's (core/layer/styleCommit): the origin is the caller's, never a default.
 import type { LabelManager } from "../label/index.js";
 import type { LayerUI } from "../ui/index.js";
 import { getDimension } from "../ui/style/registry.js";
+import type { EventOrigin } from "#core/event/index.js";
 import {
   DIM,
   type LabelConfig,
   type LayerRegistry,
+  commitStyle,
   labelPatch,
 } from "#core/layer/index.js";
 
@@ -22,9 +24,10 @@ interface LabelWriteDeps {
 const createLabelWritePart = (deps: LabelWriteDeps) => {
   const { uiOf, registryOf, labelOf, warn } = deps;
   return {
-    setLabel(id: string, patch: Partial<LabelConfig>): boolean {
+    setLabel(id: string, patch: Partial<LabelConfig>, origin: EventOrigin): boolean {
       const layerInfo = registryOf().get(id);
       if (!layerInfo) return false;
+      const events = uiOf()?.events;
       // A delegated layer owns its own value store: validate the patch against
       // the same core seam and hand it to the component's one write hook.
       // Persisting it here would be invisible (the provider wins on read).
@@ -32,8 +35,10 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
       if (typeof apply === "function") {
         const patchOf = labelPatch({} as LabelConfig, patch);
         if (!patchOf.changed) return false;
-        apply({ label: patchOf.value });
-        return true;
+        const write = (): boolean => apply({ label: patchOf.value });
+        // No bus means no subscriber to announce to (the owner-less test
+        // scope); the component write still runs and reports its own change.
+        return events ? commitStyle(events, id, write, origin) : write();
       }
       const ui = uiOf();
       if (!ui) {
@@ -48,10 +53,17 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
       // An empty or wholly wrong-typed patch is not a choice: refuse it instead
       // of stamping an intent record that only repeats the resolved value.
       if (!next.changed) return false;
-      label.setConfig(id, next.value);
-      label.renderLabels(id);
-      ui.saveState();
-      return true;
+      return commitStyle(
+        ui.events,
+        id,
+        () => {
+          label.setConfig(id, next.value);
+          label.renderLabels(id);
+          ui.saveState();
+          return true;
+        },
+        origin,
+      );
     },
   };
 };

@@ -1,7 +1,10 @@
 // MeasureManager aspect tests: label. Split from the canonical suite; shared builders live in manager.fixture.ts.
-import { type CollidableLabel, createLabelFixture } from "./index.fixture.js";
+import {
+  type CollidableLabel,
+  createLabelFixture,
+  createLayersOpts,
+} from "./index.fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import { EVENTS } from "#core/event/index.js";
 
 const placeLabels = vi.hoisted(() => vi.fn(() => 0));
 vi.mock("#control/MeasureControl/collision.js", () => ({
@@ -216,32 +219,23 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     });
   });
 
-  it("emits LAYER_STYLE_CHANGE when a setter fires", () => {
+  it("a setter repaints without publishing LAYER_STYLE_CHANGE", () => {
     const { manager } = makeLabelManager();
     const emitSpy = vi.spyOn(manager.events, "publish");
 
     manager.setLabelsVisible(false);
 
-    expect(emitSpy).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
-      {
-        id: manager.layerId,
-      },
-      { kind: "intent", via: "panel" },
-    );
+    // The LayerAPI funnel (core/layer/styleCommit) owns the one announcement;
+    // the component only repaints.
+    expect(emitSpy).not.toHaveBeenCalled();
   });
 
-  it("style broadcast is settled — a thrower does not starve later consumers", () => {
-    const { manager } = makeLabelManager();
-    const seen: string[] = [];
-    manager.events.on(EVENTS.LAYER_STYLE_CHANGE, () => {
-      throw new Error("style boom");
-    });
-    manager.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => seen.push(payload.id));
+  it("styleApply reports whether it repainted so the funnel announces once", () => {
+    const { map } = makeLabelManager();
+    const apply = createLayersOpts(map).styleApply as (patch: unknown) => boolean;
 
-    expect(() => manager.setLabelsVisible(false)).toThrow("style boom");
-
-    expect(seen).toEqual([manager.layerId]);
+    expect(apply({ label: { show: false, collide: true } })).toBe(true);
+    expect(apply({ label: { field: "not-a-label-style" } })).toBe(false);
   });
 
   it("re-plans a smaller set when a label is removed mid-measurement", () => {

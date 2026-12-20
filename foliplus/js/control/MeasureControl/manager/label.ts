@@ -3,7 +3,6 @@ import { mapProjector, placeLabels } from "../collision.js";
 import type { CollidableLabel } from "../type.js";
 import * as Util from "../util.js";
 import type { MeasureHost } from "./type.js";
-import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
 
 const LABEL_MAP_EVENTS: Array<"moveend" | "zoomend" | "resize"> = [
   "moveend",
@@ -18,23 +17,11 @@ const setLabelsVisible = (host: MeasureHost, visible: boolean): void => {
     if (chip) chip.style.visibility = visible ? "" : "hidden";
   }
   if (visible) host.scheduleLabelPlan();
-  publish(
-    host.events,
-    EVENTS.LAYER_STYLE_CHANGE,
-    { id: host.layerId },
-    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-  );
 };
 
 const setLabelCollide = (host: MeasureHost, on: boolean): void => {
   host.labelCollide = on;
   host.scheduleLabelPlan();
-  publish(
-    host.events,
-    EVENTS.LAYER_STYLE_CHANGE,
-    { id: host.layerId },
-    { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-  );
 };
 
 const registerLabel = (

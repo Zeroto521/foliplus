@@ -26,9 +26,11 @@ import type { ProjectionBatch } from "./ui/apply.js";
 import type { LayerUI } from "./ui/index.js";
 import { createPanelHost } from "./ui/lifecycle.js";
 import { revealLayer } from "./ui/reveal.js";
+import { writeDimension } from "./ui/style/styleDimensionWriter.js";
 import {
   EVENTS,
   type EventBus,
+  type EventOrigin,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   SYSTEM_VIA,
@@ -85,6 +87,7 @@ import {
   ROLE,
   ROLE_ORDER,
   type RegisterLayerOpts,
+  STYLE_ORIGIN,
   type StyleApply,
   SurfaceIndex,
   UI_INTENT,
@@ -94,6 +97,7 @@ import {
   applyLeafClass,
   borderPatch,
   buildFilterFeatures,
+  commitStyle,
   createHiddenFilterQuery,
   createLeafElementCache,
   createLeafHiddenIndex,
@@ -1561,13 +1565,25 @@ class LayerController implements LayerAPI {
    * declares no label dimension, and a patch naming no known field all
    * return false.
    *
+   * The style-commit funnel announces LAYER_STYLE_CHANGE once for an accepted
+   * write, carrying PROGRAMMATIC/SELF here; the panel's rows call
+   * setLabelFromPanel for the INTENT/PANEL origin.
+   *
    * @param {string} id - Layer id previously passed to registerLayer().
    * @param {object} patch - Partial label config (show / field / color / size /
    *   format / collide); unknown or wrong-typed keys are dropped.
    * @returns {boolean} true if a label field was written.
    */
   setLabel(id: string, patch: Partial<LabelConfig>): boolean {
-    return this.labelWrite.setLabel(id, patch);
+    return this.labelWrite.setLabel(id, patch, STYLE_ORIGIN.PROGRAMMATIC);
+  }
+
+  /** The panel's label-row write: same funnel as setLabel, but the origin is
+   *  the user's intent. Kept separate from the LayerAPI method so the public
+   *  shape stays two-argument and no call site can claim the wrong origin by
+   *  omission. */
+  setLabelFromPanel(id: string, patch: Partial<LabelConfig>): boolean {
+    return this.labelWrite.setLabel(id, patch, STYLE_ORIGIN.PANEL);
   }
 
   /**
@@ -1587,20 +1603,36 @@ class LayerController implements LayerAPI {
    * the read contract stays LayerAPI.getStyle(id), which merges the same
    * provider. Heatmap/Measure keep reading View/labels only.
    *
+   * The style-commit funnel announces LAYER_STYLE_CHANGE once for an accepted
+   * write, carrying PROGRAMMATIC/SELF here. The owned vector path lands
+   * through the styleBag scheduler, whose flush is the commit point, so the
+   * origin rides the scheduled box instead of announcing twice here.
+   *
    * @param {string} id - Layer id previously passed to registerLayer().
    * @param {object} patch - Partial border (color / weight); unknown or
    *   wrong-typed keys are dropped.
    * @returns {boolean} true if a border field was written.
    */
   setBorder(id: string, patch: BorderPatch): boolean {
+    return this.commitBorder(id, patch, STYLE_ORIGIN.PROGRAMMATIC);
+  }
+
+  /** The panel's border-row write: same funnel as setBorder, with the
+   *  user-intent origin (the delegated drawer's border inputs). */
+  setBorderFromPanel(id: string, patch: BorderPatch): boolean {
+    return this.commitBorder(id, patch, STYLE_ORIGIN.PANEL);
+  }
+
+  private commitBorder(id: string, patch: BorderPatch, origin: EventOrigin): boolean {
     const layerInfo = this.layerRegistry.get(id);
     if (!layerInfo) return false;
     const next = borderPatch({}, patch);
     if (!next.changed) return false;
     const apply = layerInfo.styleApply;
     if (typeof apply === "function") {
-      apply({ border: next.value });
-      return true;
+      const events = this.ui?.events;
+      const write = (): boolean => apply({ border: next.value });
+      return events ? commitStyle(events, id, write, origin) : write();
     }
     if (!this.ui) {
       this.log.warn("setBorder called before the panel is attached; no-op");
@@ -1608,7 +1640,7 @@ class LayerController implements LayerAPI {
     }
     const dim = getDimension(DIM.BORDER);
     if (!dim?.write || !dim.gate(this.ui, id)) return false;
-    dim.write(this.ui, id, next.value);
+    writeDimension(DIM.BORDER, this.ui, id, next.value, origin);
     return true;
   }
 

@@ -81,10 +81,10 @@ const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | nu
   });
   bindBorderRowShell(row, {
     onChangeColor: hasColor
-      ? value => ui.c.setBorder?.(layerId, { color: value })
+      ? value => ui.c.setBorderFromPanel?.(layerId, { color: value })
       : undefined,
     onChangeWeight: hasWeight
-      ? value => ui.c.setBorder?.(layerId, { weight: value })
+      ? value => ui.c.setBorderFromPanel?.(layerId, { weight: value })
       : undefined,
   });
   return row;
@@ -116,7 +116,7 @@ const renderDelegatedStylePanel = (
   const { root, refresh: baseRefresh } = renderLabelControls({
     values: labelValues,
     available: declaredKeys(providerValues(ui, layerId)),
-    apply: patch => ui.c.setLabel(layerId, patch as Partial<LabelConfig>),
+    apply: patch => ui.c.setLabelFromPanel(layerId, patch as Partial<LabelConfig>),
     T: ui._,
     // The format list portals out of the drawer; it must follow the surface
     // covering the trigger (native or pseudo fullscreen), like every other

@@ -15,6 +15,7 @@ import { walkFiles } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { STYLE_ORIGIN } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 
 const JS_ROOT = join(process.cwd(), "foliplus", "js");
@@ -134,7 +135,10 @@ describe("label write funnel", () => {
       registryOf: () =>
         ({
           get: () => ({
-            styleApply: (patch: unknown) => applied.push(patch),
+            styleApply: (patch: unknown) => {
+              applied.push(patch);
+              return true;
+            },
           }),
         }) as never,
       labelOf: () => {
@@ -143,11 +147,13 @@ describe("label write funnel", () => {
       warn: () => {},
     });
     // Refused patches: empty, and a known key with the wrong type.
-    expect(part.setLabel("delegated", {})).toBe(false);
-    expect(part.setLabel("delegated", { size: "huge" as never })).toBe(false);
+    expect(part.setLabel("delegated", {}, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(
+      part.setLabel("delegated", { size: "huge" as never }, STYLE_ORIGIN.PANEL),
+    ).toBe(false);
     expect(applied).toEqual([]);
     // Non-vacuous: the same branch commits one valid patch.
-    expect(part.setLabel("delegated", { show: true })).toBe(true);
+    expect(part.setLabel("delegated", { show: true }, STYLE_ORIGIN.PANEL)).toBe(true);
     expect(applied).toHaveLength(1);
   });
 });

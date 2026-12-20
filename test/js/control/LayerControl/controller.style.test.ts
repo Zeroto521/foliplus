@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LabelConfig } from "#core/layer/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.js";
+import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("LayerAPI.getStyle", () => {
   const makeLeaf = (props: Record<string, unknown> = {}) =>
@@ -878,7 +879,7 @@ describe("label write side (D2)", () => {
   it("routes a delegated label write through styleApply without storing intent", () => {
     const { manager, ui } = initFixture();
     manager.map.hasLayer.mockReturnValue(true);
-    const apply = vi.fn();
+    const apply = vi.fn(() => true);
     manager.registerLayer({
       id: "w6",
       name: "W6",
@@ -901,5 +902,123 @@ describe("label write side (D2)", () => {
     const snap = manager.getStyle("w6")!;
     expect(snap.label?.show).toBe(false);
     expect(snap.provenance.label).toBe("author");
+  });
+
+  it("announces one owned label commit with the public origin", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "w7", name: "W7", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "w7", name: "W7", role: "overlay", layer });
+    declareLabelCapability(manager, "w7");
+    silenceLabelSideEffects(ui);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(manager.setLabel("w7", { show: true })).toBe(true);
+
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith(
+      "foliplus:layer:style-change",
+      { id: "w7" },
+      { kind: "programmatic", via: "self" },
+    );
+  });
+
+  it("keeps a refused owned label write silent", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "w8", name: "W8", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "w8", name: "W8", role: "overlay", layer });
+    declareLabelCapability(manager, "w8");
+    silenceLabelSideEffects(ui);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(manager.setLabel("w8", {})).toBe(false);
+
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("announces a delegated label commit once per entry with its origin", () => {
+    const { manager, ui } = initFixture();
+    manager.map.hasLayer.mockReturnValue(true);
+    const apply = vi.fn(() => true);
+    manager.registerLayer({
+      id: "w9",
+      name: "W9",
+      role: "overlay",
+      layer: { options: {} },
+      styleProvider: () => ({ labelShow: true }),
+      styleApply: apply,
+    } as never);
+    const surface = manager.surfaceFor(manager.layerRegistry.get("w9")!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, label: "pane" };
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(manager.setLabel("w9", { show: false })).toBe(true);
+    expect(publish).toHaveBeenLastCalledWith(
+      "foliplus:layer:style-change",
+      { id: "w9" },
+      { kind: "programmatic", via: "self" },
+    );
+    expect(manager.setLabelFromPanel("w9", { show: true })).toBe(true);
+    expect(publish).toHaveBeenLastCalledWith(
+      "foliplus:layer:style-change",
+      { id: "w9" },
+      { kind: "intent", via: "panel" },
+    );
+    expect(publish).toHaveBeenCalledTimes(2);
+  });
+
+  it("propagates a delegated label throw without announcing", () => {
+    const { manager, ui } = initFixture();
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({
+      id: "wa",
+      name: "WA",
+      role: "overlay",
+      layer: { options: {} },
+      styleProvider: () => ({ labelShow: true }),
+      styleApply: () => {
+        throw new Error("delegated boom");
+      },
+    } as never);
+    const surface = manager.surfaceFor(manager.layerRegistry.get("wa")!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, label: "pane" };
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(() => manager.setLabel("wa", { show: false })).toThrow("delegated boom");
+
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("rides the scheduled border commit with the caller's origin", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "wb", name: "WB", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "wb", name: "WB", role: "overlay", layer });
+    const surface = manager.surfaceFor(manager.layerRegistry.get("wb")!) as unknown as {
+      capabilities: Record<string, unknown>;
+    };
+    surface.capabilities = { ...surface.capabilities, stroke: "native" };
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(manager.setBorder("wb", { weight: 3 })).toBe(true);
+    flushStyleDimApply(FACE.STROKE, "wb", ui);
+
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith(
+      "foliplus:layer:style-change",
+      { id: "wb" },
+      { kind: "programmatic", via: "self" },
+    );
   });
 });

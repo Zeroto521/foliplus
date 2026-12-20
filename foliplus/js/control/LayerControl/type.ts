@@ -12,6 +12,7 @@
 import type { ProjectionDelta } from "./ui/apply.js";
 import type { SchedulerFace } from "./ui/style/styleBag.js";
 import type { LayerUI } from "./ui/surface.js";
+import type { EventOrigin } from "#core/event/index.js";
 import type {
   IntentKey,
   LayerDimKey,
@@ -144,7 +145,12 @@ type LayerDimension<D = unknown> = {
    *  Style-value dimensions only: a *content* dimension (label) writes through
    *  its own config manager, not LayerIntentStore keys, so it omits this slot
    *  by design (see the registry.ts header for the slot model). */
-  write?: (ui: LayerUI, layerId: string, patch: Partial<D> | D) => void;
+  write?: (
+    ui: LayerUI,
+    layerId: string,
+    patch: Partial<D> | D,
+    origin?: EventOrigin,
+  ) => void;
   /** Cohesive reset: drop the dimension's LayerIntentStore rows (values +
    *  provenance) and restore the author's styleBag face. May return the
    *  projection delta the reset produced, so the complete reset entry can

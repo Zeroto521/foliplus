@@ -224,6 +224,10 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
       "core presence funnel: SettledOperation is the operation handle it announces through (B4b-2a)",
   },
   {
+    file: "foliplus/js/core/layer/styleCommit.ts",
+    reason: "core style funnel: the only LAYER_STYLE_CHANGE emitter (B4b-2c)",
+  },
+  {
     file: "foliplus/js/control/HeatmapControl/manager/composition.ts",
     reason: B4B_REASON,
   },
@@ -265,17 +269,8 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
   { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/LayerControl/ui/index.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/LayerControl/ui/lifecycle.ts", reason: B4B_REASON },
-  {
-    file: "foliplus/js/control/LayerControl/ui/style/opacity.ts",
-    reason: B4B_REASON,
-  },
-  {
-    file: "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
-    reason: B4B_REASON,
-  },
   { file: "foliplus/js/control/LayerControl/ui/surface.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/MeasureControl/manager/index.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/MeasureControl/manager/label.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/MeasureControl/manager/type.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/MeasureControl/store.ts", reason: B4B_REASON },
 ];

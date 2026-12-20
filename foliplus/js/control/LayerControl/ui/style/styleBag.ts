@@ -17,9 +17,10 @@
 // so walks below descend `eachLayer` first and treat a setter as a leaf.
 import type { LayerUI } from "../surface.js";
 import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
-import { EVENTS, INTENT_VIA, ORIGIN_KIND } from "#core/event/index.js";
+import { EVENTS, type EventOrigin } from "#core/event/index.js";
 import {
   DIM,
+  STYLE_ORIGIN,
   announceStyleChange as announceCommittedStyle,
   findLeaf,
   isArealStyleLeaf,
@@ -483,6 +484,9 @@ type StyleApplyOwner = object;
 type StyleApplySchedule = {
   source?: string;
   owner?: StyleApplyOwner;
+  /** Who initiated the write that scheduled this walk. Omitted means a panel
+   *  write; the public LayerAPI passes its programmatic origin. */
+  origin?: EventOrigin;
 };
 
 type ApplyBox = {
@@ -492,6 +496,7 @@ type ApplyBox = {
   source: string;
   raf: ReturnType<typeof throttleRaf>;
   owner: StyleApplyOwner;
+  origin?: EventOrigin;
 };
 
 /** Pending boxes, partitioned by the UI that scheduled them. Keyed by owner
@@ -544,20 +549,19 @@ const setStyleApplyFailureReporter = (
 
 const applyKey = (face: SchedulerFace, layerId: string): string => `${face}:${layerId}`;
 
-/** Publish one LAYER_STYLE_CHANGE after a user-originated apply lands.
+/** Publish one LAYER_STYLE_CHANGE after a committed apply lands.
  *  Content-change replays (LAYER_ITEM_CONTENT_CHANGE source) and owner-less
  *  test scopes (no bus) stay silent: the first re-applies stored intent to
  *  newly added leaves (not a user style edit), the second exercises the
  *  scheduler without a live map to notify. One intent converges to one
- *  event per rAF batch. */
+ *  event per rAF batch. The origin is the scheduling write's (panel by
+ *  default, programmatic from the public LayerAPI), so the box carries it
+ *  across the frame instead of guessing at flush time. */
 const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
   if (box.source === EVENTS.LAYER_ITEM_CONTENT_CHANGE) return;
   const bus = (owner as Partial<LayerUI>).events;
   if (!bus) return;
-  announceCommittedStyle(bus, box.layerId, {
-    kind: ORIGIN_KIND.INTENT,
-    via: INTENT_VIA.PANEL,
-  });
+  announceCommittedStyle(bus, box.layerId, box.origin ?? STYLE_ORIGIN.PANEL);
 };
 /** Execute one box: reclaim the entry first, run inside the boundary
  *  second. The ordering is the whole contract — see the region header. The
@@ -607,6 +611,7 @@ const scheduleStyleDimApply = (
     typeof schedule === "string" ? { source: schedule } : schedule;
   const owner = opts.owner ?? GLOBAL_STYLE_OWNER;
   const source = opts.source ?? STYLE_APPLY_SOURCE;
+  const origin = opts.origin;
   const boxes = boxesFor(owner);
   const key = applyKey(face, layerId);
   let box = boxes.get(key);
@@ -615,13 +620,14 @@ const scheduleStyleDimApply = (
     // `created.raf` is populated before throttleRaf's callback can run. The
     // single widening cast starts the object one field short; a double
     // assertion here would trip the narrow-cast guard (test/tsconfig).
-    const created = { run, face, layerId, source, owner } as ApplyBox;
+    const created = { run, face, layerId, source, owner, origin } as ApplyBox;
     created.raf = throttleRaf(() => runBox(owner, boxes, key, created));
     box = created;
     boxes.set(key, box);
   }
   box.run = run;
   box.source = source;
+  box.origin = origin;
   box.raf();
 };
 

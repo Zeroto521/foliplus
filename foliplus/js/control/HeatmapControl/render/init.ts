@@ -9,7 +9,6 @@ import {
   ORIGIN_KIND,
   SettledOperation,
   ensureEvents,
-  publish,
 } from "#core/event/index.js";
 import {
   FILTER_KIND,
@@ -91,19 +90,17 @@ const initStyleDelegation = (m: HeatmapHost) => {
       m.borderColor = normalizeHexColor(border.color);
       painted = true;
     }
-    if (!painted) return;
+    if (!painted) return false;
     // A show toggle re-aggregates the H3 grid; every other field only repaints
     // from that cached aggregation.
     if (showChanged) m.renderHexagons();
     else m.redrawHeatmap();
     m.saveConfig();
     m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
-    publish(
-      m.events,
-      EVENTS.LAYER_STYLE_CHANGE,
-      { id: m.layerId },
-      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-    );
+    // No announcement here: LayerAPI.setLabel/setBorder wrap this hook in the
+    // core style funnel, which owns the one LAYER_STYLE_CHANGE (origin from
+    // the caller). The component only repaints.
+    return true;
   };
   const styleDefaults = {
     labelShow: defaultLabelShow,

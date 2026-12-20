@@ -338,17 +338,23 @@ describe("bindControls — change handlers", () => {
     expect(save).toHaveBeenCalled();
   });
 
-  it("field change emits LAYER_STYLE_CHANGE so the drawer refreshes", () => {
+  it("field change emits the filter signal, not LAYER_STYLE_CHANGE", () => {
     const { ctrl, m } = setup();
     const emitSpy = vi.spyOn(m.events, "publish");
     ctrl.fieldSelect.value = "sales";
     fire(ctrl.fieldSelect, "change");
     expect(emitSpy).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:filter-change",
       {
         id: m.layerId,
       },
       { kind: "intent", via: "panel" },
+    );
+    // The field is data config, not a style commit: no public style event.
+    expect(emitSpy).not.toHaveBeenCalledWith(
+      "foliplus:layer:style-change",
+      expect.anything(),
+      expect.anything(),
     );
   });
 });

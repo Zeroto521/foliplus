@@ -69,6 +69,7 @@ import {
 } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
 import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
+import type { EventOrigin } from "#core/event/index.js";
 import {
   DIM,
   GEOM_TYPE,
@@ -646,9 +647,14 @@ const applyBorderToLayer = (ui: LayerUI, layerId: string): void => {
 /** Shared apply scheduler (styleBag, face=`stroke`): one walk per frame.
  *  The wrapper exists only to bind this face's apply fn — flush / drop /
  *  has go straight to styleBag at the call site. */
-const scheduleBorderApply = (ui: LayerUI, layerId: string): void => {
+const scheduleBorderApply = (
+  ui: LayerUI,
+  layerId: string,
+  origin?: EventOrigin,
+): void => {
   scheduleStyleDimApply(FACE.STROKE, layerId, () => applyBorderToLayer(ui, layerId), {
     owner: ui,
+    origin,
   });
 };
 
@@ -1320,7 +1326,7 @@ const BORDER_DIMENSION = defineDimension<{
   bind: bindBorderRow,
   /** Intent+persist + schedule the stroke face landing. `patch` is already
    *  normalized. Omitted keys leave that sub-dimension alone. */
-  write: (ui, layerId, patch) => {
+  write: (ui, layerId, patch, origin) => {
     const { color, weight, mode, value } = patch;
     const writes: Array<readonly [IntentKey, unknown]> = [];
     if (color !== undefined) writes.push([INTENT.BORDER_COLOR, color]);
@@ -1330,7 +1336,7 @@ const BORDER_DIMENSION = defineDimension<{
     // stored border mode alone (no cross-face derivation exists any more).
     if (mode !== undefined) writes.push([INTENT.BORDER_STYLE_MODE, mode]);
     if (!writeIntentKeys(ui, layerId, writes)) return;
-    scheduleBorderApply(ui, layerId);
+    scheduleBorderApply(ui, layerId, origin);
   },
   /** Cohesive reset: cancel trailing apply, clear all border overrides
    *  (color/weight/mode/value), save, restore the author's stroke face from

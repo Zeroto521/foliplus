@@ -246,9 +246,11 @@ type DelegatedStylePatch = {
 
 /** The component's single delegated-style write. LayerAPI.setLabel /
  *  setBorder validate the patch against the core seams and hand it here; the
- *  component owns the value, the repaint and its own persistence, and
- *  publishes LAYER_STYLE_CHANGE once per accepted patch. */
-type StyleApply = (patch: DelegatedStylePatch) => void;
+ *  component owns the value, the repaint and its own persistence, and returns
+ *  whether it painted anything. It does not announce: the LayerAPI funnel
+ *  (core/layer/styleCommit) publishes LAYER_STYLE_CHANGE once for an accepted
+ *  patch, so the event cannot double when a component repaints. */
+type StyleApply = (patch: DelegatedStylePatch) => boolean;
 
 interface RegisterLayerOpts {
   id: string;
