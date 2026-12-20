@@ -143,6 +143,10 @@ describe("data-attribute contract", () => {
         rel: "control/LayerControl/ui/listPanel/cursor.ts",
         src: 'el.getAttribute("data-role-name");',
       },
+      {
+        rel: "control/LayerControl/ui/style/fill.ts",
+        src: 'el.getAttribute("data-style-dim-x");',
+      },
     ];
     expect(bareAttributeSites(longer, CONTRACT)).toEqual([]);
     expect(
@@ -150,12 +154,18 @@ describe("data-attribute contract", () => {
         [
           {
             rel: "control/LayerControl/const.ts",
-            src: 'const ROLE_NAME = "data-role-name";',
+            src: 'const ROLE_NAME = "data-role-name"; const DIM_X = "data-style-dim-x";',
           },
         ],
-        { "data-role": ["control/LayerControl/const.ts"] },
+        {
+          "data-role": ["control/LayerControl/const.ts"],
+          "data-style-dim": ["control/LayerControl/const.ts"],
+        },
       ),
-    ).toEqual(["data-role: control/LayerControl/const.ts"]);
+    ).toEqual([
+      "data-role: control/LayerControl/const.ts",
+      "data-style-dim: control/LayerControl/const.ts",
+    ]);
   });
 
   it("PaintDimension.key is the closed dimension vocabulary, not string", () => {
