@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The strict-mode branch updates three pins it owns (the dead-export script, the deleted ledger and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled. This pin follows the current main blob after main itself edited the allowlist.",
-    "mainBlob": "132fe0df248ed957bf0c417d25e9ec6112b76272"
+    "mainBlob": "e88775a43f325fa54f59215f867c327e4ba8621f"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -343,6 +343,11 @@
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "B4b-2a adds core/layer/runtime/presenceEvent.ts on top of the merged tree, so the exact production-module pin is 452 instead of main's 451. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "caa9244e8f1fc2d35b1c03062bdbffc388c57bfc"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "B4b-2b adds core/layer/runtime/contentChange.ts on top of the merged tree, so the exact production-module pin is 453 instead of main's 452. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "mainBlob": "677ce7699bace07a39d62468795adb84de16c185"
   },
   {
     "file": "test/js/guard/state-derived-event-emitter.test.ts",
