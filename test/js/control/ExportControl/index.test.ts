@@ -16,7 +16,6 @@
 // addTo records the control without running onAdd -- buildDOM needs the full
 // Leaflet runtime and is covered by the browser suite; the lazy getter and
 // destroy() do not.
-import { makeProducer } from "./fixture.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 type CapturedControl = {
@@ -130,10 +129,13 @@ describe("ExportControl entry -- destroying mid-export", () => {
     mockMap = new MockMap();
     (window as unknown as { map: unknown }).map = mockMap;
     vi.resetModules();
-    // The entry is imported fresh below, so the owner table must come from the
-    // same fresh module instance; the owner is what says a real LayerControl is
-    // here, not the mounted object's shape.
+    // Everything below is imported after the reset, so it shares one fresh
+    // module graph. The owner table says a real LayerControl is here (not the
+    // mounted object's shape), and CORE_OWNER_AUTHORITY is a per-instance
+    // unique symbol: a fixture imported before the reset would carry the old
+    // symbol and the fresh registry would refuse the reserved namespace.
     const core = await import("#core/layer/index.js");
+    const { makeProducer } = await import("./fixture.js");
     core.registerLayerControl(
       mockMap as unknown as L.Map,
       mockMap.foliplus.LayerAPI as any,
