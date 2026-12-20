@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/controller.style — LayerAPI.getStyle and style readout.
 import { initFixture, makeAuthorIcon, makePlainDivIconAuthor } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EVENTS } from "#core/event/index.js";
 import type { LabelConfig } from "#core/layer/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.js";
@@ -914,9 +915,12 @@ describe("label write side (D2)", () => {
     declareLabelCapability(manager, "w7");
     silenceLabelSideEffects(ui);
     const publish = vi.spyOn(ui.events, "publish");
+    const seen: string[] = [];
+    ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => seen.push(payload.id));
 
     expect(manager.setLabel("w7", { show: true })).toBe(true);
 
+    expect(seen).toEqual(["w7"]);
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
       "foliplus:layer:style-change",

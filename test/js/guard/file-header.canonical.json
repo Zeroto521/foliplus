@@ -118,6 +118,7 @@
   "core/layer/paint/observation",
   "core/layer/role",
   "core/layer/snapshot",
+  "core/layer/styleCommit",
   "core/layer/runtime/traverse",
   "core/layer/visibility",
   "core/layer/runtime/walkLeaf",

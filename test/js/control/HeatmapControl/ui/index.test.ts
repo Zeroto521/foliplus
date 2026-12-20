@@ -341,8 +341,11 @@ describe("bindControls — change handlers", () => {
   it("field change emits the filter signal, not LAYER_STYLE_CHANGE", () => {
     const { ctrl, m } = setup();
     const emitSpy = vi.spyOn(m.events, "publish");
+    const renderSpy = vi.spyOn(m, "renderHexagons");
     ctrl.fieldSelect.value = "sales";
     fire(ctrl.fieldSelect, "change");
+    // The local repaint still happens; only the public style event is gone.
+    expect(renderSpy).toHaveBeenCalled();
     expect(emitSpy).toHaveBeenCalledWith(
       "foliplus:layer:filter-change",
       {

@@ -61,8 +61,9 @@ const CONTROLLER = resolve(
  *  (+4, the try/finally and its call) for the measured 2179. B4b-1 then moved
  *  the LAYER_VIEW_CHANGED publication seam into the core ViewChangeChannel,
  *  deleting the pending fields and both controller methods, for the measured
- *  2126. */
-const BUDGET = 2126;
+ *  2126. B4b-2c moves the border write funnel into domain/borderWrite and keeps
+ *  the style-commit origin at the forwarding boundary, for the measured 2124. */
+const BUDGET = 2124;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
