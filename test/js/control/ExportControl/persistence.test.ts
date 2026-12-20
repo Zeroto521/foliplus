@@ -174,6 +174,68 @@ describe("persistenceMethods — loadSavedBounds guards", () => {
       se: { lat: 10, lng: 110 },
     });
   });
+
+  it.each([
+    ["an array payload", [{ nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } }]],
+    ["a corner that is not an object", { nw: 5, se: { lat: 10, lng: 110 } }],
+    ["a null corner", { nw: null, se: { lat: 10, lng: 110 } }],
+    ["a non-number lat", { nw: { lat: "20", lng: 100 }, se: { lat: 10, lng: 110 } }],
+  ])("loadSavedBounds discards %s", (_label, payload) => {
+    seed(payload);
+    const manager = makeManager();
+    manager.savedBounds = null;
+    manager.loadSavedBounds();
+    expect(manager.savedBounds).toBeNull();
+  });
+
+  it("loadSavedBounds discards a non-finite coordinate a hand-edited payload can hold", () => {
+    // JSON has no Infinity literal, but an overflowing number parses to one.
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      `{"version":${CONST.STORAGE.VERSION},"data":{"nw":{"lat":20,"lng":100},"se":{"lat":10,"lng":1e999}}}`,
+    );
+    const manager = makeManager();
+    manager.savedBounds = null;
+    manager.loadSavedBounds();
+    expect(manager.savedBounds).toBeNull();
+  });
+
+  it.each([
+    [
+      "south of the viewport",
+      {
+        getSouth: () => 25,
+        getNorth: () => 90,
+        getEast: () => 180,
+        getWest: () => -180,
+      },
+    ],
+    [
+      "east of the viewport",
+      {
+        getSouth: () => -90,
+        getNorth: () => 90,
+        getEast: () => 99,
+        getWest: () => -180,
+      },
+    ],
+    [
+      "west of the viewport",
+      {
+        getSouth: () => -90,
+        getNorth: () => 90,
+        getEast: () => 180,
+        getWest: () => 115,
+      },
+    ],
+  ])("loadSavedBounds discards a record entirely %s", (_label, viewport) => {
+    seed({ nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } });
+    const manager = makeManager();
+    manager.savedBounds = null;
+    (manager.map as any).getBounds = () => viewport;
+    manager.loadSavedBounds();
+    expect(manager.savedBounds).toBeNull();
+  });
 });
 
 describe("persistenceMethods — saveBounds", () => {
@@ -219,6 +281,47 @@ describe("export-rectangle record ownership", () => {
     });
     third.dispose();
   });
+
+  it("flushes and releases the record on dispose", () => {
+    const map = { getContainer: () => ({ id: "export-dispose" }) } as never;
+    const nw = { lat: 26.1, lng: 119.2 };
+    const se = { lat: 26.0, lng: 119.4 };
+    const record = openExportBoundsRecord(map, "ExportControl");
+    record.write({ nw, se });
+    record.dispose();
+    // The write is durable and the registration is gone: a fresh capability
+    // parses the stored slice instead of reading a leaked in-memory owner.
+    expect(JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)).toMatchObject({
+      version: CONST.STORAGE.VERSION,
+      data: { nw, se },
+    });
+    const reopened = openExportBoundsRecord(map, "ExportControl");
+    expect(reopened.read()).toEqual({ nw, se });
+    reopened.dispose();
+  });
+});
+
+describe("persistenceMethods — disposeSavedBounds", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("flushes and releases the manager's capability", () => {
+    const manager = makeManager();
+    const nw = { lat: 26.1, lng: 119.2 };
+    const se = { lat: 26.0, lng: 119.4 };
+    manager.saveBounds({ nw, se });
+    manager.disposeSavedBounds();
+    // The write is durable and the registration is gone: a fresh capability
+    // parses the stored slice instead of reading a leaked in-memory owner.
+    expect(JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)).toEqual({
+      version: CONST.STORAGE.VERSION,
+      data: { nw, se },
+    });
+    const reopened = openExportBoundsRecord(manager.map, "ExportControl");
+    expect(reopened.read()).toEqual({ nw, se });
+    reopened.dispose();
+  });
 });
 
 describe("persistenceMethods — restoreFromSavedBounds", () => {
@@ -252,7 +355,9 @@ describe("persistenceMethods — restoreFromSavedBounds", () => {
       se: { lat: 40.0, lng: -74.0 },
     };
     manager.restoreFromSavedBounds();
-    // No-op: locked-crop branch fires but there's nothing to lock.
+    // Running the scheduled frame is the real guard: no crop state means the
+    // callback returns before touching anything.
+    throttleMocks.callbacks[0]();
     expect(manager.lockCropBox).not.toHaveBeenCalled();
   });
 
@@ -268,6 +373,7 @@ describe("persistenceMethods — restoreFromSavedBounds", () => {
       se: { lat: 40.0, lng: -74.0 },
     };
     manager.restoreFromSavedBounds();
+    throttleMocks.callbacks[0]();
     expect(manager.lockCropBox).not.toHaveBeenCalled();
   });
 
@@ -280,6 +386,7 @@ describe("persistenceMethods — restoreFromSavedBounds", () => {
     };
     manager.savedBounds = null;
     manager.restoreFromSavedBounds();
+    throttleMocks.callbacks[0]();
     expect(manager.lockCropBox).not.toHaveBeenCalled();
   });
 
