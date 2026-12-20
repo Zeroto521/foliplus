@@ -6,6 +6,7 @@ import type { FilterStoreAdapter } from "./model/filterSource.js";
 import { layerQueryOf } from "./query/api.js";
 import { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./query/public.js";
 import type { LayerAPI } from "./query/type.js";
+import { contentChangeOf } from "./runtime/contentChange.js";
 import {
   bindFilterPersistence,
   ensureFilterRuntime,
@@ -108,17 +109,24 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
   // Lightweight LayerAPI — no LayerControl, no registry, no panel.
   // createLayers/createCanvas are fully functional; query methods are no-ops.
   const panes = new PaneManager(map);
+  const contentChange = contentChangeOf(map);
+  const knownContentIds = new Set<string>();
   const factory = new LayerFactory({
     map,
     panes,
     registerLayer: opts => {
+      knownContentIds.add(opts.id);
       if (opts.layer && !map.hasLayer(opts.layer)) map.addLayer(opts.layer);
       return null;
     },
-    unregisterLayer: () => true,
+    unregisterLayer: id => {
+      knownContentIds.delete(id);
+      return true;
+    },
     /* eslint-disable @typescript-eslint/no-empty-function -- lightweight API: no registry to reorder or invalidate */
     bringLayerToFront: () => {},
     invalidateType: () => {}, // no registry in the lightweight API
+    onDataChange: id => contentChange.notify(id),
     // No registry dep: the lease lookup answers "not owned", which keeps
     // failed and stale surfaces from ever unregistering anything.
     /* eslint-enable @typescript-eslint/no-empty-function */
@@ -129,6 +137,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
   // the stub is a real filter API over the in-memory seam, and a later
   // controller binds its LayerDoc adapter to this same runtime.
   const filterRuntime = ensureFilterRuntime(map);
+  contentChange.setFallbackInvalidator(id => filterRuntime.invalidateContent(id));
   mountMapApi(map, "LayerAPI", {
     // Same frozen object LayerController publishes, by reference: feature
     // detection must not depend on which implementation is mounted.
@@ -174,8 +183,10 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     getFilterValue: (layerId, source) => filterRuntime.getFilter(layerId, source),
     getFilterSlot: (layerId, source) => filterRuntime.getFilterSlot(layerId, source),
     getFilterModel: (layerId, source) => filterRuntime.getFilterModel(layerId, source),
-    // eslint-disable-next-line @typescript-eslint/no-empty-function -- lightweight API: no derived caches to invalidate
-    dataChanged: () => {},
+    dataChanged: id => {
+      if (!knownContentIds.has(id)) return;
+      contentChange.notify(id);
+    },
   } satisfies LayerAPI);
   stubApis.add(map.foliplus!.LayerAPI);
   return map.foliplus!.LayerAPI;

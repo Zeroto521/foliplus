@@ -563,6 +563,16 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     invalidate: "the single revision funnel (bump/drop/clear)",
   },
   {
+    cache: "foliplus/js/core/layer/runtime/contentChange.ts|channels",
+    owner: "contentChangeOf",
+    invalidate: "one channel per map in a WeakMap; dropping the map drops the entry",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/contentChange.ts|this.queued",
+    owner: "ContentChangeChannel",
+    invalidate: "the drain deletes each id after it is processed",
+  },
+  {
     cache: "foliplus/js/core/layer/paint/canvasAlpha.ts|layerAlphas",
     owner: "canvasAlpha",
     invalidate: "setLayerAlpha (write-through)",

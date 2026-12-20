@@ -108,6 +108,9 @@ interface FilterRuntime {
   getFilterModel(layerId: string, source: string): LayerFilterModel | null;
   /** Internal layer-existence probe for the lightweight LayerAPI runtime. */
   hasLayerState(layerId: string): boolean;
+  /** Content changed: drop each host's memo and replay its committed filter.
+   *  No-op for an unknown layer or source; host failures stay isolated. */
+  invalidateContent(layerId: string): void;
   /** Whether the layer owns or declares any actual filter value (a bare
    *  registered host with no value/declaration is not droppable state). */
   hasFilterState(layerId: string): boolean;
@@ -379,6 +382,10 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     },
     hasLayerState(layerId) {
       return store.hasLayerState(layerId);
+    },
+    invalidateContent(layerId) {
+      if (!nonEmpty(layerId)) return;
+      store.invalidateLayer(layerId);
     },
     hasFilterState(layerId) {
       if (!nonEmpty(layerId)) return false;

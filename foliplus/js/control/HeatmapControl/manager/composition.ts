@@ -52,8 +52,6 @@ const createHeatmapCanvas = (host: HeatmapManager) => ({
     precomputedBins?: Map<string, number[]>,
     onEmpty?: () => void,
   ) => canvasMethods.aggregateData(host, pts, res, include, precomputedBins, onEmpty),
-  publishCount: (operation?: SettledOperation) =>
-    canvasMethods.publishCount(host, operation),
   renderFeatures: (features: HexFeature[], operation?: SettledOperation) =>
     canvasMethods.renderFeatures(host, features, operation),
   resolveLabelStyle: () => canvasMethods.resolveLabelStyle(host),

@@ -94,6 +94,7 @@ import {
   type VisibilityVerdict,
   applyLeafClass,
   buildFilterFeatures,
+  contentChangeOf,
   createHiddenFilterQuery,
   createLeafElementCache,
   createLeafHiddenIndex,
@@ -223,6 +224,9 @@ class LayerController implements LayerAPI {
   }
   /** The narrow facade mounted on the map (see narrowLayerApi). */
   private layerApi: LayerAPI | null = null;
+  /** The map's one content-change channel; created after the map is set. */
+  private contentChange!: ReturnType<typeof contentChangeOf>;
+  private unbindContentInvalidation: (() => void) | null = null;
   map: L.Map;
   /** Per-map event bus — bound once in the constructor (ensure-style getters
    *  return the cached instance, so hold it like the logger does). */
@@ -582,7 +586,7 @@ class LayerController implements LayerAPI {
       resolveLayer: idOrInfo => this.domain.findLayer(idOrInfo),
     });
     this.counts = createCounts({
-      eventsOf: () => this.events,
+      mapOf: () => this.map,
       registryOf: () => this.layerRegistry,
       surfaceOf: id => this.surfaceIndex.get(id),
       layerOf: info => this.queryWalk.findLayer(info),
@@ -628,7 +632,6 @@ class LayerController implements LayerAPI {
       leafClassCacheOf: () => this.leafClassCache,
       registryOf: () => this.layerRegistry,
       panesOf: () => this.panes,
-      countsOf: () => this.counts,
       labelOf: () => this.label,
       filterFrameOf: () => this.filterFrame,
       persistenceOf: () => this.persistence,
@@ -714,6 +717,10 @@ class LayerController implements LayerAPI {
       probeK: PROBE_K,
       enumOptionLimit: ENUM_OPTION_LIMIT,
     });
+    this.contentChange = contentChangeOf(this.map);
+    this.unbindContentInvalidation = this.contentChange.onInvalidate(id =>
+      this.filterHost.contentChanged(id),
+    );
 
     // The derived folder layout is projected from the order doc on boot and
     // re-derived on every applyCommand (see applyCommand); no seed or per-map manager
@@ -1299,29 +1306,12 @@ class LayerController implements LayerAPI {
     return this.counts.getFeatureCount(id) ?? null;
   }
 
-  /** Content half of the data-change boundary: invalidate the derived filter
-   *  snapshot and replay the committed filter classes. Count is a separate
-   *  fact and never flows back here. */
-  contentChanged(id: string): void {
-    this.filterHost.contentChanged(id);
-  }
-
-  /** Count half: bump the layer's content revision and publish the terminal
-   *  `LAYER_ITEM_CONTENT_CHANGE`. Never re-enters the content funnel. */
-  countChanged(id: string): void {
-    this.counts.dataChanged(id);
-  }
-
-  /** The one composite content-change boundary, in this fixed order:
-   *  1. `contentChanged` - the content fact (filter snapshot + replay);
-   *  2. `countChanged` - the count fact, derived from (1).
-   *  The direction is one-way: a count change never re-enters the content
-   *  funnel (no COUNT_CHANGE -> contentChanged edge). Style changes never call
-   *  this. LayerAPI.dataChanged stays the public composite; there is no second
-   *  public write point for either half. */
+  /** The one content-change boundary. The core channel owns the ordered
+   *  filter invalidation, the per-map revision bump and the terminal event;
+   *  this controller only supplies the registry gate and its filter hook. */
   dataChanged(id: string): void {
-    this.contentChanged(id);
-    this.countChanged(id);
+    if (!this.layerRegistry.get(id)) return;
+    this.contentChange.notify(id);
   }
 
   /** Notify subscribers that a layer's feature count may have changed.
@@ -1340,7 +1330,8 @@ class LayerController implements LayerAPI {
    *  before emitting; the factory path stays single-invalidation.
    *  @param {string} id - Layer id. */
   refreshCount(id: string) {
-    this.counts.refreshCount(id);
+    if (this.layerRegistry.get(id)?.role === ROLE.BASE) return;
+    this.dataChanged(id);
   }
 
   /** Re-derive every DOM-structure dimension of the panel from the registry.
@@ -2076,6 +2067,8 @@ class LayerController implements LayerAPI {
     try {
       this.panelHost.teardown();
     } finally {
+      this.unbindContentInvalidation?.();
+      this.unbindContentInvalidation = null;
       this.filterHost.disposeHosts();
     }
   }

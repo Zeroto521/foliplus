@@ -377,6 +377,31 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "Both sides append reviewed provenance entries to this allowlist; the merged file keeps every entry and the pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
-    "mainBlob": "523d1e1e99d195cac0c4cb8341096267195a2935"
+    "mainBlob": "729ba3e4eed308bdfec1f7fefaeaed29213cb211"
+  },
+  {
+    "file": "test/js/control/MeasureControl/store.test.ts",
+    "reason": "B4b-2b keeps S2's record assertions and replaces the raw count event with the injected content callback; the pin is the current main blob.",
+    "mainBlob": "c6b203e4f4fd4c6025a46dd30dbd74feaad2e59b"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "The merged production walk is 467: main's 464 (S2 persistence plus the core content channel) plus B4b-2c's three style modules. No main hunk is reverted.",
+    "mainBlob": "d5745ae3fa2ba4bc9ef7fcf9a383929e309105ee"
+  },
+  {
+    "file": "test/js/guard/controller-size.test.ts",
+    "reason": "B4b-2c removes the public setLabel/setBorder bodies and moves the style writes into domain parts, so the controller ratchet is the measured 2077 on top of main's 2111.",
+    "mainBlob": "5bc97e56f178bcb8419f29e6308d5cc2d1e97a0a"
+  },
+  {
+    "file": "test/js/guard/listener-guard.test.ts",
+    "reason": "Measure manager listener lines move with both the injected content callback and B4b-2c's styleApply change; the pin is the measured 482/513.",
+    "mainBlob": "61c3f78a1cc0db925d56f3080183b76bc21a5acb"
+  },
+  {
+    "file": "test/js/guard/state-derived-event-emitter.test.ts",
+    "reason": "B4b-2c adds LAYER_STYLE_CHANGE to the exact permit table while main adds LAYER_ITEM_CONTENT_CHANGE; the merged table declares both, each with one core permit. No main hunk is reverted.",
+    "mainBlob": "0dde90d35810150d25da7d408e6c6c8834bad002"
   }
 ]

@@ -5,21 +5,10 @@ import { MeasureStore } from "#control/MeasureControl/store.js";
 
 // The generic kernel owns the storage adapter, so the store is exercised
 // against the real jsdom localStorage (cleared before every test by the global
-// setup) instead of a mocked helper. Only the event bus is stubbed: the store's
-// own contract is array + id + persist/emit, not the settled-event wiring.
-const events = vi.hoisted(() => ({
-  emit: vi.fn(),
-}));
-
-vi.mock("#core/event/index.js", async importOriginal => ({
-  ...(await importOriginal<typeof import("#core/event/index.js")>()),
-  EVENTS: { LAYER_ITEM_CONTENT_CHANGE: "foliplus:layer:item-count:change" },
-  ensureEvents: () => ({}),
-  // The store publishes through the settled facade; the test still observes
-  // the same event/payload on the hoisted spy. Keep the origin constants from
-  // the real module so a bare kind/via literal at the call site resolves.
-  publish: (_bus: unknown, event: string, payload: unknown) =>
-    events.emit(event, payload),
+// setup) instead of a mocked helper. The content report is injected: the
+// store's own contract is array + id + persist/report, not the LayerAPI wiring.
+const layerApi = vi.hoisted(() => ({
+  dataChanged: vi.fn(),
 }));
 
 vi.mock("#core/overlay/hint.js", () => ({
@@ -43,7 +32,10 @@ const makeStore = (sharedMap?: L.Map) => {
         hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
       },
     } as unknown as L.Map);
-  return { store: new MeasureStore(map, makeControlEnv(), "layer-1"), showHint };
+  return {
+    store: new MeasureStore(map, makeControlEnv(), layerApi.dataChanged),
+    showHint,
+  };
 };
 
 /** A fresh map object: a fresh kernel and a fresh owner count. */
@@ -75,7 +67,7 @@ const rejectWrites = () =>
     });
 
 beforeEach(() => {
-  events.emit.mockReset();
+  layerApi.dataChanged.mockReset();
 });
 
 describe("MeasureStore — load", () => {
@@ -155,9 +147,7 @@ describe("MeasureStore — add", () => {
     store.add({ id: "a", type: "marker" } as MeasureData);
     expect(store.all()).toHaveLength(1);
     expect(lastEnvelope().items).toHaveLength(1);
-    expect(events.emit).toHaveBeenCalledWith("foliplus:layer:item-count:change", {
-      id: "layer-1",
-    });
+    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("keeps order of insertion", () => {
@@ -172,11 +162,11 @@ describe("MeasureStore — remove", () => {
   it("filters out the id and persists", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a" }, { id: "b" }] as MeasureData[]);
-    events.emit.mockClear();
+    layerApi.dataChanged.mockClear();
     store.remove("a");
     expect(store.all().map(m => m.id)).toEqual(["b"]);
     expect(lastEnvelope().items).toEqual([{ id: "b" }]);
-    expect(events.emit).toHaveBeenCalledTimes(1);
+    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("is a no-op persist when id is absent (still safe)", () => {
@@ -193,7 +183,7 @@ describe("MeasureStore — update", () => {
   it("merges a patch into the matched measurement and persists", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a", type: "marker", lng: 1, lat: 2 }] as MeasureData[]);
-    events.emit.mockClear();
+    layerApi.dataChanged.mockClear();
     store.update("a", { lat: 9, address: "x" });
     const m = store.all()[0];
     expect(m.lat).toBe(9);
@@ -206,7 +196,7 @@ describe("MeasureStore — update", () => {
       lat: 9,
       address: "x",
     });
-    expect(events.emit).toHaveBeenCalledTimes(1);
+    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("is a no-op when id is not found (no persist)", () => {
@@ -222,7 +212,7 @@ describe("MeasureStore — mutate", () => {
   it("applies fn to the matched measurement without persisting", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a", lng: 1, lat: 2 }] as MeasureData[]);
-    events.emit.mockClear();
+    layerApi.dataChanged.mockClear();
     store.mutate("a", m => {
       m.lng = 99;
       m.lat = 98;
@@ -230,7 +220,7 @@ describe("MeasureStore — mutate", () => {
     expect(store.all()[0].lng).toBe(99);
     expect(store.all()[0].lat).toBe(98);
     expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
-    expect(events.emit).not.toHaveBeenCalled();
+    expect(layerApi.dataChanged).not.toHaveBeenCalled();
   });
 
   it("is a no-op when id is not found (fn is not called)", () => {
@@ -247,13 +237,13 @@ describe("MeasureStore — mutateAndPersist", () => {
   it("applies fn and persists + emits count", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a", lng: 1 }] as MeasureData[]);
-    events.emit.mockClear();
+    layerApi.dataChanged.mockClear();
     store.mutateAndPersist("a", m => {
       m.lng = 42;
     });
     expect(store.all()[0].lng).toBe(42);
     expect(lastEnvelope().items[0].lng).toBe(42);
-    expect(events.emit).toHaveBeenCalledTimes(1);
+    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("is a no-op when id is not found (fn not called, no persist)", () => {
@@ -297,12 +287,12 @@ describe("MeasureStore — clear", () => {
   it("empties the list and persists", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a" }, { id: "b" }] as MeasureData[]);
-    events.emit.mockClear();
+    layerApi.dataChanged.mockClear();
     store.clear();
     expect(store.all()).toEqual([]);
     expect(store.count()).toBe(0);
     expect(lastEnvelope().items).toEqual([]);
-    expect(events.emit).toHaveBeenCalledTimes(1);
+    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -336,7 +326,7 @@ describe("MeasureStore — persist failure", () => {
       { duration: 0 },
     );
     // Every change still attempts a write and still refreshes the count column.
-    expect(events.emit).toHaveBeenCalledTimes(2);
+    expect(layerApi.dataChanged).toHaveBeenCalledTimes(2);
   });
 
   it("does not hint when the write succeeds", () => {
@@ -350,14 +340,14 @@ describe("MeasureStore — persist failure", () => {
     const { store, showHint } = makeStore();
     store.hydrate([{ id: "a" }] as MeasureData[]);
 
-    events.emit.mockClear();
+    layerApi.dataChanged.mockClear();
     showHint.mockClear();
     store.remove("a");
     store.clear();
     store.update("missing", { lat: 1 });
 
     expect(showHint).toHaveBeenCalledTimes(1);
-    expect(events.emit).toHaveBeenCalledTimes(2);
+    expect(layerApi.dataChanged).toHaveBeenCalledTimes(2);
   });
 
   it("re-hints on the next store once a new session starts", () => {
@@ -377,9 +367,13 @@ describe("MeasureStore — persist failure", () => {
 
   it("does not throw when the map has no hint surface", () => {
     rejectWrites();
-    const store = new MeasureStore({} as unknown as L.Map, makeControlEnv(), "layer-1");
+    const store = new MeasureStore(
+      {} as unknown as L.Map,
+      makeControlEnv(),
+      layerApi.dataChanged,
+    );
     expect(() => store.add({ id: "a", type: "marker" } as MeasureData)).not.toThrow();
-    expect(events.emit).toHaveBeenCalledTimes(1);
+    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -387,9 +381,7 @@ describe("MeasureStore — emitCount", () => {
   it("emits without writing to storage", () => {
     const store = makeStore().store;
     store.emitCount();
-    expect(events.emit).toHaveBeenCalledWith("foliplus:layer:item-count:change", {
-      id: "layer-1",
-    });
+    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
     expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
   });
 });

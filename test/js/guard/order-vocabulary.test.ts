@@ -231,7 +231,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/composition.ts",
-    nearLine: 84,
+    nearLine: 82,
     lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
     contextAnchor:
       'invalidateEffectiveField: () => extractMethods.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => extractMethods.warnDeclaration(host, kind, name),',
@@ -842,8 +842,9 @@ describe("node-record membership tests use own keys", () => {
   // six core/persistence files, core/layer/intentDoc.ts, MeasureControl/record.ts
   // and SearchControl/record.ts). The number is the measured walk of
   // foliplus/js, never a sum of two pins.
+  // B4b-2b adds the core ContentChangeChannel: 464.
   // B4b-2c adds the core style funnel plus the border and style write parts.
-  const PRODUCTION_FILES = 466;
+  const PRODUCTION_FILES = 467;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

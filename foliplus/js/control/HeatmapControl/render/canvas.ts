@@ -16,9 +16,7 @@ import {
   EVENTS,
   INTENT_VIA,
   ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
   SettledOperation,
-  publish,
 } from "#core/event/index.js";
 import {
   filterKey,
@@ -167,6 +165,7 @@ const clearHeatmapCanvas = (
   operation?: SettledOperation,
   keepBins = false,
 ) => {
+  const hadFeatures = m.cache.features !== null;
   m.cache.features = null;
   m.cache.agg = null;
   // keepBins is for the empty-aggregate path only: the drawn features are
@@ -179,6 +178,9 @@ const clearHeatmapCanvas = (
   // A → B → A re-selects the same filter the user set. They are wiped
   // with the row itself (resetState / the departing-source branch of
   // onLayerChange), not with every canvas repaint.
+  // The row count provider reads cache.features: report the content fact while
+  // the id is still registered, then release the surface.
+  if (hadFeatures) m.layerApi.dataChanged(m.layerId);
   if (m.overlay) m.overlay.unregister();
   // The panel row is gone and the next draw is new content: drop this id
   // from the stored order so the next registration lands at the top of the
@@ -187,8 +189,6 @@ const clearHeatmapCanvas = (
   // would put the redrawn heatmap back where it was, not on top.
   m.map.foliplus?.LayerAPI?.dropPersisted(m.layerId, "order");
   m.ui?.schemePicker?.close({ restoreFocus: false });
-  // Notify LayerControl to refresh the count column (now 0).
-  m.publishCount(operation);
 };
 
 const aggregateData = (
@@ -213,26 +213,6 @@ const aggregateData = (
   );
 };
 
-/** Publish this row's count signal. Routed through the caller's operation
- *  when one exists so a later notification on the same operation still
- *  fans out before the terminal count failure is raised. */
-const publishCount = (m: HeatmapManager, operation?: SettledOperation) => {
-  if (operation) {
-    operation.emit(
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-      { id: m.layerId },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-    );
-  } else {
-    publish(
-      m.events,
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
-      { id: m.layerId },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.REFRESH },
-    );
-  }
-};
-
 const renderFeatures = (
   m: HeatmapManager,
   features: HexFeature[],
@@ -245,10 +225,9 @@ const renderFeatures = (
   m.cache.features = features;
   m.overlay.register();
   m.redrawHeatmap();
-  // Notify LayerControl to refresh the count column for this layer. Queued
-  // on the caller's operation when there is one, so a throwing terminal
-  // consumer cannot cut off the filter notification that follows.
-  m.publishCount(operation);
+  // A new feature set is a content fact (the row count reads it); the canvas
+  // repaint above is not. One report per render, coalesced if reentrant.
+  m.layerApi.dataChanged(m.layerId);
 };
 
 /** Resolve label styling from the shared --foliplus-label-* tokens (cached once). The
@@ -297,7 +276,6 @@ const canvasMethods = {
   redrawHeatmap,
   clearHeatmapCanvas,
   aggregateData,
-  publishCount,
   renderFeatures,
   resolveLabelStyle,
   drawHexLabel,

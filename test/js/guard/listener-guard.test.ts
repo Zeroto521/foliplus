@@ -183,7 +183,7 @@ const FILE_WHITELIST: readonly {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
     line: 389,
     lines: [
-      389, 390, 391, 392, 393, 394, 395, 396, 397, 400, 413, 414, 430, 716, 961, 966,
+      389, 390, 391, 392, 393, 394, 395, 396, 397, 400, 413, 414, 430, 716, 960, 965,
     ],
     reason: "container/map listeners are unbound through this lifecycle",
   },
@@ -231,8 +231,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 480,
-    lines: [480, 511],
+    line: 482,
+    lines: [482, 513],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {

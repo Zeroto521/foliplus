@@ -255,13 +255,12 @@ describe("panel host teardown — the destroy transaction order", () => {
     createPanelHost(deps as never).teardown();
   });
 
-  it("pins the 16 destroy steps in execution order", () => {
+  it("pins the 15 destroy steps in execution order", () => {
     expect(order).toEqual([
       "release-style-applies",
       "detach-layeradd",
       "detach-layerremove",
       "cancel-enforce",
-      "off-count-change",
       "flush-filter-frame",
       "dispose-filter-frame",
       "flush-persistence",
@@ -276,15 +275,14 @@ describe("panel host teardown — the destroy transaction order", () => {
     ]);
   });
 
-  it("keeps the five non-swappable adjacent pairs in order", () => {
+  it("keeps the non-swappable adjacent pairs in order", () => {
     const at = (name: string): number => order.indexOf(name);
     // A flush before its destroy: the destroy may drop a pending write.
     expect(at("flush-persistence")).toBeLessThan(at("destroy-persistence"));
     expect(at("flush-control-state")).toBeLessThan(at("destroy-control-state"));
-    // Listeners first, then the debounce they can reschedule, then counts.
+    // Listeners first, then the debounce they can reschedule.
     expect(at("detach-layeradd")).toBeLessThan(at("cancel-enforce"));
     expect(at("detach-layerremove")).toBeLessThan(at("cancel-enforce"));
-    expect(at("cancel-enforce")).toBeLessThan(at("off-count-change"));
     // The UI teardown scope itself flushes, so it runs after the host flushes
     // and before the persistence/control-state destroy steps.
     expect(at("unbind-ui")).toBeLessThan(at("destroy-persistence"));

@@ -223,6 +223,10 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason: "core view channel: the only LAYER_VIEW_CHANGED emitter (B4b-1)",
   },
   {
+    file: "foliplus/js/core/layer/runtime/contentChange.ts",
+    reason: "core content channel: the only LAYER_ITEM_CONTENT_CHANGE emitter (B4b-2b)",
+  },
+  {
     file: "foliplus/js/core/layer/runtime/intentChange.ts",
     reason: "core intent channel: the only LAYER_INTENT_CHANGE emitter (B4b-1)",
   },
@@ -255,7 +259,6 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     file: "foliplus/js/control/LayerControl/domain/attribution.ts",
     reason: B4B_REASON,
   },
-  { file: "foliplus/js/control/LayerControl/domain/count.ts", reason: B4B_REASON },
   {
     file: "foliplus/js/control/LayerControl/domain/filterHost.ts",
     reason: B4B_REASON,
@@ -279,7 +282,6 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
   { file: "foliplus/js/control/LayerControl/ui/surface.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/MeasureControl/manager/index.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/MeasureControl/manager/type.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/MeasureControl/store.ts", reason: B4B_REASON },
 ];
 
 const allowlistProblems = (

@@ -310,7 +310,9 @@ class MeasureManager {
     this.layerId = generateId(CONST.ID, opts?.id);
     this.labelCollide = env.config.label_collide !== false;
     this.labelShow = env.config.label_show !== false;
-    this.store = new MeasureStore(this.map, env, this.layerId);
+    this.store = new MeasureStore(this.map, env, () =>
+      this.layerApi.dataChanged(this.layerId),
+    );
     // Assemble the three method tables once; the explicit methods above
     // delegate here so each behavior keeps one source module.
     this.parts = {
