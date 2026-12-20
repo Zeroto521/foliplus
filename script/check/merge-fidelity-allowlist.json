@@ -81,72 +81,72 @@
   },
   {
     "file": "foliplus/js/control/LayerControl/persistence.ts",
-    "reason": "Main still owns the versioned pre-aggregation envelope with its RECORD_VERSION and the fillMode compat read point. B1 routes this module through the layer_doc record intent slot, strips the domain version (the record version is the only shape gate) and drops the fillMode alias per the user no-compat ruling (#1736). All dimension parsers and mergeFields behavior from main are preserved verbatim.",
+    "reason": "Main still owns the versioned pre-aggregation envelope with its RECORD_VERSION and the fillMode compat read point. This branch routes this module through the layer_doc record intent slot, strips the domain version (the record version is the only shape gate) and drops the fillMode alias per the user no-compat ruling (#1736). All dimension parsers and mergeFields behavior from main are preserved verbatim.",
     "mainBlob": null
   },
   {
     "file": "test/js/browser/LayerControl/seed_zroffreload_storage.js",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id]). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.intent.layers[id]). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "e6b699fca96b8978ba4da64eea585a3a2f75ff0e"
   },
   {
     "file": "test/js/control/LayerControl/controller.fixture.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.intent). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "c44bb0631e3ef17fd0ad809dfcf88b9d3bb95c28"
   },
   {
     "file": "test/js/control/LayerControl/controller.name.test.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.renamedNames). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.intent.renamedNames). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "078d9896bbebebc2e800fe77ee747702852c6838"
   },
   {
     "file": "test/js/control/LayerControl/ui/fixture.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.intent). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "2232ecab524d71baf20b09470c43a98c958d34b7"
   },
   {
     "file": "test/js/control/LayerControl/ui/listPanel/visibility.test.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id].visible). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.intent.layers[id].visible). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "3ff2d30b2299b5ff878e9743d4cc1415b8b74887"
   },
   {
     "file": "test/js/control/LayerControl/ui/overlayPanel/rename.test.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.renamedNames). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.intent.renamedNames). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "f590f72216a9f7ce5863f3d55d7128a2749d6c64"
   },
   {
     "file": "test/js/control/LayerControl/ui/state.persist.test.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.ui.foldedRoles / foldedFolders / panelOpen). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.ui.foldedRoles / foldedFolders / panelOpen). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "5fc215a6c9664a82e61769b28fe70fdd3b4191f2"
   },
   {
     "file": "test/js/control/LayerControl/ui/state.test.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.ui). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.ui). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "beda35e4eac627459ec62641c685d3e99d50157b"
   },
   {
     "file": "test/js/control/LayerControl/ui/style/fill.category.test.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id] fill override). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.intent.layers[id] fill override). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "736d960263d59025c5b816a1f66c633bfd224067"
   },
   {
     "file": "test/js/control/LayerControl/ui/style/fill.test.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id] fillStyleMode override). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.intent.layers[id] fillStyleMode override). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "5ab41d3e79177ac9cd869ae175f3be1c30691a6b"
   },
   {
     "file": "test/js/control/LayerControl/ui/style/size.test.ts",
-    "reason": "Main fixture reads/seeds the pre-aggregation envelope; B1 rewrites it for the single layer_doc record (version 1, record.intent.layers[id] size override). The scenario and its assertions are preserved; no main test intent was reverted.",
+    "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.intent.layers[id] size override). The scenario and its assertions are preserved; no main test intent was reverted.",
     "mainBlob": "01bc3b0c7c05459c866dea6c280195bfde0b1338"
   },
   {
     "file": "test/python/control/LayerControl/shell/test_persist.py",
-    "reason": "Main's browser reload scenarios seed the pre-aggregation envelope; B1 switches them to LayerControl/seed_layer_doc with the version-1 layer_doc record and reads record.order / record.intent. All reload assertions are preserved.",
+    "reason": "Main's browser reload scenarios seed the pre-aggregation envelope; this branch switches them to LayerControl/seed_layer_doc with the version-1 layer_doc record and reads record.order / record.intent. All reload assertions are preserved.",
     "mainBlob": "f0d12f8c683c46f80564ed2c5df40689e9310beb"
   },
   {
     "file": "test/python/control/LayerControl/style/test_fill.py",
-    "reason": "Main's browser style scenarios seed the pre-aggregation envelope; B1 switches them to LayerControl/seed_layer_doc with the version-1 layer_doc record and reads record.intent. All style assertions are preserved.",
+    "reason": "Main's browser style scenarios seed the pre-aggregation envelope; this branch switches them to LayerControl/seed_layer_doc with the version-1 layer_doc record and reads record.intent. All style assertions are preserved.",
     "mainBlob": "e207a856e7fa3d303d9d53ae0078d52c4d0d08a9"
   },
   {
@@ -161,7 +161,7 @@
   },
   {
     "file": "foliplus/js/control/LayerControl/const.ts",
-    "reason": "Main #1735 adds SIZE to the core import; B1 keeps that import verbatim and only replaces the legacy pre-aggregation scopedStorageKey constant with layerDocKeyOf(map), the single map-scoped LayerDoc key. All CSS/pane/debounce constants from main are preserved; the 1/16 delta is the reviewed storage-key aggregation, not a reverted main change.",
+    "reason": "Main #1735 adds SIZE to the core import; this branch keeps that import verbatim and only replaces the legacy pre-aggregation scopedStorageKey constant with layerDocKeyOf(map), the single map-scoped LayerDoc key. All CSS/pane/debounce constants from main are preserved; the 1/16 delta is the reviewed storage-key aggregation, not a reverted main change.",
     "mainBlob": "a31e5340f42b91c2dd30abfa361a8008953ad271"
   },
   {
@@ -321,12 +321,12 @@
   },
   {
     "file": "test/js/control/LayerControl/ui/listPanel/rowModel.fixture.ts",
-    "reason": "B3 moves OrderView off the resolve owner module and onto the canonical public type exit (#core/layer/index.js); main #2388 rewrites the same import to the `import type` style. The merge keeps both intents: main's type-import style and B3's barrel source. The remaining delta from main is only that import line.",
+    "reason": "This branch moves OrderView off the resolve owner module and onto the canonical public type exit (#core/layer/index.js); main #2388 rewrites the same import to the `import type` style. The merge keeps both intents: main's type-import style and the barrel source. The remaining delta from main is only that import line.",
     "mainBlob": "30c0191363749de647720fe8ad54514a42a695be"
   },
   {
     "file": "test/js/core/layer/command/effect.test.ts",
-    "reason": "B3 moves OrderView off the resolve owner module and onto the canonical public type exit (#core/layer/index.js); main #2388 rewrites the same import to the `import type` style. The merge keeps both intents: main's type-import style and B3's barrel source. The remaining delta from main is only that import line.",
+    "reason": "This branch moves OrderView off the resolve owner module and onto the canonical public type exit (#core/layer/index.js); main #2388 rewrites the same import to the `import type` style. The merge keeps both intents: main's type-import style and the barrel source. The remaining delta from main is only that import line.",
     "mainBlob": "ca654d4483050bb5d7a4b9fb69d040415c200a78"
   },
   {
