@@ -1105,7 +1105,7 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
 // authorFaceOf: the one shared reader for "bag ?? options ?? undefined".
 // ────────────────────────────────────────────────────────────────────────
 
-describe("authorFaceOf — priority chain (checklist F)", () => {
+describe("authorFaceOf — priority chain", () => {
   const carrier = (first: any) => ({
     options: {},
     eachLayer: vi.fn((fn: (c: unknown) => void) => fn(first)),
@@ -1171,10 +1171,10 @@ describe("authorFaceOf — priority chain (checklist F)", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-// needsDerivation: per-feature gate (checklist B / D4).
+// needsDerivation: per-feature gate.
 // ────────────────────────────────────────────────────────────────────────
 
-describe("needsDerivation — per-feature gate (checklist B)", () => {
+describe("needsDerivation — per-feature gate", () => {
   /** Minimal LayerUI mock for needsDerivation: a live registry + findLayer.
    *  Same shape as contractUI above — needsDerivation only touches
    *  ui.c.layerRegistry.get. */

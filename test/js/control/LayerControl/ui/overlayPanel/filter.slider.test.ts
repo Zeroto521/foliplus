@@ -617,7 +617,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     expect(panel).not.toBeNull();
     // The card owns no keyboard handling at all: Escape is the registry's one
     // document-capture listener, and an open popup claims the key itself. A
-    // panel-level keydown here is exactly the second dispatcher C5 removed, so
+    // panel-level keydown here is exactly the second dispatcher removed, so
     // assert its absence rather than trusting the comment.
     expect(seen.filter(s => s.target === panel && s.type === "keydown")).toEqual([]);
     // The dismissal is a registry entry, not a listener pair owned by the card.

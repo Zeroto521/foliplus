@@ -115,8 +115,8 @@ const PARITY: Array<{
   { mode: "original", hasValue: true, expect: "original" },
 ];
 
-// The convergence symbol not exported until S4 is imported lazily so this file
-// compiles before the migration lands; the B0 source guard is the real
+// The convergence symbol, not exported yet, is imported lazily so this file
+// compiles before the migration lands; the source guard is the real
 // criterion (a missing export is RED, not skipped).
 let effectiveFaceValue:
   | ((
@@ -135,7 +135,7 @@ try {
     effectiveFaceValue = mod.effectiveFaceValue as never;
   }
 } catch {
-  /* not exported yet — B0 catches a missing export without depending on this */
+  /* not exported yet — the source guard catches a missing export without depending on this */
 }
 
 describe("mode resolution contract — fill side (Section A: must stay green)", () => {

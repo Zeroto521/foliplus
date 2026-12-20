@@ -45,7 +45,7 @@ describe("createLabelWritePart edge gates", () => {
   });
 
   it("stores only the six known label keys for a mixed patch", () => {
-    // D2 P3-A: an unknown key next to a valid one must be dropped, not copied
+    // An unknown key next to a valid one must be dropped, not copied
     // into the stored record. The manager stores whole records, so the
     // assertion is on the exact record handed to setConfig.
     vi.spyOn(registry, "getDimension").mockReturnValue({
@@ -80,7 +80,7 @@ describe("createLabelWritePart edge gates", () => {
   });
 
   it("a delegated layer hands the patch to styleApply and never persists", () => {
-    // D2 P3-B: styleApply is the component's one write hook; persisting here
+    // styleApply is the component's one write hook; persisting here
     // would be invisible because the provider wins on read.
     const apply = vi.fn(() => true);
     const setConfig = vi.fn();

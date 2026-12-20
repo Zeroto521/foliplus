@@ -843,7 +843,7 @@ describe("HeatmapManager mixin split", () => {
 });
 
 // Contract pin: the prototype surface is the public manager contract. It must
-// stay exactly this set; B2 made every entry an explicit class method.
+// stay exactly this set; every entry is an explicit class method.
 const MANAGER_SURFACE = [
   "aggregateData",
   "applySavedConfig",
@@ -923,8 +923,8 @@ describe("HeatmapManager prototype surface", () => {
     expect(extra).toEqual([]);
   });
 
-  it("B2: every contracted method is an explicit class method, not a table entry", () => {
-    // B2 deleted the prototype table, so the contract now pins the explicit
+  it("every contracted method is an explicit class method, not a table entry", () => {
+    // The prototype table is gone, so the contract now pins the explicit
     // class methods themselves. The surface equality is pinned by the test
     // above; this one checks each name is an own descriptor. Routing through
     // the part factories is pinned in composition.test.ts.
@@ -934,7 +934,7 @@ describe("HeatmapManager prototype surface", () => {
     }
   });
 
-  it("B2: no instance shadows a contracted prototype method", () => {
+  it("no instance shadows a contracted prototype method", () => {
     // The contract above pins the prototype descriptors; an own property set in
     // the constructor would shadow a method for that instance and still pass.
     const m = makeManager();
@@ -1010,11 +1010,11 @@ describe("HeatmapManager collaborator composition", () => {
   const read = (rel: string): string =>
     readFileSync(resolve(process.cwd(), rel), "utf8").replace(/\r\n/g, "\n");
 
-  it("B4: the six factories partition the surface", () => {
+  it("the six factories partition the surface", () => {
     expect(factoryProblems(read(COMPOSITION), MANAGER_SURFACE)).toEqual([]);
   });
 
-  it("B4: turns RED on a fake factory key", () => {
+  it("turns RED on a fake factory key", () => {
     const source = read(COMPOSITION);
     const injected = source.replace(
       "  initCaches: () => initMethods.initCaches(host),",

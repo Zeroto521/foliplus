@@ -41,7 +41,7 @@ const CONTROLLER = resolve(
  *  The v6 clean-contract batch adds the new required slots (`layerIds`,
  *  `getVisibility`, `getExportFacts`, `moveLayer`, `dropPersisted`), their
  *  facade entries and the dispatch `uiIntent` arm (+83) for the measured 2178;
- *  the B4 integration deletes the old slots, but the pure export facts
+ *  the integration deletes the old slots, but the pure export facts
  *  producer and the merged branches net to the measured 2188; every following
  *  slice must lower it again.
  *  #2351 then rewrote the point-walk members around the `PointLeaf` predicate,
