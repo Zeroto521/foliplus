@@ -17,7 +17,7 @@ interface ApplyOpts {
   persist: boolean | "auto";
   /** Replay the whole sequence even when `next` is the current reference.
    *  Reserved for an explicit recalculation; an ordinary command leaves it
-   *  unset so a pure doc→doc no-op stays free. */
+   *  unset so a pure document-to-document no-op stays free. */
   force?: boolean;
 }
 
