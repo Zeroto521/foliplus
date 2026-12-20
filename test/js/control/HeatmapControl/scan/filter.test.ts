@@ -636,7 +636,7 @@ describe("HeatmapControl filter owner", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
       { id: m.layerId },
-      { origin: { kind: "intent", via: "panel" }, revision: expect.any(Number) },
+      { origin: { kind: "programmatic", via: "self" }, revision: expect.any(Number) },
     );
   });
 
@@ -892,6 +892,61 @@ describe("HeatmapControl filter owner", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
+  it("a content-change render publishes exactly once: core signal or canvas supplement", () => {
+    // The two origins are exclusive by construction: when the content change
+    // revalidates the stored filter, the core write port owns the one event and
+    // the canvas supplement is suppressed; when the filter survives, the canvas
+    // repaint is the only event and it is UI-local (INTENT/PANEL), never a
+    // second core signal.
+    const origins: Array<{ kind: string; via?: string }> = [];
+    events.on(
+      EVENTS.LAYER_FILTER_CHANGE,
+      (_payload: unknown, meta?: { origin: { kind: string; via?: string } }) => {
+        if (meta) origins.push(meta.origin);
+      },
+    );
+    const clearOrigins = () => {
+      origins.length = 0;
+    };
+    const invalidate = (values: number[]) => {
+      stubFeatures(
+        values.map((value, i) => ({
+          lat: 26.08 + i / 100,
+          lng: 119.3 + i / 100,
+          properties: { value },
+        })),
+      );
+      (m as any).cache.points = null;
+      (m as any).cache.snapshot = null;
+      (m as any).cache.snapshotLayerId = null;
+    };
+
+    setupWithPoints(m, [
+      { lat: 26.08, lng: 119.3, value: 10 },
+      { lat: 26.09, lng: 119.31, value: 30 },
+    ]);
+    m.renderHexagons();
+    m.setFilter({ kind: "atom", field: "value", op: "between", range: [10, 20] });
+    clearOrigins();
+
+    // The stored band no longer intersects [1, 5]: it is clamped, so the core
+    // port emits and the canvas supplement stays quiet.
+    invalidate([1, 5]);
+    m.onSourceContentChange();
+    m.onSourceContentChange.flush();
+    expect(origins).toEqual([{ kind: "programmatic", via: "self" }]);
+
+    // A band that still intersects [2, 4] survives revalidation: no core
+    // event, and the canvas content-change supplement is the one UI-local
+    // notification (it never impersonates the public filter signal).
+    m.setFilter({ kind: "atom", field: "value", op: "between", range: [1, 5] });
+    clearOrigins();
+    invalidate([2, 4]);
+    m.onSourceContentChange();
+    m.onSourceContentChange.flush();
+    expect(origins).toEqual([{ kind: "intent", via: "panel" }]);
+  });
+
   it("drops the filter when its field disappears from the source", () => {
     setupWithPoints(m, [
       { lat: 26.08, lng: 119.3, value: 10 },
@@ -936,7 +991,7 @@ describe("HeatmapControl filter owner", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
       { id: m.layerId },
-      { origin: { kind: "intent", via: "panel" }, revision: expect.any(Number) },
+      { origin: { kind: "programmatic", via: "self" }, revision: expect.any(Number) },
     );
   });
 
@@ -972,7 +1027,7 @@ describe("HeatmapControl filter owner", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
       { id: m.layerId },
-      { origin: { kind: "intent", via: "panel" }, revision: expect.any(Number) },
+      { origin: { kind: "programmatic", via: "self" }, revision: expect.any(Number) },
     );
   });
 

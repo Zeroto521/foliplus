@@ -36,6 +36,13 @@ import {
   createFilterStore,
   memoryAdapter,
 } from "./filterStore.js";
+import {
+  EVENTS,
+  ORIGIN_KIND,
+  PROGRAMMATIC_VIA,
+  ensureEvents,
+  publish,
+} from "#core/event/index.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
@@ -150,6 +157,48 @@ const freezeFilterModel = (model: LayerFilterModel): LayerFilterModel =>
 
 const createRuntime = (map: L.Map): FilterRuntime => {
   const store: FilterStore = createFilterStore(map, memoryAdapter());
+  const events = ensureEvents(map);
+  /** Layer ids whose filter state changed in the current dispatch, emitted
+   *  once when the outermost dispatch unwinds. A host's apply can dispatch a
+   *  nested filter command (the Heatmap render revalidates inside its own
+   *  apply), so emitting per arm would announce the same user operation twice.
+   *  A Set keeps the first-change order and collapses repeats. */
+  const pendingChanges = new Set<string>();
+  let dispatchDepth = 0;
+  const flushChanges = (): void => {
+    if (dispatchDepth > 0) return;
+    const ids = [...pendingChanges];
+    pendingChanges.clear();
+    for (const id of ids) {
+      publish(
+        events,
+        EVENTS.LAYER_FILTER_CHANGE,
+        { id },
+        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
+      );
+    }
+  };
+  /** Run one store write and record its layer for the outer dispatch's single
+   *  notification. A host failure after the commit still records: the value
+   *  stands (no rollback) and subscribers must see the committed state. */
+  const runNotified = (layerId: string, run: () => boolean): boolean => {
+    dispatchDepth += 1;
+    try {
+      try {
+        const changed = run();
+        if (changed) pendingChanges.add(layerId);
+        return changed;
+      } catch (error) {
+        if (error instanceof FilterHostFailure && error.committed) {
+          pendingChanges.add(layerId);
+        }
+        throw error;
+      }
+    } finally {
+      dispatchDepth -= 1;
+      flushChanges();
+    }
+  };
 
   const reportHostFailure = (failure: FilterHostFailure): void => {
     log.warn(
@@ -230,7 +279,9 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         if (!layerExists(id) && !sourceKnown) return fail(FAIL.UNKNOWN_LAYER);
         if (!sourceKnown) return fail(FAIL.UNKNOWN_SOURCE);
         return guarded(() => {
-          const changed = store.setFilter(id, command.source, command.value);
+          const changed = runNotified(id, () =>
+            store.setFilter(id, command.source, command.value),
+          );
           return { ok: true as const, changed };
         }, fail(FAIL.HOST_ERROR));
       }
@@ -238,7 +289,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         if (command.source === undefined) {
           if (!layerExists(id)) return fail(FAIL.UNKNOWN_LAYER);
           return guarded<LayerDispatchResult>(() => {
-            store.reset(id);
+            runNotified(id, () => store.reset(id));
             return { ok: true as const };
           }, fail(FAIL.HOST_ERROR));
         }
@@ -252,7 +303,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         if (!layerExists(id) && !known) return fail(FAIL.UNKNOWN_LAYER);
         if (!known) return fail(FAIL.UNKNOWN_SOURCE);
         return guarded<LayerDispatchResult>(() => {
-          store.reset(id, source);
+          runNotified(id, () => store.reset(id, source));
           return { ok: true as const };
         }, fail(FAIL.HOST_ERROR));
       }
@@ -266,7 +317,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         if (!hasState) {
           return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
         }
-        store.drop(id, command.source);
+        runNotified(id, () => store.drop(id, command.source));
         return { ok: true };
       }
       case LAYER_COMMAND.FILTER_REVALIDATE: {
@@ -275,7 +326,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
           return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
         }
         return guarded<LayerDispatchResult>(() => {
-          const changed = store.revalidate(id, command.source);
+          const changed = runNotified(id, () => store.revalidate(id, command.source));
           return { ok: true as const, changed };
         }, fail(FAIL.HOST_ERROR));
       }

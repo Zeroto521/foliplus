@@ -60,10 +60,11 @@ const CONTROLLER = resolve(
  *  uniqueness contract disposes this control's generic hosts on destroy
  *  (+4, the try/finally and its call) for the measured 2179. B4b-1 then moved
  *  the LAYER_VIEW_CHANGED publication seam into the core ViewChangeChannel,
- *  deleting the pending fields and both controller methods, for the measured
- *  2126. B4b-2b moves the content composite into core and deletes the count
- *  listener and half-funnel methods, for the measured 2119. */
-const BUDGET = 2119;
+ *  deleting the pending fields and both controller methods. The B4b-1 FILTER
+ *  slice then removed the controller's host filter publish callback (-8), for
+ *  the measured 2118. B4b-2b moves the content composite into core and deletes
+ *  the count listener and half-funnel methods, for the measured 2111. */
+const BUDGET = 2111;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

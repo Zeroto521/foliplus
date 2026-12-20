@@ -11,7 +11,6 @@ prune foliplus.egg-info
 prune script
 prune test
 exclude .editorconfig
-exclude .eslintrc.json
 exclude .gitattributes
 exclude .gitignore
 exclude .nvmrc

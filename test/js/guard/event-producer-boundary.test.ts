@@ -211,6 +211,10 @@ const newBusIn = (src: string, file = "Probe.ts"): string[] => {
 const B4B_REASON = "state-derived event migration (B4b) still owns this raw bus import";
 const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
   {
+    file: "foliplus/js/core/layer/runtime/filterRuntime.ts",
+    reason: "core filter runtime: the only LAYER_FILTER_CHANGE emitter (B4b-1)",
+  },
+  {
     file: "foliplus/js/BaseControl.ts",
     reason: "core lifecycle: CONTROL_ATTACHED/origin stays core-owned",
   },
@@ -236,7 +240,6 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason: B4B_REASON,
   },
   { file: "foliplus/js/control/HeatmapControl/manager/core.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/HeatmapControl/manager/state.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/HeatmapControl/manager/type.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/HeatmapControl/render/canvas.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/HeatmapControl/render/init.ts", reason: B4B_REASON },

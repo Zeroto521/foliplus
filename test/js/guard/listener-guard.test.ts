@@ -163,8 +163,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
-    line: 54,
-    lines: [54],
+    line: 49,
+    lines: [49],
     reason: "heatmap render lifecycle owns its map event subscription",
   },
   {
@@ -231,8 +231,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 486,
-    lines: [486, 517],
+    line: 472,
+    lines: [472, 503],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {

@@ -38,11 +38,7 @@ import type { CanvasLabelStyle } from "#ui/index.js";
  *  one, a local operation is created and settled here, preserving the
  *  existing raise-at-the-end-of-render contract.
  *
- *  `contentChanged` marks a render driven by a source content signal rather
- *  than a filter write. The model (extent, kept/total) is derived from that
- *  content, so the notification must go out even when the stored filter
- *  itself survived revalidation unchanged — otherwise an open panel keeps
- *  showing counts that no longer match the map. */
+ */
 const renderHexagons = (
   m: HeatmapManager,
   operation?: SettledOperation,
@@ -96,7 +92,7 @@ const renderHexagons = (
     if (aggregated) m.cache.agg = { key: aggKey, data: aggregated };
   }
   if (!aggregated) {
-    if (filterRevalidated || contentChanged) {
+    if (contentChanged && !filterRevalidated) {
       op.emit(
         EVENTS.LAYER_FILTER_CHANGE,
         { id: m.layerId },
@@ -108,7 +104,7 @@ const renderHexagons = (
   }
   const features = m.buildFeatures(aggregated);
   m.renderFeatures(features, op);
-  if (filterRevalidated || contentChanged) {
+  if (contentChanged && !filterRevalidated) {
     op.emit(
       EVENTS.LAYER_FILTER_CHANGE,
       { id: m.layerId },

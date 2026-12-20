@@ -37,7 +37,9 @@ interface FilterSourceHost {
    *  keeps such a cache never needs a second invalidation path. Every surface
    *  answers: one with no cache says so with a one-line reason. */
   invalidate(): void;
-  /** Announce the change. Absent = no notification. */
+  /** Kept for the host contract until its cleanup is scheduled; the store no
+   *  longer invokes it. LAYER_FILTER_CHANGE is owned by the core filter
+   *  runtime, so a host callback here would be a second emitter. */
   publish?(filter: LayerFilter): void;
   /** The surface's filterable dimensions, in display order. */
   dimensions?(): ReadonlyArray<FilterDimension>;
@@ -116,9 +118,10 @@ interface FilterStore {
    *  `registerHost` on control teardown; a later re-register sees the same
    *  saved filter. No-op when the host is absent (idempotent teardown). */
   unregisterHost(layerId: string, name: string, host?: FilterSourceHost): void;
-  /** Panel write path: normalize -> compare -> store -> apply -> publish.
-   *  Returns whether the write was applied (false = a no-op the caller may
-   *  skip its own side effects for). */
+  /** Panel write path: normalize -> compare -> store -> apply. Returns
+   *  whether the write was applied (false = a no-op the caller may skip its
+   *  own side effects for). The change notification is the caller's
+   *  (filterRuntime), never the store's. */
   setFilter(layerId: string, name: string, filter: LayerFilter | undefined): boolean;
   /** Recover a persisted filter without normalising or applying it — the draw
    *  is the render path's job. Distinct from `setFilter` (a user operation:
@@ -135,13 +138,13 @@ interface FilterStore {
    *  `source`: drop the whole layer's intents (a layer delete, not a panel
    *  Reset — never call this from a Reset button). Repaint-free for a whole
    *  layer; the caller owns carrier teardown via its own `apply`. */
-  reset(layerId: string, source?: string): void;
+  reset(layerId: string, source?: string): boolean;
   /** Drop one source's persisted value AND its declaration without applying
    *  or publishing — the source (a data layer) is gone, and the caller owns
    *  the repaint (it clears the canvas itself). Distinct from `reset(layerId,
    *  source)`, which repaints the declaration; a departed source must not
    *  re-render the heatmap. No-op when the source has no record. */
-  drop(layerId: string, source: string): void;
+  drop(layerId: string, source: string): boolean;
   /** Re-validate a source's filter against a snapshot-derived transform.
    *  Reads the current committed-or-declared value, applies `transform`, and
    *  if the result differs, updates the source (an owned slot keeps its
