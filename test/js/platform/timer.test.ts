@@ -278,4 +278,48 @@ describe("createTimers", () => {
     expect(restarted).toHaveBeenCalledTimes(1);
     expect(timers.names()).toEqual([]);
   });
+
+  it("does not run a stale timeout that was re-armed after it was queued", () => {
+    const timers = createTimers();
+    const stale = vi.fn();
+    const latest = vi.fn();
+
+    timers.timeout("paint", stale, 100);
+    vi.advanceTimersByTime(90);
+    timers.timeout("paint", latest, 100);
+
+    // The first arm's deadline passes; its id was cancelled by the re-arm.
+    vi.advanceTimersByTime(10);
+    expect(stale).not.toHaveBeenCalled();
+    expect(latest).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(90);
+    expect(latest).toHaveBeenCalledTimes(1);
+  });
+
+  it("replaces a pending timeout with an interval under the same name", () => {
+    const timers = createTimers();
+    const once = vi.fn();
+    const tick = vi.fn();
+
+    timers.timeout("job", once, 20);
+    timers.interval("job", tick, 10);
+    vi.advanceTimersByTime(30);
+
+    expect(once).not.toHaveBeenCalled();
+    expect(tick).toHaveBeenCalledTimes(3);
+  });
+
+  it("replaces a pending timeout with a frame under the same name", () => {
+    const timers = createTimers();
+    const once = vi.fn();
+    const frame = vi.fn();
+
+    timers.timeout("job", once, 20);
+    timers.raf("job", frame);
+    vi.advanceTimersByTime(20);
+
+    expect(once).not.toHaveBeenCalled();
+    expect(frame).toHaveBeenCalledTimes(1);
+  });
 });

@@ -44,15 +44,15 @@ interface AllowedSite {
 const ALLOWED: AllowedSite[] = [
   {
     file: "foliplus/js/platform/timer.ts",
-    code: "existing.id = setTimeout(existing.fire, ms);",
+    code: "id: setTimeout(fire, ms),",
     reason:
       "the timer owner's own timeout primitive — this module IS the owner every other module calls",
   },
   {
     file: "foliplus/js/platform/timer.ts",
-    code: "handle.id = setTimeout(handle.fire, ms);",
+    code: "existing.id = setTimeout(existing.fire, ms);",
     reason:
-      "the timer owner's own timeout primitive (first arm of a name) — this module IS the owner every other module calls",
+      "the timer owner's own timeout re-arm — this module IS the owner every other module calls",
   },
   {
     file: "foliplus/js/platform/timer.ts",

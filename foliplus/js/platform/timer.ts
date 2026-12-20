@@ -52,7 +52,7 @@ type TimeoutHandle = {
    *  `fn`. */
   readonly fire: () => void;
   fn: () => void;
-  id?: ReturnType<typeof setTimeout>;
+  id: ReturnType<typeof setTimeout>;
 };
 
 type TimerHandle =
@@ -62,9 +62,8 @@ type TimerHandle =
 
 /** Release a handle whatever kind it is. */
 const cancel = (handle: TimerHandle): void => {
-  if (handle.kind === "timeout") {
-    if (handle.id !== undefined) clearTimeout(handle.id);
-  } else if (handle.kind === "interval") clearInterval(handle.id);
+  if (handle.kind === "timeout") clearTimeout(handle.id);
+  else if (handle.kind === "interval") clearInterval(handle.id);
   else cancelAnimationFrame(handle.id);
 };
 
@@ -97,21 +96,22 @@ const createTimers = (): Timers => {
       const existing = live.get(name);
       if (existing?.kind === "timeout") {
         // Re-arm in place: a debounce resets the same timer on every patch.
-        if (existing.id !== undefined) clearTimeout(existing.id);
+        clearTimeout(existing.id);
         existing.fn = fn;
         existing.id = setTimeout(existing.fire, ms);
         return;
       }
       if (existing) release(name);
+      const fire = (): void => {
+        live.delete(name);
+        handle.fn();
+      };
       const handle: TimeoutHandle = {
         kind: "timeout",
         fn,
-        fire: () => {
-          live.delete(name);
-          handle.fn();
-        },
+        fire,
+        id: setTimeout(fire, ms),
       };
-      handle.id = setTimeout(handle.fire, ms);
       live.set(name, handle);
     },
     interval(name, fn, ms) {
