@@ -88,8 +88,9 @@ const enqueue = (
           path => !paths.some(next => pathsOverlap(path, next)),
         );
         if (kept.length === 0) op.entries.splice(i, 1);
-        else if (kept.length !== entry.paths.length)
+        else if (kept.length !== entry.paths.length) {
           op.entries[i] = { ...entry, paths: kept };
+        }
       }
     }
     state.pending = state.pending.filter(op => op.entries.length > 0);

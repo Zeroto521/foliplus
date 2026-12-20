@@ -518,7 +518,7 @@ const pruneEmpty = (root: unknown, path: readonly string[]): unknown => {
 };
 
 /** Release every path one owner claimed. */
-const releaseOwnerPaths = (state: RecordState, owner: number): void => {
+const disposeOwnerPaths = (state: RecordState, owner: number): void => {
   const paths = state.ownerPaths.get(owner);
   if (paths === undefined) return;
   for (const key of paths) {
@@ -771,7 +771,7 @@ export {
   restoreOwnership,
   snapshotOwnership,
   registerDomain,
-  releaseOwnerPaths,
+  disposeOwnerPaths,
   disposeDomain,
   reportFailure,
   resetRecordState,

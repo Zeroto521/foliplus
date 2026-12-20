@@ -25,7 +25,7 @@ import {
   readDomain,
   readRecordState,
   registerDomain,
-  releaseOwnerPaths,
+  disposeOwnerPaths,
   resetRecordState,
   restoreOwnership,
   snapshotOwnership,
@@ -213,7 +213,7 @@ class PersistenceKernel {
         else {
           state.ownerRefs.delete(owner);
           state.releasedOwners.add(owner);
-          releaseOwnerPaths(state, owner);
+          disposeOwnerPaths(state, owner);
         }
         state.domains.get(name)?.ownerSet.delete(owner);
         disposeDomain(state, name);

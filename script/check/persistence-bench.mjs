@@ -1,4 +1,4 @@
-// script/check/persistence-bench.mjs — runs the persistence kernel benchmark in
+// script/check/persistence-bench — runs the persistence kernel benchmark in
 // several independent processes and reports per-cadence distributions instead
 // of one lucky run. CI is report-only (exit 0 unless a run fails); `--release`
 // applies the documented admission bars against a saved baseline, so a noisy
