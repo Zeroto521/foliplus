@@ -112,17 +112,17 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     {
       file: "foliplus/js/control/HeatmapControl/render/canvas.ts",
       reason:
-        "content-change model refresh only (never when the core runtime already emitted for the same render); ownership decision pending",
+        "UI-local content-change repaint only (never when the core runtime already emitted for the same render); B4b-2b CONTENT/dataChanged ownership will absorb it",
     },
     {
       file: "foliplus/js/control/HeatmapControl/ui/control.ts",
       reason:
-        "H6/H7 UI-model notification (aggregation/field selection), not a filter write; ownership decision pending",
+        "H6/H7 UI-local notification (aggregation/field selection), not a core filter write; pending a future UI-local channel",
     },
     {
       file: "foliplus/js/control/HeatmapControl/ui/field.ts",
       reason:
-        "H8 UI-model notification (source selection), not a filter write; ownership decision pending",
+        "H8 UI-local notification (source selection), not a core filter write; pending a future UI-local channel",
     },
   ],
   LAYER_INTENT_CHANGE: [
