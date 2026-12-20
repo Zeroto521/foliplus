@@ -24,6 +24,8 @@ const STATE_DERIVED = [
   "LAYER_INTENT_CHANGE",
   "LAYER_VIEW_CHANGED",
   "LAYER_CHANGE",
+  "LAYER_REMOVED",
+  "LAYER_DELETED",
 ] as const;
 
 type StateDerivedEvent = (typeof STATE_DERIVED)[number];
@@ -128,6 +130,18 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_DEBT },
     { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_DEBT },
   ],
+  LAYER_REMOVED: [
+    {
+      file: "foliplus/js/core/layer/runtime/presenceEvent.ts",
+      reason: "the core presence funnel is the only writer of this event",
+    },
+  ],
+  LAYER_DELETED: [
+    {
+      file: "foliplus/js/core/layer/runtime/presenceEvent.ts",
+      reason: "the core presence funnel is the only writer of this event",
+    },
+  ],
 };
 
 /** Every disagreement between the observed emitters and the exact table, as
@@ -159,8 +173,11 @@ const violations = (
   return problems;
 };
 
-const CANDIDATE_EVENT =
-  /LAYER_(?:FILTER_CHANGE|INTENT_CHANGE|VIEW_CHANGED|CHANGE)\b|foliplus:layer:(?:filter-change|intent-change|view-changed|change)\b/;
+/** The cheap pre-filter derives from the same list the AST count uses: a new
+ *  state-derived event cannot be scanned by name and skipped by the filter. */
+const CANDIDATE_EVENT = new RegExp(
+  STATE_DERIVED.map(name => `${name}|${EVENTS[name]}`).join("|"),
+);
 
 const OBSERVED = (): Map<StateDerivedEvent, Set<string>> => {
   const observed = new Map<StateDerivedEvent, Set<string>>();
