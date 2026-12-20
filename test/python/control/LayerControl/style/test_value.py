@@ -465,7 +465,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
 
 
 class TestPaintDimensionParityBrowser(LayerControlBrowserBase):
-    """Baseline parity of the paint-dimension rows against the pre-S6 baseline."""
+    """Baseline parity of the paint-dimension rows against the recorded baseline."""
 
     # The geometry -> layer name map (fixture names in build_layers).
     GEOM_LAYER = {
@@ -479,7 +479,7 @@ class TestPaintDimensionParityBrowser(LayerControlBrowserBase):
         """Sample every offered group and compare against the baseline.
 
         With UPDATE_BASELINE=1 the snapshot is written as the new baseline
-        instead (S6.0 baseline recording / explicit S6.0 re-record after S5).
+        instead (baseline recording, or an explicit re-record).
         """
         update = os.environ.get("UPDATE_BASELINE") == "1"
         point, line, polygon = pp.build_layers()

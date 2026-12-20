@@ -349,7 +349,7 @@ def test_an_invalid_label_key_warns_and_leaves_no_conf_key():
     assert "label" not in entry
 
 
-# --- Folder declaration (D1) -------------------------------------------------
+# --- Folder declaration ------------------------------------------------------
 
 
 def test_declared_folder_reaches_conf():
