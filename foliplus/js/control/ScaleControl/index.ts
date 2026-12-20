@@ -1,4 +1,5 @@
 import { CLASSES } from "./const.js";
+import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { primeControlMap } from "#core/leafletAdapter.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import type { ConfigScale } from "#foliplus/config-schema.js";
@@ -9,6 +10,7 @@ const config = CONFIG as ConfigScale;
 
 const ScaleControl = defineControl<unknown, ConfigScale>({
   config,
+  ...coreOwnerNamespace("foliplus.scale"),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   buildDOM(this: any) {
     const scaleCtrl = L.control.scale({ metric: true, imperial: false });

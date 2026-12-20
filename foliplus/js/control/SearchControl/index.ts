@@ -9,6 +9,7 @@ import {
   removePanel,
 } from "./logic/index.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
+import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import type { SuggestItem } from "#core/geocode/index.js";
 import { isolatePanelElement, panelOverlayFor } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
@@ -32,6 +33,7 @@ import {
 
 class SearchControl extends defineControl<unknown, ConfigSearch>({
   config: CONFIG as ConfigSearch,
+  ...coreOwnerNamespace("foliplus.search"),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_SEARCH,
   setup: () => ensureHint(map),

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 
@@ -68,6 +69,108 @@ describe("BaseControl", () => {
 
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatchObject({ component: "TestCtrl" });
+  });
+
+  it("binds the declared owner producer before buildDOM and releases it on remove", () => {
+    let producer: unknown = null;
+
+    class TestCtrl extends BaseControl {
+      static ownerNamespace = "acme.probe";
+      buildDOM() {
+        producer = this.eventProducer;
+        return document.createElement("div");
+      }
+    }
+    const ctrl = new TestCtrl();
+    ctrl._map = map;
+
+    ctrl.onAdd();
+
+    const events = producer as {
+      active: boolean;
+      identity: { namespace: string };
+    };
+    expect(events.identity.namespace).toBe("acme.probe");
+    expect(events.active).toBe(true);
+    ctrl.onRemove();
+    expect(events.active).toBe(false);
+  });
+
+  it("releases the owner when buildDOM throws and tolerates a second onAdd", () => {
+    class BoomCtrl extends BaseControl {
+      static ownerNamespace = "acme.boom";
+      buildDOM(): HTMLElement {
+        throw new Error("build boom");
+      }
+    }
+    const ctrl = new BoomCtrl();
+    ctrl._map = map;
+    expect(() => ctrl.onAdd()).toThrow("build boom");
+
+    class AfterCtrl extends BaseControl {
+      static ownerNamespace = "acme.boom";
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    const after = new AfterCtrl();
+    after._map = map;
+    after.onAdd();
+    after.onAdd();
+    after.onRemove();
+  });
+
+  it("claims component-owned events through the owner producer", () => {
+    let producer: { own: unknown } | null = null;
+
+    class ClaimCtrl extends BaseControl {
+      static ownerNamespace = "acme.claim";
+      static ownerEvents = [
+        {
+          name: EVENTS.AFTER_EXPORT,
+          policy: { kind: "terminal" as const },
+        },
+      ];
+      buildDOM() {
+        producer = this.eventProducer;
+        return document.createElement("div");
+      }
+    }
+    const ctrl = new ClaimCtrl();
+    ctrl._map = map;
+
+    ctrl.onAdd();
+
+    expect(producer).not.toBeNull();
+    ctrl.onRemove();
+  });
+
+  it("refuses the reserved foliplus root without the internal authority", () => {
+    class TestCtrl extends BaseControl {
+      static ownerNamespace = "foliplus.evil";
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    const ctrl = new TestCtrl();
+    ctrl._map = map;
+
+    expect(() => ctrl.onAdd()).toThrow(/reserved/);
+  });
+
+  it("allows a control carrying the internal authority to use the reserved root", () => {
+    class AuthorizedCtrl extends BaseControl {
+      static ownerNamespace = "foliplus.export";
+      static ownerAuthority = CORE_OWNER_AUTHORITY;
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    const ctrl = new AuthorizedCtrl();
+    ctrl._map = map;
+
+    expect(ctrl.onAdd()).toBeInstanceOf(HTMLElement);
+    ctrl.onRemove();
   });
 
   it("records a CONTROL_ATTACHED consumer failure without blocking the mount", () => {

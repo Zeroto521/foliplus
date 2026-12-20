@@ -36,6 +36,7 @@
 import { type ExpectedIdentity, assertCompatible } from "./compatibility.js";
 import { createControlEnv } from "./controlEnv.js";
 import type { ControlEnv } from "./type.js";
+import type { ComponentEventClaim, ControlEventProducer } from "#core/event/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
@@ -54,8 +55,18 @@ type DefineControlSpec<M = unknown, C extends ConfigCommon = ComponentConfig> = 
   icon?: string;
   /** One-time bootstrap: ensureLayerAPI / requireLayerAPI / ensureHint / ... */
   setup?: (env: ControlEnv<C>) => void;
-  /** Lazy manager factory. Omit when the control keeps state on the instance. */
-  createManager?: (env: ControlEnv<C>) => M;
+  /** Lazy manager factory. The second argument is this mounting's event
+   *  producer (null for anonymous controls or a bus-less stub map). Omit when
+   *  the control keeps state on the instance. */
+  createManager?: (env: ControlEnv<C>, events: ControlEventProducer | null) => M;
+  /** Stable owner namespace. Declared once per component entry; the identity
+   *  is registered whether or not the component needs an event capability. */
+  ownerNamespace?: string;
+  /** Internal authority for the reserved `foliplus` root. Only the core-owned
+   *  namespace helper supplies it; third-party specs omit it. */
+  ownerAuthority?: symbol;
+  /** Component-owned events this owner claims, with their policies. */
+  ownerEvents?: readonly ComponentEventClaim[];
   /** Build the control DOM. Called by BaseControl.onAdd. */
   buildDOM?: (this: any) => HTMLElement;
   /** Component teardown; runs before the factory nulls `this.manager`. */
@@ -84,6 +95,9 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
     icon,
     setup,
     createManager,
+    ownerNamespace,
+    ownerAuthority,
+    ownerEvents,
     buildDOM,
     destroy,
     methods,
@@ -120,8 +134,9 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
     Object.defineProperty(Control.prototype, "mgr", {
       configurable: true,
       enumerable: false,
-      get(this: Control & { manager: M | null }) {
-        return (this.manager ??= createManager(env));
+      get(this: Control) {
+        const control = this as Control & { manager: M | null };
+        return (control.manager ??= createManager(env, this.eventProducer));
       },
     });
   }
@@ -150,6 +165,15 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
   }
 
   Object.defineProperty(Control, "name", { value: config.name });
+  if (ownerNamespace) {
+    Object.defineProperty(Control, "ownerNamespace", { value: ownerNamespace });
+  }
+  if (ownerAuthority) {
+    Object.defineProperty(Control, "ownerAuthority", { value: ownerAuthority });
+  }
+  if (ownerEvents) {
+    Object.defineProperty(Control, "ownerEvents", { value: ownerEvents });
+  }
 
   return Control;
 };

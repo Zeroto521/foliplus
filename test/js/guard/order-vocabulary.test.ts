@@ -842,7 +842,9 @@ describe("node-record membership tests use own keys", () => {
   // 447 on the merged tree; the core-owned filter persistence retires two files
   // (the private internal entry, the control filter document writer) and adds one.
   // B4b-1 adds the core ViewChangeChannel (the LAYER_VIEW_CHANGED emitter).
-  const PRODUCTION_FILES = 449;
+  // 450 on the merged tree: four modules landed on main after the 446 pin.
+  // B4b-1 adds the core ViewChangeChannel on top of that merged tree.
+  const PRODUCTION_FILES = 451;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

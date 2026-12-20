@@ -2,6 +2,7 @@ import * as CONST from "./const.js";
 import { CLASSES } from "./const.js";
 import * as SVGs from "./icon.js";
 import { MeasureManager } from "./manager/index.js";
+import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { ensureLayerAPI } from "#core/layer/index.js";
 import {
   bindControlZoomRange,
@@ -21,6 +22,7 @@ import {
 
 const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
   config: CONFIG as ConfigMeasure,
+  ...coreOwnerNamespace("foliplus.measure"),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_RULER,
   setup: () => ensureLayerAPI(map),

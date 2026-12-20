@@ -121,23 +121,22 @@ type EventPolicy = { kind: EventPolicyKind };
 
 type EventName = (typeof EVENTS)[keyof typeof EVENTS];
 
-/** Every event declares its policy; a missing key is a compile error, so a
- *  new event cannot silently inherit a default it did not choose. */
-const EVENT_POLICY: Record<EventName, EventPolicy> = {
+/** Static policy for the core-owned events. Component-owned events
+ *  (`BEFORE_EXPORT`, `AFTER_EXPORT`, `LAYER_OVERLAY_CLEAR`) are claimed and
+ *  declared by their owner, so this table deliberately has no entry for them:
+ *  a core-only invariant and an owner claim cannot both be the policy source. */
+const EVENT_POLICY = {
   [EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
-  [EVENTS.BEFORE_EXPORT]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
-  [EVENTS.LAYER_OVERLAY_CLEAR]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.CONTROL_ATTACHED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.LAYER_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_INTENT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_REMOVED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_DELETED]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.AFTER_EXPORT]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_ITEM_CONTENT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_STYLE_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_VIEW_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.LAYER_FILTER_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
-};
+} satisfies Partial<Record<EventName, EventPolicy>>;
 
 /** The `void` arms of EventPayloadMap, derived from the type map itself so the
  *  two can never drift: every void entry must appear in the flags object below

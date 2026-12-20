@@ -3,14 +3,12 @@
 //
 // `EVENTS` (core/event/const.ts) is the runtime dictionary, `EventPayloadMap`
 // (core/event/type.ts) is the typed payload contract and `EVENT_POLICY` is the
-// exception policy per event. They are three hand-kept declarations of ONE set,
-// (the compile-time closure assertion in const.ts is the compiler half; this
-// guard is the independent runtime mirror). The bus only constrains
-// `K extends keyof EventPayloadMap`, so an event added to EVENTS without a
-// payload arm still compiles and simply cannot be subscribed to with its
-// payload type. This guard is the completeness proof: it parses the real
-// sources with the TypeScript AST and compares the three sets, and the injected
-// controls below prove a mismatch is actually reported.
+// static exception policy for core-owned events. Component-owned events have no
+// static policy: their owner claims them with a policy at registration. The bus
+// only constrains `K extends keyof EventPayloadMap`, so an event added to EVENTS
+// without a payload arm still compiles and simply cannot be subscribed to with
+// its payload type. This guard parses the real sources with the TypeScript AST
+// and the injected controls below prove a mismatch is actually reported.
 import { walkFiles } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -144,9 +142,6 @@ const violations = (constSrc: string, typeSrc: string): string[] => {
     if (!payloads.includes(event)) {
       problems.push(`EVENTS.${event} has no EventPayloadMap arm`);
     }
-    if (!policies.includes(event)) {
-      problems.push(`EVENTS.${event} has no EVENT_POLICY entry`);
-    }
   }
   for (const event of payloads) {
     if (!dictionary.includes(event)) {
@@ -179,7 +174,7 @@ describe("event payload contract", () => {
     expect(parsed.size).toBeGreaterThanOrEqual(MIN_EVENTS);
   });
 
-  it("declares one payload arm and one policy entry per event", () => {
+  it("declares one payload arm per event and a core-only policy subset", () => {
     expect(violations(read(CONST), read(TYPE))).toEqual([]);
   });
 
@@ -202,7 +197,7 @@ describe("event payload contract", () => {
       "EVENTS.PROBE_EVENT has no EventPayloadMap arm",
     );
     expect(violations(injected, read(TYPE))).toContain(
-      "EVENTS.PROBE_EVENT has no EVENT_POLICY entry",
+      "EVENTS.PROBE_EVENT has no EventPayloadMap arm",
     );
   });
 
@@ -229,13 +224,13 @@ describe("event payload contract", () => {
       "EVENTS.LAYER_CHANGE has no EventPayloadMap arm",
     );
     const constSource = lf(read(CONST));
-    const droppedPolicy = constSource.replace(
-      "  [EVENTS.LAYER_OVERLAY_CLEAR]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n",
-      "",
+    const roguePolicy = constSource.replace(
+      "  [EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n",
+      "  [EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n  [EVENTS.PROBE_EVENT]: { kind: EVENT_POLICY_KIND.TERMINAL },\n",
     );
-    expect(droppedPolicy).not.toBe(constSource);
-    expect(violations(droppedPolicy, lf(read(TYPE)))).toContain(
-      "EVENTS.LAYER_OVERLAY_CLEAR has no EVENT_POLICY entry",
+    expect(roguePolicy).not.toBe(constSource);
+    expect(violations(roguePolicy, lf(read(TYPE)))).toContain(
+      "EVENT_POLICY.PROBE_EVENT is not an EVENTS member",
     );
   });
 

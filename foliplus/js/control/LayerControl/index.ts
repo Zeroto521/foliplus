@@ -5,6 +5,8 @@ import * as SVGs from "./icon.js";
 import { LayerUI } from "./ui/index.js";
 import { claimLayerControlEntry } from "./ui/lifecycle.js";
 import { panelOpenOptions } from "./ui/panelOpen.js";
+import { coreOwnerNamespace } from "#core/controlIdentity.js";
+import { EVENTS, EVENT_POLICY_KIND } from "#core/event/index.js";
 import type { LayerRecord } from "#core/layer/index.js";
 import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
@@ -19,7 +21,17 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
   config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_LAYERS,
-  createManager: env => {
+  ...coreOwnerNamespace("foliplus.layer"),
+  ownerEvents: [
+    {
+      name: EVENTS.LAYER_OVERLAY_CLEAR,
+      policy: { kind: EVENT_POLICY_KIND.NOTIFICATION },
+    },
+  ],
+  createManager: (env, events) => {
+    if (!events) {
+      throw new Error(env.log.msg("LayerControl requires an event producer"));
+    }
     // The registry seed is the CONF row plus the two author-payload fields.
     // They are read through `LayerData` (the schema type) rather than trusted
     // through the `LayerRecord` cast below: the cast erases the bridge, so a
@@ -50,6 +62,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
       T: env.T,
       _: env._,
       log: env.log,
+      eventProducer: events,
     });
     return manager;
   },

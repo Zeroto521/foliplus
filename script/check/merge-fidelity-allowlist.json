@@ -32,7 +32,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "The strict-mode branch updates three pins it owns (the dead-export script, the deleted ledger and this allowlist itself); each entry names the main-side blob it was reviewed against, so a later main hunk in any of them resurfaces instead of being suppressed. No rule was disabled. This pin follows the current main blob after main itself edited the allowlist.",
-    "mainBlob": "43cf192873f372dbd02840ee91077740f0e2c372"
+    "mainBlob": "132fe0df248ed957bf0c417d25e9ec6112b76272"
   },
   {
     "file": "foliplus/js/control/LayerControl/controller.ts",
@@ -328,5 +328,10 @@
     "file": "test/js/core/layer/command/effect.test.ts",
     "reason": "B3 moves OrderView off the resolve owner module and onto the canonical public type exit (#core/layer/index.js); main #2388 rewrites the same import to the `import type` style. The merge keeps both intents: main's type-import style and B3's barrel source. The remaining delta from main is only that import line.",
     "mainBlob": "ca654d4483050bb5d7a4b9fb69d040415c200a78"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "B4a merged main through 9d5fd5e; the measured production module count on the merged tree is 450, so the ratchet pin moved from 448 to 450. Main's entries are preserved and no main hunk was reverted.",
+    "mainBlob": "6c64107f144ce31f601c1140ebd6da3bba5f919c"
   }
 ]

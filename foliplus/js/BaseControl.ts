@@ -44,14 +44,41 @@
 //     what this class exists for.
 //   - `this.signal` throws when the control is detached; a detached read
 //     is a programming error, and a silent fallback would hide it.
-import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
+import {
+  CORE_OWNER_AUTHORITY,
+  type OwnerRegistration,
+  registerOwner,
+} from "#core/controlIdentity.js";
+import {
+  type ComponentEventClaim,
+  type ControlEventProducer,
+  EVENTS,
+  ensureEvents,
+  publish,
+} from "#core/event/index.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("BaseControl");
 
+/** The neutral handle plus the event capability this layer knows how to use. */
+type OwnerWithEvents = OwnerRegistration & {
+  readonly events?: ControlEventProducer;
+};
+
 class BaseControl extends L.Control {
+  /** The owner namespace this control type declares in `defineControl`; absent
+   *  for anonymous controls, which can only subscribe. */
+  static ownerNamespace?: string;
+  /** Internal authority for the reserved root; only core-owned entries carry
+   *  the real symbol. It must be an own static of the concrete class: an
+   *  inherited value never authorizes the reserved root. */
+  static ownerAuthority?: symbol;
+  /** Component-owned events this control claims when the event capability is
+   *  available. */
+  static ownerEvents?: readonly ComponentEventClaim[];
+
   /**
    * One AbortController per mounting. Installed on every `onAdd()` so
    * listeners registered inside `buildDOM()` capture the signal for that
@@ -73,6 +100,14 @@ class BaseControl extends L.Control {
    * second call within the same mounting cycle short-circuits.
    */
   private removed = false;
+
+  /** Active owner handle for this mounting; null when not registered. */
+  private owner: OwnerWithEvents | null = null;
+
+  /** The typed capability for component-owned events; null when this control
+   *  declares no namespace. Subclasses produce through it, never through the
+   *  bus. */
+  protected eventProducer: ControlEventProducer | null = null;
 
   mapListeners: Array<[string, L.LeafletEventHandlerFn]> = [];
   cleanups: Array<() => void> = [];
@@ -96,28 +131,40 @@ class BaseControl extends L.Control {
     // controller is exactly the failure mode to prevent.
     this.ac = new AbortController();
     this.removed = false;
-    const container = this.buildDOM?.() ?? this.build?.() ?? dom.el("div");
-    L.DomEvent.disableClickPropagation(container);
-    L.DomEvent.disableScrollPropagation(container);
-    // Ready signal: other controls (LayerControl's init pass) can run on
-    // attach completion instead of a fixed delay.
-    // Only the bus acquisition is best-effort: a map without a bus is a
-    // lightweight stub, where init falls back to its synchronous pass. A
-    // CONTROL_ATTACHED consumer failure is not swallowed — it is a settled
-    // broadcast, so every listener has run and the first failure propagates
-    // to the control that just attached.
-    let events: ReturnType<typeof ensureEvents>;
+    // Claim the namespace before the DOM/build runs: a manager constructed
+    // from buildDOM may need its producer during construction. A build that
+    // throws releases the claim again in the catch below.
+    let events: ReturnType<typeof ensureEvents> | null = null;
     try {
       events = ensureEvents(this._map);
     } catch {
-      return container;
+      // A lightweight stub map has no bus; a namespace-owning control then
+      // has no producer, which its manager must tolerate in that environment.
     }
-    // origin-exempt: attachment is a lifecycle broadcast with no self-echo
-    // consumer — every control is new, no subscriber initiated it.
-    publish(events, EVENTS.CONTROL_ATTACHED, {
-      component: this.constructor.name,
-    });
-    return container;
+    if (this._map) this.bindOwner(events);
+    try {
+      const container = this.buildDOM?.() ?? this.build?.() ?? dom.el("div");
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+      // Ready signal: other controls (LayerControl's init pass) can run on
+      // attach completion instead of a fixed delay.
+      // Only the bus acquisition is best-effort: a map without a bus is a
+      // lightweight stub, where init falls back to its synchronous pass. A
+      // CONTROL_ATTACHED consumer failure is not swallowed — it is a settled
+      // broadcast, so every listener has run and the first failure propagates
+      // to the control that just attached.
+      if (events) {
+        // origin-exempt: attachment is a lifecycle broadcast with no self-echo
+        // consumer — every control is new, no subscriber initiated it.
+        publish(events, EVENTS.CONTROL_ATTACHED, {
+          component: this.constructor.name,
+        });
+      }
+      return container;
+    } catch (error) {
+      this.disposeEventProducer();
+      throw error;
+    }
   }
 
   onRemove(): void {
@@ -166,6 +213,42 @@ class BaseControl extends L.Control {
       this.mapListeners = [];
       this.cleanups = [];
       this.ac = null;
+      this.disposeEventProducer();
+    }
+  }
+
+  private disposeEventProducer(): void {
+    this.owner?.release();
+    this.owner = null;
+    this.eventProducer = null;
+  }
+
+  /** Claim this control's declared namespace for this mounting. The neutral
+   *  owner API allocates the id; the event capability is attached when the
+   *  map's event runtime is present. */
+  private bindOwner(events: ReturnType<typeof ensureEvents> | null): void {
+    if (this.owner) return;
+    const Ctor = this.constructor as typeof BaseControl;
+    const namespace = Ctor.ownerNamespace;
+    if (!namespace) return;
+    // Static fields are inherited, so an in-process subclass of a core-owned
+    // control can observe the authority. It is a same-realm capability, not a
+    // security boundary: the symbol is never mounted on the public map API.
+    const reservedAuthority = Ctor.ownerAuthority === CORE_OWNER_AUTHORITY;
+    this.owner = registerOwner(
+      this._map,
+      {
+        namespace,
+        displayName: Ctor.name,
+        provider: Ctor.name,
+        ctor: Ctor.name,
+        ...(reservedAuthority ? { [CORE_OWNER_AUTHORITY]: true as const } : {}),
+      },
+      events ? { events: true } : {},
+    ) as OwnerWithEvents;
+    this.eventProducer = this.owner.events ?? null;
+    for (const claim of Ctor.ownerEvents ?? []) {
+      this.eventProducer?.own(claim.name, claim.policy);
     }
   }
 
