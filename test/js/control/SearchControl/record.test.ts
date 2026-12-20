@@ -120,6 +120,23 @@ describe("search-history record", () => {
     record.dispose();
   });
 
+  it("treats a non-array payload as a missing domain and drops it on the next write", () => {
+    window.localStorage.clear();
+    window.localStorage.setItem(
+      KEY,
+      JSON.stringify({ version: RECORD_VERSION, entries: {} }),
+    );
+    const record = openSearchHistoryRecord(newMap(), "SearchControl");
+    expect(record.read()).toEqual([]);
+    expect(record.write([row({ query: "fresh" })])).toBe(true);
+    // The unreadable slice is gone from the envelope, not carried along.
+    expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual({
+      version: RECORD_VERSION,
+      entries: [row({ query: "fresh" })],
+    });
+    record.dispose();
+  });
+
   it("writes through immediately and keeps the envelope through flush/dispose", () => {
     window.localStorage.clear();
     const record = openSearchHistoryRecord(newMap(), "SearchControl");

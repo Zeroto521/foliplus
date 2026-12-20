@@ -301,6 +301,29 @@ describe("export-rectangle record ownership", () => {
   });
 });
 
+describe("persistenceMethods — disposeSavedBounds", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("flushes and releases the manager's capability", () => {
+    const manager = makeManager();
+    const nw = { lat: 26.1, lng: 119.2 };
+    const se = { lat: 26.0, lng: 119.4 };
+    manager.saveBounds({ nw, se });
+    manager.disposeSavedBounds();
+    // The write is durable and the registration is gone: a fresh capability
+    // parses the stored slice instead of reading a leaked in-memory owner.
+    expect(JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)).toEqual({
+      version: CONST.STORAGE.VERSION,
+      data: { nw, se },
+    });
+    const reopened = openExportBoundsRecord(manager.map, "ExportControl");
+    expect(reopened.read()).toEqual({ nw, se });
+    reopened.dispose();
+  });
+});
+
 describe("persistenceMethods — restoreFromSavedBounds", () => {
   let manager: any;
 

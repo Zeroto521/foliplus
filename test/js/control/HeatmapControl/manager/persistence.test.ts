@@ -186,9 +186,10 @@ describe("saved-config parser", () => {
       field: "",
     });
     expect(loaded).toEqual({
-      // numClasses and borderWeight were clamped, every invalid field dropped.
+      // numClasses clamped into [CLASS_COUNT.MIN, MAX], borderWeight into
+      // [BORDER_WEIGHT.MIN, MAX] = [0, 10]; every invalid field dropped.
       numClasses: 9,
-      borderWeight: expect.any(Number),
+      borderWeight: 10,
     });
     expect(loaded).not.toHaveProperty("bogus");
     expect(loaded).not.toHaveProperty("version");
@@ -307,6 +308,12 @@ describe("saved-config record handle", () => {
   });
 
   it("writes a pending update on flush", () => {
+    // `save` canonicalises through the parser and its `?? {}` fallback is not
+    // reachable through any ManagerLike: toSavedConfig always returns an
+    // object literal and parseSavedConfig returns null only for a non-object
+    // payload (the guard at the top of the parser). So this pins the one
+    // reachable path: an update made pending by another domain of the same
+    // envelope is carried by flush.
     const map = { getContainer: () => ({ id: "flush-map" }) } as never;
     const record = openSavedConfigRecord(map);
     const kernel = persistenceKernelOf(map);
