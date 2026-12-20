@@ -45,7 +45,7 @@ describe("frame batch", () => {
     ]);
   });
 
-  it("flushNow applies synchronously and cancels the armed frame", () => {
+  it("flushNow applies synchronously and cancels the scheduled frame", () => {
     const { scheduler, queue, cancel } = manual();
     const apply = vi.fn();
     const batch = createFrameBatch<string, string>(apply, scheduler);
@@ -69,7 +69,7 @@ describe("frame batch", () => {
     expect(apply).not.toHaveBeenCalled();
     expect(queue).toHaveLength(0);
   });
-  it("default scheduler owns the raf arm and its cancel", () => {
+  it("default scheduler owns the raf scheduling and its cancel", () => {
     const raf = vi.fn((flush: FrameRequestCallback) => {
       queueMicrotask(() => flush(0));
       return 7;

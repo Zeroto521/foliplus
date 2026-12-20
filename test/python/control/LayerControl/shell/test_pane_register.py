@@ -415,11 +415,11 @@ class TestLayerPaneRegisterBrowser:
             )
             page.wait_for_timeout(500)
 
-            # Arm the empty-basemap state and mount the fullscreen trigger.
-            page.evaluate(_js("LayerControl/set_probe"), {"action": "arm"})
-            armed = page.evaluate(_js("LayerControl/hatch_fullscreen_parity"))
-            assert armed["ok"] is True, armed
-            before = armed["state"]
+            # Prepare the empty-basemap state and mount the fullscreen trigger.
+            page.evaluate(_js("LayerControl/set_probe"), {"action": "prepare"})
+            prepared = page.evaluate(_js("LayerControl/hatch_fullscreen_parity"))
+            assert prepared["ok"] is True, prepared
+            before = prepared["state"]
             assert before["isFull"] is False, "read must start outside fullscreen"
             assert before["hatch"] is True, f"hatch missing before fullscreen: {before}"
 

@@ -102,10 +102,10 @@ class TestPanelBrowser(LayerControlBrowserBase):
             )
 
             for key in ("Space", "Enter"):
-                arm = page.evaluate(_js("LayerControl/row_more_button_arm"))
-                assert arm.get("error") is None, f"{key}: setup failed: {arm}"
-                assert "foliplus-layer-more-btn" in arm["focusedClass"], (
-                    f"{key}: the ⋮ button did not take focus: {arm}"
+                prepared = page.evaluate(_js("LayerControl/row_more_button_prepare"))
+                assert prepared.get("error") is None, f"{key}: setup failed: {prepared}"
+                assert "foliplus-layer-more-btn" in prepared["focusedClass"], (
+                    f"{key}: the ⋮ button did not take focus: {prepared}"
                 )
 
                 page.keyboard.press(key)
@@ -114,9 +114,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 assert read["menuOpen"] is True, (
                     f"{key}: the native activation did not open the menu: {read}"
                 )
-                assert read["checkboxAfter"] == arm["checkboxBefore"], (
+                assert read["checkboxAfter"] == prepared["checkboxBefore"], (
                     f"{key}: the row shortcut flipped the layer checkbox: "
-                    f"before={arm['checkboxBefore']} after={read['checkboxAfter']}"
+                    f"before={prepared['checkboxBefore']} after={read['checkboxAfter']}"
                 )
 
                 # Close the menu and hand focus back to the row before the
@@ -155,12 +155,12 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 timeout=5000,
             )
 
-            def arm(action: str, row_index: int = 0) -> dict:
+            def activate(action: str, row_index: int = 0) -> dict:
                 state = page.evaluate(
-                    _js("LayerControl/menu_keyboard_arm"),
+                    _js("LayerControl/menu_keyboard_prepare"),
                     {"action": action, "rowIndex": row_index},
                 )
-                assert state.get("error") is None, f"{action}: arm failed: {state}"
+                assert state.get("error") is None, f"{action}: activate failed: {state}"
                 assert state["menuOpen"], f"{action}: menu did not open: {state}"
                 assert state["focused"], f"{action}: entry did not take focus: {state}"
                 assert not state["disabled"], f"{action}: entry is disabled: {state}"
@@ -179,14 +179,14 @@ class TestPanelBrowser(LayerControlBrowserBase):
 
             # Mouse baseline: each entry opens its own panel from a click, so
             # the keyboard cases below can assert identical outcomes.
-            arm("style-layer")
+            activate("style-layer")
             page.click(style_entry)
             state = read()
             assert state["styleOpen"] and not state["menuOpen"], (
                 f"mouse click on Style did not open the panel: {state}"
             )
 
-            arm("layer-attributes")
+            activate("layer-attributes")
             page.click(attrs_entry)
             state = read()
             assert state["attrsOpen"] and not state["menuOpen"], (
@@ -200,7 +200,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 ("layer-attributes", "Enter", "attrsOpen"),
                 ("layer-attributes", "Space", "attrsOpen"),
             ):
-                arm(action)
+                activate(action)
                 page.keyboard.press(key)
                 state = read()
                 assert state[probe] is True, f"{key} on {action}: panel closed: {state}"
@@ -209,7 +209,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 )
 
             # Keyboard rename opens the inline editor and closes the menu.
-            arm("rename-layer")
+            activate("rename-layer")
             page.keyboard.press("Enter")
             state = read()
             assert state["renameInput"] is True, f"Enter on Rename: no input: {state}"
@@ -219,10 +219,12 @@ class TestPanelBrowser(LayerControlBrowserBase):
 
             # Keyboard delete keeps the two-step confirming/confirm contract.
             before = read()["rows"]
-            arm("delete-layer")
+            activate("delete-layer")
             page.keyboard.press("Enter")
             state = read()
-            assert state["deleteArmed"] is True, f"Enter on Delete: not armed: {state}"
+            assert state["deletePending"] is True, (
+                f"Enter on Delete: not pending: {state}"
+            )
             assert state["menuOpen"] is True, f"Enter on Delete: menu closed: {state}"
             page.keyboard.press("Enter")
             state = read()
@@ -231,10 +233,12 @@ class TestPanelBrowser(LayerControlBrowserBase):
 
             # Mouse delete on the remaining row follows the same two steps.
             before = state["rows"]
-            arm("delete-layer")
+            activate("delete-layer")
             page.click(delete_entry)
             state = read()
-            assert state["deleteArmed"] is True, f"click on Delete: not armed: {state}"
+            assert state["deletePending"] is True, (
+                f"click on Delete: not pending: {state}"
+            )
             assert state["menuOpen"] is True, f"click on Delete: menu closed: {state}"
             page.click(delete_entry)
             state = read()

@@ -17,7 +17,7 @@ class TestMeasureReadoutBrowser:
 
     def test_readout_anchors_below_the_cursor_and_flips_above(self, browser, tmp_path):
         with use_page(_make_page, browser, tmp_path) as (page, errors):
-            page.evaluate(_js("MeasureControl/arm_distance_mode"))
+            page.evaluate(_js("MeasureControl/activate_distance_mode"))
             map_rect = page.evaluate(_js("MeasureControl/read_map_container_rect"))
 
             # Middle of the map: the chip sits ANCHOR_GAP (10px) below the

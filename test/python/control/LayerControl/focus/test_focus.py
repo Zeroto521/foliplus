@@ -294,7 +294,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             # still shown — registerAutoCancel dismisses it only 1050ms
             # after this same moveend. Reading right at the signal removes
             # the fixed-sleep race against that dismiss window.
-            page.evaluate(snippet("LayerControl/arm_fit_settled"))
+            page.evaluate(snippet("LayerControl/prepare_fit_settled"))
             item.dispatch_event("dblclick")
             try:
                 page.wait_for_function(

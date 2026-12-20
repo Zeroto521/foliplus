@@ -3,7 +3,7 @@ data => {
   // `prevented` is a getter over the live event: a capture listener runs
   // BEFORE the target handler, so reading the boolean here would only ever
   // report false. The probe's read step serialises the getter after dispatch.
-  // Installed once; every arm resets the log so each press is read on its own.
+  // Installed once; every call resets the log so each press is read on its own.
   if (!window.__inputGate) {
     window.__inputGate = { records: [] };
     document.addEventListener(

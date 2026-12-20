@@ -432,7 +432,8 @@ class TestFilterBrowser(LayerControlBrowserBase):
 
         A folder layer is registered and then deleted, so #911's empty-folder
         freeze leaves a key with no live member; the role row's overflow menu
-        offers the cleanup entry enabled. Activating it (arm, then confirm)
+            offers the cleanup entry enabled. Activating it (ask for confirmation,
+            then confirm)
         removes the stale key and its folder row. The three empty-folder cleanup
         probes are referenced here so the browser-probe inventory sees them as
         reachable, not orphaned.

@@ -13,7 +13,7 @@ async () => {
   // here: after `finishCircle` commits, `bindLayerRemoved` reacts to the
   // measure layer's `LAYER_REMOVED` (from `clearActiveMode()`'s
   // `this.layers.unregister()`) and silently clears the mode, so the second
-  // `setMode("circle")` refuses to arm. We simulate the same pane state by
+  // `setMode("circle")` refuses to activate. We simulate the same pane state by
   // planting an equivalent label chip through the manager's own `layers`
   // factory (the same path `finishCircle` uses) and starting a fresh
   // preview — the pane then holds an older chip plus the moving preview,
