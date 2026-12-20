@@ -127,6 +127,22 @@ describe("record authority", () => {
     ]);
   });
 
+  it("a reducer that returns the same value changes nothing and writes nothing", () => {
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => 1);
+    handle.flush();
+    // Identity (same reference) updates are not changes: no dirty state, no
+    // second write, and the authority keeps its value.
+    domain.submit(value => value);
+    expect(handle.flush()).toBe(true);
+    expect(handle.read()).toEqual({ version: 1, value: 1 });
+    expect(store.get("probe")).toEqual({ version: 1, value: 1 });
+  });
+
   it("reports a non-Error reducer throw without a cause", () => {
     const { port } = memoryStorage();
     const failures: Error[] = [];
@@ -188,6 +204,46 @@ describe("record authority", () => {
     expect(handle.read()).toEqual({ version: 1, a: 1 });
     expect(handle.flush()).toBe(true);
     expect(store.get("probe")).toEqual({ version: 1, a: 1 });
+  });
+
+  it("keeps a domain that was already dirty when the transaction began", () => {
+    // The transaction's read-merge flush cannot write here, so the pending
+    // update stays dirty across the snapshot: the rollback must keep it.
+    vi.useFakeTimers();
+    try {
+      const store = new Map<string, unknown>();
+      let accepting = false;
+      const port = {
+        read: (key: string): unknown =>
+          store.has(key) ? structuredClone(store.get(key)) : null,
+        write: (key: string, value: unknown): boolean => {
+          if (!accepting) return false;
+          store.set(key, structuredClone(value));
+          return true;
+        },
+        remove: (key: string): boolean => store.delete(key),
+      };
+      const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+        a: number;
+        b: number;
+      }>({ key: "probe", version: 1 });
+      handle.domain("a", numberCodec).submit(() => 1);
+      expect(
+        handle.transaction(tx => {
+          tx.domain("a", numberCodec).submit(() => 99);
+          tx.domain("b", numberCodec).submit(() => {
+            throw new Error("rollback");
+          });
+        }),
+      ).toBe(false);
+      // `a`'s pre-transaction update is still the authority and still dirty.
+      expect(handle.read()).toEqual({ version: 1, a: 1 });
+      accepting = true;
+      expect(handle.flush()).toBe(true);
+      expect(store.get("probe")).toEqual({ version: 1, a: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("backs up a domain first registered inside a transaction reducer", () => {

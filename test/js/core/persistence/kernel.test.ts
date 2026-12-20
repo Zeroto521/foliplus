@@ -370,6 +370,9 @@ describe("persistence kernel", () => {
     expect(handle.drop()).toBe(false);
     expect(handle.transaction(() => {})).toBe(false);
     expect(() => handle.domain("value", numberCodec)).toThrow(/disposed/);
+    // A second dispose is a no-op, not a second refcount release.
+    handle.dispose();
+    expect(handle.read()).toBeNull();
     expect(store.get("gone")).toEqual({ version: 1, value: 1 });
   });
 
