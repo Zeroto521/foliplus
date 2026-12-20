@@ -72,7 +72,8 @@ const parseIntent = (raw: unknown): LayerIntentDoc | undefined => {
       const entry = asObject(value);
       if (!entry) continue;
       const filter = parseFilterSlots(entry.filter);
-      const { filter: _stored, ...rest } = entry;
+      const rest = { ...entry };
+      delete rest["filter"];
       entries[id] = filter === undefined ? rest : { ...rest, filter };
     }
     doc.layers = entries;
