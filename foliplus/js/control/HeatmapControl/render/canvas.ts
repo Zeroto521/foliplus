@@ -165,6 +165,7 @@ const clearHeatmapCanvas = (
   operation?: SettledOperation,
   keepBins = false,
 ) => {
+  const hadFeatures = m.cache.features !== null;
   m.cache.features = null;
   m.cache.agg = null;
   // keepBins is for the empty-aggregate path only: the drawn features are
@@ -177,6 +178,9 @@ const clearHeatmapCanvas = (
   // A → B → A re-selects the same filter the user set. They are wiped
   // with the row itself (resetState / the departing-source branch of
   // onLayerChange), not with every canvas repaint.
+  // The row count provider reads cache.features: report the content fact while
+  // the id is still registered, then release the surface.
+  if (hadFeatures) m.layerApi.dataChanged(m.layerId);
   if (m.overlay) m.overlay.unregister();
   // The panel row is gone and the next draw is new content: drop this id
   // from the stored order so the next registration lands at the top of the
@@ -221,6 +225,9 @@ const renderFeatures = (
   m.cache.features = features;
   m.overlay.register();
   m.redrawHeatmap();
+  // A new feature set is a content fact (the row count reads it); the canvas
+  // repaint above is not. One report per render, coalesced if reentrant.
+  m.layerApi.dataChanged(m.layerId);
 };
 
 /** Resolve label styling from the shared --foliplus-label-* tokens (cached once). The

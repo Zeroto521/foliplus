@@ -88,6 +88,24 @@ describe("ContentChangeChannel", () => {
     expect(channel.revisionOf("b")).toBe(1);
   });
 
+  it("restores the fallback when the mounted hook unbinds", () => {
+    const map = makeMap();
+    const hook = vi.fn();
+    const fallback = vi.fn();
+    const channel = contentChangeOf(map);
+    channel.setFallbackInvalidator(fallback);
+    const unbind = channel.onInvalidate(hook);
+
+    channel.notify("a");
+    unbind();
+    channel.notify("b");
+
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(hook).toHaveBeenCalledWith("a");
+    expect(fallback).toHaveBeenCalledTimes(1);
+    expect(fallback).toHaveBeenCalledWith("b");
+  });
+
   it("does not bump or publish when the invalidator throws", () => {
     const map = makeMap();
     const bus = ensureEvents(map);

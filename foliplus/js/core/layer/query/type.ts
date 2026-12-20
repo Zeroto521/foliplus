@@ -399,7 +399,8 @@ interface LayerAPI {
   getStyle: (id: string) => LayerStyleSnapshot | null;
   /** The single write funnel for a layer's content change: bumps that layer's
    *  derived-state revision and publishes LAYER_ITEM_CONTENT_CHANGE. Providers
-   *  call this instead of bumping any cache or emitting a legacy count event. */
+   *  call this instead of bumping any cache or emitting a legacy count event.
+   *  An empty or unregistered id is a no-op. */
   dataChanged: (id: string) => void;
 }
 

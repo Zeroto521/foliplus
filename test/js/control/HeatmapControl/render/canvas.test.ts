@@ -117,6 +117,16 @@ describe("HeatmapManager — caching & lifecycle", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("clearHeatmapCanvas reports a dropped feature set once", () => {
+    const m = makeManager();
+    m.cache.features = [{ type: "Feature" }] as any;
+    const report = vi.spyOn(m.layerApi, "dataChanged");
+    m.clearHeatmapCanvas();
+    expect(report).toHaveBeenCalledTimes(1);
+    m.clearHeatmapCanvas();
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
   it("clearHeatmapCanvas drops the layer id from the stored order so a redraw lands on top", () => {
     const m = makeManager();
     const dropPersisted = vi.fn(() => true);
@@ -373,15 +383,14 @@ describe("renderFeatures", () => {
     expect(m.redrawHeatmap).toHaveBeenCalled();
   });
 
-  it("does not publish LAYER_ITEM_CONTENT_CHANGE for a canvas render", () => {
+  it("reports a new feature set once through the public dataChanged", () => {
     const m = makeManager();
     m.overlay.register = vi.fn();
     m.redrawHeatmap = vi.fn();
-    const bus = ensureEvents(m.map);
-    const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+    const report = vi.spyOn(m.layerApi, "dataChanged");
     m.renderFeatures([{ type: "Feature" }] as any);
-    expect(handler).not.toHaveBeenCalled();
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(m.layerId);
   });
 });
 

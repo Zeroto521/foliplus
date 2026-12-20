@@ -74,6 +74,7 @@ const installFilterApi = (map: MapWithFoliplus, runtime: FilterRuntime): void =>
     // own map before a UI swaps in the richer window.map stub.
     dropPersisted: () => false,
     touchLayer: () => false,
+    dataChanged: () => {},
     registerFilterHost: (registration: unknown) =>
       runtime.registerFilterHost(registration as never),
     setFilterDeclaration: (layerId: string, source: string, declared: LayerFilter) =>

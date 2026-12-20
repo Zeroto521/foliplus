@@ -1,7 +1,7 @@
 // MeasureControl store — single entry point for measurement data lifecycle.
 //
 // Encapsulates the measurements array, id counter, persistence (localStorage),
-// and LAYER_ITEM_CONTENT_CHANGE emission. Call sites (modes, ui, export) go
+// and the public content-change report. Call sites (modes, ui, export) go
 // through this store, mirroring LayerControl's persistence.ts convention: one store
 // class, keys in const.ts STORAGE, no direct Storage access outside.
 import * as CONST from "./const.js";
@@ -16,7 +16,7 @@ import {
 } from "#platform/storage.js";
 
 /** Central store for all measurements. Owns the array, the id counter, the
- * persist-failure notification, and LAYER_ITEM_CONTENT_CHANGE emission. Callers
+ * persist-failure notification, and the content-change report. Callers
  * use the typed API (add/remove/update/all/clear) — no direct Storage access. */
 class MeasureStore {
   private list: MeasureData[] = [];
@@ -86,7 +86,7 @@ class MeasureStore {
     this.list.splice(0, this.list.length, ...data);
   }
 
-  /** Persist current list to localStorage and emit LAYER_ITEM_CONTENT_CHANGE so
+  /** Persist current list to localStorage and report the content change so
    *  LayerControl refreshes its count column.
    *
    *  A rejected write is surfaced, because this list is unbounded — unlike the
@@ -103,7 +103,7 @@ class MeasureStore {
     this.emitCount();
   }
 
-  /** Emit LAYER_ITEM_CONTENT_CHANGE so LayerControl refreshes the count column
+  /** Report the content change so LayerControl refreshes the count column
    *  without a write (e.g. after restore). */
   emitCount(): void {
     this.onContentChanged();

@@ -6,9 +6,10 @@
 // so the standalone LayerAPI and a mounted LayerController share one row.
 //
 // Reentrant calls are queued: a subscriber may report another content change
-// while the current one is dispatching. The queue coalesces the same id to its
-// first pending position, keeps different ids in FIFO order, and drains after
-// the current notification instead of nesting a second dispatch.
+// while the current one is dispatching. A report for an id already in flight
+// or queued is dropped (one delivery per id per drain), different ids stay in
+// FIFO order, and the queue drains after the current notification instead of
+// nesting a second dispatch.
 import { layerKeyOf } from "../model/default.js";
 import { revisionStore } from "./revisionStore.js";
 import {
@@ -39,8 +40,10 @@ class ContentChangeChannel {
     this.fallbackInvalidate = handler;
   }
 
-  /** Register the active filter invalidation hook. One owner per map; the
-   *  returned function unbinds only its own hook, restoring the fallback. */
+  /** Register the active filter invalidation hook. There is one active hook
+   *  per map: a later registration replaces the earlier one silently. The
+   *  returned function unbinds only its own hook, restoring the fallback if it
+   *  is still the active one. */
   onInvalidate(handler: Invalidate): () => void {
     this.invalidate = handler;
     return () => {
