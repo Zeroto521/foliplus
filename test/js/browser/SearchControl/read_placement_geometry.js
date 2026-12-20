@@ -36,7 +36,7 @@
 
     panelClass: panel ? panel.className : null,
 
-    // First result item's height, for the B4 minimum-height floor (2 rows).
+    // First result item's height, for the minimum-height floor (2 rows).
 
     itemHeight: (() => {
       const item = document.querySelector(".foliplus-search-result-item");
