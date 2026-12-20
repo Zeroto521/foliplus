@@ -406,6 +406,12 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main re-pinned the measured production module count to 467 and rewrote the provenance comment. This branch's LayerDoc layout adds record.ts and type.ts, so the count is re-measured as 469 and the moved intent module is named at its new path; main's wording is kept and only the pin moves.",
+    "reason": "Main re-pinned the measured production module count and rewrote the provenance comment. This branch's LayerDoc layout adds record.ts and type.ts, so the count is re-measured at the merged tree and the moved intent module is named at its new path; main's wording is kept and only the pin moves.",
     "mainBlob": "b4cd2dcd6c6ab334fd89b263f99c008f3462c4ab"
-  }]
+  },
+  {
+    "file": "test/js/guard/controller-size.test.ts",
+    "reason": "The controller line ratchet is an exact pin: after merging main, this branch re-pins it to the measured 2079 (main's 2081 minus the two lines the LayerPersistence narrowing removes from the teardown deps). Main's full provenance note is kept and extended; no main hunk is reverted.",
+    "mainBlob": "d76bfec189d535266c4f1dd1563015394cb27bd3"
+  }
+]

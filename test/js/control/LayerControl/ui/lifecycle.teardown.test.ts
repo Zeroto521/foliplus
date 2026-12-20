@@ -8,6 +8,20 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { createPanelHost } from "#control/LayerControl/ui/lifecycle.js";
 
+/** The teardown flushes through the core barrel now, so the observation point
+ *  is that export: the mock keeps the real implementation and only records it. */
+const flushMock = vi.hoisted(() => vi.fn());
+vi.mock("#core/layer/index.js", async importOriginal => {
+  const actual = await importOriginal<typeof import("#core/layer/index.js")>();
+  return {
+    ...actual,
+    flushLayerDoc: (map: Parameters<typeof actual.flushLayerDoc>[0]) => {
+      flushMock(map);
+      return actual.flushLayerDoc(map);
+    },
+  };
+});
+
 const LIFECYCLE = join(
   process.cwd(),
   "foliplus",
@@ -125,14 +139,17 @@ describe("LayerUI teardown — the ordered scope", () => {
     const escapeOff = vi.fn(ui.unsubscribeEscape as () => void);
     ui.unsubscribeEscape = escapeOff;
     released.push(["escape", escapeOff]);
-    const flush = vi.spyOn(ui.c.persistence, "flushAll");
+    const flush = flushMock;
+    flush.mockClear();
 
     ui.unbindEvents();
 
     for (const [name, off] of released) {
       expect(off, name).toHaveBeenCalledTimes(1);
     }
-    expect(flush).toHaveBeenCalledTimes(1);
+    // Both persistence steps now flush the same core record: the intent
+    // adapter's step and the control-state step.
+    expect(flush).toHaveBeenCalledTimes(2);
     expect(ui.unsubscribeLayerSignals).toEqual([]);
     expect(ui.unsubscribeCountChange).toBeNull();
     expect(ui.unsubscribeControlAttached).toBeNull();
@@ -147,7 +164,7 @@ describe("LayerUI teardown — the ordered scope", () => {
     });
     // flush-persistence sits before the subscription steps in the order: its
     // failure must be reported without shortening the teardown.
-    vi.spyOn(ui.c.persistence, "flushAll").mockImplementation(() => {
+    flushMock.mockImplementationOnce(() => {
       throw new Error("flush failed");
     });
 
@@ -167,7 +184,8 @@ describe("LayerUI teardown — the ordered scope", () => {
     );
     const countOff = vi.fn(ui.unsubscribeCountChange as () => void);
     ui.unsubscribeCountChange = countOff;
-    const flush = vi.spyOn(ui.c.persistence, "flushAll");
+    flushMock.mockClear();
+    const flush = flushMock;
     ui.c.uiContainer = null as unknown as HTMLElement;
 
     ui.unbindEvents();
@@ -252,6 +270,11 @@ describe("panel host teardown — the destroy transaction order", () => {
   );
 
   beforeAll(() => {
+    // Both persistence steps call the core flush directly, so the throwing
+    // port above cannot report them: the mock is the only seam that can.
+    flushMock.mockImplementation(() => {
+      throw new Error("boom");
+    });
     createPanelHost(deps as never).teardown();
   });
 
@@ -267,7 +290,7 @@ describe("panel host teardown — the destroy transaction order", () => {
       "flush-control-state",
       "destroy-label",
       "unbind-ui",
-      "destroy-persistence",
+      "flush-persistence-final",
       "destroy-control-state",
       "clear-container",
       "destroy-panes",
@@ -277,29 +300,27 @@ describe("panel host teardown — the destroy transaction order", () => {
 
   it("keeps the non-swappable adjacent pairs in order", () => {
     const at = (name: string): number => order.indexOf(name);
-    // A flush before its destroy: the destroy may drop a pending write.
-    expect(at("flush-persistence")).toBeLessThan(at("destroy-persistence"));
+    // A flush before the ui teardown that can schedule the last write, and a
+    // final flush after it: nothing may be dropped between the two.
+    expect(at("flush-persistence")).toBeLessThan(at("unbind-ui"));
+    expect(at("unbind-ui")).toBeLessThan(at("flush-persistence-final"));
     expect(at("flush-control-state")).toBeLessThan(at("destroy-control-state"));
     // Listeners first, then the debounce they can reschedule.
     expect(at("detach-layeradd")).toBeLessThan(at("cancel-enforce"));
     expect(at("detach-layerremove")).toBeLessThan(at("cancel-enforce"));
-    // The UI teardown scope itself flushes, so it runs after the host flushes
-    // and before the persistence/control-state destroy steps.
-    expect(at("unbind-ui")).toBeLessThan(at("destroy-persistence"));
-    expect(at("unbind-ui")).toBeLessThan(at("destroy-control-state"));
     // The map must end with a valid LayerAPI even when everything failed.
     expect(order.at(-1)).toBe("install-stub-api");
   });
 
-  it("swapping flush-persistence and destroy-persistence is visible", () => {
+  it("swapping the two persistence flushes is visible", () => {
     // Negative control for the pin above: the pair assertion reads positions,
     // so a swapped order must fail it.
     const swapped = [...order];
     const flush = swapped.indexOf("flush-persistence");
-    const destroy = swapped.indexOf("destroy-persistence");
-    [swapped[flush], swapped[destroy]] = [swapped[destroy], swapped[flush]];
+    const final = swapped.indexOf("flush-persistence-final");
+    [swapped[flush], swapped[final]] = [swapped[final], swapped[flush]];
     expect(swapped.indexOf("flush-persistence")).toBeGreaterThan(
-      swapped.indexOf("destroy-persistence"),
+      swapped.indexOf("flush-persistence-final"),
     );
     expect(swapped).not.toEqual(order);
   });

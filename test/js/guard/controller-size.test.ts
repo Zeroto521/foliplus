@@ -66,8 +66,10 @@ const CONTROLLER = resolve(
  *  the count listener and half-funnel methods (-7); this PR then moves the
  *  border and public style writes into domain/borderWrite and
  *  domain/styleWrite, leaving only the forwarding slots (and one shared
- *  warning sink), for the measured 2081. */
-const BUDGET = 2081;
+ *  warning sink), for the measured 2081. The LayerPersistence narrowing then
+ *  drops the teardown's persistence dependency and its adapter flush/teardown
+ *  methods (-2), for the measured 2079. */
+const BUDGET = 2079;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

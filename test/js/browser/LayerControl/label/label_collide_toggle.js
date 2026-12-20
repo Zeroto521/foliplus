@@ -52,8 +52,9 @@ doFlip => {
     let stored = null;
     try {
       layerUi.saveState();
-      const persistence = layerUi.c && layerUi.c.persistence;
-      if (persistence && persistence.flushAll) persistence.flushAll();
+      const coreLayer =
+        window.foliplus && window.foliplus.core && window.foliplus.core.layer;
+      if (coreLayer && coreLayer.flushLayerDoc) coreLayer.flushLayerDoc(window.map);
       for (const key of Object.keys(localStorage)) {
         const raw = localStorage.getItem(key);
         if (!raw || !raw.includes("collide")) continue;
