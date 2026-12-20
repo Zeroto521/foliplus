@@ -26,6 +26,7 @@ import {
   parseEventPolicies,
   parseEvents,
   runCli,
+  sourceOfPolicies,
 } from "#script/check/event-name.mjs";
 
 const CONST_PATH = path.join(
@@ -257,6 +258,42 @@ describe("event catalog guard", () => {
       realPolicies().size,
     );
     expect(violations.some(v => /EVENT_POLICY entries/.test(v.reason))).toBe(true);
+  });
+
+  it("ignores a policy whose EVENTS key is not in the dictionary", () => {
+    const source = readFileSync(CONST_PATH, "utf8");
+    const mutated = source.replace("[EVENTS.MODE_CHANGE]", "[EVENTS.GHOST_EVENT]");
+    expect(mutated).not.toBe(source);
+    expect(parseEventPolicies(mutated).size).toBe(realPolicies().size - 1);
+  });
+
+  it("reads the policy block with and without satisfies", () => {
+    expect(sourceOfPolicies("const OTHER = 1;")).toBe("");
+    expect(
+      sourceOfPolicies("const EVENT_POLICY = {\n  [EVENTS.MODE_CHANGE]: probe,\n};"),
+    ).toContain("[EVENTS.MODE_CHANGE]");
+    expect(
+      sourceOfPolicies(
+        "const EVENT_POLICY = { [EVENTS.MODE_CHANGE]: probe } satisfies Partial<Record<string, unknown>>;",
+      ),
+    ).toContain("[EVENTS.MODE_CHANGE]");
+    expect(
+      sourceOfPolicies("const EVENT_POLICY = { [EVENTS.MODE_CHANGE]: probe }"),
+    ).toBe("");
+  });
+
+  it("turns RED when no EVENT_POLICY keys parse", () => {
+    const violations = findEventCatalogDrift(
+      realEntries(),
+      realCatalog(),
+      new Map(),
+      0,
+    );
+    expect(
+      violations.some(
+        v => v.value === "(policies)" && /no EVENT_POLICY keys/.test(v.reason),
+      ),
+    ).toBe(true);
   });
 
   it("turns RED on a duplicated catalog row", () => {

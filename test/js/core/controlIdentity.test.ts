@@ -180,4 +180,30 @@ describe("owner registration lifecycle", () => {
       registerOwner(map, { namespace: "acme.missing" }, { absent: true }),
     ).toThrow(/\[ControlIdentity\].*no provider is registered/);
   });
+
+  it("runs a nested teardown hook immediately when its owner is already gone", () => {
+    const map = {} as L.Map;
+    let nestedRan = false;
+    provideOwnerCapability(map, "nested", context => ({
+      value: Object.freeze({ ok: true }),
+      deactivate: () => {
+        context.onRelease(() => {
+          // A nested resource registers its own teardown while the outer
+          // release is running; the owner entry is already gone by then.
+          context.onRelease(() => {
+            nestedRan = true;
+          });
+        });
+      },
+    }));
+    const registration = registerOwner(
+      map,
+      { namespace: "acme.nested" },
+      { nested: true },
+    );
+
+    registration.release();
+
+    expect(nestedRan).toBe(true);
+  });
 });
