@@ -103,6 +103,48 @@ const CODE_ONLY = (src: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\r\n]/g, " "))
     .replace(/\/\/[^\r\n]*/g, m => " ".repeat(m.length));
 
+/** The text of a module-scope line that is not inside an arrow body.
+ *
+ *  An arrow body is function scope, so a CONFIG/map read there is not a
+ *  module-level read. A body ends at `;`, `,` or the closing bracket of its
+ *  enclosing expression; a `:` ends it only when the arrow is the consequent of
+ *  a ternary (`flag ? () => a : b`), tracked by the open `?` at the arrow's
+ *  depth. A colon inside the body (`() => y ? a : b`) pairs with a `?` opened
+ *  after the arrow and must not end it. */
+const outsideArrowBodies = (line: string): string => {
+  let depth = 0;
+  const questions: number[] = [];
+  const bodies: { depth: number; ternary: boolean }[] = [];
+  let out = "";
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === "=" && line[i + 1] === ">") {
+      bodies.push({ depth, ternary: questions.includes(depth) });
+      i += 1;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+    else if (ch === ")" || ch === "]" || ch === "}") {
+      depth -= 1;
+      while (bodies.length > 0 && bodies[bodies.length - 1].depth > depth) {
+        bodies.pop();
+      }
+    }
+    if (ch === "?" && line[i + 1] !== ".") questions.push(depth);
+    if (ch === ":") {
+      if (questions[questions.length - 1] === depth) questions.pop();
+      const body = bodies[bodies.length - 1];
+      if (body?.ternary === true && body.depth === depth) bodies.pop();
+    }
+    const body = bodies[bodies.length - 1];
+    if (body !== undefined && body.depth === depth && (ch === ";" || ch === ",")) {
+      bodies.pop();
+    }
+    if (bodies.length === 0) out += ch;
+  }
+  return out;
+};
+
 /** Module-level value reads of the IIFE free variables. Brace depth is taken
  *  before the line: a read inside a function/class body is depth > 0 and legal.
  *  Type annotations (`map: L.Map`) and `.map()` calls are not reads. */
@@ -126,16 +168,18 @@ const moduleLevelFreeReads = (src: string): string[] => {
       // `export const x = CONFIG.y` is a real module-level read: strip the
       // export keyword instead of skipping the whole line. Pure re-exports and
       // type exports carry no value read and pass the check below naturally.
-      let line = raw.replace(/^\s*(?:export\s+)?(?:default\s+)?/, "");
-      // Everything after `=>` is a function body (including a single-line
-      // arrow), not a module-level read. The parameter list before it is a
-      // binding, not a free-variable read either.
-      const arrowAt = line.indexOf("=>");
-      if (arrowAt >= 0) {
-        line = line.slice(0, arrowAt).replace(/\([^)]*\)\s*$/, "");
-        if (!/[^\s;]/.test(raw.slice(raw.indexOf("=>") + 2))) {
-          arrowContinuation = true;
-        }
+      // Arrow bodies are function scope; everything else on the line is
+      // module scope. The parameter list before an arrow is a binding, not a
+      // free-variable read either.
+      const line = outsideArrowBodies(raw)
+        .replace(/^\s*(?:export\s+)?(?:default\s+)?/, "")
+        .replace(/\([^)]*\)\s*$/, "");
+      const bodyArrow = [...raw.matchAll(/=>/g)].at(-1);
+      if (
+        bodyArrow?.index !== undefined &&
+        !/[^\s;]/.test(raw.slice(bodyArrow.index + 2))
+      ) {
+        arrowContinuation = true;
       }
       if (
         /\bCONFIG\b/.test(line) ||
@@ -174,6 +218,40 @@ describe("non-entry control modules read IIFE free variables inside functions", 
     expect(
       moduleLevelFreeReads("const probe = () => CONFIG.name;\n"),
       "a single-line arrow body is inside a function, not module scope",
+    ).toEqual([]);
+  });
+
+  it("reads the last arrow as the body arrow, not the first", () => {
+    // A return type arrow is not the body: the body starts after the last one,
+    // so the indented read below belongs to the function, not module scope.
+    expect(
+      moduleLevelFreeReads("const probe = (): (() => void) =>\n  CONFIG.name;\n"),
+    ).toEqual([]);
+    // A default parameter runs when the function is called, not when the
+    // module is defined, so the read inside it is function scope too.
+    expect(
+      moduleLevelFreeReads("const probe = (cb = () => CONFIG.name) => cb;\n"),
+    ).toEqual([]);
+  });
+
+  it("reports a module-level read after an arrow operand (ternary)", () => {
+    // The arrow is the ternary consequent: its body ends at `:`, and the else
+    // branch runs at module scope. Taking the first arrow as the body arrow
+    // used to swallow `CONFIG.b`.
+    const line = "export const x = flag ? () => CONFIG.a : CONFIG.b;";
+    expect(moduleLevelFreeReads(`${line}\n`)).toEqual([line]);
+  });
+
+  it("keeps a nested arrow body out of module scope", () => {
+    expect(moduleLevelFreeReads("const f = () => () => CONFIG.x;\n")).toEqual([]);
+  });
+
+  it("keeps module-scope reads across mixed line endings", () => {
+    expect(
+      moduleLevelFreeReads("const a = 1;\r\nconst bad = CONFIG.name;\r\n"),
+    ).toEqual(["const bad = CONFIG.name;"]);
+    expect(
+      moduleLevelFreeReads("const probe = () =>\r\n  CONFIG.name;\r\n"),
     ).toEqual([]);
   });
 
