@@ -14,7 +14,6 @@ import {
 } from "./draw.js";
 import {
   EVENTS,
-  INTENT_VIA,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   SettledOperation,
@@ -40,16 +39,8 @@ import type { CanvasLabelStyle } from "#ui/index.js";
  *  one, a local operation is created and settled here, preserving the
  *  existing raise-at-the-end-of-render contract.
  *
- *  `contentChanged` marks a render driven by a source content signal rather
- *  than a filter write. The model (extent, kept/total) is derived from that
- *  content, so the notification must go out even when the stored filter
- *  itself survived revalidation unchanged — otherwise an open panel keeps
- *  showing counts that no longer match the map. */
-const renderHexagons = (
-  m: HeatmapManager,
-  operation?: SettledOperation,
-  contentChanged = false,
-) => {
+ */
+const renderHexagons = (m: HeatmapManager, operation?: SettledOperation) => {
   if (!m.map || !m.overlay) return;
   const op = operation ?? new SettledOperation(m.events);
   if (!m.selectedLayerId) {
@@ -61,7 +52,7 @@ const renderHexagons = (
   // Content or identity may have moved under the stored filter (source
   // switch, data update) — align it with the fresh snapshot before the
   // include set is computed, and publish once the render has settled.
-  const filterRevalidated = m.revalidateFilter();
+  m.revalidateFilter();
   const zoom = m.map.getZoom();
   const res = getH3Res(zoom);
   const sourceId = m.selectedLayerId;
@@ -98,25 +89,11 @@ const renderHexagons = (
     if (aggregated) m.cache.agg = { key: aggKey, data: aggregated };
   }
   if (!aggregated) {
-    if (filterRevalidated || contentChanged) {
-      op.emit(
-        EVENTS.LAYER_FILTER_CHANGE,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
-    }
     if (!operation) op.throwIfFailed();
     return;
   }
   const features = m.buildFeatures(aggregated);
   m.renderFeatures(features, op);
-  if (filterRevalidated || contentChanged) {
-    op.emit(
-      EVENTS.LAYER_FILTER_CHANGE,
-      { id: m.layerId },
-      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-    );
-  }
   if (!operation) op.throwIfFailed();
 };
 

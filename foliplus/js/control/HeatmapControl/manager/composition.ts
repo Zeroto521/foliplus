@@ -40,8 +40,8 @@ const createHeatmapLifecycle = (host: HeatmapHost) => ({
 });
 
 const createHeatmapCanvas = (host: HeatmapManager) => ({
-  renderHexagons: (operation?: SettledOperation, contentChanged?: boolean) =>
-    canvasMethods.renderHexagons(host, operation, contentChanged),
+  renderHexagons: (operation?: SettledOperation) =>
+    canvasMethods.renderHexagons(host, operation),
   redrawHeatmap: () => canvasMethods.redrawHeatmap(host),
   clearHeatmapCanvas: (operation?: SettledOperation, keepBins?: boolean) =>
     canvasMethods.clearHeatmapCanvas(host, operation, keepBins),
