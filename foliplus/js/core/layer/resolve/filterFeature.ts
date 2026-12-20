@@ -38,13 +38,13 @@ import {
 } from "../model/filterAst.js";
 import type { LabelAwareLayer } from "../model/layer.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
-import type { FeatureCarrier } from "#core/value/field.js";
 import {
   booleanEnumLabel,
   compiledMatches,
   filterKey,
   filterStep,
 } from "./filterEval.js";
+import type { FeatureCarrier } from "#core/value/field.js";
 import { isFiniteNumber, isInternalProperty } from "#core/value/index.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean
