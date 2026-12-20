@@ -7,13 +7,7 @@
 // No second cache, no second write point, no chrome vocabulary in core.
 import type { LayerUI } from "../ui/index.js";
 import type { FilterCache } from "./filterCache.js";
-import {
-  EVENTS,
-  type EventBus,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
-  publish,
-} from "#core/event/index.js";
+import { type EventBus } from "#core/event/index.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
   FILTER_SOURCE,
@@ -242,13 +236,6 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
         normalize: (filter: LayerFilter) => filter,
         apply: (filter: LayerFilter) => applyClass(id, filter),
         invalidate: () => invalidateFilterLeafSet(deps.cache.getFeatures(id)?.features),
-        publish: () =>
-          publish(
-            deps.events,
-            EVENTS.LAYER_FILTER_CHANGE,
-            { id },
-            { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
-          ),
         dimensions: () => dimensions(id),
         counts: () => counts(id),
         fields: () => fields(id),

@@ -117,7 +117,7 @@ interface HeatmapHost {
   saveConfig(): void;
   scanMapLayers(): void;
   clearHeatmapCanvas(operation?: SettledOperation, keepBins?: boolean): void;
-  renderHexagons(operation?: SettledOperation): void;
+  renderHexagons(operation?: SettledOperation, contentChanged?: boolean): void;
   resetState(config: ConfigHeatmap, scope?: FilterResetScope): void;
   syncSourceMeta(): void;
   effectiveField(): string;

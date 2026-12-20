@@ -219,11 +219,14 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason: "core view channel: the only LAYER_VIEW_CHANGED emitter (B4b-1)",
   },
   {
+    file: "foliplus/js/core/layer/runtime/filterRuntime.ts",
+    reason: "core filter runtime: the only LAYER_FILTER_CHANGE emitter (B4b-1)",
+  },
+  {
     file: "foliplus/js/control/HeatmapControl/manager/composition.ts",
     reason: B4B_REASON,
   },
   { file: "foliplus/js/control/HeatmapControl/manager/core.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/HeatmapControl/manager/state.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/HeatmapControl/manager/type.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/HeatmapControl/render/canvas.ts", reason: B4B_REASON },
   { file: "foliplus/js/control/HeatmapControl/render/init.ts", reason: B4B_REASON },

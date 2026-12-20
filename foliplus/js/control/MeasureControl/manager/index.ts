@@ -13,10 +13,7 @@ import { labelMethods } from "./label.js";
 import {
   EVENTS,
   type EventBus,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
   ensureEvents,
-  publish,
 } from "#core/event/index.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
@@ -342,13 +339,6 @@ class MeasureManager {
     const filterHost = {
       normalize: (filter: LayerFilter) => this.normalizeMeasureFilter(filter),
       apply: () => this.applyFilterVisibility(),
-      publish: () =>
-        publish(
-          this.events,
-          EVENTS.LAYER_FILTER_CHANGE,
-          { id: this.layerId },
-          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
-        ),
       dimensions: () => [this.filterDimension()],
       counts: () => this.filterCounts(),
       // No memoised leaf set: applyFilterVisibility writes item visibility

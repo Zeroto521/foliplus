@@ -357,7 +357,7 @@ describe("filterRuntime — host lifecycle", () => {
 });
 
 describe("filterRuntime — dispatch filter commands", () => {
-  it("commits a filter through normalize/invalidate/apply/publish and reports changed", () => {
+  it("commits a filter through normalize/invalidate/apply and reports changed", () => {
     const map = makeMap();
     const runtime = runtimeOf(map as never);
     const host = makeHost({
@@ -375,7 +375,6 @@ describe("filterRuntime — dispatch filter commands", () => {
     expect(host.normalize).toHaveBeenCalledWith(RANGE);
     expect(host.invalidate).toHaveBeenCalledTimes(1);
     expect(host.apply).toHaveBeenCalledWith(USER_RANGE);
-    expect(host.publish).toHaveBeenCalledWith(USER_RANGE);
     expect(runtime.getFilter("L1", "p")).toBe(USER_RANGE);
     expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(true);
     expect(runtime.getFilterSlot("L1", "p")?.declared).toBeUndefined();
@@ -790,7 +789,7 @@ describe("filterRuntime — dispatch filter commands", () => {
 });
 
 describe("filterRuntime — host error isolation", () => {
-  it("isolates normalize/apply/publish throws: hostError result, onError hook, value rule", () => {
+  it("isolates normalize/apply throws: hostError result, onError hook, value rule", () => {
     const map = makeMap();
     const onError = vi.fn();
     map.foliplus.onError = onError;
@@ -835,24 +834,7 @@ describe("filterRuntime — host error isolation", () => {
     // The stored value is kept even though apply threw after the commit.
     expect(runtime.getFilter("L1", "q")).toBe(RANGE);
 
-    runtime.registerFilterHost(
-      registration(
-        "L1",
-        "r",
-        makeHost({
-          publish: () => {
-            throw new Error("pub boom");
-          },
-        }),
-      ),
-    );
-    expect(
-      runtime.dispatchFilter(
-        { kind: "filter", id: "L1", source: "r", value: RANGE },
-        alwaysExists,
-      ),
-    ).toEqual({ ok: false, reason: "filter.hostError" });
-    expect(onError).toHaveBeenCalledTimes(3);
+    expect(onError).toHaveBeenCalledTimes(2);
   });
 
   it("isolates reads and reset/revalidate callbacks; a broken onError hook is harmless", () => {

@@ -40,7 +40,11 @@ import type { CanvasLabelStyle } from "#ui/index.js";
  *  existing raise-at-the-end-of-render contract.
  *
  */
-const renderHexagons = (m: HeatmapManager, operation?: SettledOperation) => {
+const renderHexagons = (
+  m: HeatmapManager,
+  operation?: SettledOperation,
+  contentChanged = false,
+) => {
   if (!m.map || !m.overlay) return;
   const op = operation ?? new SettledOperation(m.events);
   if (!m.selectedLayerId) {
@@ -52,7 +56,7 @@ const renderHexagons = (m: HeatmapManager, operation?: SettledOperation) => {
   // Content or identity may have moved under the stored filter (source
   // switch, data update) — align it with the fresh snapshot before the
   // include set is computed, and publish once the render has settled.
-  m.revalidateFilter();
+  const filterRevalidated = m.revalidateFilter();
   const zoom = m.map.getZoom();
   const res = getH3Res(zoom);
   const sourceId = m.selectedLayerId;
@@ -89,11 +93,25 @@ const renderHexagons = (m: HeatmapManager, operation?: SettledOperation) => {
     if (aggregated) m.cache.agg = { key: aggKey, data: aggregated };
   }
   if (!aggregated) {
+    if (contentChanged && !filterRevalidated) {
+      op.emit(
+        EVENTS.LAYER_FILTER_CHANGE,
+        { id: m.layerId },
+        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
+      );
+    }
     if (!operation) op.throwIfFailed();
     return;
   }
   const features = m.buildFeatures(aggregated);
   m.renderFeatures(features, op);
+  if (contentChanged && !filterRevalidated) {
+    op.emit(
+      EVENTS.LAYER_FILTER_CHANGE,
+      { id: m.layerId },
+      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
+    );
+  }
   if (!operation) op.throwIfFailed();
 };
 

@@ -299,8 +299,8 @@ class HeatmapManager {
   disposeFilterFrame(): void {
     return this.parts.filter.disposeFilterFrame();
   }
-  renderHexagons(operation?: SettledOperation): void {
-    return this.parts.canvas.renderHexagons(operation);
+  renderHexagons(operation?: SettledOperation, contentChanged?: boolean): void {
+    return this.parts.canvas.renderHexagons(operation, contentChanged);
   }
   aggregateData(
     pts: SelectedPoint[],

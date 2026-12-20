@@ -129,7 +129,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       api.view?.().rows.some(row => row.id === m.selectedLayerId) === true;
     if (!stillRegistered) return;
     const operation = new SettledOperation(m.events);
-    m.renderHexagons(operation);
+    m.renderHexagons(operation, true);
     operation.throwIfFailed();
   }, CONST.TIMING.LAYER_SCAN_DEBOUNCE);
   m.removeContentChangeListener = m.events.on(

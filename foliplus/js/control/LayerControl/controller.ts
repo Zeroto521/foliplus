@@ -30,11 +30,9 @@ import {
   EVENTS,
   type EventBus,
   ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
   SYSTEM_VIA,
   SettledOperation,
   ensureEvents,
-  publish,
 } from "#core/event/index.js";
 import {
   type BorderPatch,
@@ -764,12 +762,6 @@ class LayerController implements LayerAPI {
         this.filterHost.ensureHost(layerInfo.id);
         this.setFilterDeclaration(layerInfo.id, FILTER_SOURCE.GENERIC, declared);
         this.filterHost.applyClass(layerInfo.id, declared);
-        publish(
-          this.events,
-          EVENTS.LAYER_FILTER_CHANGE,
-          { id: layerInfo.id },
-          { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.INIT },
-        );
       }
     }
 
