@@ -188,11 +188,12 @@ if (baselinePath !== "") {
       console.log(`[persistence-bench] ${key}: no baseline sample (skip)`);
       continue;
     }
-    if (release && current.samples < 8) {
+    const samples = cadences[key]?.samples ?? 0;
+    if (release && samples < 8) {
       // One sample per process: a row averaged over fewer than eight swings
       // more than the bars, so it is not admission evidence.
       console.log(
-        `[persistence-bench] ${key}: only ${current.samples} sample(s), need 8 for release`,
+        `[persistence-bench] ${key}: only ${samples} sample(s), need 8 for release`,
       );
       pass = false;
       continue;
