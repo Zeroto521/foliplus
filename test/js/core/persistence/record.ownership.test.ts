@@ -227,4 +227,45 @@ describe("persistence path ownership", () => {
     expect(seenInside).toBeUndefined();
     expect(record.read()?.intent).toEqual({ slot: 1, later: 2 });
   });
+
+  it("a released path can be reclaimed at any depth", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["layers", "L0", "filter"]], doc => ({
+      ...doc,
+      layers: { L0: { filter: 1 } },
+    }));
+    expect(record.flush()).toBe(true);
+    a.dispose();
+    const b = record.domain("intent", treeCodec);
+    b.patch([["layers", "L0"]], doc => ({
+      ...doc,
+      layers: { ...(doc?.layers as object | undefined), L0: { filter: 2 } },
+    }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ layers: { L0: { filter: 2 } } });
+  });
+
+  it("a released handle neither writes nor releases another owner's paths", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["slot"]], doc => ({ ...doc, slot: 1 }));
+    expect(record.flush()).toBe(true);
+    a.dispose();
+    const b = record.domain("intent", treeCodec);
+    b.patch([["slot"]], doc => ({ ...doc, slot: 2 }));
+    expect(record.flush()).toBe(true);
+    a.patch([["slot"]], doc => ({ ...doc, slot: 3 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ slot: 2 });
+    expect(record.stats().ownedPaths).toBe(1);
+  });
+
+  it("keeps the deepest path when one patch declares an ancestor and a descendant", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["a"], ["a", "b"]], () => ({ a: { b: 2 } }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ a: { b: 2 } });
+  });
 });
