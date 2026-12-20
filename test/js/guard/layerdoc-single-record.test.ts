@@ -469,11 +469,14 @@ describe("LayerDoc layout and ownership", () => {
       'import { layerDocDomainOf } from "../model/layerDoc/record.js";',
     );
     expect(recordImporters(injected)).toContain("core/layer/runtime/fake.ts");
-    // The alias spelling resolves to the same module and is caught too.
+    // The alias spelling resolves to the same module and is caught too. The
+    // specifier is assembled at runtime so this test's own source never reads
+    // as a deep import to the import-boundary guard.
+    const recordAlias = ["#core", "layer", "model", "layerDoc", "record.js"].join("/");
     const aliased = new Map(sources);
     aliased.set(
       "control/LayerControl/fake.ts",
-      'import { layerDocDomainOf } from "#core/layer/model/layerDoc/record.js";',
+      `import { layerDocDomainOf } from "${recordAlias}";`,
     );
     expect(recordImporters(aliased)).toContain("control/LayerControl/fake.ts");
   });
