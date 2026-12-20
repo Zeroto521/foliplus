@@ -21,8 +21,7 @@ type BoundaryEnforcement =
  *  existence the guard asserts; a concept spread over several files is a
  *  label with the reason it cannot name one path. */
 type ReadSeam =
-  | { readonly path: string }
-  | { readonly label: string; readonly reason: string };
+  { readonly path: string } | { readonly label: string; readonly reason: string };
 
 type BoundaryEntry = {
   readonly id: number;

@@ -250,9 +250,9 @@ describe("non-entry control modules read IIFE free variables inside functions", 
     expect(
       moduleLevelFreeReads("const a = 1;\r\nconst bad = CONFIG.name;\r\n"),
     ).toEqual(["const bad = CONFIG.name;"]);
-    expect(
-      moduleLevelFreeReads("const probe = () =>\r\n  CONFIG.name;\r\n"),
-    ).toEqual([]);
+    expect(moduleLevelFreeReads("const probe = () =>\r\n  CONFIG.name;\r\n")).toEqual(
+      [],
+    );
   });
 
   it("keeps the free-read allowlist honest", () => {

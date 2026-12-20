@@ -3,8 +3,8 @@ import {
   FOLDER_NAME_MAX,
   type LayerRecord,
   LayerRegistry,
-  normalizeFolderName,
   ROLE,
+  normalizeFolderName,
 } from "#core/layer/index.js";
 
 describe("LayerRegistry", () => {

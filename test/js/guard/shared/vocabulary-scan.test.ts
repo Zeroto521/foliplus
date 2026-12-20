@@ -1,11 +1,11 @@
 // test/js/guard/shared/vocabulary-scan.test — the scanner kit's contract.
+import { walkFiles } from "./source-scan.js";
 import {
   STRING_MARK,
   codeOnly,
   staleLineAllowlist,
   tokenizeStrings,
 } from "./vocabulary-scan.js";
-import { walkFiles } from "./source-scan.js";
 import { readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -236,7 +236,7 @@ describe("codeOnly ownership", () => {
       "test/js/guard/comment-only.test.ts":
         'import { codeOnly } from "./shared/vocabulary-scan.js";',
       "test/js/guard/fixture.test.ts":
-        'const text = \'import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";\';',
+        "const text = 'import { codeOnlyLiterals } from \"./shared/vocabulary-scan.js\";';",
     };
     expect(literalStripperImporters(sources)).toEqual([
       "test/js/guard/multi-line.test.ts",
@@ -273,13 +273,12 @@ describe("codeOnly ownership", () => {
     const expected = expectedGroups();
     const src = sources();
     for (const literal of SHARED_CODE_ONLY_LITERAL_GUARDS) {
-      const withLocalCopy = [
-        src[literal],
-        "const codeOnly = (s: string) => s;",
-      ].join("\n");
-      expect(
-        ownerViolations({ ...src, [literal]: withLocalCopy }, expected),
-      ).toEqual([`${literal}: local codeOnly copy`]);
+      const withLocalCopy = [src[literal], "const codeOnly = (s: string) => s;"].join(
+        "\n",
+      );
+      expect(ownerViolations({ ...src, [literal]: withLocalCopy }, expected)).toEqual([
+        `${literal}: local codeOnly copy`,
+      ]);
     }
   });
 });

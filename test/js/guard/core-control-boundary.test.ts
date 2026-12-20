@@ -86,7 +86,8 @@ describe("core/control boundary manifest", () => {
       entry => entry.enforcement.kind === "planned",
     );
     if (planned === undefined) throw new Error("no planned row");
-    const stale = planned.enforcement.kind === "planned" ? planned.enforcement.batch : "";
+    const stale =
+      planned.enforcement.kind === "planned" ? planned.enforcement.batch : "";
     const moved = BOUNDARY_ENTRIES.map(entry =>
       entry.id === planned.id
         ? {
@@ -105,9 +106,9 @@ describe("core/control boundary manifest", () => {
   });
 
   it("does not pass vacuously when no row is planned", () => {
-    expect(
-      BOUNDARY_ENTRIES.some(entry => entry.enforcement.kind === "planned"),
-    ).toBe(true);
+    expect(BOUNDARY_ENTRIES.some(entry => entry.enforcement.kind === "planned")).toBe(
+      true,
+    );
     const allRules = BOUNDARY_ENTRIES.map(entry => ({
       ...entry,
       enforcement: {
