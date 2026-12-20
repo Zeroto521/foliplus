@@ -119,12 +119,7 @@ describe("ContentChangeChannel", () => {
 
     expect(() => channel.notify("a")).toThrow("dispatch boom");
 
-    expect(order).toEqual([
-      "fallback:a",
-      "event:a",
-      "fallback:b",
-      "event:b",
-    ]);
+    expect(order).toEqual(["fallback:a", "event:a", "fallback:b", "event:b"]);
     expect(channel.revisionOf("a")).toBe(1);
     expect(channel.revisionOf("b")).toBe(1);
   });
