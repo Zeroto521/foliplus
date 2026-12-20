@@ -1,6 +1,8 @@
 import { makeConfig } from "../../config-fixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { afterEach, beforeEach, vi } from "vitest";
+import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
+import { EVENTS, EVENT_POLICY_KIND, ensureEvents } from "#core/event/index.js";
 import {
   ROLE,
   folderDocKey,
@@ -699,6 +701,19 @@ const initFixture = (
 
   options.beforeController?.(map);
 
+  ensureEvents(map);
+  const owner = map.foliplus!.registerOwner(
+    {
+      namespace: "foliplus.layer",
+      displayName: "LayerControl",
+      provider: "LayerControl",
+      [CORE_OWNER_AUTHORITY]: true,
+    },
+    { events: true },
+  );
+  owner.events!.own(EVENTS.LAYER_OVERLAY_CLEAR, {
+    kind: EVENT_POLICY_KIND.NOTIFICATION,
+  });
   const manager = createController(
     map,
     options.data ?? [
@@ -711,11 +726,17 @@ const initFixture = (
         paneName: "tilePane",
       },
     ],
-    undefined,
+    {
+      T: TEST_ENV.T,
+      log: TEST_ENV.log,
+      get config(): ConfigLayer {
+        return TEST_ENV.config;
+      },
+    },
     options.filterScheduler ?? SYNC_FILTER_FRAME,
   );
   manager.enforceOrder();
-  manager.ui = new LayerUI(manager, TEST_ENV);
+  manager.ui = new LayerUI(manager, { ...TEST_ENV, eventProducer: owner.events });
   const ui = manager.ui!;
   options.beforeAttach?.(manager, ui);
 

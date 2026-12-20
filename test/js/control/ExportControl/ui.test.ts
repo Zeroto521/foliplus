@@ -1,3 +1,4 @@
+import { makeProducer } from "./fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -58,7 +59,8 @@ function makeManager() {
     filename: "map",
     quality: 0.9,
   };
-  const manager = new ExportManager(makeMapMock());
+  const map = makeMapMock();
+  const manager = new ExportManager(map, makeProducer(map).producer);
   const toolBar = document.createElement("div");
   manager.attachUI(null as unknown as HTMLElement, toolBar);
   return manager;
@@ -340,7 +342,7 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
       quality: 0.9,
     };
     const map = eventsMap();
-    const manager = new ExportManager(map);
+    const manager = new ExportManager(map, makeProducer(map).producer);
     manager.attachUI(null as unknown as HTMLElement, document.createElement("div"));
     return { manager, map };
   };
@@ -416,7 +418,8 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
   });
 
   it("showCropBox still opens when the control never got a toolbar", () => {
-    const manager = new ExportManager(makeMapMock());
+    const map = makeMapMock();
+    const manager = new ExportManager(map, makeProducer(map).producer);
 
     showCropBox(manager);
 

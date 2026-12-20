@@ -20,7 +20,9 @@ import {
   type EventPolicy,
   isVoidEvent,
 } from "./const.js";
+import { createProducer } from "./producer.js";
 import type { EventMeta, EventOrigin, EventPayloadMap } from "./type.js";
+import { ensureOwnerApi, provideOwnerCapability } from "#core/controlIdentity.js";
 import { mountMapApi } from "#core/mapApi.js";
 import { createLogger } from "#platform/log.js";
 
@@ -74,14 +76,24 @@ interface EventEntry {
 
 const DEFAULT_POLICY: EventPolicy = { kind: EVENT_POLICY_KIND.TERMINAL };
 
-/** Policy of an event that was never subscribed (still declared in the
- *  table). Unknown third-party strings default to terminal — loud rather than
- *  silently best-effort. */
-const policyOf = (event: string): EventPolicy =>
+/** Static policy of a known event. Unknown third-party strings default to
+ *  terminal here; the producer's `declarePolicy` overrides that for a declared
+ *  custom channel. */
+const staticPolicyOf = (event: string): EventPolicy =>
   (EVENT_POLICY as Record<string, EventPolicy>)[event] ?? DEFAULT_POLICY;
 
 class EventBus {
   private entries = new Map<string, EventEntry>();
+  /** Policies declared at runtime: custom channels (notification) and
+   *  component-owned events (claimed with their declared policy). Kept beside
+   *  the core table so one lookup answers both. */
+  private readonly declaredPolicies = new Map<string, EventPolicy>();
+  /** Component-owned event claims, keyed by event value. One owner per event
+   *  per map; `refs` counts that owner's mounted producers. */
+  private readonly eventClaims = new Map<
+    string,
+    { ownerId: number; refs: number; policy: EventPolicy }
+  >();
 
   /** The owning map, when the bus is attached per-map. Used for the optional
    *  per-map diagnostic hook (map.foliplus.onError) and kept optional so the
@@ -119,7 +131,7 @@ class EventBus {
     let e = this.entries.get(event);
     if (!e) {
       e = {
-        policy: policyOf(event),
+        policy: this.policyOf(event),
         listeners: [],
         snapshot: null,
         inFlight: new Map(),
@@ -130,7 +142,47 @@ class EventBus {
   }
 
   private entryPolicy(event: string): EventPolicy {
-    return this.entries.get(event)?.policy ?? policyOf(event);
+    return this.entries.get(event)?.policy ?? this.policyOf(event);
+  }
+
+  /** The one policy lookup: a runtime declaration wins over the static
+   *  vocabulary, and an unknown name stays terminal. */
+  private policyOf(event: string): EventPolicy {
+    return this.declaredPolicies.get(event) ?? staticPolicyOf(event);
+  }
+
+  /** Declare a non-core event's policy. The producer only calls this for
+   *  custom channels and owner claims; core events keep the static table. */
+  declarePolicy(event: string, policy: EventPolicy): void {
+    this.declaredPolicies.set(event, policy);
+    const entry = this.entries.get(event);
+    if (entry) entry.policy = policy;
+  }
+
+  /** Claim one component-owned event for an owner. Same owner increments its
+   *  refcount (multi-instance); another owner is refused. */
+  claimEvent(event: string, policy: EventPolicy, ownerId: number): boolean {
+    const existing = this.eventClaims.get(event);
+    if (existing) {
+      if (existing.ownerId !== ownerId) return false;
+      existing.refs += 1;
+      return true;
+    }
+    this.eventClaims.set(event, { ownerId, refs: 1, policy });
+    this.declarePolicy(event, policy);
+    return true;
+  }
+
+  /** Drop one owner's claim; the last reference removes the dynamic policy. */
+  unclaimEvent(event: string, ownerId: number): void {
+    const existing = this.eventClaims.get(event);
+    if (existing?.ownerId !== ownerId) return;
+    existing.refs -= 1;
+    if (existing.refs > 0) return;
+    this.eventClaims.delete(event);
+    this.declaredPolicies.delete(event);
+    const entry = this.entries.get(event);
+    if (entry) entry.policy = staticPolicyOf(event);
   }
 
   /** Fail-fast emit must never carry a notification event: publishing one
@@ -485,6 +537,8 @@ class EventBus {
    *  round via the generation bump. */
   clear(): void {
     this.entries.clear();
+    this.declaredPolicies.clear();
+    this.eventClaims.clear();
     this.generation++;
   }
 }
@@ -620,7 +674,22 @@ const ensureEvents = (map: L.Map): EventBus => {
   if (existing) return existing;
   const bus = new EventBus(map);
   instances.set(map, bus);
+  ensureOwnerApi(map);
   mountMapApi(map, "events", subscriptionFaceOf(bus));
+  provideOwnerCapability(map, "events", context =>
+    createProducer(
+      {
+        emit: (event, payload, origin) => {
+          if (payload === undefined && isVoidEvent(event)) bus.publish(event, origin);
+          else bus.publish(event, payload, origin);
+        },
+        declarePolicy: (event, policy) => bus.declarePolicy(event, policy),
+        claimEvent: (event, policy, ownerId) => bus.claimEvent(event, policy, ownerId),
+        unclaimEvent: (event, ownerId) => bus.unclaimEvent(event, ownerId),
+      },
+      context,
+    ),
+  );
   // A removed map cannot keep feeding deliveries: drop listeners and tokens on
   // unload, and release the closures the destroyed controls held. This is the
   // production path that makes the generation/clear teardown real instead of

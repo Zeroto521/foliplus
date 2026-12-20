@@ -250,7 +250,12 @@ describe("event catalog guard", () => {
     expect(realPolicies().size).toBeGreaterThan(0);
     const policies = parseEventPolicies(mutated);
     expect(policies.size).toBe(realPolicies().size - 1);
-    const violations = findEventCatalogDrift(realEntries(), realCatalog(), policies);
+    const violations = findEventCatalogDrift(
+      realEntries(),
+      realCatalog(),
+      policies,
+      realPolicies().size,
+    );
     expect(violations.some(v => /EVENT_POLICY entries/.test(v.reason))).toBe(true);
   });
 

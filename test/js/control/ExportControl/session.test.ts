@@ -71,7 +71,7 @@ describe("sessionMethods — export events", () => {
       {
         component: "ExportControl",
       },
-      { kind: "intent", via: "panel" },
+      { kind: "programmatic", via: "self" },
     );
   });
 
@@ -236,7 +236,7 @@ describe("sessionMethods — export events", () => {
 
   it("onRenderSuccess emits after:export event", async () => {
     const events = ensureEvents(manager.map);
-    vi.spyOn(events, "emitSettled");
+    vi.spyOn(events, "publish");
     const origToBlob = HTMLCanvasElement.prototype.toBlob;
     HTMLCanvasElement.prototype.toBlob = function (cb: (b: Blob | null) => void) {
       cb(new Blob(["fake"]));
@@ -245,26 +245,26 @@ describe("sessionMethods — export events", () => {
     manager.onRenderSuccess(document.createElement("canvas"), hideEls);
     await new Promise(r => setTimeout(r, 0));
     HTMLCanvasElement.prototype.toBlob = origToBlob;
-    expect(events.emitSettled).toHaveBeenCalledWith(
+    expect(events.publish).toHaveBeenCalledWith(
       "foliplus:export:after",
       {
         component: "ExportControl",
       },
-      { kind: "intent", via: "panel" },
+      { kind: "programmatic", via: "self" },
     );
   });
 
   it("onRenderError emits after:export event", () => {
     const events = ensureEvents(manager.map);
-    vi.spyOn(events, "emitSettled");
+    vi.spyOn(events, "publish");
     const hideEls = document.querySelectorAll("div");
     manager.onRenderError(new Error("render fail"), hideEls);
-    expect(events.emitSettled).toHaveBeenCalledWith(
+    expect(events.publish).toHaveBeenCalledWith(
       "foliplus:export:after",
       {
         component: "ExportControl",
       },
-      { kind: "intent", via: "panel" },
+      { kind: "programmatic", via: "self" },
     );
   });
 });
