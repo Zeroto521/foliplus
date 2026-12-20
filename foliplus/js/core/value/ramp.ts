@@ -12,7 +12,7 @@
 // per class plus the final bound, so colors is requested for the span, not
 // for the raw classes config (a 6-class quantile is 7 breaks, 6 colors).
 import { type ClassifyMethod, computeBreaks } from "./classify.js";
-import { isCategoryValue } from "./field.js";
+import { type FeatureCarrier, isCategoryValue } from "./field.js";
 import { SCHEME_FALLBACK_COLOR, getCategoryColors, getColorScale } from "./palette.js";
 
 /** The three inputs a ramp is built from — the persisted ValueConfig's
@@ -131,9 +131,7 @@ const buildCategoryRamp = (values: string[], scheme: string): CategoryRamp => {
  *  sampling reads only this envelope; a full Leaflet path (a `StyleSetter`) is
  *  assignable to it because the property is optional, so callers pass the
  *  walk's leaf without a cast. */
-type StyleLeaf = {
-  feature?: { properties?: Record<string, unknown> };
-};
+type StyleLeaf = FeatureCarrier;
 
 /** Read a leaf's `feature.properties[key]` value, if any.
  *

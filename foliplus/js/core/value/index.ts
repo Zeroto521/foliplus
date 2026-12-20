@@ -26,6 +26,7 @@ export {
   inferFieldKind,
   isCategoryValue,
   isInternalProperty,
+  leafProperties,
   numericPropertiesKeys,
   resolveField,
 } from "./field.js";
@@ -47,3 +48,4 @@ export {
 } from "./ramp.js";
 export { VALUE_KIND, isValueKind, isCategoryKind } from "./valueKind.js";
 export type { ValueKind } from "./valueKind.js";
+export type { FeatureCarrier } from "./field.js";

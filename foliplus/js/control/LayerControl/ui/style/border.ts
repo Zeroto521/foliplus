@@ -90,6 +90,7 @@ import {
   VALUE_KIND,
   getColorScale,
   inferFieldKind,
+  leafProperties,
 } from "#core/value/index.js";
 import {
   type DisplayModeSpec,
@@ -459,9 +460,7 @@ const derivedFillColor = (node: StyleSetter): string | undefined => {
   // same chain the fill author snapshot uses.
   const fill = node.options?.fillColor;
   if (fill !== undefined) return fill;
-  const props = (
-    node as StyleSetter & { feature?: { properties?: Record<string, unknown> } }
-  ).feature?.properties;
+  const props = leafProperties(node);
   const propColor = props?.__folium_color;
   if (typeof propColor === "string") return propColor;
   return node.options?.color;
