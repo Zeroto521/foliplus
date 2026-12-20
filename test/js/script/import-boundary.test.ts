@@ -334,6 +334,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "helper deliberately kept out of the public barrel; labelCollision is its production consumer",
   },
   {
+    file: "core/persistence/storage.test.ts",
+    spec: "#core/persistence/storage.js",
+    reason:
+      "helper deliberately kept out of the public barrel: the persistence barrel exports the kernel entry and its contracts only, and this own test is the sole consumer of the production storage port",
+  },
+  {
     file: "core/layer/runtime/layerSurface.materialize.test.ts",
     spec: "#core/layer/runtime/capabilityProbe.js",
     reason:
