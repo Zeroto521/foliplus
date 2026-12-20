@@ -217,7 +217,6 @@ const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
 
 /** Exact file+spec pairs that lost their barrel path in G3. */
 const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
-  ["filter-store.fixture.ts", "#core/layer/model/persist.js"],
   [
     "control/LayerControl/ui/style/pin.test.ts",
     "#core/layer/runtime/capabilityProbe.js",
