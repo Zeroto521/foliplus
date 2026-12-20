@@ -27,8 +27,7 @@ import {
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { capabilityGate } from "./styleCapability.js";
 import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
-import { EVENTS, publish } from "#core/event/index.js";
-import { DIM, ROLE } from "#core/layer/index.js";
+import { DIM, ROLE, STYLE_ORIGIN, commitStyle } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -170,8 +169,10 @@ const OPACITY_DIMENSION = defineDimension<number>({
     // swatches, mirroring the vector-dimension landing point. Reset does
     // not publish — it restores the author value directly, like the
     // fill/border/size resets.
-    // origin-exempt: legacy style-intent signal has no producer vocabulary; adding an origin changes the payload subscribers receive.
-    publish(ui.events, EVENTS.LAYER_STYLE_CHANGE, { id: layerId });
+    // Intent and projection already landed above; this records that one
+    // commit. The thunk reports the landed write so the funnel owns the
+    // changed -> announced pairing.
+    commitStyle(ui.events, layerId, () => true, STYLE_ORIGIN.PANEL);
   },
   /** Cohesive reset: clear the override, save, re-project, hatch sync. Returns
    *  the delta without announcing — the complete reset entry

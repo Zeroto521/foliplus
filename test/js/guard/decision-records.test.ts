@@ -117,7 +117,7 @@ const pinProblems = (rows: readonly DecisionRow[]): string[] => {
   });
 };
 
-/** S1-S5 plus the evidenceGap stale rule; pure so every injected RED feeds the same rules. */
+/** The status rules plus the evidenceGap stale rule; pure so every injected RED feeds the same rules. */
 const decisionProblems = (
   rows: readonly DecisionRow[],
   gaps: readonly EvidenceGap[],
@@ -125,7 +125,7 @@ const decisionProblems = (
 ): string[] => {
   const problems: string[] = [];
 
-  // S1 coverage: both tables, every row, no second copy and no empty scan.
+  // Row coverage: both tables, every row, no second copy and no empty scan.
   if (rows.length !== 24) problems.push(`table has ${rows.length} rows (expected 24)`);
   for (const [part, expected] of Object.entries(PARTS)) {
     const ids = new Set(rows.filter(row => row[PART_KEY] === part).map(row => row.id));
@@ -141,7 +141,7 @@ const decisionProblems = (
 
   const seen = new Set<string>();
   for (const row of rows) {
-    // S2 shape: one id, a known status, and the evidence each status owes.
+    // Row shape: one id, a known status, and the evidence each status owes.
     if (seen.has(row.id)) problems.push(`${row.id}: duplicate row`);
     seen.add(row.id);
     if (!/^(?:9|10)-\d+$/.test(row.id)) {

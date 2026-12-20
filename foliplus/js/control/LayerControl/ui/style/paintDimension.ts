@@ -75,7 +75,7 @@ interface PaintDimension {
   face: StyleFace;
   /** Two-layer gate: layer existence + capability (capabilities.{dim} !== "none"). */
   gate: (ui: LayerUI, layerId: string) => boolean;
-  /** Author-face reader bound to this channel's face (S5 authorFaceOf). */
+  /** Author-face reader bound to this channel's face (authorFaceOf). */
   authorFace: <K extends keyof StyleBag>(
     ui: LayerUI,
     layerId: string,

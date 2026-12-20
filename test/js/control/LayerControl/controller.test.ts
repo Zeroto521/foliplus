@@ -444,8 +444,7 @@ describe("LayerController", () => {
     expect(typeof api.dispatch({ kind: "visibility", id, visible: false })).toBe(
       "object",
     );
-    expect(typeof api.setLabel(id, {})).toBe("boolean");
-    expect(typeof api.setBorder(id, {})).toBe("boolean");
+    expect(typeof api.setStyle(id, {})).toBe("boolean");
     expect(typeof api.touchLayer(id)).toBe("boolean");
     expect(typeof api.dispatch({ kind: "uiIntent", id, intent: "reveal" })).toBe(
       "object",

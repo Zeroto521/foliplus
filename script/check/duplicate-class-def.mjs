@@ -42,7 +42,7 @@
  * `BASELINE_PENDING` was the audit's remaining work -- duplicate names whose
  * resolution needs an ownership decision (a new panel shell state vocabulary,
  * or sinking a name from a component into `ui/`) rather than a mechanical
- * delete. Each entry recorded the owning batch and why D0 deferred it, so the list
+ * delete. Each entry recorded the owning batch and why it was deferred, so the list
  * read as a work queue: an entry was dropped the moment its batch landed. A name
  * absent from the list, or a *new* site for a listed name, fails `--check`.
  * The list is now empty; `EXEMPTIONS` below is the only allowed repeat.

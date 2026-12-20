@@ -90,10 +90,11 @@ class HeatmapManager {
    *  label controls (ui/labelControl). Reads live state; the drawer refreshes on
    *  LAYER_STYLE_CHANGE. */
   declare styleProvider: () => Record<string, unknown>;
-  /** The one delegated-style write — LayerAPI.setLabel/setBorder validate the
-   *  patch and hand it here. It updates state, renders, persists, and emits
-   *  LAYER_STYLE_CHANGE once so the other panel's refresh fires. */
-  declare styleApply: (patch: DelegatedStylePatch) => void;
+  /** The one delegated-style write — LayerAPI.setStyle validates the
+   *  patch and hand it here. It updates state, renders and persists, then
+   *  returns whether it painted. The LayerAPI funnel announces
+   *  LAYER_STYLE_CHANGE once, so the component never emits it itself. */
+  declare styleApply: (patch: DelegatedStylePatch) => boolean;
   valueFallbackWarned: boolean;
   declare overlay: CreateCanvasAPI;
   /**

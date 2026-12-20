@@ -1,6 +1,6 @@
 // test/js/guard/label-read-funnel — the label config merge and the delegated provider-key translation have ONE home in core/layer/resolve/dimension/label.
 //
-// D1 moved both out of the style panel/controller: getStyle, the label
+// The core seam moved both out of the style panel/controller: getStyle, the label
 // manager and the panel descriptor all read the core seam, so the public
 // snapshot and the panel cannot disagree. This guard fails when a second
 // translation table (the `key: "label…"` shape the controller used to hold)
@@ -32,7 +32,7 @@ const codeLines = (source: string): string[] =>
     return !trimmed.startsWith("//") && !trimmed.startsWith("*");
   });
 
-/** The provider keys D1 moved into the core seam. */
+/** The provider keys the core seam owns. */
 const LABEL_PROVIDER_KEYS = [
   "labelShow",
   "labelColor",

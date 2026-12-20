@@ -505,7 +505,7 @@ class TestButtonRadiusBrowser:
 
 
 class TestSharedLocaleTrim:
-    """The C2 ruling: trim only when every control on the figure agrees.
+    """The trimming rule: trim only when every control on the figure agrees.
 
     ``None`` means "keep every language" (one auto-detect control, or two
     different explicit codes); a code means every control resolved that same

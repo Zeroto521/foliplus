@@ -5,7 +5,7 @@
 // hand-written model. This is NOT a whole-file copy of the old module: it
 // gathers functions from two production files into one fixture.
 //
-// Source pin: commit 64b44829f (origin/main before the S2 branch merged it;
+// Source pin: commit 64b44829f (origin/main before the persistence-kernel branch merged it;
 // the layerDoc functions are identical at 3c5f695b0, the base s17 imported).
 // Source blobs (git hash-object): layerDoc.ts
 // 6e1724d653261f4fde7d4d301071e3d018bba953, persistence/index.ts

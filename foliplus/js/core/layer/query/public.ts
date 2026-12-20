@@ -10,7 +10,7 @@ import { EVENTS } from "#core/event/index.js";
 
 /** Structural contract version: a numeric literal, so the capability record
  *  carries the same value with no string-to-number conversion. */
-const LAYER_API_VERSION = 7 as const;
+const LAYER_API_VERSION = 8 as const;
 
 /** Version of the host callback contract a surface registers with. One source:
  *  the registration type, the runtime validation and the capability record read

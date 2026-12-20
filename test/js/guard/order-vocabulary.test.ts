@@ -838,13 +838,14 @@ describe("node-record membership tests use own keys", () => {
   /** Exact production module count at the pin: a silently dropped directory is
    *  a reviewed change, not a smaller floor. Update when a module is added. */
   // 463 on the merged tree = main's 453 (view-change channel, presence
-  // announcement funnel, intent channel) + S2's nine persistence modules (the
+  // announcement funnel, intent channel) + the persistence kernel's nine modules (the
   // six core/persistence files, core/layer/model/layerDoc/intent.ts, MeasureControl/record.ts
   // and SearchControl/record.ts). The number is the measured walk of
   // foliplus/js, never a sum of two pins.
-  // B4b-2b adds the core ContentChangeChannel: 464.
-  // The LayerDoc layout split adds record.ts and types.ts: 466.
-  const PRODUCTION_FILES = 466;
+  // The core content channel adds one: 464.
+  // This PR adds the core style funnel plus the border and style write parts.
+  // The LayerDoc layout split adds record.ts and type.ts: 469.
+  const PRODUCTION_FILES = 469;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

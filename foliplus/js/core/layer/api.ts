@@ -81,7 +81,7 @@ const hasLayerControl = (map: L.Map): boolean => layerControls.has(map);
  *   createLayers / createCanvas — fully functional (via LayerFactory)
  *   layers / unregisterLayer / deleteLayer / forgetSavedOrder
  *     / dropPersistedLayerState / bringLayerToFront — no-op
- *   setVisible / setLabel / setBorder — no-op
+ *   setVisible / setStyle — no-op (standalone core has no style owner)
  *   moveLayerUp / moveLayerDown — omitted (read as `undefined`, i.e. no reorder
  *     possible); consumers treat the absent optional slot as `false`
  *   extractPoints / getLayerPanes — return empty
@@ -154,8 +154,9 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     unregisterLayer: () => false,
     deleteLayer: () => false,
     dropPersisted: () => false,
-    setLabel: () => false,
-    setBorder: () => false,
+    // No style owner is registered in the lightweight API: a write is refused
+    // and the core style funnel is never reached, so no event is fabricated.
+    setStyle: () => false,
     view: () => query.view(),
     getLayer: id => query.getLayer(id),
     dispatch: command =>

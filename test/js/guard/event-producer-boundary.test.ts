@@ -2,7 +2,7 @@
 // Component-owned events and custom wire names may only be produced through
 // the owner capability. The guard scans real production sources with the
 // TypeScript AST (not a whole-file grep), keeps an exact allowlist for the
-// B4b state-derived migration still in flight, and proves each rule can fail.
+// state-derived migration still in flight, and proves each rule can fail.
 import { stripComments, walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
@@ -205,14 +205,15 @@ const newBusIn = (src: string, file = "Probe.ts"): string[] => {
   return problems;
 };
 
-/** Exact B4b debt: a file may keep a raw import until its state-derived
+/** Exact migration debt: a file may keep a raw import until its state-derived
  *  producer moves to core. Each entry is a real file with a raw import; when
  *  the migration removes it, this list must shrink in the same change. */
-const B4B_REASON = "state-derived event migration (B4b) still owns this raw bus import";
+const MIGRATION_DEBT_REASON =
+  "state-derived event migration still owns this raw bus import";
 const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
   {
     file: "foliplus/js/core/layer/runtime/filterRuntime.ts",
-    reason: "core filter runtime: the only LAYER_FILTER_CHANGE emitter (B4b-1)",
+    reason: "core filter runtime: the only LAYER_FILTER_CHANGE emitter",
   },
   {
     file: "foliplus/js/BaseControl.ts",
@@ -220,73 +221,113 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
   },
   {
     file: "foliplus/js/core/layer/runtime/viewChange.ts",
-    reason: "core view channel: the only LAYER_VIEW_CHANGED emitter (B4b-1)",
+    reason: "core view channel: the only LAYER_VIEW_CHANGED emitter",
   },
   {
     file: "foliplus/js/core/layer/runtime/contentChange.ts",
-    reason: "core content channel: the only LAYER_ITEM_CONTENT_CHANGE emitter (B4b-2b)",
+    reason: "core content channel: the only LAYER_ITEM_CONTENT_CHANGE emitter",
   },
   {
     file: "foliplus/js/core/layer/runtime/intentChange.ts",
-    reason: "core intent channel: the only LAYER_INTENT_CHANGE emitter (B4b-1)",
+    reason: "core intent channel: the only LAYER_INTENT_CHANGE emitter",
   },
   {
     file: "foliplus/js/core/layer/runtime/presenceEvent.ts",
     reason:
-      "core presence funnel: SettledOperation is the operation handle it announces through (B4b-2a)",
+      "core presence funnel: SettledOperation is the operation handle it announces through",
+  },
+  {
+    file: "foliplus/js/core/layer/runtime/styleCommit.ts",
+    reason: "core style funnel: the only LAYER_STYLE_CHANGE emitter",
   },
   {
     file: "foliplus/js/control/HeatmapControl/manager/composition.ts",
-    reason: B4B_REASON,
+    reason: MIGRATION_DEBT_REASON,
   },
-  { file: "foliplus/js/control/HeatmapControl/manager/core.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/HeatmapControl/manager/type.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/HeatmapControl/render/canvas.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/HeatmapControl/render/init.ts", reason: B4B_REASON },
+  {
+    file: "foliplus/js/control/HeatmapControl/manager/core.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/HeatmapControl/manager/type.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/HeatmapControl/render/canvas.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/HeatmapControl/render/init.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
   {
     file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
-    reason: B4B_REASON,
+    reason: MIGRATION_DEBT_REASON,
   },
-  { file: "foliplus/js/control/HeatmapControl/ui/control.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/HeatmapControl/ui/field.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/HeatmapControl/ui/scan.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/LayerControl/controller.ts", reason: B4B_REASON },
+  {
+    file: "foliplus/js/control/HeatmapControl/ui/control.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/HeatmapControl/ui/field.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/HeatmapControl/ui/scan.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/LayerControl/controller.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
   {
     file: "foliplus/js/control/LayerControl/domain/attribution.ts",
-    reason: B4B_REASON,
+    reason: MIGRATION_DEBT_REASON,
   },
   {
     file: "foliplus/js/control/LayerControl/domain/filterHost.ts",
-    reason: B4B_REASON,
+    reason: MIGRATION_DEBT_REASON,
   },
   {
     file: "foliplus/js/control/LayerControl/domain/orderCommand.ts",
-    reason: B4B_REASON,
+    reason: MIGRATION_DEBT_REASON,
   },
   {
     file: "foliplus/js/control/LayerControl/domain/presence/register.ts",
-    reason: B4B_REASON,
+    reason: MIGRATION_DEBT_REASON,
   },
   {
     file: "foliplus/js/control/LayerControl/domain/presence/retire.ts",
-    reason: B4B_REASON,
-  },
-  { file: "foliplus/js/control/LayerControl/label/index.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/LayerControl/ui/apply.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/LayerControl/ui/index.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/LayerControl/ui/lifecycle.ts", reason: B4B_REASON },
-  {
-    file: "foliplus/js/control/LayerControl/ui/style/opacity.ts",
-    reason: B4B_REASON,
+    reason: MIGRATION_DEBT_REASON,
   },
   {
-    file: "foliplus/js/control/LayerControl/ui/style/styleBag.ts",
-    reason: B4B_REASON,
+    file: "foliplus/js/control/LayerControl/label/index.ts",
+    reason: MIGRATION_DEBT_REASON,
   },
-  { file: "foliplus/js/control/LayerControl/ui/surface.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/MeasureControl/manager/index.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/MeasureControl/manager/label.ts", reason: B4B_REASON },
-  { file: "foliplus/js/control/MeasureControl/manager/type.ts", reason: B4B_REASON },
+  {
+    file: "foliplus/js/control/LayerControl/ui/apply.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/LayerControl/ui/index.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/LayerControl/ui/surface.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/MeasureControl/manager/index.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
+  {
+    file: "foliplus/js/control/MeasureControl/manager/type.ts",
+    reason: MIGRATION_DEBT_REASON,
+  },
 ];
 
 const allowlistProblems = (

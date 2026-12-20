@@ -12,7 +12,7 @@ import { walkFiles } from "./shared/source-scan.js";
 //     its `methods` argument and its DOM/destroy wiring are the documented
 //     prototype extension point, so its three assigns are CONTROLLED assembly,
 //     pinned by count so a silent growth still trips the guard.
-// ExportManager's table was the second shape; B4 replaced it with explicit
+// ExportManager's table was the second shape; a later refactor replaced it with explicit
 // class delegates, so a new assign there is an ordinary violation now.
 // Instance binding (Object.assign(this, {...}) in controllers) is out of scope:
 // it mutates one instance, not the class shape.

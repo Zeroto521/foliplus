@@ -130,7 +130,7 @@ export const BASE_LAYER = {
   paneName: "tilePane",
 };
 
-// ── C1–C7: value-based stroke wiring ────────────────────────────────────────────────────────
+// ── Value-based stroke wiring ──────────────────────────────────────────────────────────────
 //
 // These exercise the WIRING, not the engine (strokeValue.test.ts owns the
 // engine): applyBorderToLayer must dispatch to applyValueStroke when the

@@ -17,15 +17,29 @@ how it differs from the neighbouring `foliplus:layer:change` event.
 
 ## When it fires
 
-`foliplus:layer:style-change` is published **only** when a style change
-goes through the foliplus style write path. That path is exercised by:
+`foliplus:layer:style-change` is published **only** when a committed style
+change goes through the foliplus style write path. Every producer reaches the
+bus through one core funnel, so the list is by entry point, not by component:
 
 - `LayerControl` -- a style-panel commit of any dimension: fill, border,
-  size, icon, icon-color, marker-color, label, opacity, or zoom-range.
-- `HeatmapControl` -- aggregation mode, color scale, or opacity changes.
-- `MeasureControl` -- style changes on measurement layers.
-- `styleBag.apply` -- the shared style-bag write.
-- The opacity projection -- a derived opacity write.
+  size, icon, icon-color, marker-color, label or opacity. Vector dimension
+  writes are coalesced by `styleBag`, which announces once per committed
+  frame batch.
+- The opacity projection -- an opacity write that moved the stored intent.
+- `LayerAPI.setStyle` -- the one public write entry, owned or delegated
+  through its `label` / `border` patch domains. A delegated component (`HeatmapControl`,
+  `MeasureControl`) updates its own value and repaints, then the funnel
+  announces once; the component never publishes the event itself.
+
+The event carries an `origin` in its metadata: `{ kind: "intent", via:
+"panel" }` for a user's panel interaction and `{ kind: "programmatic", via:
+"self" }` for a host call through `LayerAPI`. Consumers that need to tell a
+user edit from an API write read the metadata, not the payload.
+
+A component's own repaint -- a canvas redraw, a label re-plan, a toggle that
+only rewrites chips -- is **not** a style commit and publishes nothing. The
+style event means "the committed style state moved", never "some pixels were
+painted".
 
 Programmatic `layer.setStyle()` calls on the underlying Leaflet layer
 **bypass** the foliplus write path and therefore do **not** fire this
@@ -52,7 +66,7 @@ The payload is deliberately an **id-only carrier**. It names _which_ layer
 changed, not _what_ the new style is. This is intentional and symmetric
 with `foliplus:layer:filter-change`:
 
-- The style's owner (the component that declared `styleSetters`) has
+- The style's owner (the component that declared `styleApply`) has
   already applied and rendered the change by the time the event publishes.
 - A subscriber that needs the _value_ of the change pulls it from the owner
   through the same channel the owner reads -- `map.foliplus.LayerAPI`, or

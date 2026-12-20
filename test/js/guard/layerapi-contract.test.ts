@@ -44,7 +44,7 @@ const SURFACE = "test/js/guard/layerapi-surface.json";
 const OWNER_FILES: readonly string[] = [PUBLIC, BARREL, QTYPE, API, CONTROLLER].sort();
 
 /** Bits the runtime can honour today. Every entry names the PR that landed the
- *  implementation; a listed bit that is false is stale and fails. Empty in S1:
+ *  implementation; a listed bit that is false is stale and fails. Empty here:
  *  transient registration (PR B), layer types and row actions land later. */
 const IMPLEMENTED: ReadonlyArray<readonly [string, string]> = [];
 

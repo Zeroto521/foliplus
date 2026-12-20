@@ -914,7 +914,7 @@ const coreClusterGraph = (sources: Record<string, string>): CoreClusterGraph => 
 /** Pre-existing core cycles outside this slice. Key = sorted unique clusters.
  *  Both close through the documented zero-dep walkLeaf leaf exception; a
  *  cycle that disappears makes its entry stale, and a NEW cycle is a problem.
- *  geo <-> geocode is deliberately absent: S4 exists to remove it. */
+ *  geo <-> geocode is deliberately absent: it is scheduled for removal. */
 const CORE_CLUSTER_CYCLE_ALLOWLIST: ReadonlyMap<string, string> = new Map([
   [
     "layer<->leaflet",

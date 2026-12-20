@@ -2,7 +2,6 @@
 // Final ownership follows the runtime split; do not anchor new logic here
 // — add it to the owning runtime module.
 import type { CAP_TIER, PANE_ROLE } from "../const.js";
-import type { LabelConfig } from "../intent.js";
 import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type {
   AuthorZoomRange,
@@ -10,6 +9,7 @@ import type {
   LayerKind,
   LayerRecord,
 } from "../model/layer.js";
+import type { LayerStylePatch } from "../query/type.js";
 import type { LayerRole } from "../role.js";
 
 /** Where a layer's paint actually lives. `LayerRegistry.carrierFor` builds it
@@ -236,19 +236,20 @@ interface LayerCarrierProbe {
 }
 
 /** Options for registerLayer / createLayerInfo. */
-/** One delegated-style write patch. `label` and `border` are the two
- *  presentation groups a component owns today; a group is absent when the
- *  caller wrote nothing for it, so the component keeps its current value. */
-type DelegatedStylePatch = {
-  label?: Partial<LabelConfig>;
-  border?: { color?: string; weight?: number };
-};
+/** One delegated-style write patch: the public style patch shape, reused so a
+ *  component hook and the LayerAPI contract cannot drift into two shapes. A
+ *  group is absent when the caller wrote nothing for it, so the component
+ *  keeps its current value. */
+type DelegatedStylePatch = LayerStylePatch;
 
-/** The component's single delegated-style write. LayerAPI.setLabel /
- *  setBorder validate the patch against the core seams and hand it here; the
- *  component owns the value, the repaint and its own persistence, and
- *  publishes LAYER_STYLE_CHANGE once per accepted patch. */
-type StyleApply = (patch: DelegatedStylePatch) => void;
+/** The component's single delegated-style write. LayerAPI.setStyle
+ *  validates the patch against the core seams and hands it here; the
+ *  component owns the value, the repaint and its own persistence, and returns
+ *  whether it painted anything. It does not announce: the LayerAPI funnel
+ *  (core/layer/runtime/styleCommit) publishes LAYER_STYLE_CHANGE once for an
+ *  accepted
+ *  patch, so the event cannot double when a component repaints. */
+type StyleApply = (patch: DelegatedStylePatch) => boolean;
 
 interface RegisterLayerOpts {
   id: string;
@@ -341,7 +342,7 @@ interface RegisterLayerOpts {
    *  the registry owns itself (GeoJson / vector layers). */
   styleProvider?: (() => Record<string, unknown>) | null;
   /** The one delegated-style write hook (see {@link StyleApply}). Replaces the
-   *  old per-key setter map: the drawer calls LayerAPI.setLabel/setBorder and
+   *  old per-key setter map: the drawer calls the style contract and
    *  this hook lands the validated patch on the component. */
   styleApply?: StyleApply | null;
   /** Python CONFIG defaults for the delegated style fields. The drawer's Reset

@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/domain/labelWrite — direct coverage for the two guard gates that the controller behavior suite cannot reach.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LayerRegistry } from "#core/layer/index.js";
+import { type LayerRegistry, STYLE_ORIGIN } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -18,7 +18,7 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", {})).toBe(false);
+    expect(part.setLabel("x", {}, STYLE_ORIGIN.PANEL)).toBe(false);
     expect(apply).not.toHaveBeenCalled();
   });
 
@@ -29,7 +29,8 @@ describe("createLabelWritePart edge gates", () => {
     vi.spyOn(registry, "getDimension").mockReturnValue(undefined);
     const setConfig = vi.fn();
     const part = createLabelWritePart({
-      uiOf: () => ({ saveState: vi.fn() }) as unknown as LayerUI,
+      uiOf: () =>
+        ({ saveState: vi.fn(), events: { publish: vi.fn() } }) as unknown as LayerUI,
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
       labelOf: () =>
         ({
@@ -39,7 +40,7 @@ describe("createLabelWritePart edge gates", () => {
         }) as unknown as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: false })).toBe(false);
+    expect(part.setLabel("x", { show: false }, STYLE_ORIGIN.PANEL)).toBe(false);
     expect(setConfig).not.toHaveBeenCalled();
   });
 
@@ -60,36 +61,134 @@ describe("createLabelWritePart edge gates", () => {
     };
     const setConfig = vi.fn();
     const part = createLabelWritePart({
-      uiOf: () => ({ saveState: vi.fn() }) as unknown as LayerUI,
+      uiOf: () =>
+        ({ saveState: vi.fn(), events: { publish: vi.fn() } }) as unknown as LayerUI,
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
       labelOf: () =>
         ({
           getConfig: vi.fn(() => base),
+          hasConfig: () => true,
           setConfig,
           renderLabels: vi.fn(),
         }) as unknown as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: true, unknownKey: 1 } as never)).toBe(true);
+    expect(
+      part.setLabel("x", { show: true, unknownKey: 1 } as never, STYLE_ORIGIN.PANEL),
+    ).toBe(true);
     expect(setConfig).toHaveBeenCalledWith("x", { ...base, show: true });
   });
 
   it("a delegated layer hands the patch to styleApply and never persists", () => {
     // D2 P3-B: styleApply is the component's one write hook; persisting here
     // would be invisible because the provider wins on read.
-    const apply = vi.fn();
+    const apply = vi.fn(() => true);
     const setConfig = vi.fn();
     const saveState = vi.fn();
     const part = createLabelWritePart({
       uiOf: () => ({ saveState }) as unknown as LayerUI,
       registryOf: () =>
-        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerRegistry,
+        ({
+          get: () => ({
+            styleApply: apply,
+            styleProvider: () => ({ labelShow: true }),
+          }),
+        }) as unknown as LayerRegistry,
       labelOf: () => ({ setConfig }) as unknown as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: true })).toBe(true);
-    expect(apply).toHaveBeenCalledWith({ label: { show: true } });
+    expect(part.setLabel("x", { show: false }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(apply).toHaveBeenCalledWith({ label: { show: false } });
     expect(setConfig).not.toHaveBeenCalled();
     expect(saveState).not.toHaveBeenCalled();
+  });
+
+  it("announces exactly one style commit with the caller's origin", () => {
+    vi.spyOn(registry, "getDimension").mockReturnValue({ gate: () => true } as never);
+    const publish = vi.fn();
+    const part = createLabelWritePart({
+      uiOf: () => ({ saveState: vi.fn(), events: { publish } }) as unknown as LayerUI,
+      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      labelOf: () =>
+        ({
+          getConfig: () => ({ show: false }),
+          hasConfig: () => true,
+          setConfig: vi.fn(),
+          renderLabels: vi.fn(),
+        }) as unknown as LabelManager,
+      warn: vi.fn(),
+    });
+    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith(
+      "foliplus:layer:style-change",
+      { id: "x" },
+      STYLE_ORIGIN.PANEL,
+    );
+  });
+
+  it("keeps a delegated no-op silent", () => {
+    const publish = vi.fn();
+    const part = createLabelWritePart({
+      uiOf: () => ({ events: { publish } }) as unknown as LayerUI,
+      registryOf: () =>
+        ({ get: () => ({ styleApply: () => false }) }) as unknown as LayerRegistry,
+      labelOf: () => ({}) as LabelManager,
+      warn: vi.fn(),
+    });
+    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PROGRAMMATIC)).toBe(false);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("propagates a delegated throw without announcing", () => {
+    const publish = vi.fn();
+    const part = createLabelWritePart({
+      uiOf: () => ({ events: { publish } }) as unknown as LayerUI,
+      registryOf: () =>
+        ({
+          get: () => ({
+            styleProvider: () => ({ labelShow: true }),
+            styleApply: () => {
+              throw new Error("style boom");
+            },
+          }),
+        }) as unknown as LayerRegistry,
+      labelOf: () => ({}) as LabelManager,
+      warn: vi.fn(),
+    });
+    expect(() =>
+      part.setLabel("x", { show: false }, STYLE_ORIGIN.PROGRAMMATIC),
+    ).toThrow("style boom");
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("warns and refuses an owned write with no panel", () => {
+    const warn = vi.fn();
+    const part = createLabelWritePart({
+      uiOf: () => null,
+      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      labelOf: () => ({}) as LabelManager,
+      warn,
+    });
+    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it("refuses a delegated write with no panel", () => {
+    const apply = vi.fn(() => true);
+    const part = createLabelWritePart({
+      uiOf: () => null,
+      registryOf: () =>
+        ({
+          get: () => ({
+            styleApply: apply,
+            styleProvider: () => ({ labelShow: true }),
+          }),
+        }) as unknown as LayerRegistry,
+      labelOf: () => ({}) as LabelManager,
+      warn: vi.fn(),
+    });
+    expect(part.setLabel("x", { show: false }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(apply).not.toHaveBeenCalled();
   });
 });
