@@ -213,4 +213,46 @@ describe("createStyleWritePart", () => {
     ).toThrow("style boom");
     expect(publish).not.toHaveBeenCalled();
   });
+
+  it("runs the delegated write directly when no event bus is attached", () => {
+    const apply = vi.fn(() => true);
+    const { part } = setup({
+      border: planOf("changed"),
+      layer: { styleApply: apply },
+    });
+    expect(part.commit("x", { border: { weight: 2 } }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(apply).toHaveBeenCalledWith({ label: undefined, border: { weight: 2 } });
+  });
+
+  it("still lands the border when the label owner reports no write", () => {
+    const labelCommit = vi.fn(() => false);
+    const borderCommit = vi.fn(() => true);
+    const { part } = setup({
+      label: planOf("changed", labelCommit),
+      border: planOf("changed", borderCommit),
+    });
+    expect(
+      part.commit(
+        "x",
+        { label: { show: true }, border: { weight: 2 } },
+        STYLE_ORIGIN.PANEL,
+      ),
+    ).toBe(true);
+    expect(labelCommit).toHaveBeenCalledTimes(1);
+    expect(borderCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the label's successful write when the border owner reports no write", () => {
+    const { part } = setup({
+      label: planOf("changed", () => true),
+      border: planOf("changed", () => false),
+    });
+    expect(
+      part.commit(
+        "x",
+        { label: { show: true }, border: { weight: 2 } },
+        STYLE_ORIGIN.PANEL,
+      ),
+    ).toBe(true);
+  });
 });
