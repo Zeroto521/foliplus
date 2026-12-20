@@ -367,7 +367,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "S2 appends its reviewed provenance entries to this allowlist; the pin follows main's current blob so a later main hunk in the allowlist resurfaces instead of being suppressed.",
-    "mainBlob": "9e249ee55172cf0bca85c518fd9ef1d30fc99afa"
+    "mainBlob": "523d1e1e99d195cac0c4cb8341096267195a2935"
   },
   {
     "file": "test/js/control/MeasureControl/store.test.ts",
