@@ -135,10 +135,6 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "type-only filter store port contracts; behaviour is pinned by filterStore.test and the filter guards",
   "core/layer/model/util":
     "covered by the aggregate test/js/core/layer/command/operation.aggregate.test.ts",
-  "core/persistence/record":
-    "internal authority of the persistence kernel (no barrel export); behaviour is pinned by core/persistence/kernel.test.ts (registration, raw passthrough, transactions, drop, structural sharing) and queue.test.ts",
-  "core/persistence/storage":
-    "thin port over the platform storage helpers; behaviour is pinned through the injected in-memory port in core/persistence/kernel.test.ts and by the storage-key-scope guard",
 
   "core/leaflet/markerColorPreset":
     "preset data table pinned by test/js/script/check/marker-color-preset.test.ts",

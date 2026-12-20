@@ -249,6 +249,77 @@ describe("persistence queue", () => {
     expect(storage.counts.writes).toBe(5);
   });
 
+  it("a re-entrant failure hook keeps the retry chain bounded and parks the record", () => {
+    // The terminal failure is reported just before the record is parked. An
+    // owner hook that flushes synchronously re-enters the queue while the
+    // outer call is still un-terminal: the inner manual flush restarts the
+    // budget and schedules one retry, then the outer call parks the record.
+    // The retry chain must stay bounded and end parked, not loop.
+    vi.useFakeTimers();
+    const storage = flakyStorage(99);
+    let flushedFromHook = false;
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: storage.port,
+        debounceMs: 5,
+        retryDelaysMs: [10, 20],
+        onFailure: () => {
+          if (flushedFromHook) return;
+          flushedFromHook = true;
+          handle.flush();
+        },
+      },
+    ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => 1);
+    vi.advanceTimersByTime(5); // initial write fails
+    vi.advanceTimersByTime(10); // retry 1 fails
+    vi.advanceTimersByTime(20); // retry 2 fails -> hook reflushes -> terminal
+    expect(storage.counts.writes).toBe(4);
+    expect(flushedFromHook).toBe(true);
+    // The retry the inner flush scheduled still runs, and its own budget is
+    // the fresh one, so it backs off once more before the record is parked.
+    vi.advanceTimersByTime(10);
+    expect(storage.counts.writes).toBe(5);
+    vi.advanceTimersByTime(20);
+    expect(storage.counts.writes).toBe(6);
+    vi.advanceTimersByTime(1000);
+    expect(storage.counts.writes).toBe(6);
+    expect(handle.read()!.value).toBe(1);
+  });
+
+  it("a transaction after the terminal failure still runs and retries once", () => {
+    // The transaction's read-merge flush is not owner-driven, so it starts
+    // while the record is parked: it must not schedule a retry on its own.
+    // Only its final manual flush restarts the budget.
+    vi.useFakeTimers();
+    const storage = flakyStorage(99);
+    const { handle, domain } = openValue(storage);
+    domain.submit(() => 1);
+    vi.advanceTimersByTime(5); // initial write fails
+    vi.advanceTimersByTime(10); // retry 1 fails
+    vi.advanceTimersByTime(20); // retry 2 fails -> terminal
+    expect(storage.counts.writes).toBe(3);
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", numberCodec).submit(value => (value ?? 0) + 1);
+      }),
+    ).toBe(false);
+    // The read-merge flush and the final flush each tried once; the authority
+    // kept the staged update even though neither write landed.
+    expect(storage.counts.writes).toBe(5);
+    expect(handle.read()!.value).toBe(2);
+    // Exactly one retry is pending, scheduled by the manual final flush; the
+    // fresh budget then backs off once more and parks the record.
+    vi.advanceTimersByTime(10);
+    expect(storage.counts.writes).toBe(6);
+    vi.advanceTimersByTime(20);
+    expect(storage.counts.writes).toBe(7);
+    vi.advanceTimersByTime(1000);
+    expect(storage.counts.writes).toBe(7);
+  });
+
   it("isolates one throwing reducer inside a merged owner update", () => {
     const storage = flakyStorage();
     const failures: any[] = [];
