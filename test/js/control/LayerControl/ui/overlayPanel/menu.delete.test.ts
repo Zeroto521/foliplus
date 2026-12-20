@@ -218,7 +218,7 @@ describe("LayerUI menu", () => {
 
     function clickMenu(li: HTMLElement) {
       // The listener is bound to the menu owner's ui, so the second control's
-      // entry dispatches into its own arm state.
+      // entry dispatches into its own confirming state.
       li.click();
     }
 
@@ -447,7 +447,7 @@ describe("LayerUI menu", () => {
       expect(item.querySelectorAll(".foliplus-layer-more-menu").length).toBe(0);
     });
 
-    it("auto-disconfirms after the arm timeout", () => {
+    it("auto-disconfirms after the confirmation timeout", () => {
       vi.useFakeTimers();
       try {
         const item = findItem(ui, "overlay1");
@@ -479,9 +479,9 @@ describe("LayerUI menu", () => {
       }
     });
 
-    it("keeps another control's pending delete armed", () => {
+    it("keeps another control's pending delete in its confirmation window", () => {
       // Two LayerControls on one page are a supported rendering model: each
-      // control owns its arming state, so one control arming or closing its
+      // control owns its confirming state, so one control confirming or closing its
       // delete entry never walks back the other's. This used to be module-level
       // state, so the second control's confirm/close silently disarmed the
       // first one's pending delete.
@@ -489,7 +489,7 @@ describe("LayerUI menu", () => {
       // A document has a single focus owner, so two live menus cannot stay open
       // at the same time (opening the second one blurs the first). The second
       // control's panel is detached here so the first menu keeps focus and the
-      // assertion is about the arm state machine, not about focus.
+      // assertion is about the confirmation state machine, not about focus.
       const second = initFixture();
       second.ui.uiContainer?.remove();
 
@@ -505,7 +505,7 @@ describe("LayerUI menu", () => {
       clickMenu(deleteB);
 
       expect(deleteB.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(true);
-      // Arming B leaves A armed, still showing its confirm label.
+      // Confirming B leaves A confirming, still showing its confirm label.
       expect(deleteA.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(true);
       expect(deleteA.querySelector(CONST.SEL.MENU_DELETE_LABEL)!.textContent).toBe(
         "LayerControl.delete_confirm",
@@ -518,11 +518,11 @@ describe("LayerUI menu", () => {
       second.manager?.debouncedEnforce?.cancel?.();
     });
 
-    it("runs each control's arm timeout on its own clock", () => {
+    it("runs each control's confirmation timeout on its own clock", () => {
       const second = initFixture();
       second.ui.uiContainer?.remove();
       // initFixture runs its attach pass on fake timers and restores the real
-      // clock, so the arm timers under test start here.
+      // clock, so the confirmation timers under test start here.
       vi.useFakeTimers();
       try {
         const itemA = findItem(ui, "overlay1");
@@ -536,7 +536,7 @@ describe("LayerUI menu", () => {
         const deleteB = deleteEntryOf(itemB);
         clickMenu(deleteB);
 
-        // B arming must not clear A's timer: A is still inside its 3s window.
+        // B confirming must not clear A's timer: A is still inside its 3s window.
         expect(deleteA.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(
           true,
         );
@@ -569,7 +569,7 @@ describe("LayerUI menu", () => {
 
       ui.unbindEvents();
 
-      // The arm timeout is the panel's timer, not a module-level one: its
+      // The confirmation timeout is the panel's timer, not a module-level one: its
       // teardown disposes the owner, so no later tick can walk the confirm
       // back on a panel that is gone.
       expect(ui.timers.disposed).toBe(true);
@@ -590,7 +590,7 @@ describe("LayerUI menu", () => {
       expect(deleteSpy).toHaveBeenCalledWith("overlay1");
     });
 
-    it("activateDeleteItem no-ops on an entry it cannot arm", () => {
+    it("activateDeleteItem no-ops on an entry it cannot confirm", () => {
       // confirmDelete needs the label span to swap its text. Without one it stops
       // rather than confirming a blank entry, and reports false so the caller
       // leaves the menu open.
@@ -730,7 +730,7 @@ describe("LayerUI menu", () => {
           `button[data-action="${CONST.ACTION.DELETE_FOLDER}"]`,
         ) as HTMLLIElement;
         expect(folderLi).not.toBeNull();
-        // Arm, then confirm.
+        // Enter confirming, then confirm.
         folderLi.click();
         folderLi.click();
         // Again the key: the member's assignment was overwritten above to the
@@ -761,7 +761,7 @@ describe("LayerUI menu", () => {
         // The key is the identity, and the row still carries it, so the confirm
         // goes through.
         folderRow.removeAttribute(CONST.DATA.FOLDER_NAME);
-        // Arm, then confirm.
+        // Enter confirming, then confirm.
         folderLi.click();
         folderLi.click();
         expect(folderSpy).toHaveBeenCalledWith(
@@ -800,7 +800,7 @@ describe("LayerUI menu", () => {
         const folderLi = folderRow.querySelector(
           `button[data-action="${CONST.ACTION.DELETE_FOLDER}"]`,
         ) as HTMLLIElement;
-        // Arm, then confirm: the confirm is the no-op, not the arm.
+        // Arm, then confirm: the confirm is the no-op, not the confirming step.
         folderLi.click();
         folderLi.click();
         expect(folderSpy).not.toHaveBeenCalled();
