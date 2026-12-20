@@ -333,5 +333,10 @@
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "B4a merged main through 9d5fd5e; the measured production module count on the merged tree is 450, so the ratchet pin moved from 448 to 450. Main's entries are preserved and no main hunk was reverted.",
     "mainBlob": "6c64107f144ce31f601c1140ebd6da3bba5f919c"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "B4b-1 (#2394) adds core/layer/runtime/viewChange.ts on the merged tree: main's exact production-module pin is 450 and this branch measures 451, so the merge resolution cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "mainBlob": "cd0b17a02367e2121a47daf1316aeb0bbf0e7c8e"
   }
 ]
