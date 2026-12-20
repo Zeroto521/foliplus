@@ -320,6 +320,33 @@ describe("record authority", () => {
     }
   });
 
+  it("skips a staged update whose domain an earlier reducer disposed", () => {
+    // A reducer is supposed to be pure, but nothing stops it from disposing
+    // its own domain handle. That unloads the codec mid-transaction, so the
+    // next staged entry for the domain must be skipped instead of crashing,
+    // and the envelope keeps the raw value captured at dispose time.
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    const owner = handle.domain("value", numberCodec);
+    owner.submit(() => 1);
+    handle.flush();
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", numberCodec).submit(value => {
+          owner.dispose();
+          return (value ?? 0) + 1;
+        });
+        tx.domain("value", numberCodec).submit(value => (value ?? 0) + 10);
+      }),
+    ).toBe(true);
+    // The dispose serialized the authority (1) before the second staged
+    // update could apply, so the committed envelope is 1, not 12.
+    expect(store.get("probe")).toEqual({ version: 1, value: 1 });
+    expect(handle.read()).toEqual({ version: 1, value: 1 });
+  });
+
   // Documented-but-unreachable defensive branches (nothing is ignored and no
   // `// v8 ignore` is used):
   // - record.ts:227 (`disposeDomain` early return): the only caller is a
