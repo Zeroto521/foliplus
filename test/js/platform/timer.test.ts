@@ -53,7 +53,7 @@ describe("createTimers", () => {
     vi.advanceTimersByTime(50);
     timers.timeout("opacity:L1", second, 100);
 
-    // One name, one live timer: the first arm must not survive its replacement.
+    // One name, one live timer: the first schedule must not survive its replacement.
     expect(timers.names()).toEqual(["opacity:L1"]);
     vi.advanceTimersByTime(100);
 
@@ -188,18 +188,18 @@ describe("createTimers", () => {
     vi.advanceTimersByTime(100);
 
     // The callback leaves the map before running, so its own re-schedule is not
-    // cancelled by the release that the fired arm would otherwise trigger.
+    // cancelled by the release that the fired schedule would otherwise trigger.
     expect(runs).toEqual([0, 1, 2]);
     expect(timers.names()).toEqual([]);
   });
 
-  it("re-arms the same name in place: only the latest callback runs", () => {
+  it("replaces a live timeout of the same name in place: only the latest callback runs", () => {
     const timers = createTimers();
     const first = vi.fn();
     const second = vi.fn();
 
-    // No time passes between the arms: the first timeout must be cancelled by
-    // the re-arm itself, not by reaching its deadline.
+    // No time passes between schedules: the first timeout must be cancelled by
+    // the reschedule itself, not by reaching its deadline.
     timers.timeout("paint", first, 100);
     timers.timeout("paint", second, 100);
     expect(timers.names()).toEqual(["paint"]);
@@ -209,23 +209,23 @@ describe("createTimers", () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps different names on independent deadlines while one re-arms", () => {
+  it("keeps different names on independent deadlines while one is rescheduled", () => {
     const timers = createTimers();
     const short = vi.fn();
     const long = vi.fn();
-    const rearmed = vi.fn();
+    const rescheduled = vi.fn();
 
     timers.timeout("short", short, 10);
     timers.timeout("long", long, 100);
     vi.advanceTimersByTime(8);
-    timers.timeout("short", rearmed, 10);
+    timers.timeout("short", rescheduled, 10);
 
     vi.advanceTimersByTime(2);
-    // The re-arm restarted "short"; the untouched "long" keeps its deadline.
+    // The reschedule restarted "short"; the untouched "long" keeps its deadline.
     expect(short).not.toHaveBeenCalled();
-    expect(rearmed).not.toHaveBeenCalled();
+    expect(rescheduled).not.toHaveBeenCalled();
     vi.advanceTimersByTime(8);
-    expect(rearmed).toHaveBeenCalledTimes(1);
+    expect(rescheduled).toHaveBeenCalledTimes(1);
     expect(long).not.toHaveBeenCalled();
     vi.advanceTimersByTime(100);
     expect(long).toHaveBeenCalledTimes(1);
@@ -240,13 +240,13 @@ describe("createTimers", () => {
     timers.timeout("job", once, 50);
     vi.advanceTimersByTime(50);
 
-    // One name, one kind: the interval was released when the timeout armed.
+    // One name, one kind: the interval was released when the timeout was scheduled.
     expect(tick).not.toHaveBeenCalled();
     expect(once).toHaveBeenCalledTimes(1);
     expect(timers.names()).toEqual([]);
   });
 
-  it("drops a throwing one-shot from the map so its name can be re-armed", () => {
+  it("drops a throwing one-shot from the map so its name can be scheduled again", () => {
     const timers = createTimers();
     const boom = vi.fn(() => {
       throw new Error("boom");
@@ -256,7 +256,7 @@ describe("createTimers", () => {
     timers.timeout("save", boom, 10);
     expect(() => vi.advanceTimersByTime(10)).toThrow("boom");
     // The dispatcher leaves the map before calling the callback: a throw is
-    // not a live timer, and the name is free for the next arm.
+    // not a live timer, and the name is free for the next schedule.
     expect(timers.names()).toEqual([]);
 
     timers.timeout("save", after, 10);
@@ -279,7 +279,7 @@ describe("createTimers", () => {
     expect(timers.names()).toEqual([]);
   });
 
-  it("does not run a stale timeout that was re-armed after it was queued", () => {
+  it("does not run a stale timeout that was rescheduled after it was queued", () => {
     const timers = createTimers();
     const stale = vi.fn();
     const latest = vi.fn();
@@ -288,7 +288,7 @@ describe("createTimers", () => {
     vi.advanceTimersByTime(90);
     timers.timeout("paint", latest, 100);
 
-    // The first arm's deadline passes; its id was cancelled by the re-arm.
+    // The prior schedule's deadline passes; its id was cancelled by the reschedule.
     vi.advanceTimersByTime(10);
     expect(stale).not.toHaveBeenCalled();
     expect(latest).not.toHaveBeenCalled();

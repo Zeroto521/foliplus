@@ -42,8 +42,8 @@ import type { Timers } from "./type.js";
 // `clear` or `dispose` is a no-op, so a shared teardown path cannot
 // double-release.
 
-/** One arm-able timer: the id and how to release it. A timeout also keeps its
- *  callback and the one dispatcher, so re-arming a live name reuses them
+/** One live timer: the id and how to release it. A timeout also keeps its
+ *  callback and the one dispatcher, so rescheduling a live name reuses them
  *  instead of allocating a handle and two closures per call. */
 type TimeoutHandle = {
   readonly kind: "timeout";
@@ -80,11 +80,12 @@ const createTimers = (): Timers => {
     cancel(handle);
   };
 
-  /** One entry point for every arm: release the previous timer, then arm. */
-  const schedule = (name: string, arm: () => TimerHandle): void => {
+  /** One entry point for every scheduled timer: release the previous timer,
+   *  then schedule its replacement. */
+  const schedule = (name: string, createHandle: () => TimerHandle): void => {
     if (disposed) return;
     release(name);
-    live.set(name, arm());
+    live.set(name, createHandle());
   };
 
   return {
@@ -95,7 +96,7 @@ const createTimers = (): Timers => {
       if (disposed) return;
       const existing = live.get(name);
       if (existing?.kind === "timeout") {
-        // Re-arm in place: a debounce resets the same timer on every patch.
+        // Reschedule in place: a debounce resets the same timer on every patch.
         clearTimeout(existing.id);
         existing.fn = fn;
         existing.id = setTimeout(existing.fire, ms);
