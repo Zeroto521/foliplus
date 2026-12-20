@@ -8,7 +8,6 @@ import type { createCounts } from "../count.js";
 import type { FilterCache } from "../filterCache.js";
 import type { LayerOrchestration } from "../orchestration.js";
 import {
-  EVENTS,
   type EventOrigin,
   ORIGIN_KIND,
   SYSTEM_VIA,
@@ -27,6 +26,8 @@ import {
   type LayerRegistry,
   type OrderDoc,
   ROLE,
+  announceLayerDeleted,
+  announceLayerRemoved,
   type createLeafElementCache,
   type createLeafHiddenIndex,
   invalidateFilterLeafSet,
@@ -363,11 +364,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       if (!gate()) return false;
       emitLayerChange(id, layerInfo.kind, operation);
       if (!gate()) return false;
-      operation.emit(
-        EVENTS.LAYER_REMOVED,
-        { id },
-        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-      );
+      announceLayerRemoved(id, operation);
       return true;
     } finally {
       host.retirementReplacements = outerReplacements;
@@ -417,11 +414,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       // of a clear must erase, or the next draw inherits the half nobody
       // pruned. The operation collects the handler failures, so the cleanup
       // still runs even when an earlier consumer throws.
-      operation.emit(
-        EVENTS.LAYER_DELETED,
-        { id },
-        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-      );
+      announceLayerDeleted(id, operation);
       const { intentDropped } = domain.deleteEntry(id);
       // A clear drops the previous draw's leaves; keep no strong hidden set.
       hiddenIndex.delete(id);
