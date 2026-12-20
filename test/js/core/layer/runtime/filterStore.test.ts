@@ -109,7 +109,7 @@ describe("filterStore — write funnel", () => {
     expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(enumFilter("marker"));
     expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(true);
     expect(host.apply).toHaveBeenCalledWith(enumFilter("marker"));
-    expect(host.publish).toHaveBeenCalledWith(enumFilter("marker"));
+    expect(host.publish).not.toHaveBeenCalled();
     expect(snapshot()).toEqual({
       L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: enumFilter("marker") } },
     });
@@ -117,19 +117,18 @@ describe("filterStore — write funnel", () => {
     expect(writes[0].layerId).toBe("L1");
   });
 
-  it("invalidates the leaf-set cache inside the commit, before apply and publish", () => {
+  it("invalidates the leaf-set cache inside the commit, before apply", () => {
     const { store } = createMemoryStore();
     const calls: string[] = [];
     store.registerHost("L1", FILTER_SOURCE.GENERIC, {
       normalize: filter => filter,
       invalidate: () => calls.push("invalidate"),
       apply: () => calls.push("apply"),
-      publish: () => calls.push("publish"),
     });
     expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toBe(
       true,
     );
-    expect(calls).toEqual(["invalidate", "apply", "publish"]);
+    expect(calls).toEqual(["invalidate", "apply"]);
   });
 
   it("invalidates before re-applying a declaration on reset", () => {
@@ -139,13 +138,12 @@ describe("filterStore — write funnel", () => {
       normalize: filter => filter,
       invalidate: () => calls.push("invalidate"),
       apply: () => calls.push("apply"),
-      publish: () => calls.push("publish"),
     });
     store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
     calls.length = 0;
     store.reset("L1", FILTER_SOURCE.GENERIC);
-    expect(calls).toEqual(["invalidate", "apply", "publish"]);
+    expect(calls).toEqual(["invalidate", "apply"]);
   });
 
   it("reset(layerId, source) clears only that namespace and leaves siblings", () => {
@@ -195,7 +193,7 @@ describe("filterStore — write funnel", () => {
     expect(clearPersist).not.toHaveBeenCalled();
   });
 
-  it("a publish side effect cannot substitute for the doc record", () => {
+  it("never calls a host publish side effect (core owns the event)", () => {
     const { store, writes } = createMemoryStore();
     const rogueHost: FilterSourceHost = {
       ...makeEnumHost(["marker"]),
@@ -208,7 +206,7 @@ describe("filterStore — write funnel", () => {
     store.reset("L1", FILTER_SOURCE.GENERIC);
     expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
     expect(writes.length).toBe(2);
-    expect(window.localStorage.getItem("foliplus_measure_filter_L1")).not.toBeNull();
+    expect(window.localStorage.getItem("foliplus_measure_filter_L1")).toBeNull();
   });
 });
 
@@ -480,7 +478,7 @@ describe("filterStore — invariants", () => {
 
   it("drop is a no-op on an unregistered or empty source", () => {
     const { store, writes } = createMemoryStore();
-    expect(store.drop("L1", "ghost")).toBeUndefined();
+    expect(store.drop("L1", "ghost")).toBe(false);
     expect(store.sources("L1")).toEqual([]);
     expect(writes).toEqual([]);
   });
@@ -511,7 +509,7 @@ describe("filterStore — invariants", () => {
     expect(reads).toBe(2);
     expect(writes).toEqual([]);
     expect(host.apply).toHaveBeenCalledWith(enumFilter("marker"));
-    expect(host.publish).toHaveBeenCalledWith(enumFilter("marker"));
+    expect(host.publish).not.toHaveBeenCalled();
   });
 
   it("drop leaves a sibling host registered", () => {

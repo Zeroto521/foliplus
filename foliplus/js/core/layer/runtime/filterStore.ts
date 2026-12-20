@@ -53,6 +53,10 @@ class FilterHostFailure extends Error {
     readonly source: string,
     readonly operation: string,
     readonly cause: unknown,
+    /** Whether the store had already committed the new value when the host
+     *  callback threw. The committed state stands (there is no rollback), so
+     *  the caller still owes the change notification. */
+    readonly committed = false,
   ) {
     super(`filter host ${operation} failed for ${layerId}/${source}`);
     this.name = "FilterHostFailure";
@@ -64,11 +68,12 @@ const invokeHost = <T>(
   source: string,
   operation: string,
   run: () => T,
+  committed = false,
 ): T => {
   try {
     return run();
   } catch (error) {
-    throw new FilterHostFailure(layerId, source, operation, error);
+    throw new FilterHostFailure(layerId, source, operation, error, committed);
   }
 };
 
@@ -367,11 +372,8 @@ const createFilterStore = (
       if (filtersEqual(next, current) && (owned || next === undefined)) return false;
       commit(layerId, name, next);
       if (host) {
-        invokeHost(layerId, name, "invalidate", () => host.invalidate());
-        invokeHost(layerId, name, "apply", () => host.apply(next));
-        if (host.publish) {
-          invokeHost(layerId, name, "publish", () => host.publish!(next));
-        }
+        invokeHost(layerId, name, "invalidate", () => host.invalidate(), true);
+        invokeHost(layerId, name, "apply", () => host.apply(next), true);
       }
       return true;
     },
@@ -421,29 +423,33 @@ const createFilterStore = (
         // write and resurrects on a same-id re-add. Hosts are not called back:
         // the layer carrier is being torn down and the caller owns the
         // repaint/notification (see guide filterReset).
+        const hadState =
+          filters?.[layerId] !== undefined ||
+          (declarations.get(layerId)?.size ?? 0) > 0;
         disposeHostsOf(layerId);
         declarations.delete(layerId);
-        if (!filters?.[layerId]) return;
+        if (!filters?.[layerId]) return hadState;
         touchWholeLayer(layerId);
         persistence.write(clearFilterConditions(filters, layerId), layerId);
-        return;
+        return true;
       }
-      if (!isFilterConditionOwned(filters, layerId, source)) return;
+      if (!isFilterConditionOwned(filters, layerId, source)) return false;
       // Remove the source's intent (shared with `drop`), keeping the
       // declaration — a source reset returns to it (the reset contract).
       dropSource(layerId, source);
       const host = hosts.get(keyOf(layerId, source));
       const declared = declarations.get(layerId)?.get(source);
       if (host) {
-        invokeHost(layerId, source, "invalidate", () => host.invalidate());
-        invokeHost(layerId, source, "apply", () => host.apply(declared));
-        if (host.publish) {
-          invokeHost(layerId, source, "publish", () => host.publish!(declared));
-        }
+        invokeHost(layerId, source, "invalidate", () => host.invalidate(), true);
+        invokeHost(layerId, source, "apply", () => host.apply(declared), true);
       }
+      return true;
     },
     drop(layerId, source) {
       const filters = readFilters();
+      const hadValue =
+        store.isOwned(layerId, source) ||
+        store.getFilter(layerId, source) !== undefined;
       // A departed source is gone: its declaration is stale and must not
       // re-seed a future re-add of the same id. The host must leave the
       // registry too, or an eager-registered surface (a layer's generic
@@ -456,6 +462,7 @@ const createFilterStore = (
       declarations.get(layerId)?.delete(source);
       hosts.delete(keyOf(layerId, source));
       hostDisposers.delete(keyOf(layerId, source));
+      return hadValue;
     },
     filterModel(layerId, name) {
       const host = hosts.get(keyOf(layerId, name));

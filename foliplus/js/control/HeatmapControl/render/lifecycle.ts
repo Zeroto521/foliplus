@@ -2,12 +2,7 @@
 import * as CONST from "../const.js";
 import type { HeatmapHost } from "../manager/type.js";
 import { rebuildLayerDropdown, resetPanel } from "../ui/index.js";
-import {
-  EVENTS,
-  INTENT_VIA,
-  ORIGIN_KIND,
-  SettledOperation,
-} from "#core/event/index.js";
+import { EVENTS, SettledOperation } from "#core/event/index.js";
 import { LAYER_COMMAND, NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
@@ -68,10 +63,8 @@ const bindMapEvents = (m: HeatmapHost) => {
     // state, and a map can lose a source layer before (or without) a panel.
     if (m.selectedLayerId && !m.pointLayers.some(p => p.id === m.selectedLayerId)) {
       const departed = m.selectedLayerId;
-      // Record whether the departed source carried a filter before the
-      // store drops it: the notification below must still fire after the
-      // local cleanup has run. A departed source must not re-render the
-      // heatmap, so the store's drop removes the record without applying.
+      // Whether the departed source carried a filter still gates the local
+      // config save; the notification itself is the core runtime's.
       const slot = m.layerApi.getFilterSlot(m.layerId, departed);
       const hadFilter = slot !== null && (slot.owned || slot.value !== undefined);
       m.selectedLayerId = null;
@@ -81,17 +74,10 @@ const bindMapEvents = (m: HeatmapHost) => {
         source: departed,
       });
       if (hadFilter) m.saveConfig();
-      // published through one operation so a throwing terminal count
-      // consumer cannot cut the filter signal off.
+      // The filter notification is the core runtime's (the drop above); this
+      // operation only settles the canvas clear.
       const operation = new SettledOperation(m.events);
       m.clearHeatmapCanvas(operation);
-      if (hadFilter) {
-        operation.emit(
-          EVENTS.LAYER_FILTER_CHANGE,
-          { id: m.layerId },
-          { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-        );
-      }
       operation.throwIfFailed();
     }
     if (m.ui) rebuildLayerDropdown(m.ui);
