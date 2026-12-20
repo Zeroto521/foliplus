@@ -205,6 +205,16 @@ const PRIMITIVES: Primitive[] = [
       },
     ],
   },
+  {
+    name: "leafProperties",
+    owner: "core/value/field.ts",
+    shapes: [
+      {
+        pattern: "feature\\?:\\s*\\{\\s*properties\\?:\\s*Record<string, unknown>",
+        why: "a second leaf→feature.properties cast drifts from the owner's optional-chain read; label, value, paint, filter and stroke would disagree about which properties a leaf has",
+      },
+    ],
+  },
 ];
 
 const patternOf = (name: string, index: number): string => {

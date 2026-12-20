@@ -201,3 +201,4 @@ export {
   numericPropertiesKeys,
   resolveField,
 };
+export type { FeatureCarrier };

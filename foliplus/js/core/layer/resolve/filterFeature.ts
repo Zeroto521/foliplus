@@ -38,6 +38,7 @@ import {
 } from "../model/filterAst.js";
 import type { LabelAwareLayer } from "../model/layer.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
+import type { FeatureCarrier } from "#core/value/field.js";
 import {
   booleanEnumLabel,
   compiledMatches,
@@ -79,7 +80,7 @@ type LayerFilterFeatures = {
 };
 
 /** Feature leaf carrying GeoJSON properties (Path or Marker). */
-type FeatureLeaf = L.Layer & { feature?: { properties?: Record<string, unknown> } };
+type FeatureLeaf = L.Layer & FeatureCarrier;
 
 /** A geometry leaf per `countFeatureGeometry` (core/layer/geometry.ts): Polygon /
  *  Polyline / any point-capability leaf (`getLatLng`, regardless of `.feature`).
