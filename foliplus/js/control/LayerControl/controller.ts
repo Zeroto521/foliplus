@@ -29,12 +29,10 @@ import { revealLayer } from "./ui/reveal.js";
 import {
   EVENTS,
   type EventBus,
-  type EventOrigin,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   SYSTEM_VIA,
   SettledOperation,
-  type ViewChangeHint,
   ensureEvents,
   publish,
 } from "#core/event/index.js";
@@ -90,6 +88,7 @@ import {
   type StyleApply,
   SurfaceIndex,
   UI_INTENT,
+  ViewChangeChannel,
   type VisibilityQuery,
   type VisibilityVerdict,
   applyLeafClass,
@@ -243,16 +242,11 @@ class LayerController implements LayerAPI {
    *  after the outer apply settles, never nested inside its effects. */
   private applyInFlight = false;
   private readonly applyQueue: Array<() => void> = [];
-  /** The version most recently published on LAYER_VIEW_CHANGED. The one
-   *  publication seam below never emits twice for a version, whether the
-   *  version came from runEffects or from a panel-only bump. */
-  private lastPublishedViewVersion = -1;
-  /** Hints/origin/operation for a projection-only apply. The ABSENT command
-   *  below changes no doc but still goes through the one apply funnel, so the
-   *  view version has exactly one allocation site (runEffects). */
-  private pendingViewHints: readonly ViewChangeHint[] | null = null;
-  private pendingViewOperation: SettledOperation | null = null;
-  private pendingViewOrigin: EventOrigin | null = null;
+  /** The single LAYER_VIEW_CHANGED emitter (core/layer/runtime/viewChange).
+   *  It owns the version dedupe, the payload, the default origin and the
+   *  pending context a projection-only apply needs; this controller only
+   *  supplies the bus and the forced-ABSENT apply. */
+  private viewChanges!: ViewChangeChannel;
   /** Ids re-registered during an in-flight retirement fan-out. Registration
    *  marks this directly; the old row-event listeners are gone with the
    *  collapsed event table. */
@@ -559,10 +553,18 @@ class LayerController implements LayerAPI {
       },
       beginOperation: () => this.beginOperation(),
       announceViewChange: (hints, operation, origin) =>
-        this.announceViewChange(hints, operation, origin),
+        this.viewChanges.announce(hints, operation, origin),
     });
     this.configRef = env.config;
     this.events = ensureEvents(this.map);
+    this.viewChanges = new ViewChangeChannel({
+      events: this.events,
+      applyProjection: () =>
+        this.applyCommand({
+          type: COMMAND_TYPES.ABSENT,
+          opts: { persist: false, force: true },
+        }),
+    });
     this.queryWalk = createQueryWalk({
       resolveLayer: idOrInfo => this.domain.findLayer(idOrInfo),
     });
@@ -857,7 +859,7 @@ class LayerController implements LayerAPI {
       beginOperation: () => this.beginOperation(),
       markRetirementReplacement: id => this.markRetirementReplacement(id),
       announceViewChange: (hints, operation, origin) =>
-        this.announceViewChange(hints, operation, origin),
+        this.viewChanges.announce(hints, operation, origin),
       stopOnFailure: operation => this.stopOnFailure(operation),
       replayStoredState: id => this.replayStoredState(id),
       invalidateDerived: () => this.invalidateDerived(),
@@ -888,7 +890,7 @@ class LayerController implements LayerAPI {
       apply: command => this.applyCommand(command),
       beginOperation: () => this.beginOperation(),
       announceViewChange: (hints, operation, origin) =>
-        this.announceViewChange(hints, operation, origin),
+        this.viewChanges.announce(hints, operation, origin),
       emitLayerChange: (id, kind, operation) =>
         this.emitLayerChange(id, kind, operation),
       invalidateDerived: () => this.invalidateDerived(),
@@ -982,13 +984,9 @@ class LayerController implements LayerAPI {
           normalizeGroups: z => this.layerRegistry.normalizeGroups(z),
           persist: () => this.persistenceOrderDoc.persistOrderDoc(),
           nextViewVersion: () => ++this.viewVersion,
-          hasViewChangedListeners: () =>
-            this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED),
+          hasViewChangedListeners: () => this.viewChanges.hasListeners(),
           rebuild: version => this.rebuildPublicView(version),
-          publish: (version, hints) => {
-            void version;
-            this.publishViewChange(this.pendingViewHints ?? hints);
-          },
+          publish: (version, hints) => this.viewChanges.publish(version, hints),
           repair: ({
             effect,
             error,
@@ -1037,57 +1035,6 @@ class LayerController implements LayerAPI {
 
   private markRetirementReplacement(id: string): void {
     this.retirementReplacements?.add(id);
-  }
-
-  /** The single LAYER_VIEW_CHANGED publication seam. Doc writes arrive here
-   *  with a version already allocated by runEffects; the version is never
-   *  published twice. Hints stay advisory — subscribers read LayerAPI.view()
-   *  and the registry for authoritative state. */
-  private publishViewChange(
-    hints: readonly ViewChangeHint[],
-    operation?: SettledOperation,
-    origin?: EventOrigin,
-  ): void {
-    if (this.lastPublishedViewVersion === this.viewVersion) return;
-    this.lastPublishedViewVersion = this.viewVersion;
-    if (!this.events.hasListeners(EVENTS.LAYER_VIEW_CHANGED)) return;
-    const payload = { version: this.viewVersion, changes: hints };
-    const target = operation ?? this.pendingViewOperation ?? undefined;
-    const source = origin ??
-      this.pendingViewOrigin ?? {
-        kind: ORIGIN_KIND.PROGRAMMATIC,
-        via: PROGRAMMATIC_VIA.SELF,
-      };
-    if (target) target.emit(EVENTS.LAYER_VIEW_CHANGED, payload, source);
-    else publish(this.events, EVENTS.LAYER_VIEW_CHANGED, payload, source);
-  }
-
-  /** Announce a projection with no doc write behind it (row insert/refresh,
-   *  capability recovery, delete/basemap hints). A forced ABSENT command runs
-   *  the normal apply funnel with an unchanged doc: runEffects allocates the
-   *  one view version, rebuilds the public projection and publishes through
-   *  the single view channel. No second bump site exists. */
-  private announceViewChange(
-    hints: readonly ViewChangeHint[],
-    operation: SettledOperation,
-    origin: EventOrigin,
-  ): void {
-    const priorHints = this.pendingViewHints;
-    const priorOperation = this.pendingViewOperation;
-    const priorOrigin = this.pendingViewOrigin;
-    this.pendingViewHints = hints;
-    this.pendingViewOperation = operation;
-    this.pendingViewOrigin = origin;
-    try {
-      this.applyCommand({
-        type: COMMAND_TYPES.ABSENT,
-        opts: { persist: false, force: true },
-      });
-    } finally {
-      this.pendingViewHints = priorHints;
-      this.pendingViewOperation = priorOperation;
-      this.pendingViewOrigin = priorOrigin;
-    }
   }
 
   /** Build the one public projection from the facade result already stored in

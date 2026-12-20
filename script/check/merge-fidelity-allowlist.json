@@ -336,7 +336,22 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main pins the production module count at 450 on 5ccc7c7. S2 adds nine production modules (the six core/persistence files, core/layer/intentDoc.ts, MeasureControl/record.ts and SearchControl/record.ts), so the measured walk on the merged tree is 459 = main 450 + 9. The pin is recomputed from the tree, and no main hunk is reverted.",
+    "reason": "B4a merged main through 9d5fd5e; the measured production module count on the merged tree is 450, so the ratchet pin moved from 448 to 450. Main's entries are preserved and no main hunk was reverted.",
+    "mainBlob": "6c64107f144ce31f601c1140ebd6da3bba5f919c"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "B4b-1 (#2394) adds core/layer/runtime/viewChange.ts on the merged tree: main's exact production-module pin is 450 and this branch measures 451, so the merge resolution cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "cd0b17a02367e2121a47daf1316aeb0bbf0e7c8e"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main's pin is 451 after #2394. S2 adds nine production modules of its own (core/persistence six files, core/layer/intentDoc.ts, MeasureControl/record.ts, SearchControl/record.ts), so the measured walk on the merged tree is 460 = 451 + 9. The pin is recomputed from the tree; no main hunk is reverted.",
+    "mainBlob": "caa9244e8f1fc2d35b1c03062bdbffc388c57bfc"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "S2 appends its reviewed provenance entries to this allowlist; the pin follows main's current blob so a later main hunk in the allowlist resurfaces instead of being suppressed.",
+    "mainBlob": "8f46eea4e121e39c6b178d621b3f5bdc54d3f271"
   }
 ]
