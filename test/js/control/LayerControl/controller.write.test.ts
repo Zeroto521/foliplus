@@ -1,4 +1,4 @@
-// test/js/control/LayerControl/controller.styleWrite — LayerAPI.setStyle write contract across the style domains.
+// test/js/control/LayerControl/controller.write — LayerAPI.setStyle write contract across the style domains.
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
