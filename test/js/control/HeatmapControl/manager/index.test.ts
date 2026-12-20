@@ -114,7 +114,7 @@ describe("HeatmapManager — style delegation", () => {
     expect(opts.styleApply!({ label: { show: true } })).toBe(true);
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
-    // LayerAPI.setLabel wraps this hook in core/layer/styleCommit; the
+    // LayerAPI.setLabel wraps this hook in core/layer/runtime/styleCommit; the
     // component must not publish a second LAYER_STYLE_CHANGE.
     expect(emitSpy).not.toHaveBeenCalled();
   });

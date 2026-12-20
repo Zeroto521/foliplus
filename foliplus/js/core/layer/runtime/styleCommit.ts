@@ -1,4 +1,4 @@
-// core/layer/styleCommit — the one style-commit funnel.
+// core/layer/runtime/styleCommit — the one style-commit funnel.
 //
 // A style write has one owner (a LayerControl style dimension or a component's
 // delegated `styleApply`), but every subscriber sees the same public event.

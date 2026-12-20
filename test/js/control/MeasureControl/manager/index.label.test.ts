@@ -225,7 +225,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
 
     manager.setLabelsVisible(false);
 
-    // The LayerAPI funnel (core/layer/styleCommit) owns the one announcement;
+    // The LayerAPI funnel (core/layer/runtime/styleCommit) owns the one announcement;
     // the component only repaints.
     expect(emitSpy).not.toHaveBeenCalled();
   });

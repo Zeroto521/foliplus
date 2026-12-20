@@ -232,7 +232,7 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
       "core presence funnel: SettledOperation is the operation handle it announces through (B4b-2a)",
   },
   {
-    file: "foliplus/js/core/layer/styleCommit.ts",
+    file: "foliplus/js/core/layer/runtime/styleCommit.ts",
     reason: "core style funnel: the only LAYER_STYLE_CHANGE emitter (B4b-2c)",
   },
   {

@@ -1,6 +1,6 @@
 // control/LayerControl/domain/labelWrite — the single LayerAPI.setLabel write funnel: merge in the core seam, then land intent, repaint and storage in order.
 //
-// Pure relocation of the controller's setLabel body. The part owns no state: every controller fact (panel, registry, label manager, warning sink) is an explicit dependency, so the public LayerAPI method stays a one-line forwarder and the write path has exactly one owner. The announcement is the core style funnel's (core/layer/styleCommit): the origin is the caller's, never a default.
+// Pure relocation of the controller's setLabel body. The part owns no state: every controller fact (panel, registry, label manager, warning sink) is an explicit dependency, so the public LayerAPI method stays a one-line forwarder and the write path has exactly one owner. The announcement is the core style funnel's (core/layer/runtime/styleCommit): the origin is the caller's, never a default.
 import type { LabelManager } from "../label/index.js";
 import type { LayerUI } from "../ui/index.js";
 import { getDimension } from "../ui/style/registry.js";

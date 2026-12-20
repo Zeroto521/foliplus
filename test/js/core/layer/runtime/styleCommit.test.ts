@@ -1,4 +1,4 @@
-// test/js/core/layer/styleCommit.test.ts
+// test/js/core/layer/runtime/styleCommit.test.ts
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS, type EventBus } from "#core/event/index.js";
 import { STYLE_ORIGIN, announceStyleChange, commitStyle } from "#core/layer/index.js";

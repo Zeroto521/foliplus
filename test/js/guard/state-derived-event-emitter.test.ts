@@ -141,7 +141,7 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
   ],
   LAYER_STYLE_CHANGE: [
     {
-      file: "foliplus/js/core/layer/styleCommit.ts",
+      file: "foliplus/js/core/layer/runtime/styleCommit.ts",
       reason: "the core style funnel is the only writer of this event",
     },
   ],
@@ -280,7 +280,7 @@ describe("state-derived event emitter", () => {
     }
     observed.get("LAYER_STYLE_CHANGE")?.clear();
     expect(violations(observed)).toContain(
-      "foliplus/js/core/layer/styleCommit.ts: stale entry for LAYER_STYLE_CHANGE (no emit remains)",
+      "foliplus/js/core/layer/runtime/styleCommit.ts: stale entry for LAYER_STYLE_CHANGE (no emit remains)",
     );
   });
 
