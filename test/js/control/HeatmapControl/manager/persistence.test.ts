@@ -4,10 +4,15 @@
 // through the public load/apply/save surface: a field added on one side and
 // forgotten on the other must fail, not silently drift.
 import { makeManager } from "../fixture.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { persistenceKernelOf } from "#core/persistence/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/HeatmapControl/const.js";
-import { openSavedConfigRecord } from "#control/HeatmapControl/manager/persistence.js";
+import {
+  applySavedConfig,
+  openSavedConfigRecord,
+  resolveClassifyMethod,
+} from "#control/HeatmapControl/manager/persistence.js";
 
 /** A manager-like state that satisfies ManagerLike with every field at a
  *  non-default value, so a round-trip on each field actually changes it. */
@@ -115,5 +120,213 @@ describe("saved-config record ownership", () => {
     const third = openSavedConfigRecord(map);
     expect(third.load()).not.toBeNull();
     third.dispose();
+  });
+});
+
+/** The manager-shaped state the parser/apply suites mutate. Defaults are the
+ *  manager's in-memory ones, so an invalid field is observable as "unchanged". */
+const stateLike = (over: Record<string, unknown> = {}) =>
+  ({
+    selectedLayerId: null,
+    agg: "sum",
+    method: "jenks",
+    scheme: "Reds",
+    numClasses: 5,
+    borderWeight: 1,
+    borderColor: "#000000",
+    labelShow: false,
+    labelColor: "#111111",
+    labelSize: 12,
+    labelFormat: "auto",
+    field: "",
+    state: { hasScanned: false },
+    ...over,
+  }) as unknown as Parameters<typeof applySavedConfig>[0];
+
+describe("saved-config parser", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  /** Parse one raw payload through the record's public codec: seed the
+   *  envelope, mount the record (its one read parses), read it back. */
+  const roundTrip = (raw: unknown): Record<string, unknown> | null => {
+    const map = { getContainer: () => ({ id: "parser-map" }) } as never;
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      JSON.stringify({ version: CONST.RECORD_VERSION, data: raw }),
+    );
+    const record = openSavedConfigRecord(map);
+    const loaded = record.load();
+    record.dispose();
+    return loaded as Record<string, unknown> | null;
+  };
+
+  it("refuses a payload that is not an object (the domain reads as missing)", () => {
+    expect(roundTrip([1, 2])).toBeNull();
+    expect(roundTrip("string")).toBeNull();
+    expect(roundTrip(null)).toBeNull();
+  });
+
+  it("keeps only the known fields and validates each value", () => {
+    const loaded = roundTrip({
+      bogus: 1,
+      version: 0,
+      layerId: 7,
+      agg: "median",
+      method: "not-a-method",
+      scheme: "",
+      numClasses: 99,
+      borderWeight: 99,
+      borderColor: "",
+      labelShow: "yes",
+      labelColor: 3,
+      labelSize: Number.NaN,
+      labelFormat: "weird",
+      field: "",
+    });
+    expect(loaded).toEqual({
+      // numClasses and borderWeight were clamped, every invalid field dropped.
+      numClasses: 9,
+      borderWeight: expect.any(Number),
+    });
+    expect(loaded).not.toHaveProperty("bogus");
+    expect(loaded).not.toHaveProperty("version");
+    expect(loaded).not.toHaveProperty("layerId");
+    expect(loaded).not.toHaveProperty("method");
+    expect(loaded).not.toHaveProperty("labelFormat");
+  });
+
+  it("keeps a valid payload, including the explicit null layer", () => {
+    expect(
+      roundTrip({
+        version: 3,
+        layerId: null,
+        agg: "avg",
+        method: "quantile",
+        scheme: "Blues",
+        numClasses: 2,
+        borderWeight: 0.5,
+        borderColor: "#abcdef",
+        labelShow: true,
+        labelColor: "#fedcba",
+        labelSize: 20,
+        labelFormat: "percent",
+        field: "height",
+      }),
+    ).toEqual({
+      version: 3,
+      layerId: null,
+      agg: "avg",
+      method: "quantile",
+      scheme: "Blues",
+      numClasses: 2,
+      borderWeight: 0.5,
+      borderColor: "#abcdef",
+      labelShow: true,
+      labelColor: "#fedcba",
+      labelSize: 20,
+      labelFormat: "percent",
+      field: "height",
+    });
+  });
+
+  it("falls back to jenks for a method the classifier does not implement", () => {
+    expect(resolveClassifyMethod("quantile")).toBe("quantile");
+    expect(resolveClassifyMethod("made-up")).toBe("jenks");
+    expect(resolveClassifyMethod(42)).toBe("jenks");
+  });
+});
+
+describe("applySavedConfig", () => {
+  it("applies the valid fields, resets the auto-select guard and invalidates the field cache", () => {
+    const invalidate = vi.fn();
+    const mgr = stateLike({ invalidateEffectiveField: invalidate });
+    applySavedConfig(mgr, {
+      layerId: "layer-2",
+      agg: "avg",
+      method: "quantile",
+      scheme: "Blues",
+      numClasses: 4,
+      borderWeight: 2,
+      borderColor: "#00ff00",
+      labelShow: true,
+      labelColor: "#0000ff",
+      labelSize: 16,
+      labelFormat: "int",
+      field: "pop",
+    });
+    expect(mgr).toMatchObject({
+      selectedLayerId: "layer-2",
+      agg: "avg",
+      method: "quantile",
+      scheme: "Blues",
+      numClasses: 4,
+      borderWeight: 2,
+      borderColor: "#00ff00",
+      labelShow: true,
+      labelColor: "#0000ff",
+      labelSize: 16,
+      labelFormat: "int",
+      field: "pop",
+    });
+    expect(mgr.state.hasScanned).toBe(true);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves optionals alone when the record omits them, and tolerates a missing hook", () => {
+    const mgr = stateLike({ layerId: "keep" });
+    applySavedConfig(mgr, {});
+    // Nothing applied, but the record existing still consumes the one-shot
+    // guard, and the missing invalidate hook is simply skipped.
+    expect(mgr.selectedLayerId).toBeNull();
+    expect(mgr.state.hasScanned).toBe(true);
+    expect(mgr.agg).toBe("sum");
+  });
+
+  it("ignores a payload that is not an object", () => {
+    const mgr = stateLike();
+    applySavedConfig(mgr, [] as never);
+    expect(mgr.state.hasScanned).toBe(false);
+  });
+});
+
+describe("saved-config record handle", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("clears the stored record", () => {
+    const map = { getContainer: () => ({ id: "handle-map" }) } as never;
+    const record = openSavedConfigRecord(map);
+    record.save(withState(makeManager(), NON_DEFAULT));
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).not.toBeNull();
+    record.clear();
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
+    record.dispose();
+  });
+
+  it("writes a pending update on flush", () => {
+    const map = { getContainer: () => ({ id: "flush-map" }) } as never;
+    const record = openSavedConfigRecord(map);
+    const kernel = persistenceKernelOf(map);
+    // A second domain on the same envelope: only the kernel can make the
+    // record dirty outside the write-through save, and flush is what carries
+    // it to storage.
+    kernel
+      .registerRecord<{ probe: number }>({
+        key: CONST.STORAGE.KEY,
+        version: CONST.RECORD_VERSION,
+      })
+      .domain("probe", {
+        parse: (raw: unknown) => raw as number,
+        serialize: (value: number) => value,
+      })
+      .submit(() => 7);
+    record.flush();
+    expect(
+      JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!) as unknown,
+    ).toEqual({ version: CONST.RECORD_VERSION, probe: 7 });
+    record.dispose();
   });
 });
