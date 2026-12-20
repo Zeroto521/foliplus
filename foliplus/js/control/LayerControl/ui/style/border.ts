@@ -83,7 +83,7 @@ import {
   OVERLAY_IDS,
   ensureOverlayRegistry,
 } from "#core/overlay/index.js";
-import { leafProperties } from "#core/value/field.js";
+import { leafProperties } from "#core/value/index.js";
 import {
   CATEGORY_SCHEMES,
   CLASS_COUNT,

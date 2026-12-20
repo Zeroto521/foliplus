@@ -27,7 +27,7 @@ import {
   isFilterableValue,
 } from "#core/layer/index.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
-import { leafProperties } from "#core/value/field.js";
+import { leafProperties } from "#core/value/index.js";
 import type { FrameBatch } from "#platform/frameBatch.js";
 
 type ProbeCache = Map<string, { revision: number; has: boolean }>;

@@ -9,7 +9,7 @@
 // It never writes and never touches the DOM.
 import { isArealStyleLeaf } from "../runtime/capabilityProbe.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
-import { leafProperties } from "#core/value/field.js";
+import { leafProperties } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 
 /** folium's per-feature color property. */

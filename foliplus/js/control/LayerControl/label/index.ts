@@ -37,7 +37,7 @@ import {
   walkLeaf,
 } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
-import { leafProperties } from "#core/value/field.js";
+import { leafProperties } from "#core/value/index.js";
 import type { ConfigLayer, LayerData, NumberStyle } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { formatLabelNumber } from "#platform/format.js";
