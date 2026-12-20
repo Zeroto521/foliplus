@@ -241,6 +241,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "own test of the internal filter runtime; the public LayerAPI has no direct handle to this module and tests reach it through the reviewed internal entry",
   },
   {
+    file: "core/layer/runtime/filterRuntime.change.test.ts",
+    spec: "#core/layer/runtime/filterRuntime.js",
+    reason:
+      "own test of the core filter-change notification; the public LayerAPI has no direct handle to this internal entry, so it uses the same reviewed exception as filterRuntime.test.ts",
+  },
+  {
     file: "core/layer/runtime/filterStore.test.ts",
     spec: "#core/layer/runtime/filterStore.js",
     reason:
