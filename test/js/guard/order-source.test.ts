@@ -227,10 +227,10 @@ const portViolations = (body: string, applySrc: string): string[] => {
     persist: /persist: \(\) => this\.persistenceOrderDoc\.persistOrderDoc\(\)/,
     nextViewVersion: /nextViewVersion: \(\) => \+\+this\.viewVersion/,
     hasViewChangedListeners:
-      /hasViewChangedListeners: \(\) => this\.events\.hasListeners\(EVENTS\.LAYER_VIEW_CHANGED\)/,
+      /hasViewChangedListeners: \(\) => this\.viewChanges\.hasListeners\(\)/,
     rebuild: /rebuild: version => this\.rebuildPublicView\(version\)/,
     publish:
-      /publish: \(version, hints\) => \{ void version; this\.publishViewChange\(this\.pendingViewHints \?\? hints\); \}/,
+      /publish: \(version, hints\) => this\.viewChanges\.publish\(version, hints\)/,
   };
   for (const name of portNames) {
     const re = portWiring[name];

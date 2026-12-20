@@ -215,6 +215,10 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason: "core lifecycle: CONTROL_ATTACHED/origin stays core-owned",
   },
   {
+    file: "foliplus/js/core/layer/runtime/viewChange.ts",
+    reason: "core view channel: the only LAYER_VIEW_CHANGED emitter (B4b-1)",
+  },
+  {
     file: "foliplus/js/control/HeatmapControl/manager/composition.ts",
     reason: B4B_REASON,
   },
