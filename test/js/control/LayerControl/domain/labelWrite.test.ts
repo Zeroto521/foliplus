@@ -153,4 +153,16 @@ describe("createLabelWritePart edge gates", () => {
     );
     expect(publish).not.toHaveBeenCalled();
   });
+
+  it("warns and refuses an owned write with no panel", () => {
+    const warn = vi.fn();
+    const part = createLabelWritePart({
+      uiOf: () => null,
+      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      labelOf: () => ({}) as LabelManager,
+      warn,
+    });
+    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(warn).toHaveBeenCalled();
+  });
 });

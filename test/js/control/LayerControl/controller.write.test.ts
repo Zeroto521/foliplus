@@ -569,4 +569,21 @@ describe("label write side (D2)", () => {
     expect(apply).not.toHaveBeenCalled();
     expect(publish).not.toHaveBeenCalled();
   });
+
+  it("rejects a domain value that is not an object", () => {
+    const layer = wrap(makeLeaf({ value: 1 }));
+    const { manager, ui } = initFixture({
+      data: [{ id: "wl", name: "WL", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({ id: "wl", name: "WL", role: "overlay", layer });
+    declareLabelCapability(manager, "wl");
+    silenceLabelSideEffects(ui);
+    const publish = vi.spyOn(ui.events, "publish");
+
+    expect(manager.setStyle("wl", { label: "nope" } as never)).toBe(false);
+    expect(manager.setStyle("wl", { border: [] } as never)).toBe(false);
+
+    expect(publish).not.toHaveBeenCalled();
+  });
 });
