@@ -191,4 +191,47 @@ describe("createLabelWritePart edge gates", () => {
     expect(part.setLabel("x", { show: false }, STYLE_ORIGIN.PANEL)).toBe(false);
     expect(apply).not.toHaveBeenCalled();
   });
+
+  it("refuses an unregistered layer id before any owner runs", () => {
+    const apply = vi.fn(() => true);
+    const part = createLabelWritePart({
+      uiOf: () =>
+        ({ saveState: vi.fn(), events: { publish: vi.fn() } }) as unknown as LayerUI,
+      registryOf: () => ({ get: () => undefined }) as unknown as LayerRegistry,
+      labelOf: () => ({}) as LabelManager,
+      warn: vi.fn(),
+    });
+    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it("treats an empty delegated patch on an attached panel as a no-op", () => {
+    const apply = vi.fn(() => true);
+    const part = createLabelWritePart({
+      uiOf: () =>
+        ({ saveState: vi.fn(), events: { publish: vi.fn() } }) as unknown as LayerUI,
+      registryOf: () =>
+        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerRegistry,
+      labelOf: () => ({}) as LabelManager,
+      warn: vi.fn(),
+    });
+    expect(part.setLabel("x", {}, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it("refuses a delegated patch with no valid label field", () => {
+    const apply = vi.fn(() => true);
+    const part = createLabelWritePart({
+      uiOf: () =>
+        ({ saveState: vi.fn(), events: { publish: vi.fn() } }) as unknown as LayerUI,
+      registryOf: () =>
+        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerRegistry,
+      labelOf: () => ({}) as LabelManager,
+      warn: vi.fn(),
+    });
+    expect(part.setLabel("x", { show: "yes" } as never, STYLE_ORIGIN.PANEL)).toBe(
+      false,
+    );
+    expect(apply).not.toHaveBeenCalled();
+  });
 });
