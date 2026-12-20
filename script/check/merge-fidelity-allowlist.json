@@ -403,5 +403,9 @@
     "file": "test/js/guard/state-derived-event-emitter.test.ts",
     "reason": "This PR adds LAYER_STYLE_CHANGE to the exact permit table while main adds LAYER_ITEM_CONTENT_CHANGE; the merged table declares both, each with one core permit. No main hunk is reverted.",
     "mainBlob": "0dde90d35810150d25da7d408e6c6c8834bad002"
-  }
-]
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main re-pinned the measured production module count to 467 and rewrote the provenance comment. This branch's LayerDoc layout adds record.ts and type.ts, so the count is re-measured as 469 and the moved intent module is named at its new path; main's wording is kept and only the pin moves.",
+    "mainBlob": "b4cd2dcd6c6ab334fd89b263f99c008f3462c4ab"
+  }]
