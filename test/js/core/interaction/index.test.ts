@@ -548,6 +548,47 @@ describe("InteractionManager", () => {
     expect(a).not.toHaveBeenCalled();
   });
 
+  it("a per-registration cleanup leaves the same component's other instance intact", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const im = ensureInteraction(makeMap());
+    const first = document.createElement("input");
+    const second = document.createElement("input");
+    const firstHandler = vi.fn();
+    const secondHandler = vi.fn();
+    const cleanupFirst = im.register("Same", [
+      { key: "Enter", element: first, handler: firstHandler },
+    ]);
+    im.register("Same", [{ key: "Enter", element: second, handler: secondHandler }]);
+
+    cleanupFirst();
+    first.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    second.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+
+    expect(firstHandler).not.toHaveBeenCalled();
+    expect(secondHandler).toHaveBeenCalledTimes(1);
+  });
+
+  it("a tracked element's removal unregisters only its own registration", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const im = ensureInteraction(makeMap());
+    const first = document.createElement("input");
+    const second = document.createElement("input");
+    document.body.append(first, second);
+    const firstHandler = vi.fn();
+    const secondHandler = vi.fn();
+    im.register("Same", [{ key: "Enter", element: first, handler: firstHandler }]);
+    im.register("Same", [{ key: "Enter", element: second, handler: secondHandler }]);
+
+    first.remove();
+    await Promise.resolve();
+    await Promise.resolve();
+    first.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    second.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+
+    expect(firstHandler).not.toHaveBeenCalled();
+    expect(secondHandler).toHaveBeenCalledTimes(1);
+  });
+
   it("non-container shortcut fires when focus is outside any container (tied priority)", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const map = makeMap();
