@@ -235,9 +235,9 @@ describe("hostile getters at the carrier probe", () => {
 describe("style face predicates", () => {
   it("claims a plain style leaf as a line and a fillable one as areal", () => {
     expect(isLineStyleLeaf({ setStyle: () => undefined })).toBe(true);
-    expect(
-      isLineStyleLeaf({ setStyle: () => undefined, getRadius: () => 5 }),
-    ).toBe(false);
+    expect(isLineStyleLeaf({ setStyle: () => undefined, getRadius: () => 5 })).toBe(
+      false,
+    );
   });
 
   it("does not claim a group, a marker or a leaf without setStyle as a line", () => {
