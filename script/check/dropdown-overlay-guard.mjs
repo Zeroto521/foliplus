@@ -29,7 +29,7 @@
  */
 // The one shared comment stripper in script/check (source-scan.mjs); do not
 // grow a second copy. It is a scanner aid, never a substitute for the AST below.
-import { stripComments } from "./source-scan.mjs";
+import { SKIP_DIR, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,15 +40,6 @@ const DECLARE_FILES = new Set([
   "foliplus/js/ui/listbox/dropdown.ts",
   "foliplus/js/ui/labelControl.ts",
   "foliplus/js/ui/form/rampForm.ts",
-]);
-
-const SKIP_DIR = new Set([
-  "node_modules",
-  "dist",
-  ".venv",
-  ".git",
-  "coverage",
-  ".agents",
 ]);
 
 /** Walk a directory and return source files (`.ts`), skipping build dirs. */

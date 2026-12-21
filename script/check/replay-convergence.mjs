@@ -25,6 +25,7 @@
  * Usage: `node script/check/replay-convergence.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
+import { SKIP_DIR } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,15 +56,6 @@ const SANCTIONED_BODIES = [
   "replayStoredStateAll",
   "applyIntentState",
 ];
-
-const SKIP_DIR = new Set([
-  "node_modules",
-  "dist",
-  ".venv",
-  ".git",
-  "coverage",
-  ".agents",
-]);
 
 const walk = (dir, out = []) => {
   if (!fs.existsSync(dir)) return out;

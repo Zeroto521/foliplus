@@ -37,6 +37,7 @@
  * Usage: `node script/check/value-kind-literal.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
+import { SKIP_DIR } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,15 +51,6 @@ const EXCLUDE_FILES = new Set(["foliplus/js/core/layer/resolve/filterFeature.ts"
 
 /** Files that may legitimately hold the literals (they define the constant). */
 const WHITELIST_FILES = new Set(["foliplus/js/core/value/valueKind.ts"]);
-
-const SKIP_DIR = new Set([
-  "node_modules",
-  "dist",
-  ".venv",
-  ".git",
-  "coverage",
-  ".agents",
-]);
 
 /** Walk a directory and return source files (`.ts`), skipping build dirs. */
 const walk = (dir, out = []) => {

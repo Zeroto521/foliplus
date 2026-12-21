@@ -1,14 +1,50 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  SKIP_DIR,
   TOKEN_RE,
   collectSources,
   findDefaultIdioms,
   parseClassDefs,
   stripComments,
 } from "#script/check/source-scan.mjs";
+
+/** The shared module owns the only SKIP_DIR definition. One guard still holds
+ *  its own copy because its file is being changed by an open pull request; the
+ *  entry pins path + line, so it is stale (and RED) once that copy moves or
+ *  leaves. */
+const LOCAL_SKIP_DIR_ALLOWED: Record<string, number> = {
+  "style-mode-usage.mjs": 71,
+};
+
+/** Every script that still declares its own SKIP_DIR, or an allowance that no
+ *  longer matches the file it was written for. */
+const localSkipDirProblems = (sources: Record<string, string>): string[] => {
+  const problems: string[] = [];
+  for (const [name, src] of Object.entries(sources)) {
+    if (name === "source-scan.mjs") continue;
+    const line = src.split("\n").findIndex(l => /^const SKIP_DIR\b/.test(l)) + 1;
+    const allowed = LOCAL_SKIP_DIR_ALLOWED[name];
+    if (line === 0) {
+      if (allowed !== undefined) problems.push(`${name}: stale SKIP_DIR allowance`);
+      continue;
+    }
+    if (allowed === undefined) problems.push(`${name}: local SKIP_DIR`);
+    else if (allowed !== line) {
+      problems.push(`${name}: SKIP_DIR moved from ${allowed} to ${line}`);
+    }
+  }
+  return problems.sort();
+};
 
 describe("TOKEN_RE", () => {
   it("accepts a plain foliplus class token", () => {
@@ -197,5 +233,45 @@ describe("parseClassDefs", () => {
 
   it("skips a map whose brace never closes", () => {
     expect(parseClassDefs('const X = { DOT: "foliplus-dot";\n')).toEqual([]);
+  });
+});
+
+describe("SKIP_DIR", () => {
+  it("is one exact set, not a subset", () => {
+    expect([...SKIP_DIR].sort()).toEqual([
+      ".agents",
+      ".git",
+      ".venv",
+      "coverage",
+      "dist",
+      "node_modules",
+    ]);
+    // Exact: a guard that needs another directory adds it here (one source),
+    // never as a local copy.
+    expect(SKIP_DIR.size).toBe(6);
+  });
+
+  it("has one definition across the check scripts", () => {
+    const dir = path.resolve("script/check");
+    const sources = Object.fromEntries(
+      readdirSync(dir)
+        .filter(name => name.endsWith(".mjs"))
+        .map(name => [name, readFileSync(path.join(dir, name), "utf8")]),
+    );
+    expect(Object.keys(sources).length).toBeGreaterThan(10);
+    expect(localSkipDirProblems(sources)).toEqual([]);
+  });
+
+  it("RED: a second local definition and a stale allowance are reported", () => {
+    const shared = 'const SKIP_DIR = new Set(["node_modules"]);';
+    expect(
+      localSkipDirProblems({ "source-scan.mjs": shared, "probe.mjs": shared }),
+    ).toEqual(["probe.mjs: local SKIP_DIR"]);
+    expect(localSkipDirProblems({ "style-mode-usage.mjs": "no definition" })).toEqual([
+      "style-mode-usage.mjs: stale SKIP_DIR allowance",
+    ]);
+    expect(
+      localSkipDirProblems({ "style-mode-usage.mjs": `// a\n// b\n${shared}` }),
+    ).toEqual(["style-mode-usage.mjs: SKIP_DIR moved from 71 to 3"]);
   });
 });

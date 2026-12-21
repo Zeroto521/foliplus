@@ -26,6 +26,17 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** A single foliplus class token, exactly. */
+/** Directories no source guard reads: dependencies, build output, the virtual
+ *  env, git, coverage and agent worktrees. One definition for every guard. */
+const SKIP_DIR = new Set([
+  "node_modules",
+  "dist",
+  ".venv",
+  ".git",
+  "coverage",
+  ".agents",
+]);
+
 const TOKEN_RE = /^foliplus-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
@@ -297,4 +308,11 @@ const findDefaultIdioms = (source, required) => {
   return hits;
 };
 
-export { TOKEN_RE, collectSources, findDefaultIdioms, parseClassDefs, stripComments };
+export {
+  SKIP_DIR,
+  TOKEN_RE,
+  collectSources,
+  findDefaultIdioms,
+  parseClassDefs,
+  stripComments,
+};
