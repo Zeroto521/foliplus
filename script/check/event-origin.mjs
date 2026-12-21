@@ -304,6 +304,7 @@ const everyOrigin = results => ({
  *  be mistaken for an origin. */
 const isOriginKindExpr = node => {
   const n = unwrapOriginExpr(node);
+  /* v8 ignore next -- the only caller passes a PropertyAssignment initializer */
   if (!n) return false;
   if (ts.isStringLiteral(n)) return true;
   return (
@@ -386,6 +387,7 @@ const declarationEvidence = (decl, ctx, seen) => {
     while (owner && !ts.isVariableDeclaration(owner) && !ts.isParameter(owner)) {
       owner = owner.parent;
     }
+    /* v8 ignore next -- a binding pattern is always owned by a declaration or parameter */
     return owner ? declarationEvidence(owner, ctx, seen) : NO_ORIGIN;
   }
   if (
@@ -406,6 +408,7 @@ const declarationEvidence = (decl, ctx, seen) => {
 const propertyAccessEvidence = (node, ctx, seen) => {
   const name = node.name.getText();
   const base = unwrapOriginExpr(node.expression);
+  /* v8 ignore next -- a property access always has an expression */
   if (!base) return NO_ORIGIN;
   if (base.kind === ts.SyntaxKind.ThisKeyword) {
     const cls = enclosingClass(node);
