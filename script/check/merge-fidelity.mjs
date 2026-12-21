@@ -27,6 +27,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs as parseCliArgs } from "../args.mjs";
 
 const DEFAULT_MAIN = "origin/main";
 
@@ -490,30 +491,29 @@ const allowlistAtRef = (ref, allowlistPath, repo) => {
   );
 };
 
+const CLI_SPEC = {
+  base: { type: "string", desc: "Base ref (defaults to the merge-base)" },
+  main: { type: "string", default: DEFAULT_MAIN, desc: "Main ref" },
+  cwd: { type: "string", default: process.cwd(), desc: "Repository root" },
+  allowlist: { type: "string", desc: "Merge-fidelity allowlist document" },
+};
+
+/** The shared parser owns the grammar; an unknown argument stays a warning
+ *  (never an exit), as this check is advisory about a merge, not the gate. */
 const parseArgs = argv => {
-  const opts = {
-    base: null,
-    main: DEFAULT_MAIN,
-    cwd: process.cwd(),
-    allowlist: null,
-    help: false,
-  };
-  for (const arg of argv) {
-    if (arg === "--help" || arg === "-h") {
-      opts.help = true;
-    } else if (arg.startsWith("--base=")) {
-      opts.base = arg.slice(7);
-    } else if (arg.startsWith("--main=")) {
-      opts.main = arg.slice(7);
-    } else if (arg.startsWith("--cwd=")) {
-      opts.cwd = arg.slice(6);
-    } else if (arg.startsWith("--allowlist=")) {
-      opts.allowlist = arg.slice(12);
-    } else {
-      console.error(`[merge-fidelity] unknown arg: ${arg}`);
-    }
+  const parsed = parseCliArgs(argv, CLI_SPEC);
+  for (const error of parsed.errors) {
+    // Keep the historical wording: this advisory check's callers/tests match it.
+    const unknown = /^Unknown (?:flag|argument): (.+)$/.exec(error);
+    console.error(`[merge-fidelity] ${unknown ? `unknown arg: ${unknown[1]}` : error}`);
   }
-  return opts;
+  return {
+    base: parsed.base || null,
+    main: parsed.main,
+    cwd: parsed.cwd,
+    allowlist: parsed.allowlist || null,
+    help: parsed.help,
+  };
 };
 
 const printHelp = () => {
