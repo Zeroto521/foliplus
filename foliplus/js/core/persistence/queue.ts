@@ -25,7 +25,8 @@ const DEFAULT_DEBOUNCE_MS = 100;
  *  drop are discarded by their epoch; a disposing owner's domain is no longer
  *  registered, so its update is skipped instead of recreating it. */
 const applyPending = (state: RecordState): void => {
-  if (state.applying) return;
+  // No inner re-entry guard: flushQueue is the only caller and already
+  // returns while applying, so the flag is set exactly once per apply.
   state.applying = true;
   try {
     const ops = state.pending;

@@ -277,8 +277,9 @@ class PersistenceKernel {
     };
     const rollback = (): void => {
       for (const [name, saved] of backup) {
-        const target = state.domains.get(name);
-        if (target === undefined) continue;
+        // stage() ensured every backed-up domain, and a domain is never
+        // removed from the record, so the entry always resolves.
+        const target = state.domains.get(name)!;
         target.value = saved.value;
         target.raw = saved.raw;
       }
