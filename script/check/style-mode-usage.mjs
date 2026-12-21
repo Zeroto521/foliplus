@@ -44,10 +44,10 @@
  *
  * Exit code: 0 normally; 1 in --check mode when the assertion fails.
  */
+import { parseArgs as parseCliArgs } from "../args.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs as parseCliArgs } from "../args.mjs";
 
 /** The identifiers this inventory tracks (the vocabulary being migrated away). */
 const WORD = /(?<![.\w])FILL_MODE\b|\bFillMode\b/;

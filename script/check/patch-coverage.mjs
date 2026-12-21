@@ -37,8 +37,8 @@
  * local aggregate gate would duplicate work and drift from CI. This script
  * stays a standalone check; run it before push.
  */
-import { DEFAULT_CONFIG, readCodecovConfig } from "./codecov-config.mjs";
 import { parseArgs as parseCliArgs } from "../args.mjs";
+import { DEFAULT_CONFIG, readCodecovConfig } from "./codecov-config.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -422,7 +422,11 @@ const CLI_SPEC = {
   base: { type: "string", default: DEFAULT_BASE, desc: "Base ref" },
   threshold: { type: "number", desc: "Patch target override (percent)" },
   coverage: { type: "string", default: DEFAULT_COVERAGE, desc: "LCOV report" },
-  "py-coverage": { type: "string", default: DEFAULT_PY_COVERAGE, desc: "Python coverage report" },
+  "py-coverage": {
+    type: "string",
+    default: DEFAULT_PY_COVERAGE,
+    desc: "Python coverage report",
+  },
   cwd: { type: "string", default: process.cwd(), desc: "Repository root" },
 };
 
