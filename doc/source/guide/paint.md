@@ -76,6 +76,19 @@ opacity factor is not applied to a leaf's colour, and a panel marker-opacity
 write rides the mounted icon element rather than the icon options, so the read
 reports the icon-declared alpha (`getStyle` reports the intent).
 
+## Historical note
+
+An experimental, internal `core.layer` paint read (`readLayerPaint`,
+`readLeafPaints`, `observePaint`) existed on the development line and was
+removed by the dead-export cleanup. It never shipped in a git tag and was never
+a documented `LayerAPI` contract. The official actual-paint read is now
+`LayerAPI.getPaint(id)`. The low-level `core.layer.readLayerPaint(layer, opts?)`
+helper is exported again because the control runtime consumes it, but it is an
+internal implementation seam with no compatibility promise. The old
+`observePaint` aggregate (paint + style source + visibility factors) is not
+restored: compose `getPaint(id)`, `getStyle(id)` and the caller's own
+visibility read instead. `readLeafPaints` stays internal.
+
 ## Colour homes (single source)
 
 Colour reading is split across three modules on purpose; each owns one rule and
