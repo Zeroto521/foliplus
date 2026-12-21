@@ -210,7 +210,7 @@ class TestExportRenderBrowser:
             # Pre-set localStorage with saved bounds using the exact storage key.
             # Extract the map name from the first script tag that defines L.map.
             map_name = page.evaluate(_js("ExportControl/read_map_name"))
-            storage_key = "foliplus_export_rect_" + map_name
+            storage_key = "foliplus_export_" + map_name
             page.evaluate(_js("ExportControl/set_saved_bounds"), storage_key)
 
             # Reload so ExportControl's constructor re-reads saved bounds

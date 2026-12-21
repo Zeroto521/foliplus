@@ -33,7 +33,7 @@ const OWNERSHIP: Record<string, { owner: string; kind: StateClass; reason: strin
     reason:
       "Heatmap panel selection and style cache; label/border preferences are pending a move to layer_doc.intent",
   },
-  export_rect: {
+  export: {
     owner: "control/ExportControl/persistence.ts",
     kind: "COMPONENT_PRIVATE",
     reason: "the export preview rectangle is the component's own viewport",
@@ -160,7 +160,7 @@ describe("persisted state ownership", () => {
     expect(declared.size).toBeGreaterThanOrEqual(5);
     expect(unreadableDeclarations(sources)).toEqual([]);
     expect([...declared.keys()].sort()).toEqual([
-      "export_rect",
+      "export",
       "heatmap",
       "layer_doc",
       "measure",

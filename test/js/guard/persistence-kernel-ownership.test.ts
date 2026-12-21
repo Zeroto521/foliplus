@@ -45,7 +45,7 @@ const COMPONENT_WORDS =
   /\b(HeatmapControl|MeasureControl|SearchControl|ExportControl|LayerControl)\b/g;
 
 /** Record keys the kernel must never spell: they belong to their owner. */
-const RECORD_KEY_LITERAL = /["'`](heatmap|measure|search|export_rect|layer_doc)["'`]/g;
+const RECORD_KEY_LITERAL = /["'`](heatmap|measure|search|export|layer_doc)["'`]/g;
 
 /** persistence-kernel modules whose thrown or reported errors must name a logger prefix. */
 const ATTRIBUTED_ERROR_FILES = [

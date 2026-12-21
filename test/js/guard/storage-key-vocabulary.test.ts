@@ -26,13 +26,7 @@ const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 
 // The historical suffix literals. Every module-local STORAGE_SUFFIX must equal
 // one of these, and the union of all module values must be exactly this set.
-const HISTORICAL_SUFFIXES = [
-  "export_rect",
-  "heatmap",
-  "layer_doc",
-  "measure",
-  "search",
-];
+const HISTORICAL_SUFFIXES = ["export", "heatmap", "layer_doc", "measure", "search"];
 
 /** Find a scopedStorageKey call whose suffix arg is a bare string literal. */
 const findBareSuffixCalls = (src: string): { line: number; suffix: string }[] => {
@@ -149,10 +143,10 @@ describe("storage-key suffixes stay local to their module", () => {
   });
 
   it("rejects a synthetic bare suffix call (RED proof)", () => {
-    const src = 'const k = scopedStorageKey(map, "export_rect");';
+    const src = 'const k = scopedStorageKey(map, "heatmap");';
     const hits = findBareSuffixCalls(src);
     expect(hits).toHaveLength(1);
-    expect(hits[0].suffix).toBe("export_rect");
+    expect(hits[0].suffix).toBe("heatmap");
     expect(
       findBareSuffixCalls("const k = scopedStorageKey(map, STORAGE_SUFFIX);"),
     ).toHaveLength(0);

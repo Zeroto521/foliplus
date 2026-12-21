@@ -14,14 +14,6 @@ import { COMPONENTS, identityOf } from "#core/lifecycle/index.js";
 
 const REPO_ROOT = process.cwd();
 const CONTROL_ROOT = resolve(REPO_ROOT, "foliplus", "js", "control");
-const IDENTITY_MODULE = resolve(
-  REPO_ROOT,
-  "foliplus",
-  "js",
-  "core",
-  "lifecycle",
-  "componentIdentity.ts",
-);
 
 /** `HeatmapControl` -> `heatmap`: the Python registry guard's `_stem_of`. */
 const stemOf = (control: string): string =>
@@ -57,20 +49,9 @@ describe("one stem per component", () => {
       const identity = identityOf(stem);
       expect(identity.namespace).toBe(`foliplus.${stem}`);
       expect(identity.idPrefix).toBe(`foliplus_${stem}`);
-      // The one storage exception is explicit, not a silent second literal.
-      expect(identity.storageSuffix).toBe(stem === "export" ? "export_rect" : stem);
+      // One stem, one suffix: no control carries a storage exception.
+      expect(identity.storageSuffix).toBe(stem);
       expect(Object.isFrozen(identity)).toBe(true);
-    }
-  });
-
-  it("keeps the override table exact (no stale key)", () => {
-    const src = readFileSync(IDENTITY_MODULE, "utf-8");
-    const keys = [
-      ...src.matchAll(/^\s{2}(\w+): \{ storageSuffix: "([^"]+)" \},/gm),
-    ].map(m => m[1]);
-    expect(keys).toEqual(["export"]);
-    for (const key of keys) {
-      expect(Object.keys(COMPONENTS).map(stemOf), key).toContain(key);
     }
   });
 

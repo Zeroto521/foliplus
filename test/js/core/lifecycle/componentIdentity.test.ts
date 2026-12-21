@@ -11,9 +11,9 @@ describe("identityOf", () => {
     });
   });
 
-  it("keeps the one storage exception explicit", () => {
+  it("derives the storage suffix from the stem", () => {
     expect(identityOf("export").namespace).toBe("foliplus.export");
-    expect(identityOf("export").storageSuffix).toBe("export_rect");
+    expect(identityOf("export").storageSuffix).toBe("export");
   });
 
   it("returns a frozen record", () => {
