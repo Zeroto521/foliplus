@@ -24,7 +24,7 @@
  *   - Object property values that are keys
  */
 import { repoRoot } from "../build/build-path.mjs";
-import { stripComments } from "./source-scan.mjs";
+import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,18 +106,13 @@ const collect = (rel, src) => {
   return keys;
 };
 
-const walk = (dir, out = []) => {
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, ent.name);
-    if (ent.isDirectory()) {
-      if (ent.name === "node_modules" || ent.name === "dist") continue;
-      walk(p, out);
-    } else if (/\.(ts|tsx)$/.test(ent.name)) {
-      out.push(p);
-    }
-  }
-  return out;
-};
+/** Reuses the one shared walker; locale keys only live in TS sources. */
+const walk = (dir, out = []) =>
+  collectSources(dir, {
+    suffixes: [".ts", ".tsx"],
+    skipDirs: new Set(["node_modules", "dist"]),
+    out,
+  });
 
 /** Scan a JS source root for locale keys and return the sorted full-key set. */
 const collectAll = root => {

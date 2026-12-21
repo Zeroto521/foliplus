@@ -1,16 +1,14 @@
 // script/check/underscore-prefix-scan — guard against old own-code underscore spellings.
 // It walks one root's foliplus/js tree, reporting old spellings of identifiers
 // that were renamed to semantic names. The CLI exits 1 when any hit remains.
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { collectSources } from "./source-scan.mjs";
+import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 const FORBIDDEN = ["_index", "_cleanup", "_TABLES", "_COMPONENT_TABLES"];
 
-const walk = dir =>
-  readdirSync(dir).flatMap(name => {
-    const p = join(dir, name);
-    return statSync(p).isDirectory() ? walk(p) : name.endsWith(".ts") ? [p] : [];
-  });
+/** Reuses the one shared walker instead of a second hand-rolled traversal. */
+const walk = dir => collectSources(dir, { suffixes: [".ts"] });
 
 /** Scan one root containing foliplus/js; defaults to process.cwd(). */
 const scan = (root = process.cwd()) => {

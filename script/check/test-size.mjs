@@ -26,6 +26,7 @@
  * Without --list, exit 1 lists every stale entry and every unlisted offender;
  * exit 0 otherwise.
  */
+import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -139,33 +140,15 @@ const checkSize = (entries, oversized = OVERSIZED) =>
 
 /** Walk test/js for every .test.ts file with its line count. */
 const listSupportFiles = () => {
-  const out = [];
-  const walk = dir => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) {
-        out.push({ file: full, lines: lineCount(full) });
-      }
-    }
-  };
-  walk(TEST_ROOT);
-  return out;
+  return collectSources(TEST_ROOT, { suffixes: [".ts"] })
+    .filter(file => !file.endsWith(".test.ts"))
+    .map(file => ({ file, lines: lineCount(file) }));
 };
 
 const listTestFiles = () => {
-  const out = [];
-  const walk = dir => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith(".test.ts")) {
-        out.push({ file: full, lines: lineCount(full) });
-      }
-    }
-  };
-  walk(TEST_ROOT);
-  return out;
+  return collectSources(TEST_ROOT, { suffixes: [".ts"] })
+    .filter(file => file.endsWith(".test.ts"))
+    .map(file => ({ file, lines: lineCount(file) }));
 };
 
 /** The allowlist entries still present on disk (the burn-down view). The keys
