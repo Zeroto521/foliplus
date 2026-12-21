@@ -65,6 +65,23 @@ describe("LayerAPI.getPaint", () => {
     });
   });
 
+  it("answers the empty paint for a registered layer with no carrier", () => {
+    const { manager } = initFixture({
+      data: [{ id: "noc1", name: "No carrier", role: "overlay", layer: null }],
+    });
+
+    // Registered but carrier-less is the empty paint, not null: null is the
+    // unknown-id boundary asserted above.
+    expect(manager.getPaint("noc1")).toEqual({
+      kind: "none",
+      color: "",
+      border: "",
+      opacity: 1,
+      multicolor: false,
+      colors: [],
+    });
+  });
+
   it("reports the mixed / multicolor summary of a heterogeneous tree", () => {
     const layer = wrap(arealOf({ fillColor: "#440154" }), lineOf({ color: "#ff0000" }));
     const { manager } = initFixture({
