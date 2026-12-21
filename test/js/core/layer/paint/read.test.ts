@@ -164,6 +164,10 @@ describe("readLayerPaint — line", () => {
     );
   });
 
+  it("answers opacity 1 when the stroke declares none", () => {
+    expect(readLayerPaint(pathOf({ color: "#ff0000" })).opacity).toBe(1);
+  });
+
   it("answers an empty paint for a style leaf that declares no options", () => {
     const paint = readLayerPaint({ setStyle: () => undefined });
 
@@ -251,6 +255,18 @@ describe("readLayerPaint — marker", () => {
     ).toBe(1);
   });
 
+  it("falls back for a non-finite chassis opacity and clamps the rest", () => {
+    const opacityOf = (value: unknown) =>
+      readLayerPaint(markerOf({ markerColor: "red", markerColorOpacity: value }))
+        .opacity;
+
+    expect(opacityOf(Number.NaN)).toBe(1);
+    expect(opacityOf(Number.POSITIVE_INFINITY)).toBe(1);
+    expect(opacityOf(-10)).toBe(0);
+    expect(opacityOf(250)).toBe(1);
+    expect(opacityOf(40)).toBe(0.4);
+  });
+
   it("reads the folium snake_case chassis colour and opacity", () => {
     const paint = readLayerPaint(
       markerOf({ marker_color: "red", marker_color_opacity: 40 }),
@@ -328,6 +344,45 @@ describe("readLayerPaint — mixed and multicolor", () => {
     expect(paint.opacity).toBe(0.9);
   });
 
+  it("takes the first walked leaf's opacity for a repeated primary colour", () => {
+    const paint = readLayerPaint(
+      groupOf(
+        arealOf({ fillColor: "#ff0000", fillOpacity: 0.5 }),
+        arealOf({ fillColor: "#ff0000", fillOpacity: 0.9 }),
+      ),
+    );
+
+    // Two leaves paint the same primary colour; the summary keeps the first
+    // walked leaf's opacity, so the pair is deterministic even when the
+    // colour set is not.
+    expect(paint.colors).toEqual(["#ff0000"]);
+    expect(paint.opacity).toBe(0.5);
+  });
+
+  it("keeps color sorted while border follows the first non-empty stroke", () => {
+    const forward = readLayerPaint(
+      groupOf(
+        arealOf({ fillColor: "#440154", fillOpacity: 0.3, color: "#111111" }),
+        pathOf({ color: "#ff0000", opacity: 0.4 }),
+      ),
+    );
+    const reversed = readLayerPaint(
+      groupOf(
+        pathOf({ color: "#ff0000", opacity: 0.4 }),
+        arealOf({ fillColor: "#440154", fillOpacity: 0.3, color: "#111111" }),
+      ),
+    );
+
+    // color is colors[0] (sorted), independent of walk order...
+    expect(forward.color).toBe("#440154");
+    expect(reversed.color).toBe("#440154");
+    expect(forward.opacity).toBe(0.3);
+    // ...while border is the first non-empty stroke in walk order, not the
+    // primary leaf's stroke.
+    expect(forward.border).toBe("#111111");
+    expect(reversed.border).toBe("#ff0000");
+  });
+
   it("prefers a coloured leaf over an empty one for the primary colour", () => {
     const paint = readLayerPaint(
       groupOf(arealOf({}), arealOf({ fillColor: "#22a06b" })),
@@ -339,11 +394,29 @@ describe("readLayerPaint — mixed and multicolor", () => {
   });
 
   it("reads a 2000-leaf tree in one walk", () => {
-    const leaves = Array.from({ length: 2000 }, (_, i) =>
-      arealOf({ fillColor: `#${i.toString(16).padStart(6, "0")}` }),
-    );
-    const paint = readLayerPaint(groupOf(...leaves));
+    let walks = 0;
+    let optionReads = 0;
+    const leaves = Array.from({ length: 2000 }, (_, i) => ({
+      get options() {
+        optionReads += 1;
+        return { fillColor: `#${i.toString(16).padStart(6, "0")}` };
+      },
+      setStyle: () => undefined,
+      getRadius: () => 5,
+    }));
+    const tree = {
+      eachLayer: (fn: (leaf: unknown) => void) => {
+        walks += 1;
+        for (const leaf of leaves) fn(leaf);
+      },
+    };
 
+    const paint = readLayerPaint(tree);
+
+    // One descent over the root and one options read per leaf is the
+    // observable shape of a single walk; a per-leaf walk would multiply both.
+    expect(walks).toBe(1);
+    expect(optionReads).toBe(2000);
     expect(paint.colors).toHaveLength(2000);
     expect(paint.multicolor).toBe(true);
   });
