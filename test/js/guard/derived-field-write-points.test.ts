@@ -6,8 +6,9 @@
 // compound assignment to a property on a known identifier base
 // (`layerInfo.type = ...`, `li.type += ...`, with `const li = layerInfo` tracked
 // as an alias) is recognised, while comments and code-looking string contents
-// are not. Scope limit: destructuring targets, computed keys and writes through
-// a non-const alias are NOT covered - assert only what the scan actually sees.
+// are not. A string-literal element access (`layerInfo["type"]`) is a write
+// too. Scope limit: destructuring targets and writes through a non-const alias
+// are NOT covered - assert only what the scan actually sees.
 //
 // The filter slot is retired as a mirror: the committed filter lives in
 // filterStore (which falls back to the declaration channel), and the registry
@@ -101,6 +102,31 @@ const collect = (
     // layerInfo`) so a write through the alias is still attributed to the
     // mirror rather than silently skipped.
     const aliases = new Set(["layerInfo", "li"]);
+    /** The mirror a write target names, or null: a property access, or a
+     *  string-literal element access, on a tracked alias. A computed key is
+     *  read only when it is a literal - a runtime expression is not a name. */
+    const writtenProp = (target: ts.Expression): string | null => {
+      if (
+        ts.isPropertyAccessExpression(target) &&
+        ts.isIdentifier(target.expression) &&
+        aliases.has(target.expression.text) &&
+        mirrors.includes(target.name.text)
+      ) {
+        return target.name.text;
+      }
+      if (
+        ts.isElementAccessExpression(target) &&
+        ts.isIdentifier(target.expression) &&
+        aliases.has(target.expression.text)
+      ) {
+        const key = target.argumentExpression;
+        if (key && ts.isStringLiteral(key) && mirrors.includes(key.text)) {
+          return key.text;
+        }
+      }
+      return null;
+    };
+
     const visit = (node: ts.Node): void => {
       if (
         ts.isVariableDeclaration(node) &&
@@ -115,19 +141,18 @@ const collect = (
         ts.isBinaryExpression(node) &&
         /^(=|[+\-*/|&^]?=|\*\*=|\?\?=|&&=|\|\|=)$/.test(
           node.operatorToken.getText(sf),
-        ) &&
-        ts.isPropertyAccessExpression(node.left) &&
-        ts.isIdentifier(node.left.expression) &&
-        aliases.has(node.left.expression.text) &&
-        mirrors.includes(node.left.name.text)
+        )
       ) {
-        const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
-        hits.push({
-          file: rel,
-          line: line + 1,
-          prop: node.left.name.text,
-          enclosing: enclosing(node, sf),
-        });
+        const prop = writtenProp(node.left);
+        if (prop !== null) {
+          const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+          hits.push({
+            file: rel,
+            line: line + 1,
+            prop,
+            enclosing: enclosing(node, sf),
+          });
+        }
       }
       ts.forEachChild(node, visit);
     };
@@ -303,6 +328,8 @@ describe("scan semantics", () => {
           "li.type += 3;",
           'const note = "layerInfo.type = 99";',
           "// layerInfo.type = 42;",
+          'layerInfo["type"] = 4;',
+          'const read = layerInfo["type"];',
         ].join("\n"),
       );
       const hits = collect(root);
@@ -310,6 +337,7 @@ describe("scan semantics", () => {
         "type@2",
         "type@4",
         "type@5",
+        "type@8",
       ]);
       expect(hits.every(h => h.enclosing === "(top-level)")).toBe(true);
     } finally {
@@ -350,11 +378,11 @@ type IntentEntry = {
   readonly expected: number;
 };
 
-/** The one allowed entry: every mutator call lives in writeIntent, ten ops. */
+/** The one allowed entry: every mutator call lives in writeIntent, nine ops. */
 const INTENT_ENTRY: IntentEntry = {
   file: "foliplus/js/control/LayerControl/domain/intentWrite.ts",
   funnels: ["writeIntent"],
-  expected: 10,
+  expected: 9,
 };
 
 interface IntentCall {
