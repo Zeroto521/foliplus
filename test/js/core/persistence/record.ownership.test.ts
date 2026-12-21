@@ -624,3 +624,130 @@ describe("persistence path ownership", () => {
     expect(record.read()?.intent).toEqual({ shared: { a: 1, b: 3 } });
   });
 });
+
+describe("path merge rejection and pruning through the public capability", () => {
+  it("a candidate missing an intermediate key is not a write", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    // The writable-chain probe accepts the path (the missing segment could be
+    // created), but the path itself is absent from the candidate, so it is
+    // not a write and no empty parent is invented.
+    a.patch([["x", "y", "z"]], () => ({ x: {} }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toBeUndefined();
+    expect(record.stats().ownedPaths).toBe(0);
+  });
+
+  it("rejects a leaf under an array authority even when the candidate is an object", () => {
+    const failures: string[] = [];
+    const { record } = open(error => failures.push(error.message));
+    const a = record.domain("intent", treeCodec);
+    a.submit(() => [1, 2] as never);
+    expect(record.flush()).toBe(true);
+    // The authority root is an array: it only takes index segments.
+    a.patch([["x"]], () => ({ x: 1 }) as never);
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual([1, 2]);
+    expect(failures).toEqual([
+      "[PersistenceRecord] persistence path write rejected for intent: [PersistenceRecord] a declared path cannot be written through a non-container parent",
+    ]);
+  });
+
+  it("rejects a path write when the authority root is a scalar", () => {
+    const failures: string[] = [];
+    const { record } = open(error => failures.push(error.message));
+    const a = record.domain("intent", treeCodec);
+    a.submit(() => "text" as never);
+    expect(record.flush()).toBe(true);
+    // "0" is an own index of the string, so the path reads as present; the
+    // write then refuses to replace the scalar root with an object.
+    a.patch([["0"]], () => ({ "0": "T" }) as never);
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toBe("text");
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toMatch(/path write rejected for intent/);
+  });
+
+  it("prunes empty ancestors only while they are plain objects", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["arr"]], () => ({ arr: [{ k: 1 }] }));
+    expect(record.flush()).toBe(true);
+    a.patch([["arr", "0", "k"]], doc => ({ ...doc, arr: [{ k: undefined }] }));
+    expect(record.flush()).toBe(true);
+    // The array element is emptied, not spliced: an array keeps its shape.
+    const arr = (record.read()?.intent as Tree).arr as unknown[];
+    expect(arr).toHaveLength(1);
+    expect(arr[0]).toEqual({});
+  });
+
+  it("creates an array parent from the candidate when the authority has none", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["a", "0"]], () => ({ a: [7] }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ a: [7] });
+  });
+
+  it("isolates a throwing path reducer and keeps the authority", () => {
+    const failures: string[] = [];
+    const { record } = open(error => failures.push(error.message));
+    const a = record.domain("intent", treeCodec);
+    a.patch([["slot"]], () => ({ slot: 1 }));
+    expect(record.flush()).toBe(true);
+    a.patch([["slot"]], () => {
+      throw new Error("path boom");
+    });
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ slot: 1 });
+    expect(failures).toEqual([
+      "[PersistenceRecord] persistence reducer failed for intent: path boom",
+    ]);
+  });
+
+  it("walks the shared branch when one owner releases an ancestor and a descendant", () => {
+    const { record } = open();
+    // One logical writer holds both an ancestor and a deep descendant path;
+    // the deeper key was claimed first, so it is released first and its prune
+    // walks back through the still-owned ancestor.
+    const tag = {};
+    const deep = record.domain("intent", treeCodec, tag);
+    const shallow = record.domain("intent", treeCodec, tag);
+    deep.patch([["p", "q", "r"]], () => ({ p: { q: { r: 1 } } }));
+    expect(record.flush()).toBe(true);
+    expect(record.stats().ownedPaths).toBe(1);
+    shallow.patch([["p"]], doc => ({ ...doc, p: { ...(doc?.p as object), mark: 1 } }));
+    expect(record.flush()).toBe(true);
+    expect(record.stats().ownedPaths).toBe(2);
+    deep.dispose();
+    // The owner is shared, so nothing is released until its last handle goes.
+    expect(record.stats().ownedPaths).toBe(2);
+    shallow.dispose();
+    expect(record.stats().ownedPaths).toBe(0);
+    expect(record.read()?.intent).toEqual({ p: { q: { r: 1 }, mark: 1 } });
+    // The whole branch is reclaimable afterwards.
+    const next = record.domain("intent", treeCodec);
+    next.patch([["p", "q", "r"]], () => ({ p: { q: { r: 2 } } }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ p: { q: { r: 2 }, mark: 1 } });
+  });
+});
+
+// Branches no public capability can reach (defensive guards kept in
+// production, documented here instead of ignored):
+// - record.ts:136 (ownershipRelease's missing-segment return): the trie only
+//   prunes nodes with no owner and no children, and every released key was
+//   acquired from the same trie before it was stored in ownerPaths.
+// - record.ts:140 (leaf owner mismatch): a key is released only by the owner
+//   that claimed it, and ownership conflicts keep another owner off the same
+//   exact path.
+// - record.ts:381 and :675 (`domain === undefined`): a record's domain map is
+//   never cleared or deleted.
+// - record.ts:486 (post-loop return): every canonical path is non-empty, so
+//   each iteration returns (the last segment returns at :482).
+// - record.ts:498 (clone-cache hit): every ancestor is reached through its own
+//   clone, so the same object is never cloned twice in one merge.
+// - record.ts:531/:540 (non-container source): a path that is present in the
+//   candidate implies every intermediate candidate node is an object.
+// - record.ts:795 (empty-dirty early return): queue.ts checks the dirty set
+//   before calling writeRecordState, its only caller.

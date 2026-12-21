@@ -1262,6 +1262,39 @@ describe("LayerPersistence", () => {
   // ── Write ───────────────────────────────────────────────────────
 
   describe("schedule", () => {
+    it("returns without a patch when nothing live or stored is declared", () => {
+      vi.useFakeTimers();
+      const save = spySave();
+      const p = makePersistence();
+      // No dimension supplied means no path to write: no patch is queued, so
+      // the debounce has nothing to flush.
+      p.schedule({});
+      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
+      expect(save).not.toHaveBeenCalled();
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it("skips the rename path while applying the layer paths", () => {
+      vi.useFakeTimers();
+      const save = spySave();
+      const p = makePersistence();
+      // One call declares both segments: the path loop sees the rename path
+      // first and must leave it to the renamedNames branch it already wrote.
+      p.schedule({
+        renamedNames: () => ({ a: "A" }),
+        layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
+      });
+      vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(lastRecord(save)).toEqual({
+        renamedNames: { a: "A" },
+        layers: { a: { visible: false, overrides: ["visible"] } },
+      });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
     it("debounces rapid writes into one record of the last state", () => {
       vi.useFakeTimers();
       const save = spySave();

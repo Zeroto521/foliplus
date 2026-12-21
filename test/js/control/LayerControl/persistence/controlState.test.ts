@@ -97,6 +97,19 @@ describe("ControlStatePersistence", () => {
       });
     });
 
+    it("treats a non-object ui domain as empty", () => {
+      window.localStorage.setItem(
+        CONTROL_STORAGE.KEY,
+        JSON.stringify({ version: 2, ui: "garbage" }),
+      );
+      window.map = { ...window.map };
+      expect(makePersistence().load()).toEqual({
+        foldedRoles: {},
+        foldedFolders: {},
+        panelOpen: undefined,
+      });
+    });
+
     it("reads the panel-open intent and rejects a non-boolean", () => {
       seedControl({ panelOpen: true });
       expect(makePersistence().load().panelOpen).toBe(true);
@@ -126,6 +139,17 @@ describe("ControlStatePersistence", () => {
   });
 
   describe("schedule", () => {
+    it("does not patch when no live dimension is supplied", () => {
+      vi.useFakeTimers();
+      seedControl({ foldedRoles: { overlay: true } });
+      const save = spySave();
+      const p = makePersistence();
+      p.schedule({});
+      p.flushAll();
+      expect(save).not.toHaveBeenCalled();
+      vi.useRealTimers();
+    });
+
     it("merges only the scheduled dimensions", () => {
       vi.useFakeTimers();
       seedControl({ foldedRoles: { overlay: true }, foldedFolders: { a: true } });
