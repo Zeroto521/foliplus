@@ -689,6 +689,50 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     expect((mgr as any).cache.points).toBeNull();
   });
 
+  it("reads the host layerApi when no global map exists", () => {
+    const markers = selectSource([10, 30]);
+    mgr.renderHexagons();
+    // Isolate the lifecycle decision: the render pipeline has its own tests,
+    // and this case is about resolving the API without the folium global.
+    const renderSpy = vi.spyOn(mgr, "renderHexagons").mockImplementation(() => {});
+    const saved = (window as unknown as { map?: unknown }).map;
+    try {
+      // ESM/SSR-style host: the control is mounted without the folium global,
+      // so the content signal must resolve its API from the host, not `map`.
+      delete (window as unknown as { map?: unknown }).map;
+      src.removeLayer(markers[0] as unknown as L.Layer);
+      flushScans();
+      expect(renderSpy).toHaveBeenCalled();
+    } finally {
+      (window as unknown as { map?: unknown }).map = saved;
+    }
+  });
+
+  it("reads the host layerApi, not an unrelated global map", () => {
+    const markers = selectSource([10, 30]);
+    mgr.renderHexagons();
+    const renderSpy = vi.spyOn(mgr, "renderHexagons");
+    const saved = (window as unknown as { map?: unknown }).map;
+    try {
+      // A page with another Leaflet map under the common global name: its
+      // registry does not carry this source, so reading it would skip the
+      // repaint that the host's own API still owes.
+      (window as unknown as { map?: unknown }).map = {
+        foliplus: {
+          LayerAPI: {
+            LayerControlMounted: true,
+            view: () => ({ rows: [], version: 0 }),
+          },
+        },
+      };
+      src.removeLayer(markers[0] as unknown as L.Layer);
+      flushScans();
+      expect(renderSpy).toHaveBeenCalled();
+    } finally {
+      (window as unknown as { map?: unknown }).map = saved;
+    }
+  });
+
   it("keeps the snapshot when only the aggregation key changed", () => {
     selectSource([10, 30]);
     mgr.renderHexagons();
