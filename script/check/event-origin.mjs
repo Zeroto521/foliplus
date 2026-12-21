@@ -29,9 +29,9 @@
  * Usage: `node script/check/event-origin.mjs [root]`
  *   Prints each violation as `file:line: message` and exits 1 on any.
  */
+import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { collectSources } from "./source-scan.mjs";
 import ts from "typescript";
 
 const JS_ROOT = path.join("foliplus", "js");

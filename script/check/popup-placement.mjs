@@ -45,9 +45,9 @@
  * Without `--check` it prints an inventory and always exits 0; with `--check`
  * it exits 1 on any violation.
  */
+import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { collectSources } from "./source-scan.mjs";
 
 /** Production source root, relative to the repo root. */
 const JS_ROOT_REL = path.join("foliplus", "js");
