@@ -24,7 +24,7 @@ const INIT_NAMES = [
   "initCaches",
   "initFilterHost",
 ] as const;
-const LIFE_NAMES = ["bindMapEvents", "onBeforeExport", "onAfterExport"] as const;
+const LIFE_NAMES = ["bindMapEvents", "onExportFinished", "onExportStarted"] as const;
 
 /**
  * A manager whose parts are the real factories, built from core.js alone.
@@ -76,10 +76,10 @@ describe("HeatmapManager explicit init/lifecycle composition", () => {
     expect(initMethods.initFilterHost).toHaveBeenCalledWith(host);
     life.bindMapEvents();
     expect(lifecycleMethods.bindMapEvents).toHaveBeenCalledWith(host);
-    life.onAfterExport();
-    expect(lifecycleMethods.onAfterExport).toHaveBeenCalledWith(host);
-    life.onBeforeExport();
-    expect(lifecycleMethods.onBeforeExport).toHaveBeenCalledWith(host);
+    life.onExportFinished();
+    expect(lifecycleMethods.onExportFinished).toHaveBeenCalledWith(host);
+    life.onExportStarted();
+    expect(lifecycleMethods.onExportStarted).toHaveBeenCalledWith(host);
   });
 
   it("all 9 class delegates route through their parts into the render tables with the manager as host", () => {
@@ -106,10 +106,10 @@ describe("HeatmapManager explicit init/lifecycle composition", () => {
     expect(initMethods.initFilterHost).toHaveBeenCalledWith(m);
     m.bindMapEvents();
     expect(lifecycleMethods.bindMapEvents).toHaveBeenCalledWith(m);
-    m.onBeforeExport();
-    expect(lifecycleMethods.onBeforeExport).toHaveBeenCalledWith(m);
-    m.onAfterExport();
-    expect(lifecycleMethods.onAfterExport).toHaveBeenCalledWith(m);
+    m.onExportStarted();
+    expect(lifecycleMethods.onExportStarted).toHaveBeenCalledWith(m);
+    m.onExportFinished();
+    expect(lifecycleMethods.onExportFinished).toHaveBeenCalledWith(m);
   });
 });
 

@@ -223,21 +223,21 @@ const bindMapEvents = (m: HeatmapHost) => {
 };
 
 /** Drop out of export clip mode: redraw with the full feature set. */
-const onBeforeExport = (m: HeatmapHost) => {
+const onExportStarted = (m: HeatmapHost) => {
   m.state.renderAll = true;
   m.redrawHeatmap();
 };
 
 /** Restore normal clip mode after export capture. */
-const onAfterExport = (m: HeatmapHost) => {
+const onExportFinished = (m: HeatmapHost) => {
   m.state.renderAll = false;
   m.redrawHeatmap();
 };
 
 const lifecycleMethods = {
   bindMapEvents,
-  onBeforeExport,
-  onAfterExport,
+  onExportStarted,
+  onExportFinished,
 };
 
 export { lifecycleMethods };
