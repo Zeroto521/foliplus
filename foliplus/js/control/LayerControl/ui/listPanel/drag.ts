@@ -237,6 +237,40 @@ const folderDropZone = (
   return "into";
 };
 
+/** Why a layer gesture may not land on the row under the pointer, or null
+ *  when it may. The ONE verdict for a layer drop: dragover paints it and drop
+ *  obeys it, so a refusal can never be drawn and then committed. */
+type DropRefusal = "same_role_only" | "no_nest";
+
+const layerDropRefusal = (
+  ui: LayerUI,
+  draggedEntry: LayerRecord,
+  targetRow: RowModel,
+  zone: ReturnType<typeof folderDropZone>,
+): DropRefusal | null => {
+  // A folder row is one entry of one role: another role's folder is not a
+  // target at all, and a group never joins a folder (its children are its own
+  // sub-layers).
+  if (folderKeyOf(targetRow)) {
+    if (targetRow.role !== draggedEntry.role) return "same_role_only";
+    if (zone === "into" && isGroupDrag(ui, draggedEntry.id)) return "no_nest";
+    return null;
+  }
+  const targetId = targetRow.layer?.id ?? null;
+  if (!targetId) return null;
+  // A group never nests inside a folder (a member row is the same rule reached
+  // from the inside) nor inside another group's middle.
+  if (isGroupDrag(ui, draggedEntry.id)) {
+    if (isGroupDrag(ui, targetId) && zone === "into") return "no_nest";
+    if (ui.c.folderNameOf(targetId)) return "no_nest";
+  }
+  const dragged = dragIdx(ui, draggedEntry);
+  const targetIdx = registryIdx(ui, targetId);
+  if (dragged < 0 || targetIdx < 0) return null;
+  if (!ui.c.canReorderBetween(dragged, targetIdx)) return "same_role_only";
+  return null;
+};
+
 /** The entry the pointer sits BEFORE, for a drop that lands in the
  *  gap between rows (no row under the cursor). Null means "after every entry".
  *  Only entry rows count: a member row resolves to the folder branch above it,
@@ -354,25 +388,11 @@ const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
   // folder.
   const folderKey = folderKeyOf(targetRow);
   if (item && targetRow && folderKey) {
-    // A folder belongs to one role: dropping a layer on the OTHER role's folder
-    // row would materialise a same-named folder in the layer's own role (the
-    // directory is name-keyed and global), which reads as a duplicate. The
-    // folder-drag path already refuses a cross-role target; this is the same
-    // rule for a layer drag.
-    if (targetRow.role !== ui.listPanel.dragEntry!.role) {
-      if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
-      item.classList.remove(
-        CONST.CLASSES.DRAG_OVER_TOP,
-        CONST.CLASSES.DRAG_OVER_BOTTOM,
-        CONST.CLASSES.DRAG_OVER_INTO,
-        CONST.CLASSES.DRAG_OVER_BLOCKED,
-      );
-      ui.listPanel.lastDragOverItem = null;
-      showDragHint(ui, "same_role_only");
-      return;
-    }
     const zone = folderDropZone(item, event.clientY);
-    if (zone === "into" && isGroupDrag(ui, ui.listPanel.dragEntry!.id)) {
+    // The shared verdict owns acceptance (cross-role, group-into-folder): the
+    // hover and the drop read the same answer.
+    const refusal = layerDropRefusal(ui, ui.listPanel.dragEntry!, targetRow, zone);
+    if (refusal) {
       if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
       item.classList.remove(
         CONST.CLASSES.DRAG_OVER_TOP,
@@ -381,7 +401,7 @@ const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
         CONST.CLASSES.DRAG_OVER_BLOCKED,
       );
       ui.listPanel.lastDragOverItem = null;
-      showDragHint(ui, "no_nest");
+      showDragHint(ui, refusal);
       return;
     }
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
@@ -421,48 +441,17 @@ const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
   );
   ui.listPanel.lastDragOverItem = item;
 
-  // A group dropped on a folder's member row would join that folder, which
-  // a layer group cannot do. The folder row's middle zone already refuses with
-  // this sentence; a member row is the same rule reached from the inside, so it
-  // must answer the same way instead of falling through to the reorder path
-  // (which allows the hover and then silently drops the move).
-  // A layer group never nests inside another layer group. The middle of the
-  // row is the "into" gesture; the edges still reorder the group, so the
-  // refusal is named rather than silently ignored.
-  if (
-    targetId &&
-    isGroupDrag(ui, ui.listPanel.dragEntry!.id) &&
-    isGroupDrag(ui, targetId) &&
-    folderDropZone(item, event.clientY) === "into"
-  ) {
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
-    item.classList.remove(
-      CONST.CLASSES.DRAG_OVER_TOP,
-      CONST.CLASSES.DRAG_OVER_BOTTOM,
-      CONST.CLASSES.DRAG_OVER_INTO,
-      CONST.CLASSES.DRAG_OVER_BLOCKED,
-    );
-    ui.listPanel.lastDragOverItem = null;
-    showDragHint(ui, "no_nest");
-    return;
-  }
-  if (
-    targetId &&
-    isGroupDrag(ui, ui.listPanel.dragEntry!.id) &&
-    ui.c.folderNameOf(targetId)
-  ) {
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
-    // A refusal is not a hover: drop the pointer so the next move does not
-    // treat this row as the highlighted target.
-    ui.listPanel.lastDragOverItem = null;
-    showDragHint(ui, "no_nest");
-    return;
-  }
-
-  if (!ui.c.canReorderBetween(dragged, targetIdx)) {
+  // The same verdict the drop obeys: group nesting rules and the reorder gate.
+  const refusal = layerDropRefusal(
+    ui,
+    ui.listPanel.dragEntry!,
+    targetRow,
+    folderDropZone(item, event.clientY),
+  );
+  if (refusal) {
     if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
     ui.listPanel.lastDragOverItem = null;
-    showReorderBlockedHint(ui);
+    showDragHint(ui, refusal);
     return;
   }
   if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
@@ -560,10 +549,14 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
   if (target && targetRow && folderKey) {
     try {
       const zone = folderDropZone(target, event.clientY);
+      // The verdict comes before the write: a refused hover commits nothing.
+      const refusal = layerDropRefusal(ui, draggedEntry, targetRow, zone);
+      if (refusal) {
+        showDragHint(ui, refusal);
+        return;
+      }
       if (zone === "into") {
-        if (!isGroupDrag(ui, draggedEntry.id)) {
-          ui.c.moveLayerToFolder(draggedEntry.id, folderKey);
-        }
+        ui.c.moveLayerToFolder(draggedEntry.id, folderKey);
       } else if (zone === "before") {
         ui.c.moveLayerToRootAt(draggedEntry.id, folderKey);
       } else {
@@ -607,6 +600,26 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
     clearDragState(ui);
     return;
   }
+  // The verdict BEFORE any write: a refused drop must not adopt (or leave) a
+  // folder on its way to the refusal. Same helper the hover painted.
+  const refusal = layerDropRefusal(
+    ui,
+    draggedEntry,
+    targetRow,
+    folderDropZone(target, event.clientY),
+  );
+  if (refusal) {
+    showDragHint(ui, refusal);
+    clearDragState(ui);
+    return;
+  }
+  if (dragged === targetIdx) {
+    // A drop on the dragged row finishes the gesture: a programmatic drop never
+    // sends the native dragend the browser would, so the session comes down
+    // here instead of staying dragged with no commit behind it.
+    clearDragState(ui);
+    return;
+  }
   // Dropping on a row adopts that row's folder: onto a root row the layer
   // leaves its folder, onto a member row it joins that member's folder. The
   // tree guide follows from the assignment, so this is the whole move. Keys,
@@ -616,20 +629,6 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
   const sourceFolder = ui.c.folderKeyOf(draggedEntry.id) ?? "";
   if (targetFolder !== sourceFolder && !isGroupDrag(ui, draggedEntry.id)) {
     ui.c.moveLayerToFolder(draggedEntry.id, targetFolder);
-  }
-  if (dragged === targetIdx) {
-    // A drop on the dragged row finishes the gesture: a programmatic drop never
-    // sends the native dragend the browser would, so the session comes down
-    // here instead of staying dragged with no commit behind it.
-    clearDragState(ui);
-    return;
-  }
-  if (!ui.c.canReorderBetween(dragged, targetIdx)) {
-    // A programmatic drop never receives the native dragend, so the session
-    // has to be closed here — same reason as the no-op branch above.
-    showReorderBlockedHint(ui);
-    clearDragState(ui);
-    return;
   }
 
   // Everything else is the controller's commit funnel — registry move, z
