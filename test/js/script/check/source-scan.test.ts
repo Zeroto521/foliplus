@@ -18,22 +18,23 @@ import {
   stripComments,
 } from "#script/check/source-scan.mjs";
 
-/** The shared module owns the only SKIP_DIR definition. One guard still holds
- *  its own copy because its file is being changed by an open pull request; the
- *  entry pins path + line, so it is stale (and RED) once that copy moves or
- *  leaves. */
-const LOCAL_SKIP_DIR_ALLOWED: Record<string, number> = {
-  "style-mode-usage.mjs": 71,
-};
+/** The shared module owns the only SKIP_DIR definition; every guard imports
+ *  it. An entry here would pin a path + line for a copy that is still local,
+ *  so it is stale (and RED) once that copy moves or leaves. Empty by design:
+ *  the mechanism is exercised by the injected table in the RED probe. */
+const LOCAL_SKIP_DIR_ALLOWED: Record<string, number> = {};
 
 /** Every script that still declares its own SKIP_DIR, or an allowance that no
  *  longer matches the file it was written for. */
-const localSkipDirProblems = (sources: Record<string, string>): string[] => {
+const localSkipDirProblems = (
+  sources: Record<string, string>,
+  allowedByPath: Record<string, number> = LOCAL_SKIP_DIR_ALLOWED,
+): string[] => {
   const problems: string[] = [];
   for (const [name, src] of Object.entries(sources)) {
     if (name === "source-scan.mjs") continue;
     const line = src.split("\n").findIndex(l => /^const SKIP_DIR\b/.test(l)) + 1;
-    const allowed = LOCAL_SKIP_DIR_ALLOWED[name];
+    const allowed = allowedByPath[name];
     if (line === 0) {
       if (allowed !== undefined) problems.push(`${name}: stale SKIP_DIR allowance`);
       continue;
@@ -267,11 +268,14 @@ describe("SKIP_DIR", () => {
     expect(
       localSkipDirProblems({ "source-scan.mjs": shared, "probe.mjs": shared }),
     ).toEqual(["probe.mjs: local SKIP_DIR"]);
-    expect(localSkipDirProblems({ "style-mode-usage.mjs": "no definition" })).toEqual([
-      "style-mode-usage.mjs: stale SKIP_DIR allowance",
+    // The live table is empty, so the injected one proves the allowance paths:
+    // a copy that left without its entry, and an entry whose line moved.
+    const allowed = { "probe.mjs": 4 };
+    expect(localSkipDirProblems({ "probe.mjs": "no definition" }, allowed)).toEqual([
+      "probe.mjs: stale SKIP_DIR allowance",
     ]);
     expect(
-      localSkipDirProblems({ "style-mode-usage.mjs": `// a\n// b\n${shared}` }),
-    ).toEqual(["style-mode-usage.mjs: SKIP_DIR moved from 71 to 3"]);
+      localSkipDirProblems({ "probe.mjs": `// a\n// b\n${shared}` }, allowed),
+    ).toEqual(["probe.mjs: SKIP_DIR moved from 4 to 3"]);
   });
 });

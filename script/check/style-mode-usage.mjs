@@ -45,6 +45,7 @@
  * Exit code: 0 normally; 1 in --check mode when the assertion fails.
  */
 import { parseArgs as parseCliArgs } from "../args.mjs";
+import { SKIP_DIR } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,15 +69,6 @@ const FILL_FILES = new Set([
 const DEFINITION_FILE = "foliplus/js/core/layer/intent.ts";
 
 const PERSISTENCE_FILE = "foliplus/js/control/LayerControl/persistence/index.ts";
-
-const SKIP_DIR = new Set([
-  "node_modules",
-  "dist",
-  ".venv",
-  ".git",
-  "coverage",
-  ".agents",
-]);
 
 const walk = (dir, out = []) => {
   if (!fs.existsSync(dir)) return out;
