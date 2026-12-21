@@ -37,11 +37,14 @@
  * Usage: `node script/check/value-kind-literal.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
-import { SKIP_DIR } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+
+const walk = (dir, out = []) =>
+  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
 /** The two ramp-arm kind literals that belong to VALUE_KIND. */
 const KIND_LITERALS = new Set(["numeric", "category"]);
@@ -53,17 +56,6 @@ const EXCLUDE_FILES = new Set(["foliplus/js/core/layer/resolve/filterFeature.ts"
 const WHITELIST_FILES = new Set(["foliplus/js/core/value/valueKind.ts"]);
 
 /** Walk a directory and return source files (`.ts`), skipping build dirs. */
-const walk = (dir, out = []) => {
-  if (!fs.existsSync(dir)) return out;
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP_DIR.has(ent.name)) continue;
-    const p = path.join(dir, ent.name);
-    if (ent.isDirectory()) walk(p, out);
-    else if (ent.name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
-
 /** Is `node` a property/element access on a `.kind` member? */
 const isKindAccess = node => {
   if (ts.isPropertyAccessExpression(node)) return node.name.text === "kind";

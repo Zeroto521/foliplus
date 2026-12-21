@@ -286,12 +286,6 @@ describe("SKIP_DIR", () => {
  *  new local walk, or an allowance whose file stopped walking, is RED. */
 const LOCAL_WALK_ALLOWED: Record<string, string> = {
   "browser-probe.mjs": "walks every regular file, not only source suffixes",
-  "dropdown-overlay-guard.mjs": "SKIP_DIR guard, migrated by its own batch",
-  "filter-source-key.mjs": "SKIP_DIR guard, migrated by its own batch",
-  "replay-convergence.mjs": "SKIP_DIR guard, migrated by its own batch",
-  "style-mode-usage.mjs":
-    "SKIP_DIR is shared now; its walk is migrated by its own batch",
-  "value-kind-literal.mjs": "SKIP_DIR guard, migrated by its own batch",
 };
 
 /** Every script that still reads a directory directly, or an allowance that no
