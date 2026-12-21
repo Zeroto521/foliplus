@@ -7,6 +7,7 @@ import { makeManager, makeMapMock, makeProducer } from "./fixture.js";
 import { readFileSync } from "fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureEvents } from "#core/event/index.js";
+import { ensureInteraction } from "#core/interaction/index.js";
 import { ensureHint } from "#core/overlay/index.js";
 import * as downloadMod from "#platform/download.js";
 import { ExportManager } from "#control/ExportControl/manager.js";
@@ -296,6 +297,14 @@ describe("ExportManager — shortcut lifecycle", () => {
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
     );
     expect(escapeCalled).toBe(false);
+    // No listener outlives the one cleanup: the second register must have
+    // released the first registration instead of overwriting its handle.
+    const remaining = (
+      ensureInteraction(manager.map) as unknown as {
+        shortcuts: Array<{ component?: string }>;
+      }
+    ).shortcuts.filter(entry => entry.component === manager.config.name);
+    expect(remaining).toEqual([]);
   });
 
   it("re-registering shortcuts after cleanup restores Enter handler", () => {
