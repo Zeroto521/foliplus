@@ -1,55 +1,52 @@
-# Layer paint read
+# Layer style read
 
-`core.layer.readLayerPaint(layer)` answers one question for downstream
-consumers: _which colour is this layer drawing, and which face is it?_ It
-collapses a whole layer tree — groups, features, markers — into one paint:
+`LayerAPI.getStyle(id)` answers one question for a host page: _what style is
+this layer using, and where did each value come from?_ It returns plain,
+recursively pure `LayerStyleSnapshot` data for a registered id (and `null` for
+an unknown one):
 
 ```js
-core.layer.readLayerPaint(layer);
+map.foliplus.LayerAPI.getStyle(id);
 // {
-//   kind: "areal" | "line" | "marker" | "mixed",
-//   color: "#22a06b",   // areal fill, line stroke, marker chassis; "" when unreadable
-//   border: "#22a06b",  // stroke colour; "" for a marker
-//   opacity: 0.24,       // 0..1, paired with `color`
-//   multicolor: false,   // leaves disagree on the primary colour
-//   colors: ["#22a06b"], // every distinct primary colour, sorted
+//   id: "districts-1",
+//   opacity: 0.8,                       // whole-layer opacity, 0..1
+//   zoomRange: { min: 9, max: 15 },      // row endpoints resolved against the map
+//   provenance: { fill: "author", opacity: "intent" },
+//   fill: { color: "#22a06b", mode: "solid", opacity: 0.24 },
+//   border: { color: "#22a06b", weight: 2 },
+//   size: { radius: 4 },
+//   icon: { glyph: "circle", markerColor: "#3388ff", markerColorOpacity: 100 },
+//   label: { show: true, field: "name", collide: true },
 // }
 ```
 
-## Faces
+Every dimension is optional: `opacity`, `zoomRange`, `fill`, `border`, `size`,
+`icon`, `label`. An absent dimension means the layer does not carry it. The value
+is the EFFECTIVE style - the user's stored override when one exists, else the
+author's declaration - and each dimension's `provenance` says which one won
+(`author`, `declared`, `intent` or `none`). The snapshot aggregates the same
+per-dimension readers the panel uses, so a host sees the numbers the panel
+publishes; it is never a second source of truth.
 
-| Face     | Primary `color`                      | Paired `opacity`           | `border`      |
-| -------- | ------------------------------------ | -------------------------- | ------------- |
-| `areal`  | `options.fillColor ?? options.color` | `fillOpacity`              | stroke colour |
-| `line`   | `options.color`                      | `opacity`                  | same colour   |
-| `marker` | icon chassis (`markerColor`)         | `markerColorOpacity / 100` | `""`          |
-
-A fully transparent fill (`fill: false` or `fillOpacity: 0`) leaves the stroke
-as the only paint: `color` becomes the stroke colour and `opacity` pairs with
-`options.opacity`, so an invisible fill never reports as an invisible layer.
-A tree with several faces reports `kind: "mixed"`; `color` is the first
-painted face's colour in document order.
-
-The per-leaf breakdown behind that read is `readLeafPaints`: a `Map` from leaf
-identity to `{ kind, color, border, opacity }`. It is an internal `core/layer`
-helper, not a public API - it is not a `LayerAPI` member and carries no
-contract. A host page that needs one layer's effective style reads
-`LayerAPI.getStyle(id)` (see {doc}`layer-api`).
+The snapshot is not a read-back of the current paint: a third party that calls
+the Leaflet layer's `setStyle` / `setIcon` / `setOpacity` directly is not
+observable (Leaflet emits no style-change event), so the map paint stays
+authoritative for what is actually drawn.
 
 ## Colour homes (single source)
 
 Colour reading is split across three modules on purpose; each owns one rule and
 nothing else normalizes colours:
 
-- **`platform.color`** — hex parsing/normalizing (`normalizeHexColor`,
+- **`platform.color`** - hex parsing/normalizing (`normalizeHexColor`,
   `isHexColor`) and the alpha compose/parse pair. `ui` no longer re-exports
   `normalizeHexColor`; import it from `#platform/color`.
-- **`core.leaflet.MARKER_COLOR_PRESET_HEX` / `markerColorHexOf`** — the
+- **`core.leaflet.MARKER_COLOR_PRESET_HEX` / `markerColorHexOf`** - the
   awesome-markers preset table and the preset-name → hex mapping (also used by
   the declared `marker_color` reader and the panel row).
-- **`core.leaflet.resolveChassisPaint`** — the author-chassis → declared
-  `marker_color` → default-blue priority chain used by the panel, the apply
-  path and `readLayerPaint`.
+- **`core.leaflet.resolveChassisPaint`** - the author-chassis → declared
+  `marker_color` → default-blue priority chain used by the panel's
+  marker-colour row and the declared reader.
 
 `readFeatureFillColors` stays the _declared per-feature author colour_ read
 (explore output's `__folium_color`, used by fill Reset); it is not a paint

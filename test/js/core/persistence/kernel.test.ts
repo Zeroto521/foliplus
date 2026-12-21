@@ -37,6 +37,14 @@ const numberCodec = {
   serialize: (value: number): unknown => value,
 };
 
+const treeCodec = {
+  parse: (raw: unknown): Record<string, unknown> | undefined =>
+    raw !== null && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : undefined,
+  serialize: (value: Record<string, unknown>): unknown => value,
+};
+
 describe("persistence kernel", () => {
   it("reads one record once and gates it on the one envelope version", () => {
     const map = {};
@@ -177,8 +185,10 @@ describe("persistence kernel", () => {
     };
     expect(
       handle.transaction(tx => {
-        tx.domain("order", orderCodec).submit(doc => ({ rank: (doc?.rank ?? 0) + 10 }));
-        tx.domain("intent", intentCodec).submit(doc => ({ n: (doc?.n ?? 0) + 10 }));
+        tx.domain("order", orderCodec, {}).submit(doc => ({
+          rank: (doc?.rank ?? 0) + 10,
+        }));
+        tx.domain("intent", intentCodec, {}).submit(doc => ({ n: (doc?.n ?? 0) + 10 }));
       }),
     ).toBe(true);
     expect(handle.read()).toEqual({
@@ -189,8 +199,8 @@ describe("persistence kernel", () => {
     const before = store.get("probe");
     expect(
       handle.transaction(tx => {
-        tx.domain("order", orderCodec).submit(() => ({ rank: 99 }));
-        tx.domain("intent", intentCodec).submit(() => {
+        tx.domain("order", orderCodec, {}).submit(() => ({ rank: 99 }));
+        tx.domain("intent", intentCodec, {}).submit(() => {
           throw new Error("boom");
         });
       }),
@@ -201,6 +211,65 @@ describe("persistence kernel", () => {
       intent: { n: 11 },
     });
     expect(store.get("probe")).toEqual(before);
+  });
+
+  it("a transaction needs an object writer tag", () => {
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "tx-tag", version: 1 });
+    for (const tag of [null, "tag", 7]) {
+      expect(
+        handle.transaction(tx => {
+          tx.domain("value", numberCodec, tag as never);
+        }),
+        String(tag),
+      ).toBe(false);
+    }
+  });
+
+  it("rejects a whole-domain transaction write once a second owner joins", () => {
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "tx-owner", version: 1 });
+    const tag = {};
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", numberCodec, tag).submit(() => 1);
+        // A second writer registers before the staged write commits: the
+        // whole-domain entry is no longer legal and the transaction rolls back.
+        handle.domain("value", numberCodec, {});
+      }),
+    ).toBe(false);
+    expect(handle.read()?.value).toBeUndefined();
+  });
+
+  it("rejects an unmergeable transaction path and keeps a no-op one clean", () => {
+    const { port, counts } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: Record<string, unknown>;
+    }>({ key: "tx-paths", version: 1 });
+    const tag = {};
+    const domain = handle.domain("value", treeCodec, tag);
+    domain.patch([["a"]], () => ({ a: { b: 1 } }));
+    expect(handle.flush()).toBe(true);
+    const writes = counts.writes;
+    // A candidate whose parent is a scalar is a rejection, not a coercion.
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", treeCodec, tag).patch([["a", "b", "c"]], () => ({
+          a: { b: 1 },
+        }));
+      }),
+    ).toBe(false);
+    // A patch that changes nothing does not dirty (or write) the record again.
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", treeCodec, tag).patch([["a"]], doc => doc ?? {});
+      }),
+    ).toBe(true);
+    expect(counts.writes).toBe(writes);
   });
 
   it("drops the record, discards captured updates and keeps the registration", () => {
@@ -220,6 +289,7 @@ describe("persistence kernel", () => {
       expect(store.has("probe")).toBe(false);
       expect(handle.read()).toBeNull();
       expect(domain.read()).toBeUndefined();
+      domain.dispose();
       const fresh = handle.domain("value", numberCodec);
       fresh.submit(() => 7);
       expect(handle.flush()).toBe(true);
@@ -290,7 +360,7 @@ describe("persistence kernel", () => {
     // A transaction may open a domain that was never stored.
     expect(
       handle.transaction(tx => {
-        tx.domain("intent", numberCodec).submit(doc => (doc ?? 0) + 1);
+        tx.domain("intent", numberCodec, {}).submit(doc => (doc ?? 0) + 1);
       }),
     ).toBe(true);
     expect(store.get("tx")).toEqual({ version: 1, intent: 1 });
@@ -376,6 +446,22 @@ describe("persistence kernel", () => {
     expect(store.get("gone")).toEqual({ version: 1, value: 1 });
   });
 
+  it("a domain stays inert when its record is disposed first", () => {
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "orphan", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    handle.dispose();
+    // The handle is not disposed yet, but the record has no refs: every entry
+    // point answers inert instead of resurrecting a write.
+    domain.submit(() => 1);
+    expect(domain.submitSync(() => 2)).toBe(true);
+    domain.patch([["x"]], value => value);
+    expect(domain.patchSync([["y"]], value => value)).toBe(true);
+    expect(store.has("orphan")).toBe(false);
+  });
+
   it("refuses a nested transaction and an empty record key", () => {
     const kernel = persistenceKernelOf({}, { storage: memoryStorage().port });
     const handle = kernel.registerRecord<{ value: number }>({
@@ -442,29 +528,35 @@ describe("persistence kernel", () => {
     record.dispose();
   });
 
-  it("R1/R2 + I1/I2: interleaved owners of one domain keep submission order", () => {
+  it("R1/R2 + I1/I2: a multi-owner domain rejects whole-domain writes", () => {
     // The LayerDoc `intent` domain has two owners (the filter runtime and the
-    // control). Each patch must apply in submission order over the latest
-    // authority: neither owner's pending write may be lost, and a synchronous
-    // owner must see every earlier pending patch before it writes.
+    // control). A whole-domain write from either cannot know the other owner's
+    // pending field writes, so every whole-domain entry point rejects it
+    // synchronously; path writes are the only legal form.
     const map = {};
-    const { port, store } = memoryStorage();
+    const { port } = memoryStorage();
     const record = persistenceKernelOf(map, { storage: port }).registerRecord<{
-      intent: number;
+      intent: Record<string, unknown>;
     }>({ key: "layer_doc", version: 2 });
-    const filterOwner = record.domain("intent", numberCodec);
-    const controlOwner = record.domain("intent", numberCodec);
-    // R1: a pending filter patch, then a control write, keeps the filter.
-    filterOwner.submit(doc => (doc ?? 0) + 1);
-    controlOwner.submit(doc => (doc ?? 0) * 10);
-    // R2: a pending control patch, then a filter write, keeps the control.
-    filterOwner.submit(doc => (doc ?? 0) + 2);
-    // I1/I2: the synchronous owner reads the authority with every pending
-    // patch already applied, then writes its own.
-    expect(controlOwner.submitSync(doc => (doc ?? 0) + 3)).toBe(true);
-    // ((0 + 1) * 10 + 2) + 3
-    expect(store.get("layer_doc")).toEqual({ version: 2, intent: 15 });
-    expect(record.read()?.intent).toBe(15);
+    const filterOwner = record.domain("intent", treeCodec);
+    const controlOwner = record.domain("intent", treeCodec);
+    expect(() => filterOwner.submit(doc => ({ ...doc, filter: 1 }))).toThrow(
+      /^\[PersistenceKernel\] a multi-owner domain only accepts path writes/,
+    );
+    expect(() =>
+      controlOwner.submitReplace(doc => ({ ...doc, visible: true })),
+    ).toThrow(/multi-owner/);
+    expect(() => filterOwner.submitSync(doc => ({ ...doc, filter: 2 }))).toThrow(
+      /multi-owner/,
+    );
+    // Path writes remain available and compose across the two owners.
+    filterOwner.patch([["filter"]], doc => ({ ...doc, filter: 1 }));
+    controlOwner.patch([["visible"]], doc => ({ ...doc, visible: true }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()).toEqual({
+      version: 2,
+      intent: { filter: 1, visible: true },
+    });
     record.dispose();
   });
 
@@ -517,7 +609,7 @@ describe("persistence kernel", () => {
     });
     expect(
       handle.transaction(tx => {
-        tx.domain("value", numberCodec).submit(() => {
+        tx.domain("value", numberCodec, {}).submit(() => {
           // eslint-disable-next-line no-throw-literal -- pinning the non-Error catch path
           throw "plain string";
         });

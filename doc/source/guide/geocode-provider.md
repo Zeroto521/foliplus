@@ -142,9 +142,9 @@ source`.
 ## Caching and cost
 
 `compileNormalizer` validates and compiles a `NormalizerSpec` into three pure
-slot walkers once per CONFIG object; `providerFromConfig` caches the compiled
-normalizer and the built provider in `WeakMap`s keyed by the `ProviderConfig`
-object identity. Repeated suggestions, searches and reverse lookups reuse the
+slot walkers once per CONFIG object; `providerFromConfig` caches the built
+provider in a `WeakMap` keyed by the `ProviderConfig` object identity (the
+compiled normalizer lives inside that provider). Repeated suggestions, searches and reverse lookups reuse the
 same provider and never re-parse or rebuild an expression tree. A discarded
 CONFIG is collectable. Per-response cost is one bounded tree walk (at most 256
 nodes) over the response, O(items × expression size) for `$map`; no layer or

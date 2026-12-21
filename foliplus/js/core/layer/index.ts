@@ -362,12 +362,17 @@ export {
   LAYER_REASON,
 } from "./query/public.js";
 export {
+  LAYER_DOC_DOMAIN,
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,
   layerDocDomainOf,
   layerDocDomainDispose,
   layerDocKeyOf,
 } from "./model/layerDoc/index.js";
-export { layerIntentDomainOf } from "./model/layerDoc/index.js";
+export {
+  INTENT_FIELD,
+  layerIntentDomainDispose,
+  layerIntentDomainOf,
+} from "./model/layerDoc/index.js";
 export type { LayerIntentDoc, LayerIntentEntry } from "./model/layerDoc/index.js";
 export { createLayerDocFilterAdapter } from "./runtime/filterPersistence.js";

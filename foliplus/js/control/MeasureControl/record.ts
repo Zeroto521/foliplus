@@ -13,9 +13,12 @@ import {
 } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
-/** The record's typed domain map: one slice, named as the stored envelope
- *  field so the physical shape (`{version, items}`) is unchanged. */
-type MeasureDomains = { items: MeasureData[] };
+/** The record's one domain name: the stored envelope field, so the physical
+ *  shape (`{version, items}`) is unchanged. */
+const MEASURE_DOMAIN = "items" as const;
+
+/** The record's typed domain map: one slice. */
+type MeasureDomains = Record<typeof MEASURE_DOMAIN, MeasureData[]>;
 
 /** The one payload codec. Rows are opaque to the record (the modes own their
  *  shape); a non-array payload is refused, which reads as a missing domain and
@@ -26,6 +29,11 @@ const MEASURE_CODEC: DomainCodec<MeasureData[]> = {
   parse: raw => (Array.isArray(raw) ? (raw as MeasureData[]) : undefined),
   serialize: items => items,
 };
+
+/** One logical writer for the map-scoped record: every MeasureControl instance
+ *  on a map joins the same kernel owner, so a whole-domain write stays legal
+ *  and the last release unloads the codec. */
+const MEASURE_WRITER: object = {};
 
 /** One owner capability on the measure record. */
 interface MeasureRecord {
@@ -41,7 +49,11 @@ const openMeasureRecord = (owner: MapLike, name: string): MeasureRecord => {
     version: CONST.RECORD_VERSION,
     name,
   });
-  const domain: DomainHandle<MeasureData[]> = record.domain("items", MEASURE_CODEC);
+  const domain: DomainHandle<MeasureData[]> = record.domain(
+    MEASURE_DOMAIN,
+    MEASURE_CODEC,
+    MEASURE_WRITER,
+  );
   return {
     read: () => domain.read() ?? [],
     // Absolute projection of the live list; submitSync keeps the old

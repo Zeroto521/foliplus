@@ -278,7 +278,7 @@ describe("panel host teardown — the destroy transaction order", () => {
     createPanelHost(deps as never).teardown();
   });
 
-  it("pins the 15 destroy steps in execution order", () => {
+  it("pins the 16 destroy steps in execution order", () => {
     expect(order).toEqual([
       "release-style-applies",
       "detach-layeradd",
@@ -292,6 +292,7 @@ describe("panel host teardown — the destroy transaction order", () => {
       "unbind-ui",
       "flush-persistence-final",
       "destroy-control-state",
+      "dispose-layer-persistence",
       "clear-container",
       "destroy-panes",
       "install-stub-api",
@@ -305,6 +306,10 @@ describe("panel host teardown — the destroy transaction order", () => {
     expect(at("flush-persistence")).toBeLessThan(at("unbind-ui"));
     expect(at("unbind-ui")).toBeLessThan(at("flush-persistence-final"));
     expect(at("flush-control-state")).toBeLessThan(at("destroy-control-state"));
+    // The intent handle is released after the last flush and before the
+    // LayerAPI slot is torn down, so a remount can claim the same paths.
+    expect(at("destroy-control-state")).toBeLessThan(at("dispose-layer-persistence"));
+    expect(at("dispose-layer-persistence")).toBeLessThan(at("install-stub-api"));
     // Listeners first, then the debounce they can reschedule.
     expect(at("detach-layeradd")).toBeLessThan(at("cancel-enforce"));
     expect(at("detach-layerremove")).toBeLessThan(at("cancel-enforce"));

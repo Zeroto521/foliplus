@@ -15,8 +15,13 @@
 // reader dispatches on it: a record with any other version is discarded whole,
 // which is the one shape gate (the domain payloads carry no version of their
 // own). User ruling: no compatibility branches, one release note.
-import { INTENT_CODEC, layerIntentDomainOf } from "./intent.js";
+import {
+  INTENT_CODEC,
+  layerIntentDomainDispose,
+  layerIntentDomainOf,
+} from "./intent.js";
 import { ORDER_CODEC, orderDomainOf } from "./order.js";
+import { LAYER_DOC_DOMAIN } from "./record.js";
 import type { LayerDocDomainMap } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
@@ -27,18 +32,19 @@ import type { MapLike } from "#platform/type.js";
 const domainKit = <N extends keyof LayerDocDomainMap, D>(
   name: N,
   codec: DomainCodec<D>,
-  of: (map: MapLike) => DomainHandle<D>,
+  of: (map: MapLike, writerTag: object) => DomainHandle<D>,
 ) => ({ name, codec, of }) as const;
 
 /** The core-owned slices of the envelope. `ui` is deliberately absent: it is a
  *  component preference registered by LayerControl with its own codec through
  *  the generic record door, so the kernel never learns a UI field. */
 const LAYER_DOC_DOMAINS = {
-  order: domainKit("order", ORDER_CODEC, orderDomainOf),
-  intent: domainKit("intent", INTENT_CODEC, layerIntentDomainOf),
+  order: domainKit(LAYER_DOC_DOMAIN.ORDER, ORDER_CODEC, orderDomainOf),
+  intent: domainKit(LAYER_DOC_DOMAIN.INTENT, INTENT_CODEC, layerIntentDomainOf),
 } as const;
 
 export {
+  LAYER_DOC_DOMAIN,
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,
   layerDocDomainDispose,
@@ -46,5 +52,6 @@ export {
   layerDocKeyOf,
 } from "./record.js";
 export { loadOrderDoc, saveOrderDoc } from "./order.js";
+export { INTENT_FIELD } from "./intent.js";
 export type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
-export { LAYER_DOC_DOMAINS, layerIntentDomainOf };
+export { LAYER_DOC_DOMAINS, layerIntentDomainDispose, layerIntentDomainOf };

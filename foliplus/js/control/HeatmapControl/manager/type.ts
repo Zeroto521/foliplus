@@ -105,8 +105,8 @@ interface HeatmapHost {
   initCaches(): void;
   initFilterHost(): void;
   bindMapEvents(): void;
-  onBeforeExport(): void;
-  onAfterExport(): void;
+  onExportStarted(): void;
+  onExportFinished(): void;
   getFilterModel(): LayerFilterModel | null;
   setFilter(filter: LayerFilter | undefined): void;
   queueFilter(filter: LayerFilter | undefined): void;

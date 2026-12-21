@@ -34,8 +34,10 @@ communication through it:
   LayerControl reports a layer change, LayerControl's label layer refreshes
   before an export, the mode registry tells every control who currently owns
   the map.
-- **One shared vocabulary.** Events use a unified `foliplus:<component>:<action>`
-  naming, so the event name alone tells you who published it and what happened.
+- **One shared vocabulary.** Every event name starts with `foliplus:` and then
+  follows a `<domain>:<action>` shape (`foliplus:layer:style-changed`,
+  `foliplus:export:started`), so the name alone tells you which part of the
+  system published it and what happened.
 
 The bus is **per-map**. Two maps on one page have independent buses, and a
 listener on one map never hears another map's events.
@@ -73,7 +75,7 @@ that adds a listener from a page-level script should store it and call it when
 the listener is no longer needed.
 
 :::{note}
-The seven events in `map.foliplus.LayerAPI.capabilities.events` are the
+The events in `map.foliplus.LayerAPI.capabilities.events` are the
 **stable public API** — their names are part of the public contract and only
 grow. The other events in the catalog are internal: they may be renamed,
 removed or change behavior without a version bump. The **payload fields are
@@ -162,7 +164,7 @@ producer boundary with the original error preserved as `cause`.
 | `foliplus:layer:style-changed`             | terminal     | `{ id }` — a layer's style value changed through the **foliplus style write path**: one core commit funnel (style-panel dimension commits, the opacity projection, or `LayerAPI.setStyle`). The `origin` metadata says whether the user's panel intent or a programmatic call initiated it. Pure component repaints (a canvas redraw or a label plan) do **not** fire it, and programmatic `layer.setStyle()` on the underlying Leaflet layer bypasses the path entirely. The event carries the id only; pull the fresh value from the layer's `styleProvider`. |
 | `foliplus:control:attached`                | notification | `{ component }` — a control finished attaching to the map (`onAdd` complete). Lets LayerControl run its init pass from a ready signal instead of a timer.                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `foliplus:control:overlay-clear`           | notification | `(void)` — a floating overlay is being opened; every peer overlay (menu, attrs, style, rename, focus, and Leaflet's popups) tears itself down. Each peer decides for itself whether to close and how.                                                                                                                                                                                                                                                                                                                                                           |
-| `foliplus:layer:filter-changed`            | notification | `{ id }` — a component's filter changed (component-internal). The filter's owner has already applied and re-rendered when this publishes; observers pull the fresh model through the same `filterProvider`. This is _not_ a public intent event — the public intent channel (`foliplus:layer:visibility-intent-changed`) carries `{ visible }`.                                                                                                                                                                                                                 |
+| `foliplus:layer:filter-changed`            | notification | `{ id }` — a component's filter changed. It is a **notification in the public event set** (listed in `capabilities.events`), not a public intent event: the filter's owner has already applied and re-rendered when it publishes, and observers pull the fresh model through the same `filterProvider`. The public intent channel is `foliplus:layer:visibility-intent-changed`, which carries `{ visible }`.                                                                                                                                                   |
 | `foliplus:layer:view-changed`              | notification | `{ version, changes }` — the public layer view moved: `version` is the one version allocated at the resolve exit and `changes` are bounded category+key hints. Subscribers read the full view from `map.foliplus.LayerAPI.view()`; this is the one channel for panel row, role, order, capability and basemap projections.                                                                                                                                                                                                                                      |
 
 ## Policy
@@ -245,7 +247,7 @@ instead and inject the same script into the map it returns.
 
 ## Contract boundary
 
-The **public event names are the stable API.** The seven events listed in
+The **public event names are the stable API.** The events listed in
 `map.foliplus.LayerAPI.capabilities.events` are a public contract: a consumer
 may subscribe to them and rely on them firing with the documented payload
 shape. The rest of the catalog is internal and may change without notice. The

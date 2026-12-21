@@ -4,6 +4,9 @@ import { layerDocKeyOf, layerIntentDomainOf } from "#core/layer/index.js";
 
 const newMap = () => ({ getContainer: () => ({ id: "intentdoc-probe" }) });
 
+/** One logical writer identity: the registry caches one handle per writer. */
+const WRITER: object = {};
+
 const RANGE = { kind: "atom", field: "v", op: "between", range: [1, 2] } as const;
 
 /** Seed the stored record before the map's first read: the kernel reads once. */
@@ -15,9 +18,10 @@ const seed = (map: ReturnType<typeof newMap>, intent: unknown): void => {
 };
 
 describe("layerIntentDomainOf", () => {
-  it("shares one typed owner handle per map", () => {
+  it("shares one typed owner handle per writer and map", () => {
     const map = newMap();
-    expect(layerIntentDomainOf(map)).toBe(layerIntentDomainOf(map));
+    expect(layerIntentDomainOf(map, WRITER)).toBe(layerIntentDomainOf(map, WRITER));
+    expect(layerIntentDomainOf(map, {})).not.toBe(layerIntentDomainOf(map, WRITER));
   });
 
   it("parses renamedNames and keeps every other layer dimension", () => {
@@ -33,7 +37,7 @@ describe("layerIntentDomainOf", () => {
         },
       },
     });
-    const doc = layerIntentDomainOf(map).read()!;
+    const doc = layerIntentDomainOf(map, WRITER).read()!;
     expect(doc.renamedNames).toEqual({ a: "A" });
     expect(doc.layers!.a).toEqual({
       overrides: ["visible"],
@@ -56,7 +60,7 @@ describe("layerIntentDomainOf", () => {
         },
       },
     });
-    expect(layerIntentDomainOf(map).read()!.layers!.a.filter).toEqual({
+    expect(layerIntentDomainOf(map, WRITER).read()!.layers!.a.filter).toEqual({
       generic: { value: RANGE, owned: true },
     });
   });
@@ -64,12 +68,12 @@ describe("layerIntentDomainOf", () => {
   it("reads a non-object root as a missing domain", () => {
     const map = newMap();
     seed(map, [1, 2]);
-    expect(layerIntentDomainOf(map).read()).toBeUndefined();
+    expect(layerIntentDomainOf(map, WRITER).read()).toBeUndefined();
   });
 
   it("keeps the filter slice when another dimension owner writes", () => {
     const map = newMap();
-    const domain = layerIntentDomainOf(map);
+    const domain = layerIntentDomainOf(map, WRITER);
     domain.submitSync(() => ({
       layers: { a: { filter: { generic: { value: RANGE, owned: true } } } },
     }));

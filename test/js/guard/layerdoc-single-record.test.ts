@@ -180,16 +180,38 @@ const RECORD_IMPORTERS = [
 /** One `layerDocDomainOf(map, "<domain>", CODEC)` call site. */
 type DomainRegistration = { file: string; domain: string; codec: string };
 
-/** `<map>, "<domain>", CODEC` after a layerDocDomainOf call. */
+/** The LayerDoc domain table as its owner declares it (member -> stored name).
+ *  A registration may spell the member instead of the literal, so the scans
+ *  below resolve it through this map rather than assuming a literal. */
+const layerDocDomainNames = (sources: Map<string, string>): Map<string, string> => {
+  const src = sources.get(LAYER_DOC_RECORD) ?? "";
+  const block =
+    codeOnly(src).match(/const LAYER_DOC_DOMAIN = \{([\s\S]*?)\}\s*as const;/)?.[1] ??
+    "";
+  return new Map(
+    [...block.matchAll(/([A-Z_]+):\s*"([^"]+)"/g)].map(match => [match[1]!, match[2]!]),
+  );
+};
+
+/** `<map>, "<domain>" | LAYER_DOC_DOMAIN.MEMBER, CODEC` after a
+ *  layerDocDomainOf call. */
 const DOMAIN_CALL =
-  /layerDocDomainOf\s*(?:<[^>]*>)?\(\s*[^,()]+,\s*"([^"]+)"\s*,\s*([A-Za-z_$][\w$]*)\s*[,)]/g;
+  /layerDocDomainOf\s*(?:<[^>]*>)?\(\s*[^,()]+,\s*(?:"([^"]+)"|LAYER_DOC_DOMAIN\.([A-Z_]+))\s*,\s*([A-Za-z_$][\w$]*)\s*[,)]/g;
+
+/** The domain one call names, or undefined when its member is not in the table. */
+const domainOfCall = (
+  match: RegExpMatchArray,
+  names: Map<string, string>,
+): string | undefined => match[1] ?? names.get(match[2]!);
 
 /** Every literal domain registration in the production tree. */
 const domainRegistrations = (sources: Map<string, string>): DomainRegistration[] => {
+  const names = layerDocDomainNames(sources);
   const out: DomainRegistration[] = [];
   for (const [file, src] of sources) {
     for (const match of codeOnly(src).matchAll(DOMAIN_CALL)) {
-      out.push({ file, domain: match[1], codec: match[2] });
+      const domain = domainOfCall(match, names);
+      if (domain !== undefined) out.push({ file, domain, codec: match[3]! });
     }
   }
   return out.sort((a, b) =>
@@ -252,11 +274,14 @@ const domainProblems = (registrations: readonly DomainRegistration[]): string[] 
 /** layerDocDomainOf calls the literal scan above cannot read: a dynamic domain
  *  or codec would silently escape the registry. */
 const unreadableDomainCalls = (sources: Map<string, string>): string[] => {
+  const names = layerDocDomainNames(sources);
   const problems: string[] = [];
   for (const [file, src] of sources) {
     const code = codeOnly(src);
     const calls = [...code.matchAll(/layerDocDomainOf\s*(?:<[^>]*>)?\(/g)].length;
-    const readable = [...code.matchAll(DOMAIN_CALL)].length;
+    const readable = [...code.matchAll(DOMAIN_CALL)].filter(
+      match => domainOfCall(match, names) !== undefined,
+    ).length;
     if (calls > readable) {
       problems.push(
         `${file}: ${calls - readable} layerDocDomainOf call(s) with no literal domain/codec`,
@@ -270,20 +295,25 @@ const unreadableDomainCalls = (sources: Map<string, string>): string[] => {
 type DomainTableEntry = { key: string; name: string; codec: string; of: string };
 
 /** Rows of `LAYER_DOC_DOMAINS` in one source text. */
-const domainTableEntries = (src: string): DomainTableEntry[] => {
+const domainTableEntries = (
+  src: string,
+  names: Map<string, string> = new Map(),
+): DomainTableEntry[] => {
   const block =
     codeOnly(src).match(/const LAYER_DOC_DOMAINS = \{([\s\S]*?)\n\} as const;/)?.[1] ??
     "";
   return [
     ...block.matchAll(
-      /(\w+):\s*domainKit\("([^"]+)",\s*([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)\)/g,
+      /(\w+):\s*domainKit\((?:LAYER_DOC_DOMAIN\.([A-Z_]+)|"([^"]+)"),\s*([A-Za-z_$][\w$]*),\s*([A-Za-z_$][\w$]*)\)/g,
     ),
-  ].map(match => ({
-    key: match[1],
-    name: match[2],
-    codec: match[3],
-    of: match[4],
-  }));
+  ]
+    .map(match => ({
+      key: match[1]!,
+      name: match[2] !== undefined ? names.get(match[2]) : match[3],
+      codec: match[4]!,
+      of: match[5]!,
+    }))
+    .filter((row): row is DomainTableEntry => row.name !== undefined);
 };
 
 /** The core-owned rows: order and intent only. `ui` stays a component slice. */
@@ -516,7 +546,9 @@ describe("LayerDoc layout and ownership", () => {
   });
 
   it("declares only the core-owned domains in the door table", () => {
-    expect(domainTableEntries(readJs(LAYER_DOC_INDEX))).toEqual(DOMAIN_TABLE);
+    expect(
+      domainTableEntries(readJs(LAYER_DOC_INDEX), layerDocDomainNames(sources)),
+    ).toEqual(DOMAIN_TABLE);
   });
 
   it("turns RED on a ui row in the core domain table", () => {
@@ -526,6 +558,14 @@ describe("LayerDoc layout and ownership", () => {
       { key: "ui", name: "ui", codec: "UI_CODEC", of: "uiDomainOf" },
     ]);
     expect(domainTableEntries(withUi)).not.toEqual(DOMAIN_TABLE);
+    // The table-member spelling resolves through the owner table...
+    const withMember =
+      "const LAYER_DOC_DOMAINS = {\n  ui: domainKit(LAYER_DOC_DOMAIN.UI, UI_CODEC, uiDomainOf),\n} as const;";
+    expect(domainTableEntries(withMember, new Map([["UI", "ui"]]))).toEqual([
+      { key: "ui", name: "ui", codec: "UI_CODEC", of: "uiDomainOf" },
+    ]);
+    // ...and an undeclared member stays unreadable instead of silently green.
+    expect(domainTableEntries(withMember)).toEqual([]);
   });
 
   it("reaches storage only through the registry", () => {

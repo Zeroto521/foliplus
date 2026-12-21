@@ -20,6 +20,9 @@ const OPAQUE_CODEC = {
   serialize: (value: unknown): unknown => value,
 };
 
+/** One logical writer identity for the cross-domain write below. */
+const WRITER: object = {};
+
 // A fresh map identity per test: the persistence kernel reads a record once
 // per mount, so a test that seeds storage must look like a new page.
 const newMap = () => ({ getContainer: () => ({ id: "persist-probe" }) });
@@ -103,7 +106,7 @@ describe("loadOrderDoc", () => {
       "LayerControl",
     );
     expect(loadOrderDoc(map)).toBeNull();
-    layerDocDomainOf(map, "ui", OPAQUE_CODEC).submitSync(() => ({
+    layerDocDomainOf(map, "ui", OPAQUE_CODEC, WRITER).submitSync(() => ({
       panelOpen: false,
     }));
     flushLayerDoc(map);

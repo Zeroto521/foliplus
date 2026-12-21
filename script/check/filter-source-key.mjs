@@ -20,21 +20,13 @@
  * Usage: `node script/check/filter-source-key.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
+import { SKIP_DIR } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const VALUE = "measure";
 const SOURCE_EXT = new Set([".ts", ".tsx"]);
-const SKIP_DIR = new Set([
-  "node_modules",
-  "dist",
-  ".venv",
-  ".git",
-  "coverage",
-  ".agents",
-]);
-
 /** Walk a directory and return source files (`.ts` / `.tsx`), skipping build dirs. */
 const walk = (dir, out = []) => {
   if (!fs.existsSync(dir)) return out;

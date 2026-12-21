@@ -25,8 +25,11 @@ import { describe, expect, it } from "vitest";
 //     in this repository (a stage letter with digits, a hyphenated option name).
 //     Only multi-character forms are scanned: one letter and one digit is
 //     ordinary here (H3 hexbin cells, a fixture layer `B1`, Unicode `C0/C1`), so
-//     those stay natural language. Review numbering (`P1-1`, `Batch A`) is
-//     deliberately not scanned: no owner has ruled on it.
+//     those stay natural language. Review numbering (a priority id, a batch
+//     letter) is deliberately not scanned: no owner has ruled on it. The option
+//     label is ordinary English too ("the option label is ..."), so a genuine prose hit
+//     is escaped by an exact allowlist entry - that is what the table is for,
+//     and the cost is accepted rather than narrowing the family to nothing.
 //
 // The scan covers foliplus/, test/, script/ and doc/, including JSON
 // allowlists: an internal id in a card field is just as unreadable to a
@@ -180,79 +183,105 @@ function repoMarkdown(): Set<string> {
   return new Set(files.map(f => basename(f)));
 }
 
-describe("internal identifiers stay out of source", () => {
-  // The walker reads a few thousand files, but the per-line pass runs only for
-  // files carrying one of the four exact marker shapes. The ceiling is a guard
-  // against a future regression in that fast path, not a performance budget.
-  it("finds no internal task, card, PR, clause, stage, planning code or foreign markdown citation", () => {
-    const files = [
-      ...walkFiles(resolve(REPO_ROOT, "foliplus"), {
-        skip: SKIP_DIR,
-        extensions: [...SOURCE_EXT],
-      }),
-      ...walkFiles(resolve(REPO_ROOT, "test"), {
-        skip: SKIP_DIR,
-        extensions: [...SOURCE_EXT],
-      }),
-      ...walkFiles(resolve(REPO_ROOT, "script"), {
-        skip: SKIP_DIR,
-        extensions: [...SOURCE_EXT],
-      }),
-      ...walkFiles(resolve(REPO_ROOT, "doc"), {
-        skip: SKIP_DIR,
-        extensions: [...SOURCE_EXT],
-      }),
-    ];
-    const md = repoMarkdown();
-    const hits: string[] = [];
-    const visited = new Set<string>();
-    for (const file of files) {
-      const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
-      visited.add(rel);
-      if (ALLOWED.includes(rel)) continue;
-      const text = readFileSync(file, "utf-8");
-      const lines = text.split("\n");
-      // An exemption must still describe the line it was written for; a stale
-      // line number is a drift of its own and must not stay invisible.
-      for (const e of ROADMAP_PHASE_ALLOWED[rel] ?? []) {
-        if (!(lines[e.line - 1] ?? "").includes(e.phrase)) {
-          hits.push(`${rel}: stale roadmap exemption at line ${e.line}`);
-        }
-      }
-      hits.push(...staleExemptionHits(rel, lines));
-      // Fast path: none of the markers means no citation and no internal id,
-      // so skip the per-line pass entirely.
-      if (
-        !text.includes("task-") &&
-        !text.includes("card-") &&
-        !text.includes("§") &&
-        !text.includes(".md") &&
-        !ROADMAP_ID_RE.test(text) &&
-        !PLANNING_CODE_RE.test(text) &&
-        !/\b(?:PR|pr)[\s-]/.test(text)
-      ) {
-        continue;
-      }
-      for (const { name, re } of INTERNAL_RES) {
-        hits.push(...familyHits(rel, lines, name, re));
-      }
-      // Foreign-markdown citations are a source-comment rule. RST uses a
-      // different directive syntax and its prose citations are handled by the
-      // docs build, so this half stays scoped to code comments.
-      if (!rel.endsWith(".rst")) {
-        for (const [i, line] of lines.entries()) {
-          if (!COMMENT_RE.test(line)) continue;
-          const m = line.match(MD_CITE_RE);
-          if (!m || md.has(m[1])) continue;
-          // A CLI example such as --report=out.md names a file the command
-          // writes, not a document it cites.
-          const before = line.slice(0, m.index ?? 0).trimEnd();
-          if (before.endsWith("=")) continue;
-          hits.push(`${rel}:${i + 1}: cites untracked markdown "${m[1]}"`);
-        }
-      }
+/** The tree the scan covers. Returned once so the main test can also assert
+ *  that the walk found a real repository instead of an empty directory. */
+const scannedFiles = (): string[] => [
+  ...walkFiles(resolve(REPO_ROOT, "foliplus"), {
+    skip: SKIP_DIR,
+    extensions: [...SOURCE_EXT],
+  }),
+  ...walkFiles(resolve(REPO_ROOT, "test"), {
+    skip: SKIP_DIR,
+    extensions: [...SOURCE_EXT],
+  }),
+  ...walkFiles(resolve(REPO_ROOT, "script"), {
+    skip: SKIP_DIR,
+    extensions: [...SOURCE_EXT],
+  }),
+  ...walkFiles(resolve(REPO_ROOT, "doc"), {
+    skip: SKIP_DIR,
+    extensions: [...SOURCE_EXT],
+  }),
+];
+
+/** One file's hits: the fast path first, then every family. The planning-code
+ *  probe goes through this function, so dropping its marker from the fast path
+ *  is RED instead of invisible to a familyHits-only probe. */
+const fileHits = (rel: string, text: string, md: Set<string>): string[] => {
+  const lines = text.split("\n");
+  const hits: string[] = [];
+  // An exemption must still describe the line it was written for; a stale
+  // line number is a drift of its own and must not stay invisible.
+  for (const e of ROADMAP_PHASE_ALLOWED[rel] ?? []) {
+    if (!(lines[e.line - 1] ?? "").includes(e.phrase)) {
+      hits.push(`${rel}: stale roadmap exemption at line ${e.line}`);
     }
-    hits.push(...unvisitedExemptionHits(visited));
+  }
+  hits.push(...staleExemptionHits(rel, lines));
+  // Fast path: none of the markers means no citation and no internal id,
+  // so skip the per-line pass entirely.
+  if (
+    !text.includes("task-") &&
+    !text.includes("card-") &&
+    !text.includes("§") &&
+    !text.includes(".md") &&
+    !ROADMAP_ID_RE.test(text) &&
+    !PLANNING_CODE_RE.test(text) &&
+    !/\b(?:PR|pr)[\s-]/.test(text)
+  ) {
+    return hits;
+  }
+  for (const { name, re } of INTERNAL_RES) {
+    hits.push(...familyHits(rel, lines, name, re));
+  }
+  // Foreign-markdown citations are a source-comment rule. RST uses a
+  // different directive syntax and its prose citations are handled by the
+  // docs build, so this half stays scoped to code comments.
+  if (!rel.endsWith(".rst")) {
+    for (const [i, line] of lines.entries()) {
+      if (!COMMENT_RE.test(line)) continue;
+      const m = line.match(MD_CITE_RE);
+      if (!m || md.has(m[1])) continue;
+      // A CLI example such as --report=out.md names a file the command
+      // writes, not a document it cites.
+      const before = line.slice(0, m.index ?? 0).trimEnd();
+      if (before.endsWith("=")) continue;
+      hits.push(`${rel}:${i + 1}: cites untracked markdown "${m[1]}"`);
+    }
+  }
+  return hits;
+};
+
+/** The whole scan. `injected` runs through the same per-file pass as a walked
+ *  file: a test can prove the fast path without writing into the tree while the
+ *  other repo-wide guards are reading it in parallel. */
+const scanTree = (
+  injected: Record<string, string> = {},
+): { walked: number; hits: string[] } => {
+  const files = scannedFiles();
+  const md = repoMarkdown();
+  const hits: string[] = [];
+  const visited = new Set<string>();
+  for (const file of files) {
+    const rel = relative(REPO_ROOT, file).replace(/\\/g, "/");
+    visited.add(rel);
+    if (ALLOWED.includes(rel)) continue;
+    hits.push(...fileHits(rel, readFileSync(file, "utf-8"), md));
+  }
+  for (const [rel, text] of Object.entries(injected)) {
+    visited.add(rel);
+    hits.push(...fileHits(rel, text, md));
+  }
+  hits.push(...unvisitedExemptionHits(visited));
+  return { walked: files.length, hits };
+};
+
+describe("internal identifiers stay out of source", () => {
+  it("finds no internal task, card, PR, clause, stage, planning code or foreign markdown citation", () => {
+    const { walked, hits } = scanTree();
+    // Anti-vacuous: a walk that finds nothing (wrong cwd, broken glob) would
+    // otherwise pass this test with an empty hit list.
+    expect(walked).toBeGreaterThan(300);
     expect(hits).toEqual([]);
   }, 60_000);
 
@@ -302,8 +331,10 @@ describe("internal identifiers stay out of source", () => {
   });
 
   it("recognises multi-character planning codes and leaves ordinary tokens alone", () => {
-    const family = INTERNAL_RES.find(r => r.name === "planning code")!;
-    const lines = (s: string): string[] => s.split("\n");
+    const md = repoMarkdown();
+    // The same per-file pass the tree scan uses, fast path included: a marker
+    // dropped from the prefilter is RED here, not invisible.
+    const hits = (text: string): string[] => fileHits("probe.ts", text, md);
     // Synthesised, so this file does not carry the literal it bans.
     const red = [
       "I10" + "a",
@@ -314,32 +345,22 @@ describe("internal identifiers stay out of source", () => {
       "Option" + " A",
     ];
     for (const code of red) {
-      expect(
-        familyHits(
-          "probe.ts",
-          lines(`// ${code} did the split`),
-          family.name,
-          family.re,
-        ),
-        code,
-      ).toHaveLength(1);
+      expect(hits(`// ${code} did the split`), code).toHaveLength(1);
     }
     // The same line without the code is green.
-    expect(
-      familyHits("probe.ts", lines("// the split did it"), family.name, family.re),
-    ).toEqual([]);
-    // One letter and one digit is ordinary here (fixture ids, H3 hexbin,
-    // Unicode blocks), so those families stay out of the guard.
+    expect(hits("// the split did it")).toEqual([]);
+    // One letter and one digit is ordinary here, so those families stay out of
+    // the guard: fixture ids, H3 hexbin, Unicode blocks, SVG path data and a
+    // city-name fixture.
     for (const plain of [
       'const id = "B1";',
       "H3 hexbin cell",
       "C0/C1 separators",
       "S2 fixture",
+      '<path d="M3 9 V3 H9 M15 3 H21"/>',
+      'await geocode(map, "UniqueCity C3", "en");',
     ]) {
-      expect(
-        familyHits("probe.ts", lines(plain), family.name, family.re),
-        plain,
-      ).toEqual([]);
+      expect(hits(plain), plain).toEqual([]);
     }
   });
 

@@ -252,7 +252,9 @@ describe("LayerController", () => {
       layers: Record<string, unknown>;
     };
     expect(record.renamedNames).toEqual({ base1: "Base" });
-    expect(record.layers).toEqual({});
+    // The deleted id was the only layer entry: its last path is pruned, and an
+    // empty layers table is pruned with it.
+    expect(Object.keys(record.layers ?? {})).toEqual([]);
   });
 
   it("deleteLayer persists the retire marker on the order doc", () => {
@@ -471,6 +473,41 @@ describe("LayerController", () => {
       expect(
         (readOrderTreeStorage(map)?.nodes["layer:measure1"] as any)?.tombstone,
       ).toBeUndefined();
+    });
+
+    it("announces DELETED once before the component prune, and never RETIRED", () => {
+      // The component clear is the one path where the id survives: DELETED
+      // must fire exactly once and before the registry prune so the
+      // component's wipe handler still sees its canvas/config, while the
+      // retirement channel must stay silent for an id that was not retired.
+      manager.map.hasLayer.mockReturnValue(false);
+      manager.registerLayer({
+        id: "measure1",
+        name: "Measure",
+        layer: { options: {} },
+        styleApply: vi.fn(),
+      } as any);
+      const bus = map.foliplus!.events;
+      const order: string[] = [];
+      bus.on(EVENTS.LAYER_DELETED, (payload: { id: string }) => {
+        if (payload.id === "measure1") order.push("deleted");
+      });
+      bus.on(EVENTS.LAYER_RETIRED, (payload: { id: string }) => {
+        if (payload.id === "measure1") order.push("retired");
+      });
+      const domain = (manager as any).domain;
+      const realDeleteEntry = domain.deleteEntry.bind(domain);
+      const deleteEntry = vi
+        .spyOn(domain, "deleteEntry")
+        .mockImplementation((...args: unknown[]) => {
+          order.push("prune");
+          return realDeleteEntry(...args);
+        });
+
+      expect(manager.deleteLayer("measure1")).toBe(true);
+
+      expect(order).toEqual(["deleted", "prune"]);
+      expect(deleteEntry).toHaveBeenCalledTimes(1);
     });
 
     it("prunes the component's stored state too, so a redraw starts clean", () => {

@@ -14,9 +14,12 @@ import {
 } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
-/** The record's typed domain map: one slice, named as the stored envelope
- *  field so the physical shape (`{version, entries}`) is unchanged. */
-type SearchDomains = { entries: SearchHistoryEntry[] };
+/** The record's one domain name: the stored envelope field, so the physical
+ *  shape (`{version, entries}`) is unchanged. */
+const SEARCH_DOMAIN = "entries" as const;
+
+/** The record's typed domain map: one slice. */
+type SearchDomains = Record<typeof SEARCH_DOMAIN, SearchHistoryEntry[]>;
 
 /** Dedup key. Type is part of it: typing "120,32" in addr mode yields a
  *  geocode result whose key string can collide with a coord entry's, and those
@@ -90,6 +93,11 @@ const SEARCH_CODEC: DomainCodec<SearchHistoryEntry[]> = {
   serialize: entries => entries,
 };
 
+/** One logical writer for the map-scoped history: every SearchControl instance
+ *  on a map joins the same kernel owner, so a whole-domain write stays legal
+ *  and the last release unloads the codec. */
+const SEARCH_HISTORY_WRITER: object = {};
+
 /** One owner capability on the search-history record. */
 interface SearchHistoryRecord {
   read(): SearchHistoryEntry[];
@@ -106,8 +114,9 @@ const openSearchHistoryRecord = (owner: MapLike, name: string): SearchHistoryRec
     name,
   });
   const domain: DomainHandle<SearchHistoryEntry[]> = record.domain(
-    "entries",
+    SEARCH_DOMAIN,
     SEARCH_CODEC,
+    SEARCH_HISTORY_WRITER,
   );
   return {
     read: () => domain.read() ?? [],

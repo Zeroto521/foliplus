@@ -1,12 +1,14 @@
 // core/layer/api — LayerAPI facade management.
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
-import type { FilterStoreAdapter } from "./model/filterSource.js";
 import { layerQueryOf } from "./query/api.js";
 import { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./query/public.js";
 import type { LayerAPI } from "./query/type.js";
 import { contentChangeOf } from "./runtime/contentChange.js";
-import { createLayerDocFilterAdapter } from "./runtime/filterPersistence.js";
+import {
+  type LayerDocFilterAdapter,
+  createLayerDocFilterAdapter,
+} from "./runtime/filterPersistence.js";
 import {
   bindFilterPersistence,
   ensureFilterRuntime,
@@ -26,7 +28,7 @@ import { createLogger } from "#platform/log.js";
  *  leaves nothing behind. */
 const layerControls = new WeakMap<
   L.Map,
-  { readonly owner: LayerAPI; readonly adapter: FilterStoreAdapter }
+  { readonly owner: LayerAPI; readonly adapter: LayerDocFilterAdapter }
 >();
 
 /** The lightweight stubs this factory minted. A stub is a value, not an owner:
@@ -61,6 +63,9 @@ const unregisterLayerControl = (map: L.Map, owner: LayerAPI): void => {
   if (binding?.owner !== owner) return;
   layerControls.delete(map);
   ensureFilterRuntime(map).releaseAdapter(binding.adapter);
+  // Release the intent-domain ownership only after the runtime has handed the
+  // persisted record back: a remount on this map can then claim the paths.
+  binding.adapter.dispose();
 };
 
 /** The map's LayerControl, or undefined when only the stub is mounted. */
