@@ -547,6 +547,16 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     expect(manager.intentVisible("overlay1")).toBe(false);
   });
 
+  it("applyIntentState(id) returns an empty batch when no surface exists", () => {
+    // A registered entry can still have no surface to write to (a late
+    // registration the ordering pass has not stamped). The batch is empty, not
+    // a synthesized no-op commit: only the core command may produce one.
+    expect(manager.layerRegistry.has("overlay1")).toBe(true);
+    vi.spyOn(manager, "surfaceFor").mockReturnValue(null as never);
+
+    expect(ui.applyIntentState("overlay1")).toEqual([]);
+  });
+
   it("applyIntentState(id) re-applies a stored zoom range on late registration", () => {
     // A stored range has to come back with its layer: without this pass a layer
     // that was out of range on the previous load would join the map at its

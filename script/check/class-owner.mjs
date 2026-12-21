@@ -99,16 +99,12 @@ const stripPyComments = src =>
 const pyFiles = root => walkPy(path.join(root, PY_ROOT_REL));
 
 /** Walk a directory for Python files, skipping excluded dirs. */
-const walkPy = (dir, acc = []) => {
-  if (!fs.existsSync(dir)) return acc;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (PY_EXCLUDED_DIR_PARTS.includes(entry.name)) continue;
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) walkPy(p, acc);
-    else if (PY_SCAN_SUFFIXES.includes(path.extname(entry.name))) acc.push(p);
-  }
-  return acc;
-};
+const walkPy = (dir, acc = []) =>
+  collectSources(dir, {
+    suffixes: PY_SCAN_SUFFIXES,
+    skipDirs: new Set(PY_EXCLUDED_DIR_PARTS),
+    out: acc,
+  });
 
 const prodFiles = root => collectSources(path.join(root, JS_ROOT_REL));
 
