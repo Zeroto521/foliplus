@@ -19,18 +19,20 @@ line still exists, so an allowance cannot outlive what it excused.
 from __future__ import annotations
 
 import re
+import runpy
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-
-from script.check.dead_barrel_export import (
-    collect_public_surface,
-    parse_file,
-)
 
 ROOT = Path(__file__).resolve().parents[3]
 CHANGELOG = "CHANGELOG.md"
 GUIDE_DIR = "doc/source/guide"
 CORE_LAYER = "foliplus/js/core/layer"
+
+# The check script is not an installed package (no __init__.py chain), so load
+# it by path like test/python/script/check/test_dead_barrel_export.py does.
+_DEAD_BARREL = runpy.run_path(str(ROOT / "script" / "check" / "dead_barrel_export.py"))
+collect_public_surface = _DEAD_BARREL["collect_public_surface"]
+parse_file = _DEAD_BARREL["parse_file"]
 
 TOKEN_RE = re.compile(r"\b(LayerAPI|core\.layer)\.([A-Za-z_$][\w$]*)")
 UNRELEASED_RE = re.compile(r"^## \[Unreleased\]")
