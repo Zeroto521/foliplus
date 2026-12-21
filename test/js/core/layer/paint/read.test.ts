@@ -102,6 +102,13 @@ describe("readLayerPaint — areal", () => {
     expect(
       readLayerPaint(arealOf({ fillColor: "#222222", fillOpacity: 2 })).opacity,
     ).toBe(1);
+    // A negative fill opacity clamps to 0, which is the transparent-fill rule:
+    // the stroke takes over at its own opacity.
+    expect(
+      readLayerPaint(
+        arealOf({ fillColor: "#222222", fillOpacity: -1, color: "#333333" }),
+      ),
+    ).toMatchObject({ color: "#333333", opacity: 1 });
   });
 
   it("honours a disabled stroke: no border, and no stroke fallback", () => {
@@ -178,6 +185,10 @@ describe("readLayerPaint — line", () => {
 
     expect(paint.color).toBe("#ff0000");
     expect(paint.opacity).toBe(0);
+  });
+
+  it("clamps a stroke opacity above 1", () => {
+    expect(readLayerPaint(pathOf({ color: "#ff0000", opacity: 2 })).opacity).toBe(1);
   });
 
   it("honours a disabled stroke", () => {
@@ -288,6 +299,16 @@ describe("readLayerPaint — mixed and multicolor", () => {
       groupOf(arealOf({ fillColor: "#22a06b" }), arealOf({ fillColor: "#22A06B" })),
     );
 
+    expect(paint.multicolor).toBe(false);
+    expect(paint.colors).toEqual(["#22a06b"]);
+  });
+
+  it("keeps multicolor false for two faces painting the same colour", () => {
+    const paint = readLayerPaint(
+      groupOf(arealOf({ fillColor: "#22a06b" }), pathOf({ color: "#22a06b" })),
+    );
+
+    expect(paint.kind).toBe("mixed");
     expect(paint.multicolor).toBe(false);
     expect(paint.colors).toEqual(["#22a06b"]);
   });
