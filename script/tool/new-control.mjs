@@ -394,8 +394,9 @@ const scaffoldControl = (opts, root = ROOT) => {
   // Write journal: every touched file with its previous content (null = new),
   // so a failed run restores the tree instead of leaving it half-wired.
   const journal = [];
+  // No dedupe: a path touched twice restores in reverse order (second entry
+  // first), so the original content still wins.
   const remember = path => {
-    if (journal.some(entry => entry.path === path)) return;
     journal.push({
       path,
       previous: existsSync(path) ? readFileSync(path, "utf-8") : null,
@@ -408,6 +409,7 @@ const scaffoldControl = (opts, root = ROOT) => {
         else writeFileSync(path, previous, "utf-8");
       } catch (err) {
         // Best effort: keep restoring the rest, never mask the original error.
+        /* v8 ignore next -- defensive: a restore write only fails on an I/O error, which no test can induce without mocking fs */
         console.error(`${FAIL} rollback failed: ${rel(path)} (${err.message})`);
       }
     }
@@ -439,6 +441,7 @@ const scaffoldControl = (opts, root = ROOT) => {
     if (after === before) {
       // Mutators only no-op when their target state is already complete. A
       // no-op with the name absent means an anchor was missed: fail loud.
+      /* v8 ignore next 4 -- unreachable: every mutator's no-op implies the name is present (each contract is pinned above) */
       if (!before.includes(name)) {
         throw new Error(
           `${rel(path)}: patch made no change and "${name}" is absent (missing anchor?)`,

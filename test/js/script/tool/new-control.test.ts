@@ -218,6 +218,22 @@ describe("insertSortedLine", () => {
     expect(out.indexOf("ExportControl")).toBeLessThan(out.indexOf("ScaleControl"));
   });
 
+  it("inserts in the middle when a later key sorts after the new one", () => {
+    const text = `const COMPONENTS = {
+  ExportControl: "ExportControl",
+  MeasureControl: "MeasureControl",
+  ScaleControl: "ScaleControl",
+} as const;
+`;
+    const out = insertSortedLine(
+      text,
+      { start: "const COMPONENTS = {", end: "} as const;" },
+      'HeatmapControl: "HeatmapControl",',
+    );
+    expect(out.indexOf("ExportControl")).toBeLessThan(out.indexOf("HeatmapControl"));
+    expect(out.indexOf("HeatmapControl")).toBeLessThan(out.indexOf("MeasureControl"));
+  });
+
   it("is a no-op when the line already exists", () => {
     const line = 'ExportControl: "ExportControl",';
     expect(
@@ -283,6 +299,21 @@ __all__ = [
     const out = patchInitPy(text, "ScaleControl");
     expect(out).toContain("from .control.ScaleControl import ScaleControl");
     expect(out.match(/"ScaleControl"/g)).toHaveLength(1);
+  });
+
+  it("tolerates blank lines in the __all__ body", () => {
+    const text = `from .BaseControl import BaseControl
+
+__all__ = [
+    "BaseControl",
+
+    "ScaleControl",
+]
+`;
+    const out = patchInitPy(text, "FooControl");
+    expect(out).toContain('"FooControl",');
+    expect(out).not.toContain('""');
+    expect(out).toContain('"ScaleControl",');
   });
 
   it("throws when the import anchor is missing", () => {
