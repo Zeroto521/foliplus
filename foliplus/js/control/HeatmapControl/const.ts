@@ -36,7 +36,17 @@ const H3 = {
   RES_FALLBACK: 12,
 };
 
-const ID = "foliplus_heatmap";
+/** This component's identity tokens. They are independent facts that happen to
+ *  share a stem: the namespace is the capability authority, the id prefix names
+ *  external artifacts and the storage suffix scopes the persisted record. They
+ *  are declared together and read, never derived from one another. */
+const IDENTITY = {
+  namespace: "foliplus.heatmap",
+  idPrefix: "foliplus_heatmap",
+  storageSuffix: "heatmap",
+} as const;
+
+const ID = IDENTITY.idPrefix;
 
 const AGG = {
   DEFAULT: CONFIG.agg,
@@ -91,7 +101,7 @@ const SEL = {
 };
 
 /** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = "heatmap" as const;
+const STORAGE_SUFFIX = IDENTITY.storageSuffix;
 
 /** Persistent storage key for heatmap configuration + the record shape's
  * version stamp (positive integer, incremented only when the record shape
@@ -114,4 +124,16 @@ const DATA_ATTR = {
   BTN_CLEAR: "data-heatmap-btn-clear",
 };
 
-export { AGG, CLASSES, DATA_ATTR, H3, ID, LABEL, SEL, STORAGE, RECORD_VERSION, TIMING };
+export {
+  AGG,
+  CLASSES,
+  DATA_ATTR,
+  H3,
+  ID,
+  IDENTITY,
+  LABEL,
+  SEL,
+  STORAGE,
+  RECORD_VERSION,
+  TIMING,
+};

@@ -66,7 +66,17 @@ const UNIT_FORMAT = {
   KM2_DECIMALS: 2,
 };
 
-const ID = "foliplus_measure";
+/** This component's identity tokens. They are independent facts that happen to
+ *  share a stem: the namespace is the capability authority, the id prefix names
+ *  external artifacts and the storage suffix scopes the persisted record. They
+ *  are declared together and read, never derived from one another. */
+const IDENTITY = {
+  namespace: "foliplus.measure",
+  idPrefix: "foliplus_measure",
+  storageSuffix: "measure",
+} as const;
+
+const ID = IDENTITY.idPrefix;
 
 /** CSS class names. */
 const CLASSES = {
@@ -110,7 +120,7 @@ const SEL = {
 };
 
 /** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = "measure" as const;
+const STORAGE_SUFFIX = IDENTITY.storageSuffix;
 
 /** Persistent storage key + the record shape's version stamp (positive
  * integer, incremented only when the record shape changes; readers accept
@@ -159,6 +169,7 @@ const MEASURE_MODE = {
 export {
   TIMING,
   LABEL,
+  IDENTITY,
   READOUT,
   LABEL_PRIORITY_BY_ROLE,
   UNIT_FORMAT,

@@ -34,8 +34,16 @@ const CLASSES = {
   RESULT_PANEL_UP: "foliplus-search-result-panel-up",
 };
 
+/** This component's identity tokens. They are independent facts that happen to
+ *  share a stem: the namespace is the capability authority and the storage
+ *  suffix scopes the persisted record. Declared together, read, never derived. */
+const IDENTITY = {
+  namespace: "foliplus.search",
+  storageSuffix: "search",
+} as const;
+
 /** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = "search" as const;
+const STORAGE_SUFFIX = IDENTITY.storageSuffix;
 
 /** Search history configuration. */
 const HISTORY = {
@@ -54,5 +62,15 @@ const HISTORY = {
  * is dropped as old data rather than migrated in place. */
 const RECORD_VERSION = 1;
 
-export { AUTOCOMPLETE, CLASSES, HISTORY, RECORD_VERSION, MODE, PARAM, SOURCE, ZOOM };
+export {
+  AUTOCOMPLETE,
+  CLASSES,
+  HISTORY,
+  IDENTITY,
+  RECORD_VERSION,
+  MODE,
+  PARAM,
+  SOURCE,
+  ZOOM,
+};
 export type { SearchSource };

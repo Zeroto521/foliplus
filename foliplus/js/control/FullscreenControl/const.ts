@@ -4,6 +4,10 @@
 import { generateId } from "#core/lifecycle/index.js";
 import { PSEUDO_FULLSCREEN_CLASS } from "#platform/fullscreen.js";
 
+/** This component's identity tokens: the owner namespace is the capability
+ *  authority. Independent of the DOM id, which is built from CONFIG.name. */
+const IDENTITY = { namespace: "foliplus.fullscreen" } as const;
+
 const CLASSES = {
   PSEUDO_FULLSCREEN: PSEUDO_FULLSCREEN_CLASS,
   ZOOM_IN: "foliplus-zoom-in",
@@ -16,4 +20,4 @@ const CLASSES = {
 const containerId = (name: string, position: string) =>
   generateId(name, `${position}_container`);
 
-export { CLASSES, containerId };
+export { CLASSES, IDENTITY, containerId };

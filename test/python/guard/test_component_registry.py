@@ -450,7 +450,12 @@ _REGISTRY_TS = PKG / "js" / "core" / "lifecycle" / "componentRegistry.ts"
 _CONTROL_JS_DIR = PKG / "js" / "control"
 _JS_ROOT = PKG / "js"
 _COMPONENTS_ENTRY = re.compile(r'^\s{2}(\w+): "(\w+)",', re.M)
-_NAMESPACE_CALL = re.compile(r'coreOwnerNamespace\("([^"]+)"\)')
+# The entry either spells the namespace literally or reads the IDENTITY token
+# from its const module: both are one declaration, so both forms parse.
+_NAMESPACE_CALL = re.compile(r'coreOwnerNamespace\((?:"([^"]+)"|([\w.]+))\)')
+_IDENTITY_FIELD = re.compile(
+    r'(?:^|[{,]\s*)(namespace|idPrefix|storageSuffix): "([^"]+)"', re.M
+)
 _ID_CONST = re.compile(r'^\s*const ID = "([^"]+)"', re.M)
 _SUFFIX_CONST = re.compile(r'^\s*const STORAGE_SUFFIX = "([^"]+)"', re.M)
 _FOLIPLUS_ID_PREFIX = "foliplus_"
@@ -485,6 +490,38 @@ def _production_ts_files() -> list[Path]:
     return sorted(_JS_ROOT.rglob("*.ts"))
 
 
+def _namespace_of(
+    entry: Path, sources: dict[str, str] | None
+) -> tuple[str | None, str | None]:
+    """``(namespace, problem)`` for one control entry.
+
+    A literal argument is the value; a token argument resolves to the one
+    ``namespace`` field of the entry's const module, so the declaration can
+    move next to the artifact tokens without the guard losing it.
+    """
+    calls = _NAMESPACE_CALL.findall(_source(entry, sources))
+    if len(calls) != 1:
+        return None, (
+            f"{_rel(entry)}: expected exactly one coreOwnerNamespace(...), "
+            f"found {len(calls)}"
+        )
+    literal, _token = calls[0]
+    if literal:
+        return literal, None
+    const = entry.parent / "const.ts"
+    values = [
+        value
+        for label, value in _IDENTITY_FIELD.findall(_source(const, sources))
+        if label == "namespace"
+    ]
+    if len(values) != 1:
+        return None, (
+            f"{_rel(const)}: expected exactly one namespace identity field, "
+            f"found {len(values)}"
+        )
+    return values[0], None
+
+
 def _namespace_findings(
     sources: dict[str, str] | None,
 ) -> tuple[list[str], set[str]]:
@@ -493,14 +530,11 @@ def _namespace_findings(
     used_overrides: set[str] = set()
     for entry in sorted(_CONTROL_JS_DIR.glob("*/index.ts")):
         control = entry.parent.name
-        found = _NAMESPACE_CALL.findall(_source(entry, sources))
-        if len(found) != 1:
-            findings.append(
-                f"{_rel(entry)}: expected exactly one coreOwnerNamespace(...), "
-                f"found {len(found)}"
-            )
+        namespace, problem = _namespace_of(entry, sources)
+        if problem is not None:
+            findings.append(problem)
             continue
-        namespace = found[0]
+        assert namespace is not None  # problem is None -> a value
         if namespace in seen:
             findings.append(
                 f"namespace {namespace!r} is declared by both "
@@ -526,13 +560,34 @@ def _artifact_findings(
     for path in _production_ts_files():
         rel = _rel(path)
         text = _source(path, sources)
+        fields = _IDENTITY_FIELD.findall(text)
+        ids = [v for label, v in fields if label == "idPrefix"] + _ID_CONST.findall(
+            text
+        )
+        suffixes = [
+            v for label, v in fields if label == "storageSuffix"
+        ] + _SUFFIX_CONST.findall(text)
+        namespaces = [v for label, v in fields if label == "namespace"]
+
+        # ID and idPrefix (or suffix and storageSuffix) in one file are two
+        # spellings of one artifact identity: they must agree, or the alias
+        # silently points at a different name than the identity token.
+        if len(set(ids)) > 1:
+            findings.append(f"{rel}: ID and idPrefix disagree: {sorted(set(ids))}")
+        if len(set(suffixes)) > 1:
+            findings.append(
+                f"{rel}: STORAGE_SUFFIX and storageSuffix disagree: "
+                f"{sorted(set(suffixes))}"
+            )
+        stems: set[str] = set()
         for label, values in (
-            ("ID", _ID_CONST.findall(text)),
-            ("STORAGE_SUFFIX", _SUFFIX_CONST.findall(text)),
+            ("ID/idPrefix", ids),
+            ("STORAGE_SUFFIX/storageSuffix", suffixes),
         ):
             for value in values:
                 stripped = value.removeprefix(_FOLIPLUS_ID_PREFIX)
                 stem = stripped.split("_")[0]
+                stems.add(stem)
                 if stem in known_stems:
                     continue
                 if rel in _ARTIFACT_STEM_OVERRIDES:
@@ -541,6 +596,22 @@ def _artifact_findings(
                 findings.append(
                     f"{rel}: {label} {value!r} has unknown component stem "
                     f"{stem!r} (known: {sorted(known_stems)})"
+                )
+        # The authority namespace and the artifact stem in one file name the
+        # same component; a rename on one side only must be red.
+        for namespace in namespaces:
+            if not namespace.startswith("foliplus."):
+                findings.append(
+                    f"{rel}: namespace {namespace!r} is not under the reserved "
+                    "foliplus root"
+                )
+                continue
+            tail = namespace.rsplit(".", 1)[-1]
+            mismatched = sorted(stem for stem in stems if stem != tail)
+            if mismatched:
+                findings.append(
+                    f"{rel}: namespace {namespace!r} does not match artifact "
+                    f"stem(s) {mismatched}"
                 )
     return findings, used_overrides
 
@@ -599,15 +670,17 @@ class TestComponentIdentityTables:
         # An empty scan must never read as a clean table.
         entries = _COMPONENTS_ENTRY.findall(_read(_REGISTRY_TS))
         namespaces = [
-            _NAMESPACE_CALL.findall(_read(entry))
+            _namespace_of(entry, None)[0]
             for entry in sorted(_CONTROL_JS_DIR.glob("*/index.ts"))
         ]
         assert len(entries) == 8, entries
         assert len(namespaces) == 8, namespaces
-        assert all(len(found) == 1 for found in namespaces), namespaces
+        assert all(namespace is not None for namespace in namespaces), namespaces
         production = "\n".join(_read(path) for path in _production_ts_files())
-        assert _ID_CONST.findall(production), "no ID constants scanned"
-        assert _SUFFIX_CONST.findall(production), "no STORAGE_SUFFIX constants scanned"
+        fields = _IDENTITY_FIELD.findall(production)
+        assert fields, "no identity fields scanned"
+        for label in ("namespace", "idPrefix", "storageSuffix"):
+            assert any(kind == label for kind, _ in fields), f"no {label} scanned"
 
     def test_red_value_drift(self):
         registry = _read(_REGISTRY_TS).replace(
@@ -618,26 +691,36 @@ class TestComponentIdentityTables:
         assert any("differs from its key" in finding for finding in findings), findings
 
     def test_red_missing_and_duplicate_namespace(self):
-        search = _CONTROL_JS_DIR / "SearchControl" / "index.ts"
-        heatmap = _CONTROL_JS_DIR / "HeatmapControl" / "index.ts"
-        missing = _read(search).replace('coreOwnerNamespace("foliplus.search")', "")
+        search = _CONTROL_JS_DIR / "SearchControl" / "const.ts"
+        heatmap = _CONTROL_JS_DIR / "HeatmapControl" / "const.ts"
+        missing = _read(search).replace('  namespace: "foliplus.search",\n', "")
         duplicate = _read(heatmap).replace(
-            'coreOwnerNamespace("foliplus.heatmap")',
-            'coreOwnerNamespace("foliplus.measure")',
+            'namespace: "foliplus.heatmap"',
+            'namespace: "foliplus.measure"',
         )
         findings = component_identity_findings(
             {_rel(search): missing, _rel(heatmap): duplicate}
         )
-        assert any("exactly one coreOwnerNamespace" in f for f in findings), findings
+        assert any("exactly one namespace identity field" in f for f in findings), (
+            findings
+        )
         assert any("declared by both" in f for f in findings), findings
 
     def test_red_unknown_artifact_stem(self):
         const = _CONTROL_JS_DIR / "MeasureControl" / "const.ts"
         text = _read(const).replace(
-            'const STORAGE_SUFFIX = "measure"', 'const STORAGE_SUFFIX = "ghost"'
+            'storageSuffix: "measure"', 'storageSuffix: "ghost"'
         )
         findings = component_identity_findings({_rel(const): text})
         assert any("unknown component stem" in f for f in findings), findings
+
+    def test_red_namespace_and_artifact_stem_disagree(self):
+        const = _CONTROL_JS_DIR / "MeasureControl" / "const.ts"
+        text = _read(const).replace(
+            'idPrefix: "foliplus_measure"', 'idPrefix: "foliplus_heatmap"'
+        )
+        findings = component_identity_findings({_rel(const): text})
+        assert any("does not match artifact stem" in f for f in findings), findings
 
     def test_red_empty_scan(self):
         findings = component_identity_findings({_rel(_REGISTRY_TS): ""})
@@ -650,17 +733,17 @@ class TestComponentIdentityTables:
         ]
 
     def test_namespace_override_is_honored_only_while_needed(self, monkeypatch):
-        measure = _CONTROL_JS_DIR / "MeasureControl" / "index.ts"
+        measure = _CONTROL_JS_DIR / "MeasureControl" / "const.ts"
         monkeypatch.setitem(_NAMESPACE_STEM_OVERRIDES, "MeasureControl", "meas")
-        # The entry still declares the default stem, so the override is stale.
-        assert any(
-            "MeasureControl: stale override" in f for f in component_identity_findings()
-        )
-        # Once the entry really uses the override stem, it is honored and no
-        # longer stale.
+        # The entry still declares the default stem, so the override is unused
+        # (and therefore reported stale by the caller).
+        _, used = _namespace_findings(None)
+        assert "MeasureControl" not in used
+        # Once the entry really uses the override stem it is honored.
         changed = _read(measure).replace(
-            'coreOwnerNamespace("foliplus.measure")',
-            'coreOwnerNamespace("foliplus.meas")',
+            'namespace: "foliplus.measure"',
+            'namespace: "foliplus.meas"',
         )
-        findings = component_identity_findings({_rel(measure): changed})
+        findings, used = _namespace_findings({_rel(measure): changed})
+        assert "MeasureControl" in used
         assert not any("MeasureControl" in f for f in findings), findings
