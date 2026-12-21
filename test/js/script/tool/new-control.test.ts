@@ -1,5 +1,5 @@
 import { runCli, trapExit } from "../fixture.js";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -259,7 +259,7 @@ describe("patchInitPy", () => {
     expect(patchInitPy(once, "AlphaControl")).toBe(once);
   });
 
-  it("keeps __all__ sorted when only the export is missing", () => {
+  it("adds the missing __all__ entry even when the import already exists", () => {
     const text = `from .BaseControl import BaseControl
 from .control.ScaleControl import ScaleControl
 
@@ -268,8 +268,49 @@ __all__ = [
 ]
 `;
     const out = patchInitPy(text, "ScaleControl");
-    // Import already present → no change.
-    expect(out).toBe(text);
+    expect(out).toContain('"ScaleControl",');
+    expect(out.indexOf('"BaseControl"')).toBeLessThan(out.indexOf('"ScaleControl"'));
+  });
+
+  it("adds the import when only __all__ already lists the name", () => {
+    const text = `from .BaseControl import BaseControl
+
+__all__ = [
+    "BaseControl",
+    "ScaleControl",
+]
+`;
+    const out = patchInitPy(text, "ScaleControl");
+    expect(out).toContain("from .control.ScaleControl import ScaleControl");
+    expect(out.match(/"ScaleControl"/g)).toHaveLength(1);
+  });
+
+  it("throws when the import anchor is missing", () => {
+    expect(() =>
+      patchInitPy('__all__ = [\n    "BaseControl",\n]\n', "FooControl"),
+    ).toThrow(/import anchor/);
+  });
+
+  it("throws when the __all__ block is missing", () => {
+    expect(() =>
+      patchInitPy("from .BaseControl import BaseControl\n", "FooControl"),
+    ).toThrow(/__all__ block/);
+  });
+
+  it("throws on an unrecognized __all__ entry instead of rewriting it", () => {
+    const text = `from .BaseControl import BaseControl
+
+__all__ = [
+    "BaseControl",  # keep this comment
+]
+`;
+    expect(() => patchInitPy(text, "FooControl")).toThrow(/unrecognized __all__ entry/);
+  });
+
+  it("throws instead of silently doing nothing when neither anchor exists", () => {
+    expect(() =>
+      patchInitPy("# package init without registries\n", "FooControl"),
+    ).toThrow(/import anchor/);
   });
 });
 
@@ -282,6 +323,18 @@ describe("patchApiRst", () => {
 
   it("does not duplicate an existing entry", () => {
     expect(patchApiRst(API_RST, "ExportControl")).toBe(API_RST);
+  });
+
+  it("inserts the entry when the name only appears inside a comment", () => {
+    const text = `.. autosummary::
+   :toctree: api
+
+   # ScaleControl is documented elsewhere
+   BaseControl
+   locale
+`;
+    const out = patchApiRst(text, "ScaleControl");
+    expect(out).toMatch(/\n\s+ScaleControl\n/);
   });
 });
 
@@ -453,21 +506,43 @@ describe("scaffoldControl", () => {
     expect(again.created).toEqual([]);
     expect(again.patched).toEqual([]);
     expect(again.skipped.length).toBeGreaterThan(0);
+    expect(again.skipped).toContain("foliplus/__init__.py (already present)");
   });
 
-  it("reports a no-op registry patch as already present", () => {
+  it("fails when a registry anchor is missing instead of reporting success", () => {
     // An __init__.py with neither the BaseControl import anchor nor an
-    // `__all__` block leaves patchInitPy with nothing to patch. The file is
-    // reported instead of silently passing as "patched".
+    // `__all__` block cannot be wired. The run must fail, not claim the
+    // registry is "already present".
     tmpRoot = mkFixture({
       ...FIXTURE,
       "foliplus/__init__.py": "# package init without registries\n",
     });
-    const result = scaffoldControl(
-      { name: "FooControl", description: "Foo." },
-      tmpRoot,
+    expect(() =>
+      scaffoldControl({ name: "FooControl", description: "Foo." }, tmpRoot),
+    ).toThrow(/__init__/);
+  });
+
+  it("rolls back skeleton files and earlier patches when a later patch fails", () => {
+    tmpRoot = mkFixture({ ...FIXTURE, "README.md": "no table here\n" });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() =>
+      scaffoldControl({ name: "FooControl", description: "x" }, tmpRoot),
+    ).toThrow(/README control table/);
+    // No skeleton file from the failed run survives...
+    expect(existsSync(join(tmpRoot, "foliplus", "control", "FooControl.py"))).toBe(
+      false,
     );
-    expect(result.skipped).toContain("foliplus/__init__.py (already present)");
+    expect(existsSync(join(tmpRoot, "foliplus", "locale", "FooControl.en.json"))).toBe(
+      false,
+    );
+    // ...and the registries patched before the failure are restored.
+    expect(readFileSync(join(tmpRoot, "foliplus", "__init__.py"), "utf-8")).toBe(
+      INIT_PY,
+    );
+    expect(readFileSync(join(tmpRoot, "doc", "source", "api.rst"), "utf-8")).toBe(
+      API_RST,
+    );
+    spy.mockRestore();
   });
 
   it("uses CRLF-preserving patches when the fixture is CRLF", () => {
@@ -590,6 +665,18 @@ describe("CLI entry", () => {
     // so the summary still prints but nothing is created or patched.
     expect(out).toContain("scaffolded FooControl");
     expect(out).toContain("Skipped (already present):");
+  });
+
+  it("exits 1 with a clear error when a registry patch cannot be applied", () => {
+    tmpRoot = mkFixture({
+      ...FIXTURE,
+      "foliplus/__init__.py": "# package init without registries\n",
+    });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    expect(() => main(["FooControl", `--root=${tmpRoot}`])).toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error.mock.calls.join("\n")).toMatch(/__init__/);
   });
 
   it("runs main() only when launched directly as a script", async () => {
