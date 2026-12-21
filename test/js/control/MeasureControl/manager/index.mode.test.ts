@@ -49,7 +49,7 @@ describe("MeasureManager — mode switching", () => {
     expect(manager.store.all()).toHaveLength(0);
   });
 
-  it("stays hidden after arming until it has a real cursor position", () => {
+  it("stays hidden after the mode starts until it has a real cursor position", () => {
     // Regression: showing the chip before the first mousemove left it at the
     // container's default spot (by the hint) with no inline left/top.
     const { manager, container } = makeManager();

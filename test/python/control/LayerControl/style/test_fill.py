@@ -329,16 +329,18 @@ class TestStyleBrowser(LayerControlBrowserBase):
 
             for layer in ("overlay", "color-map"):
                 for key in ("Space", "Enter"):
-                    arm = page.evaluate(_js("LayerControl/color_input_arm"), layer)
-                    assert arm.get("error") is None, f"{layer}/{key}: {arm}"
-                    assert arm["focusedTag"] == "input", (
-                        f"{layer}/{key}: the Fill Color input did not take focus: {arm}"
+                    activated = page.evaluate(
+                        _js("LayerControl/color_input_activate"), layer
                     )
-                    assert arm["focusedType"] == "color", (
-                        f"{layer}/{key}: focus is not a color picker: {arm}"
+                    assert activated.get("error") is None, f"{layer}/{key}: {activated}"
+                    assert activated["focusedTag"] == "input", (
+                        f"{layer}/{key}: the Fill Color input did not take focus: {activated}"
                     )
-                    assert arm["colorInputs"] >= 1, (
-                        f"{layer}/{key}: the style panel has no color input: {arm}"
+                    assert activated["focusedType"] == "color", (
+                        f"{layer}/{key}: focus is not a color picker: {activated}"
+                    )
+                    assert activated["colorInputs"] >= 1, (
+                        f"{layer}/{key}: the style panel has no color input: {activated}"
                     )
 
                     page.keyboard.press(key)
@@ -359,9 +361,9 @@ class TestStyleBrowser(LayerControlBrowserBase):
                         f"{layer}/{key}: the style panel closed on the picker "
                         f"key: {read}"
                     )
-                    assert read["checkboxAfter"] == arm["checkboxBefore"], (
+                    assert read["checkboxAfter"] == activated["checkboxBefore"], (
                         f"{layer}/{key}: the row shortcut flipped the layer "
-                        f"checkbox: before={arm['checkboxBefore']} "
+                        f"checkbox: before={activated['checkboxBefore']} "
                         f"after={read['checkboxAfter']}"
                     )
             assert not errors, f"JS errors: {errors}"

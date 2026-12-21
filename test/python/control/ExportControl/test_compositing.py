@@ -599,7 +599,7 @@ class TestExportLabelCanvasBrowser:
             # snapshot ran before the teardown, so the export still draws the
             # labels the user saw — this is the assertion that used to fail
             # silently on the live-canvas read.
-            page.evaluate(_js("ExportControl/arm_label_teardown"))
+            page.evaluate(_js("ExportControl/prepare_label_teardown"))
 
             page.locator(".foliplus-tool-bar .foliplus-confirm").click()
             page.wait_for_function(

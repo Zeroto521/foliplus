@@ -1,4 +1,4 @@
-// Arm the row-panel close-X key regression: open the requested panel
+// Prepare the row-panel close-X key regression: open the requested panel
 // ("attrs" | "style") on the first overlay row, record the owning layer's
 // checkbox state, and put focus on the header's real close <button>.
 //

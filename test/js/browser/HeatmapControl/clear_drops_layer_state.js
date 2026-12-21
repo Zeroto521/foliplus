@@ -112,11 +112,11 @@ async () => {
       document.querySelector(
         `.foliplus-layer-item[data-layer-id="${lid()}"] button[data-action="delete-layer"]`,
       );
-    const armed = find();
-    if (!armed) return false;
-    armed.click(); // first click arms
+    const pending = find();
+    if (!pending) return false;
+    pending.click(); // first click asks for confirmation
     await wait(200);
-    (find() || armed).click(); // second click confirms
+    (find() || pending).click(); // second click confirms
     await wait(300);
     return true;
   };

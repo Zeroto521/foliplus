@@ -69,13 +69,17 @@ class TestPanelBrowser(LayerControlBrowserBase):
 
             for kind in ("attrs", "style"):
                 for key in ("Space", "Enter"):
-                    arm = page.evaluate(_js("LayerControl/row_panel_close_arm"), kind)
-                    assert arm.get("error") is None, f"{kind}: setup failed: {arm}"
-                    assert arm["focusedTag"] == "button", (
-                        f"{kind}: the close × did not take focus: {arm}"
+                    prepared = page.evaluate(
+                        _js("LayerControl/row_panel_close_prepare"), kind
                     )
-                    assert "foliplus-close-btn" in arm["focusedClass"], (
-                        f"{kind}: focus is not on the close ×: {arm}"
+                    assert prepared.get("error") is None, (
+                        f"{kind}: setup failed: {prepared}"
+                    )
+                    assert prepared["focusedTag"] == "button", (
+                        f"{kind}: the close × did not take focus: {prepared}"
+                    )
+                    assert "foliplus-close-btn" in prepared["focusedClass"], (
+                        f"{kind}: focus is not on the close ×: {prepared}"
                     )
 
                     page.keyboard.press(key)
@@ -95,9 +99,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
                     assert not read["attrsOpen"] and not read["styleOpen"], (
                         f"{kind}/{key}: the close × did not close its panel: {read}"
                     )
-                    assert read["checkboxAfter"] == arm["checkboxBefore"], (
+                    assert read["checkboxAfter"] == prepared["checkboxBefore"], (
                         f"{kind}/{key}: the row shortcut flipped the layer "
-                        f"checkbox: before={arm['checkboxBefore']} "
+                        f"checkbox: before={prepared['checkboxBefore']} "
                         f"after={read['checkboxAfter']}"
                     )
             assert not errors, f"JS errors: {errors}"
@@ -119,11 +123,11 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 state="attached",
                 timeout=5000,
             )
-            arm = page.evaluate(
-                _js("LayerControl/native_gate_arm"),
+            prepared = page.evaluate(
+                _js("LayerControl/native_gate_prepare"),
                 load_geojson("common", "point_1193_2608"),
             )
-            assert arm.get("error") is None, f"setup failed: {arm}"
+            assert prepared.get("error") is None, f"setup failed: {prepared}"
             mid = page.evaluate(_js("LayerControl/native_gate_mid"))
             assert mid["cbType"] == "checkbox", f"not a checkbox: {mid}"
             assert mid["focusedType"] == "checkbox", f"checkbox not focused: {mid}"

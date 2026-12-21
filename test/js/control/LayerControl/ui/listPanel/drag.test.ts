@@ -34,7 +34,7 @@ import {
 
 describe("ui/drag", () => {
   describe("folder branch drag (issue 9)", () => {
-    it("arms a folder row with the branch identity and auto-folds it", () => {
+    it("starts a folder drag with the branch identity and auto-folds it", () => {
       // A folder row owns no registry entry, so the gesture carries the branch
       // identity (role + key) the layout knows. The auto-fold makes the branch
       // read as one unit while it travels.
@@ -235,7 +235,7 @@ describe("ui/drag", () => {
   describe("clearing a gesture", () => {
     it("starts the next gesture from a clean list", () => {
       // The clearDragState comment promises a clean slate. Without this direct
-      // pin, a leftover armed entry or hover item would make the next gesture
+      // pin, a leftover active entry or hover item would make the next gesture
       // resolve against the previous one - the assertions below are that claim.
       const { ui } = folderFixture(["a", "b"]);
       handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
@@ -249,8 +249,8 @@ describe("ui/drag", () => {
     });
   });
 
-  describe("arming — the gesture keys the entry, not the position", () => {
-    it("handleDragStart arms with the registry entry behind the row", () => {
+  describe("drag start — the gesture keys the entry, not the position", () => {
+    it("handleDragStart keys the session with the registry entry behind the row", () => {
       const ui = makeUi({ containers: ["a", "b"] });
       const row = attachedPanel(ui).querySelector<HTMLElement>(
         `[${CONST.DATA.LAYER_ID}="a"]`,
@@ -286,7 +286,7 @@ describe("ui/drag", () => {
 
       handleDragStart(ui, event);
 
-      // The drag is never armed; preventDefault stops the browser's drag.
+      // The drag never starts; preventDefault stops the browser's drag.
       expect(ui.listPanel.dragEntry).toBeNull();
       expect(row.classList.contains(CONST.CLASSES.DRAGGING)).toBe(false);
       expect(event.preventDefault).toHaveBeenCalled();
@@ -330,7 +330,7 @@ describe("ui/drag", () => {
 
       handleDragStart(ui, event);
 
-      // The drag is armed; the class is added; no crash on dataTransfer.
+      // The drag is active; the class is added; no crash on dataTransfer.
       expect(ui.listPanel.dragEntry?.id).toBe("a");
       expect(row.classList.contains(CONST.CLASSES.DRAGGING)).toBe(true);
     });
@@ -356,7 +356,7 @@ describe("ui/drag", () => {
       });
     });
 
-    it("an armed drag tears down when the control unbinds", () => {
+    it("an active drag tears down when the control unbinds", () => {
       // The unbind boundary removes the dragend listener: without the
       // teardown running here, no later native event can finish it, and the
       // session would outlive the panel it pointed at.
@@ -370,7 +370,7 @@ describe("ui/drag", () => {
       expect(rowOf(ui, "L0").classList.contains(CONST.CLASSES.DRAGGING)).toBe(false);
     });
 
-    it("an armed drag tears down even when the panel is already gone", () => {
+    it("an active drag tears down even when the panel is already gone", () => {
       // The pure session state (the entry reference, the hover marker) must
       // clear on unbind even with no container left to strip classes from.
       const { manager, ui } = initFixture({ data: overlays(2) });
@@ -415,7 +415,7 @@ describe("ui/drag", () => {
     it("a drop after an intervening reorder moves the layer the user grabbed", () => {
       // The positional bug this pins: dragstart saved index 1 for L1; a
       // bringLayerToFront during the gesture shifted the registry so index 1
-      // named L0 — the old code moved L0. Identity arming moves L1.
+      // named L0 — the old code moved L0. Identity matching moves L1.
       const { manager, ui } = initFixture({ data: overlays(4) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       expect(orderOf(manager)).toEqual(["L0", "L1", "L2", "L3"]);
@@ -430,7 +430,7 @@ describe("ui/drag", () => {
       expect(ui.listPanel.dragEntry).toBeNull();
     });
 
-    it("a drop after the armed layer was unregistered is a no-op", () => {
+    it("a drop after the dragged layer was unregistered is a no-op", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
       manager.unregisterLayer("L1");
@@ -446,10 +446,10 @@ describe("ui/drag", () => {
       expect(ui.listPanel.dragEntry).toBeNull();
     });
 
-    it("a drop after the armed id was replaced underneath is a no-op", () => {
+    it("a drop after the dragged id was replaced underneath is a no-op", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
-      // Out with the armed entry, in with a same-id replacement: the session
+      // Out with the active entry, in with a same-id replacement: the session
       // holds the OLD object, and the registry's indexOf must miss it.
       manager.unregisterLayer("L1");
       manager.registerLayer({ id: "L1", name: "L1 again" });
@@ -476,7 +476,7 @@ describe("ui/drag", () => {
       expect(ui.listPanel.dragEntry).toBeNull();
     });
 
-    it("handleDragOver is a no-op until a drag is armed", () => {
+    it("handleDragOver is a no-op until a drag starts", () => {
       const { ui } = initFixture({ data: overlays(3) });
       const rowL0 = rowOf(ui, "L0");
 
@@ -529,7 +529,7 @@ describe("ui/drag", () => {
 
     it("handleDragOver paints the top marker and moves it between rows", () => {
       const { ui } = initFixture({ data: overlays(3) });
-      // L2 armed at the bottom: both L0 and L1 sit above it.
+      // L2 dragged from the bottom: both L0 and L1 sit above it.
       handleDragStart(ui, dragEvent(rowOf(ui, "L2")));
       const rowL0 = rowOf(ui, "L0");
       const rowL1 = rowOf(ui, "L1");
@@ -577,7 +577,7 @@ describe("ui/drag", () => {
       );
     });
 
-    it("handleDragOver paints no marker over the armed row itself", () => {
+    it("handleDragOver paints no marker over the dragged row itself", () => {
       const { ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
 
@@ -606,7 +606,7 @@ describe("ui/drag", () => {
       );
     });
 
-    it("handleDrop is a no-op when no drag is armed", () => {
+    it("handleDrop is a no-op when no drag is active", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       const before = orderOf(manager);
 
@@ -623,7 +623,7 @@ describe("ui/drag", () => {
       expect(shell.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
     });
 
-    it("a drop on the armed row ends the gesture without a commit", () => {
+    it("a drop on the dragged row ends the gesture without a commit", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       const reorder = vi.spyOn(ui.c, "reorderLayer");
       handleDragStart(ui, dragEvent(rowOf(ui, "L1")));
@@ -679,7 +679,7 @@ describe("ui/drag", () => {
       expect(ui.listPanel.dragEntry).toBeNull();
     });
 
-    it("handleDragOver re-resolves the armed position on every event", () => {
+    it("handleDragOver re-resolves the dragged position on every event", () => {
       const { manager, ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L2")));
       // L2 starts at the bottom; after the gesture-start reorder below, L2
@@ -691,7 +691,7 @@ describe("ui/drag", () => {
       const rowL0 = rowOf(ui, "L0");
       handleDragOver(ui, dragEvent(rowL0));
 
-      // L0 sits below the armed L2: the bottom marker, not the top one.
+      // L0 sits below the dragged L2: the bottom marker, not the top one.
       expect(rowL0.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(true);
       expect(rowL0.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
     });

@@ -1,4 +1,4 @@
-// Arm the activation-key regression for a style panel's color picker.
+// Set up the activation-key regression for a style panel's color picker.
 //
 // `layer` selects the owning row: "overlay" for the first overlay row (a data
 // layer's Fill Color row) or "color-map" for the solid-color basemap row
