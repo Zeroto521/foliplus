@@ -20,6 +20,11 @@
  *   operation.emitSuperseding(EVENTS.X, key, payload, origin)
  *   bus.emitSettled / bus.emitSupersedingSettled
  *
+ * The origin is the call's last argument and must be provable from the file:
+ * an ORIGIN_KIND object literal, or a reference resolving to one (an in-file
+ * constant, a binding annotated EventOrigin, a spread/`??`/conditional of
+ * those). A bare identifier is not evidence.
+ *
  * Emission funnel: the same scan also bans `fire`/`fireEvent` (Leaflet
  * Evented) and `dispatchEvent` (raw DOM) under `foliplus/js`. A semantic
  * event must leave through the bus, so a future `map.fire(...)` or a raw DOM
@@ -216,20 +221,223 @@ const scanEmissionBypass = sources => {
   return out;
 };
 
-/** Walk the call arguments for an EventOrigin literal: an object literal with
- *  a `kind` property (our discriminated union) — `{ kind: "intent", via: ... }`.
- *  The origin is the LAST argument that is such an object (or a reference to
- *  an origin-shaped constant), after the payload. */
-const isOriginArg = node => {
-  if (!node) return false;
-  if (ts.isObjectLiteralExpression(node)) {
-    return node.properties.some(
-      p => ts.isPropertyAssignment(p) && p.name.getText() === "kind",
+/** The origin is the LAST argument of a bus call: every bus signature puts it
+ *  after the payload (and after the supersede key on the settled emitters), so
+ *  an earlier argument is never an origin. A reference only counts when the
+ *  guard can see what it resolves to in the same file; an unresolvable
+ *  reference is a violation, not a pass. */
+
+/** Follow the wrappers that do not change a value (parentheses, `as`,
+ *  `satisfies`, a non-null assertion) down to the expression that does. */
+const unwrapOriginExpr = node => {
+  let n = node;
+  while (
+    n &&
+    (ts.isParenthesizedExpression(n) ||
+      ts.isAsExpression(n) ||
+      ts.isSatisfiesExpression(n) ||
+      ts.isNonNullExpression(n))
+  ) {
+    n = n.expression;
+  }
+  return n;
+};
+
+/** An `EventOrigin` in a binding's annotation is direct evidence: the binding
+ *  already is the origin union (`origin: EventOrigin`, `EventOrigin | null`),
+ *  even though the guard cannot see the value it will hold. */
+const typeMentionsOrigin = node =>
+  !!node.type && /\bEventOrigin\b/.test(node.type.getText());
+
+/** Index every origin-capable binding in one file by name: variables,
+ *  parameters, class properties and destructured bindings. A reference is
+ *  judged against these declarations instead of being trusted by shape. */
+const originBindingIndex = sf => {
+  const bindings = new Map();
+  const add = (name, node) => {
+    const bucket = bindings.get(name);
+    if (bucket) bucket.push(node);
+    else bindings.set(name, [node]);
+  };
+  const visit = node => {
+    if (
+      (ts.isVariableDeclaration(node) ||
+        ts.isParameter(node) ||
+        ts.isPropertyDeclaration(node) ||
+        ts.isBindingElement(node)) &&
+      node.name &&
+      ts.isIdentifier(node.name)
+    ) {
+      add(node.name.text, node);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return bindings;
+};
+
+/** The class a `this.x` reference lives in, so its property is looked up in
+ *  the owning class only (a same-named property elsewhere proves nothing). */
+const enclosingClass = node => {
+  let n = node.parent;
+  while (n) {
+    if (ts.isClassDeclaration(n) || ts.isClassExpression(n)) return n;
+    n = n.parent;
+  }
+  return null;
+};
+
+const NO_ORIGIN = { ok: false, literals: [] };
+const anyOrigin = results => ({
+  ok: results.some(r => r.ok),
+  literals: results.flatMap(r => r.literals),
+});
+const everyOrigin = results => ({
+  ok: results.length > 0 && results.every(r => r.ok),
+  literals: results.flatMap(r => r.literals),
+});
+
+/** `kind` proves an origin only when it is spelled from the origin vocabulary:
+ *  `ORIGIN_KIND.X`, or a bare string (accepted here so the bare-string rule
+ *  below reports the drift instead of a missing origin). A payload's `kind` is
+ *  a different discriminant (`kind: commit.kind`, a layer kind) and must not
+ *  be mistaken for an origin. */
+const isOriginKindExpr = node => {
+  const n = unwrapOriginExpr(node);
+  if (!n) return false;
+  if (ts.isStringLiteral(n)) return true;
+  return (
+    ts.isPropertyAccessExpression(n) &&
+    ts.isIdentifier(n.expression) &&
+    n.expression.text === "ORIGIN_KIND"
+  );
+};
+
+/** Resolve one argument expression to origin evidence.
+ *
+ *  An origin is: an object literal carrying an ORIGIN_KIND `kind` (or a
+ *  spread of one); a reference that resolves in this file to such a literal
+ *  or to a binding annotated `EventOrigin`; or a `??`/`||`/conditional whose
+ *  every branch is one of those. Anything else is not an origin.
+ *
+ *  `seen` is the current resolution path (not a global visited set): a cycle
+ *  stops, while the same constant in two sibling branches still resolves.
+ *  @returns {{ ok: boolean, literals: ts.ObjectLiteralExpression[] }} the
+ *    origin-shaped literals reached, for the bare-string rule.
+ */
+const originEvidence = (node, ctx, seen = new Set()) => {
+  const n = unwrapOriginExpr(node);
+  if (!n || seen.has(n)) return NO_ORIGIN;
+  seen.add(n);
+  try {
+    if (ts.isObjectLiteralExpression(n)) {
+      const own = n.properties.some(
+        p =>
+          ts.isPropertyAssignment(p) &&
+          p.name.getText() === "kind" &&
+          isOriginKindExpr(p.initializer),
+      );
+      const spread = anyOrigin(
+        n.properties
+          .filter(p => ts.isSpreadAssignment(p))
+          .map(p => originEvidence(p.expression, ctx, seen)),
+      );
+      return {
+        ok: own || spread.ok,
+        literals: (own ? [n] : []).concat(spread.literals),
+      };
+    }
+    if (ts.isIdentifier(n)) {
+      const decls = ctx.bindings.get(n.text) ?? [];
+      return anyOrigin(decls.map(d => declarationEvidence(d, ctx, seen)));
+    }
+    if (ts.isPropertyAccessExpression(n)) {
+      return propertyAccessEvidence(n, ctx, seen);
+    }
+    if (ts.isConditionalExpression(n)) {
+      return everyOrigin([
+        originEvidence(n.whenTrue, ctx, seen),
+        originEvidence(n.whenFalse, ctx, seen),
+      ]);
+    }
+    if (
+      ts.isBinaryExpression(n) &&
+      (n.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
+        n.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+    ) {
+      return everyOrigin([
+        originEvidence(n.left, ctx, seen),
+        originEvidence(n.right, ctx, seen),
+      ]);
+    }
+    return NO_ORIGIN;
+  } finally {
+    seen.delete(n);
+  }
+};
+
+/** Evidence from one binding declaration: an `EventOrigin` annotation, or an
+ *  initializer that resolves to an origin. A destructured binding reads the
+ *  annotation of the parameter/variable that owns the pattern. */
+const declarationEvidence = (decl, ctx, seen) => {
+  if (typeMentionsOrigin(decl)) return { ok: true, literals: [] };
+  if (ts.isBindingElement(decl)) {
+    let owner = decl.parent;
+    while (owner && !ts.isVariableDeclaration(owner) && !ts.isParameter(owner)) {
+      owner = owner.parent;
+    }
+    return owner ? declarationEvidence(owner, ctx, seen) : NO_ORIGIN;
+  }
+  if (
+    (ts.isVariableDeclaration(decl) ||
+      ts.isParameter(decl) ||
+      ts.isPropertyDeclaration(decl)) &&
+    decl.initializer
+  ) {
+    return originEvidence(decl.initializer, ctx, seen);
+  }
+  return NO_ORIGIN;
+};
+
+/** Evidence from `a.b`: `this.b` reads the owning class's property; for
+ *  `A.b` the base must resolve to an object literal that declares `b`.
+ *  A property of an origin-typed value (`origin.kind`) is a field of the
+ *  origin, never an origin itself, so only literal properties are followed. */
+const propertyAccessEvidence = (node, ctx, seen) => {
+  const name = node.name.getText();
+  const base = unwrapOriginExpr(node.expression);
+  if (!base) return NO_ORIGIN;
+  if (base.kind === ts.SyntaxKind.ThisKeyword) {
+    const cls = enclosingClass(node);
+    if (!cls) return NO_ORIGIN;
+    return anyOrigin(
+      cls.members
+        .filter(m => ts.isPropertyDeclaration(m) && m.name.getText() === name)
+        .map(m => declarationEvidence(m, ctx, seen)),
     );
   }
-  // A reference to an origin-shaped binding (const ORIGIN = { kind: ... }).
-  if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) return true;
-  return false;
+  if (!ts.isIdentifier(base)) return NO_ORIGIN;
+  const decls = ctx.bindings.get(base.text) ?? [];
+  return anyOrigin(
+    decls.map(decl => {
+      if (!decl.initializer) return NO_ORIGIN;
+      const init = unwrapOriginExpr(decl.initializer);
+      if (!init || !ts.isObjectLiteralExpression(init)) return NO_ORIGIN;
+      return anyOrigin(
+        init.properties
+          .filter(
+            p =>
+              (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) &&
+              p.name.getText() === name,
+          )
+          .map(p =>
+            ts.isPropertyAssignment(p)
+              ? originEvidence(p.initializer, ctx, seen)
+              : originEvidence(p.name, ctx, seen),
+          ),
+      );
+    }),
+  );
 };
 
 /** Origin discriminants are protocol values: a bare string at a publish site
@@ -271,6 +479,7 @@ const findOriginDrift = (source, fileRel) => {
     true,
     ts.ScriptKind.TS,
   );
+  const ctx = { bindings: originBindingIndex(sf) };
   const lines = source.split(/\r?\n/);
   const visit = node => {
     if (ts.isCallExpression(node)) {
@@ -292,22 +501,17 @@ const findOriginDrift = (source, fileRel) => {
           // Which arg holds the event name? Method form: args[0].
           // Free-function publish(bus, EVENTS.X, ...): args[1].
           const eventIndex = eventNameOf(args[0]) !== null ? 0 : 1;
-          // Origin is the last arg after the event name that looks like an
-          // origin literal (or an origin-shaped reference). Start after the
-          // event arg so EVENTS.X itself is never mistaken for an origin.
-          let originArg = undefined;
-          for (let i = args.length - 1; i > eventIndex; i--) {
-            if (isOriginArg(args[i])) {
-              originArg = args[i];
-              break;
-            }
-          }
+          // The origin is the last arg after the event name (never EVENTS.X
+          // itself), and it counts only when the evidence resolves.
+          const lastArg =
+            args.length > eventIndex + 1 ? args[args.length - 1] : undefined;
+          const evidence = lastArg ? originEvidence(lastArg, ctx) : NO_ORIGIN;
           const startLine = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1;
           const endLine = sf.getLineAndCharacterOfPosition(node.getEnd()).line + 1;
           // Check origin-exempt on the call lines + 2 lines above.
           const window = lines.slice(Math.max(0, startLine - 3), endLine);
           const exempt = window.some(l => EXEMPT_RE.test(l));
-          const bareFields = originArg ? bareOriginFields(originArg) : [];
+          const bareFields = [...new Set(evidence.literals.flatMap(bareOriginFields))];
           if (bareFields.length > 0 && !exempt) {
             violations.push({
               file: fileRel,
@@ -317,7 +521,7 @@ const findOriginDrift = (source, fileRel) => {
                 `${bareFields.join(" and ")} as a bare string; use the ORIGIN_* constant`,
             });
           }
-          if (!originArg && !exempt) {
+          if (!evidence.ok && !exempt) {
             violations.push({
               file: fileRel,
               line: startLine,
