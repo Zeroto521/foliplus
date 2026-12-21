@@ -20,6 +20,15 @@ const normalizeHexColor = (value: string): string => {
 const isHexColor = (value: unknown): value is string =>
   typeof value === "string" && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(value);
 
+/** Normalize one paint colour for reporting: a 3- or 6-digit hex becomes
+ *  lower-case #rrggbb, every other spelling passes through unchanged (a named
+ *  CSS colour is what the map draws; re-inventing it would lie). An empty,
+ *  whitespace-only or non-string value answers "" - no paint. */
+const paintColorOf = (value: unknown): string => {
+  if (typeof value !== "string" || value.trim() === "") return "";
+  return isHexColor(value) ? normalizeHexColor(value).toLowerCase() : value;
+};
+
 /** Parse a CSS color string into its hex + alpha-percent pair.
  *
  *  Accepts #rgb, #rrggbb, rgb(r, g, b) and rgba(r, g, b, a), in the legacy
@@ -93,4 +102,10 @@ const composeColorAlpha = (hex: string, alpha: number): string => {
   return `rgba(${r}, ${g}, ${b}, ${a / 100})`;
 };
 
-export { composeColorAlpha, isHexColor, normalizeHexColor, parseColorAlpha };
+export {
+  composeColorAlpha,
+  isHexColor,
+  normalizeHexColor,
+  paintColorOf,
+  parseColorAlpha,
+};

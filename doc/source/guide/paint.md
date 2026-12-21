@@ -33,14 +33,57 @@ the Leaflet layer's `setStyle` / `setIcon` / `setOpacity` directly is not
 observable (Leaflet emits no style-change event), so the map paint stays
 authoritative for what is actually drawn.
 
+## Actual paint: `getPaint(id)`
+
+`LayerAPI.getPaint(id)` is the read-back the style snapshot is not: it walks
+the registered layer's live leaves and reports the paint they are drawing.
+`null` means the id is not registered; a registered carrier that paints no
+colour (a tile layer, a grid layer, an empty group) answers the empty paint
+`{ kind: "none", color: "", border: "", opacity: 1, multicolor: false, colors: [] }`.
+
+```js
+map.foliplus.LayerAPI.getPaint(id);
+// {
+//   kind: "areal",          // "areal" | "line" | "marker" | "mixed" | "none"
+//   color: "#22a06b",       // the primary colour the leaves paint
+//   border: "#111111",      // the first stroke colour
+//   opacity: 0.24,          // paired with the primary colour
+//   multicolor: true,       // colors.length > 1
+//   colors: ["#22a06b", "#72b026"], // every distinct primary colour, sorted
+// }
+```
+
+Each leaf is read once, from its live Leaflet options:
+
+- **areal** (Polygon / Circle / CircleMarker and any fill-capable path): the
+  fill and its `fillOpacity`. A fill switched off or fully transparent falls
+  back to the stroke at the stroke's own opacity, because the outline is then
+  the only paint. A blank fill colour is the stroke, which is what Leaflet
+  paints.
+- **line** (a `setStyle` leaf the areal rule does not claim): the stroke colour
+  and the stroke opacity.
+- **marker**: the chassis the icon paints - the live `markerColor` (camel
+  spelling folium renders, snake spelling for hand-built icons), else the
+  author's own chassis - and its `markerColorOpacity`. An icon that declares no
+  chassis answers no colour rather than the awesome-markers fallback blue.
+
+The summary collapses the leaves: `kind` is the shared face, `mixed` when the
+faces disagree; `colors` is sorted so two reads of the same tree compare equal.
+Unlike `getStyle`, which reports the resolved declared / intent values, this
+read sees direct third-party writes. Two limits are honest: the whole-layer
+opacity factor is not applied to a leaf's colour, and a panel marker-opacity
+write rides the mounted icon element rather than the icon options, so the read
+reports the icon-declared alpha (`getStyle` reports the intent).
+
 ## Colour homes (single source)
 
 Colour reading is split across three modules on purpose; each owns one rule and
 nothing else normalizes colours:
 
 - **`platform.color`** - hex parsing/normalizing (`normalizeHexColor`,
-  `isHexColor`) and the alpha compose/parse pair. `ui` no longer re-exports
-  `normalizeHexColor`; import it from `#platform/color`.
+  `isHexColor`), the paint-colour spelling (`paintColorOf`: hex normalized,
+  named colours passed through) and the alpha compose/parse pair. `ui` no
+  longer re-exports `normalizeHexColor`; import it from `#platform/color`.
 - **`core.leaflet.MARKER_COLOR_PRESET_HEX` / `markerColorHexOf`** - the
   awesome-markers preset table and the preset-name → hex mapping (also used by
   the declared `marker_color` reader and the panel row).

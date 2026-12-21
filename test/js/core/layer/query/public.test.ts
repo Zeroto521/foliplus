@@ -5,7 +5,7 @@ import { DIM, LAYER_API_CAPABILITIES, LAYER_KIND } from "#core/layer/index.js";
 
 describe("public LayerAPI type face", () => {
   it("pins the contract version", () => {
-    expect(LAYER_API_CAPABILITIES.version).toBe(8);
+    expect(LAYER_API_CAPABILITIES.version).toBe(9);
   });
 
   it("keeps the contract version a numeric literal type", () => {

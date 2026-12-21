@@ -9,9 +9,9 @@ empty/false/null on the stub, and there is no optional fallback to branch on.
 
 ## Version and capabilities
 
-`api.capabilities.version` is the API contract version (currently `8`), independent of
-the foliplus package version. It is the numeric literal type `8`
-(`LAYER_API_VERSION = 8 as const`); the persisted `RECORD_VERSION` is numeric as
+`api.capabilities.version` is the API contract version (currently `9`), independent of
+the foliplus package version. It is the numeric literal type `9`
+(`LAYER_API_VERSION = 9 as const`); the persisted `RECORD_VERSION` is numeric as
 well, while semver, build and schema fingerprints stay strings - do not compare
 across those domains. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
@@ -49,6 +49,11 @@ the `onField` write callback is gone, and a panel switches fields through a
 `ensureModes`/`ensureInteraction`/`peekMode` from their core modules directly, and
 third parties have no map-level write handle to them. `hint` is a documented,
 validated action API.
+
+**Version 9 added `getPaint(id)`**, the actual-paint read: the colours a layer is
+drawing through its live Leaflet options, as opposed to `getStyle(id)`'s resolved
+declared / intent values. The return type `LayerPaint` joins the public type
+exports; the slot is additive (an API-shape addition, not a breaking change).
 
 ## When the API version bumps
 
@@ -102,6 +107,7 @@ carry their family prefix. Branch on the value, never on a message.
 | `touchLayer`           | write   | Stamp a runtime mutation that did not re-register the layer.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `moveLayer`            | write   | One move entry: `up`/`down` step one slot within the role, `front` moves to the head of the role. Respects the role boundary; false for an unknown id or when already at the requested edge. The direction tag is a compile-time discriminant (not persisted, not in events).                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `getStyle`             | read    | One layer's effective style snapshot with per-dimension provenance; the only public style read.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `getPaint`             | read    | The paint a registered layer actually draws, read from the live Leaflet options of every leaf: `LayerPaint` (`kind` face or `mixed`/`none`, primary `color`, `border`, paired `opacity`, `multicolor`, sorted `colors`). `null` for an unknown id; a registered carrier that paints no colour answers the empty paint. The actual-paint counterpart of `getStyle`, which reports resolved declared/intent instead.                                                                                                                                                                                                                                                                         |
 | `dataChanged`          | write   | The single content-change funnel: invalidates the derived filter snapshot, replays the committed filter classes, moves the count revision and publishes one terminal item-content event.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 <!-- layer-api-surface-end -->
@@ -330,16 +336,17 @@ reason and a tracking card.
 
 ## Reading and writing
 
-Read effective state from `view()`, `getLayer(id)`, `getVisibility(id)` and
-`getStyle(id)`; `getVisibility(id)` answers
+Read effective state from `view()`, `getLayer(id)`, `getVisibility(id)`,
+`getStyle(id)` and `getPaint(id)`; `getVisibility(id)` answers
 `VisibilityVerdict & { intentVisible } | null` - the six-factor verdict, the
 stored user intent and the first failing reason in one read. Never reconstruct
 state from panel DOM, row order or class names.
 
 `getStyle(id)` returns the resolved declared / intent values, not a read-back
-of the map paint. An external `layer.setStyle()` / `setIcon()` / `setOpacity()`
-is unobservable - Leaflet emits no style-change event - so the physical value
-may be stale; the map paint is authoritative for what is actually drawn.
+of the map paint. `getPaint(id)` is that read-back: it walks the live leaves and
+reports what the map is drawing, so a direct `layer.setStyle()` / `setIcon()`
+is visible there, while `getStyle(id)` keeps answering what the panel resolved.
+The two answer different questions on purpose: intent versus drawn paint.
 
 Writes go through the named
 methods above; they are the only supported way to change layer state, and they

@@ -63,6 +63,7 @@ import {
   type LayerFilterModel,
   type LayerFilterSlot,
   type LayerKind,
+  type LayerPaint,
   type LayerRecord,
   LayerRegistry,
   type LayerRole,
@@ -101,6 +102,7 @@ import {
   layerIdOf,
   layerKeyOf,
   normalizeFolderName,
+  readLayerPaint,
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
@@ -203,6 +205,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   touchLayer: id => ctrl.touchLayer(id),
   moveLayer: (id, to) => ctrl.moveLayer(id, to),
   getStyle: id => ctrl.getStyle(id),
+  getPaint: id => ctrl.getPaint(id),
   dataChanged: id => ctrl.dataChanged(id),
 });
 
@@ -1397,6 +1400,17 @@ class LayerController implements LayerAPI {
    *  @public */
   getStyle(id: string): LayerStyleSnapshot | null {
     return this.styleQuery.snapshot(id);
+  }
+
+  /** Host-visible actual-paint read: the colours a registered layer is drawing
+   *  through its live Leaflet options. The pure read lives in
+   *  core/layer/paint/read; this method owns only the registry lookup that
+   *  tells an unknown id (null) from a registered layer with no paint.
+   *  @public */
+  getPaint(id: string): LayerPaint | null {
+    const info = this.layerRegistry.get(id);
+    if (!info) return null;
+    return readLayerPaint(info.layer);
   }
 
   /** Broadcast a layer's registry / map-membership change. The core channel

@@ -1093,6 +1093,7 @@ describe("G1 derived types are readonly", () => {
     ["foliplus/js/core/layer/resolve/aggregate.ts", ["RoleAggregates"]],
     ["foliplus/js/core/layer/model/filterAst.ts", ["LayerFilterModel"]],
     ["foliplus/js/core/layer/query/type.ts", ["LayerStyleSnapshot"]],
+    ["foliplus/js/core/layer/paint/read.ts", ["LayerPaint"]],
   ];
 
   it("keeps every declared member readonly (positive control)", () => {
