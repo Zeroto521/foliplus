@@ -1,5 +1,5 @@
 import * as CONST from "./const.js";
-import { readDeclaredFilter } from "./declared/index.js";
+import { readDeclaredFilter, readDeclaredMarkerColor } from "./declared/index.js";
 import { createAttributionPart } from "./domain/attribution.js";
 import { createBorderWritePart } from "./domain/borderWrite.js";
 import { createCounts } from "./domain/count.js";
@@ -1410,7 +1410,12 @@ class LayerController implements LayerAPI {
   getPaint(id: string): LayerPaint | null {
     const info = this.layerRegistry.get(id);
     if (!info) return null;
-    return readLayerPaint(info.layer);
+    // The declared chassis segment is the control's fact (it owns the
+    // declaration reader), so it is injected into the one shared chain rather
+    // than core growing a second declaration parser.
+    return readLayerPaint(info.layer, {
+      markerColor: readDeclaredMarkerColor(info.layer).declared ?? null,
+    });
   }
 
   /** Broadcast a layer's registry / map-membership change. The core channel

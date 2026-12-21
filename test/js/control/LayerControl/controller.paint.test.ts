@@ -84,4 +84,29 @@ describe("LayerAPI.getPaint", () => {
     expect(api.capabilities.version).toBe(9);
     expect(api.getPaint("ghost")).toBeNull();
   });
+
+  it("answers null after the layer is unregistered", () => {
+    const layer = wrap(arealOf({ fillColor: "#22a06b" }));
+    const { manager, map } = initFixture({
+      data: [{ id: "gone1", name: "Gone", role: "overlay", layer }],
+    });
+    expect(manager.getPaint("gone1")?.color).toBe("#22a06b");
+
+    map.foliplus.LayerAPI.unregisterLayer("gone1");
+
+    expect(manager.getPaint("gone1")).toBeNull();
+  });
+
+  it("still answers the paint for a layer hidden by visibility", () => {
+    const layer = wrap(arealOf({ fillColor: "#22a06b" }));
+    const { manager, map } = initFixture({
+      data: [{ id: "hid1", name: "Hid", role: "overlay", layer }],
+    });
+    manager.map.hasLayer.mockReturnValue(true);
+    map.foliplus.LayerAPI.dispatch({ kind: "visibility", id: "hid1", visible: false });
+
+    // Paint is a property of the carrier, not of its visibility: a hidden
+    // layer keeps its colours (a legend must not go blank on a toggle).
+    expect(manager.getPaint("hid1")?.color).toBe("#22a06b");
+  });
 });

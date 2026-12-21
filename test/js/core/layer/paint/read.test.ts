@@ -5,6 +5,7 @@
 // stroke takes over as the primary colour) and a tree that paints nothing.
 import { beforeEach, describe, expect, it } from "vitest";
 import { readLayerPaint } from "#core/layer/index.js";
+import { captureAuthorIcon } from "#core/leaflet/index.js";
 
 /** A Path-shaped leaf: anything owning a runtime `setStyle`. */
 const pathOf = (options: Record<string, unknown>) => ({
@@ -108,18 +109,33 @@ describe("readLayerPaint — areal", () => {
       arealOf({ fill: false, stroke: false, color: "#00aa00", fillColor: "#0000ff" }),
     );
 
-    expect(paint.kind).toBe("areal");
+    // Nothing is painted, so the summary is the empty paint - not an areal
+    // face claiming the (undrawn) stroke.
+    expect(paint.kind).toBe("none");
     expect(paint.color).toBe("");
     expect(paint.border).toBe("");
     expect(paint.opacity).toBe(1);
   });
 
   it("answers an empty colour when the areal leaf declares none", () => {
-    const paint = readLayerPaint(arealOf({}));
+    // A leaf that paints no colour is not a face of the summary: a tree of
+    // empty areal leaves draws nothing and answers `none`, never `mixed`.
+    expect(readLayerPaint(arealOf({}))).toEqual({
+      kind: "none",
+      color: "",
+      border: "",
+      opacity: 1,
+      multicolor: false,
+      colors: [],
+    });
+  });
+
+  it("treats an undeclared fill as on (Leaflet default true)", () => {
+    const paint = readLayerPaint(arealOf({ fillColor: "#22a06b", fillOpacity: 0.5 }));
 
     expect(paint.kind).toBe("areal");
-    expect(paint.color).toBe("");
-    expect(paint.opacity).toBe(1);
+    expect(paint.color).toBe("#22a06b");
+    expect(paint.opacity).toBe(0.5);
   });
 });
 
@@ -144,10 +160,24 @@ describe("readLayerPaint — line", () => {
   it("answers an empty paint for a style leaf that declares no options", () => {
     const paint = readLayerPaint({ setStyle: () => undefined });
 
-    expect(paint.kind).toBe("line");
+    expect(paint.kind).toBe("none");
     expect(paint.color).toBe("");
     expect(paint.border).toBe("");
     expect(paint.opacity).toBe(1);
+  });
+
+  it("stays a line when the leaf carries a fillColor but is not fillable", () => {
+    const paint = readLayerPaint(pathOf({ color: "#ff0000", fillColor: "#00ff00" }));
+
+    expect(paint.kind).toBe("line");
+    expect(paint.color).toBe("#ff0000");
+  });
+
+  it("keeps the colour at opacity 0", () => {
+    const paint = readLayerPaint(pathOf({ color: "#ff0000", opacity: 0 }));
+
+    expect(paint.color).toBe("#ff0000");
+    expect(paint.opacity).toBe(0);
   });
 
   it("honours a disabled stroke", () => {
@@ -176,12 +206,30 @@ describe("readLayerPaint — marker", () => {
     expect(paint.opacity).toBe(0.4);
   });
 
-  it("does not invent a chassis for an icon that declares none", () => {
+  it("answers the awesome-markers default blue for an icon that declares none", () => {
     const paint = readLayerPaint(new Marker());
 
     expect(paint.kind).toBe("marker");
-    expect(paint.color).toBe("");
+    expect(paint.color).toBe("#38aadd");
     expect(paint.opacity).toBe(1);
+  });
+
+  it("reads the author's captured chassis when the live icon declares none", () => {
+    const marker = markerOf({ markerColor: "red" });
+    captureAuthorIcon(marker);
+    marker.options.icon = { options: {} };
+
+    expect(readLayerPaint(marker).color).toBe("#d63e2a");
+  });
+
+  it("injects the author-declared chassis into the same chain", () => {
+    expect(readLayerPaint(new Marker(), { markerColor: "green" }).color).toBe(
+      "#72b026",
+    );
+    // A live chassis wins over the declaration, exactly like the panel chain.
+    expect(
+      readLayerPaint(markerOf({ markerColor: "red" }), { markerColor: "green" }).color,
+    ).toBe("#d63e2a");
   });
 
   it("treats a non-number chassis opacity as the default", () => {
@@ -229,9 +277,38 @@ describe("readLayerPaint — mixed and multicolor", () => {
     );
 
     expect(paint.kind).toBe("areal");
-    expect(paint.color).toBe("#440154");
+    expect(paint.color).toBe("#21918c");
     expect(paint.multicolor).toBe(true);
     expect(paint.colors).toEqual(["#21918c", "#440154"]);
+  });
+
+  it("keeps multicolor false for two leaves of the same colour", () => {
+    const paint = readLayerPaint(
+      groupOf(arealOf({ fillColor: "#22a06b" }), arealOf({ fillColor: "#22A06B" })),
+    );
+
+    expect(paint.multicolor).toBe(false);
+    expect(paint.colors).toEqual(["#22a06b"]);
+  });
+
+  it("prefers a coloured leaf over an empty one for the primary colour", () => {
+    const paint = readLayerPaint(
+      groupOf(arealOf({}), arealOf({ fillColor: "#22a06b" })),
+    );
+
+    expect(paint.kind).toBe("areal");
+    expect(paint.color).toBe("#22a06b");
+    expect(paint.colors).toEqual(["#22a06b"]);
+  });
+
+  it("reads a 2000-leaf tree in one walk", () => {
+    const leaves = Array.from({ length: 2000 }, (_, i) =>
+      arealOf({ fillColor: `#${i.toString(16).padStart(6, "0")}` }),
+    );
+    const paint = readLayerPaint(groupOf(...leaves));
+
+    expect(paint.colors).toHaveLength(2000);
+    expect(paint.multicolor).toBe(true);
   });
 
   it("aggregates every leaf's own face and keeps all three colours", () => {
@@ -271,5 +348,18 @@ describe("readLayerPaint — degenerate trees", () => {
 
     expect(Object.isFrozen(paint)).toBe(true);
     expect(Object.isFrozen(paint.colors)).toBe(true);
+  });
+
+  it("does not throw on a hostile options getter", () => {
+    const hostile = {
+      setStyle: () => undefined,
+      get options(): Record<string, unknown> {
+        throw new Error("hostile options");
+      },
+    };
+    expect(readLayerPaint(hostile).kind).toBe("none");
+    expect(
+      readLayerPaint(groupOf(hostile, arealOf({ fillColor: "#22a06b" }))).color,
+    ).toBe("#22a06b");
   });
 });
