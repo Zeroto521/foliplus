@@ -131,7 +131,7 @@ class MeasureManager {
   /** The layer id used to register this manager's measure layer. */
   layerId: string;
   /** Event bus unsubscribe for EVENTS.LAYER_RETIRED. */
-  offLayerRemoved!: () => void;
+  offLayerRetired!: () => void;
   /** Event bus unsubscribe for EVENTS.LAYER_DELETED. */
   offLayerDeleted!: () => void;
   /** Event bus unsubscribe for the EVENTS.MODE_CHANGE export-pause interrupt. */
@@ -281,8 +281,8 @@ class MeasureManager {
   cleanMapEvents(): void {
     return this.parts.edit.cleanMapEvents(this);
   }
-  bindLayerRemoved(): void {
-    return this.parts.edit.bindLayerRemoved(this);
+  bindLayerRetired(): void {
+    return this.parts.edit.bindLayerRetired(this);
   }
   bindLayerDeleted(): void {
     return this.parts.edit.bindLayerDeleted(this);
@@ -438,7 +438,7 @@ class MeasureManager {
       this.config.show_live_coords !== false ? this.buildCoordReadout() : null;
 
     this.bindGlobalEvents();
-    this.bindLayerRemoved();
+    this.bindLayerRetired();
     this.bindLayerDeleted();
   }
 
@@ -633,7 +633,7 @@ class MeasureManager {
         // add a measurement to a map the manager is letting go of.
         ["release-timers", () => this.timers.dispose()],
         ["off-mode-change", () => this.offModeChange?.()],
-        ["off-layer-removed", () => this.offLayerRemoved?.()],
+        ["off-layer-retired", () => this.offLayerRetired?.()],
         ["off-layer-deleted", () => this.offLayerDeleted?.()],
         ["detach-unload", () => this.map.off("unload", this.onUnload)],
         ["cancel-label-plan", () => this.scheduleLabelPlan.cancel()],

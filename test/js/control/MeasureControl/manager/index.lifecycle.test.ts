@@ -559,18 +559,18 @@ describe("MeasureManager — label cleanup", () => {
     ).not.toThrow();
   });
 
-  it("destroy calls offModeChange and offLayerRemoved when set", () => {
+  it("destroy calls offModeChange and offLayerRetired when set", () => {
     const { manager, map } = makeLabelManager();
     const offModeChange = vi.fn();
-    const offLayerRemoved = vi.fn();
+    const offLayerRetired = vi.fn();
     (manager as unknown as { offModeChange: () => void }).offModeChange = offModeChange;
-    (manager as unknown as { offLayerRemoved: () => void }).offLayerRemoved =
-      offLayerRemoved;
+    (manager as unknown as { offLayerRetired: () => void }).offLayerRetired =
+      offLayerRetired;
 
     manager.destroy();
 
     expect(offModeChange).toHaveBeenCalled();
-    expect(offLayerRemoved).toHaveBeenCalled();
+    expect(offLayerRetired).toHaveBeenCalled();
     expect(map.off).toHaveBeenCalledWith("unload", expect.any(Function));
   });
 });

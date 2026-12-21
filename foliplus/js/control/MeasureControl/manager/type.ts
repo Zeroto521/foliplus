@@ -38,7 +38,7 @@ interface MeasureHost {
   toolBtns: HTMLElement[];
   modes: ModeManager;
   measureEscapeCleanup?: () => void;
-  offLayerRemoved: () => void;
+  offLayerRetired: () => void;
   offLayerDeleted: () => void;
   currentMode: string | null;
   layers: CreateLayersAPI;
