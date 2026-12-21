@@ -253,7 +253,7 @@ describe("main CLI error paths", () => {
     baseRef = "";
   }
 
-  it("prints a no-coverage line and still counts covered files", () => {
+  it("fails a changed file with no coverage record instead of skipping it", () => {
     if (!baseRef) return;
     // x.ts is covered; a second changed file has no coverage entry.
     writeFileSync(join(repo, "x.ts"), "const a = 1;\nconst b = 2;\n");
@@ -283,9 +283,47 @@ describe("main CLI error paths", () => {
           "--coverage=coverage/coverage-final.json",
         ]),
       );
-      expect(code).toBe(0);
+      // No record means the file cannot be proven covered: it is a miss, not
+      // a skip. x.ts alone is 100%, so a green result here would be the bug.
+      expect(code).toBe(1);
       const out = log.mock.calls.map(a => a.join(" ")).join("\n");
       expect(out).toContain("other.ts: not in the coverage report");
+      expect(out).toContain("FAIL");
+    } finally {
+      log.mockRestore();
+    }
+    // Remove other.ts again: later tests in this describe diff baseRef..HEAD
+    // and must not inherit this no-coverage file.
+    rmSync(join(repo, "other.ts"));
+    git(["add", "-A"]);
+    git(["commit", "-q", "-m", "drop other.ts"]);
+  }, 30000);
+
+  it("skips a codecov-ignored path instead of failing it", () => {
+    if (!baseRef) return;
+    // test/** is in codecov.yaml coverage.ignore: codecov does not score it,
+    // so a test file with no coverage record is a visible skip, not a miss.
+    writeFileSync(
+      join(repo, "codecov.yaml"),
+      'coverage:\n  ignore:\n    - "test/**"\n  status:\n    project:\n      default:\n        target: 95%\n        threshold: 2%\n    patch:\n      default:\n        target: 95%\n',
+    );
+    mkdirSync(join(repo, "test"), { recursive: true });
+    writeFileSync(join(repo, "test", "helper.ts"), "const t = 1;\n");
+    git(["add", "-A"]);
+    git(["commit", "-q", "-m", "add ignored test helper"]);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      const code = main(
+        parseArgs([
+          `--cwd=${repo}`,
+          `--base=${baseRef}`,
+          "--threshold=0.95",
+          "--coverage=coverage/coverage-final.json",
+        ]),
+      );
+      expect(code).toBe(0);
+      const out = log.mock.calls.map(a => a.join(" ")).join("\n");
+      expect(out).toContain("test/helper.ts: skipped: ignored by codecov.yaml");
     } finally {
       log.mockRestore();
     }
@@ -311,7 +349,7 @@ describe("main CLI error paths", () => {
 
   it("defaults to the 95% threshold when the parsed value is not finite", () => {
     if (!baseRef) return;
-    // Reset x.ts line 2 uncovered (the no-coverage test above set it covered).
+    // Reset x.ts line 2 uncovered (the no-record test above set it covered).
     const covPath = join(repo, "coverage", "coverage-final.json");
     const cov = JSON.parse(readFileSync(covPath, "utf8"));
     const key = Object.keys(cov)[0];
