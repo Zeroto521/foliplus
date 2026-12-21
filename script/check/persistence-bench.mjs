@@ -1,5 +1,5 @@
 // script/check/persistence-bench — runs the persistence kernel benchmarks (the
-// legacy whole-domain comparison and the C2 path-write workload) in several
+// legacy whole-domain comparison and the path-write workload) in several
 // independent processes and reports per-cadence distributions instead of one
 // lucky run. CI is report-only (exit 0 unless a run fails); `--release`
 // applies the documented admission bars against a saved baseline, so a noisy
@@ -14,10 +14,10 @@ import { fileURLToPath } from "node:url";
 /** Repo root, so the script works from any working directory. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const VITEST = resolve(ROOT, "node_modules/vitest/vitest.mjs");
-/** The legacy whole-domain comparison and the C2 path-write workload. */
+/** The legacy whole-domain comparison and the path-write workload. */
 const BENCHES = [
   "test/js/perf/persistenceKernel.bench.test.ts",
-  "test/js/perf/persistenceKernel.c2.bench.test.ts",
+  "test/js/perf/persistenceKernel.pathWrite.bench.test.ts",
 ];
 const LINE =
   /\[persistence bench\]\s+(?:(\w+) )?(\d+) patches\/flush: old (?:min|med) ([\d.]+)ms [^|]*\| kernel (?:min|med) ([\d.]+)ms [^|]*\| ratio ([\d.]+)x/;
@@ -40,7 +40,7 @@ per-cadence ratio distributions (median/min/max across processes).
   --release               apply the admission bars; exits 1 when a row is BELOW
   --help                  this text
 
-Without --release the run is report-only. The C2 rows ("c2:<cadence>") compare
+Without --release the run is report-only. The path rows ("path:<cadence>") compare
 whole-domain submits with path patches at the same cadence.`;
 
 if (flag("--help") || flag("-h")) {
@@ -70,13 +70,13 @@ if (saveBaselinePath !== "") {
   mkdirSync(dirname(resolve(saveBaselinePath)), { recursive: true });
 }
 
+/** Median of one non-empty sample list (every bucket is built from rows). */
 const median = values => {
-  if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 };
-const round = value => (value === null ? null : Number(value.toFixed(3)));
+const round = value => Number(value.toFixed(3));
 
 /** One child process; returns parsed rows or null after reporting why. */
 const runOnce = index => {
@@ -211,7 +211,8 @@ if (baselinePath !== "") {
       console.log(`[persistence-bench] ${key}: no baseline sample (skip)`);
       continue;
     }
-    const samples = cadences[key]?.samples ?? 0;
+    // `now` is defined here, so the row exists and carries its sample count.
+    const samples = cadences[key].samples;
     if (release && samples < 8) {
       // One sample per process: a row averaged over fewer than eight swings
       // more than the bars, so it is not admission evidence.

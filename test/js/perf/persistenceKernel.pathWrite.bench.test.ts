@@ -1,6 +1,6 @@
-// test/js/perf/persistenceKernel.c2.bench.test.ts
+// test/js/perf/persistenceKernel.pathWrite.bench.test.ts
 //
-// C2 path-write workload: the same 10k one-field updates through the kernel,
+// path-write workload: the same 10k one-field updates through the kernel,
 // once as whole-domain submits (baseline) and once as path patches. Both sides
 // use `compose`, so every entry's reducer runs on both sides and the reported
 // ratio isolates the kernel's merge-back and ownership cost (a whole-domain
@@ -86,7 +86,7 @@ const runRound = (cadence: number, patch: boolean): { ms: number; owned: number 
   const { port } = memoryStorage();
   const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
     intent: Tree;
-  }>({ key: "c2-bench", version: 1 });
+  }>({ key: "path-write-bench", version: 1 });
   const domain = handle.domain("intent", treeCodec);
   const start = performance.now();
   for (let repeat = 0; repeat < REPEATS; repeat += 1) {
@@ -125,7 +125,7 @@ const report = (label: string, whole: number[], patch: number[]): void => {
   );
 };
 
-describe("perf/persistence kernel C2 path writes", { timeout: 180_000 }, () => {
+describe("perf/persistence kernel path writes", { timeout: 180_000 }, () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -155,7 +155,7 @@ describe("perf/persistence kernel C2 path writes", { timeout: 180_000 }, () => {
       // Mechanical invariants, not durations: a path write owns one path per
       // touched layer, a whole-domain write owns none.
       expect(patchOwned).toBe(FIELDS);
-      report(`c2 ${cadence} patches/flush`, whole, patch);
+      report(`path ${cadence} patches/flush`, whole, patch);
     }
   });
 });
