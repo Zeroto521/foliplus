@@ -1,10 +1,10 @@
 // core/event/eventBus — lightweight publish/subscribe event bus.
 // Per-map (attached via ensureEvents underneath map.foliplus). Components
-// subscribe to semantic events (LAYER_CHANGE, MODE_CHANGE, ...) instead of
+// subscribe to semantic events (LAYER_SHOWN_CHANGED, MODE_CHANGE, ...) instead of
 // wiring to raw Leaflet map events — decoupled, auto-unbindable, and testable.
 //
 // Reentrancy rule: a handler must not synchronously emit a terminal event
-// (LAYER_CHANGE, LAYER_ITEM_*, AFTER_EXPORT, ...). A terminal event is the
+// (LAYER_SHOWN_CHANGED, LAYER_ITEM_*, AFTER_EXPORT, ...). A terminal event is the
 // operation's last step; emitting one from inside a handler re-enters the bus
 // while the outer delivery is still walking its listener snapshot, and the
 // supersede/generation machinery only softens that — it does not make it
@@ -204,7 +204,8 @@ class EventBus {
    *  handler can rely on a defined value. Callers outside the type system (a
    *  third-party script firing a bare `emit(event)`) are not covered by the
    *  contract, and a handler may defensively null-check the payload for that
-   *  case (see the LAYER_CHANGE guards in LayerControl/HeatmapControl).
+   *  case (see the LAYER_SHOWN_CHANGED / LAYER_MEMBERSHIP_CHANGED guards in
+   *  LayerControl/HeatmapControl).
    *
    *  `phase` defaults to "external" (observer). Pass "internal" for the owner
    *  that must process the event before anyone else observes it. */
@@ -416,7 +417,7 @@ class EventBus {
    *  The settled-dispatch variant for a *lifecycle or command signal*: every
    *  still-current handler is attempted in subscription order, the first
    *  failure is returned, and the call never throws. Callers that own a wider
-   *  operation (a register that also changes LAYER_CHANGE, a delete that also
+   *  operation (a register that also changes LAYER_MEMBERSHIP_CHANGED, a delete that also
    *  emits LAYER_REMOVED) collect these through {@link SettledOperation} and
    *  raise once after the whole fan-out. A `clear()` during delivery stops the
    *  remaining handlers. The failure is a wrapper, not the thrown value, for

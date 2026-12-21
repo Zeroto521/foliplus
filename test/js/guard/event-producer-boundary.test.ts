@@ -114,7 +114,10 @@ const isRawImport = (node: ts.ImportDeclaration): string[] => {
   if (!isCoreEventModule(node.moduleSpecifier.text)) return [];
   const bindings = node.importClause?.namedBindings;
   if (!bindings || !ts.isNamedImports(bindings)) return [];
+  // A type-only binding is erased before runtime and cannot write the bus.
+  if (node.importClause?.isTypeOnly) return [];
   return bindings.elements
+    .filter(element => !element.isTypeOnly)
     .map(element => (element.propertyName ?? element.name).text)
     .filter(name => RAW_SYMBOLS.has(name));
 };
@@ -390,29 +393,8 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason: "core content channel: the only LAYER_ITEM_CONTENT_CHANGE emitter",
   },
   {
-    file: "foliplus/js/core/layer/runtime/intentChange.ts",
-    reason: "core intent channel: the only LAYER_INTENT_CHANGE emitter",
-  },
-  {
-    file: "foliplus/js/core/layer/runtime/presenceEvent.ts",
-    reason:
-      "core presence funnel: SettledOperation is the operation handle it announces through",
-  },
-  {
     file: "foliplus/js/core/layer/runtime/styleCommit.ts",
     reason: "core style funnel: the only LAYER_STYLE_CHANGE emitter",
-  },
-  {
-    file: "foliplus/js/control/HeatmapControl/manager/composition.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
-    file: "foliplus/js/control/HeatmapControl/manager/core.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
-    file: "foliplus/js/control/HeatmapControl/manager/type.ts",
-    reason: MIGRATION_DEBT_REASON,
   },
   {
     file: "foliplus/js/control/HeatmapControl/render/canvas.ts",
@@ -440,34 +422,11 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
   },
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
-    file: "foliplus/js/control/LayerControl/domain/attribution.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
-    file: "foliplus/js/control/LayerControl/domain/filterHost.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
-    file: "foliplus/js/control/LayerControl/domain/orderCommand.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
-    file: "foliplus/js/control/LayerControl/domain/presence/register.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
-    file: "foliplus/js/control/LayerControl/domain/presence/retire.ts",
-    reason: MIGRATION_DEBT_REASON,
+    reason:
+      "lifecycle operations construct SettledOperation and resolve the bus; the layer-set emit itself is the core change channel",
   },
   {
     file: "foliplus/js/control/LayerControl/label/index.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
-    file: "foliplus/js/control/LayerControl/ui/apply.ts",
     reason: MIGRATION_DEBT_REASON,
   },
   {
@@ -479,15 +438,7 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason: MIGRATION_DEBT_REASON,
   },
   {
-    file: "foliplus/js/control/LayerControl/ui/surface.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    reason: MIGRATION_DEBT_REASON,
-  },
-  {
-    file: "foliplus/js/control/MeasureControl/manager/type.ts",
     reason: MIGRATION_DEBT_REASON,
   },
 ];
@@ -769,6 +720,21 @@ describe("event producer boundary", () => {
     expect(allowlistProblems(new Set(rogues.keys()), [])).toEqual([
       "Probe.ts: raw event import is not allowlisted",
     ]);
+  });
+
+  it("does not count a type-only binding as a raw import", () => {
+    expect(
+      rawImportsIn('import type { SettledOperation } from "#core/event/index.js";')
+        .size,
+    ).toBe(0);
+    expect(
+      rawImportsIn('import { type EventBus } from "#core/event/index.js";').size,
+    ).toBe(0);
+    expect([
+      ...rawImportsIn(
+        'import { type EventBus, SettledOperation } from "#core/event/index.js";',
+      ).values(),
+    ]).toEqual([["SettledOperation"]]);
   });
 
   it("RED: a stale allowlist entry is detected", () => {

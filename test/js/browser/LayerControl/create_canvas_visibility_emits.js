@@ -7,21 +7,30 @@
   }
 
   const events = map.foliplus.events;
-  const seen = [];
-  const handler = payload => {
-    seen.push(payload);
+  const shown = [];
+  const membership = [];
+  const shownHandler = payload => {
+    shown.push(payload);
   };
-  events.on("foliplus:layer:change", handler);
+  const membershipHandler = payload => {
+    membership.push(payload);
+  };
+  events.on("foliplus:layer:shown-changed", shownHandler);
+  events.on("foliplus:layer:membership-changed", membershipHandler);
 
   const cvs = api.createCanvas({ id: "__test_canvas_vis__" });
   cvs.register();
-  // Register itself emits one LAYER_CHANGE (the layer entered the map).
-  // Baseline the counter past it: subsequent counts are diff from register.
-  const baseline = seen.length;
-  const our = () => seen.filter(p => p && p.id === "__test_canvas_vis__");
+  // Register itself announces on the membership channel (the layer entered the
+  // registry), not on the shown channel. Baseline the shown counter: the
+  // following counts are the carrier flips the visibility dispatches cause.
+  const baseline = shown.length;
+  const our = () => shown.filter(p => p && p.id === "__test_canvas_vis__");
+  const ourMembership = () =>
+    membership.filter(p => p && p.id === "__test_canvas_vis__");
 
   const out = {
-    registerEmits: our().length,
+    registerShownEmits: our().length,
+    registerMembershipEmits: ourMembership().length,
     hiddenBefore: cvs.canvas.classList.contains("hidden"),
   };
 
@@ -38,6 +47,7 @@
   api.dispatch({ kind: "visibility", id: "__test_canvas_vis__", visible: false });
   out.eventsAfterSecondFalse = our().length - baseline;
 
-  events.off("foliplus:layer:change", handler);
+  events.off("foliplus:layer:shown-changed", shownHandler);
+  events.off("foliplus:layer:membership-changed", membershipHandler);
   return out;
 };

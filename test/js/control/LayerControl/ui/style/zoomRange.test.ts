@@ -354,7 +354,7 @@ it("a reset settles the row before it announces", () => {
   );
 
   const outOfRangeAtDelivery: boolean[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     outOfRangeAtDelivery.push(
       row.classList.contains(CONST.CLASSES.STYLE_ZOOM_RANGE_OUT_OF_RANGE),
     );

@@ -190,7 +190,7 @@ describe("LayerController", () => {
     });
     ui.listPanel.dragEntry = manager.layerRegistry.get("A")!;
     const changes: string[] = [];
-    ui.events.on(EVENTS.LAYER_CHANGE, p => changes.push(p.id));
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, p => changes.push(p.id));
     manager.map.removeLayer.mockImplementation(() => {
       throw new Error("map boom");
     });
@@ -210,7 +210,7 @@ describe("LayerController", () => {
       data: [{ id: "A", name: "A", role: "overlay", layer: polygonLayer() }],
     });
     const changes: string[] = [];
-    ui.events.on(EVENTS.LAYER_CHANGE, p => changes.push(p.id));
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, p => changes.push(p.id));
     manager.map.removeLayer.mockImplementation(() => {
       throw new Error("map boom");
     });
@@ -232,7 +232,7 @@ describe("LayerController", () => {
     // so the map teardown path (and its throw) is real.
     manager.layerRegistry.get(CONST.SOLID_BASEMAP_ID)!.layer = polygonLayer();
     const changes: string[] = [];
-    ui.events.on(EVENTS.LAYER_CHANGE, p => changes.push(p.id));
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, p => changes.push(p.id));
     manager.map.removeLayer.mockImplementation(() => {
       throw new Error("map boom");
     });

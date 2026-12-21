@@ -82,16 +82,20 @@ const bindMapEvents = (m: HeatmapHost) => {
     }
     if (m.ui) rebuildLayerDropdown(m.ui);
   }, CONST.TIMING.LAYER_SCAN_DEBOUNCE);
-  // Subscribe to the semantic registry-change event instead of raw Leaflet
-  // layeradd/layerremove — LayerController emits EVENTS.LAYER_CHANGE on
-  // register/unregister/reorder/membership, so unrelated map activity is
-  // filtered out and callback-only registrations (no map.addLayer) are
-  // covered too. The payload carries the changed layer's kind, so a layer
+  // Subscribe to the semantic map-presence events instead of raw Leaflet
+  // layeradd/layerremove — the core change channel emits
+  // EVENTS.LAYER_MEMBERSHIP_CHANGED on register/unregister/re-attach and
+  // EVENTS.LAYER_SHOWN_CHANGED on an effective shown flip, so unrelated map
+  // activity is filtered out and callback-only registrations (no map.addLayer)
+  // are covered too. The payload carries the changed layer's kind, so a layer
   // that cannot hold point markers is dropped without a map walk: a tile
   // basemap, a solid color face, and a self-drawn canvas all come back
   // "base"/null from getLayerType, so scanMapLayers would have filtered them
   // out and the source list would come out identical.
-  m.removeLayerChangeListener = m.events.on(EVENTS.LAYER_CHANGE, payload => {
+  // The kind vocabulary is derived from the set that consumes it, so this
+  // file names no internal model type of its own.
+  type MapPresenceKind = Parameters<typeof NO_FEATURE_TREE_KINDS.has>[0];
+  const onLayerChange = (payload: { kind: MapPresenceKind } | undefined): void => {
     // Guard: third-party or historical bare emit (no payload).
     // All product emit sites carry {id, kind} — a missing payload here
     // means an external caller fired the event without the contract.
@@ -103,10 +107,16 @@ const bindMapEvents = (m: HeatmapHost) => {
     const { kind } = payload;
     if (NO_FEATURE_TREE_KINDS.has(kind)) return;
     m.onLayerChange();
-  });
+  };
+  const offShown = m.events.on(EVENTS.LAYER_SHOWN_CHANGED, onLayerChange);
+  const offMembership = m.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, onLayerChange);
+  m.removeLayerChangeListener = () => {
+    offShown();
+    offMembership();
+  };
   // Runtime content changes on a registered source (`createLayers`
   // addLayer/removeLayer/clearLayers) publish LAYER_ITEM_CONTENT_CHANGE, not
-  // LAYER_CHANGE: membership is unchanged, only the data moved. The heatmap
+  // LAYER_SHOWN_CHANGED: membership is unchanged, only the data moved. The heatmap
   // draws that data, so the selected source's signal has to invalidate the
   // extraction/snapshot/bins pipeline — without it the next render keeps
   // painting the old snapshot. Filter `m.layerId` out: this manager reports
@@ -151,11 +161,12 @@ const bindMapEvents = (m: HeatmapHost) => {
     "internal",
   );
   // View-only changes (order, visibility, folder placement) do not emit
-  // LAYER_CHANGE, but they do move the source list this manager scans. The
+  // LAYER_SHOWN_CHANGED / LAYER_MEMBERSHIP_CHANGED, but they do move the
+  // source list this manager scans. The
   // payload version is the one dedupe key: a version already consumed by
   // scanMapLayers needs no rescan, and a hint set naming only this manager's
   // own canvas is self-noise from registration/repaint. The debounced
-  // onLayerChange coalesces repeats with the LAYER_CHANGE path.
+  // onLayerChange coalesces repeats with the map-presence path.
   m.removeViewChangeListener = m.events.on(
     EVENTS.LAYER_VIEW_CHANGED,
     payload => {
@@ -175,7 +186,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       // A cleared canvas has no content to refresh: rebuilding the dropdown
       // would draw once more from the cached-null path and bring back the
       // features the user just cleared. Membership changes still arrive on
-      // the LAYER_CHANGE path, so skipping here does not drop a departure.
+      // the map-presence path, so skipping here does not drop a departure.
       if (!sourceChange || m.cache.features === null) return;
       m.onLayerChange();
     },

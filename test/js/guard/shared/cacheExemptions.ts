@@ -192,17 +192,17 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
     reason: "layer-scope mutable state owned by its module; not a derived cache",
   },
   {
-    cache: "foliplus/js/core/layer/runtime/intentChange.ts|channels",
+    cache: "foliplus/js/core/layer/runtime/change.ts|channels",
     reason:
       "per-owner intent channel registry; the baseline and revision live inside the channel, not in a derived cache",
   },
   {
-    cache: "foliplus/js/core/layer/runtime/intentChange.ts|this.baseline",
+    cache: "foliplus/js/core/layer/runtime/change.ts|this.baseline",
     reason:
       "the last resolved visible intent per layer id; the one diff source, not a derived cache",
   },
   {
-    cache: "foliplus/js/core/layer/runtime/intentChange.ts|this.revisions",
+    cache: "foliplus/js/core/layer/runtime/change.ts|this.revisions",
     reason:
       "cross-event revision per registry entry; shares the entry's lifetime, not a derived cache",
   },

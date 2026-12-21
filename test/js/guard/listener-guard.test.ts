@@ -175,8 +175,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/index.ts",
-    line: 360,
-    lines: [360, 361],
+    line: 339,
+    lines: [339, 340],
     reason: "focus controller owns map moveend/zoomend teardown",
   },
   {

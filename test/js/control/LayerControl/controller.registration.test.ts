@@ -250,7 +250,7 @@ describe("LayerController", () => {
     expect(items[3].classList.contains("foliplus-layer-item")).toBe(true);
   });
 
-  it("onLayerAdd emits LAYER_CHANGE when a pending layer's global finally joins the map", () => {
+  it("onLayerAdd emits LAYER_MEMBERSHIP_CHANGED when a pending layer's global finally joins the map", () => {
     // Late binding: folium streams a layer's JS global *after* this control's
     // own script, so the registration lands with `layer: null` and the real
     // object reaches the map through `layeradd` later. No registry write
@@ -264,7 +264,7 @@ describe("LayerController", () => {
       const arrived = new window.L.Path();
       map._layers["late"] = arrived;
       const onChange = vi.fn();
-      manager.events.on(EVENTS.LAYER_CHANGE, onChange);
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, onChange);
 
       manager.onLayerAdd({ layer: arrived });
 
@@ -290,7 +290,7 @@ describe("LayerController", () => {
       manager.registerLayer({ id: "pending", name: "Pending", role: "overlay" });
       map._layers["pending"] = new window.L.Path();
       const onChange = vi.fn();
-      manager.events.on(EVENTS.LAYER_CHANGE, onChange);
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, onChange);
 
       manager.onLayerAdd({ layer: new window.L.Path() });
 
@@ -506,7 +506,7 @@ describe("LayerController", () => {
       `[${CONST.DATA.LAYER_ID}="A"]`,
     ) as HTMLElement;
     const seen: string[] = [];
-    ui.events.on(EVENTS.LAYER_CHANGE, p => seen.push(`change:${p.id}`));
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, p => seen.push(`change:${p.id}`));
     ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
       for (const hint of payload.changes) {
         if (hint.kind === "membership") seen.push(`added:${hint.key}`);

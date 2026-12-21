@@ -472,7 +472,7 @@ it("a zoomend announces after the open row's out-of-range chrome has settled", (
   ui.c.map.getZoom = vi.fn(() => 8);
 
   const outOfRangeAtDelivery: boolean[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     outOfRangeAtDelivery.push(
       row.classList.contains(CONST.CLASSES.STYLE_ZOOM_RANGE_OUT_OF_RANGE),
     );
@@ -499,7 +499,7 @@ it("an attach whose replay destroys the control leaves no panel behind", () => {
     seed: { layers: { overlay1: { overrides: ["visible"], visible: false } } },
     beforeAttach: (m, u) => {
       initSpy = vi.spyOn(u, "initTypesAndVisibility");
-      u.events.on(EVENTS.LAYER_CHANGE, () => {
+      u.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
         if (!m.isDestroyed) m.destroy();
       });
     },
@@ -529,7 +529,7 @@ it("an init pass announces after the label replay has landed", () => {
       m.map.removeLayer(layer);
       // Installed after attach, so the count belongs to this entry's run.
       const labelSpy = vi.spyOn(u, "applyStyleLabelState");
-      u.events.on(EVENTS.LAYER_CHANGE, () => {
+      u.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
         labelsAtDelivery = labelSpy.mock.calls.length;
       });
     },
@@ -548,7 +548,7 @@ it("a control-attached re-run announces after the label replay has landed", () =
   const labelSpy = vi.spyOn(ui, "applyStyleLabelState");
 
   let labelsAtDelivery: number | null = null;
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     labelsAtDelivery = labelSpy.mock.calls.length;
   });
 
@@ -932,7 +932,7 @@ const LIFECYCLE = resolve(ROOT, "foliplus/js/control/LayerControl/ui/lifecycle.t
 // in sequence — #727 fill, #723 event settling, #726 size — and each one
 // was a three-way merge by hand. The rule that keeps it correct is an
 // ORDERING rule, not a type rule, so TypeScript cannot catch a breach:
-// every dimension replay has to be queued before `notifyDelta` publishes,
+// every dimension replay has to be queued before `announceCommit` publishes,
 // because the notify is the step that can still go wrong.
 //
 // Two failure modes, both silent:
@@ -1060,7 +1060,7 @@ describe("onLayerItemCountChange — replay ordering", () => {
   const body = bodyLines("onLayerItemCountChange");
 
   it("the notify is the last step of the operation", () => {
-    const notify = at(body, "notifyDelta(");
+    const notify = at(body, "announceCommit(");
     expect(notify, "the operation must publish").toHaveLength(1);
     for (const step of BEFORE_NOTIFY) {
       const steps = at(body, step);

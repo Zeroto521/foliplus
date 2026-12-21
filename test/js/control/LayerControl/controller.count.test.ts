@@ -398,7 +398,7 @@ describe("LayerController", () => {
     it("style event (LAYER_STYLE_CHANGE) does not invalidate the cache", () => {
       // A style event must NOT bump the count version — only content
       // changes (LAYER_ITEM_CONTENT_CHANGE) do. If someone rewires the
-      // invalidation to LAYER_CHANGE/LAYER_STYLE_CHANGE, this goes red.
+      // invalidation to LAYER_SHOWN_CHANGED/LAYER_STYLE_CHANGE, this goes red.
       const layer = wrap(makeLeaf(window.L.Polygon));
       manager.registerLayer({ id: "c5", name: "C", layer });
       expect(manager.getFeatureCount("c5")).toBe(1);
@@ -417,7 +417,7 @@ describe("LayerController", () => {
       expect(manager.getFeatureCount("hid")).toBe(1);
       expect(walkSpy.mock.calls.length).toBe(1);
       manager.map.hasLayer.mockReturnValue(false);
-      ensureEvents(map).emit(EVENTS.LAYER_CHANGE, {
+      ensureEvents(map).emit(EVENTS.LAYER_SHOWN_CHANGED, {
         id: "hid",
         kind: "vector",
       });

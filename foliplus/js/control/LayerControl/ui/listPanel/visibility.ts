@@ -1,11 +1,9 @@
 // LayerControl UI — Checkbox / role-toggle visibility.
 import {
-  type ProjectionBatch,
-  type ProjectionDelta,
-  type ProjectionDeltaItem,
+  type VisibilityCommit,
+  announceCommits,
   applyProjection,
   applyProjectionAll,
-  notifyDeltas,
 } from "../apply.js";
 import { paintsNow } from "../paintAdapter.js";
 import { saveState, setVisibleIntent } from "../state.js";
@@ -79,7 +77,7 @@ const syncNoBasemap = (ui: LayerUI): void => {
 
 const toggleAll = (ui: LayerUI, role: string, newState: boolean) => {
   const items = getLayerItems(ui, role);
-  const moved = new Map<string, ProjectionDelta>();
+  const moved = new Map<string, VisibilityCommit>();
   items.forEach((item: Element) => {
     const checkbox = item.querySelector(
       'input[type="checkbox"]',
@@ -100,8 +98,8 @@ const toggleAll = (ui: LayerUI, role: string, newState: boolean) => {
     // setVisibleIntent recorded the intent, so the projection's `visible` field
     // now matches the intended state and the diff fires whatever op is
     // needed.
-    const delta = applyProjection(ui, id);
-    if (delta.wroteVisible || delta.intentMoved) moved.set(id, delta);
+    const commit = applyProjection(ui, id);
+    if (commit && (commit.wroteVisible || commit.intentMoved)) moved.set(id, commit);
     applyRowView(ui, item as HTMLElement, buildRowCell(ui, layerInfo));
   });
 
@@ -118,7 +116,7 @@ const toggleAll = (ui: LayerUI, role: string, newState: boolean) => {
   announceMoved(ui, moved);
 };
 
-/** Announce a batch of projection deltas, in registry order: the caller's loop
+/** Announce a batch of visibility commits, in registry order: the caller's loop
  *  may have walked the DOM, which can diverge from the registry on a late
  *  registration, and a subscriber that re-enters during this notify must see
  *  the finished count and hatch.
@@ -126,17 +124,17 @@ const toggleAll = (ui: LayerUI, role: string, newState: boolean) => {
  *  Order by walking the registry against the Map, not by sorting — a
  *  comparator needs an `indexOf` per call and that is a linear identity scan
  *  of the registry, so sorting pays a full scan for every comparison. The
- *  entry travels with the delta: `notifyDeltas` re-checks the live registry at
+ *  entry travels with the commit: the channel re-checks the live registry at
  *  delivery, so a layer a subscriber unregistered — or re-registered under the
  *  same id — inside an earlier delivery here is not announced on behalf of
  *  the entry that now holds that id. */
-const announceMoved = (ui: LayerUI, moved: Map<string, ProjectionDelta>): void => {
-  const announced: ProjectionDeltaItem[] = [];
+const announceMoved = (ui: LayerUI, moved: Map<string, VisibilityCommit>): void => {
+  const announced: VisibilityCommit[] = [];
   for (const layerInfo of ui.c.layers) {
-    const delta = moved.get(layerInfo.id);
-    if (delta) announced.push({ id: layerInfo.id, delta, entry: layerInfo });
+    const commit = moved.get(layerInfo.id);
+    if (commit) announced.push(commit);
   }
-  notifyDeltas(ui, announced);
+  announceCommits(ui, announced);
 };
 
 /** Repaint each folder header of one role from its own aggregate: the
@@ -265,7 +263,7 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
   ) as HTMLElement | null;
 
   setVisibleIntent(ui, id, visible);
-  const ownDelta = applyProjection(ui, id);
+  const ownCommit = applyProjection(ui, id);
 
   // Paint after the projection lands: the cell reads the intent this
   // transition just recorded.
@@ -296,7 +294,7 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
   // A basemap switch changes the map's min/max zoom without firing zoomend,
   // so re-evaluate effective shown across every layer and refresh the open
   // panel's row.
-  let swept: ProjectionBatch = [];
+  let swept: VisibilityCommit[] = [];
   if (layerInfo.role === ROLE.BASE) {
     swept = applyProjectionAll(ui);
     ui.overlayPanel.styleZoomEndHandler?.();
@@ -310,7 +308,7 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
   // two calls: a consumer that throws on the own layer must not strand the
   // sweep's layers, whose baselines are already committed and would never
   // announce again on a retry.
-  notifyDeltas(ui, [{ id: layerInfo.id, delta: ownDelta, entry: layerInfo }, ...swept]);
+  announceCommits(ui, [...(ownCommit ? [ownCommit] : []), ...swept]);
 
   return true;
 };
@@ -336,13 +334,15 @@ const setFolderVisible = (
   visible: boolean,
 ): void => {
   const layout = ui.c.folderView;
-  const moved = new Map<string, ProjectionDelta>();
+  const moved = new Map<string, VisibilityCommit>();
   for (const info of ui.c.layerRegistry.items) {
     if (info.role !== role) continue;
     if (folderOf(layout, info) !== folderKey) continue;
     setVisibleIntent(ui, info.id, visible, false);
-    const delta = applyProjection(ui, info.id);
-    if (delta.wroteVisible || delta.intentMoved) moved.set(info.id, delta);
+    const commit = applyProjection(ui, info.id);
+    if (commit && (commit.wroteVisible || commit.intentMoved)) {
+      moved.set(info.id, commit);
+    }
     const row = ui.uiContainer?.querySelector<HTMLElement>(
       `${CONST.SEL.LAYER_ITEM}[${CONST.DATA.LAYER_ID}="${info.id}"]`,
     );

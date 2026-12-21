@@ -5,7 +5,7 @@
 // getters, so a notify that re-enters or destroys the control mid-call sees the
 // same values a direct field read would have.
 import type { createFilterHost } from "../domain/filterHost.js";
-import type { ProjectionBatch } from "../ui/apply.js";
+import type { VisibilityCommitBatch } from "../ui/apply.js";
 import type { LayerUI } from "../ui/index.js";
 import {
   COMMAND_TYPES,
@@ -74,7 +74,7 @@ const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
    *  The projection batch is returned (not published) so the caller can
    *  settle its own rows/counts before announcing — same contract as
    *  applyIntentState. */
-  const replayStoredState = (id: string): ProjectionBatch => {
+  const replayStoredState = (id: string): VisibilityCommitBatch => {
     const moved = uiOf()?.applyIntentState(id) ?? [];
     filterHostOf().replay(id);
     return moved;
@@ -87,7 +87,7 @@ const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
    *  full order replay, declared fill/border replay) and adds the per-layer
    *  filter replay that would otherwise only reach seed layers via a separate
    *  pass. Returns the combined projection batch for the caller's notify. */
-  const replayStoredStateAll = (): ProjectionBatch => {
+  const replayStoredStateAll = (): VisibilityCommitBatch => {
     // this.ui is always set before the attach sweep runs (lifecycle.ts calls
     // replayStoredStateAll after ui exists); the ?? [] is a defensive read.
     // unreachable: the null side of this.ui?.applyIntentState() cannot run.

@@ -176,20 +176,23 @@ describe("HeatmapManager — export event subscriptions", () => {
     expect(redrawSpy).toHaveBeenCalledTimes(2);
   });
 
-  it("removeLayerChangeListener stops LAYER_CHANGE fan-out", () => {
+  it("removeLayerChangeListener stops both map-presence events", () => {
     const m = makeManager();
     const scanSpy = vi.spyOn(m, "scanMapLayers");
     m.removeLayerChangeListener();
     const bus = ensureEvents(m.map);
-    // Independent listener: proves the bus still fans out LAYER_CHANGE.
+    // Independent listener: proves the bus still fans out both events.
     const probe = vi.fn();
-    bus.on(EVENTS.LAYER_CHANGE, probe);
+    bus.on(EVENTS.LAYER_SHOWN_CHANGED, probe);
+    bus.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, probe);
 
-    bus.emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "pts", kind: "vector" });
+    bus.emit(EVENTS.LAYER_MEMBERSHIP_CHANGED, { id: "pts", kind: "vector" });
 
     expect(scanSpy).not.toHaveBeenCalled();
-    expect(probe).toHaveBeenCalledTimes(1);
-    bus.off(EVENTS.LAYER_CHANGE, probe);
+    expect(probe).toHaveBeenCalledTimes(2);
+    bus.off(EVENTS.LAYER_SHOWN_CHANGED, probe);
+    bus.off(EVENTS.LAYER_MEMBERSHIP_CHANGED, probe);
   });
 
   it("destroy releases every subscription and the canvas, in that order", () => {
@@ -210,7 +213,7 @@ describe("HeatmapManager — export event subscriptions", () => {
     const layerProbe = vi.fn();
     bus.on(EVENTS.BEFORE_EXPORT, beforeProbe);
     bus.on(EVENTS.AFTER_EXPORT, afterProbe);
-    bus.on(EVENTS.LAYER_CHANGE, layerProbe);
+    bus.on(EVENTS.LAYER_SHOWN_CHANGED, layerProbe);
 
     // Mirror HeatmapControl#destroy: subscribers out, then content, then overlay.
     m.mapCleanup();
@@ -229,7 +232,7 @@ describe("HeatmapManager — export event subscriptions", () => {
 
     bus.publish(EVENTS.BEFORE_EXPORT, { component: "ExportControl" });
     bus.emit(EVENTS.AFTER_EXPORT, { component: "ExportControl" });
-    bus.emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "pts", kind: "vector" });
     expect(m.state.renderAll).toBe(false);
     // The manager's own handlers are gone; only the probe listeners remain.
     expect(beforeProbe).toHaveBeenCalledTimes(1);
@@ -237,12 +240,12 @@ describe("HeatmapManager — export event subscriptions", () => {
     expect(layerProbe).toHaveBeenCalledTimes(1);
     bus.off(EVENTS.BEFORE_EXPORT, beforeProbe);
     bus.off(EVENTS.AFTER_EXPORT, afterProbe);
-    bus.off(EVENTS.LAYER_CHANGE, layerProbe);
+    bus.off(EVENTS.LAYER_SHOWN_CHANGED, layerProbe);
   });
 });
 
 describe("event-bus bindings", () => {
-  it("LAYER_CHANGE on the bound bus clears the render caches", async () => {
+  it("LAYER_SHOWN_CHANGED on the bound bus clears the render caches", async () => {
     const m = makeManager();
     m.cache.agg = {
       key: "k",
@@ -254,7 +257,7 @@ describe("event-bus bindings", () => {
     } as HeatmapManager["cache"]["points"];
 
     vi.useFakeTimers();
-    ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
+    ensureEvents(m.map).emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "pts", kind: "vector" });
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
@@ -262,9 +265,9 @@ describe("event-bus bindings", () => {
     expect(m.cache.points).toBeNull();
   });
 
-  it("a bare LAYER_CHANGE (no payload) still triggers onLayerChange", async () => {
+  it("a bare LAYER_SHOWN_CHANGED (no payload) still triggers onLayerChange", async () => {
     // Defense branch for the handler's `!payload` fallback: third-party or
-    // legacy code may emit LAYER_CHANGE with no payload (the pre-refactor
+    // legacy code may emit LAYER_SHOWN_CHANGED with no payload (the pre-refactor
     // shape). The handler can't gate on kind — it falls through to the
     // full onLayerChange sweep. Pins the fallback so a future refactor
     // can't accidentally drop it. `as never` marks the deliberate breach
@@ -281,7 +284,7 @@ describe("event-bus bindings", () => {
     } as HeatmapManager["cache"]["points"];
 
     vi.useFakeTimers();
-    ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE as string);
+    ensureEvents(m.map).emit(EVENTS.LAYER_SHOWN_CHANGED as string);
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
@@ -290,7 +293,7 @@ describe("event-bus bindings", () => {
   });
 
   it.each(["tile", "solid", "canvas"])(
-    "ignores a LAYER_CHANGE whose kind (%s) can never hold point markers",
+    "ignores a LAYER_SHOWN_CHANGED whose kind (%s) can never hold point markers",
     async (kind: any) => {
       // A tile basemap, a solid color face and a self-drawn canvas all answer
       // "base"/null from getLayerType, so getLayersByType("point") never
@@ -308,7 +311,7 @@ describe("event-bus bindings", () => {
       } as HeatmapManager["cache"]["points"];
 
       vi.useFakeTimers();
-      ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "basemap", kind });
+      ensureEvents(m.map).emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "basemap", kind });
       await vi.runOnlyPendingTimersAsync();
       vi.useRealTimers();
 
@@ -319,7 +322,7 @@ describe("event-bus bindings", () => {
 
   it("deleting the selected source layer clears the heatmap immediately", async () => {
     // The heatmap draws another layer's points, so deleting that layer has to
-    // drop the selection and wipe the canvas in the same LAYER_CHANGE pass.
+    // drop the selection and wipe the canvas in the same LAYER_SHOWN_CHANGED pass.
     // Deferring the clear to the next zoom leaves the old render painted on
     // the map: `renderHexagons` only reaches `aggregateData`'s empty-input
     // clear once something re-aggregates. Regression pin for the stale canvas.
@@ -334,10 +337,10 @@ describe("event-bus bindings", () => {
     m.selectedLayerId = "pts";
     const clearSpy = vi.spyOn(m, "clearHeatmapCanvas");
 
-    // The source leaves the registry; LayerControl then emits LAYER_CHANGE.
+    // The source leaves the registry; LayerControl then emits LAYER_SHOWN_CHANGED.
     stubPointLayers([]);
     vi.useFakeTimers();
-    ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
+    ensureEvents(m.map).emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "pts", kind: "vector" });
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
@@ -357,7 +360,7 @@ describe("event-bus bindings", () => {
 
     stubPointLayers([]);
     vi.useFakeTimers();
-    ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
+    ensureEvents(m.map).emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "pts", kind: "vector" });
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
@@ -366,9 +369,10 @@ describe("event-bus bindings", () => {
     expect(clearSpy).toHaveBeenCalled();
   });
 
-  it("keeps the selection when the source layer survives a LAYER_CHANGE", async () => {
-    // A registration or a reorder also emits LAYER_CHANGE. Dropping the
-    // selection there would blank a perfectly good heatmap.
+  it("keeps the selection when the source layer survives a map-presence event", async () => {
+    // A registration or a reorder emits LAYER_MEMBERSHIP_CHANGED, and a shown
+    // flip can arrive too. Dropping the selection there would blank a
+    // perfectly good heatmap.
     const m = makeManager();
     m.ui = makeCtrl(m);
     stubPointLayers([
@@ -381,7 +385,11 @@ describe("event-bus bindings", () => {
     const clearSpy = vi.spyOn(m, "clearHeatmapCanvas");
 
     vi.useFakeTimers();
-    ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
+    ensureEvents(m.map).emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "pts", kind: "vector" });
+    ensureEvents(m.map).emit(EVENTS.LAYER_MEMBERSHIP_CHANGED, {
+      id: "pts",
+      kind: "vector",
+    });
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 
@@ -398,7 +406,7 @@ describe("event-bus bindings", () => {
     const clearSpy = vi.spyOn(m, "clearHeatmapCanvas");
 
     vi.useFakeTimers();
-    ensureEvents(m.map).emit(EVENTS.LAYER_CHANGE, { id: "pts", kind: "vector" });
+    ensureEvents(m.map).emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "pts", kind: "vector" });
     await vi.runOnlyPendingTimersAsync();
     vi.useRealTimers();
 

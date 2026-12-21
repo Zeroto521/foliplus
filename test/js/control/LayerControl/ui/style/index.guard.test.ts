@@ -134,7 +134,7 @@ it("a reset button announces once, after the panel refresh", () => {
   expect(resetBtn).not.toBeNull();
 
   const atDelivery: Array<{ onMap: boolean; panelOpen: boolean }> = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     if (payload.id !== "overlay1") return;
     const item = ui.uiContainer?.querySelector(
       `[${CONST.DATA.LAYER_ID}="${payload.id}"]`,

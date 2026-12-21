@@ -373,7 +373,7 @@ describe("event-driven row refresh", () => {
       ui.intentStore.seedValues("opacity", { overlay1: 0.4 });
       ui.intentStore.seedValues("visible", { overlay1: false });
       ui.intentStore.seedProvenance("overlay1", ["opacity", "fillValue", "visible"]);
-      ensureEvents(ui.c.map).on(EVENTS.LAYER_CHANGE, () => {
+      ensureEvents(ui.c.map).on(EVENTS.LAYER_SHOWN_CHANGED, () => {
         throw new Error("change boom");
       });
 

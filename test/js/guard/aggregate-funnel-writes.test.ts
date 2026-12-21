@@ -414,9 +414,9 @@ describe("role-aggregate version write channels", () => {
     // negative control from a raw readFileSync of a CRLF file.
     // The normalised source must be LF-only whatever the checkout used.
     expect(sources[file], "sources must be LF-normalised").not.toContain("\r\n");
-    const anchor = "  ui.bumpPanelVersion();\n  if (persist)";
+    const anchor = "    bumpVersion: () => ui.bumpPanelVersion(),\n";
     expect(sources[file], "bump anchor missing").toContain(anchor);
-    sources[file] = sources[file].replace(anchor, "  if (persist)");
+    sources[file] = sources[file].replace(anchor, "");
     expect(sources[file], "bump removal did not land").not.toContain(anchor);
     expect(
       violations(sources).some(h =>
