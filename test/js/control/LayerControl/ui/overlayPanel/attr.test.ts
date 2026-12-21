@@ -2,6 +2,7 @@ import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { OVERLAY_IDS, ensureOverlayRegistry } from "#core/overlay/index.js";
+import { formatTimestamp } from "#platform/format.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -880,6 +881,100 @@ describe("LayerUI attrs", () => {
       ui.events.emit("foliplus:layer:content-changed", { id: "other" });
 
       expect(rows(panel)).toContainEqual(["marker", "1"]);
+    });
+
+    it("refreshes metaProvider rows on every LAYER_CONTENT_CHANGED, not just the first", () => {
+      let count = 0;
+      const provider = vi.fn(() => ({ marker: count }));
+      manager.registerLayer({ id: "attr-prov4", metaProvider: provider });
+
+      const item = findItem(ui, "attr-prov4");
+      ui.openAttrsPanel(item);
+      const panel = item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement;
+
+      expect(rows(panel)).toContainEqual(["marker", "0"]);
+      expect(provider).toHaveBeenCalledTimes(1);
+
+      count = 1;
+      ui.events.emit("foliplus:layer:content-changed", { id: "attr-prov4" });
+      expect(rows(panel)).toContainEqual(["marker", "1"]);
+
+      // The second event must reach the list the first refresh installed.
+      count = 2;
+      ui.events.emit("foliplus:layer:content-changed", { id: "attr-prov4" });
+      expect(rows(panel)).toContainEqual(["marker", "2"]);
+
+      // One listener, one list: no duplicated refresh and no appended <dl>.
+      expect(provider).toHaveBeenCalledTimes(3);
+      expect(panel.querySelectorAll("dl").length).toBe(1);
+    });
+
+    it("rebuilds the built-in rows from live state on every content change", () => {
+      manager.registerLayer({
+        id: "attr-live-rows",
+        metaProvider: () => ({ marker: 1 }),
+      });
+      const info = manager.layerRegistry.get("attr-live-rows")!;
+      const firstUpdated = Date.UTC(2026, 0, 1, 8, 0, 0);
+      info.updatedAt = firstUpdated;
+      const countSpy = vi.spyOn(manager, "getFeatureCount").mockReturnValue(1);
+
+      const item = findItem(ui, "attr-live-rows");
+      ui.openAttrsPanel(item);
+      const panel = item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement;
+      const rowValue = (label: string): string | undefined =>
+        rows(panel).find(([text]) => text === label)?.[1];
+
+      expect(rowValue(ui.T("attr_feature_count"))).toBe("1");
+      expect(rowValue(ui.T("attr_updated_at"))).toBe(formatTimestamp(firstUpdated));
+
+      // A runtime mutation stamps updatedAt, then publishes the content change.
+      manager.touchLayer("attr-live-rows");
+      countSpy.mockReturnValue(2);
+      ui.events.emit("foliplus:layer:content-changed", { id: "attr-live-rows" });
+      expect(rowValue(ui.T("attr_feature_count"))).toBe("2");
+      expect(rowValue(ui.T("attr_updated_at"))).toBe(formatTimestamp(info.updatedAt!));
+
+      // A second change keeps following the live values.
+      info.updatedAt = Date.UTC(2026, 0, 3, 9, 30, 0);
+      countSpy.mockReturnValue(3);
+      ui.events.emit("foliplus:layer:content-changed", { id: "attr-live-rows" });
+      expect(rowValue(ui.T("attr_feature_count"))).toBe("3");
+      expect(rowValue(ui.T("attr_updated_at"))).toBe(formatTimestamp(info.updatedAt));
+      countSpy.mockRestore();
+    });
+
+    it("re-reads the geometry type on each content change", () => {
+      const pointLeaf = { getLatLng: () => ({ lat: 0, lng: 0 }) };
+      const layer: any = { options: {}, eachLayer: (_fn: (l: any) => void) => {} };
+      manager.registerLayer({
+        id: "attr-live-type",
+        layer,
+        metaProvider: () => ({ marker: 1 }),
+      });
+      const info = manager.layerRegistry.get("attr-live-type")!;
+      const surface = ui.c.surfaceFor(info);
+
+      const item = findItem(ui, "attr-live-type");
+      ui.openAttrsPanel(item);
+      const panel = item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement;
+      const typeText = (): string | undefined =>
+        rows(panel).find(([label]) => label === ui.T("attr_type"))?.[1];
+
+      expect(typeText()).toBe(ui.T("type_empty"));
+
+      // One point leaf lands: invalidate is the content-change hook the
+      // production funnel calls before publishing.
+      layer.eachLayer = (fn: (l: any) => void) => fn(pointLeaf);
+      surface.invalidate();
+      ui.events.emit("foliplus:layer:content-changed", { id: "attr-live-type" });
+      expect(typeText()).toBe(ui.T("type_point"));
+
+      // And it leaves again: the same rows keep tracking the layer.
+      layer.eachLayer = (_fn: (l: any) => void) => {};
+      surface.invalidate();
+      ui.events.emit("foliplus:layer:content-changed", { id: "attr-live-type" });
+      expect(typeText()).toBe(ui.T("type_empty"));
     });
 
     it("closeAttrsPanel is a no-op when no panel is open", () => {

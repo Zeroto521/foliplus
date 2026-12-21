@@ -44,128 +44,113 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
 
   const isLong = (value: string): boolean => value.length > ATTRS_ROW_WRAP_CHARS;
 
-  const rows: AttrRow[] = [];
+  // Rows read the CURRENT registry entry, not the open-time snapshot: a
+  // content change can move the layer's type, count or timestamps, and the
+  // panel is a live view of one layer. `layerInfo` above stays the open-time
+  // decision snapshot (header identity, whether the panel subscribes).
+  const currentInfo = () => ui.c.layerRegistry.get(layerId);
 
-  // Every row is built as label + resolved value; a row whose value is an
-  // empty string is dropped. That covers both "no data registered" and
-  // "updatedAt parses to nothing" — formatTimestamp returns "" for invalid
-  // input, so an unparsable timestamp vanishes instead of leaving an
-  // empty-value row.
-  const addRow = (label: string, value: string, kind: AttrRow[2] = ""): void => {
-    if (value) rows.push([label, value, kind]);
-  };
+  const buildRows = (): AttrRow[] => {
+    const info = currentInfo();
+    const rows: AttrRow[] = [];
 
-  // Every field is listed by default; addRow drops a row whose value is
-  // empty. The order mirrors how the layer row reads: type, feature count,
-  // then provenance (source / created / updated).
-  // Explicit no-carrier: color rows short-circuit above; a null here means
-  // the entry declared no Leaflet layer (canvas/solid/custom), not a lazy miss.
-  const layer = layerInfo?.layer ?? null;
-  // The surface is the authority for the geometry probe; reading it here is
-  // the snapshot sync, not a second source of truth. The type word names the
-  // single geometry family the layer's data leaves belong to: EMPTY means a
-  // container with no data geometry; UNKNOWN means mixed families or
-  // unrecognisable data — including any unrecognised leaf beside a recognised
-  // family (there is no MIXED type). The feature count beside it stays the
-  // geometry census of recognised geometry-family leaves regardless of which
-  // type word is shown.
-  const rawGtype = layerInfo ? ui.c.surfaceFor(layerInfo).geometryType() : null;
-  const gtype = !rawGtype ? "unknown" : rawGtype;
-  // A basemap has no data geometry, so name it by what it is rather than by
-  // a geometry type it never had; a custom layer ships its own logo instead
-  // of a geometry glyph — same rowView decision tree, same labels.
-  const isBaseLayer = layerInfo
-    ? layerInfo.role === ROLE.BASE
-    : item.dataset.layerType === ROLE.BASE;
-  const typeKey = isColor
-    ? "type_color_map"
-    : isBaseLayer
-      ? "type_tile_map"
-      : layerInfo?.iconSvg
-        ? "type_custom"
-        : isGroupRow(layerInfo, layer)
-          ? "type_group"
-          : `type_${gtype}`;
-  addRow(ui.T("attr_type"), ui.T(typeKey));
-  if (!isColor) {
-    // The count is the layer's own unit and agrees with the row: a filtered
-    // owner reports kept / total (2,500 / 6,000), an unfiltered one the single
-    // count. Both numbers come from the same filterProvider model the row
-    // reads — the panel invents no second count source.
-    const model =
-      layerInfo && typeof layerInfo.filterProvider === "function"
-        ? layerInfo.filterProvider()
-        : null;
-    const container = isGroupRow(layerInfo, layer) ? layer : null;
-    const count =
-      container != null
-        ? countChildLayersOf(container)
-        : layerInfo
-          ? ui.c.getFeatureCount(layerId)
+    // Every row is built as label + resolved value; a row whose value is an
+    // empty string is dropped. That covers both "no data registered" and
+    // "updatedAt parses to nothing" — formatTimestamp returns "" for invalid
+    // input, so an unparsable timestamp vanishes instead of leaving an
+    // empty-value row.
+    const addRow = (label: string, value: string, kind: AttrRow[2] = ""): void => {
+      if (value) rows.push([label, value, kind]);
+    };
+
+    // Every field is listed by default; addRow drops a row whose value is
+    // empty. The order mirrors how the layer row reads: type, feature count,
+    // then provenance (source / created / updated).
+    // Explicit no-carrier: color rows short-circuit above; a null here means
+    // the entry declared no Leaflet layer (canvas/solid/custom), not a lazy miss.
+    const layer = info?.layer ?? null;
+    // The surface is the authority for the geometry probe; reading it here is
+    // the snapshot sync, not a second source of truth. The type word names the
+    // single geometry family the layer's data leaves belong to: EMPTY means a
+    // container with no data geometry; UNKNOWN means mixed families or
+    // unrecognisable data — including any unrecognised leaf beside a recognised
+    // family (there is no MIXED type). The feature count beside it stays the
+    // geometry census of recognised geometry-family leaves regardless of which
+    // type word is shown.
+    const rawGtype = info ? ui.c.surfaceFor(info).geometryType() : null;
+    const gtype = !rawGtype ? "unknown" : rawGtype;
+    // A basemap has no data geometry, so name it by what it is rather than by
+    // a geometry type it never had; a custom layer ships its own logo instead
+    // of a geometry glyph — same rowView decision tree, same labels.
+    const isBaseLayer = info
+      ? info.role === ROLE.BASE
+      : item.dataset.layerType === ROLE.BASE;
+    const typeKey = isColor
+      ? "type_color_map"
+      : isBaseLayer
+        ? "type_tile_map"
+        : info?.iconSvg
+          ? "type_custom"
+          : isGroupRow(info, layer)
+            ? "type_group"
+            : `type_${gtype}`;
+    addRow(ui.T("attr_type"), ui.T(typeKey));
+    if (!isColor) {
+      // The count is the layer's own unit and agrees with the row: a filtered
+      // owner reports kept / total (2,500 / 6,000), an unfiltered one the single
+      // count. Both numbers come from the same filterProvider model the row
+      // reads — the panel invents no second count source.
+      const model =
+        info && typeof info.filterProvider === "function"
+          ? info.filterProvider()
           : null;
-    // The panel is the detail view, so counts are grouped (1,234) rather than
-    // compacted — and `comma` defaults to one fraction digit, which would
-    // render a whole number as "1,234.0", so pass 0 explicitly.
-    const grouped = (n: number): string =>
-      formatNumber(n, "comma", ui.config.locale_code, 0);
-    const value = model?.filter
-      ? ui
-          .T("attr_feature_count_pair")
-          .replace("{kept}", grouped(model.kept))
-          .replace("{total}", grouped(model.total))
-      : count == null
-        ? ui.T("attr_empty")
-        : grouped(count);
+      const container = isGroupRow(info, layer) ? layer : null;
+      const count =
+        container != null
+          ? countChildLayersOf(container)
+          : info
+            ? ui.c.getFeatureCount(layerId)
+            : null;
+      // The panel is the detail view, so counts are grouped (1,234) rather than
+      // compacted — and `comma` defaults to one fraction digit, which would
+      // render a whole number as "1,234.0", so pass 0 explicitly.
+      const grouped = (n: number): string =>
+        formatNumber(n, "comma", ui.config.locale_code, 0);
+      const value = model?.filter
+        ? ui
+            .T("attr_feature_count_pair")
+            .replace("{kept}", grouped(model.kept))
+            .replace("{total}", grouped(model.total))
+        : count == null
+          ? ui.T("attr_empty")
+          : grouped(count);
+      addRow(
+        container != null ? ui.T("attr_child_count") : ui.T("attr_feature_count"),
+        value,
+      );
+    }
     addRow(
-      container != null ? ui.T("attr_child_count") : ui.T("attr_feature_count"),
-      value,
+      ui.T("attr_source"),
+      info?.source ?? "",
+      isLong(info?.source ?? "") ? "wide" : "",
     );
-  }
-  addRow(
-    ui.T("attr_source"),
-    layerInfo?.source ?? "",
-    isLong(layerInfo?.source ?? "") ? "wide" : "",
-  );
-  if (!isColor) {
-    // First-registration time, recorded by the registry itself.
-    addRow(ui.T("attr_created_at"), formatTimestamp(layerInfo?.registeredAt ?? ""));
-    addRow(ui.T("attr_updated_at"), formatTimestamp(layerInfo?.updatedAt ?? ""));
-  }
-
-  const renderList = (listRows: AttrRow[]): HTMLElement =>
-    dom.el(
-      "dl",
-      {},
-      ...listRows.map(([label, value, kind]) =>
-        dom.el(
-          "div",
-          {
-            // Shared label/control geometry (common/panel.css), same as the
-            // heatmap's form rows; the attrs class stays as the hook.
-            class: [PANEL_CLASS.FORM_ROW, kind].filter(Boolean).join(" "),
-          },
-          // Label/value pair; `wide` drops the control onto its own line.
-          dom.el("dt", { class: PANEL_CLASS.FORM_LABEL }, label),
-          dom.el(
-            "dd",
-            {
-              class: [PANEL_CLASS.FORM_CONTROL, kind].filter(Boolean).join(" "),
-              title: value,
-            },
-            value,
-          ),
-        ),
-      ),
-    );
+    if (!isColor) {
+      // First-registration time, recorded by the registry itself.
+      addRow(ui.T("attr_created_at"), formatTimestamp(info?.registeredAt ?? ""));
+      addRow(ui.T("attr_updated_at"), formatTimestamp(info?.updatedAt ?? ""));
+    }
+    return rows;
+  };
 
   // Third-party meta rows continue the same list — no heading, no separator:
   // the panel is one flat column of facts, in the same order every time.
   // Dynamic `metaProvider` entries override static `meta` for the same key
   // (dynamic wins, static is fallback).
   const buildMetaRows = (): AttrRow[] => {
+    const info = currentInfo();
     const merged: Record<string, string | number> = {
-      ...(layerInfo?.meta ?? {}),
-      ...(layerInfo?.metaProvider?.() ?? {}),
+      ...(info?.meta ?? {}),
+      ...(info?.metaProvider?.() ?? {}),
     };
     return Object.entries(merged)
       .filter(([, v]) => v != null && v !== "")
@@ -182,14 +167,40 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
         "",
       ]);
   };
-  const metaRows = buildMetaRows();
+
+  const renderRow = ([label, value, kind]: AttrRow): HTMLElement =>
+    dom.el(
+      "div",
+      {
+        // Shared label/control geometry (common/panel.css), same as the
+        // heatmap's form rows; the attrs class stays as the hook.
+        class: [PANEL_CLASS.FORM_ROW, kind].filter(Boolean).join(" "),
+      },
+      // Label/value pair; `wide` drops the control onto its own line.
+      dom.el("dt", { class: PANEL_CLASS.FORM_LABEL }, label),
+      dom.el(
+        "dd",
+        {
+          class: [PANEL_CLASS.FORM_CONTROL, kind].filter(Boolean).join(" "),
+          title: value,
+        },
+        value,
+      ),
+    );
 
   const label = displayName(ui, layerId) || layerId;
   // iconSvg is the layer's own logo (basemaps and custom layers ship one);
   // otherwise fall back to the geometry glyph the layer row shows.
+  const openLayer = layerInfo?.layer ?? null;
+  const openGtype =
+    (layerInfo ? ui.c.surfaceFor(layerInfo).geometryType() : null) || "unknown";
   const typeSvg =
     layerInfo?.iconSvg ??
-    (isColor ? SVGs.ICON_COLOR : layer ? Util.getTypeSVG(gtype) : SVGs.ICON_UNKNOWN);
+    (isColor
+      ? SVGs.ICON_COLOR
+      : openLayer
+        ? Util.getTypeSVG(openGtype)
+        : SVGs.ICON_UNKNOWN);
 
   // Shell (surface, header, content scroll) comes from the shared row-panel
   // factory, so this surface is built by the same code as the per-layer style
@@ -208,17 +219,25 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   // One flat list: third-party meta rows continue the same rhythm instead
   // of opening a second group, so the panel reads as one column of facts —
   // the same unheaded row flow the style panel uses.
-  const dlEl = renderList([...rows, ...metaRows]);
+  // The <dl> is the panel's stable list host for its whole life: a refresh
+  // replaces its children, never the node itself. Capturing the node and
+  // calling replaceWith on it (the old shape) detached it after the first
+  // refresh, and every later replaceWith was a spec no-op.
+  const dlEl = dom.el("dl");
   content.appendChild(dlEl);
+  const refreshList = (): void => {
+    dlEl.replaceChildren(...[...buildRows(), ...buildMetaRows()].map(renderRow));
+  };
+  refreshList();
 
-  // Live update: subscribe to LAYER_CONTENT_CHANGED (filtered by layerId)
-  // so meta rows refresh in place when the store mutates.
+  // Live update: subscribe to LAYER_CONTENT_CHANGED (filtered by layerId) so
+  // every row refreshes from the current entry when the store mutates.
   if (!isColor && layerId && layerInfo?.metaProvider) {
     ui.overlayPanel.attrsUnsubscribe = ui.events.on(
       EVENTS.LAYER_CONTENT_CHANGED,
       ({ id }) => {
         if (id !== layerId) return;
-        dlEl.replaceWith(renderList([...rows, ...buildMetaRows()]));
+        refreshList();
       },
     );
   }
