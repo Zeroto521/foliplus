@@ -9,7 +9,7 @@
 // `surface` for readers.
 //
 // Mutual exclusion lives in the state machine, not here: `openSurface(ui, next)`
-// closes the current surface before storing `next`. The LAYER_OVERLAY_CLEAR bus still
+// closes the current surface before storing `next`. The CONTROL_OVERLAY_CLEAR bus still
 // exists (teardown.ts publishes it for the focus spotlight and external
 // observers) and now maps to a single `closeSurface(ui)` call in lifecycle.ts
 // instead of one subscriber per surface.
@@ -83,7 +83,7 @@ class OverlayPanel {
   menuOverlayUnregister: (() => void) | null = null;
   /** Release the menu's scroll/resize/row-count reposition pass (installed while open). */
   menuReposition: (() => void) | null = null;
-  /** Anchor-teardown watch while the overflow menu is open: LAYER_REMOVED /
+  /** Anchor-teardown watch while the overflow menu is open: LAYER_RETIRED /
    *  LAYER_DELETED for the anchored layer close the menu. Installed by
    *  openMoreMenu, released by closeMoreMenu. */
   menuRemovedUnsub: (() => void) | null = null;
@@ -95,7 +95,7 @@ class OverlayPanel {
   attrsOverlayUnregister: (() => void) | null = null;
   /** Unregister for the filter panel's registry entry (installed while open). */
   filterOverlayUnregister: (() => void) | null = null;
-  /** Unsubscribe for LAYER_FILTER_CHANGE / row-identity signals while the
+  /** Unsubscribe for LAYER_FILTER_CHANGED / row-identity signals while the
    *  filter panel is open (external model changes and same-id replacement). */
   filterUnsubscribe: (() => void) | null = null;
   /** Unregister for the style panel's registry entry (installed while open). */
@@ -106,15 +106,15 @@ class OverlayPanel {
    *  and a document-wide query would scope the press to the first one in DOM
    *  order. A resource handle, not the open/closed state (`surface.kind`). */
   stylePanelEl: HTMLElement | null = null;
-  /** Unsubscribe for LAYER_ITEM_CONTENT_CHANGE while attrs panel is open. */
+  /** Unsubscribe for LAYER_CONTENT_CHANGED while attrs panel is open. */
   attrsUnsubscribe: (() => void) | null = null;
-  /** Unsubscribe for LAYER_REMOVED while attrs panel is open (external
+  /** Unsubscribe for LAYER_RETIRED while attrs panel is open (external
    *  delete of the owned layer closes the panel). */
   attrsRemovedUnsub: (() => void) | null = null;
-  /** Unsubscribe for LAYER_STYLE_CHANGE while a delegated style panel is
+  /** Unsubscribe for LAYER_STYLE_CHANGED while a delegated style panel is
    *  open. */
   styleUnsubscribe: (() => void) | null = null;
-  /** Unsubscribe for LAYER_REMOVED while the style panel is open (external
+  /** Unsubscribe for LAYER_RETIRED while the style panel is open (external
    *  delete of the owned layer closes the panel). */
   styleRemovedUnsub: (() => void) | null = null;
   /** Refresh function for the shared label controls (set by
@@ -122,14 +122,14 @@ class OverlayPanel {
   styleRefresh: (() => void) | null = null;
   /** Re-read the open style panel's Reset state. Zoom range is a
    *  map-membership dimension, so its commit deliberately does not broadcast
-   *  LAYER_STYLE_CHANGE; it calls this hook instead so an open drawer still
+   *  LAYER_STYLE_CHANGED; it calls this hook instead so an open drawer still
    *  re-evaluates its Reset the moment the range is committed. */
   styleResetSync: (() => void) | null = null;
   /** Map zoomend handler for the open style panel's zoom-range row. */
   styleZoomEndHandler: (() => void) | null = null;
   /** Controller for the open style panel; an in-place refresh reuses it. */
   stylePanelController: PanelController | null = null;
-  /** Unsubscribe for LAYER_REMOVED while a rename input is open (external
+  /** Unsubscribe for LAYER_RETIRED while a rename input is open (external
    *  delete cancels the in-flight rename without committing). */
   renameRemovedUnsub: (() => void) | null = null;
 }

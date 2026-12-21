@@ -255,8 +255,8 @@ class LabelManager {
       // capture would read the pre-export canvas. Same reason the filter change
       // below stays synchronous: its hidden-leaf walk must be reflected before
       // the next paint commits, not merged into a later frame.
-      events.on(EVENTS.BEFORE_EXPORT, () => this.refresh(), "internal"),
-      events.on(EVENTS.AFTER_EXPORT, () => this.refresh(), "internal"),
+      events.on(EVENTS.EXPORT_STARTED, () => this.refresh(), "internal"),
+      events.on(EVENTS.EXPORT_FINISHED, () => this.refresh(), "internal"),
       // A filter change rewrites which leaves the label walk may draw, so the
       // changed layer's labels must be re-derived (and cleared when the filter
       // now excludes every leaf). Per layer by the same argument as
@@ -264,7 +264,7 @@ class LabelManager {
       // A bare emit (no payload) falls back to a full refresh, matching the
       // map-presence handler's third-party guard.
       events.on(
-        EVENTS.LAYER_FILTER_CHANGE,
+        EVENTS.LAYER_FILTER_CHANGED,
         payload => {
           if (!payload) {
             this.refresh();

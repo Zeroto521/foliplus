@@ -65,7 +65,7 @@ describe("createStyleWritePart", () => {
     expect(borderCommit).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "x" },
       STYLE_ORIGIN.PANEL,
     );
@@ -180,7 +180,7 @@ describe("createStyleWritePart", () => {
     expect(apply).toHaveBeenCalledWith({ label: undefined, border: { weight: 2 } });
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "x" },
       STYLE_ORIGIN.PROGRAMMATIC,
     );

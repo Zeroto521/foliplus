@@ -20,8 +20,8 @@ async () => {
     fields: [{ value: "mag", label: "mag", numeric: true }],
   });
   const notify = () => {
-    bus.publish("foliplus:layer:filter-change", { id: ID });
-    bus.publish("foliplus:layer:item-content-change", { id: ID });
+    bus.publish("foliplus:layer:filter-changed", { id: ID });
+    bus.publish("foliplus:layer:content-changed", { id: ID });
   };
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   // Computed opacity is the visible fact, but during the 0.15s transition it

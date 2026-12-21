@@ -1017,7 +1017,7 @@ describe("LabelManager — render & plan", () => {
 
   it("repaints only the layer whose filter changed", () => {
     // The generic filter's hidden-leaf walk is consulted during renderLabels;
-    // a LAYER_FILTER_CHANGE must re-run that walk for the changed layer so a
+    // a LAYER_FILTER_CHANGED must re-run that walk for the changed layer so a
     // slider write (which publishes per drag) drops the now-hidden labels
     // instead of leaving them painted over the hidden geometry. Only the
     // changed layer repaints; the other layer's plan and collision stand.
@@ -1045,7 +1045,7 @@ describe("LabelManager — render & plan", () => {
     canvasB!.paint.mockClear();
     check.mockClear();
 
-    ensureEvents(map).publish(EVENTS.LAYER_FILTER_CHANGE, { id: "a" });
+    ensureEvents(map).publish(EVENTS.LAYER_FILTER_CHANGED, { id: "a" });
 
     // The filter change re-consults the hidden-leaf check for that layer
     // only and repaints its canvas; the other layer is untouched.
@@ -1087,7 +1087,7 @@ describe("LabelManager — render & plan", () => {
     expect(canvasB!.paint).toHaveBeenCalled();
   });
 
-  it("repaints every layer on a bare LAYER_FILTER_CHANGE (payload-less emit)", () => {
+  it("repaints every layer on a bare LAYER_FILTER_CHANGED (payload-less emit)", () => {
     // Covers the no-payload branch of the filter-change handler: a legacy or
     // third-party emit with no payload cannot say which layer moved, so the
     // handler falls back to a full repaint rather than guessing. Pins the
@@ -1110,7 +1110,7 @@ describe("LabelManager — render & plan", () => {
     canvasA!.paint.mockClear();
     canvasB!.paint.mockClear();
 
-    ensureEvents(map).publish(EVENTS.LAYER_FILTER_CHANGE as string, undefined);
+    ensureEvents(map).publish(EVENTS.LAYER_FILTER_CHANGED as string, undefined);
 
     expect(canvasA!.paint).toHaveBeenCalled();
     expect(canvasB!.paint).toHaveBeenCalled();
@@ -1374,8 +1374,8 @@ describe("LabelManager — render & plan", () => {
     const c = canvas();
     c.paint.mockClear();
     const events = ensureEvents(map);
-    events?.publish(EVENTS.BEFORE_EXPORT, { component: "test" });
-    events?.emit(EVENTS.AFTER_EXPORT, { component: "test" });
+    events?.publish(EVENTS.EXPORT_STARTED, { component: "test" });
+    events?.emit(EVENTS.EXPORT_FINISHED, { component: "test" });
     // Both sides of the export refresh in the same frame the capture reads.
     expect(c.paint).toHaveBeenCalledTimes(2);
   });

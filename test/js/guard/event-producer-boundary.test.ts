@@ -193,8 +193,8 @@ const rawEmitsIn = (src: string, file = "Probe.ts"): string[] => {
 /** The four core payloads that name their component. */
 const COMPONENT_PAYLOAD_EVENTS = new Set([
   "MODE_CHANGE",
-  "BEFORE_EXPORT",
-  "AFTER_EXPORT",
+  "EXPORT_STARTED",
+  "EXPORT_FINISHED",
   "CONTROL_ATTACHED",
 ]);
 /** The one resolver every component payload must come from. */
@@ -378,7 +378,7 @@ const MIGRATION_DEBT_REASON =
 const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
   {
     file: "foliplus/js/core/layer/runtime/filterRuntime.ts",
-    reason: "core filter runtime: the only LAYER_FILTER_CHANGE emitter",
+    reason: "core filter runtime: the only LAYER_FILTER_CHANGED emitter",
   },
   {
     file: "foliplus/js/BaseControl.ts",
@@ -390,11 +390,11 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
   },
   {
     file: "foliplus/js/core/layer/runtime/contentChange.ts",
-    reason: "core content channel: the only LAYER_ITEM_CONTENT_CHANGE emitter",
+    reason: "core content channel: the only LAYER_CONTENT_CHANGED emitter",
   },
   {
     file: "foliplus/js/core/layer/runtime/styleCommit.ts",
-    reason: "core style funnel: the only LAYER_STYLE_CHANGE emitter",
+    reason: "core style funnel: the only LAYER_STYLE_CHANGED emitter",
   },
   {
     file: "foliplus/js/control/HeatmapControl/render/canvas.ts",
@@ -620,8 +620,8 @@ describe("event producer boundary", () => {
     // change. Four dispatches carry a component today.
     expect(sites.map(site => `${site.file}:${site.event}`).sort()).toEqual([
       "foliplus/js/BaseControl.ts:CONTROL_ATTACHED",
-      "foliplus/js/control/ExportControl/session.ts:AFTER_EXPORT",
-      "foliplus/js/control/ExportControl/session.ts:BEFORE_EXPORT",
+      "foliplus/js/control/ExportControl/session.ts:EXPORT_FINISHED",
+      "foliplus/js/control/ExportControl/session.ts:EXPORT_STARTED",
       "foliplus/js/core/lifecycle/mode.ts:MODE_CHANGE",
     ]);
     const problems = files.flatMap(file =>
@@ -678,10 +678,10 @@ describe("event producer boundary", () => {
     const rogue = [
       'import { EVENTS, publish } from "#core/event/index.js";',
       "const bus = {} as never;",
-      'publish(bus, EVENTS.BEFORE_EXPORT, { component: "Probe" });',
+      'publish(bus, EVENTS.EXPORT_STARTED, { component: "Probe" });',
     ].join("\n");
     expect(rawEmitsIn(rogue)).toContain(
-      "Probe.ts:publish raw-emits component-owned BEFORE_EXPORT",
+      "Probe.ts:publish raw-emits component-owned EXPORT_STARTED",
     );
     expect(rawEmitsIn(read("foliplus/js/core/event/producer.ts"))).toEqual([]);
   });
@@ -690,9 +690,9 @@ describe("event producer boundary", () => {
     const bypasses = [
       'publish(bus, EVENTS.MODE_CHANGE, { component: "MeasureControl", mode: null });',
       "publish(bus, EVENTS.CONTROL_ATTACHED, { component: this.constructor.name });",
-      "operation.produce(EVENTS.AFTER_EXPORT, { component: CONFIG.name });",
+      "operation.produce(EVENTS.EXPORT_FINISHED, { component: CONFIG.name });",
       "publish(bus, EVENTS.MODE_CHANGE, { component, mode });",
-      "publish(bus, EVENTS.BEFORE_EXPORT, {});",
+      "publish(bus, EVENTS.EXPORT_STARTED, {});",
     ];
     for (const rogue of bypasses) {
       expect(componentPayloadProblemsIn(rogue), rogue).not.toEqual([]);

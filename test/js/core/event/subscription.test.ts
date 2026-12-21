@@ -117,11 +117,11 @@ describe("subscribe", () => {
   it("merges a payload without an id per event, not per id", async () => {
     const map = makeMap();
     const handler = vi.fn();
-    subscribe(map as never, { events: [EVENTS.BEFORE_EXPORT] }, handler);
+    subscribe(map as never, { events: [EVENTS.EXPORT_STARTED] }, handler);
 
     const bus = ensureEvents(map as never);
-    bus.publish(EVENTS.BEFORE_EXPORT, { component: "ExportControl" });
-    bus.publish(EVENTS.BEFORE_EXPORT, { component: "LayerControl" });
+    bus.publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
+    bus.publish(EVENTS.EXPORT_STARTED, { component: "LayerControl" });
     await nextFrame();
 
     expect(handler).toHaveBeenCalledTimes(1);
@@ -134,11 +134,11 @@ describe("subscribe", () => {
   it("keeps payloads that carry a string id apart on the same event", async () => {
     const map = makeMap();
     const handler = vi.fn();
-    subscribe(map as never, { events: [EVENTS.LAYER_STYLE_CHANGE] }, handler);
+    subscribe(map as never, { events: [EVENTS.LAYER_STYLE_CHANGED] }, handler);
 
     const bus = ensureEvents(map as never);
-    bus.publish(EVENTS.LAYER_STYLE_CHANGE, { id: "a" });
-    bus.publish(EVENTS.LAYER_STYLE_CHANGE, { id: "b" });
+    bus.publish(EVENTS.LAYER_STYLE_CHANGED, { id: "a" });
+    bus.publish(EVENTS.LAYER_STYLE_CHANGED, { id: "b" });
     await nextFrame();
 
     expect(handler.mock.calls[0][0]).toHaveLength(2);

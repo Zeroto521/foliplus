@@ -90,7 +90,7 @@ const initStyleDelegation = (m: HeatmapHost) => {
     m.saveConfig();
     m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
     // No announcement here: LayerAPI.setStyle wraps this hook in the
-    // core style funnel, which owns the one LAYER_STYLE_CHANGE (origin from
+    // core style funnel, which owns the one LAYER_STYLE_CHANGED (origin from
     // the caller). The component only repaints.
     return true;
   };
@@ -154,7 +154,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
 };
 
 const initEventSubscriptions = (m: HeatmapHost) => {
-  // ExportControl publishes BEFORE/AFTER_EXPORT to request a full-resolution
+  // ExportControl publishes BEFORE/EXPORT_FINISHED to request a full-resolution
   // capture pass: un-clip the render (state.renderAll) so out-of-bounds hexes
   // recompute, then clip again afterwards.  Named methods rather than
   // arrow literals so the two unsubs stay bound to stable identities and
@@ -162,8 +162,8 @@ const initEventSubscriptions = (m: HeatmapHost) => {
   m.events = ensureEvents(m.map);
   m.removeExportListener = (() => {
     const unsubs = [
-      m.events.on(EVENTS.BEFORE_EXPORT, () => m.onBeforeExport()),
-      m.events.on(EVENTS.AFTER_EXPORT, () => m.onAfterExport()),
+      m.events.on(EVENTS.EXPORT_STARTED, () => m.onBeforeExport()),
+      m.events.on(EVENTS.EXPORT_FINISHED, () => m.onAfterExport()),
     ];
     return () => unsubs.forEach(unsub => unsub());
   })();
@@ -191,7 +191,7 @@ const initFilterHost = (m: HeatmapHost) => {
   // edits the selected row). The store owns the orchestration (normalize
   // → compare → commit → apply → publish) and the persistence; the host
   // owns only the Heatmap's domain. The render-coupled publish
-  // (SettledOperation → renderHexagons → LAYER_FILTER_CHANGE →
+  // (SettledOperation → renderHexagons → LAYER_FILTER_CHANGED →
   // throwIfFailed) is the host's `apply`: the store calls it after
   // committing, exactly where the old setFilter ran the render tail.
   m.filterHost = {

@@ -717,7 +717,7 @@ const initFixture = (
     },
     { events: true },
   );
-  owner.events!.own(EVENTS.LAYER_OVERLAY_CLEAR, {
+  owner.events!.own(EVENTS.CONTROL_OVERLAY_CLEAR, {
     kind: EVENT_POLICY_KIND.NOTIFICATION,
   });
   const manager = createController(

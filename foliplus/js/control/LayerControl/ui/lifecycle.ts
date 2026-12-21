@@ -113,7 +113,7 @@ import type { Logger } from "#platform/type.js";
 
 /**
  * The teardown step name for one bus event: strip the bus prefix, then flatten
- * the remaining separators ("foliplus:layer:item-content-change" →
+ * the remaining separators ("foliplus:layer:content-changed" →
  * "layer-item-content-change"). A failed unsubscribe then reports a name a reader
  * can grep instead of a queue index.
  *
@@ -440,7 +440,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // and no origin split to keep in sync.
   const bus = ensureEvents(ui.c.map);
   const offContentRow = bus.on(
-    EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+    EVENTS.LAYER_CONTENT_CHANGED,
     (payload: { id: string }) => onLayerItemCountChange(ui, payload.id),
   );
   ui.unsubscribeCountChange = offContentRow;
@@ -551,7 +551,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
     // A committed filter repaints the owner row: funnel + count in that
     // row's own unit. The owner publishes after its render settled, so this
     // repaint reads the final model (not the mid-drag one).
-    subscribe(EVENTS.LAYER_FILTER_CHANGE, (payload: { id: string }) => {
+    subscribe(EVENTS.LAYER_FILTER_CHANGED, (payload: { id: string }) => {
       const layerInfo = registry.get(payload.id);
       if (!layerInfo || !ui.uiContainer) return;
       const item = ui.uiContainer.querySelector<HTMLElement>(
@@ -561,12 +561,12 @@ const bindLayerEvents = (ui: LayerUI): void => {
     }),
     // Overlay mutual exclusion — one surface can be open, so one call answers
     // the signal: the state machine dispatches to the open kind's closer (each
-    // kind used to be its own LAYER_OVERLAY_CLEAR subscriber here). closeOverlays
+    // kind used to be its own CONTROL_OVERLAY_CLEAR subscriber here). closeOverlays
     // (teardown.ts) emits this; focus is still a separate map state, guarded by
     // isFocusing so the O(layers) applyProjectionAll sweep only runs when there
     // is actually a focus to tear down.
-    subscribe(EVENTS.LAYER_OVERLAY_CLEAR, () => closeSurface(ui)),
-    subscribe(EVENTS.LAYER_OVERLAY_CLEAR, () => {
+    subscribe(EVENTS.CONTROL_OVERLAY_CLEAR, () => closeSurface(ui)),
+    subscribe(EVENTS.CONTROL_OVERLAY_CLEAR, () => {
       if (ui.isFocusing()) dismissFocus(ui);
     }),
   );
@@ -574,7 +574,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
 };
 
 /** Called once per content fact from the funnel's terminal
- *  LAYER_ITEM_CONTENT_CHANGE: count, geometry type and the style faces may
+ *  LAYER_CONTENT_CHANGED: count, geometry type and the style faces may
  *  shift at runtime. Re-computes geometry type so a layer that mixes geometry
  *  through the createLayers API (Point + LineString, etc.) shows the correct
  *  icon, not the one cached at initial attach. */
@@ -640,7 +640,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
     }
     if (policy.when?.(ui, id) === false) continue;
     scheduleStyleDimApply(policy.face, id, () => policy.run(ui, id), {
-      source: EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+      source: EVENTS.LAYER_CONTENT_CHANGED,
       owner: ui,
     });
   }
@@ -684,9 +684,9 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
 
   // ── Open overlays ─────────────────────────────────────────────────────
   // Unmount must clean up unconditionally: a subscription may already have
-  // been `off`'d by a third party, or is about to be. Emitting LAYER_OVERLAY_CLEAR
+  // been `off`'d by a third party, or is about to be. Emitting CONTROL_OVERLAY_CLEAR
   // here would only reach whatever subscribers are still listening, so the
-  // close functions are called directly — LAYER_OVERLAY_CLEAR stays reserved for the
+  // close functions are called directly — CONTROL_OVERLAY_CLEAR stays reserved for the
   // user-driven "open A, close B" mutual exclusion.
   scope.step("close-more-menu", () => closeMoreMenu(ui, false));
   scope.step("close-style-panel", () => closeStylePanel(ui, false));
@@ -985,7 +985,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     // means the capture may have an incomplete stack — warn, but let the
     // export continue.
     deps.eventsOf().on(
-      EVENTS.BEFORE_EXPORT,
+      EVENTS.EXPORT_STARTED,
       () => {
         deps.filterFrameOf().flushNow();
         const { failed } = deps.enforceOrder();

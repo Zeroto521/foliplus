@@ -55,7 +55,7 @@ const renameLayer = (ui: LayerUI, layerId: string): void => {
   // (the Escape branch) — there is no committed value to write into a row
   // that is about to disappear, and finishRename's registry guard would
   // skip the teardown anyway.
-  // Anchor-teardown contract (cross-panel): close on BOTH LAYER_REMOVED and
+  // Anchor-teardown contract (cross-panel): close on BOTH LAYER_RETIRED and
   // LAYER_DELETED — see subscribeLayerTearDown in teardown.ts.
   ui.overlayPanel.renameRemovedUnsub = subscribeLayerTearDown(ui, layerId, () => {
     ui.overlayPanel.renameRemovedUnsub?.();
@@ -164,7 +164,7 @@ const finishRename = (ui: LayerUI, restoreText = true): void => {
 
 // The state machine's close dispatch for this kind: a replacement commits the
 // in-flight edit (finishRename's default restoreText=true), matching the old
-// LAYER_OVERLAY_CLEAR subscription.
+// CONTROL_OVERLAY_CLEAR subscription.
 registerSurfaceCloser("rename", ui => finishRename(ui));
 
 export { renameLayer, finishRename };

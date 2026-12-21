@@ -314,7 +314,7 @@ interface LayerAPI {
    *  - Every named domain is validated before any domain is written: a
    *    second invalid domain leaves the first unwritten.
    *  - When at least one domain actually changed, the changed domains are
-   *    written, the call returns true, and exactly one LAYER_STYLE_CHANGE is
+   *    written, the call returns true, and exactly one LAYER_STYLE_CHANGED is
    *    published through the core style funnel. This public entry is
    *    PROGRAMMATIC/SELF; the panel's own rows use INTENT/PANEL. A patch whose
    *    domains are all no-ops returns false and publishes nothing.
@@ -422,7 +422,7 @@ interface LayerAPI {
    *  The lightweight stub returns `null`. */
   getStyle: (id: string) => LayerStyleSnapshot | null;
   /** The single write funnel for a layer's content change: bumps that layer's
-   *  derived-state revision and publishes LAYER_ITEM_CONTENT_CHANGE. Providers
+   *  derived-state revision and publishes LAYER_CONTENT_CHANGED. Providers
    *  call this instead of bumping any cache or emitting a legacy count event.
    *  An empty or unregistered id is a no-op. */
   dataChanged: (id: string) => void;

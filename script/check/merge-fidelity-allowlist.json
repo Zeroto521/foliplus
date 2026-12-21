@@ -66,7 +66,7 @@
   },
   {
     "file": "foliplus/js/control/MeasureControl/manager.ts",
-    "reason": "Main keeps the unsplit 671-line manager.ts and its latest change there rewrote the two LAYER_STYLE_CHANGE payloads to ORIGIN_KIND.INTENT / INTENT_VIA.PANEL plus the matching import. This PR deletes manager.ts in favour of manager/index.ts because style-check rule 5 forbids a file and a same-named directory at one level; the facade and manager/label.ts carry that provenance rewrite verbatim (same two payload objects), and the rest of the file's fidelity delta is relocated verbatim into manager/filter.ts, manager/label.ts and manager/handleEdit.ts. No main behavior was reverted; listener pins now point at the facade's 370/401 sites.",
+    "reason": "Main keeps the unsplit 671-line manager.ts and its latest change there rewrote the two LAYER_STYLE_CHANGED payloads to ORIGIN_KIND.INTENT / INTENT_VIA.PANEL plus the matching import. This PR deletes manager.ts in favour of manager/index.ts because style-check rule 5 forbids a file and a same-named directory at one level; the facade and manager/label.ts carry that provenance rewrite verbatim (same two payload objects), and the rest of the file's fidelity delta is relocated verbatim into manager/filter.ts, manager/label.ts and manager/handleEdit.ts. No main behavior was reverted; listener pins now point at the facade's 370/401 sites.",
     "mainBlob": null
   },
   {
@@ -351,7 +351,7 @@
   },
   {
     "file": "test/js/guard/state-derived-event-emitter.test.ts",
-    "reason": "The presence funnel adds LAYER_REMOVED/LAYER_DELETED to the exact permit table and derives the name pre-filter from the same list. Main's hunks are preserved verbatim (the diff against main only adds); the file cannot be byte-identical because the new events must be declared.",
+    "reason": "The presence funnel adds LAYER_RETIRED/LAYER_DELETED to the exact permit table and derives the name pre-filter from the same list. Main's hunks are preserved verbatim (the diff against main only adds); the file cannot be byte-identical because the new events must be declared.",
     "mainBlob": "2b105e6e002011db6598e357435a8e9d7445f007"
   },
   {
@@ -401,7 +401,7 @@
   },
   {
     "file": "test/js/guard/state-derived-event-emitter.test.ts",
-    "reason": "This PR adds LAYER_STYLE_CHANGE to the exact permit table while main adds LAYER_ITEM_CONTENT_CHANGE; the merged table declares both, each with one core permit. No main hunk is reverted.",
+    "reason": "This PR adds LAYER_STYLE_CHANGED to the exact permit table while main adds LAYER_CONTENT_CHANGED; the merged table declares both, each with one core permit. No main hunk is reverted.",
     "mainBlob": "0dde90d35810150d25da7d408e6c6c8834bad002"
   },
   {

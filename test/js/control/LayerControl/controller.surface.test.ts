@@ -144,11 +144,11 @@ describe("LayerController", () => {
     expect(pane!.querySelector("canvas")).toBeNull();
   });
 
-  it("unregisterLayer emits EVENTS.LAYER_REMOVED event with the layer id", () => {
+  it("unregisterLayer emits EVENTS.LAYER_RETIRED event with the layer id", () => {
     manager.registerLayer({ id: "test_layer", name: "Test" });
     const bus = map.foliplus!.events;
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_REMOVED, handler);
+    bus.on(EVENTS.LAYER_RETIRED, handler);
 
     manager.unregisterLayer("test_layer");
 
@@ -159,25 +159,25 @@ describe("LayerController", () => {
     );
   });
 
-  it("unregisterLayer does NOT emit EVENTS.LAYER_REMOVED for unknown id", () => {
+  it("unregisterLayer does NOT emit EVENTS.LAYER_RETIRED for unknown id", () => {
     const bus = map.foliplus!.events;
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_REMOVED, handler);
+    bus.on(EVENTS.LAYER_RETIRED, handler);
 
     manager.unregisterLayer("nonexistent");
 
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it("suppresses LAYER_REMOVED when a subscriber re-registers the id mid-fan-out", () => {
+  it("suppresses LAYER_RETIRED when a subscriber re-registers the id mid-fan-out", () => {
     // The retirement fan-out gates every event after the first on entry
     // identity: a subscriber may re-register the same id inside an earlier
-    // event, and LAYER_REMOVED then must not claim "this entry left the
+    // event, and LAYER_RETIRED then must not claim "this entry left the
     // registry" for an id that is live again.
     const bus = map.foliplus!.events;
     manager.registerLayer({ id: "race", name: "Race" });
     const removed = vi.fn();
-    bus.on(EVENTS.LAYER_REMOVED, removed);
+    bus.on(EVENTS.LAYER_RETIRED, removed);
     let reRegistered = false;
     bus.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, () => {
       if (reRegistered) return;

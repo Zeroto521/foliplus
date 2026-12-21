@@ -63,7 +63,7 @@ const invalidateFieldCache = (
   // drop the Tier2 filterFeatures row and, on a content path, bump the
   // dataRevision so the Tier1 presence probe knows its cached answer is stale
   // too. The two invalidations live here because this is the single confluence
-  // point for membership/row view hints and LAYER_ITEM_CONTENT_CHANGE.
+  // point for membership/row view hints and LAYER_CONTENT_CHANGED.
   // A count-only path passes bumpRevision=false: the content funnel
   // (filterHost.contentChanged) owns that revision, and moving it out of the
   // count half is the G2 split's contract.

@@ -37,7 +37,7 @@ describe("createBorderWritePart", () => {
     expect(apply).toHaveBeenCalledWith({ border: { weight: 2 } });
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "x" },
       STYLE_ORIGIN.PANEL,
     );

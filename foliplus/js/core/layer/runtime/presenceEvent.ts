@@ -17,7 +17,7 @@ import {
  *  id was re-registered or a replacement owns it. */
 const announceLayerRemoved = (id: string, operation: SettledOperation): void => {
   operation.emit(
-    EVENTS.LAYER_REMOVED,
+    EVENTS.LAYER_RETIRED,
     { id },
     { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
   );

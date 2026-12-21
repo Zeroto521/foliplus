@@ -130,7 +130,7 @@ class MeasureManager {
   isEditMode: boolean;
   /** The layer id used to register this manager's measure layer. */
   layerId: string;
-  /** Event bus unsubscribe for EVENTS.LAYER_REMOVED. */
+  /** Event bus unsubscribe for EVENTS.LAYER_RETIRED. */
   offLayerRemoved!: () => void;
   /** Event bus unsubscribe for EVENTS.LAYER_DELETED. */
   offLayerDeleted!: () => void;

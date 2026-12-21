@@ -46,12 +46,12 @@ const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
 // `getFilterModel` and writes `setFilter` through the registry
 // capabilities; there is no second write path and no second copy of
 // the state (the old runtime-store + payload + manager-map trio is
-// gone). LAYER_FILTER_CHANGE is a notification published after the
+// gone). LAYER_FILTER_CHANGED is a notification published after the
 // local state and render have settled.
 
 /** Follow an aggregation-field change: a stored filter belongs to the field
  *  it was written for, so a different effective field drops it. The caller
- *  repaints and publishes LAYER_FILTER_CHANGE (the panel re-reads the model,
+ *  repaints and publishes LAYER_FILTER_CHANGED (the panel re-reads the model,
  *  which is now a different shape, and rebuilds its rail/extent). */
 const syncFilterField = (m: HeatmapManager) => {
   const sourceId = m.selectedLayerId;
@@ -60,7 +60,7 @@ const syncFilterField = (m: HeatmapManager) => {
   // A filter whose field no longer matches the effective field is dropped
   // (the field list changed under it). The host's revalidate callback owns
   // the transform; filterRevalidate commits the drop without applying — the
-  // caller repaints and publishes LAYER_FILTER_CHANGE.
+  // caller repaints and publishes LAYER_FILTER_CHANGED.
   const result = m.layerApi.dispatch({
     kind: LAYER_COMMAND.FILTER_REVALIDATE,
     id: m.layerId,
@@ -100,7 +100,7 @@ const getFilterModel = (m: HeatmapManager) => {
  *  missing the field, which is not what dragging back to the ends
  *  means). No-op when the validated filter equals the stored one.
  *  Re-renders from the bins cache (zero h3 calls) and publishes
- *  LAYER_FILTER_CHANGE once the render has settled.
+ *  LAYER_FILTER_CHANGED once the render has settled.
  *
  *  The render's terminal count signal and the filter notification are
  *  fan out through one SettledOperation: a throwing count consumer is
@@ -122,7 +122,7 @@ const commitFilter = (
   // The store is the single write path: it normalizes (the snapshot is the
   // validation baseline — build it here, cached after the first call so the
   // steady path is free), compares, commits, and runs the render-coupled
-  // publish tail (SettledOperation → renderHexagons → LAYER_FILTER_CHANGE →
+  // publish tail (SettledOperation → renderHexagons → LAYER_FILTER_CHANGED →
   // throwIfFailed) through the host's apply. The public command's `changed`
   // flag tells whether the write was applied; this helper returns void and
   // callers read the committed state through getFilterValue/getFilterSlot.

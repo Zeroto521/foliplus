@@ -51,7 +51,7 @@ const doExport = (m: ExportHost) => {
   }
   m.lastTileFailures = null;
   m.lastRenderStats = null;
-  // Start as one operation. MODE_CHANGE and BEFORE_EXPORT are *notifications*
+  // Start as one operation. MODE_CHANGE and EXPORT_STARTED are *notifications*
   // (see EVENT_POLICY): listeners all run, consumer failures are recorded to
   // the diagnostic log, and an observer cannot derail the start — the export
   // is committed from here on. setExportPhase() owns the mode claim, so the
@@ -60,7 +60,7 @@ const doExport = (m: ExportHost) => {
   // Every render this pipeline starts belongs to this generation; abortExport()
   // bumps it, so callbacks from a retired render are dropped.
   const token = ++m.renderToken;
-  m.eventProducer.produce(EVENTS.BEFORE_EXPORT, {
+  m.eventProducer.produce(EVENTS.EXPORT_STARTED, {
     component: componentNameOf(CONFIG.name),
   });
   const r = Object.assign({}, m.cropState.rect);
@@ -357,7 +357,7 @@ const showPreview = (m: ExportHost, blob: Blob) => {
 };
 
 /** Release the export state: clear mode/isExporting, remove the blocker
- *  overlay, then emit AFTER_EXPORT settled. Runs on both the success and
+ *  overlay, then emit EXPORT_FINISHED settled. Runs on both the success and
  *  failure paths — forgetting it strands `isExporting === true` with map
  *  interaction disabled and the overlay still on screen.
  *
@@ -367,13 +367,15 @@ const showPreview = (m: ExportHost, blob: Blob) => {
  *  rejection would be worse than a logged consumer bug). */
 const endExport = (m: ExportHost) => {
   // Local cleanup first: isExporting/mode/blocker must not depend on whether
-  // a subscriber throws. AFTER_EXPORT is terminal — every listener runs, then
+  // a subscriber throws. EXPORT_FINISHED is terminal — every listener runs, then
   // the first failure is raised (MODE_CHANGE here is a notification and
   // cannot derail the cleanup).
   const operation = m.eventProducer.begin();
   m.setExportPhase("idle");
   m.removeExportOverlay();
-  operation.produce(EVENTS.AFTER_EXPORT, { component: componentNameOf(CONFIG.name) });
+  operation.produce(EVENTS.EXPORT_FINISHED, {
+    component: componentNameOf(CONFIG.name),
+  });
   const outcome = operation.settle();
   if (!outcome.ok) throw outcome.error;
 };
@@ -457,7 +459,7 @@ const downloadGeoTiff = (m: ExportHost, canvas: HTMLCanvasElement, name: string)
 const onRenderError = (m: ExportHost, err: Error, hideEls: NodeListOf<Element>) => {
   hideEls.forEach(el => el.classList.remove(PANEL_CLASS.HIDDEN));
   // Local cleanup cannot depend on a subscriber: unlock, drop the blocker,
-  // clear mode/isExporting even when AFTER_EXPORT throws. endExport owns the
+  // clear mode/isExporting even when EXPORT_FINISHED throws. endExport owns the
   // settled broadcast and the state reset; this path only adds the map unlock
   // and the failure hint.
   m.unlockMap();
@@ -506,7 +508,7 @@ const removeExportOverlay = (m: ExportHost) => {
  * progress callback already queued cannot touch the control, then releases
  * exactly what the exporting phase owns — the map lock, the blocker and the
  * mode claim. Idle and crop sessions own none of that: crop teardown is
- * removeCropBox's job, and aborting idle must not publish AFTER_EXPORT for an
+ * removeCropBox's job, and aborting idle must not publish EXPORT_FINISHED for an
  * export that never started.
  */
 const abortExport = (m: ExportHost) => {

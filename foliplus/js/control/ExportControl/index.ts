@@ -25,10 +25,10 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
   ...coreOwnerNamespace("foliplus.export"),
   ownerEvents: [
     {
-      name: EVENTS.BEFORE_EXPORT,
+      name: EVENTS.EXPORT_STARTED,
       policy: { kind: EVENT_POLICY_KIND.NOTIFICATION },
     },
-    { name: EVENTS.AFTER_EXPORT, policy: { kind: EVENT_POLICY_KIND.TERMINAL } },
+    { name: EVENTS.EXPORT_FINISHED, policy: { kind: EVENT_POLICY_KIND.TERMINAL } },
   ],
   setup: env => requireLayerAPI(env.config.name, env.T, map),
   createManager: (env, events) => {

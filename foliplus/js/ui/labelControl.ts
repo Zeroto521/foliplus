@@ -2,7 +2,7 @@
 // section and LayerControl's delegated style drawer. Both render the same
 // toggle + color/size + format + collide vocabulary, dispatch one validated
 // label patch through the caller's apply callback, and refresh from the same
-// value reader on LAYER_STYLE_CHANGE; this module is the single home for that
+// value reader on LAYER_STYLE_CHANGED; this module is the single home for that
 // logic.
 //
 // Its wording is shared too: every string resolves from the common table
@@ -74,7 +74,7 @@ interface LabelControlsResult {
   /** Root element wrapping the toggle row + body. Append this into the panel. */
   root: HTMLElement;
   /** Read values() and write every control, skipping the one under
-   *  activeElement. Call on LAYER_STYLE_CHANGE so a remote change (the other
+   *  activeElement. Call on LAYER_STYLE_CHANGED so a remote change (the other
    *  panel, or the component's own setter emitting back) is mirrored here. */
   refresh: () => void;
 }

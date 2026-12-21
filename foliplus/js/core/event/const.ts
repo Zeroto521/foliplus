@@ -43,26 +43,26 @@ const EVENTS = {
    *  is emitted by *every* unregister path, including a component's own
    *  empty-data self-unregister, so it must never be read as "the user
    *  deleted this". */
-  LAYER_REMOVED: "foliplus:layer:removed",
+  LAYER_RETIRED: "foliplus:layer:retired",
   /** The user deleted a component-owned layer from the panel. Emitted only
    *  by `deleteLayer` for layers that own `styleApply` — the id is not
    *  retired and the component owns the data wipe (Measure `clearAll`,
-   *  Heatmap reset). Component-owned deletes never emit LAYER_REMOVED, and
+   *  Heatmap reset). Component-owned deletes never emit LAYER_RETIRED, and
    *  user-added layer deletes never emit this: the two channels are disjoint
    *  per deletion path. */
   LAYER_DELETED: "foliplus:layer:deleted",
   /** A component's active mode changed (measurement start/stop, search mode switch). */
   MODE_CHANGE: "foliplus:mode:change",
   /** Export process started (crop locked / download initiated). */
-  BEFORE_EXPORT: "foliplus:export:before",
+  EXPORT_STARTED: "foliplus:export:started",
   /** Export completed (success / failure / abort). */
-  AFTER_EXPORT: "foliplus:export:after",
+  EXPORT_FINISHED: "foliplus:export:finished",
   /** A layer's content changed (features/fields/geometry); all layer-scope
    *  derived caches are invalidated by the single dataChanged funnel. */
-  LAYER_ITEM_CONTENT_CHANGE: "foliplus:layer:item-content-change",
+  LAYER_CONTENT_CHANGED: "foliplus:layer:content-changed",
   /** A layer's style value changed — subscribers pull the fresh value from
    *  the layer's styleProvider (the event carries the id, never the value). */
-  LAYER_STYLE_CHANGE: "foliplus:layer:style-change",
+  LAYER_STYLE_CHANGED: "foliplus:layer:style-changed",
   /** A control finished attaching to the map (onAdd complete). Lets
    *  LayerControl run its init pass from a ready signal instead of a timer. */
   CONTROL_ATTACHED: "foliplus:control:attached",
@@ -80,7 +80,7 @@ const EVENTS = {
    *  their own teardown shape; map teardown does not route through this
    *  channel (unbindEvents calls the close functions directly so a
    *  third-party `off` cannot leave a panel open). */
-  LAYER_OVERLAY_CLEAR: "foliplus:layer:overlay-clear",
+  CONTROL_OVERLAY_CLEAR: "foliplus:control:overlay-clear",
   /** Component-internal filter signal: the filter's owner (the
    *  component that declared `filterProvider` / `filterSetter` — Heatmap
    *  today) applied a filter write from the LayerControl panel and has
@@ -93,14 +93,14 @@ const EVENTS = {
    *  for `filter` as its own dimension. Notification: the owner's local
    *  convergence (state + render) must never be interrupted by an
    *  observer's failure. */
-  LAYER_FILTER_CHANGE: "foliplus:layer:filter-change",
+  LAYER_FILTER_CHANGED: "foliplus:layer:filter-changed",
 } as const;
 
 /** One event's publish policy — the exception contract is declared on the
  *  event, not chosen at each call site.
  *
  *  - `terminal`: the event is the operation's last step (a registration or
- *    retirement close, AFTER_EXPORT). Every listener runs; the first failure
+ *    retirement close, EXPORT_FINISHED). Every listener runs; the first failure
  *    is raised to the producer once the fan-out is done.
  *  - `notification`: the event sits *inside* a producer's transaction (a
  *    mode switch, an overlay teardown, a control attach). Every listener
@@ -125,7 +125,7 @@ type EventPolicy = { kind: EventPolicyKind };
 type EventName = (typeof EVENTS)[keyof typeof EVENTS];
 
 /** Static policy for the core-owned events. Component-owned events
- *  (`BEFORE_EXPORT`, `AFTER_EXPORT`, `LAYER_OVERLAY_CLEAR`) are claimed and
+ *  (`EXPORT_STARTED`, `EXPORT_FINISHED`, `CONTROL_OVERLAY_CLEAR`) are claimed and
  *  declared by their owner, so this table deliberately has no entry for them:
  *  a core-only invariant and an owner claim cannot both be the policy source. */
 const EVENT_POLICY = {
@@ -134,12 +134,12 @@ const EVENT_POLICY = {
   [EVENTS.LAYER_SHOWN_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_MEMBERSHIP_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_VISIBILITY_INTENT_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_REMOVED]: { kind: EVENT_POLICY_KIND.TERMINAL },
+  [EVENTS.LAYER_RETIRED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_DELETED]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_ITEM_CONTENT_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
-  [EVENTS.LAYER_STYLE_CHANGE]: { kind: EVENT_POLICY_KIND.TERMINAL },
+  [EVENTS.LAYER_CONTENT_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
+  [EVENTS.LAYER_STYLE_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_VIEW_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
-  [EVENTS.LAYER_FILTER_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
+  [EVENTS.LAYER_FILTER_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
 } satisfies Partial<Record<EventName, EventPolicy>>;
 
 /** The `void` arms of EventPayloadMap, derived from the type map itself so the
@@ -159,7 +159,7 @@ type VoidEventName = {
 }[keyof EventPayloadMap];
 
 const VOID_EVENT_FLAGS = {
-  [EVENTS.LAYER_OVERLAY_CLEAR]: true,
+  [EVENTS.CONTROL_OVERLAY_CLEAR]: true,
 } satisfies Record<VoidEventName, true>;
 
 /** Compile-time closure of the event dictionary and the payload map: every

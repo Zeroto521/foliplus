@@ -1,4 +1,4 @@
-// core/layer/runtime/contentChange — the one LAYER_ITEM_CONTENT_CHANGE emitter.
+// core/layer/runtime/contentChange — the one LAYER_CONTENT_CHANGED emitter.
 //
 // A content change is one fact with three ordered effects: invalidate the
 // filter-derived snapshot, bump the per-map content revision, and publish the
@@ -87,7 +87,7 @@ class ContentChangeChannel {
     revisionStore.bump(layerKeyOf(id), this.map);
     publish(
       ensureEvents(this.map),
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+      EVENTS.LAYER_CONTENT_CHANGED,
       { id },
       { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
     );

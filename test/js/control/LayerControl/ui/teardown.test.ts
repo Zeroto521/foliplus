@@ -327,8 +327,8 @@ describe("LayerUI overlay mutual exclusion", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("a throwing LAYER_OVERLAY_CLEAR consumer does not block the opener (notification)", () => {
-    ui.events.on(EVENTS.LAYER_OVERLAY_CLEAR, () => {
+  it("a throwing CONTROL_OVERLAY_CLEAR consumer does not block the opener (notification)", () => {
+    ui.events.on(EVENTS.CONTROL_OVERLAY_CLEAR, () => {
       throw new Error("overlay boom");
     });
 
@@ -337,11 +337,11 @@ describe("LayerUI overlay mutual exclusion", () => {
     expect(ui.overlayPanel.stylePanelLayerId).toBe("overlay1");
   });
 
-  it("closeOverlays produces LAYER_OVERLAY_CLEAR through the owner capability", () => {
+  it("closeOverlays produces CONTROL_OVERLAY_CLEAR through the owner capability", () => {
     const { ui } = initFixture();
     const origins: unknown[] = [];
     ui.events.on(
-      EVENTS.LAYER_OVERLAY_CLEAR,
+      EVENTS.CONTROL_OVERLAY_CLEAR,
       (_payload: unknown, meta?: { origin?: unknown }) => origins.push(meta?.origin),
     );
 

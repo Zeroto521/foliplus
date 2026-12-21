@@ -70,7 +70,7 @@ describe("LayerUI attrs", () => {
       expect(entry?.panels()).toEqual([]);
     });
 
-    it("deleting the layer closes its open attrs panel (LAYER_REMOVED)", () => {
+    it("deleting the layer closes its open attrs panel (LAYER_RETIRED)", () => {
       manager.registerLayer({
         id: "L1",
         name: "Added",
@@ -288,7 +288,7 @@ describe("LayerUI attrs", () => {
       expect(rendered).toContainEqual(["extra", "dynamic"]);
     });
 
-    it("refreshes metaProvider rows on LAYER_ITEM_CONTENT_CHANGE for the same layer", () => {
+    it("refreshes metaProvider rows on LAYER_CONTENT_CHANGED for the same layer", () => {
       let count = 0;
       manager.registerLayer({
         id: "attr-live1",
@@ -301,7 +301,7 @@ describe("LayerUI attrs", () => {
 
       // Change the count and emit the event; the panel row should refresh.
       count = 7;
-      ui.events.emit("foliplus:layer:item-content-change", { id: "attr-live1" });
+      ui.events.emit("foliplus:layer:content-changed", { id: "attr-live1" });
 
       const rendered = rows(
         item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement,
@@ -309,7 +309,7 @@ describe("LayerUI attrs", () => {
       expect(rendered).toContainEqual(["features", "7"]);
     });
 
-    it("ignores LAYER_ITEM_CONTENT_CHANGE for other layers", () => {
+    it("ignores LAYER_CONTENT_CHANGED for other layers", () => {
       let count = 0;
       manager.registerLayer({
         id: "attr-live2",
@@ -322,7 +322,7 @@ describe("LayerUI attrs", () => {
 
       count = 5;
       // Emit for a different layer id — the panel should not refresh.
-      ui.events.emit("foliplus:layer:item-content-change", { id: "other-layer" });
+      ui.events.emit("foliplus:layer:content-changed", { id: "other-layer" });
 
       const rendered = rows(
         item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement,
@@ -846,7 +846,7 @@ describe("LayerUI attrs", () => {
       expect(rendered).not.toContainEqual(["marker", "5"]);
     });
 
-    it("refreshes metaProvider rows in place on LAYER_ITEM_CONTENT_CHANGE", () => {
+    it("refreshes metaProvider rows in place on LAYER_CONTENT_CHANGED", () => {
       let count = 0;
       manager.registerLayer({
         id: "attr-prov2",
@@ -860,12 +860,12 @@ describe("LayerUI attrs", () => {
       expect(rows(panel)).toContainEqual(["marker", "0"]);
 
       count = 2;
-      ui.events.emit("foliplus:layer:item-content-change", { id: "attr-prov2" });
+      ui.events.emit("foliplus:layer:content-changed", { id: "attr-prov2" });
 
       expect(rows(panel)).toContainEqual(["marker", "2"]);
     });
 
-    it("ignores LAYER_ITEM_CONTENT_CHANGE for a different layer id", () => {
+    it("ignores LAYER_CONTENT_CHANGED for a different layer id", () => {
       manager.registerLayer({
         id: "attr-prov3",
         metaProvider: () => ({ marker: 1 }),
@@ -877,7 +877,7 @@ describe("LayerUI attrs", () => {
       const panel = item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement;
       expect(rows(panel)).toContainEqual(["marker", "1"]);
 
-      ui.events.emit("foliplus:layer:item-content-change", { id: "other" });
+      ui.events.emit("foliplus:layer:content-changed", { id: "other" });
 
       expect(rows(panel)).toContainEqual(["marker", "1"]);
     });

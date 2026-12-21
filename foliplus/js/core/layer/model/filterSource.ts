@@ -38,7 +38,7 @@ interface FilterSourceHost {
    *  answers: one with no cache says so with a one-line reason. */
   invalidate(): void;
   /** Kept for the host contract until its cleanup is scheduled; the store no
-   *  longer invokes it. LAYER_FILTER_CHANGE is owned by the core filter
+   *  longer invokes it. LAYER_FILTER_CHANGED is owned by the core filter
    *  runtime, so a host callback here would be a second emitter. */
   publish?(filter: LayerFilter): void;
   /** The surface's filterable dimensions, in display order. */

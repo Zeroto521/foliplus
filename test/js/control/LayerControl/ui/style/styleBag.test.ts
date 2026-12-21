@@ -534,10 +534,10 @@ describe("apply scheduler lifecycle", () => {
         () => {
           throw new Error("boom");
         },
-        "foliplus:layer:item-content-change",
+        "foliplus:layer:content-changed",
       );
       flushStyleDimApply(FACE.FILL, "lc5");
-      expect(failures[0]?.source).toBe("foliplus:layer:item-content-change");
+      expect(failures[0]?.source).toBe("foliplus:layer:content-changed");
     } finally {
       setStyleApplyFailureReporter(null);
     }
@@ -916,7 +916,7 @@ const commit = (ui: LayerUI, dim: string): void => {
   }
 };
 
-describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
+describe("LAYER_STYLE_CHANGED — one user commit, one announcement", () => {
   let manager: LayerController;
 
   afterEach(() => {
@@ -944,7 +944,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
       const fixture = boot(familyOf(dim));
       manager = fixture.manager;
       const seen: Array<{ id: string }> = [];
-      fixture.ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => {
+      fixture.ui.events.on(EVENTS.LAYER_STYLE_CHANGED, payload => {
         seen.push(payload as { id: string });
       });
 
@@ -960,7 +960,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
     manager = fixture.manager;
     const ui = fixture.ui;
     const seen: Array<{ id: string }> = [];
-    ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => {
+    ui.events.on(EVENTS.LAYER_STYLE_CHANGED, payload => {
       seen.push(payload as { id: string });
     });
 
@@ -974,7 +974,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
     manager = fixture.manager;
     const ui = fixture.ui;
     const seen: Array<{ id: string }> = [];
-    ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => {
+    ui.events.on(EVENTS.LAYER_STYLE_CHANGED, payload => {
       seen.push(payload as { id: string });
     });
 
@@ -1004,7 +1004,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
     });
     flushStyleDimApply(FACE.STROKE, "overlay1");
     const seen: Array<{ id: string }> = [];
-    ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => {
+    ui.events.on(EVENTS.LAYER_STYLE_CHANGED, payload => {
       seen.push(payload as { id: string });
     });
 
@@ -1027,14 +1027,14 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
     const ui = fixture.ui;
 
     // The real subscription the delegated style drawer installs
-    // (style/index.ts): a LAYER_STYLE_CHANGE for this layer pulls fresh
+    // (style/index.ts): a LAYER_STYLE_CHANGED for this layer pulls fresh
     // values and refreshes the controls. The test drives the same bus, so a
     // subscription callback that re-commits would grow the count past one.
     const seen: Array<{ id: string }> = [];
     const layerId = "overlay1";
     const bus = ui.c.events;
     const refresh = vi.fn();
-    bus.on(EVENTS.LAYER_STYLE_CHANGE, (payload: { id: string }) => {
+    bus.on(EVENTS.LAYER_STYLE_CHANGED, (payload: { id: string }) => {
       if (payload.id !== layerId) return;
       seen.push(payload);
       refresh();
@@ -1049,7 +1049,7 @@ describe("LAYER_STYLE_CHANGE — one user commit, one announcement", () => {
   });
 });
 
-describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent", () => {
+describe("LAYER_STYLE_CHANGED — a reflow that is not a user edit stays silent", () => {
   let manager: LayerController;
 
   afterEach(() => {
@@ -1060,12 +1060,12 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
     vi.useRealTimers();
   });
 
-  it("a content-change replay (LAYER_ITEM_CONTENT_CHANGE source) publishes none", () => {
+  it("a content-change replay (LAYER_CONTENT_CHANGED source) publishes none", () => {
     const fixture = boot("vector");
     manager = fixture.manager;
     const ui = fixture.ui;
     const seen: Array<{ id: string }> = [];
-    ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => {
+    ui.events.on(EVENTS.LAYER_STYLE_CHANGED, payload => {
       seen.push(payload as { id: string });
     });
 
@@ -1073,7 +1073,7 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
     // The source names the reflow, so the box must not announce a change
     // nobody made.
     scheduleStyleDimApply(FACE.FILL, "overlay1", () => undefined, {
-      source: EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+      source: EVENTS.LAYER_CONTENT_CHANGED,
       owner: ui,
     });
     flushStyleDimApply(FACE.FILL, "overlay1");
@@ -1089,7 +1089,7 @@ describe("LAYER_STYLE_CHANGE — a reflow that is not a user edit stays silent",
     FILL_DIMENSION.write!(ui, "overlay1", { color: "#ff0000" });
     flushStyleDimApply(FACE.FILL, "overlay1");
     const seen: Array<{ id: string }> = [];
-    ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => {
+    ui.events.on(EVENTS.LAYER_STYLE_CHANGED, payload => {
       seen.push(payload as { id: string });
     });
 

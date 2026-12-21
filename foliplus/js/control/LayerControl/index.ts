@@ -24,7 +24,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
   ...coreOwnerNamespace("foliplus.layer"),
   ownerEvents: [
     {
-      name: EVENTS.LAYER_OVERLAY_CLEAR,
+      name: EVENTS.CONTROL_OVERLAY_CLEAR,
       policy: { kind: EVENT_POLICY_KIND.NOTIFICATION },
     },
   ],

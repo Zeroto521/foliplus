@@ -443,7 +443,7 @@ const commitStyleDimMerged = (
 // a fresh box for the NEXT frame instead of mutating the one executing.
 //
 // The wrapper is the scheduler's async error boundary. The operation that
-// scheduled a walk (a panel write, or the terminal LAYER_ITEM_CONTENT_CHANGE
+// scheduled a walk (a panel write, or the terminal LAYER_CONTENT_CHANGED
 // whose replay this carries) has already returned by the time a trailing
 // frame runs, so a throw can no longer ride that operation's error
 // contract — it is recorded (diagnostic log + the map's onError hook, the
@@ -487,7 +487,7 @@ type StyleApplySchedule = {
   /** Who initiated the write that scheduled this walk. Omitted means a panel
    *  write; the public LayerAPI passes its programmatic origin. */
   origin?: EventOrigin;
-  /** Whether this box's flush publishes LAYER_STYLE_CHANGE. Defaults true;
+  /** Whether this box's flush publishes LAYER_STYLE_CHANGED. Defaults true;
    *  the unified setStyle passes false because it announces once for the
    *  whole patch itself. */
   announce?: boolean;
@@ -554,8 +554,8 @@ const setStyleApplyFailureReporter = (
 
 const applyKey = (face: SchedulerFace, layerId: string): string => `${face}:${layerId}`;
 
-/** Publish one LAYER_STYLE_CHANGE after a committed apply lands.
- *  Content-change replays (LAYER_ITEM_CONTENT_CHANGE source) and owner-less
+/** Publish one LAYER_STYLE_CHANGED after a committed apply lands.
+ *  Content-change replays (LAYER_CONTENT_CHANGED source) and owner-less
  *  test scopes (no bus) stay silent: the first re-applies stored intent to
  *  newly added leaves (not a user style edit), the second exercises the
  *  scheduler without a live map to notify. One intent converges to one
@@ -564,7 +564,7 @@ const applyKey = (face: SchedulerFace, layerId: string): string => `${face}:${la
  *  across the frame instead of guessing at flush time. */
 const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
   if (!box.announce) return;
-  if (box.source === EVENTS.LAYER_ITEM_CONTENT_CHANGE) return;
+  if (box.source === EVENTS.LAYER_CONTENT_CHANGED) return;
   const bus = (owner as Partial<LayerUI>).events;
   if (!bus) return;
   // The batch apply already ran; the thunk reports it landed so the funnel

@@ -82,8 +82,8 @@ describe("LayerUI style panel", () => {
     expect(panel.getAttribute("role")).toBe("dialog");
   });
 
-  it("deleting the layer closes its open style panel (LAYER_REMOVED)", () => {
-    // A user-added layer retires through retireEntry → LAYER_REMOVED; the
+  it("deleting the layer closes its open style panel (LAYER_RETIRED)", () => {
+    // A user-added layer retires through retireEntry → LAYER_RETIRED; the
     // style panel must close itself rather than leave a drawer for a row
     // that is about to disappear.
     manager.registerLayer({

@@ -37,7 +37,7 @@ interface LayerVisibilityIntentChangedPayload {
  *  the filter's owner (the component that declared `filterProvider`) has
  *  already applied and rendered the change when this publishes; observers
  *  that need the value pull it through the same `filterProvider`, never
- *  from the payload. Same carrier shape as LAYER_STYLE_CHANGE. */
+ *  from the payload. Same carrier shape as LAYER_STYLE_CHANGED. */
 interface LayerFilterChangePayload {
   id: string;
 }
@@ -62,17 +62,17 @@ interface EventPayloadMap {
   [EVENTS.LAYER_SHOWN_CHANGED]: LayerMapPresencePayload;
   [EVENTS.LAYER_MEMBERSHIP_CHANGED]: LayerMapPresencePayload;
   [EVENTS.LAYER_VISIBILITY_INTENT_CHANGED]: LayerVisibilityIntentChangedPayload;
-  [EVENTS.LAYER_REMOVED]: { id: string };
+  [EVENTS.LAYER_RETIRED]: { id: string };
   [EVENTS.LAYER_DELETED]: { id: string };
   [EVENTS.MODE_CHANGE]: { component: string; mode: string | null };
-  [EVENTS.BEFORE_EXPORT]: { component: string };
-  [EVENTS.AFTER_EXPORT]: { component: string };
-  [EVENTS.LAYER_ITEM_CONTENT_CHANGE]: { id: string };
-  [EVENTS.LAYER_STYLE_CHANGE]: { id: string };
+  [EVENTS.EXPORT_STARTED]: { component: string };
+  [EVENTS.EXPORT_FINISHED]: { component: string };
+  [EVENTS.LAYER_CONTENT_CHANGED]: { id: string };
+  [EVENTS.LAYER_STYLE_CHANGED]: { id: string };
   [EVENTS.CONTROL_ATTACHED]: { component: string };
   [EVENTS.LAYER_VIEW_CHANGED]: ViewChangedPayload;
-  [EVENTS.LAYER_OVERLAY_CLEAR]: void;
-  [EVENTS.LAYER_FILTER_CHANGE]: LayerFilterChangePayload;
+  [EVENTS.CONTROL_OVERLAY_CLEAR]: void;
+  [EVENTS.LAYER_FILTER_CHANGED]: LayerFilterChangePayload;
 }
 
 /** Who initiated this event — the metadata a subscriber uses to decide

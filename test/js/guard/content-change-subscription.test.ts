@@ -32,7 +32,7 @@ const bodyAfter = (source: string, marker: string): string => {
 /** Files that subscribe to the terminal content event. */
 const subscribers = (sources: Readonly<Record<string, string>>): string[] =>
   Object.entries(sources).flatMap(([file, src]) =>
-    [...src.matchAll(/bus\.on\(\s*EVENTS\.LAYER_ITEM_CONTENT_CHANGE/g)].map(() => file),
+    [...src.matchAll(/bus\.on\(\s*EVENTS\.LAYER_CONTENT_CHANGED/g)].map(() => file),
   );
 
 /** Content-funnel calls found inside the count handler (must be none). */
@@ -92,7 +92,7 @@ describe("content-change subscription", () => {
     const injected = {
       ...sources,
       "foliplus/js/control/LayerControl/ui/injected.ts":
-        "bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, () => {});",
+        "bus.on(EVENTS.LAYER_CONTENT_CHANGED, () => {});",
     };
     expect(subscribers(injected)).toHaveLength(2);
     expect(
