@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LayerSurface, PaneManager, probeLayerCarrier } from "#core/layer/index.js";
+import {
+  LayerSurface,
+  PaneManager,
+  isLineStyleLeaf,
+  isMarkerLeaf,
+  probeLayerCarrier,
+} from "#core/layer/index.js";
 
 /** The public carrier probe's size tier: `native` means a pixel-radius leaf. */
 const hasRadiusLeaf = (node: unknown): boolean =>
@@ -223,6 +229,47 @@ describe("hostile getters at the carrier probe", () => {
       );
     expect(probeLayerCarrier(singleHostile()).size).toBe("none");
     expect(hasRadiusLeaf(singleHostile())).toBe(false);
+  });
+});
+
+describe("style face predicates", () => {
+  it("claims a plain style leaf as a line and a fillable one as areal", () => {
+    expect(isLineStyleLeaf({ setStyle: () => undefined })).toBe(true);
+    expect(isLineStyleLeaf({ setStyle: () => undefined, getRadius: () => 5 })).toBe(
+      false,
+    );
+  });
+
+  it("does not claim a group, a marker or a leaf without setStyle as a line", () => {
+    expect(
+      isLineStyleLeaf({ setStyle: () => undefined, eachLayer: () => undefined }),
+    ).toBe(false);
+    expect(isLineStyleLeaf({ eachLayer: () => undefined })).toBe(false);
+    expect(isLineStyleLeaf(new MarkerShape())).toBe(false);
+  });
+
+  it("reads a marker only when Leaflet's Marker is present and matches", () => {
+    const previous = (window.L as unknown as { Marker?: unknown }).Marker;
+    (window.L as unknown as { Marker?: unknown }).Marker = MarkerShape;
+    try {
+      expect(isMarkerLeaf(new MarkerShape())).toBe(true);
+      expect(isMarkerLeaf({})).toBe(false);
+    } finally {
+      if (previous === undefined) {
+        delete (window.L as unknown as { Marker?: unknown }).Marker;
+      } else {
+        (window.L as unknown as { Marker?: unknown }).Marker = previous;
+      }
+    }
+  });
+
+  it("answers false for a hostile setStyle getter", () => {
+    const hostile = {
+      get setStyle(): () => void {
+        throw new Error("hostile setStyle");
+      },
+    };
+    expect(isLineStyleLeaf(hostile)).toBe(false);
   });
 });
 

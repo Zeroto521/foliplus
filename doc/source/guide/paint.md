@@ -37,7 +37,8 @@ authoritative for what is actually drawn.
 
 `LayerAPI.getPaint(id)` is the read-back the style snapshot is not: it walks
 the registered layer's live leaves and reports the paint they are drawing.
-`null` means the id is not registered; a registered carrier that paints no
+`null` means the id is not registered; the lightweight stub, which has no
+registry, answers `null` for every id. A registered carrier that paints no
 colour (a tile layer, a grid layer, an empty group) answers the empty paint
 `{ kind: "none", color: "", border: "", opacity: 1, multicolor: false, colors: [] }`.
 
@@ -76,6 +77,17 @@ opacity factor is not applied to a leaf's colour, and a panel marker-opacity
 write rides the mounted icon element rather than the icon options, so the read
 reports the icon-declared alpha (`getStyle` reports the intent).
 
+A direct `setOpacity()` on a marker updates the marker's own option, not the
+icon's `markerColorOpacity`, so this read keeps reporting the icon-declared
+alpha. A delegated component surface is read the same way: Heatmap paints its
+aggregation on its own canvas, so with no readable leaf paint it answers the
+empty `none` paint rather than a fabricated colour; Measure draws ordinary
+Leaflet vectors, so its carrier reports their fill/stroke like any other vector
+layer.
+
+The walk is O(leaves) on every call and is not cached: read it on demand (a
+panel open, a legend refresh), never per frame or per pointer event.
+
 Visibility is not applied: a hidden or folded layer still reports its carrier
 paint - use `getVisibility(id)` for whether it is on screen. A legend must not
 go blank when a layer is toggled off.
@@ -102,6 +114,8 @@ nothing else normalizes colours:
   `isHexColor`), the paint-colour spelling (`paintColorOf`: hex normalized,
   named colours passed through) and the alpha compose/parse pair. `ui` no
   longer re-exports `normalizeHexColor`; import it from `#platform/color`.
+  `paintColorOf` normalises hex spellings only: `red` and `#ff0000` stay two
+  distinct primary colours, so `multicolor` is a spelling-level flag.
 - **`core.leaflet.MARKER_COLOR_PRESET_HEX` / `markerColorHexOf`** - the
   awesome-markers preset table and the preset-name → hex mapping (also used by
   the declared `marker_color` reader and the panel row).

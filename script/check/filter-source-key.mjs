@@ -20,25 +20,17 @@
  * Usage: `node script/check/filter-source-key.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
-import { SKIP_DIR } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const walk = (dir, out = []) =>
+  collectSources(dir, { suffixes: [...SOURCE_EXT], skipDirs: SKIP_DIR, out });
+
 const VALUE = "measure";
 const SOURCE_EXT = new Set([".ts", ".tsx"]);
 /** Walk a directory and return source files (`.ts` / `.tsx`), skipping build dirs. */
-const walk = (dir, out = []) => {
-  if (!fs.existsSync(dir)) return out;
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP_DIR.has(ent.name)) continue;
-    const p = path.join(dir, ent.name);
-    if (ent.isDirectory()) walk(p, out);
-    else if (SOURCE_EXT.has(path.extname(ent.name))) out.push(p);
-  }
-  return out;
-};
-
 /**
  * A storage-key suffix is not a filterStore source name. `scopedStorageKey(map,
  * "measure")` spells the measure record's own key suffix, not a filterStore

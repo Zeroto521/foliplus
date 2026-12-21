@@ -25,7 +25,7 @@
  * Usage: `node script/check/replay-convergence.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
-import { SKIP_DIR } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,16 +57,8 @@ const SANCTIONED_BODIES = [
   "applyIntentState",
 ];
 
-const walk = (dir, out = []) => {
-  if (!fs.existsSync(dir)) return out;
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP_DIR.has(ent.name)) continue;
-    const p = path.join(dir, ent.name);
-    if (ent.isDirectory()) walk(p, out);
-    else if (p.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
+const walk = (dir, out = []) =>
+  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
 /** Whether a line starts a sanctioned body: a class method, const or function
  *  whose name is in SANCTIONED_BODIES, followed by a signature and an opening
