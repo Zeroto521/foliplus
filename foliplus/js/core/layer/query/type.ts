@@ -441,6 +441,9 @@ interface LayerAPI {
    *    `getStyle` cannot observe. A marker chassis alpha written by the panel
    *    rides the mounted icon element, not the icon options, so `getPaint`
    *    reports the icon-declared alpha; `getStyle` is the intent read.
+   *  - A delegated component surface (Heatmap / Measure) paints through its
+   *    own canvas, not Leaflet leaf options: when no leaf is readable it
+   *    answers the empty paint rather than a fabricated colour.
    *
    *  The lightweight stub has no registry to read and answers `null`. */
   getPaint: (id: string) => LayerPaint | null;

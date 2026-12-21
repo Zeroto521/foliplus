@@ -63,9 +63,10 @@ Each leaf is read once, from its live Leaflet options:
 - **line** (a `setStyle` leaf the areal rule does not claim): the stroke colour
   and the stroke opacity.
 - **marker**: the chassis the icon paints - the live `markerColor` (camel
-  spelling folium renders, snake spelling for hand-built icons), else the
-  author's own chassis - and its `markerColorOpacity`. An icon that declares no
-  chassis answers no colour rather than the awesome-markers fallback blue.
+  spelling folium renders, snake spelling for hand-built icons) through the
+  preset/hex mapping, else the shared chassis chain **author icon → author
+  declared `marker_color` → awesome-markers default blue** - and its
+  `markerColorOpacity`.
 
 The summary collapses the leaves: `kind` is the shared face, `mixed` when the
 faces disagree; `colors` is sorted so two reads of the same tree compare equal.
