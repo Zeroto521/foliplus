@@ -430,8 +430,7 @@ class TestScaffoldWiring:
 # ── component identity: roster, owner namespace, artifact stems ───────────
 #
 # One component is named in four places, each with its own grammar and
-# authority (design record:
-# .foliplus/reviews/component-identity-single-source-design-2026-12-21.md):
+# authority:
 #
 #   CONFIG.name      Python class name            runtime + build key
 #   COMPONENTS       generated roster             compile-time reference

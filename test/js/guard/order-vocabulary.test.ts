@@ -847,7 +847,7 @@ describe("node-record membership tests use own keys", () => {
   // The LayerDoc layout split adds record.ts and type.ts: 469.
   // The visibility change slice replaces intentChange with the change channel
   // and adds the visibility command and policy: 471.
-  const PRODUCTION_FILES = 471;
+  const PRODUCTION_FILES = 472;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

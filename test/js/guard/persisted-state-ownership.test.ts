@@ -54,9 +54,12 @@ const suffixDeclarations = (sources: Map<string, string>): Map<string, string> =
   const out = new Map<string, string>();
   for (const [rel, src] of sources) {
     const code = codeOnly(src);
-    const re = /const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1/g;
+    // Two sanctioned spellings: the module-local constant, and the field of
+    // the component's IDENTITY record beside its artifact id.
+    const re =
+      /const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1|storageSuffix:\s*(["'])([^"']+)\3/g;
     let match: RegExpExecArray | null;
-    while ((match = re.exec(code)) !== null) out.set(match[2], rel);
+    while ((match = re.exec(code)) !== null) out.set(match[2] ?? match[4], rel);
   }
   return out;
 };
@@ -70,9 +73,12 @@ const unreadableDeclarations = (sources: Map<string, string>): string[] => {
     const assignments = [...code.matchAll(/STORAGE_SUFFIX\s*=\s*/g)].length;
     const literals = [...code.matchAll(/const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1/g)]
       .length;
-    if (assignments > literals) {
+    const identityAliases = [
+      ...code.matchAll(/STORAGE_SUFFIX\s*=\s*(?:\w+\.)?storageSuffix\b/g),
+    ].length;
+    if (assignments > literals + identityAliases) {
       out.push(
-        `${rel}: ${assignments - literals} STORAGE_SUFFIX assignment(s) are not string literals`,
+        `${rel}: ${assignments - literals - identityAliases} STORAGE_SUFFIX assignment(s) are not string literals`,
       );
     }
   }

@@ -12,8 +12,9 @@ import { describe, expect, it } from "vitest";
 // Known limits of the literal scans (documented, not silently assumed):
 // - findBareSuffixCalls only matches a double-quoted suffix literal at the call
 //   site; single quotes, a template string or concatenation escape it.
-// - localSuffixesIn only collects the exact `const STORAGE_SUFFIX = "..." as
-//   const;` spelling; another form is invisible to the closed-set union check.
+// - localSuffixesIn collects the two sanctioned spellings (`const
+//   STORAGE_SUFFIX = "..." as const;` and an IDENTITY `storageSuffix: "..."`);
+//   another form is invisible to the closed-set union check.
 // These limits narrow discovery, not the value pin: a collected suffix that
 // leaves the historical set still fails, and no module may reclaim a forbidden
 // pre-aggregation suffix.
@@ -43,12 +44,20 @@ const findBareSuffixCalls = (src: string): { line: number; suffix: string }[] =>
   return out;
 };
 
+/** The two sanctioned suffix spellings: the module-local constant and the
+ *  field of the component's identity record. */
+const LOCAL_SUFFIX_RES = [
+  /const STORAGE_SUFFIX\s*=\s*"([^"]+)"\s*as\s*const\s*;/g,
+  /\bstorageSuffix:\s*"([^"]+)"/g,
+];
+
 /** Find local suffix declarations in one module's source. */
 const localSuffixesIn = (src: string): string[] => {
   const out: string[] = [];
-  const re = /const STORAGE_SUFFIX\s*=\s*"([^"]+)"\s*as\s*const\s*;/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(src)) !== null) out.push(m[1]);
+  for (const re of LOCAL_SUFFIX_RES) {
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(src)) !== null) out.push(m[1]);
+  }
   return out;
 };
 
@@ -57,14 +66,15 @@ const collectLocalSuffixes = (
   dir: string,
 ): { file: string; line: number; value: string }[] => {
   const out: { file: string; line: number; value: string }[] = [];
-  const re = /const STORAGE_SUFFIX\s*=\s*"([^"]+)"\s*as\s*const\s*;/g;
   for (const file of walkProductionTs(dir)) {
     const src = readFileSync(file, "utf-8");
     const rel = file.slice(dir.length).split(/[\\/]/).join("/");
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(src)) !== null) {
-      const line = src.slice(0, m.index).split("\n").length;
-      out.push({ file: rel, line, value: m[1] });
+    for (const re of LOCAL_SUFFIX_RES) {
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(src)) !== null) {
+        const line = src.slice(0, m.index).split("\n").length;
+        out.push({ file: rel, line, value: m[1] });
+      }
     }
   }
   return out;

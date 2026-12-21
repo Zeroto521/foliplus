@@ -117,6 +117,8 @@ const NON_MIRRORED_DIR: Record<string, string> = {
 
 /** Executable modules with no same-named test, keyed by stem under foliplus/js/. */
 const INTENTIONAL_NO_TEST: Record<string, string> = {
+  "core/lifecycle/componentRegistry":
+    "generated data table; its names are pinned against the Python schema by test/python/_config_schema/test_export.py",
   "control/ExportControl/host":
     "type-only host slice (interfaces only); the structural contract is enforced by tsc at every part factory, and the composed behavior is pinned by the crop/persistence/session suites",
   "core/geo/geodesic":
