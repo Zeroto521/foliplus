@@ -27,9 +27,6 @@ _NON_CONTROL_MODULES = frozenset({"BaseControl"})
 #: JS dirs that are shared runtime, not control components (mirrors build.mjs).
 _NON_COMPONENT_JS_DIRS = frozenset({"core", "common", "runtime", "type"})
 
-#: COMPONENTS entries that are controller plumbing, not control components.
-_NON_CONTROL_COMPONENTS = frozenset({"LayerController"})
-
 #: api.rst autosummary entries that are not control components.
 _NON_CONTROL_DOC_ENTRIES = frozenset({"BaseControl", "LocaleConfig", "locale"})
 
@@ -243,19 +240,15 @@ class TestPythonPackage:
 
 class TestJsRegistries:
     def test_listed_in_components_constant(self, controls: set[str]):
-        text = _read(PKG / "js" / "core" / "lifecycle" / "component.ts")
-        rows = [
-            n
-            for n in re.findall(r'^\s+(\w+): "\w+",', text, re.M)
-            if n not in _NON_CONTROL_COMPONENTS
-        ]
-        assert rows, "parsed no COMPONENTS entries from component.ts"
+        text = _read(PKG / "js" / "core" / "lifecycle" / "componentRegistry.ts")
+        rows = re.findall(r'^\s+(\w+): "\w+",', text, re.M)
+        assert rows, "parsed no COMPONENTS entries from componentRegistry.ts"
         assert controls, "control set is empty"
         diff = diff_name_table(rows, controls)
         assert not diff.tableOnly and not diff.setOnly, (
-            f"core/lifecycle/component.ts COMPONENTS is out of sync: "
+            f"core/lifecycle/componentRegistry.ts COMPONENTS is out of sync: "
             f"table-only={diff.tableOnly} set-only={diff.setOnly}\n"
-            f'Add `{{Name}}: "{{Name}}",` or remove the stale entry. {_SCAFFOLD}'
+            f"Regenerate from the Python schema dump. {_SCAFFOLD}"
         )
 
 

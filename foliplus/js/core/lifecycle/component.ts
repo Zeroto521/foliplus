@@ -1,22 +1,11 @@
 // core/lifecycle/component — canonical component name constants and resolver.
-// Single source of truth for every foliplus component identity.
-// Components use CONFIG.name (runtime, from Python) for self-reference;
-// cross-component references use COMPONENTS.xxx (compile-time constant).
+// The roster is a generated projection of the Python control set (see
+// componentRegistry.ts); components use CONFIG.name (runtime, from Python) for
+// self-reference, cross-component references use COMPONENTS.xxx.
+import { COMPONENTS } from "./componentRegistry.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("foliplus");
-
-const COMPONENTS = {
-  MeasureControl: "MeasureControl",
-  ExportControl: "ExportControl",
-  SearchControl: "SearchControl",
-  LocateControl: "LocateControl",
-  FullscreenControl: "FullscreenControl",
-  LayerController: "LayerController",
-  LayerControl: "LayerControl",
-  HeatmapControl: "HeatmapControl",
-  ScaleControl: "ScaleControl",
-} as const;
 
 /** A component in one of these modes takes exclusive ownership of the map. */
 const MAP_OWNING_COMPONENTS = new Set<string>([
@@ -33,7 +22,6 @@ const MODE_CONSUMER_COMPONENTS = new Set<string>([
 
 /** Components with no map-facing primary action to guard (display or internal). */
 const MODE_EXEMPT_COMPONENTS = new Set<string>([
-  COMPONENTS.LayerController,
   COMPONENTS.HeatmapControl,
   COMPONENTS.ScaleControl,
   COMPONENTS.FullscreenControl,

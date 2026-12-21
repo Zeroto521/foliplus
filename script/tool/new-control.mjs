@@ -13,9 +13,10 @@
  *   npm run new-control -- FooControl
  *
  * Registration points (auto-patched):
- *   foliplus/__init__.py, core/lifecycle/component.ts, doc/source/api.rst,
- *   README.md, test/python/test_locale.py
- * Auto-derived (no patch): test_build.py COMPONENTS, vitest index.ts glob.
+ *   foliplus/__init__.py, doc/source/api.rst, README.md,
+ *   test/python/test_locale.py
+ * Auto-derived (no patch): core/lifecycle/componentRegistry.ts (from the
+ * Python schema dump), test_build.py COMPONENTS, vitest index.ts glob.
  */
 import { help, parseArgs as parseArgsCore } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
@@ -154,14 +155,6 @@ const patchInitPy = (text, name) => {
     },
   );
 };
-
-/** Add `Name: "Name",` to COMPONENTS. */
-const patchComponentTs = (text, name) =>
-  insertSortedLine(
-    text,
-    { start: "const COMPONENTS = {", end: "} as const;" },
-    `${name}: "${name}",`,
-  );
 
 /** Add the control to the api.rst autosummary list. */
 const patchApiRst = (text, name) => {
@@ -399,9 +392,6 @@ const scaffoldControl = (opts, root = ROOT) => {
   }
 
   patchFile(abs("foliplus", "__init__.py"), t => patchInitPy(t, name));
-  patchFile(abs("foliplus", "js", "core", "lifecycle", "component.ts"), t =>
-    patchComponentTs(t, name),
-  );
   patchFile(abs("doc", "source", "api.rst"), t => patchApiRst(t, name));
   patchFile(abs("README.md"), t => patchReadme(t, name, description, icon));
   patchFile(abs("script", "check", "scan-locale-key.mjs"), t =>
@@ -454,7 +444,6 @@ export {
   main,
   parseArgs,
   patchApiRst,
-  patchComponentTs,
   patchInitPy,
   patchLocaleKeys,
   patchReadme,

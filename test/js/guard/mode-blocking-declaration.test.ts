@@ -12,6 +12,7 @@ import {
 
 const ROOT = process.cwd();
 const COMPONENT_FILE = "foliplus/js/core/lifecycle/component.ts";
+const REGISTRY_FILE = "foliplus/js/core/lifecycle/componentRegistry.ts";
 const MODE_FILE = "foliplus/js/core/lifecycle/mode.ts";
 
 type Sources = Record<string, string>;
@@ -29,7 +30,9 @@ const declaredNames = (src: string, label: string): string[] => {
 /** Pure source check so a synthetic new component can prove the guard has teeth. */
 const roleFindings = (sources: Sources = {}): string[] => {
   const component = read(COMPONENT_FILE, sources);
-  const registry = component.match(/const COMPONENTS = \{([\s\S]*?)\n\} as const;/);
+  const registry = read(REGISTRY_FILE, sources).match(
+    /const COMPONENTS = \{([\s\S]*?)\n\} as const;/,
+  );
   const names = registry
     ? [...registry[1].matchAll(/^\s{2}(\w+):/gm)].map(hit => hit[1])
     : [];
@@ -73,11 +76,11 @@ describe("mode blocking declarations", () => {
   });
 
   it("teeth: a newly registered component without a role is reported", () => {
-    const component = read(COMPONENT_FILE, {}).replace(
+    const registry = read(REGISTRY_FILE, {}).replace(
       '  ScaleControl: "ScaleControl",',
       '  ScaleControl: "ScaleControl",\n  NewControl: "NewControl",',
     );
-    const findings = roleFindings({ [COMPONENT_FILE]: component });
+    const findings = roleFindings({ [REGISTRY_FILE]: registry });
     expect(findings.some(f => f.includes("NewControl"))).toBe(true);
   });
 
