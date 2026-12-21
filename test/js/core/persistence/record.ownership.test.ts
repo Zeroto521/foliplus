@@ -43,6 +43,7 @@ const open = (onFailure?: (error: Error) => void) => {
     },
   ).registerRecord<{
     intent: Tree;
+    other: Tree;
   }>({ key: "tree", version: 1 });
   return { record, store };
 };
@@ -510,5 +511,116 @@ describe("persistence path ownership", () => {
     expect(record.flush()).toBe(true);
     expect(record.stats().serializes).toBe(before + 1);
     expect(record.read()?.intent).toEqual({ left: 1, right: 2 });
+  });
+
+  it("narrows a partially overlapping replace instead of dropping the entry", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["left"], ["right", "x", "y"]], doc => ({
+      ...doc,
+      left: 1,
+      right: { x: { y: 2 } },
+    }));
+    // The new absolute patch overlaps `left` only: `right` is kept, `left` is
+    // dropped, and the kept entry is narrowed rather than replayed.
+    a.patch([["left", "deep"]], doc => ({ ...doc, left: { deep: 3 } }), "replace");
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({
+      right: { x: { y: 2 } },
+      left: { deep: 3 },
+    });
+  });
+
+  it("replace leaves another domain's pending update alone", () => {
+    const { record } = open();
+    const intent = record.domain("intent", treeCodec);
+    const other = record.domain("other", treeCodec);
+    other.patch([["o"]], () => ({ o: 1 }));
+    intent.patch([["i"]], () => ({ i: 1 }));
+    intent.patch([["i"]], () => ({ i: 2 }), "replace");
+    expect(record.flush()).toBe(true);
+    expect(record.read()).toEqual({
+      version: 1,
+      intent: { i: 2 },
+      other: { o: 1 },
+    });
+  });
+
+  it("clones one shared ancestor once for sibling paths", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch(
+      [
+        ["a", "b"],
+        ["a", "c"],
+      ],
+      () => ({ a: { b: 1, c: 2 } }),
+    );
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ a: { b: 1, c: 2 } });
+  });
+
+  it("treats an undefined candidate ancestor as creatable but never as a write", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    a.patch([["a", "b"]], () => ({ a: undefined }));
+    expect(record.flush()).toBe(true);
+    // The path is absent from the candidate, so nothing is written or claimed.
+    expect(record.read()?.intent).toBeUndefined();
+    expect(record.stats().ownedPaths).toBe(0);
+  });
+
+  it("writes an array index when the candidate root is an array", () => {
+    const { port } = memoryStorage();
+    const record = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      intent: unknown[];
+    }>({ key: "list", version: 1 });
+    const a = record.domain("intent", {
+      parse: (raw: unknown): unknown[] | undefined =>
+        Array.isArray(raw) ? raw : undefined,
+      serialize: (value: unknown[]): unknown => value,
+    });
+    a.patch([["0"]], () => [7]);
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual([7]);
+  });
+
+  it("restores every claimed path of an owner after a rolled-back transaction", () => {
+    const { record } = open();
+    const tag = {};
+    const a = record.domain("intent", treeCodec, tag);
+    a.patch([["one"], ["two"]], () => ({ one: 1, two: 2 }));
+    expect(record.flush()).toBe(true);
+    expect(record.stats().ownedPaths).toBe(2);
+    expect(
+      record.transaction(tx => {
+        tx.domain("intent", treeCodec, tag).patch([["three"]], () => ({
+          one: 1,
+          two: 2,
+          three: 3,
+        }));
+        throw new Error("abort");
+      }),
+    ).toBe(false);
+    expect(record.stats().ownedPaths).toBe(2);
+    expect(record.read()?.intent).toEqual({ one: 1, two: 2 });
+  });
+
+  it("releases one owner's paths without disturbing another owner's subtree", () => {
+    const { record } = open();
+    const a = record.domain("intent", treeCodec);
+    const b = record.domain("intent", treeCodec);
+    a.patch([["shared", "a"]], () => ({ shared: { a: 1 } }));
+    b.patch([["shared", "b"]], () => ({ shared: { b: 2 } }));
+    expect(record.flush()).toBe(true);
+    a.dispose();
+    // The released owner leaves the shared ancestor to the survivor.
+    expect(record.stats().ownedPaths).toBe(1);
+    b.patch([["shared", "b"]], doc => ({
+      ...doc,
+      shared: { ...(doc?.shared as object | undefined), b: 3 },
+    }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ shared: { a: 1, b: 3 } });
   });
 });

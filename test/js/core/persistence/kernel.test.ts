@@ -213,6 +213,65 @@ describe("persistence kernel", () => {
     expect(store.get("probe")).toEqual(before);
   });
 
+  it("a transaction needs an object writer tag", () => {
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "tx-tag", version: 1 });
+    for (const tag of [null, "tag", 7]) {
+      expect(
+        handle.transaction(tx => {
+          tx.domain("value", numberCodec, tag as never);
+        }),
+        String(tag),
+      ).toBe(false);
+    }
+  });
+
+  it("rejects a whole-domain transaction write once a second owner joins", () => {
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "tx-owner", version: 1 });
+    const tag = {};
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", numberCodec, tag).submit(() => 1);
+        // A second writer registers before the staged write commits: the
+        // whole-domain entry is no longer legal and the transaction rolls back.
+        handle.domain("value", numberCodec, {});
+      }),
+    ).toBe(false);
+    expect(handle.read()?.value).toBeUndefined();
+  });
+
+  it("rejects an unmergeable transaction path and keeps a no-op one clean", () => {
+    const { port, counts } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: Record<string, unknown>;
+    }>({ key: "tx-paths", version: 1 });
+    const tag = {};
+    const domain = handle.domain("value", treeCodec, tag);
+    domain.patch([["a"]], () => ({ a: { b: 1 } }));
+    expect(handle.flush()).toBe(true);
+    const writes = counts.writes;
+    // A candidate whose parent is a scalar is a rejection, not a coercion.
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", treeCodec, tag).patch([["a", "b", "c"]], () => ({
+          a: { b: 1 },
+        }));
+      }),
+    ).toBe(false);
+    // A patch that changes nothing does not dirty (or write) the record again.
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", treeCodec, tag).patch([["a"]], doc => doc ?? {});
+      }),
+    ).toBe(true);
+    expect(counts.writes).toBe(writes);
+  });
+
   it("drops the record, discards captured updates and keeps the registration", () => {
     vi.useFakeTimers();
     try {
@@ -385,6 +444,22 @@ describe("persistence kernel", () => {
     handle.dispose();
     expect(handle.read()).toBeNull();
     expect(store.get("gone")).toEqual({ version: 1, value: 1 });
+  });
+
+  it("a domain stays inert when its record is disposed first", () => {
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "orphan", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    handle.dispose();
+    // The handle is not disposed yet, but the record has no refs: every entry
+    // point answers inert instead of resurrecting a write.
+    domain.submit(() => 1);
+    expect(domain.submitSync(() => 2)).toBe(true);
+    domain.patch([["x"]], value => value);
+    expect(domain.patchSync([["y"]], value => value)).toBe(true);
+    expect(store.has("orphan")).toBe(false);
   });
 
   it("refuses a nested transaction and an empty record key", () => {
