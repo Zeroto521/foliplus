@@ -431,7 +431,7 @@ const STAGE_DESIGN_REF = /^design:\d+(\.\d+)*$/;
  * Check the section 11 stage table's section 8 references against the invariant table.
  *
  * For every stage ref: the id exists (I1), is not repeated in the stage (I2),
- * and either shares an owner guard with the section 8 row or carries a residual (I3).
+ * and either shares an owner guard with the section 8 row or carries a residual note.
  * A residual must name a design anchor and a real reason (I4) and must not be
  * stale (I5). In reverse, every section 8 row is referenced by a stage or explicitly
  * listed as unstaged (I6). A done stage may not be empty (I7), and a ref id is
