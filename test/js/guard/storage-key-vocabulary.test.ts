@@ -58,10 +58,13 @@ const IDENTITY_STEM_RE = /identityOf\("([^"]+)"\)/g;
  *  only the ones with a record own a key. */
 const localSuffixesIn = (src: string): string[] => {
   const out: string[] = [];
-  for (const m of src.matchAll(LOCAL_SUFFIX_RE)) out.push(m[1]);
+  for (const m of src.matchAll(LOCAL_SUFFIX_RE)) {
+    out.push(m[1]);
+  }
   if (!/IDENTITY\.storageSuffix/.test(src)) return out;
-  for (const m of src.matchAll(IDENTITY_STEM_RE))
+  for (const m of src.matchAll(IDENTITY_STEM_RE)) {
     out.push(identityOf(m[1]).storageSuffix);
+  }
   return out;
 };
 
