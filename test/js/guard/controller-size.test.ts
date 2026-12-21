@@ -1,13 +1,13 @@
 // test/js/guard/controller-size.test.ts — controller.ts stays on its line ratchet.
 //
-// I10a splits controller.ts by domain ownership. Line volume is the one measure
+// The controller split by domain ownership. Line volume is the one measure
 // every slice must lower: a move that copies code without deleting the original,
 // or a new helper landing back in the orchestrator, raises this number.
 //
 // The pin is a ratchet: it always equals the measured line count. A slice PR
 // lowers it to the measured value in the same change; a raise is allowed only
 // with a recorded reason in the history below. A stale pin (BUDGET above the
-// file) fails too, so the ratchet cannot quietly stop tightening. The final I10a
+// file) fails too, so the ratchet cannot quietly stop tightening. The final split batch
 // batch replaces the equality with the fixed `<= 1000` target.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -24,7 +24,7 @@ const CONTROLLER = resolve(
  *  main red (2136 > 2082), so #1979 restored the pin to that measured value.
  *  The A1 slice then moved attribution out and lowered it to 2001. #1997
  *  removed the persisted-condition write from the content funnel, so the
- *  measured value drops to 1999 - every following I10a slice MUST lower it
+ *  measured value drops to 1999 - every following split slice MUST lower it
  *  again. The repair port (#2083) raised it to 2023; #2080 added the id-based
  *  public getLayerPanes (+4 net lines: the member and its resolution, minus
  *  the facade lines it replaced) for 2027; the apply queue raises it to the
