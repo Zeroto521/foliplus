@@ -29,6 +29,7 @@
  * Usage: `node script/check/event-origin.mjs [root]`
  *   Prints each violation as `file:line: message` and exits 1 on any.
  */
+import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
@@ -337,15 +338,8 @@ const findOriginDrift = (source, fileRel) => {
 /** Scan every production .ts under foliplus/js and report violations. */
 const scan = (root = process.cwd()) => {
   const base = path.join(root, JS_ROOT);
-  const files = [];
-  const walk = dir => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith(".ts")) files.push(full);
-    }
-  };
-  walk(base);
+  // One shared walker: this guard reads TypeScript sources only.
+  const files = collectSources(base, { suffixes: [".ts"] });
   const all = [];
   const scanned = [];
   for (const file of files) {
