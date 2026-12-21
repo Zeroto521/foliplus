@@ -213,15 +213,15 @@ describe("MeasureManager — cleanMapEvents", () => {
   });
 });
 
-describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
-  it("clears active mode when own layer is removed via EVENTS.LAYER_REMOVED event", () => {
+describe("MeasureManager — EVENTS.LAYER_RETIRED auto-cleanup", () => {
+  it("clears active mode when own layer is removed via EVENTS.LAYER_RETIRED event", () => {
     const { manager, map } = makeManager();
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
     // Simulate the LayerControl panel deleting the measure layer
     const bus = ensureEvents(map);
-    bus.emit(EVENTS.LAYER_REMOVED, { id: manager.layerId });
+    bus.emit(EVENTS.LAYER_RETIRED, { id: manager.layerId });
 
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(manager.currentMode).toBeNull();
@@ -233,47 +233,47 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
     const bus = ensureEvents(map);
-    bus.emit(EVENTS.LAYER_REMOVED, { id: "some_other_layer" });
+    bus.emit(EVENTS.LAYER_RETIRED, { id: "some_other_layer" });
 
     expect(clearSpy).not.toHaveBeenCalled();
     expect(manager.currentMode).toBe(CONST.MEASURE_MODE.DISTANCE);
   });
 
-  it("does NOT react when EVENTS.LAYER_REMOVED has no id payload", () => {
+  it("does NOT react when EVENTS.LAYER_RETIRED has no id payload", () => {
     const { manager, map } = makeManager();
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
     const bus = ensureEvents(map);
-    bus.emit(EVENTS.LAYER_REMOVED as string, {});
+    bus.emit(EVENTS.LAYER_RETIRED as string, {});
 
     expect(clearSpy).not.toHaveBeenCalled();
     expect(manager.currentMode).toBe(CONST.MEASURE_MODE.DISTANCE);
   });
 
-  it("does NOT react when EVENTS.LAYER_REMOVED is called with undefined payload", () => {
+  it("does NOT react when EVENTS.LAYER_RETIRED is called with undefined payload", () => {
     const { manager, map } = makeManager();
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
     const bus = ensureEvents(map);
-    bus.emit(EVENTS.LAYER_REMOVED as string);
+    bus.emit(EVENTS.LAYER_RETIRED as string);
 
     expect(clearSpy).not.toHaveBeenCalled();
   });
 
-  it("destroy unsubscribes from EVENTS.LAYER_REMOVED (no reaction after destroy)", () => {
+  it("destroy unsubscribes from EVENTS.LAYER_RETIRED (no reaction after destroy)", () => {
     const { manager, map } = makeManager();
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
 
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
     manager.destroy();
     // destroy() itself calls clearActiveMode() via clearAll(); reset the spy
-    // so we can assert the EVENTS.LAYER_REMOVED handler no longer fires.
+    // so we can assert the EVENTS.LAYER_RETIRED handler no longer fires.
     clearSpy.mockClear();
 
     const bus = ensureEvents(map);
-    bus.emit(EVENTS.LAYER_REMOVED, { id: manager.layerId });
+    bus.emit(EVENTS.LAYER_RETIRED, { id: manager.layerId });
 
     expect(clearSpy).not.toHaveBeenCalled();
   });
@@ -302,7 +302,7 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
     const bus = ensureEvents(map);
-    bus.emit(EVENTS.LAYER_REMOVED, { id: "foliplus_measure_map2" });
+    bus.emit(EVENTS.LAYER_RETIRED, { id: "foliplus_measure_map2" });
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(manager.currentMode).toBeNull();
   });
@@ -313,7 +313,7 @@ describe("MeasureManager — EVENTS.LAYER_REMOVED auto-cleanup", () => {
     const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
     const bus = ensureEvents(map);
-    bus.emit(EVENTS.LAYER_REMOVED, { id: "foliplus_measure" });
+    bus.emit(EVENTS.LAYER_RETIRED, { id: "foliplus_measure" });
     expect(clearSpy).not.toHaveBeenCalled();
     expect(manager.currentMode).toBe(CONST.MEASURE_MODE.DISTANCE);
   });
@@ -340,14 +340,14 @@ describe("MeasureManager — EVENTS.LAYER_DELETED auto-clear", () => {
     expect(clearSpy).not.toHaveBeenCalled();
   });
 
-  it("LAYER_REMOVED is a separate channel and does not trigger the LAYER_DELETED handler", () => {
-    // LAYER_REMOVED clears active mode only; LAYER_DELETED clears the store.
+  it("LAYER_RETIRED is a separate channel and does not trigger the LAYER_DELETED handler", () => {
+    // LAYER_RETIRED clears active mode only; LAYER_DELETED clears the store.
     // Confusing the two would leave a user's "clear data" request unhandled.
     const { manager, map } = makeManager();
     const clearSpy = vi.spyOn(manager, "clearAll");
 
     const bus = ensureEvents(map);
-    bus.emit(EVENTS.LAYER_REMOVED, { id: manager.layerId });
+    bus.emit(EVENTS.LAYER_RETIRED, { id: manager.layerId });
 
     expect(clearSpy).not.toHaveBeenCalled();
   });

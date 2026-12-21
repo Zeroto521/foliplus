@@ -40,12 +40,12 @@ describe("EventBus", () => {
     // the hole ever comes back.
     const bus = new EventBus();
     // @ts-expect-error a data-bearing event's payload is required
-    bus.emit(EVENTS.LAYER_REMOVED);
+    bus.emit(EVENTS.LAYER_RETIRED);
     // @ts-expect-error LAYER_SHOWN_CHANGED's payload is required
     bus.emit(EVENTS.LAYER_SHOWN_CHANGED);
     // A void-payload event takes no argument — this line MUST compile.
-    // LAYER_OVERLAY_CLEAR is a notification, so its only legal no-payload arm is publish.
-    bus.publish(EVENTS.LAYER_OVERLAY_CLEAR);
+    // CONTROL_OVERLAY_CLEAR is a notification, so its only legal no-payload arm is publish.
+    bus.publish(EVENTS.CONTROL_OVERLAY_CLEAR);
   });
 
   it("off removes a specific handler", () => {
@@ -536,7 +536,7 @@ describe("EventBus", () => {
   it("a void event carries no payload (the void contract)", () => {
     // The no-payload rest-arg branch of every emit variant: an unregistered
     // terminal event name covers the mechanics; the one typed void event left
-    // (LAYER_OVERLAY_CLEAR) is a notification, so only publish is legal for it.
+    // (CONTROL_OVERLAY_CLEAR) is a notification, so only publish is legal for it.
     const bus = new EventBus();
     const voidName = "test:void";
     const handlers = [vi.fn(), vi.fn(), vi.fn()];
@@ -544,12 +544,12 @@ describe("EventBus", () => {
     bus.on(voidName, handlers[1], "external");
     bus.on(voidName, handlers[2], "external");
     const typedVoid = vi.fn();
-    bus.on(EVENTS.LAYER_OVERLAY_CLEAR, typedVoid, "external");
+    bus.on(EVENTS.CONTROL_OVERLAY_CLEAR, typedVoid, "external");
     bus.emit(voidName);
     bus.emitSuperseding(voidName, "clear");
     bus.emitSettled(voidName);
     bus.emitSupersedingSettled(voidName, "clear");
-    bus.publish(EVENTS.LAYER_OVERLAY_CLEAR);
+    bus.publish(EVENTS.CONTROL_OVERLAY_CLEAR);
     handlers.forEach(h => {
       expect(h).toHaveBeenCalledTimes(4);
       h.mock.calls.forEach((call, round) => {
@@ -562,16 +562,16 @@ describe("EventBus", () => {
   });
 
   it("a terminal payload event keeps its payload in every settled variant", () => {
-    // The former void+terminal split is now two contracts: LAYER_REMOVED
+    // The former void+terminal split is now two contracts: LAYER_RETIRED
     // proves the terminal fail-fast path still delivers its payload whole.
     const bus = new EventBus();
     const handlers = [vi.fn(), vi.fn(), vi.fn()];
-    bus.on(EVENTS.LAYER_REMOVED, handlers[0]);
-    bus.on(EVENTS.LAYER_REMOVED, handlers[1], "external");
-    bus.on(EVENTS.LAYER_REMOVED, handlers[2], "external");
-    bus.emit(EVENTS.LAYER_REMOVED, { id: "a" });
-    bus.emitSuperseding(EVENTS.LAYER_REMOVED, "a", { id: "a" });
-    bus.emitSettled(EVENTS.LAYER_REMOVED, { id: "a" });
+    bus.on(EVENTS.LAYER_RETIRED, handlers[0]);
+    bus.on(EVENTS.LAYER_RETIRED, handlers[1], "external");
+    bus.on(EVENTS.LAYER_RETIRED, handlers[2], "external");
+    bus.emit(EVENTS.LAYER_RETIRED, { id: "a" });
+    bus.emitSuperseding(EVENTS.LAYER_RETIRED, "a", { id: "a" });
+    bus.emitSettled(EVENTS.LAYER_RETIRED, { id: "a" });
     handlers.forEach(h => {
       expect(h).toHaveBeenCalledTimes(3);
       h.mock.calls.forEach(call => expect(call[0]).toEqual({ id: "a" }));
@@ -597,20 +597,20 @@ describe("EventBus", () => {
 
   it("a void event carries its origin in the meta when one is given", () => {
     // The void+origin arm: a void event's single rest arg is read as the
-    // origin (there is no payload slot to fill). LAYER_OVERLAY_CLEAR is a
+    // origin (there is no payload slot to fill). CONTROL_OVERLAY_CLEAR is a
     // notification, so publish is its legal dispatcher for this arm.
     const bus = new EventBus();
     const seen: unknown[] = [];
     const readMeta = (_payload: unknown, meta?: { origin?: unknown }) =>
       seen.push(meta?.origin);
     const origin = { kind: "intent", via: "panel" } as const;
-    bus.on(EVENTS.LAYER_OVERLAY_CLEAR, readMeta);
+    bus.on(EVENTS.CONTROL_OVERLAY_CLEAR, readMeta);
     bus.on(
-      EVENTS.LAYER_OVERLAY_CLEAR,
+      EVENTS.CONTROL_OVERLAY_CLEAR,
       (_payload: unknown, meta?: { origin?: unknown }) => readMeta(_payload, meta),
       "external",
     );
-    bus.publish(EVENTS.LAYER_OVERLAY_CLEAR, origin);
+    bus.publish(EVENTS.CONTROL_OVERLAY_CLEAR, origin);
     expect(seen).toEqual([origin, origin]);
   });
 
@@ -760,19 +760,19 @@ describe("event constants", () => {
     for (const name of declared) {
       expect(all.has(name as never)).toBe(true);
     }
-    expect(declared.has(EVENTS.BEFORE_EXPORT)).toBe(false);
-    expect(declared.has(EVENTS.AFTER_EXPORT)).toBe(false);
-    expect(declared.has(EVENTS.LAYER_OVERLAY_CLEAR)).toBe(false);
+    expect(declared.has(EVENTS.EXPORT_STARTED)).toBe(false);
+    expect(declared.has(EVENTS.EXPORT_FINISHED)).toBe(false);
+    expect(declared.has(EVENTS.CONTROL_OVERLAY_CLEAR)).toBe(false);
     expect(declared.size).toBeLessThan(all.size);
   });
 
   it("all constants are distinct non-empty strings", () => {
     expect(typeof EVENTS.LAYER_SHOWN_CHANGED).toBe("string");
-    expect(typeof EVENTS.LAYER_REMOVED).toBe("string");
+    expect(typeof EVENTS.LAYER_RETIRED).toBe("string");
     expect(typeof EVENTS.MODE_CHANGE).toBe("string");
     expect([
       EVENTS.LAYER_SHOWN_CHANGED,
-      EVENTS.LAYER_REMOVED,
+      EVENTS.LAYER_RETIRED,
       EVENTS.MODE_CHANGE,
     ]).toEqual(
       expect.arrayContaining([
@@ -782,16 +782,16 @@ describe("event constants", () => {
       ]),
     );
     expect(
-      new Set([EVENTS.LAYER_SHOWN_CHANGED, EVENTS.LAYER_REMOVED, EVENTS.MODE_CHANGE]),
+      new Set([EVENTS.LAYER_SHOWN_CHANGED, EVENTS.LAYER_RETIRED, EVENTS.MODE_CHANGE]),
     ).toHaveLength(3);
   });
 
-  it("keeps the LAYER_OVERLAY_CLEAR wire name stable", () => {
-    // Only LAYER_OVERLAY_CLEAR is a downstream wire contract — external consumers
+  it("keeps the CONTROL_OVERLAY_CLEAR wire name stable", () => {
+    // Only CONTROL_OVERLAY_CLEAR is a downstream wire contract — external consumers
     // subscribe by literal. The other EVENTS names are internal semantic
     // channels with no literal-stability promise. Renaming this one would
     // break consumers silently; this pin is the only thing that makes it loud.
-    expect(EVENTS.LAYER_OVERLAY_CLEAR).toBe("foliplus:layer:overlay-clear");
+    expect(EVENTS.CONTROL_OVERLAY_CLEAR).toBe("foliplus:control:overlay-clear");
   });
 });
 
@@ -877,8 +877,8 @@ describe("delivery revision", () => {
     const bus = new EventBus();
     const origin = { kind: "system" } as const;
     const voidEvents = [
-      EVENTS.LAYER_OVERLAY_CLEAR,
-      EVENTS.LAYER_OVERLAY_CLEAR,
+      EVENTS.CONTROL_OVERLAY_CLEAR,
+      EVENTS.CONTROL_OVERLAY_CLEAR,
     ] as const;
     for (const event of voidEvents) {
       const handler = vi.fn();

@@ -121,7 +121,7 @@ describe("createLabelWritePart edge gates", () => {
     expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(true);
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "x" },
       STYLE_ORIGIN.PANEL,
     );

@@ -63,9 +63,9 @@
   "events": [
     "foliplus:layer:view-changed",
     "foliplus:layer:visibility-intent-changed",
-    "foliplus:layer:filter-change",
-    "foliplus:layer:style-change",
-    "foliplus:layer:item-content-change",
+    "foliplus:layer:filter-changed",
+    "foliplus:layer:style-changed",
+    "foliplus:layer:content-changed",
     "foliplus:control:attached",
     "foliplus:layer:shown-changed",
     "foliplus:layer:membership-changed"

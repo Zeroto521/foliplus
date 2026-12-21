@@ -35,7 +35,7 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
     persist(ctrl);
     publish(
       ctrl.mgr.events,
-      EVENTS.LAYER_FILTER_CHANGE,
+      EVENTS.LAYER_FILTER_CHANGED,
       {
         id: ctrl.mgr.layerId,
       },
@@ -62,12 +62,12 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
     ctrl.mgr.renderHexagons();
     persist(ctrl);
     // The field is data config, not a style commit: the filter event below is
-    // the one refresh signal. No LAYER_STYLE_CHANGE here (a style change only
+    // the one refresh signal. No LAYER_STYLE_CHANGED here (a style change only
     // comes from a real style-commit funnel), so subscribers are not woken by
     // a repaint they cannot observe.
     publish(
       ctrl.mgr.events,
-      EVENTS.LAYER_FILTER_CHANGE,
+      EVENTS.LAYER_FILTER_CHANGED,
       {
         id: ctrl.mgr.layerId,
       },

@@ -225,7 +225,7 @@ describe("MeasureManager — mode switching", () => {
   });
 
   it("clears an active drawing mode when leaving edit mode via clearActiveMode", () => {
-    // Regression surface: clearActiveMode (called by the LAYER_REMOVED handler)
+    // Regression surface: clearActiveMode (called by the LAYER_RETIRED handler)
     // must exit edit mode before clearing the drawing mode, otherwise edit
     // handles linger while the drawing mode is deactivated.
     // Note: setMode(DISTANCE) exits edit mode on its own (line 232) before

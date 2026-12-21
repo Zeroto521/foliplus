@@ -195,7 +195,7 @@ const clearTransientState = (host: MeasureHost) => {
 };
 
 const bindLayerRemoved = (host: MeasureHost) => {
-  host.offLayerRemoved = host.events.on(EVENTS.LAYER_REMOVED, ((payload: {
+  host.offLayerRemoved = host.events.on(EVENTS.LAYER_RETIRED, ((payload: {
     id?: string;
   }) => {
     if (payload?.id === host.layerId) {

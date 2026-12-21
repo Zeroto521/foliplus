@@ -701,7 +701,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       const features = makeFeatures();
       ui.c.filterCache.setFeatures("flt1", features);
       const listener = vi.fn();
-      manager.events.on(EVENTS.LAYER_FILTER_CHANGE, listener, "internal");
+      manager.events.on(EVENTS.LAYER_FILTER_CHANGED, listener, "internal");
 
       manager.setLayerFilter("flt1", between("value", [2, 5]));
 

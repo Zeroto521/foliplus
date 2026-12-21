@@ -425,13 +425,13 @@ export function setupWithPoints(
     (lat: number, lng: number) => `${lat}:${lng}`,
   );
 }
-/** A spy on the manager's own LAYER_FILTER_CHANGE channel. */
+/** A spy on the manager's own LAYER_FILTER_CHANGED channel. */
 export const watchFilterEvents = (
   m: HeatmapManager,
   events: ReturnType<typeof ensureEvents>,
 ) => {
   const spy = vi.fn();
-  events.on(EVENTS.LAYER_FILTER_CHANGE, spy);
+  events.on(EVENTS.LAYER_FILTER_CHANGED, spy);
   return spy;
 };
 

@@ -189,8 +189,8 @@ describe("event payload contract", () => {
   it("turns RED on an event added without its payload arm", () => {
     const source = lf(read(CONST));
     const injected = source.replace(
-      '  LAYER_FILTER_CHANGE: "foliplus:layer:filter-change",\n} as const;',
-      '  LAYER_FILTER_CHANGE: "foliplus:layer:filter-change",\n  PROBE_EVENT: "foliplus:probe:probe",\n} as const;',
+      '  LAYER_FILTER_CHANGED: "foliplus:layer:filter-changed",\n} as const;',
+      '  LAYER_FILTER_CHANGED: "foliplus:layer:filter-changed",\n  PROBE_EVENT: "foliplus:probe:probe",\n} as const;',
     );
     expect(injected).not.toBe(source);
     expect(violations(injected, lf(read(TYPE)))).toContain(

@@ -4,7 +4,7 @@
 // Why this module exists: "what is open" used to be described by five
 // independent fields (activeMenu / activeAttrsPanel / activeFilterPanel /
 // activeRenameId+activeRenameRow / stylePanelLayerId) plus the DOM nodes they
-// pointed at, and "opening A closes B" was spread across six LAYER_OVERLAY_CLEAR
+// pointed at, and "opening A closes B" was spread across six CONTROL_OVERLAY_CLEAR
 // subscriptions in lifecycle.ts. Adding a surface meant editing every one of
 // them, and a missed cleanup left two surfaces up at once.
 //

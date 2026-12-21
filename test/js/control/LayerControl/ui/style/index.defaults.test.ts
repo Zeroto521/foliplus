@@ -59,7 +59,7 @@ describe("LayerUI style panel", () => {
   const panelOf = (item: HTMLElement): HTMLElement | undefined =>
     (item.querySelector(`.${CONST.CLASSES.STYLE_PANEL}`) as HTMLElement | null) ??
     undefined;
-  it("LAYER_STYLE_CHANGE updates the collide toggle from the provider", () => {
+  it("LAYER_STYLE_CHANGED updates the collide toggle from the provider", () => {
     let currentCollide = true;
     manager.registerLayer({
       id: "heat1",
@@ -78,7 +78,7 @@ describe("LayerUI style panel", () => {
 
     currentCollide = false;
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -310,7 +310,7 @@ describe("LayerUI style panel", () => {
 
     vi.spyOn(manager.layerRegistry, "get").mockReturnValue(undefined);
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "overlay1" },
     );
 
@@ -471,7 +471,7 @@ describe("LayerUI style panel", () => {
     expect(panelOf(item)).toBeDefined();
   });
 
-  it("LAYER_STYLE_CHANGE for a different layer id is ignored", () => {
+  it("LAYER_STYLE_CHANGED for a different layer id is ignored", () => {
     let currentLabelShow = true;
     manager.registerLayer({
       id: "heat1",
@@ -490,14 +490,14 @@ describe("LayerUI style panel", () => {
 
     currentLabelShow = false;
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "other-layer" },
     );
 
     expect(toggle.checked).toBe(true);
   });
 
-  it("LAYER_STYLE_CHANGE bails when styleProvider returns nothing", () => {
+  it("LAYER_STYLE_CHANGED bails when styleProvider returns nothing", () => {
     let provide: () => Record<string, unknown> | undefined = () => ({
       labelShow: true,
     });
@@ -517,7 +517,7 @@ describe("LayerUI style panel", () => {
 
     provide = () => undefined;
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -625,7 +625,7 @@ describe("LayerUI style panel", () => {
     expect(formatSelect.value).toBe("auto");
   });
 
-  it("LAYER_STYLE_CHANGE resets format select to auto for a non-string value", () => {
+  it("LAYER_STYLE_CHANGED resets format select to auto for a non-string value", () => {
     let currentFormat: unknown = "comma";
     manager.registerLayer({
       id: "heat1",
@@ -644,7 +644,7 @@ describe("LayerUI style panel", () => {
 
     currentFormat = 99;
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 

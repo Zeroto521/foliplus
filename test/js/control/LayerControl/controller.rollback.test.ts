@@ -23,7 +23,7 @@ describe("LayerController", () => {
     teardownLayerControllerFixture(manager);
   });
 
-  it("BEFORE_EXPORT warns when a layer cannot be priced, and the capture still runs", () => {
+  it("EXPORT_STARTED warns when a layer cannot be priced, and the capture still runs", () => {
     // The pass isolates layers, so the export continues either way — but a
     // stale z in the capture is invisible in the image, so it must be logged.
     // `env.log` defaults to one shared logger for every controller built with
@@ -34,12 +34,12 @@ describe("LayerController", () => {
       .spyOn(manager, "enforceOrder")
       .mockReturnValue({ failed: ["bad", "worse"], skipped: false });
     const captured: string[] = [];
-    const off = manager.events.on(EVENTS.BEFORE_EXPORT as string, () =>
+    const off = manager.events.on(EVENTS.EXPORT_STARTED as string, () =>
       captured.push("capture"),
     );
 
     try {
-      manager.events.publish(EVENTS.BEFORE_EXPORT as string);
+      manager.events.publish(EVENTS.EXPORT_STARTED as string);
 
       expect(warn).toHaveBeenCalledWith(
         "enforceOrder failed for 2 layer(s) before export: bad, worse",

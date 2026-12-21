@@ -237,7 +237,7 @@ const attachMenuController = (
   // Anchor-teardown contract (cross-panel): an external delete/clear of the
   // anchored layer must not leave the menu (and its activeMenu / reposition /
   // overlay-registry state) hanging — see subscribeLayerTearDown in teardown.ts.
-  // Naming NOTE: subscribeLayerTearDown listens to both LAYER_REMOVED and
+  // Naming NOTE: subscribeLayerTearDown listens to both LAYER_RETIRED and
   // LAYER_DELETED, so the "Removed" in this name is historical. The whole
   // *RemovedUnsub family (attrs/rename/style) shares the stale suffix; renaming
   // the family is deferred to the naming-unification pass.
@@ -1041,7 +1041,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
 };
 // The state machine's close dispatch for this kind. setFocus stays true: the
 // menu returns focus to its anchor row (a cursor parked on <body> makes Escape
-// unreachable) — the same flag its LAYER_OVERLAY_CLEAR subscription used.
+// unreachable) — the same flag its CONTROL_OVERLAY_CLEAR subscription used.
 registerSurfaceCloser("menu", ui => closeMoreMenu(ui, true));
 
 export { activateDeleteItem, closeMoreMenu, openMoreMenu, openRoleMenu, runMenuAction };

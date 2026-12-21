@@ -157,7 +157,7 @@ describe("BaseControl", () => {
       static ownerNamespace = "acme.claim";
       static ownerEvents = [
         {
-          name: EVENTS.AFTER_EXPORT,
+          name: EVENTS.EXPORT_FINISHED,
           policy: { kind: "terminal" as const },
         },
       ];

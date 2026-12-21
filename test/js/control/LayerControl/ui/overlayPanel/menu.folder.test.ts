@@ -896,7 +896,7 @@ describe("ui/list folder rows (menu)", () => {
   });
 
   it("layer menu closes when the anchored layer is torn down", () => {
-    // subscribeLayerTearDown subscribes the menu's close to LAYER_REMOVED /
+    // subscribeLayerTearDown subscribes the menu's close to LAYER_RETIRED /
     // LAYER_DELETED for the anchored layer id. The teardown contract is that an
     // anchor teardown must close the menu through that callback, independent of
     // any row-removal path that would also close it.
@@ -919,14 +919,14 @@ describe("ui/list folder rows (menu)", () => {
 
     // The registry's teardown signal for the anchored id reaches the
     // tear-down subscriber, which closes the menu.
-    ui.events.emit(EVENTS.LAYER_REMOVED, { id: "rd1" });
+    ui.events.emit(EVENTS.LAYER_RETIRED, { id: "rd1" });
 
     expect(ui.overlayPanel.activeMenu).toBeNull();
   });
 
   it("layer menu closes when the anchored layer is component-deleted", () => {
     // The tear-down subscriber also routes LAYER_DELETED (the component-owned
-    // delete channel) to closeMoreMenu — the same contract as LAYER_REMOVED.
+    // delete channel) to closeMoreMenu — the same contract as LAYER_RETIRED.
     const { ui } = initFixture({
       seedLayout: layoutFromRoles({ overlay: ["roads"] }),
       data: [

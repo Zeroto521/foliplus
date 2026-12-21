@@ -31,7 +31,7 @@ import { EVENTS } from "#core/event/index.js";
  * something else, not a user action, so no hint. `cancelFocus` keeps its
  * "focus cancelled" hint for the Escape path only.
  *
- * Folium's surfaces are event-driven: `bindLayerEvents` subscribes LAYER_OVERLAY_CLEAR
+ * Folium's surfaces are event-driven: `bindLayerEvents` subscribes CONTROL_OVERLAY_CLEAR
  * to the state machine's one close entry (overlayPanel/openSurface.ts), which
  * tears down whichever surface is open; the focus spotlight keeps its own
  * subscription because focus is a map state, not one of those surfaces.
@@ -67,11 +67,11 @@ const closeOverlays = (ui: LayerUI): void => {
   // cannot observe a half-open surface.
   // The producer owns the core origin; a close signal carries no source of
   // its own, and subscribers decide by event name, not by who cleared.
-  ui.eventProducer?.produce(EVENTS.LAYER_OVERLAY_CLEAR);
+  ui.eventProducer?.produce(EVENTS.CONTROL_OVERLAY_CLEAR);
 };
 
 /** Anchor-teardown contract (cross-panel): a floating panel is anchored to a
- *  layer id. Both LAYER_REMOVED (the id left the registry through the generic
+ *  layer id. Both LAYER_RETIRED (the id left the registry through the generic
  *  teardown, id stays registerable) and LAYER_DELETED (the user cleared a
  *  component-owned layer, id stays registerable for the next draw) mean the
  *  anchor's data is going away, so every panel anchored to that id must close
@@ -92,7 +92,7 @@ const subscribeLayerTearDown = (
     if (id === layerId) close();
   };
   const unsubs = [
-    ui.events.on(EVENTS.LAYER_REMOVED, onTorn),
+    ui.events.on(EVENTS.LAYER_RETIRED, onTorn),
     ui.events.on(EVENTS.LAYER_DELETED, onTorn),
   ];
   return () => unsubs.forEach(off => off());

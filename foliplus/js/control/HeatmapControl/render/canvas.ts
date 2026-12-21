@@ -31,7 +31,7 @@ import type { CanvasLabelStyle } from "#ui/index.js";
 /** Render the selected source into hexagons.
  *
  *  `operation` is supplied by a wider write (the filter setter, a content
- *  invalidation) that owes a LAYER_FILTER_CHANGE *after* this render. When
+ *  invalidation) that owes a LAYER_FILTER_CHANGED *after* this render. When
  *  given, this method only queues the terminal count signal on it and lets
  *  the caller raise failures once the whole fan-out is done — so a throwing
  *  count consumer cannot interrupt before the filter notification. Without
@@ -94,7 +94,7 @@ const renderHexagons = (
   if (!aggregated) {
     if (contentChanged && !filterRevalidated) {
       op.emit(
-        EVENTS.LAYER_FILTER_CHANGE,
+        EVENTS.LAYER_FILTER_CHANGED,
         { id: m.layerId },
         { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
       );
@@ -106,7 +106,7 @@ const renderHexagons = (
   m.renderFeatures(features, op);
   if (contentChanged && !filterRevalidated) {
     op.emit(
-      EVENTS.LAYER_FILTER_CHANGE,
+      EVENTS.LAYER_FILTER_CHANGED,
       { id: m.layerId },
       { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
     );

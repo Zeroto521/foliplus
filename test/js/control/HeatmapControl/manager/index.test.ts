@@ -115,7 +115,7 @@ describe("HeatmapManager — style delegation", () => {
 
     expect(touchLayer).toHaveBeenCalledWith(m.layerId);
     // LayerAPI.setLabel wraps this hook in core/layer/runtime/styleCommit; the
-    // component must not publish a second LAYER_STYLE_CHANGE.
+    // component must not publish a second LAYER_STYLE_CHANGED.
     expect(emitSpy).not.toHaveBeenCalled();
   });
 
@@ -214,7 +214,7 @@ describe("HeatmapManager — style delegation", () => {
   it("labelColor and labelSize setters work without a bound panel", () => {
     const m = makeManager();
     // ui is null — the setters own state only; panels refresh via
-    // LAYER_STYLE_CHANGE, so no panel sync happens here.
+    // LAYER_STYLE_CHANGED, so no panel sync happens here.
     expect(() => {
       getCanvasOpts().styleApply!({ label: { color: "#00ff00" } });
       getCanvasOpts().styleApply!({ label: { size: 20 } });
@@ -472,7 +472,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
       panes: [{ name: "srcPane" }],
     });
     filterSpy = vi.fn<(payload: { id: string }) => void>();
-    mgr.events.on(EVENTS.LAYER_FILTER_CHANGE, filterSpy);
+    mgr.events.on(EVENTS.LAYER_FILTER_CHANGED, filterSpy);
   });
 
   afterEach(() => {
@@ -667,7 +667,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
 
     // The manager publishes this event for its own row after every render;
     // consuming it would make each paint schedule another paint.
-    mgr.events.publish(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: mgr.layerId });
+    mgr.events.publish(EVENTS.LAYER_CONTENT_CHANGED, { id: mgr.layerId });
     flushScans();
 
     expect(renderSpy).not.toHaveBeenCalled();
@@ -681,7 +681,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // A content signal schedules the debounced repaint; the selection is
     // cleared before the timer fires, so the callback must bail out instead of
     // rendering an owner that no longer exists.
-    mgr.events.publish(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "src" });
+    mgr.events.publish(EVENTS.LAYER_CONTENT_CHANGED, { id: "src" });
     mgr.selectedLayerId = null;
     expect(() => flushScans()).not.toThrow();
     // The count signal already dropped the caches; the cleared selection then

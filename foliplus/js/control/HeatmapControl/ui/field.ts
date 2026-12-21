@@ -119,7 +119,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     // an open filter panel re-reads it through this notification.
     publish(
       ctrl.mgr.events,
-      EVENTS.LAYER_FILTER_CHANGE,
+      EVENTS.LAYER_FILTER_CHANGED,
       {
         id: ctrl.mgr.layerId,
       },

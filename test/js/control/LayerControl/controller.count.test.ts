@@ -395,14 +395,14 @@ describe("LayerController", () => {
       expect(walkSpy.mock.calls.length).toBe(1);
     });
 
-    it("style event (LAYER_STYLE_CHANGE) does not invalidate the cache", () => {
+    it("style event (LAYER_STYLE_CHANGED) does not invalidate the cache", () => {
       // A style event must NOT bump the count version — only content
-      // changes (LAYER_ITEM_CONTENT_CHANGE) do. If someone rewires the
-      // invalidation to LAYER_SHOWN_CHANGED/LAYER_STYLE_CHANGE, this goes red.
+      // changes (LAYER_CONTENT_CHANGED) do. If someone rewires the
+      // invalidation to LAYER_SHOWN_CHANGED/LAYER_STYLE_CHANGED, this goes red.
       const layer = wrap(makeLeaf(window.L.Polygon));
       manager.registerLayer({ id: "c5", name: "C", layer });
       expect(manager.getFeatureCount("c5")).toBe(1);
-      ensureEvents(map).emit(EVENTS.LAYER_STYLE_CHANGE, { id: "c5" });
+      ensureEvents(map).emit(EVENTS.LAYER_STYLE_CHANGED, { id: "c5" });
       expect(manager.getFeatureCount("c5")).toBe(1);
       expect(walkSpy.mock.calls.length).toBe(1);
     });
@@ -489,12 +489,12 @@ describe("LayerController", () => {
   });
 
   describe("refreshCount", () => {
-    it("emits LAYER_ITEM_CONTENT_CHANGE for a registered overlay layer", () => {
+    it("emits LAYER_CONTENT_CHANGED for a registered overlay layer", () => {
       manager.map.hasLayer.mockReturnValue(false);
       manager.registerLayer({ id: "rc1", name: "RC", layer: { options: {} } });
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
       manager.refreshCount("rc1");
       expect(handler).toHaveBeenCalledWith(
         { id: "rc1" },
@@ -515,7 +515,7 @@ describe("LayerController", () => {
       });
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
       manager.refreshCount("b1");
       expect(handler).not.toHaveBeenCalled();
     });
@@ -539,7 +539,7 @@ describe("LayerController", () => {
       expect(layerInfo?.type).toBe(GEOM_TYPE.POLYGON);
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
       manager.refreshCount("rt");
       expect(handler).toHaveBeenCalledWith(
         { id: "rt" },
@@ -555,7 +555,7 @@ describe("LayerController", () => {
     it("ignores an unknown layer id", () => {
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
       manager.refreshCount("ghost");
       expect(handler).not.toHaveBeenCalled();
       expect(layerMod.revisionStore.get("layer:ghost", manager.map)).toBe(0);
@@ -565,7 +565,7 @@ describe("LayerController", () => {
       layerMod.revisionStore.clear();
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
       manager.registerLayer({ id: "alpha", name: "Alpha", layer: { options: {} } });
       manager.dataChanged("alpha");
       expect(layerMod.revisionStore.get("layer:alpha", manager.map)).toBe(1);
@@ -602,7 +602,7 @@ describe("LayerController", () => {
       layerMod.revisionStore.clear();
       const bus = map.foliplus!.events;
       const handler = vi.fn();
-      bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+      bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
       manager.registerLayer({ id: "once", name: "Once", layer: { options: {} } });
       manager.refreshCount("once");
       expect(layerMod.revisionStore.get("layer:once", manager.map)).toBe(1);
@@ -636,7 +636,7 @@ describe("LayerController", () => {
       // its origin (or the origin were always REFRESH), this would be 0.
       const origins: Array<string | undefined> = [];
       m.events.on(
-        EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+        EVENTS.LAYER_CONTENT_CHANGED,
         (_p: unknown, meta?: { origin?: { kind?: string } }) =>
           origins.push(meta?.origin?.kind),
       );

@@ -33,8 +33,8 @@ async () => {
       filterProvider: model,
       filterSetter: next => {
         filter = next;
-        bus.publish("foliplus:layer:filter-change", { id: ID });
-        bus.publish("foliplus:layer:item-content-change", { id: ID });
+        bus.publish("foliplus:layer:filter-changed", { id: ID });
+        bus.publish("foliplus:layer:content-changed", { id: ID });
       },
     });
     await wait(30);
