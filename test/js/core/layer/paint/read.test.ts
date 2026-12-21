@@ -234,12 +234,13 @@ describe("readLayerPaint — marker", () => {
   });
 
   it("injects the author-declared chassis into the same chain", () => {
-    expect(readLayerPaint(new Marker(), { markerColor: "green" }).color).toBe(
+    expect(readLayerPaint(new Marker(), { declaredMarkerColor: "green" }).color).toBe(
       "#72b026",
     );
     // A live chassis wins over the declaration, exactly like the panel chain.
     expect(
-      readLayerPaint(markerOf({ markerColor: "red" }), { markerColor: "green" }).color,
+      readLayerPaint(markerOf({ markerColor: "red" }), { declaredMarkerColor: "green" })
+        .color,
     ).toBe("#d63e2a");
   });
 
@@ -313,6 +314,20 @@ describe("readLayerPaint — mixed and multicolor", () => {
     expect(paint.colors).toEqual(["#22a06b"]);
   });
 
+  it("pairs the opacity with the leaf painting the primary colour", () => {
+    const paint = readLayerPaint(
+      groupOf(
+        arealOf({ fillColor: "#ff0000", fillOpacity: 0.5 }),
+        arealOf({ fillColor: "#00ff00", fillOpacity: 0.9 }),
+      ),
+    );
+
+    // color is colors[0] (#00ff00), so opacity is that leaf's, not the first
+    // walked leaf's (#ff0000 at 0.5).
+    expect(paint.color).toBe("#00ff00");
+    expect(paint.opacity).toBe(0.9);
+  });
+
   it("prefers a coloured leaf over an empty one for the primary colour", () => {
     const paint = readLayerPaint(
       groupOf(arealOf({}), arealOf({ fillColor: "#22a06b" })),
@@ -363,6 +378,13 @@ describe("readLayerPaint — degenerate trees", () => {
   it("answers the empty paint for an empty group and for undefined", () => {
     expect(readLayerPaint(groupOf()).kind).toBe("none");
     expect(readLayerPaint(undefined)).toEqual(readLayerPaint(groupOf()));
+  });
+
+  it("answers none for a tile or image carrier with no style face", () => {
+    // A GridLayer/TileLayer/ImageOverlay has options but no setStyle and no
+    // marker icon: it paints imagery, not a colour the read can name.
+    expect(readLayerPaint({ options: { opacity: 0.5 } }).kind).toBe("none");
+    expect(readLayerPaint({ options: {}, getContainer: () => null }).kind).toBe("none");
   });
 
   it("returns a frozen paint", () => {

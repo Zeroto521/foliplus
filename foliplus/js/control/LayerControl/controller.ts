@@ -1414,7 +1414,7 @@ class LayerController implements LayerAPI {
     // declaration reader), so it is injected into the one shared chain rather
     // than core growing a second declaration parser.
     return readLayerPaint(info.layer, {
-      markerColor: readDeclaredMarkerColor(info.layer).declared ?? null,
+      declaredMarkerColor: readDeclaredMarkerColor(info.layer).declared ?? null,
     });
   }
 

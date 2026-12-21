@@ -60,12 +60,15 @@ interface LayerPaint {
   readonly colors: readonly string[];
 }
 
-/** Inputs the core read cannot own itself. `markerColor` is the author
+/** Inputs the core read cannot own itself. `declaredMarkerColor` is the author
  *  declared `foliplus={"marker_color": ...}` value: the control layer owns the
  *  declaration reader, so it injects that segment into the same chassis chain
- *  the panel row uses instead of core growing a second declaration parser. */
+ *  the panel row uses instead of core growing a second declaration parser. It
+ *  never overrides a live icon option - the live `options.markerColor` is the
+ *  actual paint and wins first; this is only the fallback segment after the
+ *  author's own chassis. */
 interface PaintReadOptions {
-  readonly markerColor?: string | null;
+  readonly declaredMarkerColor?: string | null;
 }
 
 /** One leaf's own options object, or {} when it has none or a hostile getter
@@ -180,9 +183,9 @@ const readLeafPaints = (
  *  and the distinct colour set (sorted) with `multicolor`. An empty tree
  *  answers an empty paint rather than inventing a colour. */
 const readLayerPaint = (layer: unknown, opts: PaintReadOptions = {}): LayerPaint => {
-  const painted = [...readLeafPaints(layer, opts.markerColor ?? null).values()].filter(
-    p => p.color !== "",
-  );
+  const painted = [
+    ...readLeafPaints(layer, opts.declaredMarkerColor ?? null).values(),
+  ].filter(p => p.color !== "");
   const colors = [...new Set(painted.map(p => p.color))].sort();
   const faces = new Set(painted.map(p => p.kind));
   const primary = painted.find(p => p.color === colors[0]);

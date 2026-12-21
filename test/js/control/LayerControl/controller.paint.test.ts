@@ -4,7 +4,7 @@
 // registry boundary (unknown id null, registered id with no carrier an empty
 // paint), the drawn summary of a real tree, and the mounted facade.
 import { initFixture } from "./ui/fixture.js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("LayerAPI.getPaint", () => {
   const wrap = (...leaves: unknown[]) => ({
@@ -108,5 +108,29 @@ describe("LayerAPI.getPaint", () => {
     // Paint is a property of the carrier, not of its visibility: a hidden
     // layer keeps its colours (a legend must not go blank on a toggle).
     expect(manager.getPaint("hid1")?.color).toBe("#22a06b");
+  });
+
+  it("answers none for a delegated surface with no readable leaf paint", () => {
+    const { manager } = initFixture();
+    manager.map.hasLayer.mockReturnValue(true);
+    manager.registerLayer({
+      id: "hm1",
+      name: "Heatmap",
+      role: "overlay",
+      layer: { options: {} },
+      styleProvider: () => ({ borderColor: "#ff0000" }),
+      styleApply: vi.fn(),
+    } as never);
+
+    // The provider's paint lives on its own canvas, not on Leaflet options:
+    // the read declines to fabricate it and answers the empty paint.
+    expect(manager.getPaint("hm1")).toEqual({
+      kind: "none",
+      color: "",
+      border: "",
+      opacity: 1,
+      multicolor: false,
+      colors: [],
+    });
   });
 });
