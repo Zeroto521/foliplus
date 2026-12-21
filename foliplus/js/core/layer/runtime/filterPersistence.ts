@@ -1,4 +1,4 @@
-// core/layer/model/filterDoc — the filter segment of the one LayerDoc intent record.
+// core/layer/runtime/filterPersistence — the filter segment of the one LayerDoc intent record.
 //
 // The filter runtime hands back a whole FilterRecord; its one persisted home is
 // layers[id].filter[namespace] = { value, owned } inside the LayerDoc intent
@@ -10,13 +10,10 @@ import {
   type FilterRecord,
   type LayerFilterState,
   toFilterRecord,
-} from "./filterIntent.js";
-import type { FilterStoreAdapter } from "./filterSource.js";
-import {
-  type LayerIntentDoc,
-  type LayerIntentEntry,
-  layerIntentDomainOf,
-} from "./intentDoc.js";
+} from "../model/filterIntent.js";
+import type { FilterStoreAdapter } from "../model/filterSource.js";
+import { LAYER_DOC_DOMAINS } from "../model/layerDoc/index.js";
+import type { LayerIntentDoc, LayerIntentEntry } from "../model/layerDoc/type.js";
 import type { MapLike } from "#platform/type.js";
 
 /** A stored layer entry is empty when it carries no override, label or filter:
@@ -68,7 +65,7 @@ const createLayerDocFilterAdapter = (map: MapLike): FilterStoreAdapter => ({
   read: () => {
     const parsed: Record<string, { filter?: LayerFilterState }> = {};
     for (const [layerId, state] of Object.entries(
-      layerIntentDomainOf(map).read()?.layers ?? {},
+      LAYER_DOC_DOMAINS.intent.of(map).read()?.layers ?? {},
     )) {
       if (state.filter) parsed[layerId] = { filter: state.filter };
     }
@@ -78,9 +75,9 @@ const createLayerDocFilterAdapter = (map: MapLike): FilterStoreAdapter => ({
     // A filter write is a user gesture, not a per-frame stream: it applies in
     // order with every pending intent update and writes before returning, so a
     // reload can never observe the previous record.
-    layerIntentDomainOf(map).submitSync(intent =>
-      withFilterRecord(intent ?? {}, filters),
-    );
+    LAYER_DOC_DOMAINS.intent
+      .of(map)
+      .submitSync(intent => withFilterRecord(intent ?? {}, filters));
   },
 });
 
