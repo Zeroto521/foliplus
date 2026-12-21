@@ -192,4 +192,43 @@ describe("layerDoc", () => {
     flushLayerDoc(map);
     expect(stored()).toEqual({ version: 2, intent: { first: 4, second: 5 } });
   });
+
+  it("keeps the domain message when another writer brings a conflicting codec", () => {
+    const first = opaqueCodec();
+    layerDocDomainOf(map, "ui", first, WRITER);
+    // The kernel refuses a second parser for the loaded slice; this module
+    // translates that refusal into its own domain-specific message.
+    expect(() => layerDocDomainOf(map, "ui", opaqueCodec(), {})).toThrow(
+      /^\[LayerDoc\] layer_doc domain "ui" is already registered by another codec/,
+    );
+  });
+
+  it("ignores a release for an unknown map or a codec the domain never bound", () => {
+    const codec = opaqueCodec();
+    const handle = layerDocDomainOf(map, "ui", codec, WRITER);
+    layerDocDomainDispose(
+      { getContainer: () => ({ id: "never" }) },
+      "ui",
+      codec,
+      WRITER,
+    );
+    layerDocDomainDispose(map, "ui", opaqueCodec(), WRITER);
+    // Neither call released the real entry: the cached handle is still there.
+    expect(layerDocDomainOf(map, "ui", codec, WRITER)).toBe(handle);
+  });
+
+  it("ignores a repeated release", () => {
+    const codec = opaqueCodec();
+    const first = layerDocDomainOf(map, "ui", codec, WRITER);
+    layerDocDomainDispose(map, "ui", codec, WRITER);
+    // The writer entry is gone; a second release must be a no-op, not a
+    // teardown throw. A fresh registration proves the entry was recreated.
+    layerDocDomainDispose(map, "ui", codec, WRITER);
+    expect(layerDocDomainOf(map, "ui", codec, WRITER)).not.toBe(first);
+  });
+
+  // record.ts:131 (`throw error`) is the only uncovered line left: the kernel
+  // can only refuse a domain it never accepted, and a codec that reaches this
+  // catch with the same identity as the registration was already accepted by
+  // it, so the branch is a defensive fallback rather than a reachable path.
 });
