@@ -50,6 +50,13 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   // decision snapshot (header identity, whether the panel subscribes).
   const currentInfo = () => ui.c.layerRegistry.get(layerId);
 
+  // One normalisation for the type word: a null/empty probe reads "unknown".
+  // The row and the header glyph read the same helper, so they cannot disagree.
+  const geometryTypeOf = (info: ReturnType<typeof currentInfo>): string => {
+    const raw = info ? ui.c.surfaceFor(info).geometryType() : null;
+    return !raw ? "unknown" : raw;
+  };
+
   const buildRows = (): AttrRow[] => {
     const info = currentInfo();
     const rows: AttrRow[] = [];
@@ -77,8 +84,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
     // family (there is no MIXED type). The feature count beside it stays the
     // geometry census of recognised geometry-family leaves regardless of which
     // type word is shown.
-    const rawGtype = info ? ui.c.surfaceFor(info).geometryType() : null;
-    const gtype = !rawGtype ? "unknown" : rawGtype;
+    const gtype = geometryTypeOf(info);
     // A basemap has no data geometry, so name it by what it is rather than by
     // a geometry type it never had; a custom layer ships its own logo instead
     // of a geometry glyph — same rowView decision tree, same labels.
@@ -192,8 +198,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   // iconSvg is the layer's own logo (basemaps and custom layers ship one);
   // otherwise fall back to the geometry glyph the layer row shows.
   const openLayer = layerInfo?.layer ?? null;
-  const openGtype =
-    (layerInfo ? ui.c.surfaceFor(layerInfo).geometryType() : null) || "unknown";
+  const openGtype = geometryTypeOf(layerInfo);
   const typeSvg =
     layerInfo?.iconSvg ??
     (isColor

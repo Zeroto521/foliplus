@@ -189,8 +189,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/attr.ts",
-    line: 289,
-    lines: [289],
+    line: 294,
+    lines: [294],
     reason: "attribute panel owns its events.on subscription",
   },
   {
