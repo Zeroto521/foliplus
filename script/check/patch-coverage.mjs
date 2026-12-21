@@ -38,6 +38,7 @@
  * stays a standalone check; run it before push.
  */
 import { DEFAULT_CONFIG, readCodecovConfig } from "./codecov-config.mjs";
+import { parseArgs as parseCliArgs } from "../args.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -417,33 +418,26 @@ const readPatchTarget = (cwd = process.cwd()) => {
   return config.patch / 100;
 };
 
+const CLI_SPEC = {
+  base: { type: "string", default: DEFAULT_BASE, desc: "Base ref" },
+  threshold: { type: "number", desc: "Patch target override (percent)" },
+  coverage: { type: "string", default: DEFAULT_COVERAGE, desc: "LCOV report" },
+  "py-coverage": { type: "string", default: DEFAULT_PY_COVERAGE, desc: "Python coverage report" },
+  cwd: { type: "string", default: process.cwd(), desc: "Repository root" },
+};
+
+/** The shared parser owns the grammar; an unknown argument stays a warning. */
 const parseArgs = argv => {
-  const opts = {
-    base: DEFAULT_BASE,
-    threshold: null,
-    coverage: DEFAULT_COVERAGE,
-    pyCoverage: DEFAULT_PY_COVERAGE,
-    cwd: process.cwd(),
-    help: false,
+  const parsed = parseCliArgs(argv, CLI_SPEC);
+  for (const error of parsed.errors) console.error(`[patch-coverage] ${error}`);
+  return {
+    base: parsed.base,
+    threshold: parsed.threshold === false ? null : parsed.threshold,
+    coverage: parsed.coverage,
+    pyCoverage: parsed["py-coverage"],
+    cwd: parsed.cwd,
+    help: parsed.help,
   };
-  for (const a of argv) {
-    if (a === "--help" || a === "-h") {
-      opts.help = true;
-    } else if (a.startsWith("--base=")) {
-      opts.base = a.slice(7);
-    } else if (a.startsWith("--threshold=")) {
-      opts.threshold = parseFloat(a.slice(12));
-    } else if (a.startsWith("--coverage=")) {
-      opts.coverage = a.slice(11);
-    } else if (a.startsWith("--py-coverage=")) {
-      opts.pyCoverage = a.slice(14);
-    } else if (a.startsWith("--cwd=")) {
-      opts.cwd = a.slice(6);
-    } else {
-      console.error(`[patch-coverage] unknown arg: ${a}`);
-    }
-  }
-  return opts;
 };
 
 const printHelp = () => {
