@@ -699,10 +699,10 @@ class TestComponentIdentityTables:
         production = "\n".join(_read(path) for path in _production_ts_files())
         stems = _IDENTITY_STEM.findall(production)
         assert len(stems) == 8, stems
-        fields = _IDENTITY_FIELD.findall(production)
-        assert any(kind == "storageSuffix" for kind, _ in fields), (
-            "no storageSuffix override scanned"
-        )
+        # One stem derives every identity field: no control-specific storage
+        # exception and no override table may come back.
+        assert "IDENTITY_OVERRIDES" not in production
+        assert "export_rect" not in production
 
     def test_red_value_drift(self):
         registry = _read(_REGISTRY_TS).replace(
