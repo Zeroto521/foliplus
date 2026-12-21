@@ -451,7 +451,9 @@ _JS_ROOT = PKG / "js"
 _COMPONENTS_ENTRY = re.compile(r'^\s{2}(\w+): "(\w+)",', re.M)
 # The entry either spells the namespace literally or reads the IDENTITY token
 # from its const module: both are one declaration, so both forms parse.
-_NAMESPACE_CALL = re.compile(r'coreOwnerNamespace\((?:"([^"]+)"|([\w.]+))\)')
+_NAMESPACE_CALL = re.compile(
+    r'^\s*(?:\.\.\.)?coreOwnerNamespace\((?:"([^"]+)"|([\w.]+))\),?\s*$', re.M
+)
 _IDENTITY_FIELD = re.compile(
     r'(?:^|[{,]\s*)(namespace|idPrefix|storageSuffix): "([^"]+)"', re.M
 )
@@ -496,7 +498,9 @@ def _namespace_of(
 
     A literal argument is the value; a token argument resolves to the one
     ``namespace`` field of the entry's const module, so the declaration can
-    move next to the artifact tokens without the guard losing it.
+    move next to the artifact tokens without the guard losing it. The const
+    module is the one location a control's identity tokens live; a control
+    without one reports the missing file rather than passing silently.
     """
     calls = _NAMESPACE_CALL.findall(_source(entry, sources))
     if len(calls) != 1:
@@ -705,6 +709,15 @@ class TestComponentIdentityTables:
         )
         assert any("declared by both" in f for f in findings), findings
 
+    def test_red_commented_out_namespace_is_not_a_declaration(self):
+        entry = _CONTROL_JS_DIR / "SearchControl" / "index.ts"
+        text = _read(entry).replace(
+            "coreOwnerNamespace(IDENTITY.namespace)",
+            "// coreOwnerNamespace(IDENTITY.namespace)",
+        )
+        findings = component_identity_findings({_rel(entry): text})
+        assert any("exactly one coreOwnerNamespace" in f for f in findings), findings
+
     def test_red_unknown_artifact_stem(self):
         const = _CONTROL_JS_DIR / "MeasureControl" / "const.ts"
         text = _read(const).replace(
@@ -730,6 +743,26 @@ class TestComponentIdentityTables:
         assert findings == [
             "GhostControl: stale override (reason) - the case no longer occurs"
         ]
+
+    def test_artifact_override_is_honored_only_while_needed(self, monkeypatch):
+        const = _CONTROL_JS_DIR / "MeasureControl" / "const.ts"
+        monkeypatch.setitem(_ARTIFACT_STEM_OVERRIDES, _rel(const), "test reason")
+        # No violating value -> the override is stale.
+        assert any("stale override" in f for f in component_identity_findings())
+        # A violating value -> the override is used and suppresses the finding.
+        changed = _read(const).replace(
+            'storageSuffix: "measure"', 'storageSuffix: "ghost"'
+        )
+        findings = component_identity_findings({_rel(const): changed})
+        assert not any("unknown component stem" in f for f in findings), findings
+        assert not any("stale override" in f for f in findings), findings
+
+    def test_every_override_carries_a_reason(self):
+        for key, reason in {
+            **_NAMESPACE_STEM_OVERRIDES,
+            **_ARTIFACT_STEM_OVERRIDES,
+        }.items():
+            assert reason.strip(), f"{key}: override reason must not be empty"
 
     def test_namespace_override_is_honored_only_while_needed(self, monkeypatch):
         measure = _CONTROL_JS_DIR / "MeasureControl" / "const.ts"

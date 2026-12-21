@@ -205,8 +205,12 @@ class InteractionManager {
     this.shortcuts = this.shortcuts.filter(s => s.registration !== registration);
   }
 
-  /** Unregister all shortcuts for a component (every instance). */
-  unregister(component: string): void {
+  /** Unregister every shortcut of a component (all instances).
+   *
+   *  A mount's own teardown uses the cleanup returned by `register()` instead;
+   *  this is the explicit component-wide reset, named so a caller cannot reach
+   *  for it by accident. */
+  unregisterAllInstances(component: string): void {
     const removed = this.shortcuts.filter(s => s.component === component);
     this.detach(removed);
     this.shortcuts = this.shortcuts.filter(s => s.component !== component);

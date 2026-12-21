@@ -42,7 +42,7 @@ describe("InteractionManager", () => {
     ensureInteraction(map).register("Test", [{ key: "Enter", element: el, handler }]);
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(handler).toHaveBeenCalledTimes(1);
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
   });
 
   it("element-level shortcut does not fire on non-matching key", async () => {
@@ -53,7 +53,7 @@ describe("InteractionManager", () => {
     ensureInteraction(map).register("Test", [{ key: "Escape", element: el, handler }]);
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(handler).not.toHaveBeenCalled();
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
   });
 
   it("once option auto-removes after first trigger", async () => {
@@ -67,7 +67,7 @@ describe("InteractionManager", () => {
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(handler).toHaveBeenCalledTimes(1);
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
   });
 
   it("unregister removes all shortcuts for a component", async () => {
@@ -76,7 +76,7 @@ describe("InteractionManager", () => {
     const el = document.createElement("input");
     const handler = vi.fn();
     ensureInteraction(map).register("Test", [{ key: "Escape", element: el, handler }]);
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(handler).not.toHaveBeenCalled();
   });
@@ -91,7 +91,7 @@ describe("InteractionManager", () => {
     ]);
     el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     expect(handler).toHaveBeenCalledTimes(1);
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
     // Unregister must remove the correct event type, not just "keydown"
     el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     expect(handler).toHaveBeenCalledTimes(1);
@@ -111,7 +111,7 @@ describe("InteractionManager", () => {
     document.dispatchEvent(event);
     expect(handler).toHaveBeenCalledTimes(1);
     expect(stop).not.toHaveBeenCalled();
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
   });
 
   it("default swallow holds for document-level events (preventDefault + stopPropagation)", async () => {
@@ -128,7 +128,7 @@ describe("InteractionManager", () => {
     expect(handler).toHaveBeenCalledTimes(1);
     expect(prevent).toHaveBeenCalled();
     expect(stop).toHaveBeenCalled();
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
   });
 
   it("container option filters by focus", async () => {
@@ -151,7 +151,7 @@ describe("InteractionManager", () => {
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
     );
     expect(handler).toHaveBeenCalledTimes(1);
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
     document.body.removeChild(container);
   });
 
@@ -181,8 +181,8 @@ describe("InteractionManager", () => {
     expect(containerHandler).toHaveBeenCalledTimes(1);
     expect(docHandler).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("DocFallback");
-    ensureInteraction(map).unregister("Focused");
+    ensureInteraction(map).unregisterAllInstances("DocFallback");
+    ensureInteraction(map).unregisterAllInstances("Focused");
     document.body.removeChild(container);
   });
 
@@ -215,8 +215,8 @@ describe("InteractionManager", () => {
     expect(innerHandler).toHaveBeenCalledTimes(1);
     expect(outerHandler).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("Outer");
-    ensureInteraction(map).unregister("Inner");
+    ensureInteraction(map).unregisterAllInstances("Outer");
+    ensureInteraction(map).unregisterAllInstances("Inner");
     document.body.removeChild(outer);
   });
 
@@ -249,8 +249,8 @@ describe("InteractionManager", () => {
     expect(outerHandler).toHaveBeenCalledTimes(1);
     expect(innerHandler).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("Inner");
-    ensureInteraction(map).unregister("Outer");
+    ensureInteraction(map).unregisterAllInstances("Inner");
+    ensureInteraction(map).unregisterAllInstances("Outer");
     document.body.removeChild(outer);
   });
 
@@ -271,7 +271,7 @@ describe("InteractionManager", () => {
     );
     expect(handler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
   });
 
   it("element-level meta modifier requires metaKey", async () => {
@@ -293,7 +293,7 @@ describe("InteractionManager", () => {
     );
     expect(handler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
   });
 
   it("element-level shift modifier requires shiftKey", async () => {
@@ -315,7 +315,7 @@ describe("InteractionManager", () => {
     );
     expect(handler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
   });
 
   it("element-level alt modifier requires altKey", async () => {
@@ -337,7 +337,7 @@ describe("InteractionManager", () => {
     );
     expect(handler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
   });
 
   it("register third-arg container applies default container to unscoped defs", async () => {
@@ -369,7 +369,7 @@ describe("InteractionManager", () => {
     expect(unscopedHandler).toHaveBeenCalledTimes(1);
     expect(scopedHandler).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
     document.body.removeChild(defaultContainer);
     document.body.removeChild(ownContainer);
   });
@@ -398,8 +398,8 @@ describe("InteractionManager", () => {
     expect(containerHandler).toHaveBeenCalledTimes(1);
     expect(noContainerHandler).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("NoContainer");
-    ensureInteraction(map).unregister("Container");
+    ensureInteraction(map).unregisterAllInstances("NoContainer");
+    ensureInteraction(map).unregisterAllInstances("Container");
     document.body.removeChild(container);
   });
 
@@ -425,8 +425,8 @@ describe("InteractionManager", () => {
     expect(noContainerHandler).toHaveBeenCalledTimes(1);
     expect(containerHandler).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("NoContainer");
-    ensureInteraction(map).unregister("Container");
+    ensureInteraction(map).unregisterAllInstances("NoContainer");
+    ensureInteraction(map).unregisterAllInstances("Container");
     document.body.removeChild(container);
   });
 
@@ -450,7 +450,7 @@ describe("InteractionManager", () => {
     el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(handler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("Test");
+    ensureInteraction(map).unregisterAllInstances("Test");
     document.body.removeChild(wrapper);
   });
 
@@ -502,7 +502,7 @@ describe("InteractionManager", () => {
     im.register("El", [{ key: "Enter", element: el, handler: vi.fn() }]);
     const handler = im["shortcuts"][0].elementHandler;
     expect(typeof handler).toBe("function");
-    im.unregister("El");
+    im.unregisterAllInstances("El");
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0][0]).toBe("keydown");
     expect(spy.mock.calls[0][1]).toBe(handler);
@@ -527,7 +527,7 @@ describe("InteractionManager", () => {
     im.register("El", [{ key: "Enter", element: el, event: "mousedown", handler }]);
     el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     expect(handler).toHaveBeenCalledTimes(1);
-    im.unregister("El");
+    im.unregisterAllInstances("El");
     el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     expect(handler).toHaveBeenCalledTimes(1);
   });
@@ -541,7 +541,7 @@ describe("InteractionManager", () => {
     const b = vi.fn();
     im.register("A", [{ key: "Enter", element: elA, handler: a }]);
     im.register("B", [{ key: "Enter", element: elB, handler: b }]);
-    im.unregister("A");
+    im.unregisterAllInstances("A");
     elB.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(b).toHaveBeenCalledTimes(1);
     elA.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
@@ -613,8 +613,8 @@ describe("InteractionManager", () => {
     expect(docHandler).toHaveBeenCalledTimes(1);
     expect(containerHandler).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("DocFallback");
-    ensureInteraction(map).unregister("Scoped");
+    ensureInteraction(map).unregisterAllInstances("DocFallback");
+    ensureInteraction(map).unregisterAllInstances("Scoped");
     document.body.removeChild(container);
   });
 
@@ -685,8 +685,8 @@ describe("InteractionManager", () => {
     expect(containerHandler).toHaveBeenCalledTimes(1);
     expect(docHandler).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("ContainerFirst");
-    ensureInteraction(map).unregister("DocSecond");
+    ensureInteraction(map).unregisterAllInstances("ContainerFirst");
+    ensureInteraction(map).unregisterAllInstances("DocSecond");
     document.body.removeChild(container);
   });
 
@@ -709,8 +709,8 @@ describe("InteractionManager", () => {
     expect(handler2).toHaveBeenCalledTimes(1);
     expect(handler1).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("First");
-    ensureInteraction(map).unregister("Second");
+    ensureInteraction(map).unregisterAllInstances("First");
+    ensureInteraction(map).unregisterAllInstances("Second");
   });
 
   it("last-registered shortcut wins even when priorities differ only by 0", async () => {
@@ -731,9 +731,9 @@ describe("InteractionManager", () => {
     expect(handler1).not.toHaveBeenCalled();
     expect(handler2).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("A");
-    ensureInteraction(map).unregister("B");
-    ensureInteraction(map).unregister("C");
+    ensureInteraction(map).unregisterAllInstances("A");
+    ensureInteraction(map).unregisterAllInstances("B");
+    ensureInteraction(map).unregisterAllInstances("C");
   });
 
   it("destroy also works when map.foliplus was not pre-existing", async () => {
@@ -761,7 +761,7 @@ describe("InteractionManager", () => {
     );
     expect(handler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("CtrlMod");
+    ensureInteraction(map).unregisterAllInstances("CtrlMod");
   });
 
   it("handleEvent filters document-level meta modifier", async () => {
@@ -779,7 +779,7 @@ describe("InteractionManager", () => {
     );
     expect(handler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("MetaMod");
+    ensureInteraction(map).unregisterAllInstances("MetaMod");
   });
 
   it("handleEvent filters document-level shift modifier", async () => {
@@ -797,7 +797,7 @@ describe("InteractionManager", () => {
     );
     expect(handler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("ShiftMod");
+    ensureInteraction(map).unregisterAllInstances("ShiftMod");
   });
 
   it("handleEvent filters document-level alt modifier", async () => {
@@ -815,7 +815,7 @@ describe("InteractionManager", () => {
     );
     expect(handler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("AltMod");
+    ensureInteraction(map).unregisterAllInstances("AltMod");
   });
 
   it("handleEvent dispatches to only the highest-priority matching shortcut", async () => {
@@ -842,8 +842,8 @@ describe("InteractionManager", () => {
     expect(handler2).toHaveBeenCalledTimes(1);
     expect(handler1).not.toHaveBeenCalled();
 
-    ensureInteraction(map).unregister("Low");
-    ensureInteraction(map).unregister("High");
+    ensureInteraction(map).unregisterAllInstances("Low");
+    ensureInteraction(map).unregisterAllInstances("High");
     document.body.removeChild(container);
   });
 
@@ -876,8 +876,8 @@ describe("InteractionManager", () => {
     expect(keyHandler).toHaveBeenCalledTimes(1);
     expect(mouseHandler).toHaveBeenCalledTimes(1);
 
-    ensureInteraction(map).unregister("Key");
-    ensureInteraction(map).unregister("Mouse");
+    ensureInteraction(map).unregisterAllInstances("Key");
+    ensureInteraction(map).unregisterAllInstances("Mouse");
     document.body.removeChild(container);
   });
 
@@ -906,7 +906,7 @@ describe("InteractionManager", () => {
       el.dispatchEvent(event);
       expect(event.defaultPrevented).toBe(false);
       expect(handler).not.toHaveBeenCalled();
-      ensureInteraction(map).unregister("Guard");
+      ensureInteraction(map).unregisterAllInstances("Guard");
       document.body.removeChild(container);
     });
 
@@ -930,7 +930,7 @@ describe("InteractionManager", () => {
       });
       el.dispatchEvent(event);
       expect(handler).not.toHaveBeenCalled();
-      ensureInteraction(map).unregister("Guard");
+      ensureInteraction(map).unregisterAllInstances("Guard");
       document.body.removeChild(container);
     });
 
@@ -955,7 +955,7 @@ describe("InteractionManager", () => {
       });
       el.dispatchEvent(event);
       expect(handler).not.toHaveBeenCalled();
-      ensureInteraction(map).unregister("Guard");
+      ensureInteraction(map).unregisterAllInstances("Guard");
       document.body.removeChild(container);
     });
 
@@ -980,7 +980,7 @@ describe("InteractionManager", () => {
       });
       el.dispatchEvent(event);
       expect(handler).toHaveBeenCalledTimes(1);
-      ensureInteraction(map).unregister("Guard");
+      ensureInteraction(map).unregisterAllInstances("Guard");
       document.body.removeChild(container);
     });
 
@@ -1005,7 +1005,7 @@ describe("InteractionManager", () => {
       });
       el.dispatchEvent(event);
       expect(handler).toHaveBeenCalledTimes(1);
-      ensureInteraction(map).unregister("Guard");
+      ensureInteraction(map).unregisterAllInstances("Guard");
       document.body.removeChild(container);
     });
 
@@ -1033,7 +1033,7 @@ describe("InteractionManager", () => {
       // shortcut matcher proceeds. No Enter shortcut is registered, so
       // handler is not called, but the guard's early return did not run.
       expect(handler).not.toHaveBeenCalled();
-      ensureInteraction(map).unregister("Guard");
+      ensureInteraction(map).unregisterAllInstances("Guard");
       document.body.removeChild(container);
     });
 
@@ -1060,7 +1060,7 @@ describe("InteractionManager", () => {
       });
       el.dispatchEvent(event);
       expect(handler).not.toHaveBeenCalled();
-      ensureInteraction(map).unregister("Guard");
+      ensureInteraction(map).unregisterAllInstances("Guard");
       document.body.removeChild(container);
     });
 
@@ -1085,7 +1085,7 @@ describe("InteractionManager", () => {
       });
       el.dispatchEvent(event);
       expect(handler).not.toHaveBeenCalled();
-      ensureInteraction(map).unregister("Guard");
+      ensureInteraction(map).unregisterAllInstances("Guard");
       document.body.removeChild(container);
     });
   });

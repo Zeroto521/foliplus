@@ -27,19 +27,11 @@
  */
 import { help, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
+import { PrettierOptions } from "./prettierConfig.mjs";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
-import { format, resolveConfig } from "prettier";
+import { format } from "prettier";
 import { pathToFileURL } from "url";
-
-// Same repo-config resolution as emit-config-schema.mjs: prettier's bare
-// defaults would not match what format:check enforces on the committed file.
-// The argument must be a file path (package.json) so discovery starts in the
-// repo root.
-const PrettierOptions =
-  (await resolveConfig(resolve(repoRoot(import.meta.url), "package.json"), {
-    editorconfig: false,
-  })) ?? {};
 
 const SPEC = {
   json: {

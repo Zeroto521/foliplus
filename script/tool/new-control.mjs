@@ -427,10 +427,15 @@ Manual next steps:
   1. Implement buildDOM() / __init__ kwargs / _config_fields as needed
   2. Add real locale strings to foliplus/locale/${name}.{en,zh}.json
      (test_locale.py derives _JS_USED_KEYS dynamically via scan-locale-key.mjs)
-  3. If the control participates in mode locking or EventBus, register it in
-     foliplus/js/core/mode.ts and foliplus/js/core/event/const.ts
-  4. If the control exposes a typed CONFIG shape, extend foliplus/js/type/global.d.ts
-  5. Run: make build-js-dev && make test-python && npm test
+  3. Regenerate the JSON-derived artifacts (the roster and the CONFIG schema):
+     python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json
+     node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json
+     node script/build/emit-component-registry.mjs --json foliplus/.build/js/config-schema.json
+  4. If the control participates in mode locking or EventBus, give it a role in
+     MODE_ROLE (foliplus/js/core/lifecycle/component.ts) and register its
+     events in foliplus/js/core/event/const.ts
+  5. If the control exposes a typed CONFIG shape, extend foliplus/js/type/global.d.ts
+  6. Run: make build-js-dev && make test-python && npm test
 `);
 };
 
