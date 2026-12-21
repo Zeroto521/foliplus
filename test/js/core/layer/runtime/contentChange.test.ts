@@ -29,7 +29,7 @@ describe("ContentChangeChannel", () => {
     const map = makeMap();
     const bus = ensureEvents(map);
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+    bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
 
     contentChangeOf(map).notify("a");
 
@@ -59,7 +59,7 @@ describe("ContentChangeChannel", () => {
     const order: string[] = [];
     const channel = contentChangeOf(map);
     channel.onInvalidate(id => order.push(`invalidate:${id}`));
-    ensureEvents(map).on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, ({ id }) =>
+    ensureEvents(map).on(EVENTS.LAYER_CONTENT_CHANGED, ({ id }) =>
       order.push(`event:${id}`),
     );
 
@@ -73,7 +73,7 @@ describe("ContentChangeChannel", () => {
     const order: string[] = [];
     const channel = contentChangeOf(map);
     let reentered = false;
-    ensureEvents(map).on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, ({ id }) => {
+    ensureEvents(map).on(EVENTS.LAYER_CONTENT_CHANGED, ({ id }) => {
       order.push(`event:${id}`);
       if (reentered) return;
       reentered = true;
@@ -110,7 +110,7 @@ describe("ContentChangeChannel", () => {
     const map = makeMap();
     const bus = ensureEvents(map);
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+    bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
     contentChangeOf(map).onInvalidate(() => {
       throw new Error("invalidate boom");
     });
@@ -127,7 +127,7 @@ describe("ContentChangeChannel", () => {
     channel.setFallbackInvalidator(id => order.push(`fallback:${id}`));
     const unbind = channel.onInvalidate(id => order.push(`hook:${id}`));
     unbind();
-    ensureEvents(map).on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, ({ id }) => {
+    ensureEvents(map).on(EVENTS.LAYER_CONTENT_CHANGED, ({ id }) => {
       order.push(`event:${id}`);
       if (id === "a") {
         channel.notify("b");
@@ -146,7 +146,7 @@ describe("ContentChangeChannel", () => {
     const map = makeMap();
     const bus = ensureEvents(map);
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+    bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
     const api = ensureLayerAPI(map);
 
     api.dataChanged("");
@@ -160,7 +160,7 @@ describe("ContentChangeChannel", () => {
     const map = makeMap();
     const bus = ensureEvents(map);
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+    bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
     const api = ensureLayerAPI(map);
     const layers = api.createLayers({ id: "known", name: "Known", panes: [] });
     layers.register();

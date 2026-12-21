@@ -1,5 +1,5 @@
 // test/js/core/layer/runtime/filterRuntime.change - the core runtime is the
-// single LAYER_FILTER_CHANGE emitter: one notification per top-level changed
+// single LAYER_FILTER_CHANGED emitter: one notification per top-level changed
 // command, none for a no-op/invalid/unchanged one, and one for a nested write.
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
@@ -58,7 +58,7 @@ const alwaysExists = () => true;
 
 const watch = (map: ReturnType<typeof mapOf>) => {
   const spy = vi.fn();
-  ensureEvents(map as never).on(EVENTS.LAYER_FILTER_CHANGE, spy);
+  ensureEvents(map as never).on(EVENTS.LAYER_FILTER_CHANGED, spy);
   return spy;
 };
 

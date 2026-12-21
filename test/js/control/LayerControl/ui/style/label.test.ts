@@ -76,7 +76,7 @@ describe("content-change label replay", () => {
 
     for (let i = 0; i < 5; i++) {
       children.push(labelLeaf(`f${i}`));
-      ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+      ensureEvents(ui.c.map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
     }
     // Five content changes, one pending frame: no rebuild yet.
     expect(renderLabels).not.toHaveBeenCalled();
@@ -91,7 +91,7 @@ describe("content-change label replay", () => {
     // No config: getConfig answers the default, show=false.
     const renderLabels = vi.spyOn(ui.c.label, "renderLabels").mockReturnValue([]);
 
-    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(ui.c.map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
     flushStyleDimApply(FACE.LABEL, "grp1");
     expect(renderLabels).not.toHaveBeenCalled();
   });
@@ -101,7 +101,7 @@ describe("content-change label replay", () => {
     turnLabelsOn();
     const renderLabels = vi.spyOn(ui.c.label, "renderLabels").mockReturnValue([]);
 
-    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(ui.c.map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
 
     manager.unregisterLayer("grp1");
     flushStyleDimApply(FACE.LABEL, "grp1");
@@ -115,7 +115,7 @@ describe("content-change label replay", () => {
     // Minimal panel chrome so closeStylePanel finds stylePanelLayerId.
     openSurface(ui, { kind: "style", layerId: "grp1" });
 
-    ensureEvents(ui.c.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(ui.c.map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
     expect(renderLabels).not.toHaveBeenCalled();
 
     closeStylePanel(ui, false);

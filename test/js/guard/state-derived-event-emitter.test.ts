@@ -1,8 +1,8 @@
 // test/js/guard/state-derived-event-emitter - state-derived layer events have
 // exactly one declared emitter per event.
 //
-// The state-derived migration moves LAYER_FILTER_CHANGE / LAYER_VISIBILITY_INTENT_CHANGED /
-// LAYER_VIEW_CHANGED / LAYER_SHOWN_CHANGED / LAYER_STYLE_CHANGE from their controls
+// The state-derived migration moves LAYER_FILTER_CHANGED / LAYER_VISIBILITY_INTENT_CHANGED /
+// LAYER_VIEW_CHANGED / LAYER_SHOWN_CHANGED / LAYER_STYLE_CHANGED from their controls
 // into core. While the migration is in flight, each event keeps an exact,
 // reasoned list of files still allowed to emit it; the list only shrinks. This
 // guard parses real
@@ -21,14 +21,14 @@ const MIN_FILES = 100;
 
 /** The state-derived events, by EVENTS member name. */
 const STATE_DERIVED = [
-  "LAYER_FILTER_CHANGE",
+  "LAYER_FILTER_CHANGED",
   "LAYER_VISIBILITY_INTENT_CHANGED",
   "LAYER_VIEW_CHANGED",
   "LAYER_SHOWN_CHANGED",
   "LAYER_MEMBERSHIP_CHANGED",
-  "LAYER_STYLE_CHANGE",
-  "LAYER_ITEM_CONTENT_CHANGE",
-  "LAYER_REMOVED",
+  "LAYER_STYLE_CHANGED",
+  "LAYER_CONTENT_CHANGED",
+  "LAYER_RETIRED",
   "LAYER_DELETED",
 ] as const;
 
@@ -108,7 +108,7 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
       reason: "the core-owned view channel is the only writer of this event",
     },
   ],
-  LAYER_FILTER_CHANGE: [
+  LAYER_FILTER_CHANGED: [
     {
       file: "foliplus/js/core/layer/runtime/filterRuntime.ts",
       reason: "the core filter runtime is the only writer for committed filter writes",
@@ -147,19 +147,19 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
       reason: "the core change channel is the only writer of this event",
     },
   ],
-  LAYER_STYLE_CHANGE: [
+  LAYER_STYLE_CHANGED: [
     {
       file: "foliplus/js/core/layer/runtime/styleCommit.ts",
       reason: "the core style funnel is the only writer of this event",
     },
   ],
-  LAYER_ITEM_CONTENT_CHANGE: [
+  LAYER_CONTENT_CHANGED: [
     {
       file: "foliplus/js/core/layer/runtime/contentChange.ts",
       reason: "the core-owned content channel is the only writer of this event",
     },
   ],
-  LAYER_REMOVED: [
+  LAYER_RETIRED: [
     {
       file: "foliplus/js/core/layer/runtime/presenceEvent.ts",
       reason: "the core presence funnel is the only writer of this event",
@@ -264,15 +264,15 @@ describe("state-derived event emitter", () => {
     const rogue = [
       'import { EVENTS, publish } from "#core/event/index.js";',
       "const bus = {} as never;",
-      "publish(bus, EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: 'a' });",
+      "publish(bus, EVENTS.LAYER_CONTENT_CHANGED, { id: 'a' });",
     ].join("\n");
-    expect(emitsIn(rogue)).toEqual(["LAYER_ITEM_CONTENT_CHANGE"]);
+    expect(emitsIn(rogue)).toEqual(["LAYER_CONTENT_CHANGED"]);
     const observed = new Map<StateDerivedEvent, Set<string>>(
       [...production].map(([event, files]) => [event, new Set(files)]),
     );
-    observed.get("LAYER_ITEM_CONTENT_CHANGE")?.add("Probe.ts");
+    observed.get("LAYER_CONTENT_CHANGED")?.add("Probe.ts");
     expect(violations(observed)).toContain(
-      "Probe.ts: undeclared LAYER_ITEM_CONTENT_CHANGE emitter",
+      "Probe.ts: undeclared LAYER_CONTENT_CHANGED emitter",
     );
   });
 
@@ -291,15 +291,15 @@ describe("state-derived event emitter", () => {
     const rogue = [
       'import { EVENTS, publish } from "#core/event/index.js";',
       "const bus = {} as never;",
-      'publish(bus, EVENTS.LAYER_STYLE_CHANGE, { id: "L1" }, { kind: "intent", via: "panel" });',
+      'publish(bus, EVENTS.LAYER_STYLE_CHANGED, { id: "L1" }, { kind: "intent", via: "panel" });',
     ].join("\n");
-    expect(emitsIn(rogue)).toEqual(["LAYER_STYLE_CHANGE"]);
+    expect(emitsIn(rogue)).toEqual(["LAYER_STYLE_CHANGED"]);
     const observed = new Map<StateDerivedEvent, Set<string>>(
       [...production].map(([event, files]) => [event, new Set(files)]),
     );
-    observed.get("LAYER_STYLE_CHANGE")?.add("Probe.ts");
+    observed.get("LAYER_STYLE_CHANGED")?.add("Probe.ts");
     expect(violations(observed)).toContain(
-      "Probe.ts: undeclared LAYER_STYLE_CHANGE emitter",
+      "Probe.ts: undeclared LAYER_STYLE_CHANGED emitter",
     );
   });
 
@@ -308,9 +308,9 @@ describe("state-derived event emitter", () => {
     for (const event of STATE_DERIVED) {
       observed.set(event, new Set(EMITTERS[event].map(permit => permit.file)));
     }
-    observed.get("LAYER_STYLE_CHANGE")?.clear();
+    observed.get("LAYER_STYLE_CHANGED")?.clear();
     expect(violations(observed)).toContain(
-      "foliplus/js/core/layer/runtime/styleCommit.ts: stale entry for LAYER_STYLE_CHANGE (no emit remains)",
+      "foliplus/js/core/layer/runtime/styleCommit.ts: stale entry for LAYER_STYLE_CHANGED (no emit remains)",
     );
   });
 

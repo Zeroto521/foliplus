@@ -26,7 +26,7 @@ describe("presence announcement funnel", () => {
     announceLayerRemoved("layer-a", operation);
     expect(emit).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenCalledWith(
-      EVENTS.LAYER_REMOVED,
+      EVENTS.LAYER_RETIRED,
       { id: "layer-a" },
       { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
     );
@@ -49,8 +49,8 @@ describe("presence announcement funnel", () => {
     announceLayerRemoved("layer-a", operation);
     expect(emit).toHaveBeenCalledTimes(2);
     expect(emit.mock.calls.map(call => call[0])).toEqual([
-      EVENTS.LAYER_REMOVED,
-      EVENTS.LAYER_REMOVED,
+      EVENTS.LAYER_RETIRED,
+      EVENTS.LAYER_RETIRED,
     ]);
   });
 

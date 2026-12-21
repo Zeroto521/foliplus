@@ -24,8 +24,8 @@ async () => {
       fields: [{ value: "mag", label: "mag", numeric: true }],
     });
     const notify = () => {
-      bus.publish("foliplus:layer:filter-change", { id });
-      bus.publish("foliplus:layer:item-content-change", { id });
+      bus.publish("foliplus:layer:filter-changed", { id });
+      bus.publish("foliplus:layer:content-changed", { id });
     };
     const row = () =>
       document.querySelector('.foliplus-layer-item[data-layer-id="' + id + '"]');

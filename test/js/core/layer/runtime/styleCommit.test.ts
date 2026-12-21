@@ -14,7 +14,7 @@ describe("styleCommit", () => {
     commitStyle(bus, "L1", () => true, STYLE_ORIGIN.PANEL);
     expect(bus.publish).toHaveBeenCalledTimes(1);
     expect(bus.publish).toHaveBeenCalledWith(
-      EVENTS.LAYER_STYLE_CHANGE,
+      EVENTS.LAYER_STYLE_CHANGED,
       { id: "L1" },
       STYLE_ORIGIN.PANEL,
     );
@@ -38,7 +38,7 @@ describe("styleCommit", () => {
     expect(changed).toBe(true);
     expect(order).toEqual(["write", "announce"]);
     expect(bus.publish).toHaveBeenCalledWith(
-      EVENTS.LAYER_STYLE_CHANGE,
+      EVENTS.LAYER_STYLE_CHANGED,
       { id: "L1" },
       STYLE_ORIGIN.PROGRAMMATIC,
     );

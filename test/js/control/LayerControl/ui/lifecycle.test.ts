@@ -231,7 +231,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       ui.c.uiContainer = null as any;
       const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
 
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
+      ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "overlay1" });
 
       expect(getFeatureCount).not.toHaveBeenCalled();
     });
@@ -240,7 +240,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
       const item = findItem(ui, "base1");
 
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "base1" });
+      ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "base1" });
 
       expect(getFeatureCount).not.toHaveBeenCalled();
       // The row is unchanged — no count text written, no icon redrawn.
@@ -269,7 +269,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const countCol = item.querySelector(CONST.SEL.COUNT_COL) as HTMLElement;
       countCol.textContent = "stale";
 
-      ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
+      ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "overlay1" });
 
       expect(countCol.textContent).toBe("");
     });
@@ -761,7 +761,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     // A leaf lands while the user already has every dimension chosen.
     const late = radiusLeaf(4);
     children.push(late);
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
 
     flushStyleDimApplies("grp1");
     expect(areal.setStyle).toHaveBeenCalledWith(
@@ -782,7 +782,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     ({ manager, ui, map } = withGroup([areal, dot]));
     const renderLabels = vi.spyOn(ui.c.label, "renderLabels");
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
     flushStyleDimApplies("grp1");
 
     expect(areal.setStyle).not.toHaveBeenCalled();
@@ -803,7 +803,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       show: true,
       field: "name",
     });
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
 
     manager.destroy();
   });
@@ -830,7 +830,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       feature: { properties: { name: "late" } },
       getLatLng: () => ({ lat: 40, lng: -74 }),
     });
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
     expect(surfaceOf().capabilities.label).not.toBe("none");
 
     flushStyleDimApplies("grp1");
@@ -840,7 +840,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     // and a later content change still schedules the label face (the gate
     // is the config, not the capability) — the run itself is the no-op.
     children.length = 0;
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
     expect(surfaceOf().capabilities.label).toBe("none");
     flushStyleDimApplies("grp1");
     expect(renderLabels).toHaveBeenCalledTimes(2);
@@ -852,11 +852,11 @@ describe("onLayerItemCountChange — the registry replays", () => {
     // other map's trailing write — the exact cross-map leak this pins.
     const first = withGroup([arealLeaf()]);
     FILL_DIMENSION.write!(first.ui, "grp1", { color: "#ff0000" });
-    ensureEvents(first.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(first.map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
 
     const second = withGroup([arealLeaf()]);
     FILL_DIMENSION.write!(second.ui, "grp1", { color: "#00ff00" });
-    ensureEvents(second.map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, {
+    ensureEvents(second.map).emit(EVENTS.LAYER_CONTENT_CHANGED, {
       id: "grp1",
     });
 
@@ -879,13 +879,13 @@ describe("onLayerItemCountChange — the registry replays", () => {
       () => {
         throw new Error("label boom");
       },
-      { source: EVENTS.LAYER_ITEM_CONTENT_CHANGE, owner: first.ui },
+      { source: EVENTS.LAYER_CONTENT_CHANGED, owner: first.ui },
     );
     flushStyleDimApply(FACE.LABEL, "grp1", first.ui);
 
     expect(first.map.foliplus.onError).toHaveBeenCalledTimes(1);
     expect(first.map.foliplus.onError.mock.calls[0][0]).toBe(
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+      EVENTS.LAYER_CONTENT_CHANGED,
     );
     expect(second.map.foliplus.onError).not.toHaveBeenCalled();
     first.manager.destroy();
@@ -912,7 +912,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
       contentChange: { kind: "sync", run: syncRun },
     } as unknown as LayerDimension<unknown>);
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "grp1" });
+    ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
 
     // The sync half already ran — no frame flush needed.
     expect(syncRun).toHaveBeenCalledTimes(1);

@@ -552,7 +552,7 @@ class TestFilterApplyBrowser:
     def test_filter_refreshes_count_without_role_rebuild(self, browser, tmp_path):
         """A committed filter repaints the row count without a role-aggregate build.
 
-        The filter's own store publishes LAYER_FILTER_CHANGE and the owner row
+        The filter's own store publishes LAYER_FILTER_CHANGED and the owner row
         repaints its funnel + kept count. None of that is a visibility-input
         write, so ui.panelVersion must not move: the role table is reused, and
         only the per-layer count cell is refreshed.

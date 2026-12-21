@@ -112,7 +112,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const m = makeManager();
     const bus = ensureEvents(m.map);
     const handler = vi.fn();
-    bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, handler);
+    bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
     m.clearHeatmapCanvas();
     expect(handler).not.toHaveBeenCalled();
   });
@@ -706,7 +706,7 @@ describe("redrawHeatmap — preserveCss branch", () => {
 //
 //   LayerAPI.createLayers() handle addLayer / removeLayer / clearLayers
 //     → LayerFactory's patched group → controller.refreshCount
-//     → LAYER_ITEM_CONTENT_CHANGE on the shared bus
+//     → LAYER_CONTENT_CHANGED on the shared bus
 //     → HeatmapManager's source-content listener
 //     → cache invalidation + debounced renderHexagons
 //

@@ -279,7 +279,7 @@ type ContentChangeRefs = {
   other: string[];
 };
 
-/** Classify every EVENTS.LAYER_ITEM_CONTENT_CHANGE reference by its nearest
+/** Classify every EVENTS.LAYER_CONTENT_CHANGED reference by its nearest
  *  enclosing call: publish/emit = emitter, on/subscribe = subscriber, anything
  *  else (a source comparison) is reported separately so it cannot hide. */
 const classifyContentChangeRefs = (
@@ -301,7 +301,7 @@ const classifyContentChangeRefs = (
         ts.isPropertyAccessExpression(node) &&
         ts.isIdentifier(node.expression) &&
         node.expression.text === "EVENTS" &&
-        node.name.text === "LAYER_ITEM_CONTENT_CHANGE"
+        node.name.text === "LAYER_CONTENT_CHANGED"
       ) {
         let ancestor: ts.Node | undefined = node.parent;
         let call: ts.CallExpression | undefined;
@@ -335,7 +335,7 @@ const classifyContentChangeRefs = (
   };
 };
 
-// G4: LAYER_ITEM_CONTENT_CHANGE is the one content terminal for all three
+// G4: LAYER_CONTENT_CHANGED is the one content terminal for all three
 // controls (the count event is retired). These are the registered sites; a new
 // emitter/subscriber outside these lists stays red (R7).
 const CONTENT_EMITTERS = ["core/layer/runtime/contentChange.ts"] as const;
@@ -473,7 +473,7 @@ describe("content-change boundary", () => {
     const sources = {
       ...real,
       "control/ScaleControl/const.ts":
-        "const probe = () => publish(events, EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id });\n",
+        "const probe = () => publish(events, EVENTS.LAYER_CONTENT_CHANGED, { id });\n",
     };
     expect(findBumps(sources, false)).toEqual([]);
     expect(contentBoundaryProblems(sources)).toContain(
@@ -485,7 +485,7 @@ describe("content-change boundary", () => {
     const sources = {
       ...real,
       "control/ScaleControl/const.ts":
-        "const probe = () => events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, () => {});\n",
+        "const probe = () => events.on(EVENTS.LAYER_CONTENT_CHANGED, () => {});\n",
     };
     expect(findBumps(sources, false)).toEqual([]);
     expect(contentBoundaryProblems(sources)).toContain(

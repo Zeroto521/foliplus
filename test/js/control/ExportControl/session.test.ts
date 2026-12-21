@@ -67,7 +67,7 @@ describe("sessionMethods — export events", () => {
     vi.spyOn(events, "publish");
     manager.doExport();
     expect(events.publish).toHaveBeenCalledWith(
-      "foliplus:export:before",
+      "foliplus:export:started",
       {
         component: "ExportControl",
       },
@@ -92,17 +92,17 @@ describe("sessionMethods — export events", () => {
     );
   });
 
-  it("records a BEFORE_EXPORT consumer failure and the export start continues", () => {
+  it("records a EXPORT_STARTED consumer failure and the export start continues", () => {
     const events = ensureEvents(manager.map);
     const seen: string[] = [];
-    events.on(EVENTS.BEFORE_EXPORT, () => {
+    events.on(EVENTS.EXPORT_STARTED, () => {
       throw new Error("before boom");
     });
-    events.on(EVENTS.BEFORE_EXPORT, () => seen.push("later"));
+    events.on(EVENTS.EXPORT_STARTED, () => seen.push("later"));
 
     expect(() => manager.doExport()).not.toThrow();
 
-    // Every consumer saw the signal; BEFORE_EXPORT is a notification, so the
+    // Every consumer saw the signal; EXPORT_STARTED is a notification, so the
     // start stays committed — an observer cannot derail the export.
     expect(seen).toEqual(["later"]);
     expect(manager.isExporting).toBe(true);
@@ -123,17 +123,17 @@ describe("sessionMethods — export events", () => {
     expect(manager.modes.getMode("ExportControl")).toBe("exporting");
   });
 
-  it("AFTER_EXPORT failure still clears the blocker and export state", () => {
+  it("EXPORT_FINISHED failure still clears the blocker and export state", () => {
     const events = ensureEvents(manager.map);
     manager.isExporting = true;
     manager.modes.setMode("ExportControl", "exporting");
     manager.exportOverlay = document.createElement("div");
     document.body.appendChild(manager.exportOverlay);
     const seen: string[] = [];
-    events.on(EVENTS.AFTER_EXPORT, () => {
+    events.on(EVENTS.EXPORT_FINISHED, () => {
       throw new Error("after boom");
     });
-    events.on(EVENTS.AFTER_EXPORT, () => seen.push("later"));
+    events.on(EVENTS.EXPORT_FINISHED, () => seen.push("later"));
 
     expect(() => manager.endExport()).toThrow("after boom");
 
@@ -143,14 +143,14 @@ describe("sessionMethods — export events", () => {
     expect(manager.exportOverlay).toBeNull();
   });
 
-  it("onRenderError still unlocks and removes the blocker when AFTER_EXPORT throws", () => {
+  it("onRenderError still unlocks and removes the blocker when EXPORT_FINISHED throws", () => {
     const events = ensureEvents(manager.map);
     manager.isExporting = true;
     manager.modes.setMode("ExportControl", "exporting");
     manager.exportOverlay = document.createElement("div");
     document.body.appendChild(manager.exportOverlay);
     const unlock = vi.spyOn(manager, "unlockMap");
-    events.on(EVENTS.AFTER_EXPORT, () => {
+    events.on(EVENTS.EXPORT_FINISHED, () => {
       throw new Error("after boom");
     });
 
@@ -184,7 +184,7 @@ describe("sessionMethods — export events", () => {
   it("drops a render failure that lands after abortExport", async () => {
     // The failure half of the render generation: a rejection delivered after
     // teardown must not reach onRenderError (which shows a fail hint and
-    // publishes AFTER_EXPORT on a control that is going away).
+    // publishes EXPORT_FINISHED on a control that is going away).
     const renderSpy = vi
       .spyOn(ExportRenderer.prototype, "render")
       .mockRejectedValue(new Error("tile boom"));
@@ -212,7 +212,7 @@ describe("sessionMethods — export events", () => {
 
   it("routes a live render failure to onRenderError", async () => {
     // The other side of the generation guard: a failure with no teardown in
-    // between must still reach onRenderError (fail hint + AFTER_EXPORT).
+    // between must still reach onRenderError (fail hint + EXPORT_FINISHED).
     const renderSpy = vi
       .spyOn(ExportRenderer.prototype, "render")
       .mockRejectedValue(new Error("tile boom"));
@@ -246,7 +246,7 @@ describe("sessionMethods — export events", () => {
     await new Promise(r => setTimeout(r, 0));
     HTMLCanvasElement.prototype.toBlob = origToBlob;
     expect(events.publish).toHaveBeenCalledWith(
-      "foliplus:export:after",
+      "foliplus:export:finished",
       {
         component: "ExportControl",
       },
@@ -260,7 +260,7 @@ describe("sessionMethods — export events", () => {
     const hideEls = document.querySelectorAll("div");
     manager.onRenderError(new Error("render fail"), hideEls);
     expect(events.publish).toHaveBeenCalledWith(
-      "foliplus:export:after",
+      "foliplus:export:finished",
       {
         component: "ExportControl",
       },

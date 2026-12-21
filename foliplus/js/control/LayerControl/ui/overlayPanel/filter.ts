@@ -6,7 +6,7 @@
 // to a body in `filterBody.js`, one body per dimension. The panel is a pure
 // view over the owner's `LayerFilterModel` and writes through
 // `filterSetter`. The owner (the component that owns the row's unit)
-// validates, clamps, re-renders and publishes LAYER_FILTER_CHANGE — the
+// validates, clamps, re-renders and publishes LAYER_FILTER_CHANGED — the
 // panel holds no filter state of its own, so a close/reopen reads back
 // exactly what is committed.
 //
@@ -135,7 +135,7 @@ interface FilterPanelState {
   content: HTMLElement;
   view: FilterView;
   /** True while a panel-originated write is in flight — the owner publishes
-   *  LAYER_FILTER_CHANGE synchronously from the setter, and that self-signal
+   *  LAYER_FILTER_CHANGED synchronously from the setter, and that self-signal
    *  must not rebuild the view under the user's pointer. */
   writing: boolean;
   /** A synthetic owner may report several dimensions. The panel renders the
@@ -173,7 +173,7 @@ const bodyDeps = (
 
 /** Pull the shared readout to the owner's current model: live kept/total text
  *  and the Clear state. Called after every write and on every external
- *  LAYER_FILTER_CHANGE, so the live region never lags the map. */
+ *  LAYER_FILTER_CHANGED, so the live region never lags the map. */
 const syncReadout = (
   ui: LayerUI,
   view: FilterRowsView,
@@ -360,7 +360,7 @@ const resolveCapability = (
 };
 
 /** Subscribe the open panel to owner changes:
- *  - LAYER_FILTER_CHANGE → re-read the model (external clear, revalidation on
+ *  - LAYER_FILTER_CHANGED → re-read the model (external clear, revalidation on
  *    content change, another capability caller);
  *  - LAYER_VIEW_CHANGED row/membership hints → close when the same id now
  *    resolves to a different registry entry, so a stale panel cannot keep
@@ -388,17 +388,17 @@ const subscribeFilterSignals = (
     if (current !== state.entry) closeFilterPanel(ui, false);
   };
   // Anchor-teardown contract (cross-panel): LAYER_DELETED (component clear)
-  // and LAYER_REMOVED (unregister) both close the panel — the shared helper
+  // and LAYER_RETIRED (unregister) both close the panel — the shared helper
   // owns the decision, see subscribeLayerTearDown in teardown.ts.
   const unsubs = [
-    ui.events.on(EVENTS.LAYER_FILTER_CHANGE, ({ id }) => {
+    ui.events.on(EVENTS.LAYER_FILTER_CHANGED, ({ id }) => {
       if (id === state.layerId) refresh();
     }),
     // The option set of an enum dimension can follow the row's item count
     // (only the measurement types that exist are offered), so an item count
     // change re-reads the owner model and rebuilds the body when the options
     // changed.
-    ui.events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, ({ id }) => {
+    ui.events.on(EVENTS.LAYER_CONTENT_CHANGED, ({ id }) => {
       if (id === state.layerId) refresh();
     }),
     (() => {
@@ -472,7 +472,7 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
         state.writing = false;
       }
       // The owner may have retired itself synchronously (a reset inside the
-      // setter closes this panel through LAYER_FILTER_CHANGE → no, the
+      // setter closes this panel through LAYER_FILTER_CHANGED → no, the
       // signal is suppressed while writing, so re-check here).
       if (ui.overlayPanel.activeFilterPanel !== state) return;
       const after = resolveCapability(ui, state);
@@ -499,7 +499,7 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
       } finally {
         state.writing = false;
       }
-      // The owner publishes LAYER_FILTER_CHANGE after clearing, but it is
+      // The owner publishes LAYER_FILTER_CHANGED after clearing, but it is
       // suppressed while writing; reconcile here to rebuild for the new field.
       if (ui.overlayPanel.activeFilterPanel !== state) return;
       const freshCap = resolveCapability(ui, state);

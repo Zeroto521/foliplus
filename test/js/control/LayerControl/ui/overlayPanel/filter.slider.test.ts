@@ -97,7 +97,7 @@ describe("LayerUI filter panel", () => {
         op: "between",
         range: [15, 30],
       });
-      // (The owner's LAYER_FILTER_CHANGE publish is the Heatmap owner
+      // (The owner's LAYER_FILTER_CHANGED publish is the Heatmap owner
       // tests' assertion; this stub stores silently.)
     });
 
@@ -276,7 +276,7 @@ describe("LayerUI filter panel", () => {
         op: "between",
         range: [15, 25],
       });
-      ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+      ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
       const panel = item.querySelector(`.${CONST.CLASSES.FILTER_PANEL}`) as HTMLElement;
       const thumbs = panel.querySelectorAll(`.${SLIDER_CLASS.THUMB}`);
@@ -307,7 +307,7 @@ describe("LayerUI filter panel", () => {
       // The owner retired the filter on its own (source reset, content
       // revalidation, the more-menu clear).
       owner.filterSetter(undefined);
-      ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+      ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
       const thumbs = item.querySelectorAll(`.${SLIDER_CLASS.THUMB}`);
       expect(thumbs[0].getAttribute("aria-valuenow")).toBe("10");
@@ -370,9 +370,9 @@ describe("LayerUI filter panel", () => {
       expect(ui.overlayPanel.filterOverlayUnregister).toBeNull();
       expect(ui.overlayPanel.filterUnsubscribe).toBeNull();
     });
-    it("deleting a user-added layer closes its open filter panel (LAYER_REMOVED)", () => {
+    it("deleting a user-added layer closes its open filter panel (LAYER_RETIRED)", () => {
       // A user-added (non-component-owned) layer retires through retireEntry →
-      // LAYER_REMOVED (not LAYER_DELETED). The filter panel must close on that
+      // LAYER_RETIRED (not LAYER_DELETED). The filter panel must close on that
       // path — this is the v1 gap the dual subscription fixes.
       registerPoints();
       const item = findItem(ui, "pnt");
@@ -388,7 +388,7 @@ describe("LayerUI filter panel", () => {
 
     it("deleting a component-owned layer closes its open filter panel (LAYER_DELETED regression lock)", () => {
       // Heatmap/Measure rows are component-owned (styleApply): deleteLayer
-      // emits LAYER_DELETED, not LAYER_REMOVED. The filter panel's existing
+      // emits LAYER_DELETED, not LAYER_RETIRED. The filter panel's existing
       // LAYER_DELETED subscription must stay — this is the regression lock.
       const owner = makeOwner([10, 20, 30]);
       manager.registerLayer({
@@ -545,7 +545,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     // The owner commits outside the panel (e.g. a source switch): the live
     // view follows, and Clear becomes the actionable reset.
     commit(owner);
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
     expect(clear.disabled).toBe(false);
     expect(clear.getAttribute("aria-disabled")).toBe("false");
     clear.click();
@@ -558,7 +558,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     ui.openFilterPanel(item);
     const panel = item.querySelector(`.${CONST.CLASSES.FILTER_PANEL}`) as HTMLElement;
     commit(owner);
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
     const reg = manager.layerRegistry.get("pnt")!;
     (reg as unknown as { filterSetter: () => void }).filterSetter = () => {
@@ -653,7 +653,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       return `LayerControl.${key}` as any;
     });
 
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
     const item = findItem(ui, "pnt");
     const count = item.querySelector(`.${CONST.CLASSES.COUNT_COL}`) as HTMLElement;
@@ -677,7 +677,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     // Clearing the filter takes the funnel and the accent away; the count
     // returns to the plain (compact-capable) projection.
     owner.filterSetter(undefined);
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
     const cleared = findItem(ui, "pnt");
     const plain = cleared.querySelector(`.${CONST.CLASSES.COUNT_COL}`) as HTMLElement;
     expect(plain.classList.contains(CONST.CLASSES.COUNT_FILTERED)).toBe(false);
@@ -736,9 +736,9 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     ui.openFilterPanel(item);
 
     // Same registry entry, capability revoked in place (no identity event):
-    // the LAYER_FILTER_CHANGE refresh must re-resolve and close.
+    // the LAYER_FILTER_CHANGED refresh must re-resolve and close.
     (ui.c.layerRegistry.get("pnt") as any).filterProvider = null;
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
     expect(item.querySelector(`.${CONST.CLASSES.FILTER_PANEL}`)).toBeNull();
     expect(ui.overlayPanel.activeFilterPanel).toBeNull();
@@ -761,7 +761,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       return `LayerControl.${key}` as any;
     });
 
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
     const count = findItem(ui, "pnt").querySelector(
       `.${CONST.CLASSES.COUNT_COL}`,
@@ -856,7 +856,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
 
     (ui.c.layerRegistry.get("pnt") as { filterProvider: unknown }).filterProvider =
       () => null;
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
     expect(item.querySelector(`.${CONST.CLASSES.FILTER_EMPTY}`)).not.toBeNull();
     expect(item.querySelector(`.${CONST.CLASSES.FILTER_SLIDER}`)).toBeNull();
@@ -874,7 +874,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       setter(f);
       // The owner repaints synchronously inside its setter: the panel's own
       // write must not rebuild under the drag that triggered it.
-      ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+      ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
     });
     info.filterSetter = echo;
     ui.openFilterPanel(item);
@@ -926,7 +926,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       changes: [{ kind: "row", key: "other" }],
     });
     ui.events.publish(EVENTS.LAYER_DELETED, { id: "other" });
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "other" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "other" });
 
     expect(item.querySelector(`.${CONST.CLASSES.FILTER_PANEL}`)).not.toBeNull();
   });
@@ -938,7 +938,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     item.remove();
 
     expect(() =>
-      ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" }),
+      ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" }),
     ).not.toThrow();
   });
 
@@ -959,7 +959,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
 
     // Filtering repaints the row but keeps the label's full name.
     commit(owner);
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
     const repainted = findItem(ui, "pnt");
     const repaintedLabel = repainted.querySelector(
       `.${CONST.CLASSES.LAYER_LABEL}`,
@@ -977,7 +977,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       return `LayerControl.${key}` as any;
     });
 
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "pnt" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
     const item = findItem(ui, "pnt");
     const count = item.querySelector(`.${CONST.CLASSES.COUNT_COL}`) as HTMLElement;

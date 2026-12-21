@@ -56,7 +56,7 @@ describe("LayerUI shell — event subscriptions", () => {
     expect(initSpy).not.toHaveBeenCalled();
   });
 
-  it("LAYER_ITEM_CONTENT_CHANGE updates the row count and drops the field cache", () => {
+  it("LAYER_CONTENT_CHANGED updates the row count and drops the field cache", () => {
     // Fill the field memo through its public read, then prove the content
     // change drops it: the next read has to collect again.
     const collect = vi
@@ -68,7 +68,7 @@ describe("LayerUI shell — event subscriptions", () => {
     const item = findItem(ui, "overlay1");
     const countCol = item.querySelector("[data-role='count']") as HTMLElement | null;
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
+    ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "overlay1" });
 
     expect(getFeatureCount).toHaveBeenCalledWith("overlay1");
     layerFields(ui, "overlay1");
@@ -76,20 +76,20 @@ describe("LayerUI shell — event subscriptions", () => {
     if (countCol) expect(countCol.textContent).toBe("5");
   });
 
-  it("LAYER_ITEM_CONTENT_CHANGE clears the count column when no count is available", () => {
+  it("LAYER_CONTENT_CHANGED clears the count column when no count is available", () => {
     vi.spyOn(manager, "getFeatureCount").mockReturnValue(null);
     const item = findItem(ui, "overlay1");
     const countCol = item.querySelector("[data-role='count']") as HTMLElement | null;
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "overlay1" });
+    ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "overlay1" });
 
     if (countCol) expect(countCol.textContent).toBe("");
   });
 
-  it("LAYER_ITEM_CONTENT_CHANGE is a no-op for unknown ids", () => {
+  it("LAYER_CONTENT_CHANGED is a no-op for unknown ids", () => {
     const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
 
-    ensureEvents(map).emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "ghost" });
+    ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "ghost" });
 
     expect(getFeatureCount).not.toHaveBeenCalled();
   });

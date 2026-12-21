@@ -99,18 +99,18 @@ describe("HeatmapManager — export event subscriptions", () => {
   // regression this block is guarding.  (Spying on redrawHeatmap alone would
   // still pass with an empty bus, because vi.fn().mockClear() clears the spy
   // but not any subscription-level bookkeeping.)
-  it("BEFORE_EXPORT flips to export mode via onBeforeExport", () => {
+  it("EXPORT_STARTED flips to export mode via onBeforeExport", () => {
     const m = makeManager();
     const beforeSpy = vi.spyOn(m, "onBeforeExport");
-    ensureEvents(m.map).publish(EVENTS.BEFORE_EXPORT, { component: "ExportControl" });
+    ensureEvents(m.map).publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
     expect(beforeSpy).toHaveBeenCalledTimes(1);
     expect(m.state.renderAll).toBe(true);
   });
 
-  it("AFTER_EXPORT returns to clip mode via onAfterExport", () => {
+  it("EXPORT_FINISHED returns to clip mode via onAfterExport", () => {
     const m = makeManager();
     const afterSpy = vi.spyOn(m, "onAfterExport");
-    ensureEvents(m.map).emit(EVENTS.AFTER_EXPORT, { component: "ExportControl" });
+    ensureEvents(m.map).emit(EVENTS.EXPORT_FINISHED, { component: "ExportControl" });
     expect(afterSpy).toHaveBeenCalledTimes(1);
     expect(m.state.renderAll).toBe(false);
   });
@@ -125,19 +125,19 @@ describe("HeatmapManager — export event subscriptions", () => {
     // negative assertion cannot pass merely because the bus is dead.
     const probeBefore = vi.fn();
     const probeAfter = vi.fn();
-    bus.on(EVENTS.BEFORE_EXPORT, probeBefore);
-    bus.on(EVENTS.AFTER_EXPORT, probeAfter);
+    bus.on(EVENTS.EXPORT_STARTED, probeBefore);
+    bus.on(EVENTS.EXPORT_FINISHED, probeAfter);
 
-    bus.publish(EVENTS.BEFORE_EXPORT, { component: "ExportControl" });
-    bus.emit(EVENTS.AFTER_EXPORT, { component: "ExportControl" });
+    bus.publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
+    bus.emit(EVENTS.EXPORT_FINISHED, { component: "ExportControl" });
 
     expect(beforeSpy).not.toHaveBeenCalled();
     expect(afterSpy).not.toHaveBeenCalled();
     expect(m.state.renderAll).toBe(false);
     expect(probeBefore).toHaveBeenCalledTimes(1);
     expect(probeAfter).toHaveBeenCalledTimes(1);
-    bus.off(EVENTS.BEFORE_EXPORT, probeBefore);
-    bus.off(EVENTS.AFTER_EXPORT, probeAfter);
+    bus.off(EVENTS.EXPORT_STARTED, probeBefore);
+    bus.off(EVENTS.EXPORT_FINISHED, probeAfter);
   });
 
   it("removeExportListener is idempotent — a second call does not throw", () => {
@@ -152,12 +152,12 @@ describe("HeatmapManager — export event subscriptions", () => {
     const afterSpy = vi.spyOn(m, "onAfterExport");
     const bus = ensureEvents(m.map);
 
-    bus.publish(EVENTS.BEFORE_EXPORT, { component: "ExportControl" });
+    bus.publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
     expect(beforeSpy).toHaveBeenCalledTimes(1);
     expect(afterSpy).not.toHaveBeenCalled();
 
-    bus.publish(EVENTS.BEFORE_EXPORT, { component: "ExportControl" });
-    bus.emit(EVENTS.AFTER_EXPORT, { component: "ExportControl" });
+    bus.publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
+    bus.emit(EVENTS.EXPORT_FINISHED, { component: "ExportControl" });
     expect(beforeSpy).toHaveBeenCalledTimes(2);
     expect(afterSpy).toHaveBeenCalledTimes(1);
   });
@@ -211,8 +211,8 @@ describe("HeatmapManager — export event subscriptions", () => {
     const beforeProbe = vi.fn();
     const afterProbe = vi.fn();
     const layerProbe = vi.fn();
-    bus.on(EVENTS.BEFORE_EXPORT, beforeProbe);
-    bus.on(EVENTS.AFTER_EXPORT, afterProbe);
+    bus.on(EVENTS.EXPORT_STARTED, beforeProbe);
+    bus.on(EVENTS.EXPORT_FINISHED, afterProbe);
     bus.on(EVENTS.LAYER_SHOWN_CHANGED, layerProbe);
 
     // Mirror HeatmapControl#destroy: subscribers out, then content, then overlay.
@@ -230,16 +230,16 @@ describe("HeatmapManager — export event subscriptions", () => {
     expect(m.cache.features).toBeNull();
     expect(m.overlay.unregister).toHaveBeenCalled();
 
-    bus.publish(EVENTS.BEFORE_EXPORT, { component: "ExportControl" });
-    bus.emit(EVENTS.AFTER_EXPORT, { component: "ExportControl" });
+    bus.publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
+    bus.emit(EVENTS.EXPORT_FINISHED, { component: "ExportControl" });
     bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "pts", kind: "vector" });
     expect(m.state.renderAll).toBe(false);
     // The manager's own handlers are gone; only the probe listeners remain.
     expect(beforeProbe).toHaveBeenCalledTimes(1);
     expect(afterProbe).toHaveBeenCalledTimes(1);
     expect(layerProbe).toHaveBeenCalledTimes(1);
-    bus.off(EVENTS.BEFORE_EXPORT, beforeProbe);
-    bus.off(EVENTS.AFTER_EXPORT, afterProbe);
+    bus.off(EVENTS.EXPORT_STARTED, beforeProbe);
+    bus.off(EVENTS.EXPORT_FINISHED, afterProbe);
     bus.off(EVENTS.LAYER_SHOWN_CHANGED, layerProbe);
   });
 });

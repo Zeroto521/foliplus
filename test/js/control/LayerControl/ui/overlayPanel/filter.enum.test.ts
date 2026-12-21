@@ -418,7 +418,7 @@ describe("LayerUI filter panel", () => {
       // item count, and the panel re-reads the owner model.
       values.length = 0;
       values.push("marker");
-      ui.events.publish(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "measure" });
+      ui.events.publish(EVENTS.LAYER_CONTENT_CHANGED, { id: "measure" });
 
       expect(triggerOf(item)).not.toBe(oldTrigger);
       openList(item);
@@ -439,7 +439,7 @@ describe("LayerUI filter panel", () => {
 
       values.length = 0;
       values.push("marker");
-      ui.events.publish(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "measure" });
+      ui.events.publish(EVENTS.LAYER_CONTENT_CHANGED, { id: "measure" });
 
       // The value stays committed (the filter keeps filtering), the option is
       // gone, and the readout shows the honest 0 kept.
@@ -499,8 +499,8 @@ describe("LayerUI filter panel", () => {
 
       openList(item);
       expect(optionValuesOf()).toEqual(["a", "b"]);
-      ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "multi" });
-      ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "multi" });
+      ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "multi" });
+      ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "multi" });
       expect(warn).toHaveBeenCalledTimes(1);
       expect(String(warn.mock.calls[0][0])).toContain("2 dimensions");
       warn.mockRestore();
@@ -513,7 +513,7 @@ describe("LayerUI filter panel", () => {
       ui.openFilterPanel(item);
       const trigger = triggerOf(item);
 
-      ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "measure" });
+      ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "measure" });
 
       expect(triggerOf(item)).toBe(trigger);
       spy.mockRestore();
@@ -546,7 +546,7 @@ describe("LayerUI filter panel", () => {
       const oldTrigger = triggerOf(item);
 
       field = "other";
-      ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "shape" });
+      ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "shape" });
 
       expect(triggerOf(item)).not.toBe(oldTrigger);
       const fieldCell = item.querySelector(`[data-filter-value="enum"]`) as HTMLElement;
@@ -564,7 +564,7 @@ describe("LayerUI filter panel", () => {
       ui.openFilterPanel(item);
       const trigger = triggerOf(item);
 
-      ui.events.publish(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: "other" });
+      ui.events.publish(EVENTS.LAYER_CONTENT_CHANGED, { id: "other" });
 
       expect(triggerOf(item)).toBe(trigger);
       spy.mockRestore();

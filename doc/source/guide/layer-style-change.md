@@ -2,7 +2,7 @@
 
 {currentmodule} foliplus
 
-This page documents the `foliplus:layer:style-change` event: when it
+This page documents the `foliplus:layer:style-changed` event: when it
 fires, what its payload carries, what a subscriber should do with it, and
 how it differs from the neighbouring `foliplus:layer:shown-changed` event.
 
@@ -10,14 +10,14 @@ how it differs from the neighbouring `foliplus:layer:shown-changed` event.
 
 | Field      | Value                                                                                                                           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Event name | `foliplus:layer:style-change`                                                                                                   |
+| Event name | `foliplus:layer:style-changed`                                                                                                  |
 | Payload    | `{ id: string }` -- the foliplus layer id                                                                                       |
 | Policy     | Terminal (published as the last step of a style operation; a throwing handler cannot corrupt the style state already committed) |
 | Fires on   | A style change through the **foliplus style write path** only                                                                   |
 
 ## When it fires
 
-`foliplus:layer:style-change` is published **only** when a committed style
+`foliplus:layer:style-changed` is published **only** when a committed style
 change goes through the foliplus style write path. Every producer reaches the
 bus through one core funnel, so the list is by entry point, not by component:
 
@@ -64,7 +64,7 @@ interface LayerStyleChangePayload {
 
 The payload is deliberately an **id-only carrier**. It names _which_ layer
 changed, not _what_ the new style is. This is intentional and symmetric
-with `foliplus:layer:filter-change`:
+with `foliplus:layer:filter-changed`:
 
 - The style's owner (the component that declared `styleApply`) has
   already applied and rendered the change by the time the event publishes.
@@ -79,7 +79,7 @@ with `foliplus:layer:filter-change`:
 Example:
 
 ```javascript
-map.foliplus.events.on("foliplus:layer:style-change", ({ id }) => {
+map.foliplus.events.on("foliplus:layer:style-changed", ({ id }) => {
   const layer = map.foliplus.LayerAPI.getLayer(id);
   if (!layer) return;
   // read the fresh style from the layer, not from the payload
@@ -119,7 +119,7 @@ map.foliplus.events.on("foliplus:layer:style-change", ({ id }) => {
 The two events are easy to confuse because both carry a small payload and
 both are terminal. They answer different questions:
 
-|                     | `foliplus:layer:shown-changed`                                                                 | `foliplus:layer:style-change`                                         |
+|                     | `foliplus:layer:shown-changed`                                                                 | `foliplus:layer:style-changed`                                        |
 | ------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Question it answers | _Is this layer's shown face on the map, and what is it?_                                       | _Did this layer's paint change?_                                      |
 | Payload             | `{ id, kind }`                                                                                 | `{ id }`                                                              |
@@ -129,8 +129,8 @@ both are terminal. They answer different questions:
 
 A concrete walk-through: unchecking a layer's visibility checkbox fires
 `foliplus:layer:shown-changed` (shown face flipped) but not
-`foliplus:layer:style-change` (paint unchanged). Recoloring that same
-layer fires `foliplus:layer:style-change` but not
+`foliplus:layer:style-changed` (paint unchanged). Recoloring that same
+layer fires `foliplus:layer:style-changed` but not
 `foliplus:layer:shown-changed` (shown face unchanged). A single user action
 that does both -- rare -- fires both.
 

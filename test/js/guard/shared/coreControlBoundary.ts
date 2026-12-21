@@ -63,7 +63,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     owner: "control",
     readSeam: { path: "foliplus/js/control/LayerControl/ui/panelController.ts" },
     writeEntry: "control/LayerControl/ui/** DOM builders",
-    event: "LAYER_OVERLAY_CLEAR",
+    event: "CONTROL_OVERLAY_CLEAR",
     enforcement: {
       kind: "rules",
       rules: ["core-never-imports-control", "core-layer-dom-allowlist"],
@@ -77,7 +77,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
       path: "foliplus/js/control/LayerControl/ui/overlayPanel/openSurface.ts",
     },
     writeEntry: "openSurface/closeSurface/clearSurface",
-    event: "LAYER_OVERLAY_CLEAR",
+    event: "CONTROL_OVERLAY_CLEAR",
     enforcement: { kind: "rules", rules: ["overlay-open-single-writer"] },
   },
   {
@@ -86,7 +86,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     owner: "split",
     readSeam: { path: "foliplus/js/core/layer/model/filterAst.ts" },
     writeEntry: "filter command -> applyCommand",
-    event: "LAYER_FILTER_CHANGE",
+    event: "LAYER_FILTER_CHANGED",
     enforcement: {
       kind: "planned",
       batch: "filter-state",
@@ -136,7 +136,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     owner: "control",
     readSeam: { path: "foliplus/js/control/ExportControl/session.ts" },
     writeEntry: "ExportControl crop/session",
-    event: "BEFORE_EXPORT/AFTER_EXPORT",
+    event: "EXPORT_STARTED/EXPORT_FINISHED",
     enforcement: {
       kind: "planned",
       batch: "export-timing",

@@ -293,7 +293,7 @@ class TestHeatmapControlCacheBrowser:
     layer change, and cache-clear semantics."""
 
     def test_render_all_flag_integration(self, browser, tmp_path):
-        """renderAll is toggled via EventBus BEFORE_EXPORT / AFTER_EXPORT events."""
+        """renderAll is toggled via EventBus EXPORT_STARTED / EXPORT_FINISHED events."""
         with use_page(_make_page, browser, tmp_path, expose_ctrl=True) as (
             page,
             errors,
@@ -305,15 +305,17 @@ class TestHeatmapControlCacheBrowser:
                 timeout=5000,
             )
 
-            # BEFORE_EXPORT sets renderAll = true
+            # EXPORT_STARTED sets renderAll = true
             page.evaluate(_js("HeatmapControl/emit_export_before"))
             render_all = page.evaluate(_js("HeatmapControl/read_render_all"))
-            assert render_all is True, "renderAll should be True after BEFORE_EXPORT"
+            assert render_all is True, "renderAll should be True after EXPORT_STARTED"
 
-            # AFTER_EXPORT resets renderAll = false
+            # EXPORT_FINISHED resets renderAll = false
             page.evaluate(_js("HeatmapControl/emit_export_after"))
             render_all = page.evaluate(_js("HeatmapControl/read_render_all"))
-            assert render_all is False, "renderAll should be False after AFTER_EXPORT"
+            assert render_all is False, (
+                "renderAll should be False after EXPORT_FINISHED"
+            )
             assert not errors, f"JS errors: {errors}"
 
     def test_cached_agg_invalidation_on_layer_change(self, browser, tmp_path):

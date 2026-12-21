@@ -326,7 +326,7 @@ class LayerController implements LayerAPI {
   /** The generic data-layer filter's committed filter per layer id. This
    *  controller is the filter's single owner for ordinary data layers; the
    *  LayerControl panel reads/writes through the injected filterProvider /
-   *  filterSetter, and LAYER_FILTER_CHANGE is published after the state here
+   *  filterSetter, and LAYER_FILTER_CHANGED is published after the state here
    *  is settled. Absent = no filter. Heatmap/Measure own their own filters. */
   /** The core-owned filter slot implementation. This controller is a plain
    *  LayerAPI consumer for filters: the per-map runtime, its LayerDoc
@@ -666,7 +666,7 @@ class LayerController implements LayerAPI {
 
   /** Second phase: storage recovery, registry/factory/domain assembly,
    *  application tail (loadSavedOrder / normalizeGroups / enforceOrder /
-   *  BEFORE_EXPORT listener), and LayerAPI mounting. Called synchronously
+   *  EXPORT_STARTED listener), and LayerAPI mounting. Called synchronously
    *  from the constructor so the external API is never observed in an
    *  intermediate state — the phase split is semantic (deps wiring vs state
    *  assembly), not temporal.
@@ -1311,7 +1311,7 @@ class LayerController implements LayerAPI {
    *  Public API for third-party providers (e.g. Canvas layers whose data
    *  updates independently of LayerController) to trigger an incremental
    *  panel refresh without a full re-render.  Publishes
-   *  EVENTS.LAYER_ITEM_CONTENT_CHANGE; LayerControl subscribes to it and
+   *  EVENTS.LAYER_CONTENT_CHANGED; LayerControl subscribes to it and
    *  refreshes the single affected row via onLayerItemCountChange.
    *  Base layers are suppressed (their counts are null anyway). Unknown ids
    *  are emitted defensively so the bus contract stays uniform; the
@@ -1932,7 +1932,7 @@ class LayerController implements LayerAPI {
   /** The generic filter's write-through: store the filter, compute the hidden
    *  set, toggle the hidden class on every geometry leaf's element (path /
    *  icon / shadow — one class write instead of a per-leaf style loop),
-   *  and announce LAYER_FILTER_CHANGE. The label walk reads the
+   *  and announce LAYER_FILTER_CHANGED. The label walk reads the
    *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
    *  (the ramp/legend domain must not follow the filter). */
   /** Queue a panel-originated write. Panel sliders can land many times in

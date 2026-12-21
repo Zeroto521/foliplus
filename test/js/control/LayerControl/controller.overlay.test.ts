@@ -14,7 +14,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
     ({ manager, ui } = initFixture({}));
   });
 
-  it("LAYER_REMOVED closes an open filter panel anchored to the deleted layer", () => {
+  it("LAYER_RETIRED closes an open filter panel anchored to the deleted layer", () => {
     const item = findItem(ui, "overlay1");
     ui.openFilterPanel(item);
     expect(ui.overlayPanel.activeFilterPanel).not.toBeNull();
@@ -22,14 +22,14 @@ describe("cross-panel contract: external actions × open overlays", () => {
     expect(ui.overlayPanel.activeFilterPanel).toBeNull();
   });
 
-  it("LAYER_REMOVED closes an open style panel anchored to the deleted layer", () => {
+  it("LAYER_RETIRED closes an open style panel anchored to the deleted layer", () => {
     ui.openStylePanel("overlay1");
     expect(ui.overlayPanel.stylePanelEl).not.toBeNull();
     expect(manager.deleteLayer("overlay1")).toBe(true);
     expect(ui.overlayPanel.stylePanelEl).toBeNull();
   });
 
-  it("LAYER_REMOVED closes an open attrs panel anchored to the deleted layer", () => {
+  it("LAYER_RETIRED closes an open attrs panel anchored to the deleted layer", () => {
     const item = findItem(ui, "overlay1");
     ui.openAttrsPanel(item);
     expect(ui.overlayPanel.activeAttrsPanel).not.toBeNull();
@@ -37,14 +37,14 @@ describe("cross-panel contract: external actions × open overlays", () => {
     expect(ui.overlayPanel.activeAttrsPanel).toBeNull();
   });
 
-  it("LAYER_REMOVED cancels an open rename anchored to the deleted layer", () => {
+  it("LAYER_RETIRED cancels an open rename anchored to the deleted layer", () => {
     ui.renameLayer("overlay1");
     expect(ui.overlayPanel.activeRenameId).toBe("overlay1");
     expect(manager.deleteLayer("overlay1")).toBe(true);
     expect(ui.overlayPanel.activeRenameId).toBeNull();
   });
 
-  it("LAYER_REMOVED closes an open menu anchored to the deleted layer", () => {
+  it("LAYER_RETIRED closes an open menu anchored to the deleted layer", () => {
     // The ⋮ menu is the only surface that used to have NO teardown watch: an
     // external delete while the menu is open left activeMenu / menuReposition /
     // menuOverlayUnregister hanging until the next open self-healed.
@@ -61,7 +61,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
 
   // A component-owned layer (Measure / Heatmap) clears via LAYER_DELETED instead
   // of unregistering — the id stays registerable for the next draw. The panel
-  // must close on that channel too, not only on LAYER_REMOVED.
+  // must close on that channel too, not only on LAYER_RETIRED.
   const registerComponentLayer = () => {
     manager.registerLayer({
       id: "comp1",
@@ -131,7 +131,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
     expect(ui.overlayPanel.activeFilterPanel).toBeNull();
   });
 
-  it("LAYER_OVERLAY_CLEAR closes every open overlay", () => {
+  it("CONTROL_OVERLAY_CLEAR closes every open overlay", () => {
     // Overlay types are mutually exclusive (each open tears the others down),
     // so one event must close whichever type is open. Each type is opened and
     // cleared in turn: commenting any lifecycle.ts:427-432 subscription fails
@@ -140,40 +140,40 @@ describe("cross-panel contract: external actions × open overlays", () => {
 
     ui.openFilterPanel(item);
     expect(ui.overlayPanel.activeFilterPanel).not.toBeNull();
-    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.CONTROL_OVERLAY_CLEAR);
     expect(ui.overlayPanel.activeFilterPanel).toBeNull();
 
     ui.openStylePanel("overlay1");
     expect(ui.overlayPanel.stylePanelEl).not.toBeNull();
-    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.CONTROL_OVERLAY_CLEAR);
     expect(ui.overlayPanel.stylePanelEl).toBeNull();
 
     ui.openAttrsPanel(item);
     expect(ui.overlayPanel.activeAttrsPanel).not.toBeNull();
-    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.CONTROL_OVERLAY_CLEAR);
     expect(ui.overlayPanel.activeAttrsPanel).toBeNull();
 
     ui.renameLayer("overlay1");
     expect(ui.overlayPanel.activeRenameId).toBe("overlay1");
-    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.CONTROL_OVERLAY_CLEAR);
     expect(ui.overlayPanel.activeRenameId).toBeNull();
 
-    // Menu: lifecycle.ts subscribes LAYER_OVERLAY_CLEAR to closeMoreMenu. Commenting
+    // Menu: lifecycle.ts subscribes CONTROL_OVERLAY_CLEAR to closeMoreMenu. Commenting
     // that subscription leaves activeMenu + its detach pipe hanging.
     ui.openMoreMenu(item);
     expect(ui.overlayPanel.activeMenu).not.toBeNull();
-    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.CONTROL_OVERLAY_CLEAR);
     expect(ui.overlayPanel.activeMenu).toBeNull();
 
-    // Focus: lifecycle.ts subscribes LAYER_OVERLAY_CLEAR to dismissFocus. Commenting
+    // Focus: lifecycle.ts subscribes CONTROL_OVERLAY_CLEAR to dismissFocus. Commenting
     // it leaves the focus rect + row highlight + mode lock in place.
     ui.focusLayer("overlay1");
     expect(ui.isFocusing()).toBe(true);
-    ui.events.publish(EVENTS.LAYER_OVERLAY_CLEAR);
+    ui.events.publish(EVENTS.CONTROL_OVERLAY_CLEAR);
     expect(ui.isFocusing()).toBe(false);
   });
 
-  it("style panel stays open and refreshes on LAYER_STYLE_CHANGE", () => {
+  it("style panel stays open and refreshes on LAYER_STYLE_CHANGED", () => {
     // A delegated-style layer (styleApply) renders through the delegated
     // path, which sets styleRefresh; the plain label path has no such hook.
     manager.registerLayer({
@@ -192,7 +192,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
     const previousRefresh = ui.overlayPanel.styleRefresh;
     ui.overlayPanel.styleRefresh = refresh;
     try {
-      ui.events.publish(EVENTS.LAYER_STYLE_CHANGE, { id: "heat1" });
+      ui.events.publish(EVENTS.LAYER_STYLE_CHANGED, { id: "heat1" });
       expect(ui.overlayPanel.stylePanelEl).not.toBeNull();
       expect(refresh).toHaveBeenCalled();
     } finally {
@@ -200,9 +200,9 @@ describe("cross-panel contract: external actions × open overlays", () => {
     }
   });
 
-  it("filter panel stays open and refreshes on LAYER_FILTER_CHANGE", () => {
+  it("filter panel stays open and refreshes on LAYER_FILTER_CHANGED", () => {
     // A filter-capable layer (filterProvider/filterSetter) sets up the
-    // LAYER_FILTER_CHANGE subscription; the plain default overlay1 has no
+    // LAYER_FILTER_CHANGED subscription; the plain default overlay1 has no
     // such capability, so this must use a capable row. The panel refresh is
     // observed through its activeField (reconcile re-reads the model); the
     // row re-render also reads filterProvider, so a call-count spy would be
@@ -226,7 +226,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
     ui.openFilterPanel(item);
     expect(ui.overlayPanel.activeFilterPanel?.activeField).toBe("magnitude");
     modelField = "depth";
-    ui.events.publish(EVENTS.LAYER_FILTER_CHANGE, { id: "f1" });
+    ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "f1" });
     expect(ui.overlayPanel.activeFilterPanel).not.toBeNull();
     expect(ui.overlayPanel.activeFilterPanel?.activeField).toBe("depth");
   });

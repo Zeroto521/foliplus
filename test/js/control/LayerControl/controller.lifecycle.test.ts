@@ -535,13 +535,13 @@ describe("LayerController", () => {
       expect(manager.layerRegistry.has("new1")).toBe(true);
     });
 
-    it("a throwing CHANGE consumer does not cut off LAYER_REMOVED", () => {
+    it("a throwing CHANGE consumer does not cut off LAYER_RETIRED", () => {
       manager.map.hasLayer.mockReturnValue(false);
       const removed: string[] = [];
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, () => {
         throw new Error("change boom");
       });
-      manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
+      manager.events.on(EVENTS.LAYER_RETIRED, payload => removed.push(payload.id));
 
       expect(() => manager.unregisterLayer("overlay1")).toThrow("change boom");
 
@@ -555,7 +555,7 @@ describe("LayerController", () => {
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, () => {
         throw new Error("change boom");
       });
-      manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
+      manager.events.on(EVENTS.LAYER_RETIRED, payload => removed.push(payload.id));
 
       expect(() => manager.deleteLayer("overlay1")).toThrow("change boom");
 
@@ -643,7 +643,7 @@ describe("LayerController", () => {
       }
     });
 
-    it("a replacement registered inside the retirement CHANGE gets no stale LAYER_REMOVED", () => {
+    it("a replacement registered inside the retirement CHANGE gets no stale LAYER_RETIRED", () => {
       manager.map.hasLayer.mockReturnValue(false);
       const removed: string[] = [];
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
@@ -656,7 +656,7 @@ describe("LayerController", () => {
           layer: { options: {} },
         });
       });
-      manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
+      manager.events.on(EVENTS.LAYER_RETIRED, payload => removed.push(payload.id));
 
       expect(manager.unregisterLayer("overlay1")).toBe(true);
 
@@ -690,7 +690,7 @@ describe("LayerController", () => {
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload =>
         changes.push(payload.id),
       );
-      manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
+      manager.events.on(EVENTS.LAYER_RETIRED, payload => removed.push(payload.id));
 
       expect(manager.unregisterLayer("overlay1")).toBe(true);
 
@@ -715,7 +715,7 @@ describe("LayerController", () => {
         swapped = true;
         // Swap a replacement in, then immediately swap it out again inside the
         // same fan-out. Existence alone would let the old retirement re-pass
-        // its gate and repeat LAYER_REMOVED.
+        // its gate and repeat LAYER_RETIRED.
         manager.registerLayer({
           id: "overlay1",
           name: "Swap",
@@ -724,7 +724,7 @@ describe("LayerController", () => {
         });
         manager.unregisterLayer("overlay1");
       });
-      manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
+      manager.events.on(EVENTS.LAYER_RETIRED, payload => removed.push(payload.id));
 
       expect(manager.unregisterLayer("overlay1")).toBe(true);
 
@@ -759,7 +759,7 @@ describe("LayerController", () => {
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload =>
         changes.push(payload.id),
       );
-      manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
+      manager.events.on(EVENTS.LAYER_RETIRED, payload => removed.push(payload.id));
 
       expect(manager.unregisterLayer("overlay1")).toBe(true);
 
@@ -789,7 +789,7 @@ describe("LayerController", () => {
           layer: { options: {} },
         });
       });
-      manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
+      manager.events.on(EVENTS.LAYER_RETIRED, payload => removed.push(payload.id));
 
       expect(manager.unregisterLayer("overlay1")).toBe(true);
 

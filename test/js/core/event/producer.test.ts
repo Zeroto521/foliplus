@@ -36,9 +36,9 @@ const harness = (namespace = "probe.one", displayName = "ProbeControl") => {
   );
   const producer = registration.events!;
   for (const [event, policy] of [
-    [EVENTS.BEFORE_EXPORT, EVENT_POLICY_KIND.NOTIFICATION],
-    [EVENTS.AFTER_EXPORT, EVENT_POLICY_KIND.TERMINAL],
-    [EVENTS.LAYER_OVERLAY_CLEAR, EVENT_POLICY_KIND.NOTIFICATION],
+    [EVENTS.EXPORT_STARTED, EVENT_POLICY_KIND.NOTIFICATION],
+    [EVENTS.EXPORT_FINISHED, EVENT_POLICY_KIND.TERMINAL],
+    [EVENTS.CONTROL_OVERLAY_CLEAR, EVENT_POLICY_KIND.NOTIFICATION],
   ] as const) {
     producer.own(event, { kind: policy });
   }
@@ -81,11 +81,11 @@ describe("control event producer", () => {
 
   it("emits component-owned events with the core origin and their payload", () => {
     const { producer, emitted } = harness();
-    producer.produce(EVENTS.BEFORE_EXPORT, { component: "ProbeControl" });
-    producer.produce(EVENTS.LAYER_OVERLAY_CLEAR);
+    producer.produce(EVENTS.EXPORT_STARTED, { component: "ProbeControl" });
+    producer.produce(EVENTS.CONTROL_OVERLAY_CLEAR);
     expect(emitted.map(item => item.event)).toEqual([
-      EVENTS.BEFORE_EXPORT,
-      EVENTS.LAYER_OVERLAY_CLEAR,
+      EVENTS.EXPORT_STARTED,
+      EVENTS.CONTROL_OVERLAY_CLEAR,
     ]);
     expect(emitted[0]?.payload).toEqual({ component: "ProbeControl" });
     expect(emitted[1]?.payload).toBeUndefined();
@@ -123,13 +123,13 @@ describe("control event producer", () => {
     const { producer } = harness();
     expect(() =>
       (producer.produce as (name: string, payload?: unknown) => void)(
-        EVENTS.LAYER_OVERLAY_CLEAR,
+        EVENTS.CONTROL_OVERLAY_CLEAR,
         { component: "Probe" },
       ),
     ).toThrow(/\[EventProducer\].*takes no payload/);
     expect(() =>
       (producer.produce as (name: string, payload?: unknown) => void)(
-        EVENTS.BEFORE_EXPORT,
+        EVENTS.EXPORT_STARTED,
       ),
     ).toThrow(/\[EventProducer\].*takes exactly one payload/);
   });
@@ -230,12 +230,12 @@ describe("control event producer", () => {
     producer.declare({ channel: "data", payload: "json" });
     const ok = producer.begin();
     produceOperation(ok, "data", { a: 1 });
-    ok.produce(EVENTS.AFTER_EXPORT, { component: "ProbeControl" });
+    ok.produce(EVENTS.EXPORT_FINISHED, { component: "ProbeControl" });
     expect(emitted).toEqual([]);
     expect(ok.settle()).toEqual({ ok: true });
     expect(emitted.map(item => item.event)).toEqual([
       "probe.one:data",
-      EVENTS.AFTER_EXPORT,
+      EVENTS.EXPORT_FINISHED,
     ]);
     const bad = producer.begin();
     produceOperation(bad, "data", Number.NaN);
@@ -243,17 +243,17 @@ describe("control event producer", () => {
     expect(emitted).toHaveLength(2);
     const mixed = producer.begin();
     produceOperation(mixed, "data", Number.NaN);
-    mixed.produce(EVENTS.BEFORE_EXPORT);
+    mixed.produce(EVENTS.EXPORT_STARTED);
     expect(mixed.settle()).toMatchObject({ ok: false });
   });
 
   it("wraps a terminal consumer failure once and preserves the cause", () => {
     const { producer, bus } = harness();
-    bus.on(EVENTS.AFTER_EXPORT, () => {
+    bus.on(EVENTS.EXPORT_FINISHED, () => {
       throw new Error("after boom");
     });
     const operation = producer.begin();
-    operation.produce(EVENTS.AFTER_EXPORT, { component: "ProbeControl" });
+    operation.produce(EVENTS.EXPORT_FINISHED, { component: "ProbeControl" });
 
     const outcome = operation.settle();
 
@@ -268,11 +268,11 @@ describe("control event producer", () => {
   it("wraps a non-Error terminal failure", () => {
     const { producer, bus } = harness();
     const boom = { toString: () => "string boom" };
-    bus.on(EVENTS.AFTER_EXPORT, () => {
+    bus.on(EVENTS.EXPORT_FINISHED, () => {
       throw boom;
     });
     const operation = producer.begin();
-    operation.produce(EVENTS.AFTER_EXPORT, { component: "ProbeControl" });
+    operation.produce(EVENTS.EXPORT_FINISHED, { component: "ProbeControl" });
     const outcome = operation.settle();
     expect(outcome.ok).toBe(false);
     if (outcome.ok) throw new Error("expected a failed operation");
@@ -285,8 +285,8 @@ describe("control event producer", () => {
     const { producer, registration } = harness();
     registration.release();
     expect(producer.declare({ channel: "late" })).toBe(false);
-    expect(producer.own(EVENTS.AFTER_EXPORT, { kind: "terminal" })).toBe(false);
-    producer.produce(EVENTS.LAYER_OVERLAY_CLEAR);
+    expect(producer.own(EVENTS.EXPORT_FINISHED, { kind: "terminal" })).toBe(false);
+    producer.produce(EVENTS.CONTROL_OVERLAY_CLEAR);
     produceCustom(producer, "late", undefined);
     const operation = producer.begin();
     produceOperation(operation, "late", undefined);
@@ -308,12 +308,12 @@ describe("control event producer", () => {
 
   it("claims idempotently and refuses a second owner", () => {
     const { map, producer } = harness();
-    expect(producer.own(EVENTS.AFTER_EXPORT, { kind: "terminal" })).toBe(true);
+    expect(producer.own(EVENTS.EXPORT_FINISHED, { kind: "terminal" })).toBe(true);
     const other = map.foliplus!.registerOwner(
       { namespace: "probe.two", displayName: "Other" },
       { events: true },
     ).events!;
-    expect(() => other.own(EVENTS.AFTER_EXPORT, { kind: "terminal" })).toThrow(
+    expect(() => other.own(EVENTS.EXPORT_FINISHED, { kind: "terminal" })).toThrow(
       /\[EventProducer\].*already claimed/,
     );
   });
@@ -438,10 +438,10 @@ describe("public map registration", () => {
     const descriptor = { namespace: "com.acme.claims", displayName: "Acme Claims" };
     const first = map.foliplus!.registerOwner(descriptor, { events: true });
     const second = map.foliplus!.registerOwner(descriptor, { events: true });
-    map.foliplus!.events.on(EVENTS.AFTER_EXPORT, () => void 0);
+    map.foliplus!.events.on(EVENTS.EXPORT_FINISHED, () => void 0);
     const policy = { kind: "terminal" } as const;
-    first.events!.own(EVENTS.AFTER_EXPORT, policy);
-    second.events!.own(EVENTS.AFTER_EXPORT, policy);
+    first.events!.own(EVENTS.EXPORT_FINISHED, policy);
+    second.events!.own(EVENTS.EXPORT_FINISHED, policy);
 
     first.release();
     expect(second.events!.active).toBe(true);
@@ -455,7 +455,7 @@ describe("public map registration", () => {
       { namespace: "com.acme.unload", displayName: "Acme Unload" },
       { events: true },
     );
-    registration.events!.own(EVENTS.AFTER_EXPORT, { kind: "terminal" });
+    registration.events!.own(EVENTS.EXPORT_FINISHED, { kind: "terminal" });
     bus.clear();
 
     registration.release();

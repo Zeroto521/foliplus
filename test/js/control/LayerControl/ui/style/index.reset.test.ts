@@ -104,7 +104,7 @@ describe("LayerUI style panel", () => {
     const btn = panel.querySelector(".foliplus-style-reset-btn") as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
 
-    // A label write now publishes LAYER_STYLE_CHANGE through the core funnel;
+    // A label write now publishes LAYER_STYLE_CHANGED through the core funnel;
     // the panel still refreshes its footer synchronously.
     const toggle = panel.querySelector(
       ".foliplus-style-toggle-input",
@@ -136,7 +136,7 @@ describe("LayerUI style panel", () => {
 
     ui.intentStore.set("overlay1", "opacity", 0.4);
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "overlay1" },
     );
 

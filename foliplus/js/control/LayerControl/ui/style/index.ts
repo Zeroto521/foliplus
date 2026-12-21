@@ -243,7 +243,7 @@ const bindStylePanel = (
       return;
     }
     // The label write now goes through the core style funnel, which publishes
-    // LAYER_STYLE_CHANGE; the footer is still refreshed synchronously here so
+    // LAYER_STYLE_CHANGED; the footer is still refreshed synchronously here so
     // the open panel never waits a dispatch for its own edit.
     syncResetButton(ui, layerId, resetButton);
     // Only the label panel's change reaches here (delegated label controls
@@ -382,11 +382,11 @@ const bindStylePanel = (
   // activeElement. Synced here, at bind time, so an open panel starts from the
   // same predicate every later write re-evaluates.
   syncResetButton(ui, layerId, resetButton);
-  // Zoom range commits are not LAYER_STYLE_CHANGE (they are a map-membership
+  // Zoom range commits are not LAYER_STYLE_CHANGED (they are a map-membership
   // concern); the descriptor calls this hook instead of broadcasting.
   ui.overlayPanel.styleResetSync = () => syncResetButton(ui, layerId, resetButton);
   ui.overlayPanel.styleUnsubscribe = ui.c.events.on(
-    EVENTS.LAYER_STYLE_CHANGE,
+    EVENTS.LAYER_STYLE_CHANGED,
     (payload: { id: string }) => {
       if (payload.id !== layerId) return;
       syncResetButton(ui, layerId, resetButton);
@@ -397,7 +397,7 @@ const bindStylePanel = (
   // An external delete retires the owned layer: the row (and its style
   // drawer) is being removed. Close the panel without committing — the
   // layer is gone, so there is no value to flush into it.
-  // Anchor-teardown contract (cross-panel): close on BOTH LAYER_REMOVED and
+  // Anchor-teardown contract (cross-panel): close on BOTH LAYER_RETIRED and
   // LAYER_DELETED — see subscribeLayerTearDown in teardown.ts.
   ui.overlayPanel.styleRemovedUnsub = subscribeLayerTearDown(ui, layerId, () => {
     closeStylePanel(ui, false);
