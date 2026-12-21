@@ -76,6 +76,10 @@ opacity factor is not applied to a leaf's colour, and a panel marker-opacity
 write rides the mounted icon element rather than the icon options, so the read
 reports the icon-declared alpha (`getStyle` reports the intent).
 
+Visibility is not applied: a hidden or folded layer still reports its carrier
+paint - use `getVisibility(id)` for whether it is on screen. A legend must not
+go blank when a layer is toggled off.
+
 ## Historical note
 
 An experimental, internal `core.layer` paint read (`readLayerPaint`,

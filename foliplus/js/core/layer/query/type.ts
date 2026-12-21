@@ -444,6 +444,8 @@ interface LayerAPI {
    *  - A delegated component surface (Heatmap / Measure) paints through its
    *    own canvas, not Leaflet leaf options: when no leaf is readable it
    *    answers the empty paint rather than a fabricated colour.
+   *  - Visibility is not applied: a hidden or folded layer still reports its
+   *    carrier paint; `getVisibility(id)` is the on-screen answer.
    *
    *  The lightweight stub has no registry to read and answers `null`. */
   getPaint: (id: string) => LayerPaint | null;
