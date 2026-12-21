@@ -23,7 +23,7 @@ import {
  *  entry pins path + line, so it is stale (and RED) once that copy moves or
  *  leaves. */
 const LOCAL_SKIP_DIR_ALLOWED: Record<string, number> = {
-  "style-mode-usage.mjs": 71,
+  "style-mode-usage.mjs": 72,
 };
 
 /** Every script that still declares its own SKIP_DIR, or an allowance that no
@@ -273,5 +273,76 @@ describe("SKIP_DIR", () => {
     expect(
       localSkipDirProblems({ "style-mode-usage.mjs": `// a\n// b\n${shared}` }),
     ).toEqual(["style-mode-usage.mjs: SKIP_DIR moved from 71 to 3"]);
+  });
+});
+
+/** The shared walker is the only directory traversal in `script/check`: every
+ *  file here still calling `readdirSync` is a guard this batch did not migrate
+ *  (its own pull request owns it) or the walker's owner. Entries are exact: a
+ *  new local walk, or an allowance whose file stopped walking, is RED. */
+const LOCAL_WALK_ALLOWED: Record<string, string> = {
+  "browser-probe.mjs": "walks every regular file, not only source suffixes",
+  "dropdown-overlay-guard.mjs": "SKIP_DIR guard, migrated by its own batch",
+  "filter-source-key.mjs": "SKIP_DIR guard, migrated by its own batch",
+  "replay-convergence.mjs": "SKIP_DIR guard, migrated by its own batch",
+  "style-mode-usage.mjs": "SKIP_DIR guard, migrated by its own batch",
+  "value-kind-literal.mjs": "SKIP_DIR guard, migrated by its own batch",
+};
+
+/** Every script that still reads a directory directly, or an allowance that no
+ *  longer matches a caller. */
+const localWalkProblems = (sources: Record<string, string>): string[] => {
+  const problems: string[] = [];
+  for (const [name, src] of Object.entries(sources)) {
+    if (name === "source-scan.mjs") continue;
+    const uses = /\breaddirSync\s*\(/.test(src);
+    const allowed = LOCAL_WALK_ALLOWED[name] !== undefined;
+    if (!uses) {
+      if (allowed) problems.push(`${name}: stale walk allowance`);
+      continue;
+    }
+    if (!allowed) problems.push(`${name}: local walk`);
+  }
+  for (const name of Object.keys(LOCAL_WALK_ALLOWED)) {
+    if (!(name in sources)) problems.push(`${name}: allowed walk file is missing`);
+  }
+  return problems.sort();
+};
+
+describe("the shared walker", () => {
+  it("collects the same sources as a deep read while skipping a directory", () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "walk-"));
+    mkdirSync(path.join(root, "keep"));
+    mkdirSync(path.join(root, "node_modules"));
+    writeFileSync(path.join(root, "keep", "a.ts"), "");
+    writeFileSync(path.join(root, "node_modules", "b.ts"), "");
+    writeFileSync(path.join(root, "c.ts"), "");
+    expect(
+      collectSources(root, { skipDirs: new Set(["node_modules"]) }).sort(),
+    ).toEqual([path.join(root, "c.ts"), path.join(root, "keep", "a.ts")].sort());
+    expect(collectSources(root).length).toBe(3);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("keeps every direct directory read in the allowed files", () => {
+    const dir = path.resolve("script/check");
+    const sources = Object.fromEntries(
+      readdirSync(dir)
+        .filter(name => name.endsWith(".mjs"))
+        .map(name => [name, readFileSync(path.join(dir, name), "utf8")]),
+    );
+    expect(localWalkProblems(sources)).toEqual([]);
+  });
+
+  it("turns RED when a migrated script walks directories again", () => {
+    expect(
+      localWalkProblems({ "event-origin.mjs": "const files = readdirSync(dir);" }),
+    ).toContain("event-origin.mjs: local walk");
+  });
+
+  it("turns RED on a stale walk allowance", () => {
+    expect(localWalkProblems({ "browser-probe.mjs": "const files = [];" })).toContain(
+      "browser-probe.mjs: stale walk allowance",
+    );
   });
 });
