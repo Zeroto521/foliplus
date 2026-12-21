@@ -6,11 +6,7 @@ import {
   layerDocDomainOf,
   layerDocKeyOf,
 } from "#core/layer/index.js";
-import type {
-  DomainCodec,
-  DomainHandle,
-  LayerPath,
-} from "#core/persistence/index.js";
+import type { DomainCodec, DomainHandle, LayerPath } from "#core/persistence/index.js";
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
  *  dimension it touched; an omitted dimension is copied through from the record
