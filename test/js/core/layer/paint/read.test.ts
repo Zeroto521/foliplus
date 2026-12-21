@@ -251,7 +251,8 @@ describe("readLayerPaint — marker", () => {
   it("keeps the live chassis over the author's captured one", () => {
     const marker = markerOf({ markerColor: "green" });
     expect(readLayerPaint(marker).color).toBe("#72b026");
-    (marker.options.icon!.options as Record<string, unknown>).markerColor = "purple";
+    const icon = marker.options.icon as { options: Record<string, unknown> };
+    icon.options.markerColor = "purple";
     expect(readLayerPaint(marker).color).toBe("#d252b9");
   });
 });
