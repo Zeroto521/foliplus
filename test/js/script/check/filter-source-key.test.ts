@@ -76,6 +76,31 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it("accepts an identityOf stem (the identity helper, not a filter source)", () => {
+    // `identityOf("measure")` is the component identity's one stem; the
+    // storage suffix derives from it in core/lifecycle/componentIdentity, so
+    // the literal is the same word as the filter source but a different fact.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-identity-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      'const IDENTITY = identityOf("measure");\n',
+    );
+    expect(findBareFilterSourceKeys(dir)).toEqual([]);
+    expect(main(dir)).toBe(0);
+    // RED: the same literal outside the helper is still a drift.
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
+      'const source = "measure";\n',
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].file).toContain("bad.ts");
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it("accepts a STORAGE_SUFFIX declaration with a type annotation", () => {
     // The exemption must read the declaration form, not one exact spelling:
     // an explicit type or a trailing `satisfies` is still the single-source

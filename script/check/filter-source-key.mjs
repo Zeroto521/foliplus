@@ -81,6 +81,13 @@ const blankBalancedCall = (src, opener) => {
 const STORAGE_SUFFIX_DECL =
   /const\s+STORAGE_SUFFIX(?:\s*:\s*[^=;]+)?\s*=\s*"[^"]*"\s*(?:as\s+const|satisfies\s+[^;]+)?\s*;/g;
 const IDENTITY_SUFFIX_FIELD = /\bstorageSuffix\s*:\s*"[^"]*"/g;
+/**
+ * The identity helper takes a component stem, not a filterStore source key:
+ * `identityOf("measure")` derives the namespace, the artifact prefix and the
+ * storage suffix from the stem. Strip that helper call's argument; a bare
+ * `"measure"` anywhere else is still a filter-source-key drift.
+ */
+const IDENTITY_STEM_ARG = /\bidentityOf\s*\(\s*"[^"]*"\s*\)/g;
 
 /**
  * Find bare `"measure"` string literals in the MeasureControl source tree.
@@ -100,7 +107,8 @@ const findBareFilterSourceKeys = (root = process.cwd()) => {
     const src = fs.readFileSync(file, "utf8");
     const stripped = blankBalancedCall(src, SCOPED_KEY_CALL)
       .replace(STORAGE_SUFFIX_DECL, match => match.replace(/[^\r\n]/g, " "))
-      .replace(IDENTITY_SUFFIX_FIELD, match => match.replace(/[^\r\n]/g, " "));
+      .replace(IDENTITY_SUFFIX_FIELD, match => match.replace(/[^\r\n]/g, " "))
+      .replace(IDENTITY_STEM_ARG, match => match.replace(/[^\r\n]/g, " "));
     const lines = src.split(/\r?\n/);
     stripped.split(/\r?\n/).forEach((line, i) => {
       if (line.includes(needle)) {
