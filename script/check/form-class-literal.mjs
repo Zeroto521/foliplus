@@ -33,7 +33,7 @@
  * script/check/source-scan.mjs, so this guard and its siblings read the
  * source identically.
  */
-import { collectSources, stripComments } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,15 +43,6 @@ const FORM_CLASS_TOKENS = new Set(["foliplus-input-skin", "foliplus-form-select"
 
 /** The vocabulary file that owns the tokens (never a drift site). */
 const WHITELIST_FILE = "foliplus/js/ui/form/formClassName.ts";
-
-const SKIP_DIR = new Set([
-  "node_modules",
-  "dist",
-  ".venv",
-  ".git",
-  "coverage",
-  ".agents",
-]);
 
 /** Strip data-*="..." attribute values (they may carry a class value). */
 const stripDataAttrs = line => line.replace(/\sdata-[a-z0-9-]+="[^"]*"/gi, "");
