@@ -191,6 +191,26 @@ describe("LayerController", () => {
     expect(removed).not.toHaveBeenCalled();
   });
 
+  it("announces membership then retirement exactly once for one unregister", () => {
+    // The retirement fan-out has two distinct facts on two channels. One
+    // unregister must deliver each exactly once, membership first: a
+    // duplicated emit or a swapped order would leave a subscriber that drops
+    // the layer on membership without ever seeing the teardown signal.
+    manager.registerLayer({ id: "pair", name: "Pair" });
+    const bus = map.foliplus!.events;
+    const order: string[] = [];
+    bus.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, (payload: { id: string }) => {
+      if (payload.id === "pair") order.push("membership");
+    });
+    bus.on(EVENTS.LAYER_RETIRED, (payload: { id: string }) => {
+      if (payload.id === "pair") order.push("retired");
+    });
+
+    manager.unregisterLayer("pair");
+
+    expect(order).toEqual(["membership", "retired"]);
+  });
+
   // ── SurfaceIndex: the two directions are one write ──
 
   it("books a surface in both directions and drops them together", () => {
