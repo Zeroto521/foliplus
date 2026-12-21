@@ -917,7 +917,7 @@ describe("stage invariant refs (I1-I8)", () => {
     );
   });
 
-  it("rejects a guarded ref with no shared owner guard and no residual (I3)", () => {
+  it("rejects a guarded ref with no shared owner guard and no residual note", () => {
     expect(check(withStage("D", { invariantRefs: [{ id: 5 }] }))).toContain(
       "D: invariant #5 shares no owner guard and has no residual",
     );

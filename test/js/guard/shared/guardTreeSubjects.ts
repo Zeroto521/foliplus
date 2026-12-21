@@ -119,7 +119,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "invariant-registry":
     "the section 8 invariant registry names one owner guard per invariant, declares only live probes, and derives the #5 priority-chain scan",
   "controller-size":
-    "controller.ts raw lines only ratchet down; every I10a split batch lowers the pin and regrowth fails",
+    "controller.ts raw lines only ratchet down; every controller split batch lowers the pin and regrowth fails",
   "underscore-prefix":
     "own JS identifiers do not use a leading underscore reserved for Leaflet private APIs",
   "async-liveness":

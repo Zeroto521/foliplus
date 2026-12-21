@@ -7,7 +7,7 @@
 // in the style panel is the one allowed exception: it applies the persisted
 // snapshot once, before any user intent exists.
 //
-// I3 moves the write body to control/LayerControl/domain/labelWrite.ts; the
+// The write body moved to control/LayerControl/domain/labelWrite.ts; the
 // public style contract (LayerAPI.setStyle) reaches it through the owner. The allowlist
 // follows the writer, not the controller; the three injected negatives prove
 // the scan can see a second call, a second writer stem and a deleted writer.
