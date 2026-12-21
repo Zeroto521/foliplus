@@ -63,9 +63,7 @@ describe("CLI entry", () => {
   );
 
   const trapExit = () =>
-    vi.spyOn(process, "exit").mockImplementation(((
-      code?: string | number | null,
-    ) => {
+    vi.spyOn(process, "exit").mockImplementation(((code?: string | number | null) => {
       throw new Error(`exit:${code}`);
     }) as never);
 
@@ -108,9 +106,7 @@ describe("CLI entry", () => {
     const json = tempFile("dump.json", JSON.stringify(dump(["MeasureControl"])));
     const out = join(tmp!, "componentRegistry.ts");
     await runCli(["node", SCRIPT, "--json", json, "--out", out]);
-    expect(readFileSync(out, "utf-8")).toContain(
-      'MeasureControl: "MeasureControl",',
-    );
+    expect(readFileSync(out, "utf-8")).toContain('MeasureControl: "MeasureControl",');
   });
 });
 

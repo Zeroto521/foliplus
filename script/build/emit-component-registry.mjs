@@ -125,7 +125,9 @@ const buildComponentRegistry = async schema => {
 // ── CLI entry ──────────────────────────────────────────────────────────────
 
 /** Read the schema JSON, render the registry, then write or verify `out`.
- *  `o` is injectable so tests can drive every branch against temp paths. */
+ *  `o` is injectable so tests can drive every branch against temp paths.
+ *  @param {{ json?: string, out: string, verify?: boolean }} [o]
+ */
 const main = async (o = opts) => {
   let jsonText;
   if (o.json) {
