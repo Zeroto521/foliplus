@@ -1,5 +1,5 @@
 // test/js/core/layer/runtime/presenceEvent.test.ts - the one REMOVED/DELETED funnel.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   EVENTS,
   ORIGIN_KIND,
@@ -17,10 +17,6 @@ const operationOf = (): {
 };
 
 describe("presence announcement funnel", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it("announces one REMOVED with the id and the system/teardown origin", () => {
     const { operation, emit } = operationOf();
     announceLayerRemoved("layer-a", operation);
