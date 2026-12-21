@@ -225,9 +225,10 @@ describe("ControlStatePersistence", () => {
       second.schedule({ panelOpen: () => false });
       first.schedule({ foldedRoles: () => ({ overlay: true }) });
       first.flushAll();
+      // Only the dimensions that were ever scheduled exist on disk: an
+      // unscheduled segment is not re-stamped with an empty default.
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
-        foldedFolders: {},
         panelOpen: false,
       });
       save.mockRestore();

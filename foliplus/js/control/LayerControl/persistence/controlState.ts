@@ -6,7 +6,11 @@ import {
   layerDocDomainOf,
   layerDocKeyOf,
 } from "#core/layer/index.js";
-import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
+import type {
+  DomainCodec,
+  DomainHandle,
+  LayerPath,
+} from "#core/persistence/index.js";
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
  *  dimension it touched; an omitted dimension is copied through from the record
@@ -66,7 +70,10 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
   };
 };
 
-const mergeFields = (
+/** The candidate projection: every supplied dimension over the current record.
+ *  The kernel merges back only the declared paths, so an omitted dimension is
+ *  never written even though this object carries its current value. */
+const projectLiveFields = (
   record: ControlStateRecord,
   fields: ControlLiveState,
 ): ControlStateRecord => ({
@@ -74,6 +81,16 @@ const mergeFields = (
   foldedFolders: fields.foldedFolders ? fields.foldedFolders() : record.foldedFolders,
   panelOpen: fields.panelOpen ? fields.panelOpen() : record.panelOpen,
 });
+
+/** The paths one schedule may write: exactly the dimensions the caller
+ *  supplied, so two owners of the ui slice never write each other's fields. */
+const livePathsOf = (fields: ControlLiveState): LayerPath[] => {
+  const paths: LayerPath[] = [];
+  if (fields.foldedRoles) paths.push(["foldedRoles"]);
+  if (fields.foldedFolders) paths.push(["foldedFolders"]);
+  if (fields.panelOpen) paths.push(["panelOpen"]);
+  return paths;
+};
 
 /** The ui domain codec. Module-level identity: every LayerControl instance on
  *  every map registers this same object, and the kernel rejects a second
@@ -144,9 +161,11 @@ class ControlStatePersistence {
     // supplied over the authority. Replaying every dimension ever scheduled
     // would let an old instance's panel intent overwrite a newer one from
     // another owner; the kernel orders same-owner updates and never merges
-    // across owners.
-    uiDomainOf().submit(record =>
-      mergeFields(record ?? emptyControlStateRecord(), fields),
+    // across owners. The declared paths are the dimensions supplied here.
+    const paths = livePathsOf(fields);
+    if (paths.length === 0) return;
+    uiDomainOf().patch(paths, record =>
+      projectLiveFields(record ?? emptyControlStateRecord(), fields),
     );
   }
 
