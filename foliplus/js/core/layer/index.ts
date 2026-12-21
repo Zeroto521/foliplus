@@ -362,6 +362,7 @@ export {
   LAYER_REASON,
 } from "./query/public.js";
 export {
+  LAYER_DOC_DOMAIN,
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,
   layerDocDomainOf,
@@ -369,6 +370,7 @@ export {
   layerDocKeyOf,
 } from "./model/layerDoc/index.js";
 export {
+  INTENT_FIELD,
   layerIntentDomainDispose,
   layerIntentDomainOf,
 } from "./model/layerDoc/index.js";

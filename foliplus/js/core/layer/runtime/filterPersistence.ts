@@ -13,6 +13,7 @@ import {
 } from "../model/filterIntent.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
 import {
+  INTENT_FIELD,
   LAYER_DOC_DOMAINS,
   layerIntentDomainDispose,
 } from "../model/layerDoc/index.js";
@@ -28,11 +29,11 @@ const filterPathsOf = (
   filters: FilterRecord | undefined,
 ): LayerPath[] => {
   const ids = new Set<string>();
-  for (const [layerId, state] of Object.entries(intent?.layers ?? {})) {
-    if (state.filter !== undefined) ids.add(layerId);
+  for (const [layerId, state] of Object.entries(intent?.[INTENT_FIELD.LAYERS] ?? {})) {
+    if (state[INTENT_FIELD.FILTER] !== undefined) ids.add(layerId);
   }
   for (const layerId of Object.keys(filters ?? {})) ids.add(layerId);
-  return [...ids].map(layerId => ["layers", layerId, "filter"]);
+  return [...ids].map(layerId => [INTENT_FIELD.LAYERS, layerId, INTENT_FIELD.FILTER]);
 };
 
 /** Project the runtime record onto the stored intent: the record is the
@@ -45,7 +46,7 @@ const withFilterRecord = (
   filters: FilterRecord | undefined,
 ): LayerIntentDoc => {
   const layers: Record<string, LayerIntentEntry> = {};
-  for (const [layerId, state] of Object.entries(intent.layers ?? {})) {
+  for (const [layerId, state] of Object.entries(intent[INTENT_FIELD.LAYERS] ?? {})) {
     layers[layerId] = { ...state };
   }
   for (const [layerId, byNamespace] of Object.entries(filters ?? {})) {
@@ -53,14 +54,14 @@ const withFilterRecord = (
     for (const [namespace, slot] of Object.entries(byNamespace)) {
       filter[namespace] = { value: slot.value, owned: true };
     }
-    layers[layerId] = { ...(layers[layerId] ?? {}), filter };
+    layers[layerId] = { ...(layers[layerId] ?? {}), [INTENT_FIELD.FILTER]: filter };
   }
   for (const [layerId, state] of Object.entries(layers)) {
-    if (filters?.[layerId] === undefined && state.filter !== undefined) {
-      layers[layerId] = { ...state, filter: undefined };
+    if (filters?.[layerId] === undefined && state[INTENT_FIELD.FILTER] !== undefined) {
+      layers[layerId] = { ...state, [INTENT_FIELD.FILTER]: undefined };
     }
   }
-  return { ...intent, layers };
+  return { ...intent, [INTENT_FIELD.LAYERS]: layers };
 };
 
 /** The LayerDoc filter adapter: the persistence seam the per-map runtime binds
@@ -81,8 +82,12 @@ const createLayerDocFilterAdapter = (map: MapLike): LayerDocFilterAdapter => {
   return {
     read: () => {
       const parsed: Record<string, { filter?: LayerFilterState }> = {};
-      for (const [layerId, state] of Object.entries(domainOf().read()?.layers ?? {})) {
-        if (state.filter) parsed[layerId] = { filter: state.filter };
+      for (const [layerId, state] of Object.entries(
+        domainOf().read()?.[INTENT_FIELD.LAYERS] ?? {},
+      )) {
+        if (state[INTENT_FIELD.FILTER]) {
+          parsed[layerId] = { [INTENT_FIELD.FILTER]: state[INTENT_FIELD.FILTER] };
+        }
       }
       return toFilterRecord(parsed);
     },

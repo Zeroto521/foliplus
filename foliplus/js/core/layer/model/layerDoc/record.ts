@@ -7,7 +7,6 @@
 // spelled here and nowhere else, and a domain can only be registered through the
 // cached handle below, so a second parser for one slice is refused instead of
 // silently replacing the first.
-import type { LayerDocDomainName } from "./type.js";
 import {
   type DomainCodec,
   type DomainHandle,
@@ -20,6 +19,18 @@ import type { MapLike } from "#platform/type.js";
 
 /** The single storage-key suffix for the aggregated record. */
 const STORAGE_SUFFIX = "layer_doc" as const;
+
+/** The three slices of the one LayerDoc envelope. One table: the registry, the
+ *  core-owned domains and LayerControl's ui domain all spell a domain through
+ *  it, so a rename cannot leave a stale literal behind. */
+const LAYER_DOC_DOMAIN = {
+  ORDER: "order",
+  INTENT: "intent",
+  UI: "ui",
+} as const;
+
+/** One domain name of the LayerDoc envelope. */
+type LayerDocDomainName = (typeof LAYER_DOC_DOMAIN)[keyof typeof LAYER_DOC_DOMAIN];
 
 /** Diagnostic identity for storage logs. It is a log prefix, never part of the
  *  key, the version or the payload. */
@@ -163,6 +174,7 @@ const flushLayerDoc = (map: MapLike): void => {
 };
 
 export {
+  LAYER_DOC_DOMAIN,
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,
   layerDocDomainDispose,

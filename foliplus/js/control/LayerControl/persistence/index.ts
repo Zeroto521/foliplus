@@ -10,6 +10,8 @@ import type {
   PersistedLayerState,
 } from "../type.js";
 import {
+  DIM,
+  INTENT_FIELD,
   type LayerIntentDoc,
   type LayerIntentEntry,
   layerIntentDomainDispose,
@@ -34,17 +36,21 @@ type LiveState = {
  *  older-generation slot is discarded by the record version before this parser
  *  sees it. Nothing migrates here. */
 const emptyRecord = (): LayerPersistedRecord => ({
-  renamedNames: {},
-  layers: {},
+  [INTENT_FIELD.RENAMED_NAMES]: {},
+  [INTENT_FIELD.LAYERS]: {},
 });
+
+/** The stored provenance array's key: it is also the key of each override value
+ *  (the marker spells the same key as the value, no alias map). */
+const OVERRIDES_KEY = "overrides" as const;
 
 /** Every per-layer dimension this owner writes: the override values, their
  *  provenance array and the label seed. `filter` is absent on purpose: the
  *  filter runtime owns that slot on the same entry, and one path has one owner.
  *  Any other key on an entry belongs to another owner and is never declared. */
 const CONTROL_LAYER_KEYS: readonly string[] = [
-  "overrides",
-  "label",
+  OVERRIDES_KEY,
+  DIM.LABEL,
   ...OVERRIDE_VALUES,
 ];
 
@@ -61,26 +67,28 @@ const CONTROL_LAYER_KEYS: readonly string[] = [
  * labels is still a stored layer).
  */
 const parseLayerState = (data: LayerIntentEntry): PersistedLayerState | null => {
-  const persistedOverridesRaw = data.overrides;
+  const persistedOverridesRaw = data[OVERRIDES_KEY];
   // The provenance marker spells the same key as the value: no alias map.
   const declared = Array.isArray(persistedOverridesRaw)
     ? OVERRIDE_VALUES.filter(override => persistedOverridesRaw.includes(override))
     : [];
-  const out: PersistedLayerState = { overrides: [] };
+  const out: PersistedLayerState = { [OVERRIDES_KEY]: [] };
   for (const override of declared) {
     // The disk key is the provenance key; `null` means "drop this marker".
     const value = PARSE_OVERRIDE[override](data);
     if (value !== null) {
       (out as Record<LayerOverride, unknown>)[override] = value;
-      out.overrides.push(override);
+      out[OVERRIDES_KEY].push(override);
     }
   }
-  const label = parseLabel(data.label);
-  if (label) out.label = label;
+  const label = parseLabel(data[DIM.LABEL]);
+  if (label) out[DIM.LABEL] = label;
   // The intent codec already applied the filter shape and AST gate.
-  const filter = data.filter;
-  if (filter) out.filter = filter;
-  return out.overrides.length > 0 || out.label || out.filter ? out : null;
+  const filter = data[INTENT_FIELD.FILTER];
+  if (filter) out[INTENT_FIELD.FILTER] = filter;
+  return out[OVERRIDES_KEY].length > 0 || out[DIM.LABEL] || out[INTENT_FIELD.FILTER]
+    ? out
+    : null;
 };
 
 /**
@@ -93,8 +101,8 @@ const parseRecord = (doc: LayerIntentDoc | undefined): LayerPersistedRecord => {
   const record = emptyRecord();
   if (!doc) return record;
 
-  record.renamedNames = { ...doc.renamedNames };
-  for (const [id, entry] of Object.entries(doc.layers ?? {})) {
+  record[INTENT_FIELD.RENAMED_NAMES] = { ...doc[INTENT_FIELD.RENAMED_NAMES] };
+  for (const [id, entry] of Object.entries(doc[INTENT_FIELD.LAYERS] ?? {})) {
     const state = parseLayerState(entry);
     if (state) record.layers[id] = state;
   }
@@ -111,17 +119,19 @@ const livePathsOf = (
   fields: LiveState,
 ): LayerPath[] => {
   const paths: LayerPath[] = [];
-  if (fields.renamedNames) paths.push(["renamedNames"]);
+  if (fields.renamedNames) paths.push([INTENT_FIELD.RENAMED_NAMES]);
   if (!fields.layers) return paths;
   const live = fields.layers();
-  const stored = doc?.layers ?? {};
+  const stored = doc?.[INTENT_FIELD.LAYERS] ?? {};
   for (const id of new Set([...Object.keys(stored), ...Object.keys(live)])) {
     const state = live[id] as Record<string, unknown> | undefined;
     const entry = (stored[id] ?? {}) as Record<string, unknown>;
     for (const key of CONTROL_LAYER_KEYS) {
       const liveHas =
-        state !== undefined && (key === "overrides" || state[key] !== undefined);
-      if (liveHas || entry[key] !== undefined) paths.push(["layers", id, key]);
+        state !== undefined && (key === OVERRIDES_KEY || state[key] !== undefined);
+      if (liveHas || entry[key] !== undefined) {
+        paths.push([INTENT_FIELD.LAYERS, id, key]);
+      }
     }
   }
   return paths;
@@ -141,12 +151,16 @@ const applyLiveFields = (
   paths: readonly LayerPath[],
 ): LayerIntentDoc => {
   const next: LayerIntentDoc = { ...doc };
-  if (fields.renamedNames) next.renamedNames = fields.renamedNames();
+  if (fields.renamedNames) {
+    next[INTENT_FIELD.RENAMED_NAMES] = fields.renamedNames();
+  }
   if (!fields.layers) return next;
   const live = fields.layers();
-  const layers: Record<string, LayerIntentEntry> = { ...(doc.layers ?? {}) };
+  const layers: Record<string, LayerIntentEntry> = {
+    ...(doc[INTENT_FIELD.LAYERS] ?? {}),
+  };
   for (const path of paths) {
-    if (path[0] !== "layers") continue;
+    if (path[0] !== INTENT_FIELD.LAYERS) continue;
     const id = path[1]!;
     const key = path[2]!;
     const state = live[id] as Record<string, unknown> | undefined;
@@ -154,7 +168,7 @@ const applyLiveFields = (
     entry[key] = state?.[key];
     layers[id] = entry as LayerIntentEntry;
   }
-  next.layers = layers;
+  next[INTENT_FIELD.LAYERS] = layers;
   return next;
 };
 

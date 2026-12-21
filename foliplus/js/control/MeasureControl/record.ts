@@ -13,9 +13,12 @@ import {
 } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
-/** The record's typed domain map: one slice, named as the stored envelope
- *  field so the physical shape (`{version, items}`) is unchanged. */
-type MeasureDomains = { items: MeasureData[] };
+/** The record's one domain name: the stored envelope field, so the physical
+ *  shape (`{version, items}`) is unchanged. */
+const MEASURE_DOMAIN = "items" as const;
+
+/** The record's typed domain map: one slice. */
+type MeasureDomains = Record<typeof MEASURE_DOMAIN, MeasureData[]>;
 
 /** The one payload codec. Rows are opaque to the record (the modes own their
  *  shape); a non-array payload is refused, which reads as a missing domain and
@@ -47,7 +50,7 @@ const openMeasureRecord = (owner: MapLike, name: string): MeasureRecord => {
     name,
   });
   const domain: DomainHandle<MeasureData[]> = record.domain(
-    "items",
+    MEASURE_DOMAIN,
     MEASURE_CODEC,
     MEASURE_WRITER,
   );

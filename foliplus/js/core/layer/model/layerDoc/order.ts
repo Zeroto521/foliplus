@@ -12,7 +12,7 @@
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
 import { type OrderDoc, sanitizeOrderDoc } from "../doc.js";
-import { layerDocDomainOf } from "./record.js";
+import { LAYER_DOC_DOMAIN, layerDocDomainOf } from "./record.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
@@ -32,7 +32,7 @@ const ORDER_CODEC: DomainCodec<OrderDoc> = {
 
 /** The order domain's one owner capability for this map. */
 const orderDomainOf = (map: MapLike): DomainHandle<OrderDoc> =>
-  layerDocDomainOf(map, "order", ORDER_CODEC, ORDER_WRITER);
+  layerDocDomainOf(map, LAYER_DOC_DOMAIN.ORDER, ORDER_CODEC, ORDER_WRITER);
 
 /** Load the saved order document. Returns null when absent/unreadable/invalid
  *  (the caller then uses defaultDoc()). Over-depth subtrees are dropped, not fatal. */

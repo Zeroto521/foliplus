@@ -21,6 +21,7 @@ import {
   layerIntentDomainOf,
 } from "./intent.js";
 import { ORDER_CODEC, orderDomainOf } from "./order.js";
+import { LAYER_DOC_DOMAIN } from "./record.js";
 import type { LayerDocDomainMap } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
@@ -38,11 +39,12 @@ const domainKit = <N extends keyof LayerDocDomainMap, D>(
  *  component preference registered by LayerControl with its own codec through
  *  the generic record door, so the kernel never learns a UI field. */
 const LAYER_DOC_DOMAINS = {
-  order: domainKit("order", ORDER_CODEC, orderDomainOf),
-  intent: domainKit("intent", INTENT_CODEC, layerIntentDomainOf),
+  order: domainKit(LAYER_DOC_DOMAIN.ORDER, ORDER_CODEC, orderDomainOf),
+  intent: domainKit(LAYER_DOC_DOMAIN.INTENT, INTENT_CODEC, layerIntentDomainOf),
 } as const;
 
 export {
+  LAYER_DOC_DOMAIN,
   SAVE_DEBOUNCE_MS,
   flushLayerDoc,
   layerDocDomainDispose,
@@ -50,5 +52,6 @@ export {
   layerDocKeyOf,
 } from "./record.js";
 export { loadOrderDoc, saveOrderDoc } from "./order.js";
+export { INTENT_FIELD } from "./intent.js";
 export type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 export { LAYER_DOC_DOMAINS, layerIntentDomainDispose, layerIntentDomainOf };

@@ -212,9 +212,12 @@ interface SavedConfigRecord {
   dispose(): void;
 }
 
-/** The record's typed domain map: one slice, named as the stored envelope
- *  field so the physical shape is unchanged. */
-type HeatmapDomains = { data: SavedConfig };
+/** The record's one domain name: the stored envelope field, so the physical
+ *  shape is unchanged. */
+const HEATMAP_DOMAIN = "data" as const;
+
+/** The record's typed domain map: one slice. */
+type HeatmapDomains = Record<typeof HEATMAP_DOMAIN, SavedConfig>;
 
 /** Open (or join) the per-map heatmap record. Every manager instance on one
  *  map shares the kernel record; the kernel refcount releases it when the last
@@ -226,7 +229,7 @@ const openSavedConfigRecord = (owner: MapLike): SavedConfigRecord => {
     name: CONFIG.name,
   });
   const domain: DomainHandle<SavedConfig> = record.domain(
-    "data",
+    HEATMAP_DOMAIN,
     HEATMAP_CODEC,
     HEATMAP_CONFIG_WRITER,
   );

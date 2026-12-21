@@ -8,10 +8,18 @@
 // the filter slot envelope with its AST gate. It never names a control field.
 import { type LayerFilterState, parseFilterState } from "../filterIntent.js";
 import { parsePersistedFilter } from "../filterParse.js";
-import { layerDocDomainDispose, layerDocDomainOf } from "./record.js";
+import { LAYER_DOC_DOMAIN, layerDocDomainDispose, layerDocDomainOf } from "./record.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
+
+/** The intent slice's field names. The codec, the filter adapter, the panel
+ *  projection and the path tables all spell them through this one table. */
+const INTENT_FIELD = {
+  LAYERS: "layers",
+  RENAMED_NAMES: "renamedNames",
+  FILTER: "filter",
+} as const;
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === "object" && !Array.isArray(value)
@@ -47,26 +55,27 @@ const parseIntent = (raw: unknown): LayerIntentDoc | undefined => {
   const data = asObject(raw);
   if (!data) return undefined;
   const doc: LayerIntentDoc = {};
-  const renamed = asObject(data.renamedNames);
+  const renamed = asObject(data[INTENT_FIELD.RENAMED_NAMES]);
   if (renamed) {
     const names: Record<string, string> = {};
     for (const [id, name] of Object.entries(renamed)) {
       if (typeof name === "string") names[id] = name;
     }
-    doc.renamedNames = names;
+    doc[INTENT_FIELD.RENAMED_NAMES] = names;
   }
-  const layers = asObject(data.layers);
+  const layers = asObject(data[INTENT_FIELD.LAYERS]);
   if (layers) {
     const entries: Record<string, LayerIntentEntry> = {};
     for (const [id, value] of Object.entries(layers)) {
       const entry = asObject(value);
       if (!entry) continue;
-      const filter = parseFilterSlots(entry.filter);
+      const filter = parseFilterSlots(entry[INTENT_FIELD.FILTER]);
       const rest = { ...entry };
-      delete rest["filter"];
-      entries[id] = filter === undefined ? rest : { ...rest, filter };
+      delete rest[INTENT_FIELD.FILTER];
+      entries[id] =
+        filter === undefined ? rest : { ...rest, [INTENT_FIELD.FILTER]: filter };
     }
-    doc.layers = entries;
+    doc[INTENT_FIELD.LAYERS] = entries;
   }
   return doc;
 };
@@ -89,11 +98,11 @@ const layerIntentDomainOf = (
   map: MapLike,
   writerTag: object,
 ): DomainHandle<LayerIntentDoc> =>
-  layerDocDomainOf(map, "intent", INTENT_CODEC, writerTag);
+  layerDocDomainOf(map, LAYER_DOC_DOMAIN.INTENT, INTENT_CODEC, writerTag);
 
 /** Release one intent-domain writer. Other writers of the slice keep theirs. */
 const layerIntentDomainDispose = (map: MapLike, writerTag: object): void => {
-  layerDocDomainDispose(map, "intent", INTENT_CODEC, writerTag);
+  layerDocDomainDispose(map, LAYER_DOC_DOMAIN.INTENT, INTENT_CODEC, writerTag);
 };
 
-export { INTENT_CODEC, layerIntentDomainDispose, layerIntentDomainOf };
+export { INTENT_CODEC, INTENT_FIELD, layerIntentDomainDispose, layerIntentDomainOf };

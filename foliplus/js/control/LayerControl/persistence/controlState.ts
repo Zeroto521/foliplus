@@ -1,6 +1,7 @@
 // control/LayerControl/persistence/controlState — the layer_doc `ui` domain: map-scoped UI-local fold + panel-open state.
 import type { ControlStateRecord } from "../type.js";
 import {
+  LAYER_DOC_DOMAIN,
   flushLayerDoc,
   layerDocDomainDispose,
   layerDocDomainOf,
@@ -23,9 +24,17 @@ type ControlLiveState = {
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 
+/** The ui slice's field names. The codec, the live projection and the path
+ *  table all spell them through this one table. */
+const UI_FIELD = {
+  FOLDED_ROLES: "foldedRoles",
+  FOLDED_FOLDERS: "foldedFolders",
+  PANEL_OPEN: "panelOpen",
+} as const;
+
 const emptyControlStateRecord = (): ControlStateRecord => ({
-  foldedRoles: {},
-  foldedFolders: {},
+  [UI_FIELD.FOLDED_ROLES]: {},
+  [UI_FIELD.FOLDED_FOLDERS]: {},
 });
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
@@ -58,11 +67,11 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
   const data = asObject(raw);
   if (!data) return emptyControlStateRecord();
   return {
-    foldedRoles: parseOpinions(data.foldedRoles),
-    foldedFolders: parseOpinions(data.foldedFolders),
+    [UI_FIELD.FOLDED_ROLES]: parseOpinions(data[UI_FIELD.FOLDED_ROLES]),
+    [UI_FIELD.FOLDED_FOLDERS]: parseOpinions(data[UI_FIELD.FOLDED_FOLDERS]),
     // Absent reads as "no user intent": the panel falls back to the author's
     // CONFIG.panel_open rather than inventing a closed opinion.
-    panelOpen: parseBoolean(data.panelOpen),
+    [UI_FIELD.PANEL_OPEN]: parseBoolean(data[UI_FIELD.PANEL_OPEN]),
   };
 };
 
@@ -73,18 +82,24 @@ const projectLiveFields = (
   record: ControlStateRecord,
   fields: ControlLiveState,
 ): ControlStateRecord => ({
-  foldedRoles: fields.foldedRoles ? fields.foldedRoles() : record.foldedRoles,
-  foldedFolders: fields.foldedFolders ? fields.foldedFolders() : record.foldedFolders,
-  panelOpen: fields.panelOpen ? fields.panelOpen() : record.panelOpen,
+  [UI_FIELD.FOLDED_ROLES]: fields.foldedRoles
+    ? fields.foldedRoles()
+    : record[UI_FIELD.FOLDED_ROLES],
+  [UI_FIELD.FOLDED_FOLDERS]: fields.foldedFolders
+    ? fields.foldedFolders()
+    : record[UI_FIELD.FOLDED_FOLDERS],
+  [UI_FIELD.PANEL_OPEN]: fields.panelOpen
+    ? fields.panelOpen()
+    : record[UI_FIELD.PANEL_OPEN],
 });
 
 /** The paths one schedule may write: exactly the dimensions the caller
  *  supplied, so two owners of the ui slice never write each other's fields. */
 const livePathsOf = (fields: ControlLiveState): LayerPath[] => {
   const paths: LayerPath[] = [];
-  if (fields.foldedRoles) paths.push(["foldedRoles"]);
-  if (fields.foldedFolders) paths.push(["foldedFolders"]);
-  if (fields.panelOpen) paths.push(["panelOpen"]);
+  if (fields.foldedRoles) paths.push([UI_FIELD.FOLDED_ROLES]);
+  if (fields.foldedFolders) paths.push([UI_FIELD.FOLDED_FOLDERS]);
+  if (fields.panelOpen) paths.push([UI_FIELD.PANEL_OPEN]);
   return paths;
 };
 
@@ -152,13 +167,13 @@ class ControlStatePersistence {
     this.flushAll();
     // Only this writer's handle and paths are released; the last writer on the
     // map unloads the codec.
-    layerDocDomainDispose(map, "ui", UI_CODEC, this.writerTag);
+    layerDocDomainDispose(map, LAYER_DOC_DOMAIN.UI, UI_CODEC, this.writerTag);
   }
 
   /** The one capability of this writer: cached by the LayerDoc registry, so
    *  every call joins the same owner. */
   private domainOf(): DomainHandle<ControlStateRecord> {
-    return layerDocDomainOf(map, "ui", UI_CODEC, this.writerTag);
+    return layerDocDomainOf(map, LAYER_DOC_DOMAIN.UI, UI_CODEC, this.writerTag);
   }
 }
 
