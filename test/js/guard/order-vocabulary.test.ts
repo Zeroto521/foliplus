@@ -76,6 +76,14 @@ type AllowEntry = {
 
 const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
+    rel: "LayerControl/const.ts",
+    nearLine: 39,
+    lineAnchor: 'identityOf("layer")',
+    contextAnchor: "const IDENTITY =",
+    reason:
+      "the identity stem is the component name, not the ORDER vocabulary; the fields derive in core/lifecycle/componentIdentity",
+  },
+  {
     rel: "LayerControl/ui/focus/hint.ts",
     nearLine: 14,
     lineAnchor: '| "base"',
@@ -848,7 +856,8 @@ describe("node-record membership tests use own keys", () => {
   // The visibility change slice replaces intentChange with the change channel
   // and adds the visibility command and policy: 471.
   // The generated component registry adds one: 472.
-  const PRODUCTION_FILES = 472;
+  // The identity helper adds one: 473.
+  const PRODUCTION_FILES = 473;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
