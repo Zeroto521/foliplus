@@ -183,6 +183,26 @@ describe("createLayerDocFilterAdapter", () => {
       expect(doc.read()).toEqual({ a: { generic: intent(ATOM) } });
     });
 
+    it("keeps a control dimension and a filter slot written by two owners", () => {
+      // The real cross-owner case: the control projection owns layer
+      // dimensions while the filter runtime owns the slot on the same entry.
+      // Neither write may drop the other's field.
+      layerIntentDomainOf(map as never, CONTROL_WRITER).patch(
+        [
+          ["layers", "a", "overrides"],
+          ["layers", "a", "visible"],
+        ],
+        () => ({ layers: { a: { overrides: ["visible"], visible: false } } }),
+      );
+      makeDoc().write({ a: { generic: intent(ATOM) } }, "a");
+
+      expect((storedIntent() as { layers: Record<string, unknown> }).layers.a).toEqual({
+        overrides: ["visible"],
+        visible: false,
+        filter: { generic: { value: ATOM, owned: true } },
+      });
+    });
+
     it("creates a layer entry that only carries a filter", () => {
       makeDoc().write({ a: { generic: intent(ATOM) } }, "a");
 

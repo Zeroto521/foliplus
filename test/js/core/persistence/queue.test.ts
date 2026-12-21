@@ -188,6 +188,19 @@ describe("persistence queue", () => {
     expect(handle.stats()).toMatchObject({ failures: 2, retries: 2 });
   });
 
+  it("writes the latest authority on retry, not the payload of the failed attempt", () => {
+    vi.useFakeTimers();
+    const storage = flakyStorage(1);
+    const { domain } = openValue(storage);
+    domain.submit(() => 1);
+    vi.advanceTimersByTime(5); // first write is rejected
+    // A newer update lands while the write is retrying: the retry serializes
+    // the authority it finds then, never a stale payload captured earlier.
+    domain.submit(value => (value ?? 0) + 1);
+    vi.advanceTimersByTime(10);
+    expect(storage.store.get("probe")).toEqual({ version: 1, value: 2 });
+  });
+
   it("reports one terminal failure, does not block later writes, and retries on manual flush", () => {
     vi.useFakeTimers();
     const storage = flakyStorage(99);

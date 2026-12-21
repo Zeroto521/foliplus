@@ -266,6 +266,21 @@ describe("persistence path ownership", () => {
     expect(record.stats().ownedPaths).toBe(1);
   });
 
+  it("keeps the raw slice when a queued patch outlives its domain's codec", () => {
+    const { record, store } = open();
+    const a = record.domain("intent", treeCodec);
+    a.submitSync(() => ({ kept: true }));
+    a.patch([["slot"]], doc => ({ ...doc, slot: 1 }));
+    // The last owner releases: the codec unloads and the value returns to raw.
+    a.dispose();
+    expect(record.flush()).toBe(true);
+    // The queued patch never lands on the opaque slice, so a later owner
+    // re-parses exactly the value the previous one left.
+    expect(record.read()?.intent).toEqual({ kept: true });
+    expect(store.get("tree")).toEqual({ version: 1, intent: { kept: true } });
+    expect(record.stats().ownedPaths).toBe(0);
+  });
+
   it("keeps an ancestor's other children when a patch declares both", () => {
     const { record } = open();
     const a = record.domain("intent", treeCodec);

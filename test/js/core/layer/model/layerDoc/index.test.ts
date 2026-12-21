@@ -168,4 +168,28 @@ describe("layerDoc", () => {
     layerDocDomainOf(map, "order", opaqueCodec(), WRITER).submitSync(() => "order");
     expect(stored()).toEqual({ version: 2, ui: "ui", order: "order" });
   });
+
+  it("releases only the calling writer's handle and owned paths", () => {
+    const codec = opaqueCodec();
+    const firstTag = {};
+    const secondTag = {};
+    const first = layerDocDomainOf(map, "intent", codec, firstTag);
+    const second = layerDocDomainOf(map, "intent", codec, secondTag);
+    first.patch([["first"]], () => ({ first: 1 }));
+    second.patch([["second"]], () => ({ second: 2 }));
+    flushLayerDoc(map);
+    expect(stored()).toEqual({ version: 2, intent: { first: 1, second: 2 } });
+
+    layerDocDomainDispose(map, "intent", codec, firstTag);
+    // The released handle is inert: it writes nothing and releases nothing the
+    // other writer owns.
+    first.patch([["late"]], () => ({ first: 1, second: 2, late: 3 }));
+    flushLayerDoc(map);
+    expect(stored()).toEqual({ version: 2, intent: { first: 1, second: 2 } });
+
+    // The surviving writer keeps its path and can now reclaim the released one.
+    second.patch([["second"], ["first"]], () => ({ first: 4, second: 5 }));
+    flushLayerDoc(map);
+    expect(stored()).toEqual({ version: 2, intent: { first: 4, second: 5 } });
+  });
 });
