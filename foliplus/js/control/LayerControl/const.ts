@@ -6,6 +6,7 @@ import {
   SIZE,
   layerDocKeyOf,
 } from "#core/layer/index.js";
+import { identityOf } from "#core/lifecycle/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import {
   CHECKBOX_CLASS,
@@ -32,6 +33,10 @@ const STORAGE = { KEY: layerDocKeyOf(map) };
 
 /** Color map layer. */
 const SOLID_BASEMAP_ID = "foliplus_color_map";
+
+/** This component's identity tokens: the owner namespace is the capability
+ *  authority. */
+const IDENTITY = identityOf("layer");
 const COLOR = { DEFAULT: "#cccccc" };
 
 /** Defaults for the value-based fill (the fill row). The method / scheme
@@ -473,6 +478,7 @@ export {
   DRAG,
   ENFORCE_ORDER_DEBOUNCE_MS,
   INVALIDATE_DERIVED_DEBOUNCE_MS,
+  IDENTITY,
   FOCUS,
   FOCUS_PANE,
   FILL_VALUE,

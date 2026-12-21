@@ -257,6 +257,8 @@ describe("ensureLayerAPI", () => {
     expect(api.touchLayer("x")).toBe(false);
     // getStyle has no registry to read a style from.
     expect(api.getStyle("x")).toBeNull();
+    // getPaint has no registry to read a paint from either.
+    expect(api.getPaint("x")).toBeNull();
   });
 
   it("forEachFeature on the lightweight stub visits no features", () => {
@@ -293,7 +295,7 @@ describe("ensureLayerAPI", () => {
     expect(api.capabilities).toBe(LAYER_API_CAPABILITIES);
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
-    expect(api.capabilities.version).toBe(8);
+    expect(api.capabilities.version).toBe(9);
     expect(api.capabilities.filter).toEqual({ hostContract: 1 });
   });
 

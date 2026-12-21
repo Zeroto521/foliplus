@@ -407,9 +407,9 @@ describe("MeasureStore — nextId", () => {
     expect(id1).not.toBe(id2);
   });
 
-  it("uses the CONST.ID prefix", () => {
+  it("uses the CONST.IDENTITY.idPrefix prefix", () => {
     const store = makeStore().store;
-    expect(store.nextId("marker").startsWith(`${CONST.ID}_`)).toBe(true);
+    expect(store.nextId("marker").startsWith(`${CONST.IDENTITY.idPrefix}_`)).toBe(true);
   });
 });
 

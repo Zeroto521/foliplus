@@ -88,8 +88,9 @@ def schema_to_json() -> str:
     """Serialize the whole schema table to JSON (deterministic, sorted).
 
     The dumped shape is what pytest consumes as the schema source of truth,
-    and what the two manual emitters (``script/build/emit-config-schema.mjs``
-    and ``test/js/script/emit-config-fixture.mjs``) read when regenerating the
+    and what the manual emitters (``script/build/emit-config-schema.mjs``,
+    ``script/build/emit-component-registry.mjs`` and
+    ``test/js/script/emit-config-fixture.mjs``) read when regenerating the
     committed TS artifacts. Kept stable: adding a new ``FieldSpec`` attribute
     is a schema version bump, not a silent change.
 

@@ -366,7 +366,7 @@ class HeatmapManager {
     // Boundary cast: a manager built without an env (unit tests) keeps reading
     // the IIFE global; the entry hands the narrowed config in explicitly.
     this.config = env.config ?? (CONFIG as ConfigHeatmap);
-    this.layerId = generateId(CONST.ID, opts?.id);
+    this.layerId = generateId(CONST.IDENTITY.idPrefix, opts?.id);
 
     // State management
     this.selectedLayerId = null;

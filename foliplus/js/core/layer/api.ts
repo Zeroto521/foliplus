@@ -182,6 +182,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     moveLayer: () => false,
     getFeatureCount: () => null,
     getStyle: () => null,
+    getPaint: () => null,
     registerFilterHost: registration => filterRuntime.registerFilterHost(registration),
     setFilterDeclaration: (layerId, source, declared) =>
       filterRuntime.setDeclaration(layerId, source, declared),

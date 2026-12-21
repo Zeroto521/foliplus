@@ -72,8 +72,10 @@ const CONTROLLER = resolve(
  *  moved the layer-set emit into the core channel and dropped the reorder's
  *  redundant layer event, lowering it to the measured 2058. The intent-owner
  *  slice re-adds the projection to the teardown dependency table so its domain
- *  handle is released, raising it to the measured 2059. */
-const BUDGET = 2059;
+ *  handle is released, raising it to the measured 2059. The actual-paint read
+ *  (#2446) adds the `getPaint` facade entry and the registry-backed method
+ *  (+19), for the measured 2078. */
+const BUDGET = 2078;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

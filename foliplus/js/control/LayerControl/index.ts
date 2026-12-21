@@ -21,7 +21,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
   config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_LAYERS,
-  ...coreOwnerNamespace("foliplus.layer"),
+  ...coreOwnerNamespace(CONST.IDENTITY.namespace),
   ownerEvents: [
     {
       name: EVENTS.CONTROL_OVERLAY_CLEAR,

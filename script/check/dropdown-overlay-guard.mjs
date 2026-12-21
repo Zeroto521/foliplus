@@ -29,11 +29,14 @@
  */
 // The one shared comment stripper in script/check (source-scan.mjs); do not
 // grow a second copy. It is a scanner aid, never a substitute for the AST below.
-import { SKIP_DIR, stripComments } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+
+const walk = (dir, out = []) =>
+  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
 /** Files that declare the overlay contract (required, not violations). */
 const DECLARE_FILES = new Set([
@@ -43,19 +46,6 @@ const DECLARE_FILES = new Set([
 ]);
 
 /** Walk a directory and return source files (`.ts`), skipping build dirs. */
-const walk = (dir, out = []) => {
-  if (!fs.existsSync(dir)) {
-    return out;
-  }
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP_DIR.has(ent.name)) continue;
-    const p = path.join(dir, ent.name);
-    if (ent.isDirectory()) walk(p, out);
-    else if (ent.name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
-
 /** Decode \uXXXX escapes so a callee spelled `create\u0044ropdown` is
  *  prefiltered like the parser reads it (`createDropdown`). This decodes the
  *  whole source, strings and comments included, so it is a SUPERSET of the

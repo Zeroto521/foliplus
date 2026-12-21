@@ -133,7 +133,9 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   });
 
   const interaction = ensureInteraction(map);
-  interaction.register(ctrl.config.name, [
+  // One registration per mounted instance: the cleanup below must remove only
+  // these shortcuts, never a second SearchControl's.
+  const unregisterInteraction = interaction.register(ctrl.config.name, [
     {
       key: "Escape",
       element: ctrl.inp,
@@ -202,7 +204,7 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   ctrl.on(window, "resize", ctrl.repositionHandler);
 
   return () => {
-    ensureInteraction(map).unregister(ctrl.config.name);
+    unregisterInteraction();
   };
 };
 

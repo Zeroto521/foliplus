@@ -41,13 +41,13 @@ interface HubHost {
    *  single-consumer arbitration. Empty when the host has none or a native
    *  control owns the key. */
   collectEscapeCandidates(event: KeyboardEvent): HubCandidate[];
-  /** Drop every shortcut registered by this host under `component`. */
-  unregister(component: string): void;
+  /** Drop the shortcuts created by one `register()` call. */
+  unregisterRegistration(registration: number): void;
 }
 
 interface TrackedElement {
   host: HubHost;
-  component: string;
+  registration: number;
 }
 
 interface PageHub {
@@ -185,7 +185,9 @@ const ensureObserver = (h: PageHub): void => {
           if (document.body.contains(el)) continue;
           const tracked = h.tracked.get(el) ?? [];
           h.tracked.delete(el);
-          for (const entry of tracked) entry.host.unregister(entry.component);
+          for (const entry of tracked) {
+            entry.host.unregisterRegistration(entry.registration);
+          }
         }
       }
     }
@@ -193,12 +195,14 @@ const ensureObserver = (h: PageHub): void => {
   h.observer.observe(document.body, { childList: true, subtree: true });
 };
 
-/** Track an element so its removal from the DOM unregisters the host's entries. */
-const trackElement = (host: HubHost, el: HTMLElement, component: string): void => {
+/** Track an element so its removal from the DOM unregisters the host's
+ *  registration. The registration, not the component name, is the unit: two
+ *  instances of one control own separate tracked entries. */
+const trackElement = (host: HubHost, el: HTMLElement, registration: number): void => {
   const h = ensureHub();
   const list = h.tracked.get(el) ?? [];
-  if (!list.some(t => t.host === host && t.component === component)) {
-    list.push({ host, component });
+  if (!list.some(t => t.host === host && t.registration === registration)) {
+    list.push({ host, registration });
   }
   h.tracked.set(el, list);
   ensureObserver(h);

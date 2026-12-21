@@ -343,6 +343,9 @@ class ExportManager {
   }
 
   registerShortcuts(): void {
+    // One owner, one live registration: registering twice must not leave the
+    // first shortcut set behind after the second cleanup runs.
+    this.interactionCleanup?.();
     this.interactionCleanup = registerInteractions(this);
   }
 

@@ -272,6 +272,31 @@ class TestConfigFixtureParity:
         assert not problems, "\n".join(problems)
 
 
+class TestComponentRegistryParity:
+    """The generated JS roster is a projection of the Python control set."""
+
+    _REGISTRY = (
+        Path(__file__).resolve().parents[3]
+        / "foliplus/js/core/lifecycle/componentRegistry.ts"
+    )
+    _ENTRY = re.compile(r'^\s{2}(\w+): "(\w+)",', re.MULTILINE)
+
+    def _entries(self) -> list[tuple[str, str]]:
+        text = self._REGISTRY.read_text(encoding="utf-8")
+        rows = self._ENTRY.findall(text)
+        # A scan that matched nothing must never read as a clean table.
+        assert rows, f"no COMPONENTS entries parsed from {self._REGISTRY.name}"
+        return rows
+
+    def test_registry_names_match_the_schema_controls(self) -> None:
+        names = [key for key, _ in self._entries()]
+        schema_names = list(json.loads(schema_to_json())["controls"])
+        assert names == sorted(schema_names), (
+            "foliplus/js/core/lifecycle/componentRegistry.ts is stale. "
+            "Regenerate it from the schema dump."
+        )
+
+
 class TestSchemaFingerprint:
     """The short schema fingerprint shipped in the page's shared header."""
 

@@ -64,6 +64,10 @@ interface InteractionDef {
  * manager internals — the fields are assigned internally only.
  */
 interface InteractionEntry extends InteractionDef {
+  /** The `register()` call that created this entry. One component may mount
+   *  several instances, so entries are torn down per registration, never per
+   *  component name. */
+  registration: number;
   /** The listener attached to `element` (needs the exact closure to remove it). */
   elementHandler?: (event: Event) => void;
   /** Event type the element listener was registered under. */
@@ -98,6 +102,7 @@ class InteractionManager {
   private map: L.Map;
   private shortcuts: InteractionEntry[] = [];
   private order = 0;
+  private nextRegistration = 0;
   private hubJoined = false;
 
   constructor(map: L.Map) {
@@ -107,8 +112,8 @@ class InteractionManager {
   }
 
   /** Track an element for auto-cleanup when it's removed from the DOM. */
-  private track(el: HTMLElement, component: string): void {
-    trackElement(this, el, component);
+  private track(el: HTMLElement, registration: number): void {
+    trackElement(this, el, registration);
   }
 
   /**
@@ -116,7 +121,9 @@ class InteractionManager {
    * @param component - Component name
    * @param defs - Shortcut definitions
    * @param container - Optional default container applied to all shortcuts that don't specify their own container
-   * @returns A cleanup function that unregisters the component when called
+   * @returns A cleanup function that unregisters only this registration.
+   *  Two instances of one component register twice; the first instance's
+   *  cleanup must not remove the second instance's shortcuts.
    */
   register(
     component: string,
@@ -130,10 +137,12 @@ class InteractionManager {
       acquirePageHub(this);
       this.hubJoined = true;
     }
+    const registration = ++this.nextRegistration;
     for (const d of defs) {
       const entry: InteractionEntry = {
         ...d,
         component,
+        registration,
         order: this.order++,
         sequence: nextActivationSequence(),
       };
@@ -172,23 +181,44 @@ class InteractionManager {
         );
         entry.elementHandler = handler;
         entry.elementType = eventType;
-        this.track(entry.element, component);
+        this.track(entry.element, registration);
       } else {
         addDocumentType(entry.event ?? "keydown");
       }
       if (entry.container && !entry.element) {
-        this.track(entry.container, component);
+        this.track(entry.container, registration);
       }
       this.shortcuts.push(entry);
     }
-    // Return cleanup function
-    return () => this.unregister(component);
+    return () => this.unregisterRegistration(registration);
   }
 
-  /** Unregister all shortcuts for a component. */
-  unregister(component: string): void {
+  /** Drop one registration's shortcuts and native listeners.
+   *
+   *  `unregister(component)` below stays as the deliberate "every instance of
+   *  this component" teardown; the per-registration cleanup is what a control's
+   *  own teardown must call.
+   */
+  unregisterRegistration(registration: number): void {
+    const removed = this.shortcuts.filter(s => s.registration === registration);
+    this.detach(removed);
+    this.shortcuts = this.shortcuts.filter(s => s.registration !== registration);
+  }
+
+  /** Unregister every shortcut of a component (all instances).
+   *
+   *  A mount's own teardown uses the cleanup returned by `register()` instead;
+   *  this is the explicit component-wide reset, named so a caller cannot reach
+   *  for it by accident. */
+  unregisterAllInstances(component: string): void {
     const removed = this.shortcuts.filter(s => s.component === component);
-    for (const s of removed) {
+    this.detach(removed);
+    this.shortcuts = this.shortcuts.filter(s => s.component !== component);
+  }
+
+  /** Release the native side of the given entries. */
+  private detach(entries: InteractionEntry[]): void {
+    for (const s of entries) {
       if (s.element && s.elementHandler) {
         const eventType = s.elementType ?? "keydown";
         // listener-exempt: paired removal of the element-bound shortcut stored on the entry.
@@ -197,20 +227,11 @@ class InteractionManager {
         removeDocumentType(s.event ?? "keydown");
       }
     }
-    this.shortcuts = this.shortcuts.filter(s => s.component !== component);
   }
 
   /** Clear all shortcuts. */
   clear(): void {
-    for (const s of this.shortcuts) {
-      if (s.element && s.elementHandler) {
-        const eventType = s.elementType ?? "keydown";
-        // listener-exempt: paired removal of the element-bound shortcut stored on the entry.
-        s.element.removeEventListener(eventType, s.elementHandler);
-      } else {
-        removeDocumentType(s.event ?? "keydown");
-      }
-    }
+    this.detach(this.shortcuts);
     this.shortcuts = [];
     if (this.hubJoined) {
       this.hubJoined = false;

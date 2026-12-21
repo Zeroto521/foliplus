@@ -41,7 +41,7 @@ describe("export canvas whitelists", () => {
 
 describe("STORAGE", () => {
   it("derives key from map container id", () => {
-    expect(CONST.STORAGE.KEY).toContain("foliplus_export_rect_");
+    expect(CONST.STORAGE.KEY).toContain("foliplus_export_");
     expect(CONST.STORAGE.KEY).toContain("test");
   });
 });

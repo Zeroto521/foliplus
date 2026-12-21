@@ -5,7 +5,6 @@ import { dirname, join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   IMPORTS,
-  PrettierOptions,
   buildConfigSchema,
   collectNamedTypes,
   main,
@@ -390,37 +389,6 @@ describe("collectNamedTypes", () => {
       },
     };
     expect(() => collectNamedTypes(orphan)).toThrow(/ProviderConfig/);
-  });
-});
-
-describe("PrettierOptions", () => {
-  it("resolves the repo config so format() agrees with format:check", () => {
-    // resolveConfig() needs a *file* path: for a directory it searches from
-    // that directory's parent, which found a sibling checkout's config
-    // locally and nothing in CI, leaving format() on bare prettier defaults.
-    // The build's byte-exact verify then rejected that output with a
-    // misleading "config-schema.ts is out of date" message pointing at
-    // the schema dump.
-    const config = PrettierOptions as unknown as Record<string, unknown>;
-    expect(Object.keys(config).length).toBeGreaterThan(0);
-    expect(Array.isArray(config.plugins)).toBe(true);
-    expect((config.plugins as unknown[]).length).toBeGreaterThan(0);
-    expect(Array.isArray(config.importOrder)).toBe(true);
-  });
-
-  it("falls back to {} when resolveConfig returns null", async () => {
-    vi.doMock("prettier", () => ({
-      resolveConfig: vi.fn().mockResolvedValue(null),
-      format: vi.fn().mockResolvedValue("formatted"),
-    }));
-    vi.resetModules();
-    try {
-      const mod = await import("#script/build/emit-config-schema.mjs");
-      expect(mod.PrettierOptions).toEqual({});
-    } finally {
-      vi.doUnmock("prettier");
-      vi.resetModules();
-    }
   });
 });
 

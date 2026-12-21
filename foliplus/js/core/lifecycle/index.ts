@@ -17,6 +17,7 @@ export {
   generateId,
 } from "./component.js";
 export { assertCompatible } from "./compatibility.js";
+export { identityOf } from "./componentIdentity.js";
 export type { ExpectedIdentity } from "./compatibility.js";
 export { createControlEnv } from "./controlEnv.js";
 export { defineControl } from "./defineControl.js";

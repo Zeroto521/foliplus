@@ -6,6 +6,7 @@ import {
   composeColorAlpha,
   isHexColor,
   normalizeHexColor,
+  paintColorOf,
   parseColorAlpha,
 } from "#platform/color.js";
 import { stripComments } from "#script/check/source-scan.mjs";
@@ -86,6 +87,27 @@ describe("isHexColor", () => {
     expect(isHexColor("")).toBe(false);
     expect(isHexColor(null)).toBe(false);
     expect(isHexColor(123)).toBe(false);
+  });
+});
+
+describe("paintColorOf", () => {
+  it("normalizes a hex to lower-case #rrggbb", () => {
+    expect(paintColorOf("#AbC")).toBe("#aabbcc");
+    expect(paintColorOf("#12ABEF")).toBe("#12abef");
+  });
+
+  it("passes every non-hex spelling through unchanged", () => {
+    expect(paintColorOf("red")).toBe("red");
+    expect(paintColorOf("rgba(1, 2, 3, 0.5)")).toBe("rgba(1, 2, 3, 0.5)");
+    expect(paintColorOf("var(--x)")).toBe("var(--x)");
+  });
+
+  it("answers no paint for an empty, blank or non-string value", () => {
+    expect(paintColorOf("")).toBe("");
+    expect(paintColorOf("   ")).toBe("");
+    expect(paintColorOf(undefined)).toBe("");
+    expect(paintColorOf(null)).toBe("");
+    expect(paintColorOf(42)).toBe("");
   });
 });
 

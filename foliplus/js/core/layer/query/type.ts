@@ -5,6 +5,7 @@ import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
 import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { FilterSourceHost } from "../model/filterSource.js";
 import type { LayerKind } from "../model/layer.js";
+import type { LayerPaint } from "../paint/read.js";
 import type { LayerRole } from "../role.js";
 import type {
   CreateCanvasAPI,
@@ -178,7 +179,7 @@ type LayerDispatchResult =
  * style can be stale - a third party calling the Leaflet layer's setStyle /
  * setIcon / setOpacity directly is not observable (Leaflet emits no
  * style-change event) - and the map paint stays authoritative for what is
- * actually drawn.
+ * actually drawn; getPaint is the read that reports that drawn paint.
  */
 /** One filter slot's public state: pure data, frozen, never a store handle.
  *  `declared` is the author declaration; `owned` says the user took the slot;
@@ -421,6 +422,34 @@ interface LayerAPI {
    *
    *  The lightweight stub returns `null`. */
   getStyle: (id: string) => LayerStyleSnapshot | null;
+  /** The paint a registered layer actually draws, read from the live Leaflet
+   *  options of every leaf: the primary colour, the stroke colour, the
+   *  opacity paired with the primary colour, the geometry face (or `mixed` /
+   *  `none`), the distinct colour set (sorted) and `multicolor`.
+   *
+   *  Boundary:
+   *  - Unregistered id → `null` (the same unknown-id answer as
+   *    `getStyle`); a registered id with no runtime carrier, or a carrier
+   *    that paints no colour (a tile or grid layer), → the empty paint
+   *    `{ kind: "none", color: "", border: "", opacity: 1, multicolor: false,
+   *    colors: [] }`, never null.
+   *  - This is the ACTUAL paint, the counterpart of `getStyle`: a fill a
+   *    stroke replaces when it is switched off or fully transparent, one
+   *    colour per leaf (so per-feature and value-based paint are reported as
+   *    their real leaf colours), and a marker chassis read from the icon.
+   *  - It reflects direct third-party writes (`setStyle` / `setIcon`), which
+   *    `getStyle` cannot observe. A marker chassis alpha written by the panel
+   *    rides the mounted icon element, not the icon options, so `getPaint`
+   *    reports the icon-declared alpha; `getStyle` is the intent read.
+   *  - A delegated component surface is read the same way: Heatmap paints on
+   *    its own canvas, so with no readable leaf paint it answers the empty
+   *    paint rather than a fabricated colour; Measure draws ordinary Leaflet
+   *    vectors, so its carrier reports their fill/stroke.
+   *  - Visibility is not applied: a hidden or folded layer still reports its
+   *    carrier paint; `getVisibility(id)` is the on-screen answer.
+   *
+   *  The lightweight stub has no registry to read and answers `null`. */
+  getPaint: (id: string) => LayerPaint | null;
   /** The single write funnel for a layer's content change: bumps that layer's
    *  derived-state revision and publishes LAYER_CONTENT_CHANGED. Providers
    *  call this instead of bumping any cache or emitting a legacy count event.
@@ -545,6 +574,7 @@ export type {
   LayerVisibilityCommand,
   StyleProvenance,
   LayerStyleSnapshot,
+  LayerPaint,
   LayerStylePatch,
   StylePatchDomain,
   FilterHostRegistration,

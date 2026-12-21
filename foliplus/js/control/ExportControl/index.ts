@@ -1,4 +1,4 @@
-import { CLASSES } from "./const.js";
+import { CLASSES, IDENTITY } from "./const.js";
 import * as SVGs from "./icon.js";
 import { ExportManager } from "./manager.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
@@ -22,7 +22,7 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
   config,
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_CAMERA,
-  ...coreOwnerNamespace("foliplus.export"),
+  ...coreOwnerNamespace(IDENTITY.namespace),
   ownerEvents: [
     {
       name: EVENTS.EXPORT_STARTED,

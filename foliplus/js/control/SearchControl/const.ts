@@ -1,4 +1,5 @@
 // SearchControl constants — CSS classes, search parameters, zoom levels.
+import { identityOf } from "#core/lifecycle/index.js";
 import { scopedStorageKey } from "#platform/storage.js";
 
 const MODE = { COORD: "coord", ADDR: "addr" } as const;
@@ -34,8 +35,10 @@ const CLASSES = {
   RESULT_PANEL_UP: "foliplus-search-result-panel-up",
 };
 
-/** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = "search" as const;
+/** This component's identity tokens. They are independent facts that happen to
+ *  share a stem: the namespace is the capability authority and the storage
+ *  suffix scopes the persisted record. Declared together, read, never derived. */
+const IDENTITY = identityOf("search");
 
 /** Search history configuration. */
 const HISTORY = {
@@ -44,7 +47,7 @@ const HISTORY = {
   /** Maximum entries to display per section (matches autocomplete limit). */
   MAX_DISPLAY: AUTOCOMPLETE.MAX_ITEMS,
   /** localStorage key for search history, scoped per map container. */
-  STORAGE_KEY: scopedStorageKey(map, STORAGE_SUFFIX),
+  STORAGE_KEY: scopedStorageKey(map, IDENTITY.storageSuffix),
 };
 
 /** Version stamp for the persisted history record (positive integer,
@@ -54,5 +57,15 @@ const HISTORY = {
  * is dropped as old data rather than migrated in place. */
 const RECORD_VERSION = 1;
 
-export { AUTOCOMPLETE, CLASSES, HISTORY, RECORD_VERSION, MODE, PARAM, SOURCE, ZOOM };
+export {
+  AUTOCOMPLETE,
+  CLASSES,
+  HISTORY,
+  IDENTITY,
+  RECORD_VERSION,
+  MODE,
+  PARAM,
+  SOURCE,
+  ZOOM,
+};
 export type { SearchSource };

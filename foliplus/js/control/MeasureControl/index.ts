@@ -22,7 +22,7 @@ import {
 
 const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
   config: CONFIG as ConfigMeasure,
-  ...coreOwnerNamespace("foliplus.measure"),
+  ...coreOwnerNamespace(CONST.IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_RULER,
   setup: () => ensureLayerAPI(map),

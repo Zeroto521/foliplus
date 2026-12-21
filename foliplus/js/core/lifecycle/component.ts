@@ -1,43 +1,51 @@
 // core/lifecycle/component — canonical component name constants and resolver.
-// Single source of truth for every foliplus component identity.
-// Components use CONFIG.name (runtime, from Python) for self-reference;
-// cross-component references use COMPONENTS.xxx (compile-time constant).
+// The roster is a generated projection of the Python control set (see
+// componentRegistry.ts); components use CONFIG.name (runtime, from Python) for
+// self-reference, cross-component references use COMPONENTS.xxx.
+import { COMPONENTS } from "./componentRegistry.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("foliplus");
 
-const COMPONENTS = {
-  MeasureControl: "MeasureControl",
-  ExportControl: "ExportControl",
-  SearchControl: "SearchControl",
-  LocateControl: "LocateControl",
-  FullscreenControl: "FullscreenControl",
-  LayerController: "LayerController",
-  LayerControl: "LayerControl",
-  HeatmapControl: "HeatmapControl",
-  ScaleControl: "ScaleControl",
-} as const;
+/** Every shipped component's canonical name, for own-property membership. */
+const COMPONENT_NAMES: ReadonlySet<string> = new Set(Object.keys(COMPONENTS));
+
+/** How a component participates in the cross-component mode lock.
+ *
+ *  One record is the whole classification: the `satisfies` below makes the
+ *  table exhaustive over the roster (a new component without a role is a
+ *  typecheck error, a role naming an unregistered component too), so the
+ *  three sets can be a projection instead of three hand-kept memberships. */
+type ModeRole = "owner" | "consumer" | "exempt";
+const MODE_ROLE = {
+  ExportControl: "owner",
+  FullscreenControl: "exempt",
+  HeatmapControl: "exempt",
+  LayerControl: "owner",
+  LocateControl: "consumer",
+  MeasureControl: "owner",
+  ScaleControl: "exempt",
+  SearchControl: "consumer",
+} as const satisfies Record<keyof typeof COMPONENTS, ModeRole>;
+
+/** The roster split by role. `owner` takes exclusive map ownership; a
+ *  `consumer` is blocked by an owner; `exempt` has no map-facing primary
+ *  action to guard. */
+const componentsWithRole = (role: ModeRole): ReadonlySet<string> =>
+  new Set(
+    (Object.keys(MODE_ROLE) as Array<keyof typeof MODE_ROLE>).filter(
+      name => MODE_ROLE[name] === role,
+    ),
+  );
 
 /** A component in one of these modes takes exclusive ownership of the map. */
-const MAP_OWNING_COMPONENTS = new Set<string>([
-  COMPONENTS.MeasureControl,
-  COMPONENTS.ExportControl,
-  COMPONENTS.LayerControl,
-]);
+const MAP_OWNING_COMPONENTS = componentsWithRole("owner");
 
 /** Components whose primary map-facing action is blocked by a map owner. */
-const MODE_CONSUMER_COMPONENTS = new Set<string>([
-  COMPONENTS.SearchControl,
-  COMPONENTS.LocateControl,
-]);
+const MODE_CONSUMER_COMPONENTS = componentsWithRole("consumer");
 
 /** Components with no map-facing primary action to guard (display or internal). */
-const MODE_EXEMPT_COMPONENTS = new Set<string>([
-  COMPONENTS.LayerController,
-  COMPONENTS.HeatmapControl,
-  COMPONENTS.ScaleControl,
-  COMPONENTS.FullscreenControl,
-]);
+const MODE_EXEMPT_COMPONENTS = componentsWithRole("exempt");
 
 const MODE_PARTICIPANTS = new Set<string>([
   ...MAP_OWNING_COMPONENTS,
@@ -80,11 +88,12 @@ const declaredName = (candidate: string | undefined): string | undefined => {
 /**
  * The one component-name resolver for event payloads.
  *
- * Precedence: an explicit `static componentName` on the class (how a control
- * that does not use `defineControl` declares its name) → the runtime
- * `CONFIG.name` (what `defineControl` installs on the instance) → the class
- * name (`constructor.name`, which `defineControl` pins to `CONFIG.name`) →
- * `"anonymous"` when nothing is named.
+ * Precedence: the runtime `CONFIG.name` (what `defineControl` installs on the
+ * instance, and the key every per-map registry uses) → an explicit
+ * `static componentName` on the class (the fallback for a control that does
+ * not use `defineControl`, so it has no CONFIG.name) → `"anonymous"` when
+ * nothing is named. The class name is deliberately not a source: the release
+ * build minifies it (`keepNames` is dev-only), so it is not a stable identity.
  *
  * A string is a name the caller already resolved (the mode registry's
  * argument): it is trimmed, and a blank one reads as `"anonymous"` instead of
@@ -98,9 +107,8 @@ const componentNameOf = (
   if (typeof source === "string") return declaredName(source) ?? UNNAMED_COMPONENT;
   if (source === null || source === undefined) return UNNAMED_COMPONENT;
   return (
-    declaredName(source.constructor.componentName) ??
     declaredName(source.config?.name) ??
-    declaredName(source.constructor.name) ??
+    declaredName(source.constructor.componentName) ??
     UNNAMED_COMPONENT
   );
 };
@@ -108,9 +116,9 @@ const componentNameOf = (
 /** Runtime assertion that a CONFIG.name matches a known component.
  *  Call early in component initialization (constructor / onAdd). */
 const assertComponentName = (name: string): void => {
-  if (!(Object.values(COMPONENTS) as string[]).includes(name)) {
+  if (!COMPONENT_NAMES.has(name)) {
     log.error(`invalid component name: "${name}"`, {
-      expected: Object.keys(COMPONENTS),
+      expected: [...COMPONENT_NAMES],
     });
   }
 };

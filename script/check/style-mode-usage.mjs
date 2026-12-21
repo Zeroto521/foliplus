@@ -45,10 +45,13 @@
  * Exit code: 0 normally; 1 in --check mode when the assertion fails.
  */
 import { parseArgs as parseCliArgs } from "../args.mjs";
-import { SKIP_DIR } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+const walk = (dir, out = []) =>
+  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
 /** The identifiers this inventory tracks (the vocabulary being migrated away). */
 const WORD = /(?<![.\w])FILL_MODE\b|\bFillMode\b/;
@@ -69,17 +72,6 @@ const FILL_FILES = new Set([
 const DEFINITION_FILE = "foliplus/js/core/layer/intent.ts";
 
 const PERSISTENCE_FILE = "foliplus/js/control/LayerControl/persistence/index.ts";
-
-const walk = (dir, out = []) => {
-  if (!fs.existsSync(dir)) return out;
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP_DIR.has(ent.name)) continue;
-    const p = path.join(dir, ent.name);
-    if (ent.isDirectory()) walk(p, out);
-    else if (ent.name.endsWith(".ts")) out.push(p);
-  }
-  return out;
-};
 
 /**
  * Classify a tracked token's occurrence on a line into value / type / comment.

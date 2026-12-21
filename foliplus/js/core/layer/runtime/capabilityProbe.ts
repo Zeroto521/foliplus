@@ -3,7 +3,7 @@ import * as CONST from "../const.js";
 import { isMigratableLeaf } from "./carrier.js";
 import { safeRead } from "./safeRead.js";
 import type { LayerCapabilities, LayerCarrierProbe } from "./type.js";
-import { someLeaf, walkLeaf } from "./walkLeaf.js";
+import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 
 /** Whether any leaf in the tree owns a *pixel* radius — the honest carrier
@@ -160,6 +160,16 @@ const isMarkerLeaf = (node: unknown): boolean =>
 /** Whether any leaf is a Leaflet Marker — the probe that decides whether a
  *  surface needs a marker-shadow pane. The single-leaf test is `isMarkerLeaf`. */
 const hasMarkerLeaf = (node: unknown): boolean => someLeaf(node, isMarkerLeaf);
+
+/** Whether one leaf is a stroke-shaped style leaf: a leaf that owns a runtime
+ *  `setStyle`, is not a container, and is not claimed by the areal fill rule.
+ *  The line-face counterpart of `isArealStyleLeaf`, used by the paint read:
+ *  a Polyline / MultiPolyline / GeoJSON line leaf is a stroke, and so is a
+ *  third-party Path with a `setStyle` that no geometry-family predicate
+ *  recognizes. Geometry-family classification stays in `../geometry.js` -
+ *  this asks what the leaf can paint, not what geometry it is. */
+const isLineStyleLeaf = (node: unknown): boolean =>
+  hasSetStyle(node) && !isGroupNode(node) && !isArealStyleLeaf(node);
 
 /** Whether any leaf is an areal fill carrier — see `isArealStyleLeaf`. */
 
@@ -360,5 +370,7 @@ export {
   hasMarkerLeaf,
   surfaceTierOf,
   isArealStyleLeaf,
+  isLineStyleLeaf,
+  isMarkerLeaf,
   probeLayerCarrier,
 };
