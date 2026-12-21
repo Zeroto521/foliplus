@@ -3,7 +3,11 @@
 import * as CONST from "../const.js";
 import type { LayerController } from "../controller.js";
 import type { LayerIntentStore } from "../domain/index.js";
-import { type ProjectionBatch, applyProjection, applyProjectionAll } from "./apply.js";
+import {
+  type VisibilityCommitBatch,
+  applyProjection,
+  applyProjectionAll,
+} from "./apply.js";
 import { hideSolidBasemap, resetSolidBasemap, showSolidBasemap } from "./color.js";
 import { FocusController, cancelFocus, focusLayer, isFocusing } from "./focus/index.js";
 import { seedAuthorVisible } from "./intent.js";
@@ -351,9 +355,9 @@ class LayerUI implements LayerUISurface {
   }
   /** Replay stored state for one layer (or every layer) and return the round.
    *  This method does NOT publish: it collects what moved so the caller can
-   *  settle its own rows, counts and chrome first, then `notifyDeltas` itself.
+   *  settle its own rows, counts and chrome first, then `announceCommits` itself.
    *  Calling it and ignoring the result silently drops the notifications. */
-  applyIntentState(id?: string): ProjectionBatch {
+  applyIntentState(id?: string): VisibilityCommitBatch {
     const moved = applyIntentState(this, id);
     // The executor carries visible / opacity / zoomRange only. Border, fill
     // and size are direct Leaflet writes (setStyle / setRadius), so without

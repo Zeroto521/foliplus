@@ -884,7 +884,7 @@ it("a focus cancel inside the rectangle announce is not undone", () => {
   onMap.set(layer, false);
 
   let deliveries = 0;
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     deliveries += 1;
     ui.cancelFocus();
   });
@@ -904,7 +904,7 @@ it("a focus cancel inside the flyTo announce is not undone", () => {
   onMap.set(layer, false);
 
   let deliveries = 0;
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     deliveries += 1;
     ui.cancelFocus();
   });
@@ -923,7 +923,7 @@ it("a rejected focus leaves no membership change behind", () => {
   onMap.set(layer, false);
 
   const seen: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     seen.push(payload.id);
   });
 

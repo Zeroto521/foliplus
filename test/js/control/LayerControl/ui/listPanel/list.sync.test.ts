@@ -205,37 +205,38 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     observer.disconnect();
   });
 
-  it("survives a subscriber that unregisters the moved layer mid-CHANGE", () => {
+  it("survives a subscriber that unregisters the moved layer mid-announcement", () => {
     const { manager, ui } = initFixture({ data: benchData(3, 2) });
     const changes: string[] = [];
-    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
-      changes.push(payload.id);
-      if (payload.id === "overlay_1") manager.unregisterLayer("overlay_1");
+    ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+      if (!payload.changes.some(hint => hint.kind === "order")) return;
+      changes.push("order");
+      if (!changes.includes("retired")) {
+        changes.push("retired");
+        manager.unregisterLayer("overlay_1");
+      }
     });
 
     expect(() => manager.moveLayerUp("overlay_1")).not.toThrow();
 
-    // The move's own CHANGE, then the retirement's — and no third: the
-    // second unregister inside that fan-out found nothing left to retire.
-    expect(changes).toEqual(["overlay_1", "overlay_1"]);
+    // The move's order signal, then one retirement driven by it.
+    expect(changes).toEqual(["order", "retired"]);
     expect(
       attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="overlay_1"]`),
     ).toBeNull();
     expect(childKeys(ui)).toEqual(registryKeys(manager));
   });
 
-  it("survives a subscriber that re-registers the same id mid-CHANGE", () => {
+  it("survives a subscriber that re-registers the same id mid-announcement", () => {
     const { manager, ui } = initFixture({ data: benchData(3, 2) });
     let replaced = false;
-    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
-      if (payload.id === "overlay_1" && !replaced) {
-        replaced = true;
-        manager.unregisterLayer("overlay_1");
-        manager.registerLayer({ id: "overlay_1", name: "Overlay 1 again" });
-      }
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
+      if (payload.id !== "overlay_1" || replaced) return;
+      replaced = true;
+      manager.registerLayer({ id: "overlay_1", name: "Overlay 1 again" });
     });
 
-    expect(() => manager.moveLayerUp("overlay_1")).not.toThrow();
+    expect(() => manager.unregisterLayer("overlay_1")).not.toThrow();
 
     // The replacement owns the row: present, and the panel order still
     // tracks the registry.
@@ -847,7 +848,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     // hint, but the entry must hold on its own.
     const { manager, ui } = initFixture({ data: benchData(3, 2) });
     const changes: string[] = [];
-    ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+    ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => changes.push(payload.id));
     const before = manager.layers.map(l => l.id);
 
     expect(manager.reorderLayer("nope", "overlay_0")).toBe(false);
@@ -874,40 +875,36 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     expect(ui.listPanel.activeIdx).toBeNull();
   });
 
-  it("every reorder entrance publishes the same event pair and settles the same way", () => {
+  it("every reorder entrance publishes the same signal and settles the same way", () => {
     // The four entrances — moveLayerUp, moveLayerDown, bringLayerToFront and
     // the drag drop's reorderLayer — all commit through one funnel, so an
     // outside observer cannot tell which one moved the layer: one
-    // panel-order signal after the registry move, one CHANGE for the moved
-    // layer, DOM and persisted order agreeing with the registry.
+    // panel-order signal after the registry move, no layer-set event, DOM and
+    // persisted order agreeing with the registry.
     const cases = [
       {
         via: "moveLayerUp",
         act: (m: LayerController) => m.moveLayerUp("L2"),
-        moved: "L2",
         order: ["L0", "L2", "L1", "L3"],
       },
       {
         via: "moveLayerDown",
         act: (m: LayerController) => m.moveLayerDown("L0"),
-        moved: "L0",
         order: ["L1", "L0", "L2", "L3"],
       },
       {
         via: "bringLayerToFront",
         act: (m: LayerController) => m.bringLayerToFront("L2"),
-        moved: "L2",
         order: ["L2", "L0", "L1", "L3"],
       },
       {
         via: "reorderLayer (drag)",
         act: (m: LayerController) => m.reorderLayer("L3", "L0"),
-        moved: "L3",
         order: ["L3", "L0", "L1", "L2"],
       },
     ];
 
-    for (const { via, act, moved, order } of cases) {
+    for (const { via, act, order } of cases) {
       window.localStorage.clear();
       const { manager, ui, map } = initFixture({
         data: Array.from({ length: 4 }, (_, i) => ({
@@ -927,14 +924,14 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
           rebuilds.push(overlayOrder(manager).join(","));
         }
       });
-      ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+      ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => changes.push(payload.id));
 
       act(manager);
 
-      // The signal fires once, already carrying the finished arrangement;
-      // the move announces through the same CHANGE every entrance uses.
+      // The signal fires once, already carrying the finished arrangement; a
+      // reorder announces no layer-set event.
       expect(rebuilds, via).toEqual([order.join(",")]);
-      expect(changes, via).toEqual([moved]);
+      expect(changes, via).toEqual([]);
       expect(overlayOrder(manager), via).toEqual(order);
       const domOrder = Array.from(
         attachedPanel(ui).querySelectorAll(

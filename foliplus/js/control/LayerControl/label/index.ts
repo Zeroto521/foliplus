@@ -207,7 +207,8 @@ class LabelManager {
     // layer's plan still stands (same boxes, same collision). Toggling a
     // 6k-point layer's checkbox must not re-plan the whole map.
     //
-    // LAYER_CHANGE is the semantic replacement for the raw
+    // LAYER_SHOWN_CHANGED + LAYER_MEMBERSHIP_CHANGED are the semantic
+    // replacement for the raw
     // `layeradd`/`layerremove` pair this used to read, and it covers the same
     // writes: LayerControl emits it for every map-membership change it owns —
     // register, unregister, the visibility executor's add/remove, the focus
@@ -216,7 +217,7 @@ class LabelManager {
     // used to fire for (markers and overlays the other controls add), which is
     // why HeatmapControl switched the same way.
     // Membership changes are batched, not handled per emit: a bulk registration
-    // (or a container expand) can fire dozens of LAYER_CHANGE in one task, and a
+    // (or a container expand) can fire dozens of these in one task, and a
     // synchronous repaint per emit is dozens of passes for one frame of output.
     // `subscribe` merges them per (event, id) and delivers once in the next
     // frame, so the burst costs one pass over the distinct ids. Repaint stays
@@ -224,7 +225,9 @@ class LabelManager {
     this.unsubscribe.push(
       subscribe(
         this.map,
-        { events: [EVENTS.LAYER_CHANGE] },
+        {
+          events: [EVENTS.LAYER_SHOWN_CHANGED, EVENTS.LAYER_MEMBERSHIP_CHANGED],
+        },
         batch => {
           for (const { payload } of batch) {
             // Guard: third-party or historical bare emit (no payload).
@@ -257,9 +260,9 @@ class LabelManager {
       // A filter change rewrites which leaves the label walk may draw, so the
       // changed layer's labels must be re-derived (and cleared when the filter
       // now excludes every leaf). Per layer by the same argument as
-      // LAYER_CHANGE: only that layer's plan and collision decision change.
+      // map-presence events: only that layer's plan and collision decision change.
       // A bare emit (no payload) falls back to a full refresh, matching the
-      // LAYER_CHANGE handler's third-party guard.
+      // map-presence handler's third-party guard.
       events.on(
         EVENTS.LAYER_FILTER_CHANGE,
         payload => {

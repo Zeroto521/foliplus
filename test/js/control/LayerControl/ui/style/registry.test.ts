@@ -86,7 +86,7 @@ describe("LayerControl style-panel dimension registry", () => {
     // A teardown can retire a layer between the panel opening and a scheduled
     // reset. The zoom-range descriptor and the entry point above it both
     // re-resolve the entry, and both bail with nothing rather than throwing —
-    // the entry point's NO_DELTA fallback keeps the publish contract intact
+    // the entry point's null fallback keeps the publish contract intact
     // for a reset that has nothing to publish.
     const { ui } = initFixture();
 

@@ -141,9 +141,9 @@ describe("LayerController", () => {
       data: [{ id: "base1", name: "OSM", role: "base" }],
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
-    // LAYER_CHANGE is the terminal announcement that still drives the
+    // LAYER_MEMBERSHIP_CHANGED is the terminal announcement that still drives the
     // factory rollback; the row-signal channel is now a view notification.
-    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
       if (payload.id === "heat") throw new Error("notify boom");
     });
 
@@ -163,7 +163,7 @@ describe("LayerController", () => {
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
     let swapped = false;
-    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
       if (payload.id !== "heat" || swapped) return;
       swapped = true;
       manager.unregisterLayer("heat");
@@ -187,7 +187,7 @@ describe("LayerController", () => {
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
     let swapped = false;
-    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
       if (payload.id !== "heat" || swapped) return;
       swapped = true;
       manager.unregisterLayer("heat");
@@ -228,9 +228,9 @@ describe("LayerController", () => {
     surfaceFor.mockRestore();
   });
 
-  it("a throwing LAYER_CHANGE consumer cannot hide the rollback", () => {
+  it("a throwing LAYER_MEMBERSHIP_CHANGED consumer cannot hide the rollback", () => {
     // The row signal used to be terminal and could abort the registration
-    // before its CHANGE. That channel is now a view notification; LAYER_CHANGE
+    // before its CHANGE. That channel is now a view notification; LAYER_MEMBERSHIP_CHANGED
     // remains terminal and delivers to every listener before raising, so the
     // observer sees the pre-rollback state while the factory still rolls back.
     // The retirement retraction is the one authoritative "gone" announcement.
@@ -239,14 +239,14 @@ describe("LayerController", () => {
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
     const announcements: { id: string; registered: boolean }[] = [];
-    ui.events.on(EVENTS.LAYER_CHANGE, payload =>
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload =>
       announcements.push({
         id: payload.id,
         registered: manager.layerRegistry.has(payload.id),
       }),
     );
     let thrown = false;
-    ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
       if (payload.id !== "heat" || thrown) return;
       thrown = true;
       throw new Error("notify boom");
@@ -298,7 +298,7 @@ describe("LayerController", () => {
       ],
     });
     const changes: string[] = [];
-    ui.events.on(EVENTS.LAYER_CHANGE, p => changes.push(p.id));
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, p => changes.push(p.id));
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });
@@ -343,7 +343,7 @@ describe("LayerController", () => {
       ],
     });
     const changes: string[] = [];
-    ui.events.on(EVENTS.LAYER_CHANGE, p => changes.push(p.id));
+    ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, p => changes.push(p.id));
     vi.spyOn(manager, "saveOrder").mockImplementation(() => {
       throw new Error("save boom");
     });

@@ -4,7 +4,7 @@
 
 This page documents the `foliplus:layer:style-change` event: when it
 fires, what its payload carries, what a subscriber should do with it, and
-how it differs from the neighbouring `foliplus:layer:change` event.
+how it differs from the neighbouring `foliplus:layer:shown-changed` event.
 
 ## Quick reference
 
@@ -107,39 +107,40 @@ map.foliplus.events.on("foliplus:layer:style-change", ({ id }) => {
   direct `options` mutation bypass the foliplus write path and publish
   nothing.
 - **Do not use it to detect membership changes.** A style change does not
-  add, remove, or reorder a layer -- that is `foliplus:layer:change`.
+  add or remove a layer -- that is `foliplus:layer:membership-changed`
+  (a reorder publishes only the `foliplus:layer:view-changed` order hint).
 - **Do not assume a specific dimension changed.** The payload does not say
   _which_ style dimension moved (fill, border, opacity, ...). If you only
   care about one dimension, re-read it from the layer and compare against
   your last-known value.
 
-## vs `foliplus:layer:change`
+## vs `foliplus:layer:shown-changed`
 
 The two events are easy to confuse because both carry a small payload and
 both are terminal. They answer different questions:
 
-|                     | `foliplus:layer:change`                                                                        | `foliplus:layer:style-change`                                         |
+|                     | `foliplus:layer:shown-changed`                                                                 | `foliplus:layer:style-change`                                         |
 | ------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Question it answers | _Is this layer on the map, and what is it?_                                                    | _Did this layer's paint change?_                                      |
+| Question it answers | _Is this layer's shown face on the map, and what is it?_                                       | _Did this layer's paint change?_                                      |
 | Payload             | `{ id, kind }`                                                                                 | `{ id }`                                                              |
 | Fires when          | Registry/membership changes: registered, unregistered, reordered, toggled on/off, re-attached. | A style dimension moves through the foliplus write path.              |
 | Semantic scope      | **Effective** map membership after policy (focus, zoom range) is applied.                      | The **paint** of a layer that is already a member.                    |
 | Does NOT fire on    | A pure style change (paint moved, membership did not).                                         | A membership change (layer added/removed/reordered, paint unchanged). |
 
 A concrete walk-through: unchecking a layer's visibility checkbox fires
-`foliplus:layer:change` (membership flipped) but not
+`foliplus:layer:shown-changed` (shown face flipped) but not
 `foliplus:layer:style-change` (paint unchanged). Recoloring that same
 layer fires `foliplus:layer:style-change` but not
-`foliplus:layer:change` (membership unchanged). A single user action
+`foliplus:layer:shown-changed` (shown face unchanged). A single user action
 that does both -- rare -- fires both.
 
-There is also `foliplus:layer:intent-change`, which carries the user's
+There is also `foliplus:layer:visibility-intent-changed`, which carries the user's
 _visibility intent_ (`{ id, kind, intent: { visible } }`) separately
-from effective membership. It exists because policy (zoom range, focus)
+from the effective shown face. It exists because policy (zoom range, focus)
 can gate the effective flip: a user who checks a box while the layer sits
-outside its zoom range fires `intent-change` without a
-`layer:change`. Style is a different dimension again and rides
-`style-change`, not `intent-change`.
+outside its zoom range fires `visibility-intent-changed` without a
+`shown-changed`. Style is a different dimension again and rides
+`style-change`, not `visibility-intent-changed`.
 
 ## Notes
 

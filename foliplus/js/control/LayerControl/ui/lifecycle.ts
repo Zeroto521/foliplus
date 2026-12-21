@@ -7,12 +7,12 @@ import { handleMoreClick, registerInteractions } from "../interaction.js";
 import type { LabelManager } from "../label/index.js";
 import type { ControlStatePersistence } from "../persistence/controlState.js";
 import {
-  NO_DELTA,
+  type VisibilityCommit,
+  announceCommit,
+  announceCommits,
   applyProjection,
   applyProjectionAll,
   dropApplied,
-  notifyDelta,
-  notifyDeltas,
 } from "./apply.js";
 import { inFloatingPanel, isKeyboardVisibleFocus, owningRow } from "./context.js";
 import { bindGeometryFocusMarquee } from "./focus/focusMarquee.js";
@@ -199,7 +199,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
       // the registry-as-seen; keep the two rounds separate, because this one can
       // carry extra flips the outer one could not have known about.
       markSettled(ui);
-      notifyDeltas(ui, replayed);
+      announceCommits(ui, replayed);
     },
     0,
   );
@@ -208,7 +208,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
   // The round goes out last: every row is painted, the counts agree with them
   // and the readiness flag is up, so a subscriber that re-enters reads a
   // finished panel.
-  notifyDeltas(ui, moved);
+  announceCommits(ui, moved);
 };
 
 /** Re-run the init pass when another control finishes attaching. Unsubscribes
@@ -225,7 +225,7 @@ const subscribeControlAttached = (ui: LayerUI): void => {
     // a resolvable feature set (and thus labelable fields).
     ui.applyStyleLabelState();
     markSettled(ui);
-    notifyDeltas(ui, replayed);
+    announceCommits(ui, replayed);
   });
 };
 
@@ -425,7 +425,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
   ui.onZoomEnd = () => {
     const swept = applyProjectionAll(ui);
     ui.overlayPanel.styleZoomEndHandler?.();
-    notifyDeltas(ui, swept);
+    announceCommits(ui, swept);
   };
   ui.c.map.on("zoomend", ui.onZoomEnd);
   // Keyboard dispatch for the "more" button (Enter/Space/Escape) is handled
@@ -605,10 +605,10 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   // carry the value), so the executor's runtime `applied` row is invalidated for
   // this id before the re-projection: the diff sees the stored opacity as
   // new and re-applies it through the carrier dispatcher.
-  let opacityDelta = NO_DELTA;
+  let opacityCommit: VisibilityCommit | null = null;
   if (getIntent(ui, id, INTENT.OPACITY) !== undefined) {
     dropApplied(ui, id);
-    opacityDelta = applyProjection(ui, id);
+    opacityCommit = applyProjection(ui, id);
   }
 
   // Opacity replays explicitly above: its return value IS the delta the
@@ -644,7 +644,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
       owner: ui,
     });
   }
-  notifyDelta(ui, layerInfo, opacityDelta);
+  announceCommit(ui, opacityCommit);
 };
 
 /** The panel's teardown as one ordered, named step list.
@@ -887,7 +887,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     // Late binding: folium emits a layer's JS global after this control's own
     // script, so the registry entry still reads `layer: null` when the real
     // object joins the map. That arrival is a map-membership change no
-    // registry write emitted, so it gets its own LAYER_CHANGE here — without
+    // registry write emitted, so it gets its own LAYER_MEMBERSHIP_CHANGED here — without
     // it a consumer that only reads the bus (label repaints its labels)
     // would see a registered layer appear and never learn about it. Only
     // entries that had not resolved yet qualify, which also keeps a

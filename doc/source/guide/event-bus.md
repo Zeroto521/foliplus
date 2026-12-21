@@ -138,7 +138,7 @@ any other notification and cannot interrupt the producer's local work.
 
 | Owner | Events |
 | --- | --- |
-| core only | `LAYER_CHANGE`, `LAYER_INTENT_CHANGE`, `LAYER_VIEW_CHANGED`, `LAYER_ITEM_CONTENT_CHANGE`, `LAYER_STYLE_CHANGE`, `LAYER_FILTER_CHANGE`, `LAYER_REMOVED`, `LAYER_DELETED`, `MODE_CHANGE`, `CONTROL_ATTACHED` |
+| core only | `LAYER_SHOWN_CHANGED`, `LAYER_MEMBERSHIP_CHANGED`, `LAYER_VISIBILITY_INTENT_CHANGED`, `LAYER_VIEW_CHANGED`, `LAYER_ITEM_CONTENT_CHANGE`, `LAYER_STYLE_CHANGE`, `LAYER_FILTER_CHANGE`, `LAYER_REMOVED`, `LAYER_DELETED`, `MODE_CHANGE`, `CONTROL_ATTACHED` |
 | component capability | `BEFORE_EXPORT`, `AFTER_EXPORT`, `LAYER_OVERLAY_CLEAR` |
 | third-party custom | `${namespace}:${channel}` after `declare` |
 
@@ -150,8 +150,9 @@ producer boundary with the original error preserved as `cause`.
 
 | Event name                           | Policy       | Payload and when it fires                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------ | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `foliplus:layer:change`              | terminal     | `{ id, kind }` — a layer's **effective** map membership flipped: registered, unregistered, reordered, toggled on/off, or re-attached, after policy (focus, zoom range) has been applied. The user's own intent is a separate channel (see `foliplus:layer:intent-change`).                                                                                                  |
-| `foliplus:layer:intent-change`       | terminal     | `{ id, kind, intent: { visible } }` — the user's stored visibility choice moved, independent of whether the effective membership also changed. Fires from the executor's intent diff, so every write path (API, panel checkbox, bulk toggle) reaches the bus through one point.                                                                                             |
+| `foliplus:layer:shown-changed` | terminal | `{ id, kind }` — a registered layer's **effective** shown face changed: the carrier (Leaflet map membership or canvas HIDDEN) landed a write after policy (focus, zoom range) was applied. The user's own choice is a separate channel (see `foliplus:layer:visibility-intent-changed`). |
+| `foliplus:layer:membership-changed` | terminal | `{ id, kind }` — a layer joined, left or re-attached to the registry/map set (register, unregister, late re-attach). A reorder is not a membership change: it publishes only the `foliplus:layer:view-changed` order hint. |
+| `foliplus:layer:visibility-intent-changed` | terminal | `{ id, kind, intent: { visible } }` — the user's stored visibility choice moved, independent of whether the effective shown face also changed. Fires from the core commit's intent diff, so every write path (API, panel checkbox, bulk toggle) reaches the bus through one point. |
 | `foliplus:layer:removed`             | terminal     | `{ id }` — a layer left the registry through the generic teardown (`unregisterLayer`); the id stays registerable. Never read it as "the user deleted this".                                                                                                                                                                                                                 |
 | `foliplus:layer:deleted`             | terminal     | `{ id }` — the user deleted a component-owned layer from the panel (`deleteLayer` for layers owning `styleApply`). Disjoint from `foliplus:layer:removed` per deletion path.                                                                                                                                                                                                 |
 | `foliplus:mode:change`               | notification | `{ component, mode }` — a component's active mode changed (measurement start/stop, export crop/export, LayerControl focus). `mode` is `null` when the component released the map.                                                                                                                                                                                           |
@@ -161,7 +162,7 @@ producer boundary with the original error preserved as `cause`.
 | `foliplus:layer:style-change`        | terminal     | `{ id }` — a layer's style value changed through the **foliplus style write path**: one core commit funnel (style-panel dimension commits, the opacity projection, or `LayerAPI.setStyle`). The `origin` metadata says whether the user's panel intent or a programmatic call initiated it. Pure component repaints (a canvas redraw or a label plan) do **not** fire it, and programmatic `layer.setStyle()` on the underlying Leaflet layer bypasses the path entirely. The event carries the id only; pull the fresh value from the layer's `styleProvider`. |
 | `foliplus:control:attached`          | notification | `{ component }` — a control finished attaching to the map (`onAdd` complete). Lets LayerControl run its init pass from a ready signal instead of a timer.                                                                                                                                                                                                                   |
 | `foliplus:layer:overlay-clear`       | notification | `(void)` — a floating overlay is being opened; every peer overlay (menu, attrs, style, rename, focus, and Leaflet's popups) tears itself down. Each peer decides for itself whether to close and how.                                                                                                                                                                       |
-| `foliplus:layer:filter-change`       | notification | `{ id }` — a component's filter changed (component-internal). The filter's owner has already applied and re-rendered when this publishes; observers pull the fresh model through the same `filterProvider`. This is _not_ a public intent event — the public intent channel (`foliplus:layer:intent-change`) carries `{ visible }`.                                         |
+| `foliplus:layer:filter-change`       | notification | `{ id }` — a component's filter changed (component-internal). The filter's owner has already applied and re-rendered when this publishes; observers pull the fresh model through the same `filterProvider`. This is _not_ a public intent event — the public intent channel (`foliplus:layer:visibility-intent-changed`) carries `{ visible }`.                                         |
 | `foliplus:layer:view-changed`        | notification | `{ version, changes }` — the public layer view moved: `version` is the one version allocated at the resolve exit and `changes` are bounded category+key hints. Subscribers read the full view from `map.foliplus.LayerAPI.view()`; this is the one channel for panel row, role, order, capability and basemap projections.                                                  |
 
 ## Policy
@@ -200,13 +201,13 @@ map.foliplus.events.on("foliplus:layer:style-change", ({ id }) => {
 });
 ```
 
-**React to a visibility toggle (JavaScript).** `foliplus:layer:intent-change`
+**React to a visibility toggle (JavaScript).** `foliplus:layer:visibility-intent-changed`
 fires when the user's _stored choice_ moved, even if policy kept the layer off
 the map. Subscribers that mirror the user's intent (checkboxes, sliders,
-controls) ride this channel, not `foliplus:layer:change`.
+controls) ride this channel, not `foliplus:layer:shown-changed`.
 
 ```javascript
-map.foliplus.events.on("foliplus:layer:intent-change", ({ id, intent }) => {
+map.foliplus.events.on("foliplus:layer:visibility-intent-changed", ({ id, intent }) => {
   if (!intent.visible) return;
   const layer = map.foliplus.LayerAPI.getLayer(id);
   if (layer) bringToFront(layer);

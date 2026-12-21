@@ -8,12 +8,7 @@
 // as the first per-layer dimension. The descriptor owns intent+persist
 // (write / reset / valueSource); commitOpacityPct stays a thin delegate that
 // also syncs the panel rail (UI chrome outside the descriptor).
-import {
-  NO_DELTA,
-  type ProjectionDelta,
-  applyProjection,
-  notifyDelta,
-} from "../apply.js";
+import { type VisibilityCommit, announceCommit, applyProjection } from "../apply.js";
 import { INTENT } from "../intent.js";
 import { syncNoBasemap } from "../listPanel/visibility.js";
 import { currentOpacity } from "../projection.js";
@@ -119,11 +114,10 @@ const resetLayerOpacity = (
   ui: LayerUI,
   layerId: string,
   shouldPublish = true,
-): ProjectionDelta | void => {
-  const layerInfo = ui.c.layerRegistry.get(layerId);
-  if (!layerInfo) return;
-  const delta = resetDimension(DIM.OPACITY, ui, layerId) ?? NO_DELTA;
-  if (shouldPublish) notifyDelta(ui, layerInfo, delta);
+): VisibilityCommit | null | void => {
+  if (!ui.c.layerRegistry.get(layerId)) return;
+  const delta = resetDimension(DIM.OPACITY, ui, layerId) ?? null;
+  if (shouldPublish) announceCommit(ui, delta);
   return delta;
 };
 
@@ -163,7 +157,7 @@ const OPACITY_DIMENSION = defineDimension<number>({
     // Announce last, after the hatch: on a layer's first projection the pass
     // can still converge a stale map membership, and that flip is a real
     // change worth notifying.
-    notifyDelta(ui, layerInfo, moved);
+    announceCommit(ui, moved);
     // A user opacity edit is a style intent: announce it on the shared bus
     // so style subscribers (e.g. a HeatmapControl layer) refresh their
     // swatches, mirroring the vector-dimension landing point. Reset does

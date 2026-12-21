@@ -223,7 +223,9 @@ describe("view change hint vocabulary", () => {
       internalLeaks(new Map([["snippet.js", `map.on("foliplus:internal:pane", f);`]])),
     ).toEqual(["snippet.js"]);
     expect(
-      internalLeaks(new Map([["snippet.js", `map.on("foliplus:layer:changed", f);`]])),
+      internalLeaks(
+        new Map([["snippet.js", `map.on("foliplus:layer:shown-changedd", f);`]]),
+      ),
     ).toEqual([]);
   });
 });

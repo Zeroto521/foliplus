@@ -179,7 +179,7 @@ describe("LayerController", () => {
     const removed = vi.fn();
     bus.on(EVENTS.LAYER_REMOVED, removed);
     let reRegistered = false;
-    bus.on(EVENTS.LAYER_CHANGE, () => {
+    bus.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, () => {
       if (reRegistered) return;
       reRegistered = true;
       manager.registerLayer({ id: "race", name: "Race again" });

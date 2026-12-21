@@ -63,15 +63,15 @@ describe("executor: carrier dispatch", () => {
     expect(canvas.classList.contains("hidden")).toBe(false);
   });
 
-  describe("LAYER_CHANGE — emitted once the operation has settled", () => {
+  describe("LAYER_SHOWN_CHANGED — emitted once the operation has settled", () => {
     // The executor does not emit; the operation layer does, after its own
     // side effects (carrier write, row paint, tri-state count, hatch) have
     // landed. Both map-membership and canvas-HIDDEN-class writes are
-    // visibility flips, so both ride the same `LAYER_CHANGE` notification.
+    // visibility flips, so both ride the same `LAYER_SHOWN_CHANGED` notification.
     // The dispatcher returns `wrote` so a projection that finds the carrier
     // already matched never manufactures a change event.
 
-    it("a canvas hide emits LAYER_CHANGE and the callback reads the new class", () => {
+    it("a canvas hide emits LAYER_SHOWN_CHANGED and the callback reads the new class", () => {
       const canvas = document.createElement("canvas");
       const { ui, manager } = boot([
         { id: "cv-e", name: "CV-E", role: "overlay", canvas },
@@ -79,7 +79,7 @@ describe("executor: carrier dispatch", () => {
       ui.setAuthorVisible("cv-e", true);
       const seen: Array<{ id: string; kind: string } | undefined> = [];
       const observedHidden: Array<boolean | undefined> = [];
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => {
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
         seen.push(payload as { id: string; kind: string } | undefined);
         // The event is delivered after the class flip, so a subscriber
         // reading the canvas sees the post-write state.
@@ -93,7 +93,7 @@ describe("executor: carrier dispatch", () => {
       expect(canvas.classList.contains(HIDDEN)).toBe(true);
     });
 
-    it("a canvas show emits LAYER_CHANGE and the callback reads the new class", () => {
+    it("a canvas show emits LAYER_SHOWN_CHANGED and the callback reads the new class", () => {
       const canvas = document.createElement("canvas");
       const { ui, manager } = boot([
         { id: "cv-f", name: "CV-F", role: "overlay", canvas },
@@ -103,7 +103,7 @@ describe("executor: carrier dispatch", () => {
 
       const seen: Array<{ id: string; kind: string } | undefined> = [];
       const observedHidden: Array<boolean | undefined> = [];
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => {
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
         seen.push(payload as { id: string; kind: string } | undefined);
         observedHidden.push(canvas.classList.contains(HIDDEN));
       });
@@ -125,7 +125,7 @@ describe("executor: carrier dispatch", () => {
       applyProjection(ui, "cv-g");
 
       const spy = vi.fn();
-      manager.events.on(EVENTS.LAYER_CHANGE, spy);
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, spy);
 
       applyProjection(ui, "cv-g");
       applyProjection(ui, "cv-g");
@@ -133,7 +133,7 @@ describe("executor: carrier dispatch", () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    it("a zoom sweep that moves a layer out of its range emits LAYER_CHANGE", () => {
+    it("a zoom sweep that moves a layer out of its range emits LAYER_SHOWN_CHANGED", () => {
       // A zoomend (`applyProjectionAll`) that pushes a layer past its stored
       // zoom range is a real visibility flip — the layer leaves the map.
       // This is the executor's one notification channel; without the emit
@@ -155,7 +155,7 @@ describe("executor: carrier dispatch", () => {
       expect(onMap.current).toBe(true);
 
       const seen: Array<{ id: string; kind: string } | undefined> = [];
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => {
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
         seen.push(payload as { id: string; kind: string } | undefined);
       });
 
@@ -168,7 +168,7 @@ describe("executor: carrier dispatch", () => {
       expect(seen[0]).toEqual({ id: "zv", kind: "vector" });
     });
 
-    it("a zoom sweep that brings a layer back into range emits LAYER_CHANGE", () => {
+    it("a zoom sweep that brings a layer back into range emits LAYER_SHOWN_CHANGED", () => {
       const layer = paneCapableLayer();
       const onMap = { current: false };
       const { ui, manager, map } = boot([
@@ -189,7 +189,7 @@ describe("executor: carrier dispatch", () => {
       expect(onMap.current).toBe(false);
 
       const seen: Array<{ id: string; kind: string } | undefined> = [];
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => {
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
         seen.push(payload as { id: string; kind: string } | undefined);
       });
 
@@ -201,7 +201,7 @@ describe("executor: carrier dispatch", () => {
       expect(seen[0]).toEqual({ id: "zv2", kind: "vector" });
     });
 
-    it("does not emit LAYER_CHANGE when the layer reference is still null", () => {
+    it("does not emit LAYER_SHOWN_CHANGED when the layer reference is still null", () => {
       // Late binding: the surface resolved `visibility: "native"` but the
       // registry entry lost its layer and `findLayer` returns nothing. The
       // projection sweep still runs — the diff disagrees on `effectiveShown`
@@ -223,7 +223,7 @@ describe("executor: carrier dispatch", () => {
       ui.c.map.addLayer = vi.fn();
 
       const spy = vi.fn();
-      manager.events.on(EVENTS.LAYER_CHANGE, spy);
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, spy);
 
       setIntent(ui, "nv2", "visible", true);
       applyProjection(ui, "nv2");
@@ -233,10 +233,10 @@ describe("executor: carrier dispatch", () => {
     });
   });
 
-  describe("LAYER_INTENT_CHANGE — emitted once the operation has settled", () => {
-    // `LAYER_CHANGE` rides the effective flip (intent && policy), so a
+  describe("LAYER_VISIBILITY_INTENT_CHANGED — emitted once the operation has settled", () => {
+    // `LAYER_SHOWN_CHANGED` rides the effective flip (intent && policy), so a
     // user-only intent movement gated by zoomRange never reaches it.
-    // `LAYER_INTENT_CHANGE` is the separate channel for that user-only
+    // `LAYER_VISIBILITY_INTENT_CHANGED` is the separate channel for that user-only
     // signal — subscribers that mirror the user's checkbox state in
     // their own UI listen to it rather than re-reading the registry.
     //
@@ -262,7 +262,7 @@ describe("executor: carrier dispatch", () => {
         intent: { visible: boolean };
       }> = [];
       const changeSeen: Array<{ id: string; kind: string }> = [];
-      manager.events.on(EVENTS.LAYER_INTENT_CHANGE, payload =>
+      manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload =>
         intentSeen.push(
           payload as {
             id: string;
@@ -271,7 +271,7 @@ describe("executor: carrier dispatch", () => {
           },
         ),
       );
-      manager.events.on(EVENTS.LAYER_CHANGE, payload =>
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload =>
         changeSeen.push(payload as { id: string; kind: string }),
       );
 
@@ -308,13 +308,15 @@ describe("executor: carrier dispatch", () => {
 
       const intentSeen: Array<{ intent: { visible: boolean } }> = [];
       const changeSeen: unknown[] = [];
-      manager.events.on(EVENTS.LAYER_INTENT_CHANGE, payload =>
+      manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload =>
         intentSeen.push(payload as { intent: { visible: boolean } }),
       );
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => changeSeen.push(payload));
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload =>
+        changeSeen.push(payload),
+      );
 
       // User checks the box. Intent flips false → true; policy keeps the
-      // layer off the map, so no effective change, no LAYER_CHANGE.
+      // layer off the map, so no effective change, no LAYER_SHOWN_CHANGED.
       ui.applyVisibility("ie-oor", true);
 
       expect(intentSeen).toEqual([
@@ -327,7 +329,7 @@ describe("executor: carrier dispatch", () => {
     it("effective flip without intent change fires CHANGE only, not INTENT", () => {
       // A zoom sweep that pushes a layer out of its range moves
       // effectiveShown without touching the user's stored intent —
-      // the executor's one policy-gated path. Only LAYER_CHANGE fires.
+      // the executor's one policy-gated path. Only LAYER_SHOWN_CHANGED fires.
       const layer = paneCapableLayer();
       const onMap = { current: false };
       const { ui, manager, map } = boot([
@@ -346,10 +348,10 @@ describe("executor: carrier dispatch", () => {
 
       const intentSeen: unknown[] = [];
       const changeSeen: Array<{ id: string; kind: string }> = [];
-      manager.events.on(EVENTS.LAYER_INTENT_CHANGE, payload =>
+      manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload =>
         intentSeen.push(payload),
       );
-      manager.events.on(EVENTS.LAYER_CHANGE, payload =>
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload =>
         changeSeen.push(payload as { id: string; kind: string }),
       );
 
@@ -372,8 +374,8 @@ describe("executor: carrier dispatch", () => {
 
       const intentSpy = vi.fn();
       const changeSpy = vi.fn();
-      manager.events.on(EVENTS.LAYER_INTENT_CHANGE, intentSpy);
-      manager.events.on(EVENTS.LAYER_CHANGE, changeSpy);
+      manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, intentSpy);
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, changeSpy);
 
       applyProjection(ui, "ie-nochange");
       applyProjection(ui, "ie-nochange");
@@ -395,8 +397,8 @@ describe("executor: carrier dispatch", () => {
 
       const intentSpy = vi.fn();
       const changeSpy = vi.fn();
-      manager.events.on(EVENTS.LAYER_INTENT_CHANGE, intentSpy);
-      manager.events.on(EVENTS.LAYER_CHANGE, changeSpy);
+      manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, intentSpy);
+      manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, changeSpy);
 
       applyProjection(ui, "ie-first");
 
@@ -406,7 +408,7 @@ describe("executor: carrier dispatch", () => {
 
     describe("reentrancy", () => {
       // A subscriber that re-enters through the operation layer during
-      // `LAYER_INTENT_CHANGE` sees whatever `getApplied`
+      // `LAYER_VISIBILITY_INTENT_CHANGED` sees whatever `getApplied`
       // returns at that moment. The projection commits its baseline before
       // returning to the operation layer, so that baseline is fresh by the
       // time the subscriber runs. If it were stale, a same-value write-back
@@ -438,11 +440,11 @@ describe("executor: carrier dispatch", () => {
         // (outer's commit hadn't landed yet), saw the same value as a
         // new change, and re-emitted — the loop only stopped because a
         // call-budget safety net tripped it after six rounds.
-        manager.events.on(EVENTS.LAYER_INTENT_CHANGE, payload => {
+        manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
           intentSpy(payload);
           ui.applyVisibility(payload.id, payload.intent.visible);
         });
-        manager.events.on(EVENTS.LAYER_CHANGE, payload => changeSpy(payload));
+        manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => changeSpy(payload));
 
         ui.applyVisibility("re-entry-1", false);
 
@@ -478,10 +480,10 @@ describe("executor: carrier dispatch", () => {
 
         const intentSeen: Array<{ intent: { visible: boolean } }> = [];
         const changeSeen: Array<{ id: string; kind: string }> = [];
-        manager.events.on(EVENTS.LAYER_INTENT_CHANGE, payload =>
+        manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload =>
           intentSeen.push(payload as { intent: { visible: boolean } }),
         );
-        manager.events.on(EVENTS.LAYER_CHANGE, payload =>
+        manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload =>
           changeSeen.push(payload as { id: string; kind: string }),
         );
         // The reentrant subscriber: the outer flip triggers its handler,
@@ -491,7 +493,7 @@ describe("executor: carrier dispatch", () => {
         // a real movement, and lands its own setApplied — the last snapshot
         // that wins. Its operation then emits, so the correction is visible
         // immediately rather than on a later zoomend sweep.
-        manager.events.on(EVENTS.LAYER_INTENT_CHANGE, () => {
+        manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, () => {
           ui.applyVisibility("re-entry-2", false);
         });
 
@@ -533,14 +535,14 @@ describe("executor: carrier dispatch", () => {
 
         let intentTotal = 0;
         let changeTotal = 0;
-        manager.events.on(EVENTS.LAYER_INTENT_CHANGE, () => {
+        manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, () => {
           intentTotal++;
           ui.applyVisibility("re-entry-3", true);
         });
-        manager.events.on(EVENTS.LAYER_INTENT_CHANGE, () => {
+        manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, () => {
           ui.applyVisibility("re-entry-3", true);
         });
-        manager.events.on(EVENTS.LAYER_CHANGE, () => changeTotal++);
+        manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => changeTotal++);
 
         expect(() => {
           ui.applyVisibility("re-entry-3", false);

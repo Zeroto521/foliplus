@@ -5,13 +5,11 @@
 // applyCommand remains the single order-doc funnel. This part holds no state.
 import type { FolderCreateResult, FolderRenameResult } from "../folderRefusal.js";
 import type { LayerUI } from "../ui/index.js";
-import type { SettledOperation } from "#core/event/index.js";
 import {
   COMMAND_TYPES,
   type Command,
   FOLDER_NAME_MAX,
   type FolderView,
-  type LayerKind,
   type LayerRecord,
   type LayerRegistry,
   type LayerRole,
@@ -52,9 +50,6 @@ interface OrderCommandsDeps {
   apply: (cmd: Command) => void;
   enforceOrder: () => void;
   saveOrder: () => void;
-  beginOperation: () => SettledOperation;
-  emitLayerChange: (id: string, kind: LayerKind, operation: SettledOperation) => void;
-  isRetired: (id: string, item: LayerRecord) => boolean;
   canReorderBetween: (from: number, to: number) => boolean;
   warn: (message: string, ...args: unknown[]) => void;
 }
@@ -69,9 +64,6 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
     apply,
     enforceOrder,
     saveOrder,
-    beginOperation,
-    emitLayerChange,
-    isRetired,
     canReorderBetween,
     warn,
   } = deps;
@@ -90,13 +82,13 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       uiOf()?.rebuildAfterLayoutChange();
     },
 
-    /** The one reorder commit path — registry move, z repricing, persistence,
-     *  the panel-order signal and the announcement, in that order, inside one
-     *  settled operation. moveLayerUp / moveLayerDown / bringLayerToFront and
-     *  the drag drop all funnel through here: each entry resolves the user's
-     *  intent into a registry mutation and a no-op verdict, and this method
-     *  owns every contract the entrances must share — the event pair, the
-     *  identity retirement gate and the exception policy.
+    /** The one reorder commit path — registry move, z repricing, persistence
+     *  and the panel-order signal, in that order. moveLayerUp / moveLayerDown /
+     *  bringLayerToFront and the drag drop all funnel through here: each entry
+     *  resolves the user's intent into a registry mutation and a no-op verdict,
+     *  and this method owns every contract the entrances must share. A reorder
+     *  is not a map-membership change, so it announces no layer-set event: the
+     *  order apply already published the LAYER_VIEW_CHANGED order hint.
      *
      *  `mutate` runs before the operation opens, exactly as the entrances did
      *  on their own: the registry move is a local commit, not a side effect a
@@ -129,19 +121,6 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       if (commit.failures.length > 0) {
         throw commit.failures[0].error;
       }
-      const operation = beginOperation();
-      // The one apply funnel already published the order hints on the
-      // versioned view channel, so no second panel signal is needed here. A
-      // subscriber can retire what the move announces for — destroying the
-      // control or unregistering the layer — so the entry is re-read rather
-      // than reused: a swap under the same id would otherwise be announced on
-      // top of the order tree it just rendered.
-      if (isRetired(id, item)) {
-        operation.throwIfFailed();
-        return true;
-      }
-      emitLayerChange(id, item.kind, operation);
-      operation.throwIfFailed();
       return true;
     },
 

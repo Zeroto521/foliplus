@@ -248,7 +248,7 @@ const rebuildFieldOptions = (
  * (a control — usually LayerControl — finishing attach), and a final pass
  * one macrotask later to settle the "no point layers" hint — every control
  * attaches in the same synchronous script stack, so by then the layer set is
- * final (dynamic layer changes after that flow through LAYER_CHANGE in the
+ * final (dynamic layer changes after that flow through the core change channel in the
  * manager). Returns a cleanup that unsubscribes.
  */
 export { rebuildLayerDropdown, updateFieldSelector };

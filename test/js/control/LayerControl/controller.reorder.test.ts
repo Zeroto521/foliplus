@@ -371,12 +371,13 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     );
   });
 
-  it("a successful move persists the new order and emits LAYER_CHANGE", () => {
+  it("a successful move persists the new order and publishes only the view order hint", () => {
     // Reorder is observable to outside consumers only through these two
-    // side effects — keyboard.ts reindexes the DOM off the event, and
-    // reload-time order comes back from the persisted id list. A refactor
-    // that reorders without notifying or persisting would pass every
-    // `layers` snapshot assertion above and still silently regress.
+    // side effects — keyboard.ts reindexes the DOM off the view order hint,
+    // and reload-time order comes back from the persisted id list. A reorder
+    // is not a map-membership change, so neither layer-set event may fire; a
+    // refactor that reorders without persisting would pass every `layers`
+    // snapshot assertion above and still silently regress.
     // The fake clock is cleared and storage emptied before the constructor: an
     // earlier test leaves debounced writes on the clock and a record in the
     // shared key, and either one would reorder these layers before the move.
@@ -388,12 +389,13 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
       { id: "b", name: "B", role: "overlay" },
       { id: "c", name: "C", role: "overlay" },
     ]);
-    const onLayerChange = vi.fn();
-    manager.events.on(EVENTS.LAYER_CHANGE, onLayerChange);
+    const onLayerEvent = vi.fn();
+    manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, onLayerEvent);
+    manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, onLayerEvent);
 
     expect(manager.moveLayerUp("c")).toBe(true);
 
-    expect(onLayerChange).toHaveBeenCalledTimes(1);
+    expect(onLayerEvent).not.toHaveBeenCalled();
     // One hop: index 2 -> 1. reorder(2, 1) on [a, b, c] gives [a, c, b].
     expect(manager.layers.map(l => l.id)).toEqual(["a", "c", "b"]);
     // Flush instead of ticking the clock: the debounces another test left on
@@ -425,8 +427,9 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     ]);
     // Spy before the act: an unspy'd method assertion is a no-op claim.
     const enforceSpy = vi.spyOn(manager, "enforceOrder");
-    const onLayerChange = vi.fn();
-    manager.events.on(EVENTS.LAYER_CHANGE, onLayerChange);
+    const onLayerEvent = vi.fn();
+    manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, onLayerEvent);
+    manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, onLayerEvent);
 
     expect(manager.moveLayerUp("a")).toBe(false);
     expect(manager.moveLayerDown("a")).toBe(false);
@@ -435,7 +438,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     expect(manager.moveLayerUp("unknown")).toBe(false);
     expect(manager.moveLayerDown("unknown")).toBe(false);
 
-    expect(onLayerChange).not.toHaveBeenCalled();
+    expect(onLayerEvent).not.toHaveBeenCalled();
     expect(enforceSpy).not.toHaveBeenCalled();
     expect(manager.layers.map(l => l.id)).toEqual(["a", "base1"]);
   });

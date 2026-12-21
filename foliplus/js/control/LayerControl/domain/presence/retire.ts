@@ -312,7 +312,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     return { layerInfo, error: failed.failures[0]?.error };
   };
   /** Queue the signals one retirement owes, in their established order.
-   *  LAYER_CHANGE lands first for consumers that drop the layer off their own
+   *  LAYER_MEMBERSHIP_CHANGED lands first for consumers that drop the layer off their own
    *  list; LAYER_REMOVED is the teardown signal itself. A user delete routes
    *  through deleteLayer, which owns the same retirement plus the permanent
    *  prune; component-owned clears emit LAYER_DELETED instead.

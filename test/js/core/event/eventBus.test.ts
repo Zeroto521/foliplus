@@ -41,8 +41,8 @@ describe("EventBus", () => {
     const bus = new EventBus();
     // @ts-expect-error a data-bearing event's payload is required
     bus.emit(EVENTS.LAYER_REMOVED);
-    // @ts-expect-error LAYER_CHANGE's payload is required
-    bus.emit(EVENTS.LAYER_CHANGE);
+    // @ts-expect-error LAYER_SHOWN_CHANGED's payload is required
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED);
     // A void-payload event takes no argument — this line MUST compile.
     // LAYER_OVERLAY_CLEAR is a notification, so its only legal no-payload arm is publish.
     bus.publish(EVENTS.LAYER_OVERLAY_CLEAR);
@@ -514,7 +514,7 @@ describe("EventBus", () => {
     expect(() => notification.throwIfFailed()).not.toThrow();
     // Terminal event -> kept and raised.
     const terminal = new SettledOperation(bus);
-    terminal.absorb({ error: new Error("t") }, EVENTS.LAYER_CHANGE);
+    terminal.absorb({ error: new Error("t") }, EVENTS.LAYER_SHOWN_CHANGED);
     expect(() => terminal.throwIfFailed()).toThrow("t");
     // No event -> kept unconditionally (the projection contract).
     const bare = new SettledOperation(bus);
@@ -641,23 +641,33 @@ describe("EventBus", () => {
     const seen: unknown[] = [];
     const readMeta = (_payload: unknown, meta?: { origin?: unknown }) =>
       seen.push(meta?.origin);
-    for (let i = 0; i < 5; i++) bus.on(EVENTS.LAYER_CHANGE, readMeta, "external");
+    for (let i = 0; i < 5; i++) {
+      bus.on(EVENTS.LAYER_SHOWN_CHANGED, readMeta, "external");
+    }
     const origin = { kind: "intent", via: "panel" } as const;
-    bus.emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" as const }, origin);
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "a", kind: "vector" as const }, origin);
     bus.emitSuperseding(
-      EVENTS.LAYER_CHANGE,
+      EVENTS.LAYER_SHOWN_CHANGED,
       "a",
       { id: "a", kind: "vector" as const },
       origin,
     );
-    bus.emitSettled(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" as const }, origin);
+    bus.emitSettled(
+      EVENTS.LAYER_SHOWN_CHANGED,
+      { id: "a", kind: "vector" as const },
+      origin,
+    );
     bus.emitSupersedingSettled(
-      EVENTS.LAYER_CHANGE,
+      EVENTS.LAYER_SHOWN_CHANGED,
       "a",
       { id: "a", kind: "vector" as const },
       origin,
     );
-    bus.publish(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" as const }, origin);
+    bus.publish(
+      EVENTS.LAYER_SHOWN_CHANGED,
+      { id: "a", kind: "vector" as const },
+      origin,
+    );
     expect(seen).toEqual([origin, origin, origin, origin, origin]);
   });
 
@@ -671,18 +681,20 @@ describe("EventBus", () => {
     const seen: unknown[] = [];
     const readBoth = (payload: unknown, meta?: { origin?: unknown }) =>
       seen.push([payload, meta?.origin]);
-    for (let i = 0; i < 4; i++) bus.on(EVENTS.LAYER_CHANGE, readBoth, "external");
+    for (let i = 0; i < 4; i++) {
+      bus.on(EVENTS.LAYER_SHOWN_CHANGED, readBoth, "external");
+    }
     // Bind each method to the bus so the cast to a bare function shape does
     // not drop the receiver — the cast is only about the rest-tuple contract.
     const noArgs = bus.emit.bind(bus) as (event: string) => void;
-    noArgs(EVENTS.LAYER_CHANGE);
+    noArgs(EVENTS.LAYER_SHOWN_CHANGED);
     const noArgsSuperseding = bus.emitSuperseding.bind(bus) as (
       event: string,
       key: string,
     ) => void;
-    noArgsSuperseding(EVENTS.LAYER_CHANGE, "a");
+    noArgsSuperseding(EVENTS.LAYER_SHOWN_CHANGED, "a");
     const noArgsSettled = bus.emitSettled.bind(bus) as (event: string) => void;
-    noArgsSettled(EVENTS.LAYER_CHANGE);
+    noArgsSettled(EVENTS.LAYER_SHOWN_CHANGED);
     // The emitSupersedingSettled no-args arm on an unregistered event: the
     // supersede key is the only arg, so the payload slot stays empty.
     const noArgsVoidSuperseding = bus.emitSupersedingSettled.bind(bus) as (
@@ -699,7 +711,7 @@ describe("EventBus", () => {
     noArgsVoidSuperseding("test:void", "rebuild");
     expect(voidSeen).toEqual([[undefined, undefined]]);
     const noArgsPublish = bus.publish.bind(bus) as (event: string) => void;
-    noArgsPublish(EVENTS.LAYER_CHANGE);
+    noArgsPublish(EVENTS.LAYER_SHOWN_CHANGED);
     expect(seen).toEqual([
       [undefined, undefined],
       [undefined, undefined],
@@ -713,11 +725,11 @@ describe("EventBus", () => {
     // collects the first failure through the collect dispatch, and publish
     // raises it once the fan-out is done.
     const bus = new EventBus();
-    bus.on(EVENTS.LAYER_CHANGE, () => {
+    bus.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
       throw new Error("terminal boom");
     });
     expect(() =>
-      bus.publish(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" as const }),
+      bus.publish(EVENTS.LAYER_SHOWN_CHANGED, { id: "a", kind: "vector" as const }),
     ).toThrow("terminal boom");
   });
 
@@ -755,10 +767,14 @@ describe("event constants", () => {
   });
 
   it("all constants are distinct non-empty strings", () => {
-    expect(typeof EVENTS.LAYER_CHANGE).toBe("string");
+    expect(typeof EVENTS.LAYER_SHOWN_CHANGED).toBe("string");
     expect(typeof EVENTS.LAYER_REMOVED).toBe("string");
     expect(typeof EVENTS.MODE_CHANGE).toBe("string");
-    expect([EVENTS.LAYER_CHANGE, EVENTS.LAYER_REMOVED, EVENTS.MODE_CHANGE]).toEqual(
+    expect([
+      EVENTS.LAYER_SHOWN_CHANGED,
+      EVENTS.LAYER_REMOVED,
+      EVENTS.MODE_CHANGE,
+    ]).toEqual(
       expect.arrayContaining([
         expect.any(String),
         expect.any(String),
@@ -766,7 +782,7 @@ describe("event constants", () => {
       ]),
     );
     expect(
-      new Set([EVENTS.LAYER_CHANGE, EVENTS.LAYER_REMOVED, EVENTS.MODE_CHANGE]),
+      new Set([EVENTS.LAYER_SHOWN_CHANGED, EVENTS.LAYER_REMOVED, EVENTS.MODE_CHANGE]),
     ).toHaveLength(3);
   });
 

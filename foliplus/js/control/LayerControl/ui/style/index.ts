@@ -12,7 +12,7 @@
 // (closeStylePanel). Row builders, the field cache and the delegated drawer
 // live in ./label.ts, ./opacity.ts, ./zoomRange.ts, ./delegated.ts;
 // frame-level helpers (reset footer, rail positioning) live in ./frame.ts.
-import { NO_DELTA, type ProjectionDelta, notifyDelta } from "../apply.js";
+import { type VisibilityCommit, announceCommits } from "../apply.js";
 import {
   clearSurface,
   openSurface,
@@ -273,7 +273,7 @@ const bindStylePanel = (
       // mid-operation would hand a subscriber a half-restored panel.
       // Fill is LayerControl-owned on the label flavour only (the gate
       // excludes delegated layers).
-      const moved: ProjectionDelta[] = [];
+      const moved: VisibilityCommit[] = [];
       // Vector-only faces. A delegated canvas layer (Heatmap / Measure) owns
       // none of them, so its Reset must not run traversal steps against a tree
       // it does not paint. Opacity, zoom range and the delegated defaults /
@@ -357,17 +357,10 @@ const bindStylePanel = (
           return firstUsableControl(livePanel);
         },
       });
-      // One notify for the whole operation, merged across its dimensions and
-      // resolved against the registry at publish time: if the entry is gone
-      // by then, the lookup returns nothing and nothing goes out.
-      const settled = moved.reduce<ProjectionDelta>(
-        (acc, d) => ({
-          wroteVisible: acc.wroteVisible || d.wroteVisible,
-          intentMoved: acc.intentMoved || d.intentMoved,
-        }),
-        NO_DELTA,
-      );
-      notifyDelta(ui, ui.c.layerRegistry.get(layerId), settled);
+      // One announcement for the whole operation: each commit carries the
+      // entry it ran against, so the channel resolves identity per item
+      // instead of a single merged delta being looked up by id at publish time.
+      announceCommits(ui, moved);
       return;
     }
     if (t.closest(`.${PANEL_CLASS.HEADER}`)) {

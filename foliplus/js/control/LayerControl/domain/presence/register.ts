@@ -37,7 +37,10 @@ import {
 import type { Debounced } from "#platform/debounce.js";
 import type { Logger } from "#platform/type.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { type ProjectionBatch, collectDeltas } from "#control/LayerControl/ui/apply.js";
+import {
+  type VisibilityCommitBatch,
+  collectCommits,
+} from "#control/LayerControl/ui/apply.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 interface PresenceRegisterDeps {
@@ -71,7 +74,7 @@ interface PresenceRegisterDeps {
     origin: EventOrigin,
   ) => void;
   stopOnFailure: (operation: SettledOperation) => void;
-  replayStoredState: (id: string) => ProjectionBatch;
+  replayStoredState: (id: string) => VisibilityCommitBatch;
   invalidateDerived: () => void;
   emitLayerChange: (id: string, kind: LayerKind, operation: SettledOperation) => void;
   apply: (cmd: Command) => void;
@@ -281,7 +284,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
       // full role count, correct row state. The batch carries the entry it ran
       // against, so a retire inside that notify cannot announce for a
       // replacement holding the same id.
-      collectDeltas(host.ui, moved, operation);
+      collectCommits(host.ui, moved, operation);
       // A projection CHANGE consumer can throw too. The registration CHANGE
       // below is the last broadcast that claims "this layer now exists", so a
       // known failure must stop it here rather than after the fact.

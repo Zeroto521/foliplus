@@ -8,11 +8,10 @@
 // Used by both the delegated drawer and the label panel — the row is
 // LayerControl-owned, gated by surface capability.
 import {
-  NO_DELTA,
-  type ProjectionDelta,
+  type VisibilityCommit,
+  announceCommit,
   applyProjection,
   authorZoomBoundsForLayer,
-  notifyDelta,
 } from "../apply.js";
 import { INTENT, getIntent } from "../intent.js";
 import { authorZoomRowRange } from "../projection.js";
@@ -243,7 +242,7 @@ const applyZoomRangeLive = (
   syncZoomRangeRow(ui, layerId, row, [min, max]);
   // Announce last: the row chrome above is already settled, so a subscriber
   // that re-enters sees the dragged value, not a mid-drag row.
-  notifyDelta(ui, layerInfo, applyProjection(ui, layerId));
+  announceCommit(ui, applyProjection(ui, layerId));
 };
 
 /** Commit pass: persist the zoom range to localStorage. The value and the
@@ -264,10 +263,10 @@ const resetLayerZoomRange = (
   ui: LayerUI,
   layerId: string,
   publish = true,
-): ProjectionDelta | void => {
+): VisibilityCommit | null | void => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
-  const delta = resetDimension(DIM.ZOOM_RANGE, ui, layerId) ?? NO_DELTA;
+  const delta = resetDimension(DIM.ZOOM_RANGE, ui, layerId) ?? null;
   // Refresh the row's visual state (fill, values, out-of-range) before the
   // notify below. A reset can still land after a competing teardown took the
   // panel — a scheduled reset, or a panel whose control was destroyed — so the
@@ -279,7 +278,7 @@ const resetLayerZoomRange = (
     `.${CONST.CLASSES.STYLE_ZOOM_RANGE_ROW}`,
   ) as HTMLElement | null;
   if (row) syncZoomRangeRow(ui, layerId, row);
-  if (publish) notifyDelta(ui, layerInfo, delta);
+  if (publish) announceCommit(ui, delta);
   return delta;
 };
 
@@ -321,7 +320,7 @@ const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
     if (!layerInfo) return;
     // The commit pass owns its own notify: the intent write above is the only
     // side effect, so the delta goes out on the projection it just ran.
-    notifyDelta(ui, layerInfo, applyProjection(ui, layerId));
+    announceCommit(ui, applyProjection(ui, layerId));
     // Zoom range is a map-membership dimension, not a style face: it
     // deliberately does not broadcast LAYER_STYLE_CHANGE (see styleBag.test.ts).
     // An open style drawer still re-evaluates its Reset on this commit — the

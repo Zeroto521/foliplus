@@ -62,11 +62,12 @@
   "filter": { "hostContract": 1 },
   "events": [
     "foliplus:layer:view-changed",
-    "foliplus:layer:intent-change",
+    "foliplus:layer:visibility-intent-changed",
     "foliplus:layer:filter-change",
     "foliplus:layer:style-change",
     "foliplus:layer:item-content-change",
     "foliplus:control:attached",
-    "foliplus:layer:change"
+    "foliplus:layer:shown-changed",
+    "foliplus:layer:membership-changed"
   ]
 }

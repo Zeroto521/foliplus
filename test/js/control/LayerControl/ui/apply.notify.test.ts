@@ -4,7 +4,11 @@ import { findItem, initFixture, polygonLayer, trackMembership } from "./fixture.
 import { expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { ROLE } from "#core/layer/index.js";
-import { applyProjection, notifyDelta } from "#control/LayerControl/ui/apply.js";
+import {
+  type VisibilityCommit,
+  announceCommit,
+  applyProjection,
+} from "#control/LayerControl/ui/apply.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { intentVisibleOf } from "#control/LayerControl/ui/projection.js";
 
@@ -35,10 +39,10 @@ it("a later subscriber observes the state the earlier subscriber left", () => {
   });
 
   const secondSaw: boolean[] = [];
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, () => {
     ui.applyVisibility(id, true);
   });
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, () => {
     secondSaw.push(intentVisibleOf(ui, id));
   });
 
@@ -64,13 +68,13 @@ it("a reentrant correction never hands a later subscriber a stale intent", () =>
   const id = "overlay1";
 
   let corrected = false;
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     if (payload.id !== id || corrected) return;
     corrected = true;
     manager.setVisible(id, true);
   });
   const received: boolean[] = [];
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     if (payload.id !== id) return;
     received.push(payload.intent.visible);
   });
@@ -86,19 +90,19 @@ it("a reentrant flip inside the CHANGE callback announces the intent once", () =
   // flip inside that delivery emits the correction's own CHANGE+INTENT while
   // the outer round is still between its two halves — and a CHANGE token
   // cannot stop an INTENT. The outer INTENT must still not follow: it would
-  // duplicate the final state, and LAYER_INTENT_CHANGE is only supposed to
+  // duplicate the final state, and LAYER_VISIBILITY_INTENT_CHANGED is only supposed to
   // fire when the stored intent actually moves.
   const { ui, manager } = initFixture();
   const id = "overlay1";
 
   let corrected = false;
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     if (payload.id !== id || corrected) return;
     corrected = true;
     manager.setVisible(id, true);
   });
   const intents: boolean[] = [];
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     if (payload.id !== id) return;
     intents.push(payload.intent.visible);
   });
@@ -121,7 +125,7 @@ it("the group count reflects the intent a reentrant correction left", () => {
 
   // A subscriber that disagrees with the uncheck and pushes the layer back
   // on, synchronously, inside the notify.
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, () => {
     ui.applyVisibility("one", true);
   });
 
@@ -141,7 +145,7 @@ it("a subscriber that throws leaves every side effect applied", () => {
   const { ui } = initFixture();
   const id = "overlay1";
   const row = findItem(ui, id);
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     throw new Error("subscriber boom");
   });
 
@@ -170,7 +174,7 @@ it("a subscriber that destroys the control leaves no null deref", () => {
   // Hold the panel root: the teardown nulls `ui.c.uiContainer`, but the DOM
   // the operation already painted is still there to read.
   const root = ui.uiContainer!;
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     // The container half of `LayerController.destroy()`.
     ui.c.uiContainer = null;
   });
@@ -204,7 +208,7 @@ it("a zoom sweep notifies each moved layer once, in registry order", () => {
 
   const seen: string[] = [];
   const removedAtDelivery: string[][] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     seen.push(payload.id);
     removedAtDelivery.push(removed.slice());
   });
@@ -237,7 +241,7 @@ it("a subscriber that unregisters a later layer does not strand the sweep", () =
   }
 
   const seen: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     seen.push(payload.id);
     if (payload.id === "alpha") ui.c.layerRegistry.remove("beta");
   });
@@ -256,21 +260,27 @@ it("a CHANGE that retires its layer suppresses the intent half", () => {
 
   const changes: string[] = [];
   const intents: string[] = [];
+  const memberships: string[] = [];
   let retired = false;
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     changes.push(payload.id);
     if (payload.id === "overlay1" && !retired) {
       retired = true;
       manager.unregisterLayer("overlay1");
     }
   });
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     intents.push(payload.id);
+  });
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
+    memberships.push(payload.id);
   });
 
   ui.applyVisibility("overlay1", false);
 
-  expect(changes).toEqual(["overlay1", "overlay1"]);
+  expect(changes).toEqual(["overlay1"]);
+  // The retirement is a layer-set fact and announces on its own channel.
+  expect(memberships).toEqual(["overlay1"]);
   expect(intents).toEqual([]);
   expect(ui.c.layerRegistry.has("overlay1")).toBe(false);
 });
@@ -303,7 +313,8 @@ it("a batch delta for a layer replaced under the same id delivers nothing", () =
   ui.intentStore.seedProvenance("beta", ["visible"]);
 
   const changes: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  const memberships: string[] = [];
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     changes.push(payload.id);
     if (payload.id === "alpha") {
       manager.registerLayer({
@@ -314,13 +325,18 @@ it("a batch delta for a layer replaced under the same id delivers nothing", () =
       });
     }
   });
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
+    memberships.push(payload.id);
+  });
 
   ui.onZoomEnd?.();
 
-  // alpha's flip, then the re-registration's own CHANGE — and nothing else.
+  // alpha's shown flip and the re-registration's own membership CHANGE — and
+  // nothing else.
   // The sweep's delta for the beta it replaced is the third one on a
   // build without the identity check.
-  expect(changes).toEqual(["alpha", "beta"]);
+  expect(changes).toEqual(["alpha"]);
+  expect(memberships).toEqual(["beta"]);
   expect(ui.c.layerRegistry.get("beta")?.layer).toBe(replacement);
   expect(onMap.get(replacement) ?? false).toBe(false);
 });
@@ -339,13 +355,13 @@ it("a throwing CHANGE subscriber does not steal later subscribers or the intent 
   const id = "overlay1";
   const changes: string[] = [];
   const intents: boolean[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     throw new Error("change boom");
   });
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     changes.push(payload.id);
   });
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     intents.push(payload.intent.visible);
   });
 
@@ -360,10 +376,10 @@ it("a throwing INTENT subscriber does not starve the subscribers behind it", () 
   const { ui } = initFixture();
   const id = "overlay1";
   const seen: boolean[] = [];
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, () => {
     throw new Error("intent boom");
   });
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     seen.push(payload.intent.visible);
   });
 
@@ -376,13 +392,13 @@ it("both halves throwing completes both fan-outs and reports the CHANGE failure 
   const { ui } = initFixture();
   const id = "overlay1";
   const intents: boolean[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     throw new Error("change boom");
   });
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, () => {
     throw new Error("intent boom");
   });
-  ui.events.on(EVENTS.LAYER_INTENT_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     intents.push(payload.intent.visible);
   });
 
@@ -411,10 +427,10 @@ it("a throwing subscriber on the first swept layer does not strand the layers be
   map.removeLayer = vi.fn();
 
   const seen: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     if (payload.id === "alpha") throw new Error("alpha boom");
   });
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     seen.push(payload.id);
     if (payload.id === "beta") throw new Error("beta boom");
   });
@@ -443,10 +459,10 @@ it("a basemap switch still announces the sweep when the own layer throws", () =>
   ui.intentStore.seedProvenance("overlay1", ["zoomRange"]);
 
   const seen: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     if (payload.id === "base1") throw new Error("base boom");
   });
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     seen.push(payload.id);
   });
 
@@ -480,7 +496,7 @@ it("a subscriber that destroys the control stops the remaining batch without thr
   }
 
   const seen: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     seen.push(payload.id);
     if (payload.id === "alpha") manager.destroy();
   });
@@ -490,23 +506,29 @@ it("a subscriber that destroys the control stops the remaining batch without thr
   expect(manager.layerRegistry.has("beta")).toBe(false);
 });
 
-it("notifyDelta raises a single layer's consumer failure after its fan-out", () => {
+it("announceCommit raises a single layer's consumer failure after its fan-out", () => {
   // The single-entry notify (opacity / zoom-range / count paths) has no wider
   // batch left to finish, so it raises the first consumer failure itself —
   // after every subscriber of the CHANGE has seen the round.
   const { ui } = initFixture();
   const entry = ui.c.layerRegistry.get("overlay1")!;
   const seen: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, () => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
     throw new Error("single boom");
   });
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     seen.push(payload.id);
   });
 
-  expect(() =>
-    notifyDelta(ui, entry, { wroteVisible: true, intentMoved: false }),
-  ).toThrow("single boom");
+  const commit: VisibilityCommit = {
+    id: entry.id,
+    kind: entry.kind,
+    entry,
+    wroteVisible: true,
+    intentMoved: false,
+    intentVisible: true,
+  };
+  expect(() => announceCommit(ui, commit)).toThrow("single boom");
 
   expect(seen).toEqual([entry.id]);
 });

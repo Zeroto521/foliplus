@@ -93,7 +93,7 @@ const renderPaneCanvas = async (
  *  But between `render()`'s synchronous snapshot and that pass there is an
  *  async window — the tile wait (seconds on a loaded machine) and the
  *  `nextFrame()` — and an label refresh in that window (a field replay,
- *  a LAYER_CHANGE, an unregister then re-register that drops and recreates the
+ *  a map-presence event, an unregister then re-register that drops and recreates the
  *  canvas) leaves the pass reading a blank canvas. The export comes back
  *  without the labels and without a word.
  *

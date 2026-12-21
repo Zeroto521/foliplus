@@ -66,7 +66,7 @@ it("a registration announces after the group count has settled", () => {
     checked: boolean | null;
     indeterminate: boolean | null;
   }[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     if (payload.id !== "fourth") return;
     headersAtDelivery.push(headerState());
   });
@@ -109,7 +109,7 @@ it("a register whose notify destroys the control returns null", () => {
   ui.intentStore.seedProvenance("fourth", ["visible"]);
 
   let deliveries = 0;
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     if (payload.id !== "fourth") return;
     deliveries += 1;
     if (deliveries === 1) ui.c.destroy();
@@ -139,12 +139,14 @@ it("a register whose notify unregisters the entry returns null", () => {
   ui.intentStore.seedProvenance("second", ["visible"]);
 
   const changes: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  const onChange = (payload: { id: string }): void => {
     changes.push(payload.id);
     if (payload.id === "second" && changes.length === 1) {
       manager.unregisterLayer("second");
     }
-  });
+  };
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, onChange);
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, onChange);
 
   expect(
     manager.registerLayer({
@@ -173,7 +175,7 @@ it("a register whose final notify destroys the control returns null", () => {
   onMap.set(layer, true);
 
   let deliveries = 0;
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
     if (payload.id !== "fourth") return;
     deliveries += 1;
     if (deliveries === 1) ui.c.destroy();
@@ -205,11 +207,13 @@ it("a register whose final notify destroys the control after a projection delta 
   ui.intentStore.seedProvenance("fourth", ["zoomRange"]);
 
   let deliveries = 0;
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  const onChange = (payload: { id: string }): void => {
     if (payload.id !== "fourth") return;
     deliveries += 1;
     if (deliveries === 2) ui.c.destroy();
-  });
+  };
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, onChange);
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, onChange);
 
   expect(
     manager.registerLayer({
@@ -234,11 +238,13 @@ it("a register whose final notify unregisters the entry returns null", () => {
   onMap.set(layer, true);
 
   const changes: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  const onChange = (payload: { id: string }): void => {
     if (payload.id !== "second") return;
     changes.push(payload.id);
     if (changes.length === 1) manager.unregisterLayer("second");
-  });
+  };
+  ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, onChange);
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, onChange);
 
   expect(
     manager.registerLayer({
@@ -264,7 +270,7 @@ it("a register replaced under the same id inside the final notify returns null",
   const replacement = polygonLayer();
 
   const changes: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
     if (payload.id !== "second") return;
     changes.push(payload.id);
     if (changes.length === 1) {
@@ -310,8 +316,8 @@ it("a reorder announces after the row list has been rebuilt", () => {
   expect(order()).toBe("alpha,beta,gamma");
 
   const orderAtDelivery: string[] = [];
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => {
-    if (payload.id !== "alpha") return;
+  ui.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
+    if (!payload.changes.some(hint => hint.kind === "order")) return;
     orderAtDelivery.push(order());
   });
 
@@ -345,7 +351,7 @@ it("a reorder whose rebuild signal destroys the control announces nothing more",
       .map(layerInfo => layerInfo.id);
     ui.c.destroy();
   });
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => changes.push(payload.id));
 
   expect(() => manager.moveLayerDown("alpha")).not.toThrow();
   expect(changes).toEqual([]);
@@ -375,7 +381,7 @@ it("a reorder whose rebuild signal retires its layer announces no reorder", () =
     if (!payload.changes.some(hint => hint.kind === "order")) return;
     manager.unregisterLayer("alpha");
   });
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => changes.push(payload.id));
 
   expect(() => manager.moveLayerDown("alpha")).not.toThrow();
   // The unregister's own CHANGE for alpha — and no second one: the reorder
@@ -460,7 +466,7 @@ it("a bringLayerToFront whose view hint destroys the control announces nothing",
     if (!payload.changes.some(hint => hint.kind === "order")) return;
     if (!manager.isDestroyed) manager.destroy();
   });
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => changes.push(payload.id));
 
   expect(() => manager.bringLayerToFront("beta")).not.toThrow();
   expect(changes).toEqual([]);
@@ -482,7 +488,7 @@ it("a moveLayerUp whose view hint destroys the control announces nothing", () =>
     if (!payload.changes.some(hint => hint.kind === "order")) return;
     if (!manager.isDestroyed) manager.destroy();
   });
-  ui.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+  ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => changes.push(payload.id));
 
   expect(manager.moveLayerUp("beta")).toBe(true);
   expect(changes).toEqual([]);
@@ -513,7 +519,9 @@ describe("LayerController", () => {
       manager.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
         throw new Error("view boom");
       });
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload =>
+        changes.push(payload.id),
+      );
 
       manager.registerLayer({
         id: "new1",
@@ -530,7 +538,7 @@ describe("LayerController", () => {
     it("a throwing CHANGE consumer does not cut off LAYER_REMOVED", () => {
       manager.map.hasLayer.mockReturnValue(false);
       const removed: string[] = [];
-      manager.events.on(EVENTS.LAYER_CHANGE, () => {
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, () => {
         throw new Error("change boom");
       });
       manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
@@ -544,7 +552,7 @@ describe("LayerController", () => {
     it("a throwing consumer cannot leave a user delete half-applied", () => {
       manager.map.hasLayer.mockReturnValue(false);
       const removed: string[] = [];
-      manager.events.on(EVENTS.LAYER_CHANGE, () => {
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, () => {
         throw new Error("change boom");
       });
       manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
@@ -590,7 +598,7 @@ describe("LayerController", () => {
       expect(manager.layerRegistry.has("measure1")).toBe(true);
     });
 
-    it("a throwing view subscriber does not cut off the reorder CHANGE", () => {
+    it("a throwing view subscriber does not cut off the reorder commit", () => {
       const m = createController(map, [
         { id: "a", name: "A", role: "overlay" },
         { id: "b", name: "B", role: "overlay" },
@@ -601,13 +609,14 @@ describe("LayerController", () => {
       m.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
         throw new Error("view boom");
       });
-      m.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+      m.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => changes.push(payload.id));
 
       // VIEW_CHANGED is a notification: a throwing subscriber is recorded,
-      // but the committed reorder and its CHANGE still land.
+      // but the committed reorder still lands. A reorder is not a
+      // map-membership change, so no layer-set event follows it.
       m.moveLayerUp("b");
 
-      expect(changes).toEqual(["b"]);
+      expect(changes).toEqual([]);
       expect(m.layers[0].id).toBe("b");
     });
 
@@ -619,10 +628,12 @@ describe("LayerController", () => {
         const arrived = new window.L.Path();
         map._layers["late2"] = arrived;
         const seen: string[] = [];
-        manager.events.on(EVENTS.LAYER_CHANGE, () => {
+        manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, () => {
           throw new Error("late boom");
         });
-        manager.events.on(EVENTS.LAYER_CHANGE, payload => seen.push(payload.id));
+        manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload =>
+          seen.push(payload.id),
+        );
 
         expect(() => manager.onLayerAdd({ layer: arrived })).toThrow("late boom");
 
@@ -635,7 +646,7 @@ describe("LayerController", () => {
     it("a replacement registered inside the retirement CHANGE gets no stale LAYER_REMOVED", () => {
       manager.map.hasLayer.mockReturnValue(false);
       const removed: string[] = [];
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => {
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
         if (payload.id !== "overlay1") return;
         if (manager.layerRegistry.has("overlay1")) return;
         manager.registerLayer({
@@ -676,7 +687,9 @@ describe("LayerController", () => {
           layer: { options: {} },
         });
       });
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload =>
+        changes.push(payload.id),
+      );
       manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
 
       expect(manager.unregisterLayer("overlay1")).toBe(true);
@@ -697,7 +710,7 @@ describe("LayerController", () => {
       }) as any;
       const removed: string[] = [];
       let swapped = false;
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => {
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
         if (payload.id !== "overlay1" || swapped) return;
         swapped = true;
         // Swap a replacement in, then immediately swap it out again inside the
@@ -743,7 +756,9 @@ describe("LayerController", () => {
           layer: { options: {} },
         });
       });
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => changes.push(payload.id));
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload =>
+        changes.push(payload.id),
+      );
       manager.events.on(EVENTS.LAYER_REMOVED, payload => removed.push(payload.id));
 
       expect(manager.unregisterLayer("overlay1")).toBe(true);
@@ -764,7 +779,7 @@ describe("LayerController", () => {
       }) as any;
       const removed: string[] = [];
       let otherDone = false;
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => {
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
         if (payload.id !== "overlay1" || otherDone) return;
         otherDone = true;
         manager.registerLayer({
@@ -800,7 +815,7 @@ describe("LayerController", () => {
       }) as any;
       const teardownHints = vi.spyOn(manager.events, "emitSettled");
       let swapped = false;
-      manager.events.on(EVENTS.LAYER_CHANGE, payload => {
+      manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
         if (payload.id !== CONST.SOLID_BASEMAP_ID || swapped) return;
         swapped = true;
         manager.registerLayer({
