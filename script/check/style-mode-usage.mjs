@@ -47,6 +47,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs as parseCliArgs } from "../args.mjs";
 
 /** The identifiers this inventory tracks (the vocabulary being migrated away). */
 const WORD = /(?<![.\w])FILL_MODE\b|\bFillMode\b/;
@@ -322,18 +323,23 @@ const legacyAliasCheck = (root = process.cwd()) => {
   return { failing, sites };
 };
 
+/** The shared parser owns the argv grammar; this script keeps its own names and
+ *  its historical tolerance of unknown arguments (the errors are ignored). */
+const CLI_SPEC = {
+  json: { type: "bool" },
+  check: { type: "bool" },
+  "check-legacy-alias": { type: "bool" },
+  root: { type: "string", default: process.cwd(), desc: "Project root directory" },
+};
+
 const parseArgs = argv => {
-  let json = false;
-  let checkMode = false;
-  let legacyAlias = false;
-  let root = process.cwd();
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--json") json = true;
-    else if (argv[i] === "--check") checkMode = true;
-    else if (argv[i] === "--check-legacy-alias") legacyAlias = true;
-    else if (argv[i] === "--root" && argv[i + 1]) root = argv[++i];
-  }
-  return { json, checkMode, legacyAlias, root };
+  const parsed = parseCliArgs(argv, CLI_SPEC);
+  return {
+    json: parsed.json,
+    checkMode: parsed.check,
+    legacyAlias: parsed["check-legacy-alias"],
+    root: parsed.root,
+  };
 };
 
 const main = (argv = process.argv.slice(2)) => {
