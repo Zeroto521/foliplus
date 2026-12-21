@@ -165,7 +165,7 @@ describe("event-name guard", () => {
     const violations = findEventNameDrift(
       [
         { key: "MODE_CHANGE", value: "foliplus:mode:change" },
-        { key: "BEFORE_EXPORT", value: "foliplus:export:before" },
+        { key: "EXPORT_STARTED", value: "foliplus:export:started" },
       ],
       undefined,
     );
@@ -435,12 +435,12 @@ describe("public event whitelist", () => {
   const PUBLIC = LAYER_API_CAPABILITIES.events;
   /** The 6 internal channels: they must never be advertised as public. */
   const INTERNAL = [
-    EVENTS.LAYER_REMOVED,
+    EVENTS.LAYER_RETIRED,
     EVENTS.LAYER_DELETED,
     EVENTS.MODE_CHANGE,
-    EVENTS.BEFORE_EXPORT,
-    EVENTS.AFTER_EXPORT,
-    EVENTS.LAYER_OVERLAY_CLEAR,
+    EVENTS.EXPORT_STARTED,
+    EVENTS.EXPORT_FINISHED,
+    EVENTS.CONTROL_OVERLAY_CLEAR,
   ] as const;
 
   /** Every way a whitelist entry can be wrong, over injected inputs so each
@@ -506,9 +506,9 @@ describe("public event whitelist", () => {
     expect(PUBLIC).toEqual([
       EVENTS.LAYER_VIEW_CHANGED,
       EVENTS.LAYER_VISIBILITY_INTENT_CHANGED,
-      EVENTS.LAYER_FILTER_CHANGE,
-      EVENTS.LAYER_STYLE_CHANGE,
-      EVENTS.LAYER_ITEM_CONTENT_CHANGE,
+      EVENTS.LAYER_FILTER_CHANGED,
+      EVENTS.LAYER_STYLE_CHANGED,
+      EVENTS.LAYER_CONTENT_CHANGED,
       EVENTS.CONTROL_ATTACHED,
       EVENTS.LAYER_SHOWN_CHANGED,
       EVENTS.LAYER_MEMBERSHIP_CHANGED,

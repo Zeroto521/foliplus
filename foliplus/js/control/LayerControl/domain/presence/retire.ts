@@ -313,7 +313,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
   };
   /** Queue the signals one retirement owes, in their established order.
    *  LAYER_MEMBERSHIP_CHANGED lands first for consumers that drop the layer off their own
-   *  list; LAYER_REMOVED is the teardown signal itself. A user delete routes
+   *  list; LAYER_RETIRED is the teardown signal itself. A user delete routes
    *  through deleteLayer, which owns the same retirement plus the permanent
    *  prune; component-owned clears emit LAYER_DELETED instead.
    *
@@ -324,7 +324,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
    *  operation that its retirement was consumed. Registration marks that
    *  replacement directly on the in-flight retirement set; once marked, no
    *  remaining retirement event fires —
-   *  `LAYER_REMOVED` in particular promises "this entry left the registry"
+   *  `LAYER_RETIRED` in particular promises "this entry left the registry"
    *  and must not be repeated for an id that was re-registered in between.
    *  Returns whether the full retirement was announced (used to gate the
    *  caller's post-announcement housekeeping). */

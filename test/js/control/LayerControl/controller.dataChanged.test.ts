@@ -64,7 +64,7 @@ describe("dataChanged filter cascade", () => {
     }
 
     const contentEvents = vi.fn();
-    manager.events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, contentEvents);
+    manager.events.on(EVENTS.LAYER_CONTENT_CHANGED, contentEvents);
     const project = vi.spyOn((manager as any).hiddenIndex, "project");
     const revisionBefore = ui.c.filterCache.getRevision("dyn");
 

@@ -90,7 +90,7 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
     call: "repaintRowContent(ui, new Set([payload.id]));",
     count: 1,
-    reason: "LAYER_FILTER_CHANGE: the owner row repaints after its render settled",
+    reason: "LAYER_FILTER_CHANGED: the owner row repaints after its render settled",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",

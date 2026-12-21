@@ -54,8 +54,8 @@ const makeProducer = (map: L.Map = makeMapMock() as unknown as L.Map) => {
     { events: true },
   );
   const producer = registration.events!;
-  producer.own(EVENTS.BEFORE_EXPORT, { kind: EVENT_POLICY_KIND.NOTIFICATION });
-  producer.own(EVENTS.AFTER_EXPORT, { kind: EVENT_POLICY_KIND.TERMINAL });
+  producer.own(EVENTS.EXPORT_STARTED, { kind: EVENT_POLICY_KIND.NOTIFICATION });
+  producer.own(EVENTS.EXPORT_FINISHED, { kind: EVENT_POLICY_KIND.TERMINAL });
   return { map, producer, registration };
 };
 

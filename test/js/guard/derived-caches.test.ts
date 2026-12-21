@@ -142,20 +142,20 @@ describe("R7 content-change channel without a consumer", () => {
 
   it("accepts a live subscriber or an external-only registration with a reason", () => {
     const subscriber = {
-      "foliplus/js/x.ts": "bus.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, () => {});",
+      "foliplus/js/x.ts": "bus.on(EVENTS.LAYER_CONTENT_CHANGED, () => {});",
     };
     expect(eventChannelProblems(subscriber, eventSource)).toEqual([]);
     expect(
       eventChannelProblems({ "foliplus/js/x.ts": "" }, eventSource, [
         {
-          event: "LAYER_ITEM_CONTENT_CHANGE",
+          event: "LAYER_CONTENT_CHANGED",
           externalOnly: { reason: "the host page consumes it" },
         },
       ]),
     ).toEqual([]);
     expect(
       eventChannelProblems({ "foliplus/js/x.ts": "" }, eventSource, [
-        { event: "LAYER_ITEM_CONTENT_CHANGE", externalOnly: { reason: " " } },
+        { event: "LAYER_CONTENT_CHANGED", externalOnly: { reason: " " } },
       ]),
     ).toContainEqual(expect.stringContaining("needs a reason"));
   });

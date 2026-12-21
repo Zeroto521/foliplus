@@ -583,7 +583,7 @@ function setupWithPoints(
   );
 }
 
-/** A spy on the manager's own LAYER_FILTER_CHANGE channel — the payload the
+/** A spy on the manager's own LAYER_FILTER_CHANGED channel — the payload the
  *  panel and any other observer receives after the owner has settled. The
  *  bus is the one `init()` bound (the fixture map's); setupWithPoints swaps
  *  `m.map` for a zoom stub afterwards, but `this.events` stays put. */
@@ -592,7 +592,7 @@ const watchFilterEvents = (
   events: ReturnType<typeof ensureEvents>,
 ) => {
   const spy = vi.fn();
-  events.on(EVENTS.LAYER_FILTER_CHANGE, spy);
+  events.on(EVENTS.LAYER_FILTER_CHANGED, spy);
   return spy;
 };
 
@@ -608,11 +608,11 @@ describe("HeatmapControl filter owner", () => {
     events = ensureEvents(m.map as any);
   });
 
-  it("the manager never subscribes to LAYER_FILTER_CHANGE (no leak by construction)", () => {
+  it("the manager never subscribes to LAYER_FILTER_CHANGED (no leak by construction)", () => {
     // The write path is the capability call; the owner has nothing to
     // listen for. A listener here would accumulate one consumer per
     // remove/re-add. Publishing at the owner must not move its state.
-    publish(events, EVENTS.LAYER_FILTER_CHANGE, { id: m.layerId });
+    publish(events, EVENTS.LAYER_FILTER_CHANGED, { id: m.layerId });
     expect(fsSize(m)).toBe(0);
   });
 
@@ -900,7 +900,7 @@ describe("HeatmapControl filter owner", () => {
     // second core signal.
     const origins: Array<{ kind: string; via?: string }> = [];
     events.on(
-      EVENTS.LAYER_FILTER_CHANGE,
+      EVENTS.LAYER_FILTER_CHANGED,
       (_payload: unknown, meta?: { origin: { kind: string; via?: string } }) => {
         if (meta) origins.push(meta.origin);
       },
@@ -1005,7 +1005,7 @@ describe("HeatmapControl filter owner", () => {
 
   it("a departing filtered source is cleared and notified exactly once", () => {
     // The review's matrix: selection null, canvas clear, filter deleted, and
-    // one LAYER_FILTER_CHANGE after the local state settled. This drives the
+    // one LAYER_FILTER_CHANGED after the local state settled. This drives the
     // real onLayerChange pass instead of calling resetState directly.
     setupWithPoints(m, [
       { lat: 26.08, lng: 119.3, value: 10 },
@@ -1054,8 +1054,8 @@ describe("HeatmapControl filter owner", () => {
       throw new Error("count boom");
     });
     const after = vi.fn();
-    events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, boom);
-    events.on(EVENTS.LAYER_ITEM_CONTENT_CHANGE, after);
+    events.on(EVENTS.LAYER_CONTENT_CHANGED, boom);
+    events.on(EVENTS.LAYER_CONTENT_CHANGED, after);
     const spy = watchFilterEvents(m, events);
 
     const result = (m.layerApi as any).dispatch({
@@ -1070,9 +1070,9 @@ describe("HeatmapControl filter owner", () => {
 
     // The content fan-out runs in full and the terminal failure surfaces only
     // after every observer, without a second filter notification.
-    expect(() =>
-      events.emit(EVENTS.LAYER_ITEM_CONTENT_CHANGE, { id: m.layerId }),
-    ).toThrow("count boom");
+    expect(() => events.emit(EVENTS.LAYER_CONTENT_CHANGED, { id: m.layerId })).toThrow(
+      "count boom",
+    );
     expect(boom).toHaveBeenCalled();
     expect(spy).toHaveBeenCalledTimes(notifications);
     expect(m.getFilterModel()!.filter).toBeDefined();

@@ -160,7 +160,7 @@ describe("LayerUI style panel", () => {
     expect(weight.value).toBe(String(BORDER_WEIGHT.DEFAULT));
   });
 
-  it("LAYER_STYLE_CHANGE keeps border inputs when getStyle has no border snapshot", () => {
+  it("LAYER_STYLE_CHANGED keeps border inputs when getStyle has no border snapshot", () => {
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
@@ -176,7 +176,7 @@ describe("LayerUI style panel", () => {
     ) as HTMLInputElement;
     vi.spyOn(manager, "getStyle").mockReturnValue({} as never);
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
     // No snapshot means "nothing to refresh", not "reset the inputs".
@@ -184,7 +184,7 @@ describe("LayerUI style panel", () => {
     expect(weight.value).toBe("2");
   });
 
-  it("LAYER_STYLE_CHANGE ignores non-typed values from the public getStyle snapshot", () => {
+  it("LAYER_STYLE_CHANGED ignores non-typed values from the public getStyle snapshot", () => {
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
@@ -202,7 +202,7 @@ describe("LayerUI style panel", () => {
       border: { color: 42, weight: "3" },
     } as never);
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
     expect(color.value).toBe("#00ff00");
@@ -257,7 +257,7 @@ describe("LayerUI style panel", () => {
     });
   });
 
-  it("LAYER_STYLE_CHANGE refreshes border color and weight inputs from styleProvider", () => {
+  it("LAYER_STYLE_CHANGED refreshes border color and weight inputs from styleProvider", () => {
     let currentBorderColor = "#ff0000";
     let currentBorderWeight = 2;
     manager.registerLayer({
@@ -285,7 +285,7 @@ describe("LayerUI style panel", () => {
     currentBorderColor = "#00ff00";
     currentBorderWeight = 4;
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -293,7 +293,7 @@ describe("LayerUI style panel", () => {
     expect(weightInput.value).toBe("4");
   });
 
-  it("LAYER_STYLE_CHANGE skips border overwrite when the user is editing the input", () => {
+  it("LAYER_STYLE_CHANGED skips border overwrite when the user is editing the input", () => {
     let currentBorderColor = "#ff0000";
     manager.registerLayer({
       id: "heat1",
@@ -312,14 +312,14 @@ describe("LayerUI style panel", () => {
 
     currentBorderColor = "#0000ff";
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
     expect(colorInput.value).toBe("#ff0000");
   });
 
-  it("LAYER_STYLE_CHANGE skips non-string borderColor and non-number borderWeight on refresh", () => {
+  it("LAYER_STYLE_CHANGED skips non-string borderColor and non-number borderWeight on refresh", () => {
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
@@ -343,7 +343,7 @@ describe("LayerUI style panel", () => {
     const originalWeight = weightInput.value;
 
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -351,7 +351,7 @@ describe("LayerUI style panel", () => {
     expect(weightInput.value).toBe(originalWeight);
   });
 
-  it("LAYER_STYLE_CHANGE bails when styleProvider returns undefined for a border layer", () => {
+  it("LAYER_STYLE_CHANGED bails when styleProvider returns undefined for a border layer", () => {
     manager.registerLayer({
       id: "heat1",
       name: "Heat",
@@ -368,7 +368,7 @@ describe("LayerUI style panel", () => {
     const originalColor = colorInput.value;
 
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 

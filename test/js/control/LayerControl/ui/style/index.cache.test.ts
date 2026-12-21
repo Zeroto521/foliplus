@@ -132,7 +132,7 @@ describe("LayerUI style panel", () => {
     expect(collect).toHaveBeenCalledTimes(1);
   });
 
-  it("drops a stale cached empty field list on LAYER_ITEM_CONTENT_CHANGE", () => {
+  it("drops a stale cached empty field list on LAYER_CONTENT_CHANGED", () => {
     // A layer registered with no labelable fields caches an empty list; a
     // runtime createLayers may later add features carrying properties, which
     // must un-stick the ⋮ menu's Style item.

@@ -172,7 +172,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     for (const id of ids) {
       publish(
         events,
-        EVENTS.LAYER_FILTER_CHANGE,
+        EVENTS.LAYER_FILTER_CHANGED,
         { id },
         { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
       );

@@ -88,12 +88,12 @@ class HeatmapManager {
   labelFormat: NumberStyle;
   /** Style provider — shared by the layer drawer and the heatmap panel's
    *  label controls (ui/labelControl). Reads live state; the drawer refreshes on
-   *  LAYER_STYLE_CHANGE. */
+   *  LAYER_STYLE_CHANGED. */
   declare styleProvider: () => Record<string, unknown>;
   /** The one delegated-style write — LayerAPI.setStyle validates the
    *  patch and hand it here. It updates state, renders and persists, then
    *  returns whether it painted. The LayerAPI funnel announces
-   *  LAYER_STYLE_CHANGE once, so the component never emits it itself. */
+   *  LAYER_STYLE_CHANGED once, so the component never emits it itself. */
   declare styleApply: (patch: DelegatedStylePatch) => boolean;
   valueFallbackWarned: boolean;
   declare overlay: CreateCanvasAPI;
@@ -438,7 +438,7 @@ class HeatmapManager {
     // dispatches changes through the same setters and refreshes from the same
     // provider.
     this.initOverlay(defaults);
-    // ExportControl publishes BEFORE/AFTER_EXPORT to request a full-resolution
+    // ExportControl publishes BEFORE/EXPORT_FINISHED to request a full-resolution
     // capture pass: un-clip the render (state.renderAll) so out-of-bounds hexes
     // recompute, then clip again afterwards.  Named methods rather than
     // arrow literals so the two unsubs stay bound to stable identities and

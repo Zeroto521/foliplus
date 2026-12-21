@@ -31,7 +31,7 @@ const announceStyleChange = (
   id: string,
   origin: EventOrigin,
 ): void => {
-  publish(events, EVENTS.LAYER_STYLE_CHANGE, { id }, origin);
+  publish(events, EVENTS.LAYER_STYLE_CHANGED, { id }, origin);
 };
 
 /** Run one owner write and announce it exactly when it changed something.

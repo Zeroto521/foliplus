@@ -123,7 +123,7 @@ describe("LayerUI openSurface state machine", () => {
     });
     const previous = registerSurfaceCloser("menu", closer);
     try {
-      // The close dispatch runs from the LAYER_OVERLAY_CLEAR subscription; the bus
+      // The close dispatch runs from the CONTROL_OVERLAY_CLEAR subscription; the bus
       // records the failure instead of aborting the opener, and the machine's
       // finally must leave NO surface behind — otherwise openSurface would see
       // the dead menu record and dispatch this same throwing closer a second
@@ -207,15 +207,15 @@ describe("LayerUI openSurface state machine", () => {
     expect(ui.overlayPanel.surface).toBeNull();
   });
 
-  it("LAYER_OVERLAY_CLEAR closes the open surface (the lifecycle subscription is wired)", () => {
+  it("CONTROL_OVERLAY_CLEAR closes the open surface (the lifecycle subscription is wired)", () => {
     // The cross-kind matrix cannot prove this: every opener also closes the
     // previous surface through openSurface itself, so that matrix stays green
-    // even if the LAYER_OVERLAY_CLEAR subscription disappeared. closeOverlays
+    // even if the CONTROL_OVERLAY_CLEAR subscription disappeared. closeOverlays
     // (teardown.ts) is the one path that depends on the subscription.
     ui.openAttrsPanel(row());
     expect(ui.overlayPanel.surface?.kind).toBe("attrs");
 
-    publish(ui.events, EVENTS.LAYER_OVERLAY_CLEAR);
+    publish(ui.events, EVENTS.CONTROL_OVERLAY_CLEAR);
 
     expect(ui.overlayPanel.surface).toBeNull();
   });
@@ -244,11 +244,11 @@ describe("LayerUI openSurface state machine", () => {
     expect(row().querySelector(".foliplus-layer-attrs-panel")).toBeNull();
   });
 
-  it("LAYER_REMOVED of the anchor closes the open surface", () => {
+  it("LAYER_RETIRED of the anchor closes the open surface", () => {
     ui.openAttrsPanel(row());
     expect(ui.overlayPanel.surface?.kind).toBe("attrs");
 
-    ui.events.emit(EVENTS.LAYER_REMOVED, { id: "overlay1" });
+    ui.events.emit(EVENTS.LAYER_RETIRED, { id: "overlay1" });
 
     expect(ui.overlayPanel.surface).toBeNull();
   });

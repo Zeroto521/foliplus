@@ -219,7 +219,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     });
   });
 
-  it("a setter repaints without publishing LAYER_STYLE_CHANGE", () => {
+  it("a setter repaints without publishing LAYER_STYLE_CHANGED", () => {
     const { manager } = makeLabelManager();
     const emitSpy = vi.spyOn(manager.events, "publish");
 

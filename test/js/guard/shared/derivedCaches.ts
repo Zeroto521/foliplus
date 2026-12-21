@@ -165,7 +165,7 @@ export interface EventChannelDecl {
 
 /** Terminal events fed by a declared cache invalidation. */
 export const DERIVED_EVENT_CHANNELS: readonly EventChannelDecl[] = [
-  { event: "LAYER_ITEM_CONTENT_CHANGE" },
+  { event: "LAYER_CONTENT_CHANGED" },
 ];
 
 export interface CacheWriteSite {

@@ -4,14 +4,14 @@
 // wiring to raw Leaflet map events — decoupled, auto-unbindable, and testable.
 //
 // Reentrancy rule: a handler must not synchronously emit a terminal event
-// (LAYER_SHOWN_CHANGED, LAYER_ITEM_*, AFTER_EXPORT, ...). A terminal event is the
+// (LAYER_SHOWN_CHANGED, LAYER_ITEM_*, EXPORT_FINISHED, ...). A terminal event is the
 // operation's last step; emitting one from inside a handler re-enters the bus
 // while the outer delivery is still walking its listener snapshot, and the
 // supersede/generation machinery only softens that — it does not make it
 // legal. Queue later work through SettledOperation (which publishes after the
 // local commit), or use a notification event (see EVENT_POLICY in ./const.js —
-// MODE_CHANGE, BEFORE_EXPORT, LAYER_OVERLAY_CLEAR, CONTROL_ATTACHED,
-// LAYER_VIEW_CHANGED, LAYER_FILTER_CHANGE), which is defined to sit
+// MODE_CHANGE, EXPORT_STARTED, CONTROL_OVERLAY_CLEAR, CONTROL_ATTACHED,
+// LAYER_VIEW_CHANGED, LAYER_FILTER_CHANGED), which is defined to sit
 // inside a producer's transaction.
 // A dispatch nested more than three deep is a symptom and is logged once.
 import {
@@ -365,7 +365,7 @@ class EventBus {
    *  operation); the projection channel uses {@link emitSupersedingSettled}.
    *  Plain `emit` stays for commands with a single interested party, where
    *  stopping on the first error is useful. Notification events (MODE_CHANGE,
-   *  BEFORE_EXPORT, LAYER_OVERLAY_CLEAR, CONTROL_ATTACHED) must be published, not
+   *  EXPORT_STARTED, CONTROL_OVERLAY_CLEAR, CONTROL_ATTACHED) must be published, not
    *  emitted — `emit` rejects them so a producer cannot give an event the
    *  opposite contract to its declared policy. */
   emit<K extends string>(
@@ -418,7 +418,7 @@ class EventBus {
    *  still-current handler is attempted in subscription order, the first
    *  failure is returned, and the call never throws. Callers that own a wider
    *  operation (a register that also changes LAYER_MEMBERSHIP_CHANGED, a delete that also
-   *  emits LAYER_REMOVED) collect these through {@link SettledOperation} and
+   *  emits LAYER_RETIRED) collect these through {@link SettledOperation} and
    *  raise once after the whole fan-out. A `clear()` during delivery stops the
    *  remaining handlers. The failure is a wrapper, not the thrown value, for
    *  the same reason as {@link emitSupersedingSettled}: `throw undefined` is
@@ -555,7 +555,7 @@ class EventBus {
  *  variant.
  *
  *  Every queued event resolves its failure by the event's declared policy:
- *  notification events (MODE_CHANGE, BEFORE_EXPORT, LAYER_OVERLAY_CLEAR,
+ *  notification events (MODE_CHANGE, EXPORT_STARTED, CONTROL_OVERLAY_CLEAR,
  *  CONTROL_ATTACHED) are logged and reported, never raised, even when this
  *  operation is what publishes them — the operation cannot choose a stricter
  *  contract than the event declared. Terminal events keep the first failure

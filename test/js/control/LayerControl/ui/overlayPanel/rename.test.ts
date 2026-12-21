@@ -173,9 +173,9 @@ describe("LayerUI rename", () => {
       showHint.mockRestore();
     });
 
-    it("deleting the layer cancels its open rename without committing (LAYER_REMOVED)", () => {
+    it("deleting the layer cancels its open rename without committing (LAYER_RETIRED)", () => {
       // A user-added layer registered after attach: rename opens an inline
-      // input; deleteLayer retires it via retireEntry → LAYER_REMOVED. The
+      // input; deleteLayer retires it via retireEntry → LAYER_RETIRED. The
       // in-flight rename must be cancelled (not committed) so a rename for a
       // deleted layer is never written.
       manager.registerLayer({

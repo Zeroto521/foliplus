@@ -4,7 +4,7 @@
 // keys are the core dimension registry's `publicPatch` projection, so the
 // public surface and the owner routing cannot drift; each domain's owner seam
 // (labelWrite / borderWrite) pre-validates it with a tri-state plan. The
-// announcement is the core style funnel's: exactly one LAYER_STYLE_CHANGE when
+// announcement is the core style funnel's: exactly one LAYER_STYLE_CHANGED when
 // at least one domain changed, none for an all-noop patch or a throw.
 import type { LayerUI } from "../ui/index.js";
 import type { createBorderWritePart } from "./borderWrite.js";

@@ -231,14 +231,14 @@ describe("label write side", () => {
     silenceLabelSideEffects(ui);
     const publish = vi.spyOn(ui.events, "publish");
     const seen: string[] = [];
-    ui.events.on(EVENTS.LAYER_STYLE_CHANGE, payload => seen.push(payload.id));
+    ui.events.on(EVENTS.LAYER_STYLE_CHANGED, payload => seen.push(payload.id));
 
     expect(manager.setStyle("w7", { label: { show: true } })).toBe(true);
 
     expect(seen).toEqual(["w7"]);
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "w7" },
       { kind: "programmatic", via: "self" },
     );
@@ -284,13 +284,13 @@ describe("label write side", () => {
 
     expect(manager.setStyle("w9", { label: { show: false } })).toBe(true);
     expect(publish).toHaveBeenLastCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "w9" },
       { kind: "programmatic", via: "self" },
     );
     expect(manager.setLabelFromPanel("w9", { show: true })).toBe(true);
     expect(publish).toHaveBeenLastCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "w9" },
       { kind: "intent", via: "panel" },
     );
@@ -341,7 +341,7 @@ describe("label write side", () => {
 
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "wb" },
       { kind: "programmatic", via: "self" },
     );
@@ -376,7 +376,7 @@ describe("label write side", () => {
     });
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "wc" },
       { kind: "programmatic", via: "self" },
     );
@@ -492,7 +492,7 @@ describe("label write side", () => {
 
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "wh" },
       { kind: "programmatic", via: "self" },
     );

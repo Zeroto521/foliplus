@@ -238,7 +238,7 @@ describe("LayerUI style panel", () => {
     expect(panelOf(item)).toBeUndefined();
   });
 
-  it("LAYER_STYLE_CHANGE skips non-typed color/size provider values on refresh", () => {
+  it("LAYER_STYLE_CHANGED skips non-typed color/size provider values on refresh", () => {
     let color: unknown = "#ff0000";
     let size: unknown = 12;
     manager.registerLayer({
@@ -266,7 +266,7 @@ describe("LayerUI style panel", () => {
     color = 42;
     size = "big";
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -275,7 +275,7 @@ describe("LayerUI style panel", () => {
     expect(sizeEl.value).toBe("12");
   });
 
-  it("LAYER_STYLE_CHANGE skips color/size overwrite when the user is editing them", () => {
+  it("LAYER_STYLE_CHANGED skips color/size overwrite when the user is editing them", () => {
     let color = "#ff0000";
     let size = 12;
     manager.registerLayer({
@@ -304,7 +304,7 @@ describe("LayerUI style panel", () => {
     color = "#00ff00";
     size = 20;
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -346,7 +346,7 @@ describe("LayerUI style panel", () => {
     expect(panel.querySelector(".foliplus-style-label-size-input")).not.toBeNull();
   });
 
-  it("LAYER_STYLE_CHANGE refreshes color and size inputs", () => {
+  it("LAYER_STYLE_CHANGED refreshes color and size inputs", () => {
     let color = "#ff0000";
     let size = 12;
     manager.registerLayer({
@@ -376,7 +376,7 @@ describe("LayerUI style panel", () => {
     color = "#00ff00";
     size = 20;
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -424,7 +424,7 @@ describe("LayerUI style panel", () => {
     );
   });
 
-  it("delegated panel refreshes format select on LAYER_STYLE_CHANGE", () => {
+  it("delegated panel refreshes format select on LAYER_STYLE_CHANGED", () => {
     let currentFormat = "auto";
     manager.registerLayer({
       id: "heat1",
@@ -443,7 +443,7 @@ describe("LayerUI style panel", () => {
 
     currentFormat = "int";
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -659,7 +659,7 @@ describe("LayerUI style panel", () => {
     );
   });
 
-  it("delegated panel refreshes when LAYER_STYLE_CHANGE fires for its layer", () => {
+  it("delegated panel refreshes when LAYER_STYLE_CHANGED fires for its layer", () => {
     const apply = vi.fn();
     let currentLabelShow = true;
     manager.registerLayer({
@@ -680,7 +680,7 @@ describe("LayerUI style panel", () => {
     // Simulate the component's own panel flipping the value and emitting.
     currentLabelShow = false;
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -706,7 +706,7 @@ describe("LayerUI style panel", () => {
 
     currentLabelShow = false;
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-change",
+      "foliplus:layer:style-changed",
       { id: "heat1" },
     );
 
@@ -714,7 +714,7 @@ describe("LayerUI style panel", () => {
     expect(toggle.checked).toBe(true);
   });
 
-  it("closeStylePanel unsubscribes from LAYER_STYLE_CHANGE", () => {
+  it("closeStylePanel unsubscribes from LAYER_STYLE_CHANGED", () => {
     const offSpy = vi.fn();
     manager.registerLayer({
       id: "heat1",
