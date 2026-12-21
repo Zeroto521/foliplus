@@ -272,7 +272,9 @@ describe("SKIP_DIR", () => {
     ]);
     expect(
       localSkipDirProblems({ "style-mode-usage.mjs": `// a\n// b\n${shared}` }),
-    ).toEqual(["style-mode-usage.mjs: SKIP_DIR moved from 71 to 3"]);
+    ).toEqual([
+      `style-mode-usage.mjs: SKIP_DIR moved from ${LOCAL_SKIP_DIR_ALLOWED["style-mode-usage.mjs"]} to 3`,
+    ]);
   });
 });
 
