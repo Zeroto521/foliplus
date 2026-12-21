@@ -1,6 +1,7 @@
 // test/js/core/lifecycle/component.test.ts
 // The one component-name resolver: CONFIG.name, then an explicit class
-// declaration, then the class name, then the anonymous fallback.
+// declaration, then the anonymous fallback. The class name is not a source:
+// the release build minifies it, so it is not a stable identity.
 import { describe, expect, it } from "vitest";
 import { assertComponentName, componentNameOf } from "#core/lifecycle/index.js";
 
