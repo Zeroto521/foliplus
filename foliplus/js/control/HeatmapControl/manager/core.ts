@@ -210,11 +210,11 @@ class HeatmapManager {
   bindMapEvents(): void {
     return this.parts.lifecycle.bindMapEvents();
   }
-  onBeforeExport(): void {
-    return this.parts.lifecycle.onBeforeExport();
+  onExportStarted(): void {
+    return this.parts.lifecycle.onExportStarted();
   }
-  onAfterExport(): void {
-    return this.parts.lifecycle.onAfterExport();
+  onExportFinished(): void {
+    return this.parts.lifecycle.onExportFinished();
   }
   redrawHeatmap(): void {
     return this.parts.canvas.redrawHeatmap();

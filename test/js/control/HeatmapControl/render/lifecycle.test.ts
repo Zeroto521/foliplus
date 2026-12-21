@@ -99,19 +99,19 @@ describe("HeatmapManager — export event subscriptions", () => {
   // regression this block is guarding.  (Spying on redrawHeatmap alone would
   // still pass with an empty bus, because vi.fn().mockClear() clears the spy
   // but not any subscription-level bookkeeping.)
-  it("EXPORT_STARTED flips to export mode via onBeforeExport", () => {
+  it("EXPORT_STARTED flips to export mode via onExportStarted", () => {
     const m = makeManager();
-    const beforeSpy = vi.spyOn(m, "onBeforeExport");
+    const startedSpy = vi.spyOn(m, "onExportStarted");
     ensureEvents(m.map).publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
-    expect(beforeSpy).toHaveBeenCalledTimes(1);
+    expect(startedSpy).toHaveBeenCalledTimes(1);
     expect(m.state.renderAll).toBe(true);
   });
 
-  it("EXPORT_FINISHED returns to clip mode via onAfterExport", () => {
+  it("EXPORT_FINISHED returns to clip mode via onExportFinished", () => {
     const m = makeManager();
-    const afterSpy = vi.spyOn(m, "onAfterExport");
+    const finishedSpy = vi.spyOn(m, "onExportFinished");
     ensureEvents(m.map).emit(EVENTS.EXPORT_FINISHED, { component: "ExportControl" });
-    expect(afterSpy).toHaveBeenCalledTimes(1);
+    expect(finishedSpy).toHaveBeenCalledTimes(1);
     expect(m.state.renderAll).toBe(false);
   });
 
@@ -119,25 +119,25 @@ describe("HeatmapManager — export event subscriptions", () => {
     const m = makeManager();
     m.removeExportListener();
     const bus = ensureEvents(m.map);
-    const beforeSpy = vi.spyOn(m, "onBeforeExport");
-    const afterSpy = vi.spyOn(m, "onAfterExport");
+    const startedSpy = vi.spyOn(m, "onExportStarted");
+    const finishedSpy = vi.spyOn(m, "onExportFinished");
     // Independent listener proves the bus is alive on both events — the
     // negative assertion cannot pass merely because the bus is dead.
-    const probeBefore = vi.fn();
-    const probeAfter = vi.fn();
-    bus.on(EVENTS.EXPORT_STARTED, probeBefore);
-    bus.on(EVENTS.EXPORT_FINISHED, probeAfter);
+    const probeStarted = vi.fn();
+    const probeFinished = vi.fn();
+    bus.on(EVENTS.EXPORT_STARTED, probeStarted);
+    bus.on(EVENTS.EXPORT_FINISHED, probeFinished);
 
     bus.publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
     bus.emit(EVENTS.EXPORT_FINISHED, { component: "ExportControl" });
 
-    expect(beforeSpy).not.toHaveBeenCalled();
-    expect(afterSpy).not.toHaveBeenCalled();
+    expect(startedSpy).not.toHaveBeenCalled();
+    expect(finishedSpy).not.toHaveBeenCalled();
     expect(m.state.renderAll).toBe(false);
-    expect(probeBefore).toHaveBeenCalledTimes(1);
-    expect(probeAfter).toHaveBeenCalledTimes(1);
-    bus.off(EVENTS.EXPORT_STARTED, probeBefore);
-    bus.off(EVENTS.EXPORT_FINISHED, probeAfter);
+    expect(probeStarted).toHaveBeenCalledTimes(1);
+    expect(probeFinished).toHaveBeenCalledTimes(1);
+    bus.off(EVENTS.EXPORT_STARTED, probeStarted);
+    bus.off(EVENTS.EXPORT_FINISHED, probeFinished);
   });
 
   it("removeExportListener is idempotent — a second call does not throw", () => {
@@ -148,30 +148,30 @@ describe("HeatmapManager — export event subscriptions", () => {
 
   it("each export event is delivered exactly once (no double subscription)", () => {
     const m = makeManager();
-    const beforeSpy = vi.spyOn(m, "onBeforeExport");
-    const afterSpy = vi.spyOn(m, "onAfterExport");
+    const startedSpy = vi.spyOn(m, "onExportStarted");
+    const finishedSpy = vi.spyOn(m, "onExportFinished");
     const bus = ensureEvents(m.map);
 
     bus.publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
-    expect(beforeSpy).toHaveBeenCalledTimes(1);
-    expect(afterSpy).not.toHaveBeenCalled();
+    expect(startedSpy).toHaveBeenCalledTimes(1);
+    expect(finishedSpy).not.toHaveBeenCalled();
 
     bus.publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
     bus.emit(EVENTS.EXPORT_FINISHED, { component: "ExportControl" });
-    expect(beforeSpy).toHaveBeenCalledTimes(2);
-    expect(afterSpy).toHaveBeenCalledTimes(1);
+    expect(startedSpy).toHaveBeenCalledTimes(2);
+    expect(finishedSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("onBeforeExport and onAfterExport set renderAll and redraw", () => {
+  it("onExportStarted and onExportFinished set renderAll and redraw", () => {
     const m = makeManager();
     m.state.renderAll = false;
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
 
-    m.onBeforeExport();
+    m.onExportStarted();
     expect(m.state.renderAll).toBe(true);
     expect(redrawSpy).toHaveBeenCalledTimes(1);
 
-    m.onAfterExport();
+    m.onExportFinished();
     expect(m.state.renderAll).toBe(false);
     expect(redrawSpy).toHaveBeenCalledTimes(2);
   });

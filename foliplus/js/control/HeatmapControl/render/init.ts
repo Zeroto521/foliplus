@@ -162,8 +162,8 @@ const initEventSubscriptions = (m: HeatmapHost) => {
   m.events = ensureEvents(m.map);
   m.removeExportListener = (() => {
     const unsubs = [
-      m.events.on(EVENTS.EXPORT_STARTED, () => m.onBeforeExport()),
-      m.events.on(EVENTS.EXPORT_FINISHED, () => m.onAfterExport()),
+      m.events.on(EVENTS.EXPORT_STARTED, () => m.onExportStarted()),
+      m.events.on(EVENTS.EXPORT_FINISHED, () => m.onExportFinished()),
     ];
     return () => unsubs.forEach(unsub => unsub());
   })();

@@ -194,8 +194,8 @@ const clearTransientState = (host: MeasureHost) => {
   host.itemVisible.clear();
 };
 
-const bindLayerRemoved = (host: MeasureHost) => {
-  host.offLayerRemoved = host.events.on(EVENTS.LAYER_RETIRED, ((payload: {
+const bindLayerRetired = (host: MeasureHost) => {
+  host.offLayerRetired = host.events.on(EVENTS.LAYER_RETIRED, ((payload: {
     id?: string;
   }) => {
     if (payload?.id === host.layerId) {
@@ -235,7 +235,7 @@ const editMethods = {
   applyEditMode,
   clearActiveMode,
   clearTransientState,
-  bindLayerRemoved,
+  bindLayerRetired,
   bindLayerDeleted,
   cleanMapEvents,
 };

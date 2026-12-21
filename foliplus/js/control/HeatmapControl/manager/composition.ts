@@ -35,8 +35,8 @@ const createHeatmapInit = (host: HeatmapHost) => ({
 
 const createHeatmapLifecycle = (host: HeatmapHost) => ({
   bindMapEvents: () => lifecycleMethods.bindMapEvents(host),
-  onAfterExport: () => lifecycleMethods.onAfterExport(host),
-  onBeforeExport: () => lifecycleMethods.onBeforeExport(host),
+  onExportFinished: () => lifecycleMethods.onExportFinished(host),
+  onExportStarted: () => lifecycleMethods.onExportStarted(host),
 });
 
 const createHeatmapCanvas = (host: HeatmapManager) => ({
