@@ -12,9 +12,15 @@
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
 import { type OrderDoc, sanitizeOrderDoc } from "../doc.js";
-import { layerDocDomainOf } from "./record.js";
+import { LAYER_DOC_DOMAIN, layerDocDomainOf } from "./record.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
+
+/** The order document has one logical writer (the order apply funnel), so its
+ *  tag is module-level: every caller joins the same owner and whole-domain
+ *  writes stay legal.
+ */
+const ORDER_WRITER: object = {};
 
 /** The order domain codec: the parse is the one structural repair/refusal
  *  (`sanitizeOrderDoc`), the serialize is identity (an order doc is already
@@ -26,7 +32,7 @@ const ORDER_CODEC: DomainCodec<OrderDoc> = {
 
 /** The order domain's one owner capability for this map. */
 const orderDomainOf = (map: MapLike): DomainHandle<OrderDoc> =>
-  layerDocDomainOf(map, "order", ORDER_CODEC);
+  layerDocDomainOf(map, LAYER_DOC_DOMAIN.ORDER, ORDER_CODEC, ORDER_WRITER);
 
 /** Load the saved order document. Returns null when absent/unreadable/invalid
  *  (the caller then uses defaultDoc()). Over-depth subtrees are dropped, not fatal. */

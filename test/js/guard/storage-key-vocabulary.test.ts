@@ -160,3 +160,102 @@ describe("storage-key suffixes stay local to their module", () => {
     ]);
   });
 });
+
+// ── Persisted domain / path vocabulary ────────────────────────────────
+// A record domain name and a LayerDoc slice field are stored shape: each is
+// declared once as an owner-local `as const` table and every codec, path table
+// and projection reads it from there. These pins freeze the values (a stored
+// record must never move) and the bare-literal scan keeps a second spelling
+// out of a registration call site.
+
+/** Owner tables: module -> table -> the exact stored values it declares. */
+const VOCABULARY_TABLES: { file: string; table: string; values: string[] }[] = [
+  {
+    file: "core/layer/model/layerDoc/record.ts",
+    table: "LAYER_DOC_DOMAIN",
+    values: ["order", "intent", "ui"],
+  },
+  {
+    file: "core/layer/model/layerDoc/intent.ts",
+    table: "INTENT_FIELD",
+    values: ["layers", "renamedNames", "filter"],
+  },
+  {
+    file: "control/LayerControl/persistence/controlState.ts",
+    table: "UI_FIELD",
+    values: ["foldedRoles", "foldedFolders", "panelOpen"],
+  },
+];
+
+/** One-domain records: `const NAME = "value" as const;` in the owner module. */
+const DOMAIN_CONSTANTS: { file: string; name: string; value: string }[] = [
+  {
+    file: "control/ExportControl/persistence.ts",
+    name: "BOUNDS_DOMAIN",
+    value: "data",
+  },
+  {
+    file: "control/HeatmapControl/manager/persistence.ts",
+    name: "HEATMAP_DOMAIN",
+    value: "data",
+  },
+  { file: "control/MeasureControl/record.ts", name: "MEASURE_DOMAIN", value: "items" },
+  { file: "control/SearchControl/record.ts", name: "SEARCH_DOMAIN", value: "entries" },
+];
+
+/** The string values of one `const NAME = { KEY: "value", ... } as const`. */
+const tableValuesIn = (src: string, table: string): string[] => {
+  const block = new RegExp(
+    `const ${table}\\s*=\\s*\\{([\\s\\S]*?)\\}\\s*as const;`,
+  ).exec(src)?.[1];
+  return block === undefined
+    ? []
+    : [...block.matchAll(/:\s*"([^"]+)"/g)].map(m => m[1]!);
+};
+
+/** The value of one `const NAME = "value" as const;`. */
+const constValueIn = (src: string, name: string): string | undefined =>
+  new RegExp(`const ${name}\\s*=\\s*"([^"]+)"\\s*as const;`).exec(src)?.[1];
+
+/** Bare domain names at a registration call site (a literal instead of a
+ *  table member). */
+const bareDomainCallsIn = (src: string): string[] =>
+  [...src.matchAll(/\.domain\s*\(\s*"([^"]+)"/g)].map(m => m[1]!);
+
+describe("persisted domain and slice vocabulary stay single-sourced", () => {
+  it("pins every owner table to the stored values", () => {
+    for (const { file, table, values } of VOCABULARY_TABLES) {
+      const src = readFileSync(resolve(JS_ROOT, file), "utf-8");
+      const found = tableValuesIn(src, table);
+      // Stale pin proof: the table must really be there, not silently empty.
+      expect(found, `${file} must declare ${table}`).not.toEqual([]);
+      expect([...found].sort(), `${file}: ${table}`).toEqual([...values].sort());
+    }
+    for (const { file, name, value } of DOMAIN_CONSTANTS) {
+      const src = readFileSync(resolve(JS_ROOT, file), "utf-8");
+      expect(constValueIn(src, name), `${file}: ${name}`).toBe(value);
+    }
+  });
+
+  it("finds no bare domain name at a registration call site", () => {
+    const violations: string[] = [];
+    for (const file of walkProductionTs(JS_ROOT)) {
+      const src = readFileSync(file, "utf-8");
+      const rel = file.slice(JS_ROOT.length).split(/[\\/]/).join("/");
+      for (const name of bareDomainCallsIn(src)) {
+        violations.push(`${rel}: .domain("${name}")`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("rejects a synthetic bare domain and a drifted table (RED proof)", () => {
+    expect(bareDomainCallsIn('record.domain("intent", codec)')).toEqual(["intent"]);
+    expect(bareDomainCallsIn("record.domain(LAYER_DOC_DOMAIN.INTENT, codec)")).toEqual(
+      [],
+    );
+    expect(tableValuesIn('const T = { A: "a" } as const;', "T")).toEqual(["a"]);
+    expect(tableValuesIn('const T = { A: "b" } as const;', "T")).not.toEqual(["a"]);
+    expect(constValueIn('const D = "items" as const;', "D")).toBe("items");
+  });
+});

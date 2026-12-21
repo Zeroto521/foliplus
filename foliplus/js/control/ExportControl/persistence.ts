@@ -23,9 +23,12 @@ import type { MapLike } from "#platform/type.js";
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 const T = createScopedTranslator(CONFIG);
 
-/** The record's typed domain map: one slice, named as the stored envelope
- *  field so the physical shape (`{version, data}`) is unchanged. */
-type ExportDomains = { data: SavedBounds };
+/** The record's one domain name: the stored envelope field, so the physical
+ *  shape (`{version, data}`) is unchanged. */
+const BOUNDS_DOMAIN = "data" as const;
+
+/** The record's typed domain map: one slice. */
+type ExportDomains = Record<typeof BOUNDS_DOMAIN, SavedBounds>;
 
 /** Read a stored rectangle only when both corners are objects with finite
  *  numbers: a hand-edited or older payload carries whatever it likes. */
@@ -59,6 +62,11 @@ const BOUNDS_CODEC: DomainCodec<SavedBounds> = {
   serialize: bounds => bounds,
 };
 
+/** One logical writer for the map-scoped rectangle: every ExportControl
+ *  instance on a map joins the same kernel owner, so a whole-domain write stays
+ *  legal and the last release unloads the codec. */
+const BOUNDS_WRITER: object = {};
+
 /** One owner capability on the export-rectangle record. */
 interface ExportBoundsRecord {
   read(): SavedBounds | null;
@@ -73,7 +81,11 @@ const openExportBoundsRecord = (owner: MapLike, name: string): ExportBoundsRecor
     version: CONST.STORAGE.VERSION,
     name,
   });
-  const domain: DomainHandle<SavedBounds> = record.domain("data", BOUNDS_CODEC);
+  const domain: DomainHandle<SavedBounds> = record.domain(
+    BOUNDS_DOMAIN,
+    BOUNDS_CODEC,
+    BOUNDS_WRITER,
+  );
   return {
     read: () => domain.read() ?? null,
     write: bounds => domain.submitSync(() => bounds),

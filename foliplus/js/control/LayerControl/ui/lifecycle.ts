@@ -6,6 +6,7 @@ import * as CONST from "../const.js";
 import { handleMoreClick, registerInteractions } from "../interaction.js";
 import type { LabelManager } from "../label/index.js";
 import type { ControlStatePersistence } from "../persistence/controlState.js";
+import type { LayerPersistence } from "../persistence/index.js";
 import {
   type VisibilityCommit,
   announceCommit,
@@ -833,6 +834,7 @@ interface PanelHostDeps {
   labelOf: () => LabelManager;
   filterFrameOf: () => FrameBatch<string, LayerFilter | undefined>;
   controlStateOf: () => ControlStatePersistence;
+  persistenceOf: () => LayerPersistence;
   eventsOf: () => EventBus;
   logOf: () => Logger;
   layerApiOf: () => LayerAPI;
@@ -1048,6 +1050,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
         ["unbind-ui", () => deps.uiOf()?.unbindEvents()],
         ["flush-persistence-final", () => flushLayerDoc(map)],
         ["destroy-control-state", () => deps.controlStateOf().destroy()],
+        ["dispose-layer-persistence", () => deps.persistenceOf().dispose()],
         [
           "clear-container",
           () => {

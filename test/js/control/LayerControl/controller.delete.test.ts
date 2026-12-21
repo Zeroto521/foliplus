@@ -252,7 +252,9 @@ describe("LayerController", () => {
       layers: Record<string, unknown>;
     };
     expect(record.renamedNames).toEqual({ base1: "Base" });
-    expect(record.layers).toEqual({});
+    // The deleted id was the only layer entry: its last path is pruned, and an
+    // empty layers table is pruned with it.
+    expect(Object.keys(record.layers ?? {})).toEqual([]);
   });
 
   it("deleteLayer persists the retire marker on the order doc", () => {

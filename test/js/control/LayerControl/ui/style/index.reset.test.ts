@@ -346,8 +346,14 @@ describe("LayerUI style panel", () => {
     // configEntries is the record's only source for the label key, so an
     // empty result is what keeps a reload from re-seeding the shadow.
     expect(manager.label.configEntries()).toHaveLength(0);
-    const rec = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
-    expect(rec.layers.overlay1?.label).toBeUndefined();
+    // Nothing is scheduled for an id with no live and no stored dimension, so
+    // the record may not exist at all; either way no label is left on disk.
+    const raw = window.localStorage.getItem(CONST.STORAGE.KEY);
+    const rec =
+      raw === null
+        ? undefined
+        : (JSON.parse(raw) as { intent?: { layers?: Record<string, unknown> } }).intent;
+    expect(rec?.layers?.overlay1).toBeUndefined();
   });
 
   it("renders the labels a layer declares, with no panel interaction", () => {

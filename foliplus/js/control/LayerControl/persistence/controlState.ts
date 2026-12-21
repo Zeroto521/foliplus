@@ -1,12 +1,13 @@
 // control/LayerControl/persistence/controlState — the layer_doc `ui` domain: map-scoped UI-local fold + panel-open state.
 import type { ControlStateRecord } from "../type.js";
 import {
+  LAYER_DOC_DOMAIN,
   flushLayerDoc,
   layerDocDomainDispose,
   layerDocDomainOf,
   layerDocKeyOf,
 } from "#core/layer/index.js";
-import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
+import type { DomainCodec, DomainHandle, LayerPath } from "#core/persistence/index.js";
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
  *  dimension it touched; an omitted dimension is copied through from the record
@@ -23,9 +24,17 @@ type ControlLiveState = {
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 
+/** The ui slice's field names. The codec, the live projection and the path
+ *  table all spell them through this one table. */
+const UI_FIELD = {
+  FOLDED_ROLES: "foldedRoles",
+  FOLDED_FOLDERS: "foldedFolders",
+  PANEL_OPEN: "panelOpen",
+} as const;
+
 const emptyControlStateRecord = (): ControlStateRecord => ({
-  foldedRoles: {},
-  foldedFolders: {},
+  [UI_FIELD.FOLDED_ROLES]: {},
+  [UI_FIELD.FOLDED_FOLDERS]: {},
 });
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
@@ -58,22 +67,41 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
   const data = asObject(raw);
   if (!data) return emptyControlStateRecord();
   return {
-    foldedRoles: parseOpinions(data.foldedRoles),
-    foldedFolders: parseOpinions(data.foldedFolders),
+    [UI_FIELD.FOLDED_ROLES]: parseOpinions(data[UI_FIELD.FOLDED_ROLES]),
+    [UI_FIELD.FOLDED_FOLDERS]: parseOpinions(data[UI_FIELD.FOLDED_FOLDERS]),
     // Absent reads as "no user intent": the panel falls back to the author's
     // CONFIG.panel_open rather than inventing a closed opinion.
-    panelOpen: parseBoolean(data.panelOpen),
+    [UI_FIELD.PANEL_OPEN]: parseBoolean(data[UI_FIELD.PANEL_OPEN]),
   };
 };
 
-const mergeFields = (
+/** The candidate projection: every supplied dimension over the current record.
+ *  The kernel merges back only the declared paths, so an omitted dimension is
+ *  never written even though this object carries its current value. */
+const projectLiveFields = (
   record: ControlStateRecord,
   fields: ControlLiveState,
 ): ControlStateRecord => ({
-  foldedRoles: fields.foldedRoles ? fields.foldedRoles() : record.foldedRoles,
-  foldedFolders: fields.foldedFolders ? fields.foldedFolders() : record.foldedFolders,
-  panelOpen: fields.panelOpen ? fields.panelOpen() : record.panelOpen,
+  [UI_FIELD.FOLDED_ROLES]: fields.foldedRoles
+    ? fields.foldedRoles()
+    : record[UI_FIELD.FOLDED_ROLES],
+  [UI_FIELD.FOLDED_FOLDERS]: fields.foldedFolders
+    ? fields.foldedFolders()
+    : record[UI_FIELD.FOLDED_FOLDERS],
+  [UI_FIELD.PANEL_OPEN]: fields.panelOpen
+    ? fields.panelOpen()
+    : record[UI_FIELD.PANEL_OPEN],
 });
+
+/** The paths one schedule may write: exactly the dimensions the caller
+ *  supplied, so two owners of the ui slice never write each other's fields. */
+const livePathsOf = (fields: ControlLiveState): LayerPath[] => {
+  const paths: LayerPath[] = [];
+  if (fields.foldedRoles) paths.push([UI_FIELD.FOLDED_ROLES]);
+  if (fields.foldedFolders) paths.push([UI_FIELD.FOLDED_FOLDERS]);
+  if (fields.panelOpen) paths.push([UI_FIELD.PANEL_OPEN]);
+  return paths;
+};
 
 /** The ui domain codec. Module-level identity: every LayerControl instance on
  *  every map registers this same object, and the kernel rejects a second
@@ -86,32 +114,6 @@ const UI_CODEC: DomainCodec<ControlStateRecord> = {
   serialize: record => record,
 };
 
-const uiDomainOf = (): DomainHandle<ControlStateRecord> =>
-  layerDocDomainOf(map, "ui", UI_CODEC);
-
-/** Mounted ui owners per map. The codec is shared; only the last owner
- *  unregisters it, so an unrelated component's save keeps the slice and a
- *  later mount parses it again. */
-const uiMounts = new WeakMap<object, number>();
-
-const acquireUiDomain = (): void => {
-  const mounted = uiMounts.get(map) ?? 0;
-  uiMounts.set(map, mounted + 1);
-  // First owner: bind the codec now, before anyone can read the slice.
-  if (mounted === 0) uiDomainOf();
-};
-
-/** Teardown never throws: a repeated release is a no-op. */
-const disposeUiDomain = (): void => {
-  const mounted = uiMounts.get(map) ?? 0;
-  if (mounted > 1) {
-    uiMounts.set(map, mounted - 1);
-    return;
-  }
-  uiMounts.delete(map);
-  layerDocDomainDispose(map, "ui", UI_CODEC);
-};
-
 /** The single owner of the layer_doc record's `ui` domain.
  *
  *  This domain is the only truth for the control's UI-local preferences (fold
@@ -120,6 +122,11 @@ const disposeUiDomain = (): void => {
  *  rewritten, or migrated, so an upgrade simply discards the old fold opinions.
  *  Every scheduled write goes through the one shared record. */
 class ControlStatePersistence {
+  /** This instance is one logical writer of the ui slice: its handle owns only
+   *  the fields this instance schedules, and its release never touches another
+   *  instance's handle. */
+  private readonly writerTag: object = {};
+
   /** Class-owned view of the single-source key. The key is read lazily: a
    *  module-level IIFE `map` read would capture whichever map happened to be
    *  current when this module was first imported. No top-level export (or
@@ -132,11 +139,11 @@ class ControlStatePersistence {
     // The domain must be bound before the panel's first load (index.ts reads
     // panelOpenOptions while building the DOM), so the earliest owner point
     // does it.
-    acquireUiDomain();
+    this.domainOf();
   }
 
   load(): ControlStateRecord {
-    return uiDomainOf().read() ?? emptyControlStateRecord();
+    return this.domainOf().read() ?? emptyControlStateRecord();
   }
 
   schedule(fields: ControlLiveState): void {
@@ -144,9 +151,11 @@ class ControlStatePersistence {
     // supplied over the authority. Replaying every dimension ever scheduled
     // would let an old instance's panel intent overwrite a newer one from
     // another owner; the kernel orders same-owner updates and never merges
-    // across owners.
-    uiDomainOf().submit(record =>
-      mergeFields(record ?? emptyControlStateRecord(), fields),
+    // across owners. The declared paths are the dimensions supplied here.
+    const paths = livePathsOf(fields);
+    if (paths.length === 0) return;
+    this.domainOf().patch(paths, record =>
+      projectLiveFields(record ?? emptyControlStateRecord(), fields),
     );
   }
 
@@ -156,7 +165,15 @@ class ControlStatePersistence {
 
   destroy(): void {
     this.flushAll();
-    disposeUiDomain();
+    // Only this writer's handle and paths are released; the last writer on the
+    // map unloads the codec.
+    layerDocDomainDispose(map, LAYER_DOC_DOMAIN.UI, UI_CODEC, this.writerTag);
+  }
+
+  /** The one capability of this writer: cached by the LayerDoc registry, so
+   *  every call joins the same owner. */
+  private domainOf(): DomainHandle<ControlStateRecord> {
+    return layerDocDomainOf(map, LAYER_DOC_DOMAIN.UI, UI_CODEC, this.writerTag);
   }
 }
 
