@@ -289,7 +289,8 @@ const LOCAL_WALK_ALLOWED: Record<string, string> = {
   "dropdown-overlay-guard.mjs": "SKIP_DIR guard, migrated by its own batch",
   "filter-source-key.mjs": "SKIP_DIR guard, migrated by its own batch",
   "replay-convergence.mjs": "SKIP_DIR guard, migrated by its own batch",
-  "style-mode-usage.mjs": "SKIP_DIR is shared now; its walk is migrated by its own batch",
+  "style-mode-usage.mjs":
+    "SKIP_DIR is shared now; its walk is migrated by its own batch",
   "value-kind-literal.mjs": "SKIP_DIR guard, migrated by its own batch",
 };
 
