@@ -413,5 +413,15 @@
     "file": "test/js/guard/controller-size.test.ts",
     "reason": "The controller line ratchet is an exact pin: this branch merges main's LayerPersistence narrowing with its own visibility change slice, then re-pins it to the measured 2058. Main's full provenance note is kept and extended; no main hunk is reverted.",
     "mainBlob": "11707c2dd645534abc877b532fce7697fafeef7a"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "The merged production walk is 474: main's 472 (the actual-paint read adds core/layer/paint/read.ts) plus this branch's generated component registry and identity helper. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "mainBlob": "c56bd05ccbed6400af5fc6fdf9520e6cd30faec5"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "This merge appends reviewed pin provenance entries; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
+    "mainBlob": "e3db8969d21552e7d1e44db6bdeee76d8e62da88"
   }
 ]
