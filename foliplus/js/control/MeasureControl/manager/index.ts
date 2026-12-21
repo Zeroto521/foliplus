@@ -307,7 +307,7 @@ class MeasureManager {
     this.T = env.T;
     this._ = env._;
     this.log = env.log;
-    this.layerId = generateId(CONST.ID, opts?.id);
+    this.layerId = generateId(CONST.IDENTITY.idPrefix, opts?.id);
     this.labelCollide = env.config.label_collide !== false;
     this.labelShow = env.config.label_show !== false;
     this.store = new MeasureStore(this.map, env, () =>

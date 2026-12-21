@@ -46,8 +46,6 @@ const IDENTITY = {
   storageSuffix: "heatmap",
 } as const;
 
-const ID = IDENTITY.idPrefix;
-
 const AGG = {
   DEFAULT: CONFIG.agg,
   COUNT: "count",
@@ -100,14 +98,11 @@ const SEL = {
   SCHEME_BAR_INNER: ".foliplus-heatmap-scheme-bar-inner",
 };
 
-/** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = IDENTITY.storageSuffix;
-
 /** Persistent storage key for heatmap configuration + the record shape's
  * version stamp (positive integer, incremented only when the record shape
  * changes; the reader accepts only the current version and discards an older
  * or pre-envelope record — no migration). */
-const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
+const STORAGE = { KEY: scopedStorageKey(map, IDENTITY.storageSuffix) };
 const RECORD_VERSION = 3;
 
 const DATA_ATTR = {
@@ -129,7 +124,6 @@ export {
   CLASSES,
   DATA_ATTR,
   H3,
-  ID,
   IDENTITY,
   LABEL,
   SEL,

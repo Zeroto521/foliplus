@@ -56,11 +56,8 @@ const IDENTITY = {
   storageSuffix: "export_rect",
 } as const;
 
-/** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = IDENTITY.storageSuffix;
-
 /** Persistent storage key for the last crop rectangle. */
-const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX), VERSION: 1 };
+const STORAGE = { KEY: scopedStorageKey(map, IDENTITY.storageSuffix), VERSION: 1 };
 
 /** Timing / delay constants. */
 const TIMING = {

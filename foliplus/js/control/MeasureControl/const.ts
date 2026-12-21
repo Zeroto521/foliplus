@@ -76,8 +76,6 @@ const IDENTITY = {
   storageSuffix: "measure",
 } as const;
 
-const ID = IDENTITY.idPrefix;
-
 /** CSS class names. */
 const CLASSES = {
   /** The measure control shell class. */
@@ -119,13 +117,10 @@ const SEL = {
   TOOL_BTN: ".foliplus-tool-btn[data-mode]",
 };
 
-/** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = IDENTITY.storageSuffix;
-
 /** Persistent storage key + the record shape's version stamp (positive
  * integer, incremented only when the record shape changes; readers accept
  * older/unknown values and never migrate). */
-const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
+const STORAGE = { KEY: scopedStorageKey(map, IDENTITY.storageSuffix) };
 const RECORD_VERSION = 1;
 
 /** Filter capability: the one filterable field (the measurement type), and the
@@ -173,7 +168,6 @@ export {
   READOUT,
   LABEL_PRIORITY_BY_ROLE,
   UNIT_FORMAT,
-  ID,
   PANES,
   CLASSES,
   STYLE,

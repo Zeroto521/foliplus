@@ -73,9 +73,9 @@ describe("MEASURE_MODE", () => {
   });
 });
 
-describe("ID", () => {
+describe("IDENTITY.idPrefix", () => {
   it("is the canvas identifier", () => {
-    expect(CONST.ID).toBe("foliplus_measure");
+    expect(CONST.IDENTITY.idPrefix).toBe("foliplus_measure");
   });
 });
 
@@ -128,16 +128,20 @@ describe("FORMAT", () => {
 
 describe("generateId", () => {
   it("returns the default ID when no namespace is provided", () => {
-    expect(generateId(CONST.ID)).toBe("foliplus_measure");
-    expect(generateId(CONST.ID, undefined)).toBe("foliplus_measure");
+    expect(generateId(CONST.IDENTITY.idPrefix)).toBe("foliplus_measure");
+    expect(generateId(CONST.IDENTITY.idPrefix, undefined)).toBe("foliplus_measure");
   });
 
   it("returns a namespaced ID when namespace is provided", () => {
-    expect(generateId(CONST.ID, "map2")).toBe("foliplus_measure_map2");
-    expect(generateId(CONST.ID, "custom")).toBe("foliplus_measure_custom");
+    expect(generateId(CONST.IDENTITY.idPrefix, "map2")).toBe("foliplus_measure_map2");
+    expect(generateId(CONST.IDENTITY.idPrefix, "custom")).toBe(
+      "foliplus_measure_custom",
+    );
   });
 
   it("uses ID constant as prefix for namespaced IDs", () => {
-    expect(generateId(CONST.ID, "ns")).toBe(`${CONST.ID}_ns`);
+    expect(generateId(CONST.IDENTITY.idPrefix, "ns")).toBe(
+      `${CONST.IDENTITY.idPrefix}_ns`,
+    );
   });
 });

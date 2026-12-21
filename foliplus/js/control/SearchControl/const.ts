@@ -42,9 +42,6 @@ const IDENTITY = {
   storageSuffix: "search",
 } as const;
 
-/** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = IDENTITY.storageSuffix;
-
 /** Search history configuration. */
 const HISTORY = {
   /** Maximum number of history entries to retain in storage. */
@@ -52,7 +49,7 @@ const HISTORY = {
   /** Maximum entries to display per section (matches autocomplete limit). */
   MAX_DISPLAY: AUTOCOMPLETE.MAX_ITEMS,
   /** localStorage key for search history, scoped per map container. */
-  STORAGE_KEY: scopedStorageKey(map, STORAGE_SUFFIX),
+  STORAGE_KEY: scopedStorageKey(map, IDENTITY.storageSuffix),
 };
 
 /** Version stamp for the persisted history record (positive integer,
