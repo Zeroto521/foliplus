@@ -21,16 +21,28 @@ import { describe, expect, it } from "vitest";
 //     to a plan outside this repository. Interaction step phases (a two-click
 //     circle, a marker's first placement) are not roadmap ids and stay natural
 //     language in their own tests.
+//   - an internal planning code: a batch or option label from a plan that is not
+//     in this repository (a stage letter with digits, a hyphenated option name).
+//     Only multi-character forms are scanned: one letter and one digit is
+//     ordinary here (H3 hexbin cells, a fixture layer `B1`, Unicode `C0/C1`), so
+//     those stay natural language. Review numbering (`P1-1`, `Batch A`) is
+//     deliberately not scanned: no owner has ruled on it.
 //
 // The scan covers foliplus/, test/, script/ and doc/, including JSON
 // allowlists: an internal id in a card field is just as unreadable to a
 // reader as one in source. The expensive per-line pass is entered only when
-// a file really carries one of the four markers.
+// a file really carries one of the marker shapes.
 // Allowed exceptions are exact path + exact line + exact matched phrase, never
 // a path fragment, so a differently named probe file cannot inherit one.
 const REPO_ROOT = resolve(".");
 const ROADMAP_ID_PATTERN = "\\b(?:stage|phase)[-\\s]\\d+\\b";
 const ROADMAP_ID_RE = new RegExp(ROADMAP_ID_PATTERN, "i");
+// Spelled so this file's own source does not match (the guard scans itself):
+// a character class, an optional-space and a plus keep the pattern text away
+// from the codes it matches.
+const PLANNING_CODE_PATTERN =
+  "\\b(?:I10[a]|B2[abc]|B4[ab]|M2-\\s?C|RED-\\s?S|Option\\s+A)\\b";
+const PLANNING_CODE_RE = new RegExp(PLANNING_CODE_PATTERN);
 const INTERNAL_RES: { name: string; re: RegExp }[] = [
   { name: "task-NN", re: /task-\d+/ },
   { name: "card-N", re: /\bcard-\d+\b/ },
@@ -39,6 +51,7 @@ const INTERNAL_RES: { name: string; re: RegExp }[] = [
   // A PR id only when the prefix makes it unambiguous; "#1785" stays the
   // sanctioned spelling and a bare number is never a hit.
   { name: "bare PR number", re: /\b(?:PR|pr)(?:\s+|-)(?!\#)\d+\b/ },
+  { name: "planning code", re: PLANNING_CODE_RE },
 ];
 type RoadmapExemption = { line: number; phrase: string };
 
@@ -171,7 +184,7 @@ describe("internal identifiers stay out of source", () => {
   // The walker reads a few thousand files, but the per-line pass runs only for
   // files carrying one of the four exact marker shapes. The ceiling is a guard
   // against a future regression in that fast path, not a performance budget.
-  it("finds no internal task, card, PR, clause, stage id or foreign markdown citation", () => {
+  it("finds no internal task, card, PR, clause, stage, planning code or foreign markdown citation", () => {
     const files = [
       ...walkFiles(resolve(REPO_ROOT, "foliplus"), {
         skip: SKIP_DIR,
@@ -215,6 +228,7 @@ describe("internal identifiers stay out of source", () => {
         !text.includes("§") &&
         !text.includes(".md") &&
         !ROADMAP_ID_RE.test(text) &&
+        !PLANNING_CODE_RE.test(text) &&
         !/\b(?:PR|pr)[\s-]/.test(text)
       ) {
         continue;
@@ -285,6 +299,48 @@ describe("internal identifiers stay out of source", () => {
     expect(familyHits("probe.ts", lines("the count is 1785"), pr.name, pr.re)).toEqual(
       [],
     );
+  });
+
+  it("recognises multi-character planning codes and leaves ordinary tokens alone", () => {
+    const family = INTERNAL_RES.find(r => r.name === "planning code")!;
+    const lines = (s: string): string[] => s.split("\n");
+    // Synthesised, so this file does not carry the literal it bans.
+    const red = [
+      "I10" + "a",
+      "B2" + "a",
+      "B4" + "b",
+      "M2" + "-C",
+      "RED" + "-S",
+      "Option" + " A",
+    ];
+    for (const code of red) {
+      expect(
+        familyHits(
+          "probe.ts",
+          lines(`// ${code} did the split`),
+          family.name,
+          family.re,
+        ),
+        code,
+      ).toHaveLength(1);
+    }
+    // The same line without the code is green.
+    expect(
+      familyHits("probe.ts", lines("// the split did it"), family.name, family.re),
+    ).toEqual([]);
+    // One letter and one digit is ordinary here (fixture ids, H3 hexbin,
+    // Unicode blocks), so those families stay out of the guard.
+    for (const plain of [
+      'const id = "B1";',
+      "H3 hexbin cell",
+      "C0/C1 separators",
+      "S2 fixture",
+    ]) {
+      expect(
+        familyHits("probe.ts", lines(plain), family.name, family.re),
+        plain,
+      ).toEqual([]);
+    }
   });
 
   it("an internal-id exemption is exact and must not go stale", () => {
