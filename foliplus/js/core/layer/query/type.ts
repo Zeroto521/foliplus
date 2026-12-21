@@ -441,9 +441,10 @@ interface LayerAPI {
    *    `getStyle` cannot observe. A marker chassis alpha written by the panel
    *    rides the mounted icon element, not the icon options, so `getPaint`
    *    reports the icon-declared alpha; `getStyle` is the intent read.
-   *  - A delegated component surface (Heatmap / Measure) paints through its
-   *    own canvas, not Leaflet leaf options: when no leaf is readable it
-   *    answers the empty paint rather than a fabricated colour.
+   *  - A delegated component surface is read the same way: Heatmap paints on
+   *    its own canvas, so with no readable leaf paint it answers the empty
+   *    paint rather than a fabricated colour; Measure draws ordinary Leaflet
+   *    vectors, so its carrier reports their fill/stroke.
    *  - Visibility is not applied: a hidden or folded layer still reports its
    *    carrier paint; `getVisibility(id)` is the on-screen answer.
    *

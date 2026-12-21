@@ -413,5 +413,10 @@
     "file": "test/js/guard/controller-size.test.ts",
     "reason": "The controller line ratchet is an exact pin: this branch merges main's LayerPersistence narrowing with its own visibility change slice, then re-pins it to the measured 2058. Main's full provenance note is kept and extended; no main hunk is reverted.",
     "mainBlob": "11707c2dd645534abc877b532fce7697fafeef7a"
+  },
+  {
+    "file": "doc/source/guide/paint.md",
+    "reason": "Main squash-merged #2446 into one commit whose paint.md content is identical to this branch's base head 1c0d7e2aa. The merge of main therefore keeps the whole page plus this branch's P3 clarifications; one main-added line (the stub sentence) is reworded rather than kept verbatim, so the hunk-level check reports it. The diff against main is only the reviewed +13/-1 guide clarification and no main content is missing.",
+    "mainBlob": "557af3269402a259a36fb531f502946b057c3b3c"
   }
 ]
