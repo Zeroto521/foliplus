@@ -34,6 +34,7 @@ describe("layerQueryOf", () => {
     expect(q.getLayerPanes("x")).toEqual([]);
     expect(q.getFeatureCount("x")).toBeNull();
     expect(q.getStyle("x")).toBeNull();
+    expect(q.getPaint("x")).toBeNull();
     expect(q.getFilterValue("x", "generic")).toBeUndefined();
     expect(q.getFilterSlot("x", "generic")).toBeNull();
     expect(q.getFilterModel("x", "generic")).toBeNull();

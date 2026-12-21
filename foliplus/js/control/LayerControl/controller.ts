@@ -1,5 +1,5 @@
 import * as CONST from "./const.js";
-import { readDeclaredFilter } from "./declared/index.js";
+import { readDeclaredFilter, readDeclaredMarkerColor } from "./declared/index.js";
 import { createAttributionPart } from "./domain/attribution.js";
 import { createBorderWritePart } from "./domain/borderWrite.js";
 import { createCounts } from "./domain/count.js";
@@ -63,6 +63,7 @@ import {
   type LayerFilterModel,
   type LayerFilterSlot,
   type LayerKind,
+  type LayerPaint,
   type LayerRecord,
   LayerRegistry,
   type LayerRole,
@@ -101,6 +102,7 @@ import {
   layerIdOf,
   layerKeyOf,
   normalizeFolderName,
+  readLayerPaint,
   visibleDomOf,
   walkLeaf,
 } from "#core/layer/index.js";
@@ -203,6 +205,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   touchLayer: id => ctrl.touchLayer(id),
   moveLayer: (id, to) => ctrl.moveLayer(id, to),
   getStyle: id => ctrl.getStyle(id),
+  getPaint: id => ctrl.getPaint(id),
   dataChanged: id => ctrl.dataChanged(id),
 });
 
@@ -1397,6 +1400,22 @@ class LayerController implements LayerAPI {
    *  @public */
   getStyle(id: string): LayerStyleSnapshot | null {
     return this.styleQuery.snapshot(id);
+  }
+
+  /** Host-visible actual-paint read: the colours a registered layer is drawing
+   *  through its live Leaflet options. The pure read lives in
+   *  core/layer/paint/read; this method owns only the registry lookup that
+   *  tells an unknown id (null) from a registered layer with no paint.
+   *  @public */
+  getPaint(id: string): LayerPaint | null {
+    const info = this.layerRegistry.get(id);
+    if (!info) return null;
+    // The declared chassis segment is the control's fact (it owns the
+    // declaration reader), so it is injected into the one shared chain rather
+    // than core growing a second declaration parser.
+    return readLayerPaint(info.layer, {
+      declaredMarkerColor: readDeclaredMarkerColor(info.layer).declared ?? null,
+    });
   }
 
   /** Broadcast a layer's registry / map-membership change. The core channel

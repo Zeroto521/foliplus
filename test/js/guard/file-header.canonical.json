@@ -117,6 +117,7 @@
   "core/layer/hitTarget",
   "core/layer/intent",
   "core/layer/paint/observation",
+  "core/layer/paint/read",
   "core/layer/role",
   "core/layer/snapshot",
   "core/layer/runtime/traverse",

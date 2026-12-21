@@ -132,8 +132,14 @@ export type { VisibilityFactors, VisibilityQuery } from "./visibility.js";
 // scan folds any `#core/layer/<file>.js` import into this barrel, so a name
 // the barrel does not re-export fails the build loudly rather than shimming to
 // `undefined` on `window.foliplus.core.layer`.
-export { isArealStyleLeaf, probeLayerCarrier } from "./runtime/capabilityProbe.js";
+export {
+  isArealStyleLeaf,
+  isLineStyleLeaf,
+  isMarkerLeaf,
+  probeLayerCarrier,
+} from "./runtime/capabilityProbe.js";
 export { resolvePaintOpacity } from "./paint/observation.js";
+export { readLayerPaint } from "./paint/read.js";
 export {
   ensureLayerAPI,
   hasLayerControl,
@@ -331,6 +337,7 @@ export type {
   ProjectedEntry,
   LayerStyleSnapshot,
   LayerStylePatch,
+  LayerPaint,
   StylePatchDomain,
   StyleProvenance,
   VisibilityVerdict,
