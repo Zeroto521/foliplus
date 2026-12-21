@@ -139,9 +139,7 @@ const collect = (
       }
       if (
         ts.isBinaryExpression(node) &&
-        /^(=|[+\-*/|&^]?=|\*\*=|\?\?=|&&=|\|\|=)$/.test(
-          node.operatorToken.getText(sf),
-        )
+        /^(=|[+\-*/|&^]?=|\*\*=|\?\?=|&&=|\|\|=)$/.test(node.operatorToken.getText(sf))
       ) {
         const prop = writtenProp(node.left);
         if (prop !== null) {
