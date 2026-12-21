@@ -35,7 +35,8 @@ m.save("map.html")
 ```
 
 **What you see.** A layer button (stacked-layers glyph) appears on the top
-right of the map. Click it to open the panel.
+left of the map by default (the `position` option moves it to another
+corner). Click it to open the panel.
 
 The panel lists every layer on the map as a row, split into two role sections:
 
@@ -142,7 +143,7 @@ dragged to the top draws above the layers below it.
 
 **Constraint.** A layer can only be reordered within its own role. You cannot
 drag a Base Map into the Data Layers section (or vice-versa); the panel shows a
-small "reordering is only allowed within the same group" message if you try.
+small "Items can only move within the same section" message if you try.
 
 ## Row actions
 
@@ -151,7 +152,7 @@ The `⋮` menu on a row opens the actions for that layer.
 ### Zoom to a layer
 
 Double-click a row, choose **Focus** from its `⋮` menu, or press
-Alt + Enter (Cmd + Enter on macOS) — the three are equivalent. The map zooms
+Alt + Enter (Option + Enter on macOS) — the three are equivalent. The map zooms
 to the layer's extent, drawing a dashed rectangle around it. A hidden layer
 shows a hint instead of zooming, and a component that currently holds the map
 (measuring, exporting, searching, locating) blocks the zoom with a hint.
@@ -171,8 +172,8 @@ is the only row action that never writes state.
 ### Delete a layer / Clear Data
 
 The last `⋮` entry deletes the layer, with a two-step confirmation: the
-first click turns the entry into a confirm label (**Delete layer** →
-**Confirm Delete**), and the second click within three seconds actually
+first click turns the entry into a confirm label (**Delete** →
+**Confirm**), and the second click within three seconds actually
 deletes it. For a layer owned by a foliplus component (a Measure or Heatmap
 result) the entry reads **Clear Data** instead — it clears the component's
 data without retiring the layer.
@@ -357,11 +358,11 @@ per layer snapshot and content revision. Dragging a slider therefore reuses
 one compiled predicate and one hidden set per resulting condition rather than
 re-interpreting the expression for every feature.
 
-### Clear a filter
+### Reset a filter
 
-Click **Clear** in the filter panel. The layer shows all its features again.
-Clear is a no-op when there is no filter (the Clear button is disabled and
-shows "No filter to clear").
+Click **Reset** in the filter panel. The layer shows all its features again.
+Reset is a no-op when there is no filter (the Reset button is disabled and
+shows "No filter to reset").
 
 ### Declare an initial filter
 
@@ -376,7 +377,7 @@ gdf.explore(foliplus={"filter": {"field": "score", "range": [40, 80]}})
 ```
 
 See the {ref}`declaration <filter>` page for the `range` / `values` forms
-and the Clear semantic.
+and the reset semantic.
 
 (persistence)=
 
@@ -396,8 +397,8 @@ LayerControl().add_to(m)
 m.save("map.html")
 ```
 
-**What persists** — stored per map URL, so the state follows the map you
-opened:
+**What persists** — stored per map instance (keyed by the map container
+id), so the state follows the map you opened:
 
 | State            | Persists | Notes                                           |
 | ---------------- | -------- | ----------------------------------------------- |
@@ -411,7 +412,7 @@ opened:
 
 A user's stored value **always wins** over the author declaration: if you
 change a style in the panel and the author later changes the declaration, the
-panel keeps your choice. Only **Reset** (style) or **Clear** (filter) returns
+panel keeps your choice. Only the style or filter **Reset** returns
 the layer to the author's declaration.
 
 :::{note}
@@ -444,5 +445,5 @@ focus without activating anything; the action keys trigger the focused
 control. Pressing Escape closes the style or filter drawer and returns focus
 to the row.
 
-On macOS, Cmd acts as the modifier key instead of Ctrl (Cmd + ↑ / ↓, Cmd +
-Enter).
+On macOS, Cmd acts as the modifier key instead of Ctrl for reordering
+(Cmd + ↑ / ↓); zooming uses Alt + Enter (Option + Enter on macOS).
