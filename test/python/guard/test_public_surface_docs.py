@@ -169,12 +169,16 @@ def scan_problems(root: Path = ROOT) -> list[str]:
 
 
 def test_flags_an_unknown_layerapi_member() -> None:
-    problems = token_problems([(1, "`LayerAPI.ghost(id)`")], "x.md", {"getStyle"}, {"read"})
+    problems = token_problems(
+        [(1, "`LayerAPI.ghost(id)`")], "x.md", {"getStyle"}, {"read"}
+    )
     assert problems == ["x.md:1: LayerAPI.ghost is not a known symbol"]
 
 
 def test_flags_an_unknown_core_layer_export() -> None:
-    problems = token_problems([(1, "`core.layer.ghost`")], "x.md", {"getStyle"}, {"read"})
+    problems = token_problems(
+        [(1, "`core.layer.ghost`")], "x.md", {"getStyle"}, {"read"}
+    )
     assert problems == ["x.md:1: core.layer.ghost is not a known symbol"]
 
 
@@ -189,7 +193,9 @@ def test_nested_capability_access_checks_the_first_segment_only() -> None:
 
 
 def test_a_module_path_is_not_a_token() -> None:
-    assert token_problems([(1, "see core/layer/registry.ts")], "x.md", set(), set()) == []
+    assert (
+        token_problems([(1, "see core/layer/registry.ts")], "x.md", set(), set()) == []
+    )
 
 
 def test_allowlist_matches_an_exact_line() -> None:
