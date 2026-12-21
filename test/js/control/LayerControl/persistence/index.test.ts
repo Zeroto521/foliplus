@@ -1425,6 +1425,26 @@ describe("LayerPersistence", () => {
       vi.useRealTimers();
     });
 
+    it("a remount after dispose can write the paths the previous projection owned", () => {
+      // Teardown releases the projection's intent handle; a later mount on the
+      // same map must own the same paths again instead of colliding with a
+      // released-but-still-owning writer.
+      vi.useFakeTimers();
+      const save = spySave();
+      const first = makePersistence();
+      first.schedule({ renamedNames: () => ({ a: "A" }) });
+      flushLayerDoc(window.map);
+      first.dispose();
+
+      const second = makePersistence();
+      second.schedule({ renamedNames: () => ({ a: "B" }) });
+      flushLayerDoc(window.map);
+
+      expect(lastRecord(save).renamedNames).toEqual({ a: "B" });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
     it("writes the whole record to the single key", () => {
       vi.useFakeTimers();
       const save = spySave();

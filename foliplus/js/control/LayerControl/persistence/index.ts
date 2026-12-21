@@ -12,6 +12,7 @@ import type {
 import {
   type LayerIntentDoc,
   type LayerIntentEntry,
+  layerIntentDomainDispose,
   layerIntentDomainOf,
 } from "#core/layer/index.js";
 import type { LayerPath } from "#core/persistence/index.js";
@@ -234,6 +235,13 @@ class LayerPersistence {
     const paths = livePathsOf(domain.read(), fields);
     if (paths.length === 0) return;
     domain.patch(paths, record => applyLiveFields(record ?? {}, fields, paths));
+  }
+
+  /** Release this projection's intent-domain handle at teardown. Paths this
+   *  writer owned become claimable again; the slice stays as opaque raw once
+   *  the last writer releases it, so a remount on the same map parses it. */
+  dispose(): void {
+    layerIntentDomainDispose(map, this.writerTag);
   }
 }
 

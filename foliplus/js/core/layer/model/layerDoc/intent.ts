@@ -8,7 +8,7 @@
 // the filter slot envelope with its AST gate. It never names a control field.
 import { type LayerFilterState, parseFilterState } from "../filterIntent.js";
 import { parsePersistedFilter } from "../filterParse.js";
-import { layerDocDomainOf } from "./record.js";
+import { layerDocDomainDispose, layerDocDomainOf } from "./record.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
@@ -80,15 +80,20 @@ const INTENT_CODEC: DomainCodec<LayerIntentDoc> = {
 
 /** The intent domain's owner capability for one logical writer on this map.
  *
- *  Unlike the ui domain (which LayerControl disposes at its last instance),
- *  this handle is intentionally never disposed by its owners: the filter
- *  runtime's lifetime spans the control's, and the kernel keeps the slice as
- *  opaque raw after the record's last release, so a later mount parses it
- *  again. The asymmetry is the lifetime difference, not a leak. */
+ *  Every writer releases its own handle when its owner tears down (the layer
+ *  projection at the control's teardown, the filter adapter when a controller
+ *  unregisters). The kernel keeps the slice as opaque raw after the last
+ *  release, so a later mount on the same map parses it again instead of
+ *  inheriting a stale owner's paths. */
 const layerIntentDomainOf = (
   map: MapLike,
   writerTag: object,
 ): DomainHandle<LayerIntentDoc> =>
   layerDocDomainOf(map, "intent", INTENT_CODEC, writerTag);
 
-export { INTENT_CODEC, layerIntentDomainOf };
+/** Release one intent-domain writer. Other writers of the slice keep theirs. */
+const layerIntentDomainDispose = (map: MapLike, writerTag: object): void => {
+  layerDocDomainDispose(map, "intent", INTENT_CODEC, writerTag);
+};
+
+export { INTENT_CODEC, layerIntentDomainDispose, layerIntentDomainOf };

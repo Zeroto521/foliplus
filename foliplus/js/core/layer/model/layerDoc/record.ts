@@ -44,15 +44,15 @@ interface RegisteredDomain {
   readonly handle: DomainHandle<unknown>;
 }
 
-/** One domain's registrations: the codec identity shared by every writer and
- *  one handle per writer. `writers` is weak, so a tag is not kept alive by the
- *  registry, and `count` is the only way to know when the last one released
- *  (a WeakMap cannot be sized or iterated). */
+/** One domain's registrations: the codec the slice currently binds and one
+ *  handle per writer. `writers` is weak, so a tag is not kept alive by the
+ *  registry. There is no separate writer count: the kernel is the one authority
+ *  on how many owners a slice has, so this table only mirrors its codec. */
 interface DomainRegistration {
-  /** Compared by identity only; the typed codec is handed to the kernel once. */
-  readonly codec: unknown;
+  /** The codec the kernel accepted most recently. Compared by identity for the
+   *  diagnostic message; the kernel itself refuses a conflicting parser. */
+  codec: unknown;
   readonly writers: WeakMap<object, RegisteredDomain>;
-  count: number;
 }
 
 /** One kernel record per map: the kernel owns the in-memory authority, the
@@ -92,19 +92,37 @@ const registeredDomainOf = <D>(
   }
   let registration = byName.get(name);
   if (registration === undefined) {
-    registration = { codec, writers: new WeakMap(), count: 0 };
+    registration = { codec, writers: new WeakMap() };
     byName.set(name, registration);
   }
-  if (registration.codec !== codec) {
-    throw new Error(
-      log.msg(`layer_doc domain "${name}" is already registered by another codec`),
-    );
-  }
   const existing = registration.writers.get(writerTag);
-  if (existing !== undefined) return existing.handle as DomainHandle<D>;
-  const handle = recordOf(map).domain(name, codec as DomainCodec<unknown>, writerTag);
+  if (existing !== undefined) {
+    // A live handle means the slice is still bound to the codec it registered:
+    // a different parser for one slice is two sources of truth.
+    if (registration.codec !== codec) {
+      throw new Error(
+        log.msg(`layer_doc domain "${name}" is already registered by another codec`),
+      );
+    }
+    return existing.handle as DomainHandle<D>;
+  }
+  let handle: DomainHandle<unknown>;
+  try {
+    handle = recordOf(map).domain(name, codec as DomainCodec<unknown>, writerTag);
+  } catch (error) {
+    // The kernel refused a second parser for a loaded slice: keep this
+    // module's domain-specific message. Any other kernel refusal is its own.
+    if (registration.codec !== codec) {
+      throw new Error(
+        log.msg(`layer_doc domain "${name}" is already registered by another codec`),
+      );
+    }
+    throw error;
+  }
+  // The kernel accepted the codec: it either matched the loaded one or bound
+  // this one after the previous owner released the slice back to raw.
+  registration.codec = codec;
   registration.writers.set(writerTag, { handle });
-  registration.count += 1;
   return handle as DomainHandle<D>;
 };
 
@@ -136,10 +154,6 @@ const layerDocDomainDispose = <D>(
   const writer = registration.writers.get(writerTag);
   if (writer === undefined) return;
   registration.writers.delete(writerTag);
-  registration.count -= 1;
-  // The codec is unloaded with the last writer, so a later owner may register
-  // its own codec for the same slice (the kernel keeps the raw value).
-  if (registration.count === 0) byName.delete(name);
   writer.handle.dispose();
 };
 

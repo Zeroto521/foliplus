@@ -15,7 +15,11 @@
 // reader dispatches on it: a record with any other version is discarded whole,
 // which is the one shape gate (the domain payloads carry no version of their
 // own). User ruling: no compatibility branches, one release note.
-import { INTENT_CODEC, layerIntentDomainOf } from "./intent.js";
+import {
+  INTENT_CODEC,
+  layerIntentDomainDispose,
+  layerIntentDomainOf,
+} from "./intent.js";
 import { ORDER_CODEC, orderDomainOf } from "./order.js";
 import type { LayerDocDomainMap } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
@@ -47,4 +51,4 @@ export {
 } from "./record.js";
 export { loadOrderDoc, saveOrderDoc } from "./order.js";
 export type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
-export { LAYER_DOC_DOMAINS, layerIntentDomainOf };
+export { LAYER_DOC_DOMAINS, layerIntentDomainDispose, layerIntentDomainOf };

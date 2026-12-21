@@ -203,6 +203,23 @@ describe("createLayerDocFilterAdapter", () => {
       });
     });
 
+    it("a released adapter frees its paths, so a remount writes them again", () => {
+      // The controller unregisters its adapter on teardown; the next mount on
+      // the same map must be able to claim the same filter paths instead of
+      // being isolated behind the released writer forever.
+      const first = makeDoc();
+      first.write({ a: { generic: intent(ATOM) } }, "a");
+      first.dispose();
+
+      const second = makeDoc();
+      second.write({ a: { generic: intent(OTHER) } }, "a");
+
+      expect(
+        (storedIntent() as { layers: Record<string, { filter: unknown }> }).layers.a
+          ?.filter,
+      ).toEqual({ generic: { value: OTHER, owned: true } });
+    });
+
     it("creates a layer entry that only carries a filter", () => {
       makeDoc().write({ a: { generic: intent(ATOM) } }, "a");
 

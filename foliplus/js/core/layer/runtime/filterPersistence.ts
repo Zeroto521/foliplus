@@ -12,7 +12,10 @@ import {
   toFilterRecord,
 } from "../model/filterIntent.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
-import { LAYER_DOC_DOMAINS } from "../model/layerDoc/index.js";
+import {
+  LAYER_DOC_DOMAINS,
+  layerIntentDomainDispose,
+} from "../model/layerDoc/index.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "../model/layerDoc/type.js";
 import type { DomainHandle, LayerPath } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
@@ -61,9 +64,15 @@ const withFilterRecord = (
 };
 
 /** The LayerDoc filter adapter: the persistence seam the per-map runtime binds
- *  while a real LayerControl is mounted. Standalone controls keep the
- *  in-memory seam and never reach storage. */
-const createLayerDocFilterAdapter = (map: MapLike): FilterStoreAdapter => {
+ *  while a real LayerControl is mounted, plus the release of the intent-domain
+ *  ownership it holds. Standalone controls keep the in-memory seam and never
+ *  reach storage. */
+interface LayerDocFilterAdapter extends FilterStoreAdapter {
+  /** Release this adapter's intent-domain ownership. */
+  dispose(): void;
+}
+
+const createLayerDocFilterAdapter = (map: MapLike): LayerDocFilterAdapter => {
   /** One adapter is one logical writer: its handle owns exactly the filter
    *  paths it writes, and a second adapter on the map is a second owner. */
   const writerTag: object = {};
@@ -87,7 +96,11 @@ const createLayerDocFilterAdapter = (map: MapLike): FilterStoreAdapter => {
       if (paths.length === 0) return;
       domain.patchSync(paths, intent => withFilterRecord(intent ?? {}, filters));
     },
+    dispose: () => {
+      layerIntentDomainDispose(map, writerTag);
+    },
   };
 };
 
 export { createLayerDocFilterAdapter };
+export type { LayerDocFilterAdapter };

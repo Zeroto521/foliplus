@@ -368,6 +368,9 @@ export {
   layerDocDomainDispose,
   layerDocKeyOf,
 } from "./model/layerDoc/index.js";
-export { layerIntentDomainOf } from "./model/layerDoc/index.js";
+export {
+  layerIntentDomainDispose,
+  layerIntentDomainOf,
+} from "./model/layerDoc/index.js";
 export type { LayerIntentDoc, LayerIntentEntry } from "./model/layerDoc/index.js";
 export { createLayerDocFilterAdapter } from "./runtime/filterPersistence.js";

@@ -629,6 +629,7 @@ class LayerController implements LayerAPI {
       labelOf: () => this.label,
       filterFrameOf: () => this.filterFrame,
       controlStateOf: () => this.controlState,
+      persistenceOf: () => this.persistence,
       eventsOf: () => this.events,
       logOf: () => this.log,
       layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
