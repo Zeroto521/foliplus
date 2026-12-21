@@ -181,9 +181,9 @@ const parseArgs = argv => {
   const mapped = parsed.errors.map(error => {
     const unknown = /^Unknown (?:flag|argument): (.+)$/.exec(error);
     if (unknown) return `unknown option ${unknown[1]}`;
-    const missing = /^--(.+) requires a value$/.exec(error);
-    if (missing) return `--${missing[1]} needs a value`;
-    return error;
+    // The other shared error is the missing-value arm; an unrecognised arm
+    // keeps its own text, so this mapping stays total without a dead fallback.
+    return error.replace(/^--(.+) requires a value$/, "--$1 needs a value");
   });
   if (mapped.length) throw new Error(mapped[0]);
   return {
