@@ -1,3 +1,4 @@
+import { identityOf } from "#core/lifecycle/index.js";
 import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -12,9 +13,10 @@ import { describe, expect, it } from "vitest";
 // Known limits of the literal scans (documented, not silently assumed):
 // - findBareSuffixCalls only matches a double-quoted suffix literal at the call
 //   site; single quotes, a template string or concatenation escape it.
-// - localSuffixesIn collects the two sanctioned spellings (`const
-//   STORAGE_SUFFIX = "..." as const;` and an IDENTITY `storageSuffix: "..."`);
-//   another form is invisible to the closed-set union check.
+// - localSuffixesIn collects the sanctioned spellings (`const
+//   STORAGE_SUFFIX = "..." as const;` and a control's `identityOf("stem")`
+//   when that module reads `IDENTITY.storageSuffix`); another form is
+//   invisible to the closed-set union check.
 // These limits narrow discovery, not the value pin: a collected suffix that
 // leaves the historical set still fails, and no module may reclaim a forbidden
 // pre-aggregation suffix.
@@ -44,20 +46,21 @@ const findBareSuffixCalls = (src: string): { line: number; suffix: string }[] =>
   return out;
 };
 
-/** The two sanctioned suffix spellings: the module-local constant and the
- *  field of the component's identity record. */
-const LOCAL_SUFFIX_RES = [
-  /const STORAGE_SUFFIX\s*=\s*"([^"]+)"\s*as\s*const\s*;/g,
-  /\bstorageSuffix:\s*"([^"]+)"/g,
-];
+/** The module-local constant spelling. */
+const LOCAL_SUFFIX_RE = /const STORAGE_SUFFIX\s*=\s*"([^"]+)"\s*as\s*const\s*;/g;
+/** A control's one identity stem; its fields derive from it. */
+const IDENTITY_STEM_RE = /identityOf\("([^"]+)"\)/g;
 
-/** Find local suffix declarations in one module's source. */
+/** Find local suffix declarations in one module's source.
+ *
+ *  A stem only names a persisted record when the module also reads the suffix
+ *  it derives (`IDENTITY.storageSuffix`); every control declares a stem, but
+ *  only the ones with a record own a key. */
 const localSuffixesIn = (src: string): string[] => {
   const out: string[] = [];
-  for (const re of LOCAL_SUFFIX_RES) {
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(src)) !== null) out.push(m[1]);
-  }
+  for (const m of src.matchAll(LOCAL_SUFFIX_RE)) out.push(m[1]);
+  if (!/IDENTITY\.storageSuffix/.test(src)) return out;
+  for (const m of src.matchAll(IDENTITY_STEM_RE)) out.push(identityOf(m[1]).storageSuffix);
   return out;
 };
 
@@ -69,12 +72,10 @@ const collectLocalSuffixes = (
   for (const file of walkProductionTs(dir)) {
     const src = readFileSync(file, "utf-8");
     const rel = file.slice(dir.length).split(/[\\/]/).join("/");
-    for (const re of LOCAL_SUFFIX_RES) {
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(src)) !== null) {
-        const line = src.slice(0, m.index).split("\n").length;
-        out.push({ file: rel, line, value: m[1] });
-      }
+    for (const value of localSuffixesIn(src)) {
+      const at = src.indexOf(value);
+      const line = at === -1 ? 0 : src.slice(0, at).split("\n").length;
+      out.push({ file: rel, line, value });
     }
   }
   return out;
@@ -133,6 +134,14 @@ describe("storage-key suffixes stay local to their module", () => {
       "layer_doc",
     ]);
     expect(HISTORICAL_SUFFIXES).toContain("layer_doc");
+    // A stem declares a record only when the module reads its suffix.
+    expect(
+      localSuffixesIn(
+        'const IDENTITY = identityOf("ghost");\nconst k = IDENTITY.storageSuffix;',
+      ),
+    ).toEqual(["ghost"]);
+    expect(localSuffixesIn('const IDENTITY = identityOf("ghost");')).toEqual([]);
+    expect(HISTORICAL_SUFFIXES).not.toContain("ghost");
   });
 
   it("rejects a synthetic bare suffix call (RED proof)", () => {

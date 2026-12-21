@@ -3,6 +3,7 @@
 // set closed; this guard answers WHAT each key may hold (UI preference,
 // component-private state, user content), so a new key cannot land without an
 // ownership decision and a row cannot outlive its key.
+import { identityOf } from "#core/lifecycle/index.js";
 import { stripComments, walkProductionTs } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
@@ -54,12 +55,15 @@ const suffixDeclarations = (sources: Map<string, string>): Map<string, string> =
   const out = new Map<string, string>();
   for (const [rel, src] of sources) {
     const code = codeOnly(src);
-    // Two sanctioned spellings: the module-local constant, and the field of
-    // the component's IDENTITY record beside its artifact id.
-    const re =
-      /const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1|storageSuffix:\s*(["'])([^"']+)\3/g;
-    let match: RegExpExecArray | null;
-    while ((match = re.exec(code)) !== null) out.set(match[2] ?? match[4], rel);
+    // Sanctioned spellings: the module-local constant, and the stem of a
+    // control's identity record when that module reads its derived suffix.
+    for (const m of code.matchAll(/const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1/g)) {
+      out.set(m[2], rel);
+    }
+    if (!/IDENTITY\.storageSuffix/.test(code)) continue;
+    for (const m of code.matchAll(/identityOf\("([^"]+)"\)/g)) {
+      out.set(identityOf(m[1]).storageSuffix, rel);
+    }
   }
   return out;
 };
