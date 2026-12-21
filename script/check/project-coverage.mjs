@@ -25,6 +25,7 @@
  * format, so the two gates can never disagree about what a covered line is.
  */
 import { DEFAULT_CONFIG, parseCodecovConfig, parsePercent } from "./codecov-config.mjs";
+import { parseArgs as parseCliArgs } from "../args.mjs";
 import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -163,33 +164,37 @@ const formatReport = (result, files = result.files) => {
   ];
 };
 
-/** CLI options, all injectable so the boundary cases stay off the real disk. */
+const CLI_SPEC = {
+  config: { type: "string", default: DEFAULT_CONFIG, desc: "codecov.yaml" },
+  js: { type: "string", desc: "JS coverage report" },
+  py: { type: "string", default: DEFAULT_PY, desc: "Python coverage report" },
+  cwd: { type: "string", default: process.cwd(), desc: "Repository root" },
+  target: { type: "string", desc: "Project target override (percent)" },
+  threshold: { type: "string", desc: "Allowed drop below target (pp)" },
+};
+
+/** CLI options, all injectable so the boundary cases stay off the real disk.
+ *  The shared parser owns the grammar; this wrapper keeps the module's own
+ *  fail-closed policy (throw) and its percent syntax. */
 const parseArgs = argv => {
-  const opts = {
-    config: DEFAULT_CONFIG,
-    js: null,
-    py: DEFAULT_PY,
-    cwd: process.cwd(),
-    target: null,
-    threshold: null,
-    help: false,
+  const parsed = parseCliArgs(argv, CLI_SPEC);
+  const mapped = parsed.errors.map(error => {
+    const unknown = /^Unknown (?:flag|argument): (.+)$/.exec(error);
+    if (unknown) return `unknown option ${unknown[1]}`;
+    const missing = /^--(.+) requires a value$/.exec(error);
+    if (missing) return `--${missing[1]} needs a value`;
+    return error;
+  });
+  if (mapped.length) throw new Error(mapped[0]);
+  return {
+    config: parsed.config,
+    js: parsed.js === false ? null : parsed.js,
+    py: parsed.py,
+    cwd: parsed.cwd,
+    target: parsed.target === false ? null : parsePercent(parsed.target),
+    threshold: parsed.threshold === false ? null : parsePercent(parsed.threshold),
+    help: parsed.help,
   };
-  for (const arg of argv) {
-    if (arg === "--help" || arg === "-h") {
-      opts.help = true;
-      continue;
-    }
-    const m = /^--([\w-]+)(?:=(.*))?$/.exec(arg);
-    if (!m) throw new Error(`unknown option ${arg}`);
-    const [, name, value] = m;
-    if (!["config", "js", "py", "cwd", "target", "threshold"].includes(name)) {
-      throw new Error(`unknown option --${name}`);
-    }
-    if (value === undefined) throw new Error(`--${name} needs a value`);
-    if (["config", "js", "py", "cwd"].includes(name)) opts[name] = value;
-    else opts[name] = parsePercent(value);
-  }
-  return opts;
 };
 
 const loadJs = (report, cwd, readFile) => {
