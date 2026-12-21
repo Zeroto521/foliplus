@@ -177,9 +177,15 @@ if (baselinePath !== "") {
     process.exit(release ? 2 : 0);
   }
   const baseline = JSON.parse(readFileSync(resolve(baselinePath), "utf8"));
-  if (baseline.cadences?.[Object.keys(baseline.cadences ?? {})[0]]?.ratio == null) {
+  // Every saved row must carry the aggregated ratio: checking only the first
+  // key would let a mixed old/new baseline skip the remaining rows as
+  // `undefined` instead of refusing it.
+  const staleRows = Object.keys(baseline.cadences ?? {}).filter(
+    key => baseline.cadences[key]?.ratio == null,
+  );
+  if (staleRows.length > 0) {
     console.error(
-      `[persistence-bench] baseline ${baselinePath} predates the aggregated ratio; re-save it with this script version`,
+      `[persistence-bench] baseline ${baselinePath} predates the aggregated ratio for ${staleRows.join(", ")}; re-save it with this script version`,
     );
     process.exit(release ? 2 : 0);
   }
