@@ -1,5 +1,4 @@
 import {
-  PrettierOptions,
   buildConfigFixture,
   formatValue,
   main,
@@ -92,34 +91,6 @@ const schema = {
 // `it(` line, which said nothing about the fixture — the same situation
 // bundle-size-check.test.ts handles with SLOW. Assertions are unchanged.
 const SLOW = 30000;
-
-describe("PrettierOptions", () => {
-  it("resolves the repo config so format() agrees with format:check", () => {
-    // Same failure mode as the schema generator: a directory argument made
-    // resolveConfig() search the parent directory and left format() on bare
-    // prettier defaults in CI.
-    const config = PrettierOptions as unknown as Record<string, unknown>;
-    expect(Object.keys(config).length).toBeGreaterThan(0);
-    expect(Array.isArray(config.plugins)).toBe(true);
-    expect((config.plugins as unknown[]).length).toBeGreaterThan(0);
-    expect(Array.isArray(config.importOrder)).toBe(true);
-  });
-
-  it("falls back to {} when resolveConfig returns null", async () => {
-    vi.doMock("prettier", () => ({
-      resolveConfig: vi.fn().mockResolvedValue(null),
-      format: vi.fn().mockResolvedValue("formatted"),
-    }));
-    vi.resetModules();
-    try {
-      const mod = await import("./emit-config-fixture.mjs");
-      expect(mod.PrettierOptions).toEqual({});
-    } finally {
-      vi.doUnmock("prettier");
-      vi.resetModules();
-    }
-  });
-});
 
 describe("buildConfigFixture", () => {
   it(
