@@ -63,6 +63,114 @@ describe("executor: carrier dispatch", () => {
     expect(canvas.classList.contains("hidden")).toBe(false);
   });
 
+  it("does not rewrite a native carrier that already matches the shown face", () => {
+    // The read and the write are two carrier reads, not one cached answer: a
+    // map move between them must make the write an idempotent no-op, not a
+    // second add that re-orders the stack.
+    const layer = paneCapableLayer();
+    const { ui, map } = boot([{ id: "idem", name: "Idem", role: "overlay", layer }]);
+    ui.setAuthorVisible("idem", true);
+    map.hasLayer = vi
+      .fn()
+      .mockReturnValueOnce(false) // read: the commit decides it must write
+      .mockReturnValueOnce(true); // write: the carrier already matches
+    const add = vi.spyOn(map, "addLayer");
+    add.mockClear();
+
+    const commit = applyProjection(ui, "idem");
+
+    expect(commit?.wroteVisible).toBe(false);
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when the layer disappears between the carrier read and write", () => {
+    // Late binding can resolve a layer for the read and lose it again before
+    // the write (a re-registration under the same id). The write must answer
+    // "nothing landed", not throw and not touch the map.
+    const layer = paneCapableLayer();
+    const { ui, map } = boot([{ id: "bye", name: "Bye", role: "overlay", layer }]);
+    const entry = ui.c.layerRegistry.get("bye")!;
+    ui.setAuthorVisible("bye", true);
+    ui.c.surfaceFor = vi.fn(() => ({
+      capabilities: {
+        visibility: "native",
+        opacity: "none",
+        zoomRange: "none",
+      },
+      paneNames: [],
+    })) as unknown as typeof ui.c.surfaceFor;
+    entry.layer = null;
+    ui.c.findLayer = vi
+      .fn()
+      .mockReturnValueOnce(layer)
+      .mockReturnValueOnce(null) as typeof ui.c.findLayer;
+    map.hasLayer = vi.fn(() => true);
+    setIntent(ui, "bye", "visible", false);
+    const remove = vi.spyOn(map, "removeLayer");
+
+    const commit = applyProjection(ui, "bye");
+
+    expect(commit?.wroteVisible).toBe(false);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing when the visibility capability is unknown at write time", () => {
+    // The surface can be rebuilt between the read and the write. A capability
+    // that is neither native nor pane has no honest carrier, so the write
+    // reports no change instead of guessing one.
+    const layer = paneCapableLayer();
+    const { ui, map } = boot([{ id: "unk", name: "Unk", role: "overlay", layer }]);
+    ui.setAuthorVisible("unk", true);
+    let flipped = false;
+    ui.c.surfaceFor = vi.fn(() => ({
+      capabilities: {
+        visibility: flipped ? "none" : "native",
+        opacity: "none",
+        zoomRange: "none",
+      },
+      paneNames: [],
+    })) as unknown as typeof ui.c.surfaceFor;
+    map.hasLayer = vi.fn(() => {
+      flipped = true;
+      return true;
+    });
+    setIntent(ui, "unk", "visible", false);
+    const remove = vi.spyOn(map, "removeLayer");
+
+    const commit = applyProjection(ui, "unk");
+
+    expect(commit?.wroteVisible).toBe(false);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing when a pane canvas disappears between the read and write", () => {
+    const canvas = document.createElement("canvas");
+    const { ui } = boot([{ id: "pc", name: "PC", role: "overlay", canvas }]);
+    const entry = ui.c.layerRegistry.get("pc")!;
+    ui.setAuthorVisible("pc", true);
+    vi.spyOn(canvas.classList, "contains").mockImplementation(() => {
+      entry.canvas = null;
+      return true;
+    });
+
+    const commit = applyProjection(ui, "pc");
+
+    expect(commit?.wroteVisible).toBe(false);
+  });
+
+  it("propagates a carrier write failure out of the projection", () => {
+    const layer = paneCapableLayer();
+    const { ui, map } = boot([{ id: "boom", name: "Boom", role: "overlay", layer }]);
+    ui.setAuthorVisible("boom", true);
+    map.hasLayer = vi.fn(() => false);
+    const error = new Error("carrier boom");
+    map.addLayer = vi.fn(() => {
+      throw error;
+    });
+
+    expect(() => applyProjection(ui, "boom")).toThrow(error);
+  });
+
   describe("LAYER_SHOWN_CHANGED — emitted once the operation has settled", () => {
     // The executor does not emit; the operation layer does, after its own
     // side effects (carrier write, row paint, tri-state count, hatch) have
