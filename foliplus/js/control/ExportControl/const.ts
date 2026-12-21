@@ -10,7 +10,7 @@ import {
   EXPORT_LABEL_SELECTOR,
 } from "#core/exportContract.js";
 import { LABEL_PANE_PREFIX } from "#core/layer/index.js";
-import { COMPONENTS , identityOf} from "#core/lifecycle/index.js";
+import { COMPONENTS, identityOf } from "#core/lifecycle/index.js";
 import { scopedStorageKey } from "#platform/storage.js";
 
 /** Per-format descriptor. */

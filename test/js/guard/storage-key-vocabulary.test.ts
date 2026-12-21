@@ -1,8 +1,8 @@
-import { identityOf } from "#core/lifecycle/index.js";
 import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { identityOf } from "#core/lifecycle/index.js";
 
 // Storage-key suffix vocabulary guard. Each persisted record names its suffix
 // through a local `STORAGE_SUFFIX` constant in its own module — never a bare
@@ -60,7 +60,8 @@ const localSuffixesIn = (src: string): string[] => {
   const out: string[] = [];
   for (const m of src.matchAll(LOCAL_SUFFIX_RE)) out.push(m[1]);
   if (!/IDENTITY\.storageSuffix/.test(src)) return out;
-  for (const m of src.matchAll(IDENTITY_STEM_RE)) out.push(identityOf(m[1]).storageSuffix);
+  for (const m of src.matchAll(IDENTITY_STEM_RE))
+    out.push(identityOf(m[1]).storageSuffix);
   return out;
 };
 

@@ -6,6 +6,7 @@ import {
   SIZE,
   layerDocKeyOf,
 } from "#core/layer/index.js";
+import { identityOf } from "#core/lifecycle/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import {
   CHECKBOX_CLASS,
@@ -14,7 +15,6 @@ import {
   LABEL_SIZE,
   SCHEME_PICKER_CLASS,
 } from "#ui/index.js";
-import { identityOf } from "#core/lifecycle/index.js";
 
 /** Timing / delay constants. */
 const ENFORCE_ORDER_DEBOUNCE_MS = 50;

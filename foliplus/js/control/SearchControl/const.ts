@@ -1,6 +1,6 @@
 // SearchControl constants — CSS classes, search parameters, zoom levels.
-import { scopedStorageKey } from "#platform/storage.js";
 import { identityOf } from "#core/lifecycle/index.js";
+import { scopedStorageKey } from "#platform/storage.js";
 
 const MODE = { COORD: "coord", ADDR: "addr" } as const;
 const SOURCE = { SUGGESTION: "suggestion", HISTORY: "history" } as const;

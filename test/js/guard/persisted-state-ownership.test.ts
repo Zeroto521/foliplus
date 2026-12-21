@@ -3,12 +3,12 @@
 // set closed; this guard answers WHAT each key may hold (UI preference,
 // component-private state, user content), so a new key cannot land without an
 // ownership decision and a row cannot outlive its key.
-import { identityOf } from "#core/lifecycle/index.js";
 import { stripComments, walkProductionTs } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { identityOf } from "#core/lifecycle/index.js";
 
 const JS_ROOT = join(process.cwd(), "foliplus/js");
 const MIN_REASON_LENGTH = 20;
