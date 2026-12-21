@@ -90,6 +90,11 @@ const SEARCH_CODEC: DomainCodec<SearchHistoryEntry[]> = {
   serialize: entries => entries,
 };
 
+/** One logical writer for the map-scoped history: every SearchControl instance
+ *  on a map joins the same kernel owner, so a whole-domain write stays legal
+ *  and the last release unloads the codec. */
+const SEARCH_HISTORY_WRITER: object = {};
+
 /** One owner capability on the search-history record. */
 interface SearchHistoryRecord {
   read(): SearchHistoryEntry[];
@@ -108,6 +113,7 @@ const openSearchHistoryRecord = (owner: MapLike, name: string): SearchHistoryRec
   const domain: DomainHandle<SearchHistoryEntry[]> = record.domain(
     "entries",
     SEARCH_CODEC,
+    SEARCH_HISTORY_WRITER,
   );
   return {
     read: () => domain.read() ?? [],

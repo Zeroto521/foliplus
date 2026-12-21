@@ -27,6 +27,11 @@ const MEASURE_CODEC: DomainCodec<MeasureData[]> = {
   serialize: items => items,
 };
 
+/** One logical writer for the map-scoped record: every MeasureControl instance
+ *  on a map joins the same kernel owner, so a whole-domain write stays legal
+ *  and the last release unloads the codec. */
+const MEASURE_WRITER: object = {};
+
 /** One owner capability on the measure record. */
 interface MeasureRecord {
   read(): MeasureData[];
@@ -41,7 +46,11 @@ const openMeasureRecord = (owner: MapLike, name: string): MeasureRecord => {
     version: CONST.RECORD_VERSION,
     name,
   });
-  const domain: DomainHandle<MeasureData[]> = record.domain("items", MEASURE_CODEC);
+  const domain: DomainHandle<MeasureData[]> = record.domain(
+    "items",
+    MEASURE_CODEC,
+    MEASURE_WRITER,
+  );
   return {
     read: () => domain.read() ?? [],
     // Absolute projection of the live list; submitSync keeps the old

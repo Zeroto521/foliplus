@@ -59,6 +59,11 @@ const BOUNDS_CODEC: DomainCodec<SavedBounds> = {
   serialize: bounds => bounds,
 };
 
+/** One logical writer for the map-scoped rectangle: every ExportControl
+ *  instance on a map joins the same kernel owner, so a whole-domain write stays
+ *  legal and the last release unloads the codec. */
+const BOUNDS_WRITER: object = {};
+
 /** One owner capability on the export-rectangle record. */
 interface ExportBoundsRecord {
   read(): SavedBounds | null;
@@ -73,7 +78,11 @@ const openExportBoundsRecord = (owner: MapLike, name: string): ExportBoundsRecor
     version: CONST.STORAGE.VERSION,
     name,
   });
-  const domain: DomainHandle<SavedBounds> = record.domain("data", BOUNDS_CODEC);
+  const domain: DomainHandle<SavedBounds> = record.domain(
+    "data",
+    BOUNDS_CODEC,
+    BOUNDS_WRITER,
+  );
   return {
     read: () => domain.read() ?? null,
     write: bounds => domain.submitSync(() => bounds),
