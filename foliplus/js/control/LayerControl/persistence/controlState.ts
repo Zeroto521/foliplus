@@ -99,32 +99,6 @@ const UI_CODEC: DomainCodec<ControlStateRecord> = {
   serialize: record => record,
 };
 
-const uiDomainOf = (): DomainHandle<ControlStateRecord> =>
-  layerDocDomainOf(map, "ui", UI_CODEC);
-
-/** Mounted ui owners per map. The codec is shared; only the last owner
- *  unregisters it, so an unrelated component's save keeps the slice and a
- *  later mount parses it again. */
-const uiMounts = new WeakMap<object, number>();
-
-const acquireUiDomain = (): void => {
-  const mounted = uiMounts.get(map) ?? 0;
-  uiMounts.set(map, mounted + 1);
-  // First owner: bind the codec now, before anyone can read the slice.
-  if (mounted === 0) uiDomainOf();
-};
-
-/** Teardown never throws: a repeated release is a no-op. */
-const disposeUiDomain = (): void => {
-  const mounted = uiMounts.get(map) ?? 0;
-  if (mounted > 1) {
-    uiMounts.set(map, mounted - 1);
-    return;
-  }
-  uiMounts.delete(map);
-  layerDocDomainDispose(map, "ui", UI_CODEC);
-};
-
 /** The single owner of the layer_doc record's `ui` domain.
  *
  *  This domain is the only truth for the control's UI-local preferences (fold
@@ -133,6 +107,11 @@ const disposeUiDomain = (): void => {
  *  rewritten, or migrated, so an upgrade simply discards the old fold opinions.
  *  Every scheduled write goes through the one shared record. */
 class ControlStatePersistence {
+  /** This instance is one logical writer of the ui slice: its handle owns only
+   *  the fields this instance schedules, and its release never touches another
+   *  instance's handle. */
+  private readonly writerTag: object = {};
+
   /** Class-owned view of the single-source key. The key is read lazily: a
    *  module-level IIFE `map` read would capture whichever map happened to be
    *  current when this module was first imported. No top-level export (or
@@ -145,11 +124,11 @@ class ControlStatePersistence {
     // The domain must be bound before the panel's first load (index.ts reads
     // panelOpenOptions while building the DOM), so the earliest owner point
     // does it.
-    acquireUiDomain();
+    this.domainOf();
   }
 
   load(): ControlStateRecord {
-    return uiDomainOf().read() ?? emptyControlStateRecord();
+    return this.domainOf().read() ?? emptyControlStateRecord();
   }
 
   schedule(fields: ControlLiveState): void {
@@ -160,7 +139,7 @@ class ControlStatePersistence {
     // across owners. The declared paths are the dimensions supplied here.
     const paths = livePathsOf(fields);
     if (paths.length === 0) return;
-    uiDomainOf().patch(paths, record =>
+    this.domainOf().patch(paths, record =>
       projectLiveFields(record ?? emptyControlStateRecord(), fields),
     );
   }
@@ -171,7 +150,15 @@ class ControlStatePersistence {
 
   destroy(): void {
     this.flushAll();
-    disposeUiDomain();
+    // Only this writer's handle and paths are released; the last writer on the
+    // map unloads the codec.
+    layerDocDomainDispose(map, "ui", UI_CODEC, this.writerTag);
+  }
+
+  /** The one capability of this writer: cached by the LayerDoc registry, so
+   *  every call joins the same owner. */
+  private domainOf(): DomainHandle<ControlStateRecord> {
+    return layerDocDomainOf(map, "ui", UI_CODEC, this.writerTag);
   }
 }
 

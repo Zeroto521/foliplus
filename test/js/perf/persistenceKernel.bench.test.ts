@@ -76,6 +76,9 @@ const live: legacy.LiveState = {
 
 const mapOf = (): legacy.MapLike => ({ getContainer: () => ({ id: "bench-map" }) });
 
+/** One logical writer per map: the bench drives a single intent owner. */
+const WRITER: object = {};
+
 const timeOnce = (run: () => void): number => {
   const start = performance.now();
   run();
@@ -175,7 +178,7 @@ const cadenceEvidence = (cadence: number): RunEvidence => {
   });
   for (let i = 0; i < PATCHES; i += 1) {
     current
-      .layerIntentDomainOf(kernelMap)
+      .layerIntentDomainOf(kernelMap, WRITER)
       .submitReplace(
         () => legacy.mergeFields(baseRecord, live) as unknown as current.LayerIntentDoc,
       );
@@ -236,7 +239,7 @@ describe("perf/persistence kernel", { timeout: 180_000 }, () => {
      *  takes a lazy patch object. This adapter keeps both sides on the same
      *  cadence and payload. */
     const queueKernel: typeof legacy.queueLayerDoc = (map, patch) => {
-      current.layerIntentDomainOf(map).submitReplace(() => {
+      current.layerIntentDomainOf(map, WRITER).submitReplace(() => {
         const value = patch.intent;
         return typeof value === "function" ? value() : value;
       });
@@ -277,7 +280,7 @@ describe("perf/persistence kernel", { timeout: 180_000 }, () => {
     const runCurrent = (): void => {
       seed();
       const map = mapOf();
-      const intent = current.layerIntentDomainOf(map);
+      const intent = current.layerIntentDomainOf(map, WRITER);
       for (let i = 0; i < PATCHES; i += 1) {
         intent.submitSync(
           () =>

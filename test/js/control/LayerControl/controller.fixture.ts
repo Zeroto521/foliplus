@@ -97,11 +97,17 @@ export const makeStore = (
   return store;
 };
 
+/** The seed's logical writer identity: it runs before the controller's owners
+ *  exist, so its whole-domain write is legal while it is the only owner. */
+const SEED_WRITER: object = {};
+
 /** Seed the persisted record so a constructor or a replay reads it. The
  *  LayerPersistence class owns the IIFE-global map (the test's window.map), not
  *  the per-test controller map, so the seed must target the same record. */
 export const seedStorage = (_map: any, record: Record<string, unknown>) => {
-  layerIntentDomainOf(window.map as any).submitSync(() => record as LayerIntentDoc);
+  layerIntentDomainOf(window.map as any, SEED_WRITER).submitSync(
+    () => record as LayerIntentDoc,
+  );
 };
 
 // Leaflet models a TileLayer as a GridLayer subclass, and the manager relies on

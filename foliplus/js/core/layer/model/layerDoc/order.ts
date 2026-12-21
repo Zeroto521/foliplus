@@ -16,6 +16,12 @@ import { layerDocDomainOf } from "./record.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
+/** The order document has one logical writer (the order apply funnel), so its
+ *  tag is module-level: every caller joins the same owner and whole-domain
+ *  writes stay legal.
+ */
+const ORDER_WRITER: object = {};
+
 /** The order domain codec: the parse is the one structural repair/refusal
  *  (`sanitizeOrderDoc`), the serialize is identity (an order doc is already
  *  plain JSON). One module-level identity: every order owner shares it. */
@@ -26,7 +32,7 @@ const ORDER_CODEC: DomainCodec<OrderDoc> = {
 
 /** The order domain's one owner capability for this map. */
 const orderDomainOf = (map: MapLike): DomainHandle<OrderDoc> =>
-  layerDocDomainOf(map, "order", ORDER_CODEC);
+  layerDocDomainOf(map, "order", ORDER_CODEC, ORDER_WRITER);
 
 /** Load the saved order document. Returns null when absent/unreadable/invalid
  *  (the caller then uses defaultDoc()). Over-depth subtrees are dropped, not fatal. */

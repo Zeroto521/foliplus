@@ -9,6 +9,9 @@ import {
 const ATOM = { kind: "atom", field: "v", op: "between", range: [1, 2] } as const;
 const OTHER = { kind: "atom", field: "w", op: "eq", value: 3 } as const;
 
+/** The control projection's logical writer identity in the shared-intent test. */
+const CONTROL_WRITER: object = {};
+
 /** The adapter only needs the container id for the map-scoped storage key. A
  *  fresh map object is a fresh kernel mount: seeding storage only takes effect
  *  before the first read, exactly like a control's one mount. */
@@ -247,15 +250,16 @@ describe("createLayerDocFilterAdapter", () => {
     });
 
     it("flushes a pending intent write before it reads, so neither patch is lost", () => {
-      // The shared record queue keeps ONE resolver per domain, so a pending
-      // write from the control's own persistence (here: a rename and a layer
-      // dimension) would be replaced by this patch. The adapter flushes it
-      // first, then merges its filter slots into the written record. Without
-      // that flush the renamedNames below disappear.
-      layerIntentDomainOf(map as never).submitReplace(() => ({
-        renamedNames: { a: "A2" },
-        layers: { a: { overrides: ["visible"], visible: false } },
-      }));
+      // The control projection's pending path write must land before the
+      // filter patch reads and writes: the queue keeps the submission order,
+      // and the two owners declare disjoint paths, so neither is isolated.
+      layerIntentDomainOf(map as never, CONTROL_WRITER).patch(
+        [["renamedNames"], ["layers", "a", "overrides"], ["layers", "a", "visible"]],
+        () => ({
+          renamedNames: { a: "A2" },
+          layers: { a: { overrides: ["visible"], visible: false } },
+        }),
+      );
       makeDoc().write({ onlyFilter: { generic: intent(ATOM) } }, "onlyFilter");
 
       const stored = storedIntent() as {

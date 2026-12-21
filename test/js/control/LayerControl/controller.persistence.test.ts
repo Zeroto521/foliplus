@@ -29,11 +29,15 @@ const staleLayer = {
   filter: { generic: { value: RANGE, owned: true } },
 };
 
+/** The seed's logical writer identity: it runs before the controller's owners
+ *  exist, so its whole-domain write is legal while it is the only owner. */
+const SEED_WRITER: object = {};
+
 const seedStale =
   (layerState: unknown) =>
   (m: any): void => {
     (window as unknown as { map: unknown }).map = m;
-    layerIntentDomainOf(m as never).submitSync(
+    layerIntentDomainOf(m as never, SEED_WRITER).submitSync(
       () =>
         ({
           renamedNames: {},

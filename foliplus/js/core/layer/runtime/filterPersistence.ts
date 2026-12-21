@@ -14,7 +14,7 @@ import {
 import type { FilterStoreAdapter } from "../model/filterSource.js";
 import { LAYER_DOC_DOMAINS } from "../model/layerDoc/index.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "../model/layerDoc/type.js";
-import type { LayerPath } from "#core/persistence/index.js";
+import type { DomainHandle, LayerPath } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
 /** Every layer id whose filter slot this write can touch: the stored slots (a
@@ -63,26 +63,31 @@ const withFilterRecord = (
 /** The LayerDoc filter adapter: the persistence seam the per-map runtime binds
  *  while a real LayerControl is mounted. Standalone controls keep the
  *  in-memory seam and never reach storage. */
-const createLayerDocFilterAdapter = (map: MapLike): FilterStoreAdapter => ({
-  read: () => {
-    const parsed: Record<string, { filter?: LayerFilterState }> = {};
-    for (const [layerId, state] of Object.entries(
-      LAYER_DOC_DOMAINS.intent.of(map).read()?.layers ?? {},
-    )) {
-      if (state.filter) parsed[layerId] = { filter: state.filter };
-    }
-    return toFilterRecord(parsed);
-  },
-  write: filters => {
-    // A filter write is a user gesture, not a per-frame stream: it applies in
-    // order with every pending intent update and writes before returning, so a
-    // reload can never observe the previous record. Declaring the slot paths
-    // is what keeps the other intent owner's dimensions out of this write.
-    const domain = LAYER_DOC_DOMAINS.intent.of(map);
-    const paths = filterPathsOf(domain.read(), filters);
-    if (paths.length === 0) return;
-    domain.patchSync(paths, intent => withFilterRecord(intent ?? {}, filters));
-  },
-});
+const createLayerDocFilterAdapter = (map: MapLike): FilterStoreAdapter => {
+  /** One adapter is one logical writer: its handle owns exactly the filter
+   *  paths it writes, and a second adapter on the map is a second owner. */
+  const writerTag: object = {};
+  const domainOf = (): DomainHandle<LayerIntentDoc> =>
+    LAYER_DOC_DOMAINS.intent.of(map, writerTag);
+  return {
+    read: () => {
+      const parsed: Record<string, { filter?: LayerFilterState }> = {};
+      for (const [layerId, state] of Object.entries(domainOf().read()?.layers ?? {})) {
+        if (state.filter) parsed[layerId] = { filter: state.filter };
+      }
+      return toFilterRecord(parsed);
+    },
+    write: filters => {
+      // A filter write is a user gesture, not a per-frame stream: it applies in
+      // order with every pending intent update and writes before returning, so
+      // a reload can never observe the previous record. Declaring the slot
+      // paths is what keeps the other intent owner's dimensions out of it.
+      const domain = domainOf();
+      const paths = filterPathsOf(domain.read(), filters);
+      if (paths.length === 0) return;
+      domain.patchSync(paths, intent => withFilterRecord(intent ?? {}, filters));
+    },
+  };
+};
 
 export { createLayerDocFilterAdapter };

@@ -27,7 +27,7 @@ import type { MapLike } from "#platform/type.js";
 const domainKit = <N extends keyof LayerDocDomainMap, D>(
   name: N,
   codec: DomainCodec<D>,
-  of: (map: MapLike) => DomainHandle<D>,
+  of: (map: MapLike, writerTag: object) => DomainHandle<D>,
 ) => ({ name, codec, of }) as const;
 
 /** The core-owned slices of the envelope. `ui` is deliberately absent: it is a

@@ -175,6 +175,10 @@ const applyLiveFields = (
  * importing this module.
  */
 class LayerPersistence {
+  /** This instance is one logical writer of the intent domain: its handle owns
+   *  only the layer dimensions this projection declares. */
+  private readonly writerTag: object = {};
+
   // ── Read ───────────────────────────────────────────────────────────
 
   /**
@@ -205,7 +209,7 @@ class LayerPersistence {
     // The intent domain of the one map record; the record version is the shape
     // gate (an older record never reaches this parser) and parseRecord owns
     // every per-field fallback, so an invalid sub-object reads as its default.
-    return parseRecord(layerIntentDomainOf(map).read());
+    return parseRecord(layerIntentDomainOf(map, this.writerTag).read());
   }
 
   // ── Write ──────────────────────────────────────────────────────────
@@ -226,7 +230,7 @@ class LayerPersistence {
     // overlaid on the latest authority. A path write composes with this
     // owner's pending ones in submission order, so a second write of another
     // dimension never replays an older getter over a newer owner's value.
-    const domain = layerIntentDomainOf(map);
+    const domain = layerIntentDomainOf(map, this.writerTag);
     const paths = livePathsOf(domain.read(), fields);
     if (paths.length === 0) return;
     domain.patch(paths, record => applyLiveFields(record ?? {}, fields, paths));

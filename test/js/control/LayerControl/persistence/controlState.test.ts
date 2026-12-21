@@ -212,25 +212,25 @@ describe("ControlStatePersistence", () => {
       vi.useRealTimers();
     });
 
-    it("never replays an older intent over a newer owner's write", () => {
-      // Two instances share the ui slice. The first one scheduled an open
-      // intent, the second closed it, and the first then schedules an
-      // unrelated dimension: an accumulated projection would replay the stale
-      // open intent, while per-call updates keep the submission order.
+    it("keeps two instances' dimensions apart and isolates an overlapping write", () => {
+      // Two instances are two owners of the ui slice. Disjoint paths both
+      // land; a second write of a path another owner holds is isolated (never
+      // applied over it), so no instance can overwrite a field it does not own.
       vi.useFakeTimers();
       const save = spySave();
       const first = makePersistence();
       const second = makePersistence();
       first.schedule({ panelOpen: () => true });
-      second.schedule({ panelOpen: () => false });
-      first.schedule({ foldedRoles: () => ({ overlay: true }) });
+      second.schedule({ foldedFolders: () => ({ a: true }) });
       first.flushAll();
-      // Only the dimensions that were ever scheduled exist on disk: an
-      // unscheduled segment is not re-stamped with an empty default.
       expect(lastData(save)).toEqual({
-        foldedRoles: { overlay: true },
-        panelOpen: false,
+        foldedFolders: { a: true },
+        panelOpen: true,
       });
+
+      second.schedule({ panelOpen: () => false });
+      second.flushAll();
+      expect((lastData(save) as { panelOpen: boolean }).panelOpen).toBe(true);
       save.mockRestore();
       vi.useRealTimers();
     });
@@ -284,9 +284,9 @@ describe("ControlStatePersistence", () => {
       const p = makePersistence();
       // The owner registered at construction: a foreign codec is refused
       // before any load could have happened.
-      expect(() => layerDocDomainOf(window.map as never, "ui", foreignCodec())).toThrow(
-        /another codec/,
-      );
+      expect(() =>
+        layerDocDomainOf(window.map as never, "ui", foreignCodec(), {}),
+      ).toThrow(/another codec/);
       expect(p.load().foldedRoles).toEqual({ overlay: true });
     });
 
@@ -304,9 +304,11 @@ describe("ControlStatePersistence", () => {
       second.destroy();
       // Released: another codec may own the slice again (it would be refused
       // with "another codec" while the ui codec is still registered).
-      layerDocDomainOf(window.map as never, "ui", foreignCodec()).submitSync(() => ({
-        foldedRoles: { base: true },
-      }));
+      layerDocDomainOf(window.map as never, "ui", foreignCodec(), {}).submitSync(
+        () => ({
+          foldedRoles: { base: true },
+        }),
+      );
       flushLayerDoc(window.map as never);
       expect(storedUi()).toEqual({ foldedRoles: { base: true } });
     });

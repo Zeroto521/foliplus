@@ -35,8 +35,11 @@ type PersistedIntent = {
   layers?: Record<string, PersistedLayer>;
 };
 
+/** One fixture reader identity: a read registers nothing it later writes. */
+const READER: object = {};
+
 const recordOf = (map: MapWithFoliplus): PersistedIntent =>
-  (layerIntentDomainOf(map as never).read() ?? {}) as PersistedIntent;
+  (layerIntentDomainOf(map as never, READER).read() ?? {}) as PersistedIntent;
 
 const runtimes = new WeakMap<MapWithFoliplus, FilterRuntime>();
 

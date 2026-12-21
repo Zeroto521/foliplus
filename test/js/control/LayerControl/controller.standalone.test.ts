@@ -13,6 +13,10 @@ import {
   layerIntentDomainOf,
 } from "#core/layer/index.js";
 
+/** The seed's logical writer identity: it runs before the controller's owners
+ *  exist, so its whole-domain write is legal while it is the only owner. */
+const SEED_WRITER: object = {};
+
 const storedIntent = (map: unknown): Record<string, any> | undefined =>
   (
     JSON.parse(window.localStorage.getItem(layerDocKeyOf(map as never)) ?? "null") as {
@@ -138,7 +142,7 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
     const { manager, map } = initFixture({
       beforeController: m => {
         (window as unknown as { map: unknown }).map = m;
-        layerIntentDomainOf(m as never).submitSync(
+        layerIntentDomainOf(m as never, SEED_WRITER).submitSync(
           () =>
             ({
               renamedNames: {},

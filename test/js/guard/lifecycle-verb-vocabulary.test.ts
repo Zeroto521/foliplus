@@ -96,7 +96,6 @@ const VERB_CONTRACT = {
       "disposePersistence",
       "disposeRailAdapter",
       "disposeSavedBounds",
-      "disposeUiDomain",
     ],
   },
   retire: {
