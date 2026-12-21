@@ -107,6 +107,21 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it("accepts the storage suffix in an identity record", () => {
+    // The suffix now also lives beside the artifact id in IDENTITY; that field
+    // is the same storage key, not a filterStore source name.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-identity-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      'const IDENTITY = {\n  namespace: "foliplus.measure",\n  storageSuffix: "measure",\n} as const;\n',
+    );
+    expect(findBareFilterSourceKeys(dir)).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it("accepts a scopedStorageKey call formatted across lines", () => {
     // The balanced-call stripper works on source text, not on one line: a
     // wrapped call is still a storage suffix, not a filterStore source drift.
