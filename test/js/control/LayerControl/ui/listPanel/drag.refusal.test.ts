@@ -137,6 +137,62 @@ describe("a refused hover never commits", () => {
     expect(showHint).toHaveBeenCalled();
   });
 
+  it("commits nothing when a group is dropped on another group's middle", () => {
+    const { manager, ui } = folderFixture(["a", "b"]);
+    manager.registerLayer({
+      id: "G1",
+      name: "G1",
+      role: "overlay",
+      layer: groupLayerFixture(),
+    });
+    manager.registerLayer({
+      id: "G2",
+      name: "G2",
+      role: "overlay",
+      layer: groupLayerFixture(),
+    });
+    const target = rowOf(ui, "G2");
+    pinRect(target, 100, 36);
+    const reorder = vi.spyOn(ui.c, "reorderLayer");
+    handleDragStart(ui, dragEvent(rowOf(ui, "G1"), { effectAllowed: "" }));
+
+    const dataTransfer = transfer();
+    handleDragOver(ui, dragEvent(target, dataTransfer, 118));
+    expect(dataTransfer.dropEffect).toBe("none");
+
+    handleDrop(ui, dragEvent(target, {}, 118));
+
+    expect(reorder).not.toHaveBeenCalled();
+  });
+
+  it("still reorders a group dropped on another group's edge", () => {
+    const { manager, ui } = folderFixture(["a", "b"]);
+    manager.registerLayer({
+      id: "G1",
+      name: "G1",
+      role: "overlay",
+      layer: groupLayerFixture(),
+    });
+    manager.registerLayer({
+      id: "G2",
+      name: "G2",
+      role: "overlay",
+      layer: groupLayerFixture(),
+    });
+    const target = rowOf(ui, "G2");
+    pinRect(target, 100, 36);
+    const before = manager.layers.map(layer => layer.id);
+    handleDragStart(ui, dragEvent(rowOf(ui, "G1"), { effectAllowed: "" }));
+
+    const dataTransfer = transfer();
+    handleDragOver(ui, dragEvent(target, dataTransfer, 102));
+    expect(dataTransfer.dropEffect).toBe("move");
+
+    handleDrop(ui, dragEvent(target, {}, 102));
+
+    expect(manager.layers.map(layer => layer.id)).not.toEqual(before);
+  });
+
   it("keeps the layer in its folder when the reorder is refused", () => {
     // The folder move ran before the reorder veto: a cross-role target first
     // pulled the layer out of its folder, then showed the refusal.
