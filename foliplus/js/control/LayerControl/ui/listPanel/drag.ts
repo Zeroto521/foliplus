@@ -256,8 +256,9 @@ const layerDropRefusal = (
     if (zone === "into" && isGroupDrag(ui, draggedEntry.id)) return "no_nest";
     return null;
   }
-  const targetId = targetRow.layer?.id ?? null;
-  if (!targetId) return null;
+  // A non-folder row reaching the verdict is a registered layer: both callers
+  // resolve its registry index first, and a row without a layer id has none.
+  const targetId = targetRow.layer!.id;
   // A group never nests inside a folder (a member row is the same rule reached
   // from the inside) nor inside another group's middle.
   if (isGroupDrag(ui, draggedEntry.id)) {
@@ -266,7 +267,7 @@ const layerDropRefusal = (
   }
   const dragged = dragIdx(ui, draggedEntry);
   const targetIdx = registryIdx(ui, targetId);
-  if (dragged < 0 || targetIdx < 0) return null;
+  // The gate is total: a stale index is refused, never accepted.
   if (!ui.c.canReorderBetween(dragged, targetIdx)) return "same_role_only";
   return null;
 };
