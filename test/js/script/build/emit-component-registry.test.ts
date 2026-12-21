@@ -3,7 +3,7 @@
 // and a stale committed file fails the verify mode instead of passing silently.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildComponentRegistry,
@@ -48,6 +48,69 @@ describe("componentNames", () => {
 
   it("rejects an empty roster instead of emitting a vacuous table", () => {
     expect(() => componentNames(dump([]))).toThrow(/empty/);
+  });
+});
+
+describe("CLI entry", () => {
+  // The top-level parseArgs and the self-detection guard run at import time,
+  // so they are only reachable by re-importing with argv replaced. Trapping
+  // process.exit turns the exit into a rejection instead of killing the worker.
+  const SCRIPT = resolve(
+    process.cwd(),
+    "script",
+    "build",
+    "emit-component-registry.mjs",
+  );
+
+  const trapExit = () =>
+    vi.spyOn(process, "exit").mockImplementation(((
+      code?: string | number | null,
+    ) => {
+      throw new Error(`exit:${code}`);
+    }) as never);
+
+  const runCli = async (argv: string[]) => {
+    const original = process.argv;
+    try {
+      Object.defineProperty(process, "argv", {
+        value: argv,
+        writable: true,
+        configurable: true,
+      });
+      vi.resetModules();
+      return await import("#script/build/emit-component-registry.mjs");
+    } finally {
+      Object.defineProperty(process, "argv", {
+        value: original,
+        writable: true,
+        configurable: true,
+      });
+    }
+  };
+
+  it("--help prints the usage and exits 0", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(runCli(["node", SCRIPT, "--help"])).rejects.toThrow("exit:0");
+    expect(exit).toHaveBeenCalledWith(0);
+    expect(log.mock.calls.join("\n")).toContain("Usage:");
+  });
+
+  it("prints the error and exits 1 on an unknown flag", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(runCli(["node", SCRIPT, "--bogus"])).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error.mock.calls.join("\n")).toContain("Unknown flag: --bogus");
+  });
+
+  it("writes the registry when launched directly as a script", async () => {
+    const json = tempFile("dump.json", JSON.stringify(dump(["MeasureControl"])));
+    const out = join(tmp!, "componentRegistry.ts");
+    await runCli(["node", SCRIPT, "--json", json, "--out", out]);
+    expect(readFileSync(out, "utf-8")).toContain(
+      'MeasureControl: "MeasureControl",',
+    );
   });
 });
 
