@@ -151,7 +151,7 @@
 }
 
 /* ── Live coordinate readout ──
-   A small chip that trails the pointer while a drawing mode is armed, so the
+   A small chip that trails the pointer while a drawing mode is active, so the
    operator sees the coordinate they are about to place without moving to the
    map edge. It shares the surface with `.foliplus-measure-label`; only the
    anchor is specific to it — the cursor, not a measurement point. That anchor
@@ -170,8 +170,8 @@
   /* No entrance animation: the chip is repositioned on every mousemove, so
      `animation` would restart on each move. */
   animation: none;
-  /* Keep the last position when the chip is hidden so re-arming does not
-     visibly jump in from a corner. */
+  /* Keep the last position when the chip is hidden so re-activating does not
+      visibly jump in from a corner. */
 }
 
 /* The UA stylesheet hides `[hidden]` with `display: none`, but the explicit

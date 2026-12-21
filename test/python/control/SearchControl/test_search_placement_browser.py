@@ -18,11 +18,11 @@ from .helper_browser import (
 
 
 class TestSearchControlPlacementBrowser:
-    """B-probes: floating panel placement geometry (S2b acceptance).
+    """Floating panel placement geometry.
 
-    Exercises the kernel-driven placement: side flip (B1/B2), horizontal clamp
-    on a small viewport (B3), max-height scroll cap (B4), the map-container
-    boundary (B5), and the re-pin flush after a resize (B6).
+    Exercises the kernel-driven placement: side flip, horizontal clamp on a
+    small viewport, max-height scroll cap, the map-container boundary, and the
+    re-pin flush after a resize.
     """
 
     _make_page = staticmethod(make_search_page)
@@ -30,8 +30,8 @@ class TestSearchControlPlacementBrowser:
     _wait_panel_settled = staticmethod(wait_panel_settled)
     _geometry = staticmethod(placement_geometry)
 
-    def test_b1_flip_above_at_bottom(self, browser, tmp_path):
-        """B1: control at the viewport bottom -> panel flips above the trigger."""
+    def test_flips_above_at_viewport_bottom(self, browser, tmp_path):
+        """Control at the viewport bottom -> panel flips above the trigger."""
         with use_page(self._make_page, browser, tmp_path, position="bottomleft") as (
             page,
             errors,
@@ -49,8 +49,8 @@ class TestSearchControlPlacementBrowser:
             assert panel_up(g), f"panel did not flip above: class={g['panelClass']!r}"
             assert not errors, errors
 
-    def test_b2_below_at_top(self, browser, tmp_path):
-        """B2: control at the viewport top -> panel stays below the trigger."""
+    def test_stays_below_at_viewport_top(self, browser, tmp_path):
+        """Control at the viewport top -> panel stays below the trigger."""
         with use_page(self._make_page, browser, tmp_path, position="topleft") as (
             page,
             errors,
@@ -68,8 +68,8 @@ class TestSearchControlPlacementBrowser:
             )
             assert not errors, errors
 
-    def test_b3_horizontal_clamp_small_screen(self, browser, tmp_path):
-        """B3: 360px viewport -> the panel stays inside the viewport horizontally."""
+    def test_clamps_horizontally_on_small_viewport(self, browser, tmp_path):
+        """360px viewport -> the panel stays inside the viewport horizontally."""
         with use_page(self._make_page, browser, tmp_path, position="topright") as (
             page,
             errors,
@@ -86,8 +86,8 @@ class TestSearchControlPlacementBrowser:
             )
             assert not errors, errors
 
-    def test_b4_max_height_scroll_cap(self, browser, tmp_path):
-        """B4: tall history -> panel caps its height and scrolls, staying in view."""
+    def test_caps_height_and_scrolls(self, browser, tmp_path):
+        """Tall history -> panel caps its height and scrolls, staying in view."""
         with use_page(self._make_page, browser, tmp_path, position="topleft") as (
             page,
             errors,
@@ -114,8 +114,8 @@ class TestSearchControlPlacementBrowser:
             )
             assert not errors, errors
 
-    def test_b5_map_container_boundary(self, browser, tmp_path):
-        """B5: the panel stays inside the map container (the placement bounds).
+    def test_stays_inside_map_container(self, browser, tmp_path):
+        """The panel stays inside the map container (the placement bounds).
 
         The map is shrunk to a 600x400 box (smaller than the viewport) BEFORE the
         panel opens, so the kernel clamps to the smaller map bounds rather than the
@@ -162,8 +162,8 @@ class TestSearchControlPlacementBrowser:
             )
             assert not errors, errors
 
-    def test_b6_repin_stays_flush(self, browser, tmp_path):
-        """B6: resizing keeps the panel flush with the trigger and inside bounds."""
+    def test_repins_flush_after_resize(self, browser, tmp_path):
+        """Resizing keeps the panel flush with the trigger and inside bounds."""
         with use_page(self._make_page, browser, tmp_path, position="topleft") as (
             page,
             errors,

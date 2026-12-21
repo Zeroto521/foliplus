@@ -22,7 +22,7 @@ const ENFORCE_ORDER_DEBOUNCE_MS = 50;
  *  registrations settles in one frame instead of N. */
 const INVALIDATE_DERIVED_DEBOUNCE_MS = 50;
 /* SAVE_DEBOUNCE_MS is re-exported from core: the LayerDoc record owns the one
- *  timer, so the 100 ms value has a single declaration (model/layerDoc.ts). */
+ *  timer, so the 100 ms value has a single declaration (model/layerDoc/index.ts). */
 
 /** Drag hint cooldown. */
 const DRAG = { HINT_COOLDOWN_MS: 800 };

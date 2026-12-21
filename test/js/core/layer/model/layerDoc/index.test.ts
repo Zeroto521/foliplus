@@ -1,4 +1,4 @@
-// test/js/core/layer/model/layerDoc — the one record: typed domain owners and raw passthrough.
+// test/js/core/layer/model/layerDoc/index — the one record: typed domain owners and raw passthrough.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   flushLayerDoc,

@@ -1,18 +1,13 @@
-// core/layer/model/layerDoc — the one map-scoped LayerDoc record (order + intent + ui).
+// core/layer/model/layerDoc/record — the LayerDoc registry: one record identity and one handle per domain.
 //
-// Design: one storage key holds one record; the domain sub-objects are owned
-// by their modules (order by core/layer/model, intent/ui by the LayerControl
-// persistence classes), so a corrupt domain falls back alone instead of
-// taking the record down. The generic persistence kernel owns the in-memory
-// authority, the ordered queue, the one debounce timer and the one storage
-// write: a caller supplies only the domains it touched, and a domain it never
-// supplies keeps its current value.
-//
-// Migration and cleanup are deliberately absent: an old record is treated as
-// nonexistent and left in place. The record carries one version marker and no
-// reader dispatches on it: a record with any other version is discarded whole,
-// which is the one shape gate (the domain payloads carry no version of their
-// own). User ruling: no compatibility branches, one release note.
+// This is the LayerDoc registry, not the persistence kernel's record.ts: the
+// kernel owns the in-memory authority, the ordered queue, the one debounce timer
+// and the one storage write, while this module owns the map-scoped record
+// identity and the typed domain handles layered on top of it. The storage key is
+// spelled here and nowhere else, and a domain can only be registered through the
+// cached handle below, so a second parser for one slice is refused instead of
+// silently replacing the first.
+import type { LayerDocDomainName } from "./type.js";
 import {
   type DomainCodec,
   type DomainHandle,
@@ -41,10 +36,6 @@ const RECORD_VERSION = 2;
 /** One timer for the whole record, so two domain writers cannot race a save. */
 const SAVE_DEBOUNCE_MS = 100;
 
-/** The three slices of the one envelope. The kernel never sees these names:
- *  each owner registers its own codec for one of them. */
-type LayerDocDomain = "order" | "intent" | "ui";
-
 const layerDocKeyOf = (map: MapLike): string => scopedStorageKey(map, STORAGE_SUFFIX);
 
 /** One registered domain slice: the codec identity is part of the contract.
@@ -59,7 +50,7 @@ interface RegisteredDomain {
 /** One kernel record per map: the kernel owns the in-memory authority, the
  *  ordered queue, the debounce timer and the single storage write. */
 const recordsByMap = new WeakMap<object, RecordHandle>();
-const domainsByMap = new WeakMap<object, Map<LayerDocDomain, RegisteredDomain>>();
+const domainsByMap = new WeakMap<object, Map<LayerDocDomainName, RegisteredDomain>>();
 
 const recordOf = (map: MapLike): RecordHandle => {
   let record = recordsByMap.get(map);
@@ -80,7 +71,7 @@ const recordOf = (map: MapLike): RecordHandle => {
  *  updates of one domain merge in the queue instead of arriving as new owners. */
 const registeredDomainOf = <D>(
   map: MapLike,
-  name: LayerDocDomain,
+  name: LayerDocDomainName,
   codec: DomainCodec<D>,
 ): DomainHandle<D> => {
   let byName = domainsByMap.get(map);
@@ -107,7 +98,7 @@ const registeredDomainOf = <D>(
  *  so a second owner of the same domain can only join with the same identity. */
 const layerDocDomainOf = <D>(
   map: MapLike,
-  name: LayerDocDomain,
+  name: LayerDocDomainName,
   codec: DomainCodec<D>,
 ): DomainHandle<D> => registeredDomainOf(map, name, codec);
 
@@ -118,7 +109,7 @@ const layerDocDomainOf = <D>(
  *  teardown must never throw. */
 const layerDocDomainDispose = <D>(
   map: MapLike,
-  name: LayerDocDomain,
+  name: LayerDocDomainName,
   codec: DomainCodec<D>,
 ): void => {
   const byName = domainsByMap.get(map);
@@ -135,8 +126,8 @@ const flushLayerDoc = (map: MapLike): void => {
 
 export {
   SAVE_DEBOUNCE_MS,
-  layerDocDomainOf,
-  layerDocDomainDispose,
-  layerDocKeyOf,
   flushLayerDoc,
+  layerDocDomainDispose,
+  layerDocDomainOf,
+  layerDocKeyOf,
 };

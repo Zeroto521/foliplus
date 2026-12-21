@@ -19,6 +19,7 @@ import {
   MAP_OWNING_COMPONENTS,
   assertComponentName,
   blockedComponentsFor,
+  componentNameOf,
 } from "./component.js";
 import { suspendMapInteractions } from "#core/interaction/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -54,7 +55,7 @@ class ModeManager {
   ) {}
 
   getMode(component: string): string | null {
-    return this.modes.get(component) ?? null;
+    return this.modes.get(componentNameOf(component)) ?? null;
   }
 
   setMode(
@@ -62,11 +63,14 @@ class ModeManager {
     mode: string | null,
     suspendSkip?: (leaf: L.Layer) => boolean,
   ): void {
-    assertComponentName(component);
-    if (this.modes.get(component) === mode) return;
-    this.modes.set(component, mode);
-    if (mode !== null && suspendSkip) this.modeSkips.set(component, suspendSkip);
-    else this.modeSkips.delete(component);
+    // One resolved identity is the registry key and the payload name: the
+    // declared component name, never a blank one.
+    const owner = componentNameOf(component);
+    assertComponentName(owner);
+    if (this.modes.get(owner) === mode) return;
+    this.modes.set(owner, mode);
+    if (mode !== null && suspendSkip) this.modeSkips.set(owner, suspendSkip);
+    else this.modeSkips.delete(owner);
     // Apply the lock before announcing: a consumer that throws must not leave
     // the registry saying "Measure owns the map" while the layers still take
     // pointer events. The settled broadcast then finishes every listener.
@@ -75,7 +79,7 @@ class ModeManager {
       this.bus,
       EVENTS.MODE_CHANGE,
       {
-        component,
+        component: owner,
         mode,
       } satisfies ModeChangePayload,
       { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
@@ -134,10 +138,11 @@ class ModeManager {
    *  Used by guardBlocked to pick a specific hint text describing *why*
    *  the action is blocked (e.g. "Measurement in progress" vs generic). */
   getBlocking(component: string): string | null {
+    const target = componentNameOf(component);
     for (const [otherComp, otherMode] of this.modes) {
       if (otherMode === null) continue;
       const blocked = MODE_BLOCKS.get(otherComp);
-      if (blocked?.has(component)) return otherComp;
+      if (blocked?.has(target)) return otherComp;
     }
     return null;
   }

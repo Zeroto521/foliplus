@@ -44,7 +44,7 @@
           menuWidth: rect.width,
           // The delete entry is identified STRUCTURALLY (its data-action),
           // never by its label: the label is localized, so a text match would
-          // fail in any non-English locale. It is the widest item (its armed
+          // fail in any non-English locale. It is the widest item (its confirmation
           // label is longer than the resting one), so it must also fit its own
           // box without clipping.
           deleteEntry: (() => {

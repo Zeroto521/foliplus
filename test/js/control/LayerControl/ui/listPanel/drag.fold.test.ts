@@ -614,8 +614,8 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
     expect(ui.listPanel.dragFolder).toBeNull();
   });
 
-  it("folderDropTarget returns null when no folder drag is armed", () => {
-    // The defensive guard at drag.ts:148: a dragover with no armed folder
+  it("folderDropTarget returns null when no folder drag is active", () => {
+    // The defensive guard at drag.ts:148: a dragover with no active folder
     // drag (dragFolder null) must no-op rather than dereference it.
     const { ui } = initFixture({
       data: [

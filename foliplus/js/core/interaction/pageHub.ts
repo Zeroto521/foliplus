@@ -12,7 +12,7 @@
 // per-document one. The foliplus runtime is injected once per page
 // (foliplus-common.min.js), so every map sharing that runtime shares this hub;
 // an independent figure has its own runtime and therefore its own hub, which is
-// the intended isolation (no cross-figure key stealing). The S3e overlay
+// the intended isolation (no cross-figure key stealing). The overlay
 // registry integration follows the same contract.
 /** One host's best matching entry for a document Escape, with the fields the
  *  page-wide ordering compares. The host decides matching; the hub decides the

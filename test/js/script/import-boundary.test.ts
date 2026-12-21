@@ -187,6 +187,12 @@ const ALLOWED: ReadonlyArray<{
     reason: "runtime bootstrap imports the shared base class",
   },
   {
+    file: "BaseControl.ts",
+    spec: "#core/lifecycle/component.js",
+    reason:
+      "the base class names itself in the CONTROL_ATTACHED payload; the lifecycle barrel re-exports defineControl, which imports BaseControl, so the barrel would close a value cycle while component.ts is a zero-dependency leaf",
+  },
+  {
     file: "type/global.d.ts",
     spec: "#foliplus/config-schema.js",
     reason: "global type declaration reuses the config schema",
@@ -217,7 +223,6 @@ const G3_RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
 
 /** Exact file+spec pairs that lost their barrel path in G3. */
 const G3_RETIRED: ReadonlyArray<readonly [string, string]> = [
-  ["filter-store.fixture.ts", "#core/layer/model/persist.js"],
   [
     "control/LayerControl/ui/style/pin.test.ts",
     "#core/layer/runtime/capabilityProbe.js",
@@ -251,12 +256,6 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     spec: "#core/layer/runtime/filterStore.js",
     reason:
       "unit test of the internal store implementation; the store is deliberately absent from the public barrel after v7",
-  },
-  {
-    file: "core/layer/model/filterDoc.test.ts",
-    spec: "#core/layer/model/filterDoc.js",
-    reason:
-      "unit test of the filter segment writer; it is internal plumbing behind the core filter face, so the public barrel does not export it",
   },
   {
     file: "filter-store.fixture.ts",

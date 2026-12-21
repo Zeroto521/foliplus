@@ -208,7 +208,7 @@ const borderPickerHolder = createPickerHolder();
 /** The border's value config — the config the stroke classifies by.
  *
  *  The border owns its value independently of the fill face: no cross-face
- *  derivation (the former C8 cross-face rule is gone). A line layer's
+ *  derivation (the former cross-face rule is gone). A line layer's
  *  border paints by its own value config; a polygon/point layer's border is
  *  only the outline and never classifies by value (two states only). */
 /** The author's declared border value config (foliplus.border value mode),

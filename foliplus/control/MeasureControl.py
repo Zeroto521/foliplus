@@ -45,7 +45,7 @@ class MeasureControl(BaseControl):
     +===================================================+==================================================================================+
     | Click a measurement outside edit mode             | Does not reveal its × delete handles.                                            |
     +---------------------------------------------------+----------------------------------------------------------------------------------+
-    | Enter edit mode while a drawing mode is armed     | The drawing mode exits — edit mode and the drawing modes are mutually exclusive. |
+    | Enter edit mode while a drawing mode is active    | The drawing mode exits — edit mode and the drawing modes are mutually exclusive. |
     +---------------------------------------------------+----------------------------------------------------------------------------------+
     | Click a measurement while another shows × handles | The previous one closes; only one measurement shows handles at a time.           |
     +---------------------------------------------------+----------------------------------------------------------------------------------+
@@ -91,7 +91,7 @@ class MeasureControl(BaseControl):
 
     show_live_coords : bool, default True
         Whether to show a live longitude/latitude readout. While any drawing mode
-        is armed — and again while edit mode is on — a small chip trails the cursor
+        is active — and again while edit mode is on — a small chip trails the cursor
         for the whole time, including before the first click, so the coordinate about
         to be placed or dragged is visible instead of only the ones already placed.
         It hangs due south of the pointer, the same way the area label sits south of

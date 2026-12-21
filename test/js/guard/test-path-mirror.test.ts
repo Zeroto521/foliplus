@@ -127,6 +127,8 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/layer":
     "type declarations plus the NO_FEATURE_TREE_KINDS exclusion set; behaviour is pinned by the resolve/view and LayerFactory suites and the layer-kind vocabulary guard",
+  "core/layer/model/layerDoc/record":
+    "the LayerDoc registry mechanism (record identity, per-map domain handles, the one debounce owner) is exercised through layerDoc/index.test.ts; the extraction added no behaviour of its own",
   "core/layer/model/filterAst":
     "declaration-only filter AST shape plus the FILTER_KIND/FILTER_OP vocabulary; both tables and their union derivations are pinned by the filter-kind/filter-op vocabulary guards, and the parser/evaluator behaviour by resolve/filterEval.test.ts",
   "core/layer/model/filterSource":
@@ -144,8 +146,6 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
   "core/leaflet/markerIcon/chassis":
     "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
-  "core/lifecycle/component":
-    "component lifecycle helpers exercised through the defineControl / controlEnv suites",
   "ui/listbox/scrollIntoView":
     "DOM scroll helper exercised through the dropdown / listbox suites",
 };

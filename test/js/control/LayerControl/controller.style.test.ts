@@ -380,7 +380,7 @@ describe("LayerAPI.getStyle", () => {
     });
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "nolbl2", name: "N2", role: "overlay", layer });
-    // D1: the label block comes from the core resolution (defaults ->
+    // The label block comes from the core resolution (defaults ->
     // declaration -> intent), which always yields a complete config; the
     // capability gate only decides whether the provenance is reported.
     const snap = manager.getStyle("nolbl2");
@@ -514,8 +514,8 @@ describe("LayerAPI.getStyle", () => {
   });
 });
 
-describe("label read single source (D1)", () => {
-  // D1 moved the label merge into core/layer/resolve/dimension/label and made
+describe("label read single source", () => {
+  // The label merge moved into core/layer/resolve/dimension/label and made
   // the descriptor read the public snapshot. These pin the two ends: getStyle
   // reports the merge's provenance, and the descriptor never re-derives it.
   const makeLeaf = (props: Record<string, unknown> = {}) =>
@@ -606,7 +606,7 @@ describe("label read single source (D1)", () => {
   });
 
   it("intent wins over an author declaration on the same label key", () => {
-    // D1 P3-2: a layer with BOTH an author declaration and a stored intent is
+    // A layer with BOTH an author declaration and a stored intent is
     // the only case where the merge order is observable. Swapping
     // declared/intent in the core label seam must turn this red.
     const layer = wrap(makeLeaf({ value: 1 }));

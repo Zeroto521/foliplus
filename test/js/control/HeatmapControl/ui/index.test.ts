@@ -42,7 +42,7 @@ function setup(config: ComponentConfig = makeConfig()) {
 }
 
 /** The picker's currently-open dropdown element, or null when closed.
- *  `schemeDropdown` was removed (C3): consumers read the picker directly. */
+ *  `schemeDropdown` was removed: consumers read the picker directly. */
 const openDropdown = (ctrl: HeatmapControlUI): HTMLElement | null =>
   ctrl.schemePicker?.getDropdown() ?? null;
 

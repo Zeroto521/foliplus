@@ -1027,7 +1027,7 @@ describe("applyValueStroke", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // mode resolution migration contract — stroke side. The stroke face must wire the
 // shared resolver from fillValue.ts (not inline its own mode ?? (value ? value
-// : solid)), proven by the B0 source guard below.
+// : solid)), proven by the source guard below.
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("mode resolution contract — stroke side (Section B: migration criteria)", () => {

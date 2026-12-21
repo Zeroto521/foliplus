@@ -95,8 +95,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/lifecycle/mode.ts",
-    line: 183,
-    lines: [183],
+    line: 188,
+    lines: [188],
     reason: "mode manager owns map unload cleanup for its shortcuts",
   },
   {
@@ -157,8 +157,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/ExportControl/session.ts",
-    line: 348,
-    lines: [348, 353],
+    line: 350,
+    lines: [350, 355],
     reason: "export preview click is owned by the export session",
   },
   {
@@ -249,8 +249,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/BaseControl.ts",
-    line: 297,
-    lines: [297, 302],
+    line: 303,
+    lines: [303, 308],
     reason: "BaseControl implements the sanctioned on/onMap/effect listener lifecycle",
   },
 ];

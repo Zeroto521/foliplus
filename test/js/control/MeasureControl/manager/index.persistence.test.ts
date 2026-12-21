@@ -72,7 +72,7 @@ describe("MeasureManager — persistence", () => {
   });
 
   it("restores an id-less persisted measurement as-is (no id backfill)", () => {
-    // C5 removed the legacy id backfill: a record that predates the id field
+    // The legacy id backfill is gone: a record that predates the id field
     // is loaded unchanged (its id stays undefined) rather than getting a
     // generated one. Later onUpdate/onDelete paths that match by id simply
     // won't resolve such a row — the old data is not migrated.

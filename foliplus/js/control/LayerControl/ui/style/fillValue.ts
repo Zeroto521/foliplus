@@ -68,7 +68,7 @@ import {
  *  exists — the pre-mode record shape, where a config alone meant "paint
  *  by value". `StyleMode` is the vocabulary for both faces.
  *  Exported so the stroke face (strokeValue.ts) imports it and the migration
- *  contract (B1/B2) can drive it directly. */
+ *  contract can drive it directly. */
 const resolveModeByValue = (
   mode: StyleMode | undefined,
   value: ValueConfig | undefined,

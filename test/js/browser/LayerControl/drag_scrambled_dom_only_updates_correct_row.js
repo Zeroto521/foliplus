@@ -42,7 +42,7 @@
     );
   }
 
-  // Drag alpha onto beta's row. The session is armed with the registry entry
+  // Drag alpha onto beta's row. The session starts with the registry entry
   // itself — the drop re-resolves its position, so the swapped DOM cannot
   // re-point the move at a neighbor.
   ui.listPanel.dragEntry = m.layers[regIdx("alpha")];
