@@ -415,6 +415,17 @@
     "mainBlob": "11707c2dd645534abc877b532fce7697fafeef7a"
   },
   {
+
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "The merged production walk is 474: main's 472 (the actual-paint read adds core/layer/paint/read.ts) plus this branch's generated component registry and identity helper. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
+    "mainBlob": "c56bd05ccbed6400af5fc6fdf9520e6cd30faec5"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "This merge appends reviewed pin provenance entries; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
+    "mainBlob": "693c8414ed4251f521fff8ab55e0f7d790ca565c"
+  },
+  {
     "file": "doc/source/guide/paint.md",
     "reason": "Main squash-merged #2446 into one commit whose paint.md content is identical to this branch's base head 1c0d7e2aa. The merge of main therefore keeps the whole page plus this branch's P3 clarifications; one main-added line (the stub sentence) is reworded rather than kept verbatim, so the hunk-level check reports it. The diff against main is only the reviewed +13/-1 guide clarification and no main content is missing.",
     "mainBlob": "557af3269402a259a36fb531f502946b057c3b3c"

@@ -145,6 +145,8 @@
   "core/leafletAdapter",
   "core/lifecycle/compatibility",
   "core/lifecycle/component",
+  "core/lifecycle/componentIdentity",
+  "core/lifecycle/componentRegistry",
   "core/lifecycle/controlEnv",
   "core/lifecycle/defineControl",
   "core/lifecycle/guard",

@@ -74,9 +74,9 @@ describe("SEL", () => {
   });
 });
 
-describe("ID", () => {
+describe("IDENTITY.idPrefix", () => {
   it("is the canvas identifier", () => {
-    expect(CONST.ID).toBe("foliplus_heatmap");
+    expect(CONST.IDENTITY.idPrefix).toBe("foliplus_heatmap");
   });
 });
 
@@ -113,16 +113,20 @@ describe("LABEL", () => {
 
 describe("generateId", () => {
   it("returns the default ID when no namespace is provided", () => {
-    expect(generateId(CONST.ID)).toBe("foliplus_heatmap");
-    expect(generateId(CONST.ID, undefined)).toBe("foliplus_heatmap");
+    expect(generateId(CONST.IDENTITY.idPrefix)).toBe("foliplus_heatmap");
+    expect(generateId(CONST.IDENTITY.idPrefix, undefined)).toBe("foliplus_heatmap");
   });
 
   it("returns a namespaced ID when namespace is provided", () => {
-    expect(generateId(CONST.ID, "map2")).toBe("foliplus_heatmap_map2");
-    expect(generateId(CONST.ID, "custom")).toBe("foliplus_heatmap_custom");
+    expect(generateId(CONST.IDENTITY.idPrefix, "map2")).toBe("foliplus_heatmap_map2");
+    expect(generateId(CONST.IDENTITY.idPrefix, "custom")).toBe(
+      "foliplus_heatmap_custom",
+    );
   });
 
-  it("uses ID constant as prefix for namespaced IDs", () => {
-    expect(generateId(CONST.ID, "ns")).toBe(`${CONST.ID}_ns`);
+  it("uses the identity prefix for namespaced IDs", () => {
+    expect(generateId(CONST.IDENTITY.idPrefix, "ns")).toBe(
+      `${CONST.IDENTITY.idPrefix}_ns`,
+    );
   });
 });

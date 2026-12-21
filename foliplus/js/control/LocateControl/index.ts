@@ -1,4 +1,4 @@
-import { CLASSES } from "./const.js";
+import { CLASSES, IDENTITY } from "./const.js";
 import { locateMe, removeMarker } from "./logic.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { defineControl } from "#core/lifecycle/index.js";
@@ -28,7 +28,7 @@ const config = CONFIG as ConfigLocate;
 
 const LocateControl = defineControl<unknown, ConfigLocate>({
   config,
-  ...coreOwnerNamespace("foliplus.locate"),
+  ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: CROSSHAIR,
   setup: () => ensureHint(map),

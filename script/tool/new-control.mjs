@@ -13,9 +13,10 @@
  *   npm run new-control -- FooControl
  *
  * Registration points (auto-patched):
- *   foliplus/__init__.py, core/lifecycle/component.ts, doc/source/api.rst,
- *   README.md, test/python/test_locale.py
- * Auto-derived (no patch): test_build.py COMPONENTS, vitest index.ts glob.
+ *   foliplus/__init__.py, doc/source/api.rst, README.md,
+ *   test/python/test_locale.py
+ * Auto-derived (no patch): core/lifecycle/componentRegistry.ts (from the
+ * Python schema dump), test_build.py COMPONENTS, vitest index.ts glob.
  */
 import { help, parseArgs as parseArgsCore } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
@@ -154,14 +155,6 @@ const patchInitPy = (text, name) => {
     },
   );
 };
-
-/** Add `Name: "Name",` to COMPONENTS. */
-const patchComponentTs = (text, name) =>
-  insertSortedLine(
-    text,
-    { start: "const COMPONENTS = {", end: "} as const;" },
-    `${name}: "${name}",`,
-  );
 
 /** Add the control to the api.rst autosummary list. */
 const patchApiRst = (text, name) => {
@@ -399,9 +392,6 @@ const scaffoldControl = (opts, root = ROOT) => {
   }
 
   patchFile(abs("foliplus", "__init__.py"), t => patchInitPy(t, name));
-  patchFile(abs("foliplus", "js", "core", "lifecycle", "component.ts"), t =>
-    patchComponentTs(t, name),
-  );
   patchFile(abs("doc", "source", "api.rst"), t => patchApiRst(t, name));
   patchFile(abs("README.md"), t => patchReadme(t, name, description, icon));
   patchFile(abs("script", "check", "scan-locale-key.mjs"), t =>
@@ -437,10 +427,15 @@ Manual next steps:
   1. Implement buildDOM() / __init__ kwargs / _config_fields as needed
   2. Add real locale strings to foliplus/locale/${name}.{en,zh}.json
      (test_locale.py derives _JS_USED_KEYS dynamically via scan-locale-key.mjs)
-  3. If the control participates in mode locking or EventBus, register it in
-     foliplus/js/core/mode.ts and foliplus/js/core/event/const.ts
-  4. If the control exposes a typed CONFIG shape, extend foliplus/js/type/global.d.ts
-  5. Run: make build-js-dev && make test-python && npm test
+  3. Regenerate the JSON-derived artifacts (the roster and the CONFIG schema):
+     python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json
+     node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json
+     node script/build/emit-component-registry.mjs --json foliplus/.build/js/config-schema.json
+  4. If the control participates in mode locking or EventBus, give it a role in
+     MODE_ROLE (foliplus/js/core/lifecycle/component.ts) and register its
+     events in foliplus/js/core/event/const.ts
+  5. If the control exposes a typed CONFIG shape, extend foliplus/js/type/global.d.ts
+  6. Run: make build-js-dev && make test-python && npm test
 `);
 };
 
@@ -454,7 +449,6 @@ export {
   main,
   parseArgs,
   patchApiRst,
-  patchComponentTs,
   patchInitPy,
   patchLocaleKeys,
   patchReadme,

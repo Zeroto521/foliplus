@@ -104,7 +104,7 @@ class MeasureStore {
    *  Persisted with the measurement and exported (CSV / GeoJSON). */
   nextId(type: string): string {
     this.counter += 1;
-    return `${CONST.ID}_${type}_${Date.now()}_${this.counter}`;
+    return `${CONST.IDENTITY.idPrefix}_${type}_${Date.now()}_${this.counter}`;
   }
 
   // ── Mutations (each persists + emits) ───────────────────────────────

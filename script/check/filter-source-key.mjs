@@ -63,14 +63,23 @@ const blankBalancedCall = (src, opener) => {
 /**
  * The storage-key suffix is single-sourced in a module-level declaration:
  * `const STORAGE_SUFFIX = "measure" as const;` (also `export const`, an
- * explicit `: string` annotation, and a trailing `satisfies` clause). That
- * declaration is a storage key (the same record, the same word) — not a
- * filterStore source name — so strip it too. A bare `"measure"` literal
- * OUTSIDE both forms (a scoped key call or the STORAGE_SUFFIX declaration) is
- * a filter-source-key drift and must still be flagged.
+ * explicit `: string` annotation, and a trailing `satisfies` clause), or in
+ * the `storageSuffix` field of the component's identity record. Both are
+ * storage keys (the same record, the same word) — not a filterStore source
+ * name — so strip them too. A bare `"measure"` literal OUTSIDE those forms (a
+ * scoped key call or a suffix declaration) is a filter-source-key drift and
+ * must still be flagged.
  */
 const STORAGE_SUFFIX_DECL =
   /const\s+STORAGE_SUFFIX(?:\s*:\s*[^=;]+)?\s*=\s*"[^"]*"\s*(?:as\s+const|satisfies\s+[^;]+)?\s*;/g;
+const IDENTITY_SUFFIX_FIELD = /\bstorageSuffix\s*:\s*"[^"]*"/g;
+/**
+ * The identity helper takes a component stem, not a filterStore source key:
+ * `identityOf("measure")` derives the namespace, the artifact prefix and the
+ * storage suffix from the stem. Strip that helper call's argument; a bare
+ * `"measure"` anywhere else is still a filter-source-key drift.
+ */
+const IDENTITY_STEM_ARG = /\bidentityOf\s*\(\s*"[^"]*"\s*\)/g;
 
 /**
  * Find bare `"measure"` string literals in the MeasureControl source tree.
@@ -88,10 +97,10 @@ const findBareFilterSourceKeys = (root = process.cwd()) => {
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
     const src = fs.readFileSync(file, "utf8");
-    const stripped = blankBalancedCall(src, SCOPED_KEY_CALL).replace(
-      STORAGE_SUFFIX_DECL,
-      match => match.replace(/[^\r\n]/g, " "),
-    );
+    const stripped = blankBalancedCall(src, SCOPED_KEY_CALL)
+      .replace(STORAGE_SUFFIX_DECL, match => match.replace(/[^\r\n]/g, " "))
+      .replace(IDENTITY_SUFFIX_FIELD, match => match.replace(/[^\r\n]/g, " "))
+      .replace(IDENTITY_STEM_ARG, match => match.replace(/[^\r\n]/g, " "));
     const lines = src.split(/\r?\n/);
     stripped.split(/\r?\n/).forEach((line, i) => {
       if (line.includes(needle)) {

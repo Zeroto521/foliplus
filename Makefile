@@ -145,6 +145,7 @@ config-schema-verify:
 	@mkdir -p foliplus/.build/js
 	python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json
 	node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json --verify
+	node script/build/emit-component-registry.mjs --json foliplus/.build/js/config-schema.json --verify
 	python script/check/config_key_style.py --dump foliplus/.build/js/config-schema.json
 
 # Declaration guide key index: generated from the Python key vocabulary, so a

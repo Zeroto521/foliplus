@@ -1,4 +1,10 @@
 // LocateControl constants — CSS class names for the locate shell.
+import { identityOf } from "#core/lifecycle/index.js";
+
+/** This component's identity tokens: the owner namespace is the capability
+ *  authority. */
+const IDENTITY = identityOf("locate");
+
 const CLASSES = {
   /** The locate control button (the TOOL_BTN shell composite). */
   LOCATE_BTN: "foliplus-locate-btn",
@@ -6,4 +12,4 @@ const CLASSES = {
   LOADING: "loading",
 } as const;
 
-export { CLASSES };
+export { CLASSES, IDENTITY };

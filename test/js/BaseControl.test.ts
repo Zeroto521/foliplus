@@ -30,6 +30,7 @@ describe("BaseControl", () => {
     const container = document.createElement("div");
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return container;
       }
@@ -42,6 +43,7 @@ describe("BaseControl", () => {
 
   it("disables click/scroll propagation on the container", () => {
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -57,6 +59,7 @@ describe("BaseControl", () => {
     const seen: unknown[] = [];
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -235,6 +238,7 @@ describe("BaseControl", () => {
     const seen: unknown[] = [];
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -257,6 +261,7 @@ describe("BaseControl", () => {
     const container = document.createElement("div");
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return container;
       }
@@ -273,6 +278,7 @@ describe("BaseControl", () => {
     // map without foliplus: ensureEvents installs a bus, emit is a no-op —
     // onAdd must not throw.
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -286,6 +292,7 @@ describe("BaseControl", () => {
     const destroy = vi.fn();
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -306,6 +313,7 @@ describe("BaseControl", () => {
     // The signal is not readable before the first onAdd (detached read
     // is a lifecycle bug, so the getter throws).
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -334,6 +342,7 @@ describe("BaseControl", () => {
     // The signal-based path: `on` calls addEventListener with the shared
     // signal, so the browser owns teardown. No L.DomEvent.on/off here.
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -368,6 +377,7 @@ describe("BaseControl", () => {
 
   it("`on` returns an early-unbind function that unbinds while attached", () => {
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -396,6 +406,7 @@ describe("BaseControl", () => {
     // browser cannot find it — the trap the pre-refactor `listenDOM`
     // signature could not even express.
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -434,6 +445,7 @@ describe("BaseControl", () => {
     const handler = vi.fn();
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -459,6 +471,7 @@ describe("BaseControl", () => {
     const fn = vi.fn();
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -479,6 +492,7 @@ describe("BaseControl", () => {
     const fn = vi.fn();
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -496,6 +510,7 @@ describe("BaseControl", () => {
 
   it("onRemove is idempotent (safe to call twice)", () => {
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -520,6 +535,7 @@ describe("BaseControl", () => {
     const cleanup = vi.fn();
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -545,6 +561,7 @@ describe("BaseControl", () => {
     const d = { cancel };
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -565,6 +582,7 @@ describe("BaseControl", () => {
     const obs = { disconnect };
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -581,6 +599,7 @@ describe("BaseControl", () => {
 
   it("effect tolerates a setup closure that returns void", () => {
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -604,6 +623,7 @@ describe("BaseControl", () => {
     vi.spyOn(console, "warn").mockImplementation(warn);
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -648,6 +668,7 @@ describe("BaseControl", () => {
     // component accidentally registering a listener in destroy()).
     // The next onAdd installs a fresh one.
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -666,6 +687,7 @@ describe("BaseControl", () => {
     // signal passed to addEventListener must be identical so aborting
     // the control lifecycle actually cancels those fetches too.
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -774,6 +796,7 @@ describe("BaseControl", () => {
     const destroy = vi.fn();
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -799,6 +822,7 @@ describe("BaseControl", () => {
     const cleanup = vi.fn();
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -824,6 +848,7 @@ describe("BaseControl", () => {
     const later = vi.fn();
 
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }
@@ -871,6 +896,7 @@ describe("BaseControl", () => {
     // also catches an alias re-added in assignment form
     // (`this.listenDOM = ...`): that never appears on the prototype.
     class TestCtrl extends BaseControl {
+      static componentName = "TestCtrl";
       buildDOM() {
         return document.createElement("div");
       }

@@ -18,7 +18,7 @@ import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
 
 class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
   config: CONFIG as ConfigHeatmap,
-  ...coreOwnerNamespace("foliplus.heatmap"),
+  ...coreOwnerNamespace(CONST.IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_HEXAGON,
   setup: () => ensureLayerAPI(map),

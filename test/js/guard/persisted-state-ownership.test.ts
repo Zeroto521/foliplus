@@ -8,6 +8,7 @@ import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { identityOf } from "#core/lifecycle/index.js";
 
 const JS_ROOT = join(process.cwd(), "foliplus/js");
 const MIN_REASON_LENGTH = 20;
@@ -32,7 +33,7 @@ const OWNERSHIP: Record<string, { owner: string; kind: StateClass; reason: strin
     reason:
       "Heatmap panel selection and style cache; label/border preferences are pending a move to layer_doc.intent",
   },
-  export_rect: {
+  export: {
     owner: "control/ExportControl/persistence.ts",
     kind: "COMPONENT_PRIVATE",
     reason: "the export preview rectangle is the component's own viewport",
@@ -54,9 +55,15 @@ const suffixDeclarations = (sources: Map<string, string>): Map<string, string> =
   const out = new Map<string, string>();
   for (const [rel, src] of sources) {
     const code = codeOnly(src);
-    const re = /const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1/g;
-    let match: RegExpExecArray | null;
-    while ((match = re.exec(code)) !== null) out.set(match[2], rel);
+    // Sanctioned spellings: the module-local constant, and the stem of a
+    // control's identity record when that module reads its derived suffix.
+    for (const m of code.matchAll(/const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1/g)) {
+      out.set(m[2], rel);
+    }
+    if (!/IDENTITY\.storageSuffix/.test(code)) continue;
+    for (const m of code.matchAll(/identityOf\("([^"]+)"\)/g)) {
+      out.set(identityOf(m[1]).storageSuffix, rel);
+    }
   }
   return out;
 };
@@ -70,9 +77,12 @@ const unreadableDeclarations = (sources: Map<string, string>): string[] => {
     const assignments = [...code.matchAll(/STORAGE_SUFFIX\s*=\s*/g)].length;
     const literals = [...code.matchAll(/const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1/g)]
       .length;
-    if (assignments > literals) {
+    const identityAliases = [
+      ...code.matchAll(/STORAGE_SUFFIX\s*=\s*(?:\w+\.)?storageSuffix\b/g),
+    ].length;
+    if (assignments > literals + identityAliases) {
       out.push(
-        `${rel}: ${assignments - literals} STORAGE_SUFFIX assignment(s) are not string literals`,
+        `${rel}: ${assignments - literals - identityAliases} STORAGE_SUFFIX assignment(s) are not string literals`,
       );
     }
   }
@@ -150,7 +160,7 @@ describe("persisted state ownership", () => {
     expect(declared.size).toBeGreaterThanOrEqual(5);
     expect(unreadableDeclarations(sources)).toEqual([]);
     expect([...declared.keys()].sort()).toEqual([
-      "export_rect",
+      "export",
       "heatmap",
       "layer_doc",
       "measure",

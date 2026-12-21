@@ -23,26 +23,13 @@
  */
 import { readFileSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
-import { format, resolveConfig } from "prettier";
+import { format } from "prettier";
 import { fileURLToPath, pathToFileURL } from "url";
 import { help, parseArgs } from "#script/args.mjs";
+import { PrettierOptions } from "#script/build/prettierConfig.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..", "..");
-
-// `format()` does not load the repo config on its own, so bare defaults would
-// produce a file that `format:check` (printWidth 88 + the import-sort plugin)
-// rejects. Resolved once at import; empty when no config is found.
-//
-// The argument must be a *file* path, not a directory: resolveConfig() looks
-// up from the directory *containing* the path, so a directory argument skips
-// that directory -- which resolved a sibling checkout's config locally and
-// nothing at all in CI, leaving format() on bare prettier defaults.
-// See emit-config-schema.mjs for the incident this caused.
-const PrettierOptions =
-  (await resolveConfig(resolve(ROOT, "package.json"), {
-    editorconfig: false,
-  })) ?? {};
 
 const SPEC = {
   json: {

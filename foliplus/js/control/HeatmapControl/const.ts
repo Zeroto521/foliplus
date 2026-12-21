@@ -2,6 +2,7 @@
 // ``import * as CONST`` so callers keep the ``CONST.X`` access pattern.
 // Only pure static constants live here; CONFIG-derived values are accessed
 // via ``CONFIG.*`` directly in the consuming code.
+import { identityOf } from "#core/lifecycle/index.js";
 import { scopedStorageKey } from "#platform/storage.js";
 import { DEFAULT_LABEL_COLOR, LABEL_SIZE } from "#ui/index.js";
 
@@ -36,7 +37,11 @@ const H3 = {
   RES_FALLBACK: 12,
 };
 
-const ID = "foliplus_heatmap";
+/** This component's identity tokens. They are independent facts that happen to
+ *  share a stem: the namespace is the capability authority, the id prefix names
+ *  external artifacts and the storage suffix scopes the persisted record. They
+ *  are declared together and read, never derived from one another. */
+const IDENTITY = identityOf("heatmap");
 
 const AGG = {
   DEFAULT: CONFIG.agg,
@@ -90,14 +95,11 @@ const SEL = {
   SCHEME_BAR_INNER: ".foliplus-heatmap-scheme-bar-inner",
 };
 
-/** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = "heatmap" as const;
-
 /** Persistent storage key for heatmap configuration + the record shape's
  * version stamp (positive integer, incremented only when the record shape
  * changes; the reader accepts only the current version and discards an older
  * or pre-envelope record — no migration). */
-const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX) };
+const STORAGE = { KEY: scopedStorageKey(map, IDENTITY.storageSuffix) };
 const RECORD_VERSION = 3;
 
 const DATA_ATTR = {
@@ -114,4 +116,15 @@ const DATA_ATTR = {
   BTN_CLEAR: "data-heatmap-btn-clear",
 };
 
-export { AGG, CLASSES, DATA_ATTR, H3, ID, LABEL, SEL, STORAGE, RECORD_VERSION, TIMING };
+export {
+  AGG,
+  CLASSES,
+  DATA_ATTR,
+  H3,
+  IDENTITY,
+  LABEL,
+  SEL,
+  STORAGE,
+  RECORD_VERSION,
+  TIMING,
+};

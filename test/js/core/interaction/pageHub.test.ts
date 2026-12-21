@@ -18,7 +18,7 @@ interface Host {
   collectEscapeCandidates: ReturnType<
     typeof vi.fn<(event: KeyboardEvent) => HubCandidate[]>
   >;
-  unregister: ReturnType<typeof vi.fn<(component: string) => void>>;
+  unregisterRegistration: ReturnType<typeof vi.fn<(registration: number) => void>>;
 }
 
 const candidate = (over: Partial<HubCandidate> = {}): HubCandidate => ({
@@ -36,7 +36,7 @@ const makeHost = (candidates: HubCandidate[] = []): Host => ({
   collectEscapeCandidates: vi.fn<(event: KeyboardEvent) => HubCandidate[]>(
     () => candidates,
   ),
-  unregister: vi.fn<(component: string) => void>(),
+  unregisterRegistration: vi.fn<(registration: number) => void>(),
 });
 
 // Hosts currently joined, so a failed case never leaks a hub into the next one.
@@ -98,8 +98,8 @@ describe("pageHub", () => {
     const el = document.createElement("input");
     wrapper.appendChild(el);
 
-    trackElement(host, el, "A");
-    trackElement(host, el, "A");
+    trackElement(host, el, 1);
+    trackElement(host, el, 1);
     expect(observe).toHaveBeenCalledTimes(1);
 
     // A text-node removal is not an element removal: the tracked element stays.
@@ -108,12 +108,12 @@ describe("pageHub", () => {
     wrapper.removeChild(text);
     await Promise.resolve();
     await Promise.resolve();
-    expect(host.unregister).not.toHaveBeenCalled();
+    expect(host.unregisterRegistration).not.toHaveBeenCalled();
 
     wrapper.removeChild(el);
     await Promise.resolve();
     await Promise.resolve();
-    expect(host.unregister).toHaveBeenCalledWith("A");
+    expect(host.unregisterRegistration).toHaveBeenCalledWith(1);
 
     leave(host);
     expect(disconnect).toHaveBeenCalledTimes(1);
@@ -125,16 +125,16 @@ describe("pageHub", () => {
     const b = join(makeHost());
     const el = document.createElement("input");
     document.body.appendChild(el);
-    trackElement(a, el, "A");
-    trackElement(b, el, "B");
+    trackElement(a, el, 1);
+    trackElement(b, el, 2);
 
     leave(a);
     el.remove();
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(a.unregister).not.toHaveBeenCalled();
-    expect(b.unregister).toHaveBeenCalledWith("B");
+    expect(a.unregisterRegistration).not.toHaveBeenCalled();
+    expect(b.unregisterRegistration).toHaveBeenCalledWith(2);
     el.remove();
   });
 
@@ -207,7 +207,7 @@ describe("pageHub", () => {
     const host = join(makeHost());
     const el = document.createElement("input");
     document.body.appendChild(el);
-    trackElement(host, el, "A");
+    trackElement(host, el, 1);
     const other = document.createElement("div");
     document.body.appendChild(other);
     other.remove();
@@ -215,26 +215,26 @@ describe("pageHub", () => {
     await Promise.resolve();
     // The tracked element is still in the document: the observer pass must
     // skip it, not unregister it.
-    expect(host.unregister).not.toHaveBeenCalled();
+    expect(host.unregisterRegistration).not.toHaveBeenCalled();
     // It is still tracked, so its real removal still unregisters.
     el.remove();
     await Promise.resolve();
     await Promise.resolve();
-    expect(host.unregister).toHaveBeenCalledWith("A");
+    expect(host.unregisterRegistration).toHaveBeenCalledWith(1);
   });
 
   it("a host that leaves during an unregister callback does not abort the observer pass", async () => {
     const leaving = join(makeHost());
     const other = join(makeHost());
     // A host may unload (and thus release the hub) from inside unregister.
-    leaving.unregister.mockImplementation(() => releasePageHub(leaving));
+    leaving.unregisterRegistration.mockImplementation(() => releasePageHub(leaving));
     const first = document.createElement("input");
     const second = document.createElement("input");
     const third = document.createElement("input");
     document.body.append(first, second, third);
-    trackElement(leaving, first, "A");
-    trackElement(leaving, second, "B");
-    trackElement(other, third, "C");
+    trackElement(leaving, first, 1);
+    trackElement(leaving, second, 2);
+    trackElement(other, third, 3);
     first.remove();
     second.remove();
     third.remove();
@@ -242,8 +242,8 @@ describe("pageHub", () => {
     await Promise.resolve();
     // The re-entrant release untracked the leaving host's remaining element;
     // the pass skips it and still reaches the next host's element.
-    expect(leaving.unregister).toHaveBeenCalledWith("A");
-    expect(other.unregister).toHaveBeenCalledWith("C");
+    expect(leaving.unregisterRegistration).toHaveBeenCalledWith(1);
+    expect(other.unregisterRegistration).toHaveBeenCalledWith(3);
   });
 
   it("arbitrates Escape across hosts: exactly one candidate consumes", () => {

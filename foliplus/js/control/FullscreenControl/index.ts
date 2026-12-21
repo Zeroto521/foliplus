@@ -1,5 +1,5 @@
 import { FULLSCREEN_CHANGE } from "./api.js";
-import { CLASSES, containerId } from "./const.js";
+import { CLASSES, IDENTITY, containerId } from "./const.js";
 import * as SVGs from "./icon.js";
 import {
   buildFullscreenChangeHandler,
@@ -18,7 +18,7 @@ const config = CONFIG as ConfigFullscreen;
 
 const FullscreenControl = defineControl<unknown, ConfigFullscreen>({
   config,
-  ...coreOwnerNamespace("foliplus.fullscreen"),
+  ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_MAXIMIZE,
   setup: () => ensureHint(map),

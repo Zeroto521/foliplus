@@ -1,4 +1,4 @@
-import { AUTOCOMPLETE, CLASSES, MODE } from "./const.js";
+import { AUTOCOMPLETE, CLASSES, IDENTITY, MODE } from "./const.js";
 import * as SVGs from "./icon.js";
 import { bindEvents, initFromUrl } from "./interaction.js";
 import {
@@ -33,7 +33,7 @@ import {
 
 class SearchControl extends defineControl<unknown, ConfigSearch>({
   config: CONFIG as ConfigSearch,
-  ...coreOwnerNamespace("foliplus.search"),
+  ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_SEARCH,
   setup: () => ensureHint(map),
