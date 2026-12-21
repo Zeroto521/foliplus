@@ -19,12 +19,20 @@ import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { LAYER_API_CAPABILITIES } from "#core/layer/index.js";
 import {
+  EVENTS_ENTRIES_FLOOR,
+  EVENT_REFERENCES_FLOOR,
+  NO_EMITTER_DECLARATIONS,
+  SCANNED_FILES_FLOOR,
+  collectEventReferences,
   findEventCatalogDrift,
   findEventNameDrift,
+  findScanFloorViolations,
+  findUndeclaredEvents,
   main,
   parseEventCatalog,
   parseEventPolicies,
   parseEvents,
+  productionSources,
   runCli,
   sourceOfPolicies,
 } from "#script/check/event-name.mjs";
@@ -420,6 +428,121 @@ describe("event-name CLI", () => {
     } finally {
       process.exitCode = original;
       spy.mockRestore();
+    }
+  });
+});
+
+/**
+ * The emitter declaration matrix: every EVENTS entry must be named as
+ * `EVENTS.<KEY>` from production code (component-owned control/** included) or
+ * declared in NO_EMITTER_DECLARATIONS with a reason. Each red case injects one
+ * hypothetical entry/source so the detector is proven without touching the
+ * production constant; the real dictionary is checked by the first case.
+ */
+describe("event emitter declaration matrix", () => {
+  /** One synthetic production source map. */
+  const sourcesOf = (text: string): Record<string, string> => ({
+    "foliplus/js/Probe.ts": text,
+  });
+  /** One synthetic EVENTS entry (the value is irrelevant to coverage). */
+  const entry = (key: string) => ({ key, value: "foliplus:probe:x", line: 0 });
+
+  it("finds a code reference for every real EVENTS entry and clears the floors", () => {
+    const sources = productionSources(process.cwd());
+    const references = collectEventReferences(sources);
+    const referenceCount = [...references.values()].reduce((sum, n) => sum + n, 0);
+    // Non-vacuous: the real scan is bigger than every lower bound.
+    expect(Object.keys(sources).length).toBeGreaterThanOrEqual(SCANNED_FILES_FLOOR);
+    expect(referenceCount).toBeGreaterThanOrEqual(EVENT_REFERENCES_FLOOR);
+    expect(realEntries().length).toBeGreaterThanOrEqual(EVENTS_ENTRIES_FLOOR);
+    expect(findUndeclaredEvents(realEntries(), references)).toEqual([]);
+    expect(
+      findScanFloorViolations({
+        fileCount: Object.keys(sources).length,
+        referenceCount,
+        entryCount: realEntries().length,
+      }),
+    ).toEqual([]);
+  });
+
+  it("turns RED on an event with no emitter and no declaration", () => {
+    const violations = findUndeclaredEvents([entry("PROBE_DEAD")], new Map(), {});
+    expect(violations).toHaveLength(1);
+    expect(violations[0].reason).toMatch(
+      /EVENTS\.PROBE_DEAD has no emitter and no NO_EMITTER declaration/,
+    );
+  });
+
+  it("turns RED when the only mention is in a comment or a string", () => {
+    const references = collectEventReferences(
+      sourcesOf(
+        [
+          "// EVENTS.PROBE_DEAD",
+          "/* EVENTS.PROBE_DEAD */",
+          'const message = "EVENTS.PROBE_DEAD";',
+          "const label = `EVENTS.PROBE_DEAD`;",
+        ].join("\n"),
+      ),
+    );
+    expect(references.has("PROBE_DEAD")).toBe(false);
+    expect(findUndeclaredEvents([entry("PROBE_DEAD")], references)).not.toEqual([]);
+  });
+
+  it("keeps a template interpolation as a code reference", () => {
+    // `${...}` is code, not template text: masking must not swallow it.
+    const references = collectEventReferences(
+      sourcesOf("const label = `event: ${EVENTS.PROBE_LIVE}`;"),
+    );
+    expect(references.get("PROBE_LIVE")).toBe(1);
+    expect(findUndeclaredEvents([entry("PROBE_LIVE")], references)).toEqual([]);
+  });
+
+  it("turns GREEN on a real emitter reference", () => {
+    const references = collectEventReferences(
+      sourcesOf("publish(bus, EVENTS.PROBE_LIVE, { id });"),
+    );
+    expect(references.get("PROBE_LIVE")).toBe(1);
+    expect(findUndeclaredEvents([entry("PROBE_LIVE")], references)).toEqual([]);
+  });
+
+  it("turns RED on a stale, unknown or reasonless NO_EMITTER declaration", () => {
+    const references = collectEventReferences(
+      sourcesOf("publish(bus, EVENTS.PROBE_LIVE);"),
+    );
+    expect(
+      findUndeclaredEvents([entry("PROBE_LIVE")], references, {
+        PROBE_LIVE: "believed dead",
+      }).some(v => /stale NO_EMITTER declaration/.test(v.reason)),
+    ).toBe(true);
+    expect(
+      findUndeclaredEvents([], new Map(), { PROBE_GHOST: "no such event" }).some(v =>
+        /unknown EVENTS key/.test(v.reason),
+      ),
+    ).toBe(true);
+    expect(
+      findUndeclaredEvents([entry("PROBE_LIVE")], new Map(), {
+        PROBE_LIVE: "  ",
+      }).some(v => /empty reason/.test(v.reason)),
+    ).toBe(true);
+  });
+
+  it("turns RED when the scan is below its floor", () => {
+    expect(
+      findScanFloorViolations({ fileCount: 0, referenceCount: 0, entryCount: 0 }).map(
+        v => v.reason,
+      ),
+    ).toEqual([
+      expect.stringMatching(/0 production files, below the floor/),
+      expect.stringMatching(/0 EVENTS\.<KEY> references, below the floor/),
+      expect.stringMatching(/0 EVENTS entries, below the floor/),
+    ]);
+  });
+
+  it("keeps the one controlled declaration table exact and reasoned", () => {
+    const keys = new Set(realEntries().map(e => e.key));
+    for (const [key, reason] of Object.entries(NO_EMITTER_DECLARATIONS)) {
+      expect(keys.has(key)).toBe(true);
+      expect(reason.trim().length).toBeGreaterThan(0);
     }
   });
 });
