@@ -696,6 +696,12 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // and this case is about resolving the API without the folium global.
     const renderSpy = vi.spyOn(mgr, "renderHexagons").mockImplementation(() => {});
     const saved = (window as unknown as { map?: unknown }).map;
+    const restore = (): void => {
+      // Put back exactly what was there: assigning undefined would leave an
+      // own `map` property behind when the global did not exist.
+      if (saved === undefined) delete (window as unknown as { map?: unknown }).map;
+      else (window as unknown as { map?: unknown }).map = saved;
+    };
     try {
       // ESM/SSR-style host: the control is mounted without the folium global,
       // so the content signal must resolve its API from the host, not `map`.
@@ -704,7 +710,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
       flushScans();
       expect(renderSpy).toHaveBeenCalled();
     } finally {
-      (window as unknown as { map?: unknown }).map = saved;
+      restore();
     }
   });
 
@@ -713,6 +719,10 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     mgr.renderHexagons();
     const renderSpy = vi.spyOn(mgr, "renderHexagons");
     const saved = (window as unknown as { map?: unknown }).map;
+    const restore = (): void => {
+      if (saved === undefined) delete (window as unknown as { map?: unknown }).map;
+      else (window as unknown as { map?: unknown }).map = saved;
+    };
     try {
       // A page with another Leaflet map under the common global name: its
       // registry does not carry this source, so reading it would skip the
@@ -729,7 +739,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
       flushScans();
       expect(renderSpy).toHaveBeenCalled();
     } finally {
-      (window as unknown as { map?: unknown }).map = saved;
+      restore();
     }
   });
 
