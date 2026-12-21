@@ -1327,9 +1327,10 @@ describe("LayerPersistence", () => {
       vi.useRealTimers();
     });
 
-    it("keeps a live layer's filter over the stored one", () => {
-      // The live projection already carries a filter slot: the generic merge
-      // must not overwrite it with the older stored value.
+    it("never writes the filter slot another owner keeps on the same layer", () => {
+      // The filter runtime owns layers[id].filter: this projection declares only
+      // its own dimensions, so a filter slot in the live state is not a write
+      // and the stored slot survives untouched.
       const stored: NonNullable<LayerFilter> = {
         kind: "atom",
         field: "score",
@@ -1359,7 +1360,7 @@ describe("LayerPersistence", () => {
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
 
       expect(lastRecord(save).layers.a?.filter).toEqual({
-        generic: { value: live, owned: true },
+        generic: { value: stored, owned: true },
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -1383,7 +1384,12 @@ describe("LayerPersistence", () => {
 
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
 
-      expect(lastRecord(save).layers.a).toEqual({ futureDimension: "kept" });
+      // The rename write declares only renamedNames: a dimension another owner
+      // wrote stays byte-identical instead of being re-projected.
+      expect(lastRecord(save).layers.a).toEqual({
+        overrides: [],
+        futureDimension: "kept",
+      });
       expect(lastRecord(save).layers.b).toEqual({ futureDimension: 7 });
 
       p.schedule({ layers: () => ({}) });
@@ -1434,15 +1440,10 @@ describe("LayerPersistence", () => {
       vi.useRealTimers();
     });
 
-    it("leaves a short-hex color on disk expanded after a write that never touches layers", () => {
-      // `schedule` re-reads what storage holds and merges only the dimensions
-      // the caller scheduled, so a write that touches only the names still
-      // round-trips the layer record. The record is parsed on the way in,
-      // which is where short hex becomes long hex — so a write that never
-      // touches layers still re-stamps disk with the normalized colors. This
-      // is the write-side half of the normalization guarantee: read is where
-      // the change happens, and every later write carries the normalized form
-      // forward rather than regressing it.
+    it("leaves a short-hex color on disk verbatim after a write that never touches layers", () => {
+      // A path-scoped write touches only the dimensions it declared: the
+      // rename below never re-projects the layer entries, so stored values a
+      // read would normalize keep their exact bytes on disk.
       seedStorage({
         layers: {
           a: {
@@ -1460,8 +1461,8 @@ describe("LayerPersistence", () => {
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
 
       expect(lastRecord(save).layers.a).toEqual({
-        fillColor: "#ff0000",
-        borderColor: "#00ff00",
+        fillColor: "#f00",
+        borderColor: "#0f0",
         overrides: ["fillColor", "borderColor"],
       });
       save.mockRestore();
@@ -1488,8 +1489,9 @@ describe("LayerPersistence", () => {
 
       flushLayerDoc(window.map);
       expect(save).toHaveBeenCalledTimes(1);
+      // Only the scheduled dimensions are written; an unscheduled segment is
+      // not re-stamped with a default.
       expect(lastRecord(save)).toEqual({
-        renamedNames: {},
         layers: { a: { visible: false, overrides: ["visible"] } },
       });
 
@@ -1763,7 +1765,6 @@ describe("no legacy fillMode alias (compat surface removed)", () => {
         filter: { generic: { value: atom, owned: true } },
       },
       onlyFilter: {
-        overrides: [],
         filter: { generic: { value: other, owned: true } },
       },
     });

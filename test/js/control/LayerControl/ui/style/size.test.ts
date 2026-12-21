@@ -430,8 +430,17 @@ describe("resetLayerSize", () => {
     expect(layer.getRadius()).toBe(12);
     expect(getIntent(ui, "overlay1", "size")).toBeUndefined();
     expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(false);
-    const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent
-      .layers?.overlay1;
+    const raw = window.localStorage.getItem(CONST.STORAGE.KEY);
+    const entry =
+      raw === null
+        ? undefined
+        : (
+            JSON.parse(raw) as {
+              intent?: {
+                layers?: Record<string, { size?: unknown; overrides?: string[] }>;
+              };
+            }
+          ).intent?.layers?.overlay1;
     expect(entry?.size).toBeUndefined();
     expect(entry?.overrides ?? []).not.toContain("size");
   });

@@ -107,7 +107,6 @@ describe("LayerControl persistence — absent live rows never revive stale field
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toEqual({
-      overrides: [],
       filter: { generic: { value: RANGE, owned: true } },
     });
     expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
