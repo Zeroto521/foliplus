@@ -26,9 +26,9 @@
 // until then the entry-layer `map` usage in index.ts and the logic layer's
 // ctrl-mediated reads are the two sanctioned shapes.
 //
-// keepNames: the generated class name is `config.name`, so `constructor.name`
-// used by BaseControl's CONTROL_ATTACHED payload and the Python browser-test
-// `window.__xxxCtrl` probes keep the declared identity.
+// keepNames: the generated class name is `config.name`, so the Python
+// browser-test `window.__xxxCtrl` probes keep the declared identity. The
+// CONTROL_ATTACHED payload reads `CONFIG.name` directly, never the class name.
 //
 // `destroy` convention: the hook releases the manager's resources and does NOT
 // touch `this.manager` — the factory nulls it once, unconditionally, so

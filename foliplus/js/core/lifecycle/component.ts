@@ -91,8 +91,9 @@ const declaredName = (candidate: string | undefined): string | undefined => {
  * Precedence: the runtime `CONFIG.name` (what `defineControl` installs on the
  * instance, and the key every per-map registry uses) → an explicit
  * `static componentName` on the class (the fallback for a control that does
- * not use `defineControl`, so it has no CONFIG.name) → the class name
- * (`constructor.name`) → `"anonymous"` when nothing is named.
+ * not use `defineControl`, so it has no CONFIG.name) → `"anonymous"` when
+ * nothing is named. The class name is deliberately not a source: the release
+ * build minifies it (`keepNames` is dev-only), so it is not a stable identity.
  *
  * A string is a name the caller already resolved (the mode registry's
  * argument): it is trimmed, and a blank one reads as `"anonymous"` instead of
@@ -108,7 +109,6 @@ const componentNameOf = (
   return (
     declaredName(source.config?.name) ??
     declaredName(source.constructor.componentName) ??
-    declaredName(source.constructor.name) ??
     UNNAMED_COMPONENT
   );
 };

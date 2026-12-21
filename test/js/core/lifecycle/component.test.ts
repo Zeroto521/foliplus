@@ -41,9 +41,9 @@ describe("componentNameOf", () => {
     expect(componentNameOf(new LegacyName())).toBe("MeasureControl");
   });
 
-  it("falls back to the class name when nothing is declared", () => {
+  it("reads an undeclared class as anonymous (the class name is minified)", () => {
     class Bare {}
-    expect(componentNameOf(new Bare())).toBe("Bare");
+    expect(componentNameOf(new Bare())).toBe("anonymous");
   });
 
   it("skips blank declarations instead of delivering an empty name", () => {
@@ -51,7 +51,7 @@ describe("componentNameOf", () => {
       static componentName = "  ";
       readonly config = { name: "" };
     }
-    expect(componentNameOf(new Blank())).toBe("Blank");
+    expect(componentNameOf(new Blank())).toBe("anonymous");
   });
 
   it("reads a class with no name as anonymous", () => {
