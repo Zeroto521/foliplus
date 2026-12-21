@@ -9,7 +9,7 @@
 // barrel below re-exports them so every existing `LayerControl/type` import
 // keeps working unchanged. `PersistedLayerState` is also imported locally
 // because `LayerPersistedRecord.layers` names it directly.
-import type { ProjectionDelta } from "./ui/apply.js";
+import type { VisibilityCommit } from "./ui/apply.js";
 import type { SchedulerFace } from "./ui/style/styleBag.js";
 import type { LayerUI } from "./ui/surface.js";
 import type { EventOrigin } from "#core/event/index.js";
@@ -183,7 +183,7 @@ type LayerDimension<D = unknown> = {
    *  (fill/border) return nothing. Style-value dimensions only — a content
    *  dimension (label) resets by deleting its config entry, so it omits this
    *  slot (see registry.ts header). */
-  reset?: (ui: LayerUI, layerId: string) => ProjectionDelta | void;
+  reset?: (ui: LayerUI, layerId: string) => VisibilityCommit | null | void;
   /** Project this dimension onto the host-facing LayerStyleSnapshot slice.
    *  The style query walks DIM_ORDER and asks each descriptor; a dimension
    *  without this face contributes nothing. The core dimension table says

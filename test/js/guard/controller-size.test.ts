@@ -68,8 +68,10 @@ const CONTROLLER = resolve(
  *  domain/styleWrite, leaving only the forwarding slots (and one shared
  *  warning sink), for the measured 2081. The LayerPersistence narrowing then
  *  drops the teardown's persistence dependency and its adapter flush/teardown
- *  methods (-2), for the measured 2079. */
-const BUDGET = 2079;
+ *  methods (-2), for the measured 2079. The visibility/change ownership slice
+ *  moved the layer-set emit into the core channel and dropped the reorder's
+ *  redundant layer event, lowering it to the measured 2058. */
+const BUDGET = 2058;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

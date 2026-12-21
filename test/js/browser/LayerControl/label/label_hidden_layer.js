@@ -34,8 +34,8 @@ fixtures => {
     await frame();
     const before = count();
     // Hide through the intent API (dispatch -> dispatchStateOp -> map.removeLayer
-    // + LAYER_CHANGE) rather than raw map.removeLayer: the label manager
-    // reads LAYER_CHANGE, not the native `layerremove`, so a direct map call
+    // + LAYER_SHOWN_CHANGED) rather than raw map.removeLayer: the label manager
+    // reads LAYER_SHOWN_CHANGED, not the native `layerremove`, so a direct map call
     // would not reach it. The panel checkbox goes through the same path.
     api.dispatch({ kind: "visibility", id: "__vis__", visible: false });
     await frame();

@@ -297,12 +297,12 @@ describe("control event producer", () => {
     const { producer } = harness();
     expect(() =>
       (producer.produce as (name: string, payload: unknown) => void)(
-        EVENTS.LAYER_CHANGE,
+        EVENTS.LAYER_SHOWN_CHANGED,
         { id: "x", kind: "custom" },
       ),
     ).toThrow(/\[EventProducer\].*core-owned or not claimed/);
     expect(() =>
-      producer.own(EVENTS.LAYER_CHANGE as never, { kind: "terminal" }),
+      producer.own(EVENTS.LAYER_SHOWN_CHANGED as never, { kind: "terminal" }),
     ).toThrow(/\[EventProducer\].*core-owned/);
   });
 

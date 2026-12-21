@@ -12,11 +12,12 @@ import type {
 } from "./const.js";
 import type { LayerKind } from "#core/layer/index.js";
 
-/** One layer's registry/membership change: who (`id`) and what it is (`kind`).
- *  Both fields are stamped by the emitter from the registry entry, so a
- *  subscriber that only cares about point sources, or about one id, filters
- *  on the payload instead of walking the registry. */
-interface LayerChangePayload {
+/** One layer's map-presence change: who (`id`) and what it is (`kind`).
+ *  Shared by the effective shown face and the registry/map layer set. Both
+ *  fields are stamped by the emitter from the registry entry, so a subscriber
+ *  that only cares about point sources, or about one id, filters on the
+ *  payload instead of walking the registry. */
+interface LayerMapPresencePayload {
   id: string;
   kind: LayerKind;
 }
@@ -24,9 +25,9 @@ interface LayerChangePayload {
 /** The user's visibility choice moved. Payload carries the fresh intent
  *  so a subscriber that mirrors the choice (checkbox state, external
  *  slider, mode badge) does not have to round-trip through the registry
- *  to read what the user just set. Same id-only carrier shape as
- *  LAYER_CHANGE — this one additionally carries the resolved value. */
-interface LayerIntentChangePayload {
+ *  to read what the user just set. Same id+kind carrier shape as the map
+ *  events — this one additionally carries the resolved value. */
+interface LayerVisibilityIntentChangedPayload {
   id: string;
   kind: LayerKind;
   intent: { visible: boolean };
@@ -58,8 +59,9 @@ interface ViewChangedPayload {
 }
 
 interface EventPayloadMap {
-  [EVENTS.LAYER_CHANGE]: LayerChangePayload;
-  [EVENTS.LAYER_INTENT_CHANGE]: LayerIntentChangePayload;
+  [EVENTS.LAYER_SHOWN_CHANGED]: LayerMapPresencePayload;
+  [EVENTS.LAYER_MEMBERSHIP_CHANGED]: LayerMapPresencePayload;
+  [EVENTS.LAYER_VISIBILITY_INTENT_CHANGED]: LayerVisibilityIntentChangedPayload;
   [EVENTS.LAYER_REMOVED]: { id: string };
   [EVENTS.LAYER_DELETED]: { id: string };
   [EVENTS.MODE_CHANGE]: { component: string; mode: string | null };

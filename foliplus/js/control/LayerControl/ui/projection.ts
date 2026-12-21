@@ -15,7 +15,11 @@ import type { LayerUI } from "./surface.js";
 import {
   type AuthorZoomRange,
   type LayerRecord,
+  type VisibilityIntentFact,
+  composeVisibilityPolicy,
+  inZoomRange as coreInZoomRange,
   opacityOf,
+  resolveShown,
 } from "#core/layer/index.js";
 import {
   intersectsMapZoom,
@@ -154,21 +158,41 @@ const authorZoomRowRange = (
  *  layer the panel cannot show a row for — the exact "declared but ignored"
  *  gap this dimension exists to close.
  */
-const inZoomRange = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
+type ZoomPolicyFacts = Parameters<typeof coreInZoomRange>[0];
+
+/** Gather the policy facts once: the map is read only when a range exists, a
+ *  common unconstrained layer being the case thin row stubs rely on. */
+const zoomPolicyFactsOf = (
+  ui: LayerUI,
+  layerInfo: LayerRecord,
+): ZoomPolicyFacts | null => {
   const stored = getIntent(ui, layerInfo.id, INTENT.ZOOM_RANGE);
-  if (stored) {
-    const min = Math.max(stored[0], ui.c.map.getMinZoom());
-    const max = Math.min(stored[1], ui.c.map.getMaxZoom());
-    if (min > max) return false;
-    const zoom = ui.c.map.getZoom();
-    return zoom >= min && zoom <= max;
-  }
-  // Read the map only once a declaration exists: an unconstrained layer is the
-  // common case, and thin UI stubs (row builders) may carry no map.
-  const author = authorZoomPolicyRange(ui, layerInfo);
-  if (!author) return true;
-  const zoom = ui.c.map.getZoom();
-  return zoom >= author.min && zoom <= author.max;
+  const author = stored ? undefined : authorZoomPolicyRange(ui, layerInfo);
+  if (!stored && !author) return null;
+  return {
+    storedRange: stored,
+    authorRange: author ? ([author.min, author.max] as const) : undefined,
+    mapMin: ui.c.map.getMinZoom(),
+    mapMax: ui.c.map.getMaxZoom(),
+    zoom: ui.c.map.getZoom(),
+  };
+};
+
+const inZoomRange = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
+  const facts = zoomPolicyFactsOf(ui, layerInfo);
+  return facts ? coreInZoomRange(facts) : true;
+};
+
+/** The policy half of the projection: focus suspends the range gate, otherwise
+ *  the zoom range decides. One composition for the row face, the carrier
+ *  commit and the basemap hatch. */
+const policyOf = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
+  const facts = zoomPolicyFactsOf(ui, layerInfo);
+  if (!facts) return true;
+  return composeVisibilityPolicy({
+    ...facts,
+    focused: ui.focusController.focusingLayerId != null,
+  });
 };
 
 /** The user's own visibility choice, or the author's declared default
@@ -184,13 +208,13 @@ const inZoomRange = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
  *  means "the user chose this" — a caller that records the value (a restored
  *  record, a test fixture, a re-registration replay) must not have it silently
  *  read back as the author's default. */
-const intentVisibleOf = (ui: LayerUI, id: string): boolean => {
-  const visible = getIntent(ui, id, INTENT.VISIBLE);
-  const hasVisible =
-    ui.intentStore.isIntentSet(id, INTENT.VISIBLE) || typeof visible === "boolean";
-  const authorDefault = ui.getAuthorVisible(id) ?? true;
-  return hasVisible ? (visible ?? true) : authorDefault;
-};
+const visibilityIntentFactOf = (ui: LayerUI, id: string): VisibilityIntentFact => ({
+  value: getIntent(ui, id, INTENT.VISIBLE),
+  owned: ui.intentStore.isIntentSet(id, INTENT.VISIBLE),
+});
+
+const intentVisibleOf = (ui: LayerUI, id: string): boolean =>
+  resolveShown(visibilityIntentFactOf(ui, id), ui.getAuthorVisible(id), true).intent;
 
 /** The layer's opacity right now: the user's intent when set, otherwise the
  *  author's declared default (`layerInfo.opacity`, seeded at registration
@@ -235,15 +259,17 @@ const projectLayer = (ui: LayerUI, layerInfo: LayerRecord): Projection => {
   // author-default overrides at attach time (initial layers) or
   // registration time (late-registered layers) — read through
   // `intentVisibleOf` below, never off the map's own state.
-  const intent = intentVisibleOf(ui, id);
-
   // Policy is independent of intent: focus overrides range, range may
   // exclude, but neither touches the user's stored choice. The range itself
   // resolves intent-first, then the author's `data[].zoom_range` declaration (see
   // `inZoomRange`).
-  const policy =
-    ui.focusController.focusingLayerId != null ? true : inZoomRange(ui, layerInfo);
-  const effectiveShown = intent && policy;
+  const resolved = resolveShown(
+    visibilityIntentFactOf(ui, id),
+    ui.getAuthorVisible(id),
+    policyOf(ui, layerInfo),
+  );
+  const intent = resolved.intent;
+  const effectiveShown = resolved.effectiveShown;
 
   // A dimension's value being present is what the sweep has always read as
   // the user's choice (a restored record, a late replay). The provenance
@@ -263,7 +289,9 @@ const projectLayer = (ui: LayerUI, layerInfo: LayerRecord): Projection => {
 export {
   projectLayer,
   intentVisibleOf,
+  visibilityIntentFactOf,
   inZoomRange,
+  policyOf,
   currentOpacity,
   authorZoomRowRange,
 };

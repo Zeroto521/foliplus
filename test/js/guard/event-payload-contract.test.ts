@@ -180,7 +180,7 @@ describe("event payload contract", () => {
 
   it("draws the capability whitelist from the dictionary", () => {
     const names = Object.values(EVENTS) as string[];
-    expect(LAYER_API_CAPABILITIES.events.length).toBe(7);
+    expect(LAYER_API_CAPABILITIES.events.length).toBe(8);
     expect(
       LAYER_API_CAPABILITIES.events.filter(event => !names.includes(event)),
     ).toEqual([]);
@@ -204,8 +204,8 @@ describe("event payload contract", () => {
   it("turns RED on a payload arm for an event the dictionary does not have", () => {
     const source = lf(read(TYPE));
     const injected = source.replace(
-      "  [EVENTS.LAYER_CHANGE]: LayerChangePayload;\n",
-      "  [EVENTS.LAYER_CHANGE]: LayerChangePayload;\n  [EVENTS.PROBE_EVENT]: unknown;\n",
+      "  [EVENTS.LAYER_SHOWN_CHANGED]: LayerMapPresencePayload;\n",
+      "  [EVENTS.LAYER_SHOWN_CHANGED]: LayerMapPresencePayload;\n  [EVENTS.PROBE_EVENT]: unknown;\n",
     );
     expect(injected).not.toBe(source);
     expect(violations(lf(read(CONST)), injected)).toContain(
@@ -216,12 +216,12 @@ describe("event payload contract", () => {
   it("turns RED on a dropped payload arm or policy entry", () => {
     const source = lf(read(TYPE));
     const droppedPayload = source.replace(
-      "  [EVENTS.LAYER_CHANGE]: LayerChangePayload;\n",
+      "  [EVENTS.LAYER_SHOWN_CHANGED]: LayerMapPresencePayload;\n",
       "",
     );
     expect(droppedPayload).not.toBe(source);
     expect(violations(lf(read(CONST)), droppedPayload)).toContain(
-      "EVENTS.LAYER_CHANGE has no EventPayloadMap arm",
+      "EVENTS.LAYER_SHOWN_CHANGED has no EventPayloadMap arm",
     );
     const constSource = lf(read(CONST));
     const roguePolicy = constSource.replace(
@@ -242,7 +242,7 @@ describe("event payload contract", () => {
     expect(closed).toBe(true);
     // @ts-expect-error - a map missing one event is not closed
     const missing: Closed<
-      Omit<Record<EventName, unknown>, (typeof EVENTS)["LAYER_CHANGE"]>
+      Omit<Record<EventName, unknown>, (typeof EVENTS)["LAYER_SHOWN_CHANGED"]>
     > = true;
     expect(missing).toBe(true);
     // @ts-expect-error - a map with a key EVENTS does not name is not closed

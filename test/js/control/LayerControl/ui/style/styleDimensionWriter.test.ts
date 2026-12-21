@@ -6,9 +6,9 @@
 // registry is module-scoped and the real dimension table is not imported here),
 // so the forwarding and the two failure paths are exact.
 import { describe, expect, it, vi } from "vitest";
-import { DIM } from "#core/layer/index.js";
+import { DIM, type LayerRecord } from "#core/layer/index.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
-import type { ProjectionDelta } from "#control/LayerControl/ui/apply.js";
+import type { VisibilityCommit } from "#control/LayerControl/ui/apply.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { registerDimension } from "#control/LayerControl/ui/style/dimensionRegistry.js";
 import {
@@ -32,9 +32,13 @@ const descriptor = (
 });
 
 const write = vi.fn();
-const reset = vi.fn((): ProjectionDelta => ({
+const reset = vi.fn((): VisibilityCommit => ({
+  id: "layer-1",
+  kind: "vector",
+  entry: { id: "layer-1", kind: "vector" } as unknown as LayerRecord,
   wroteVisible: true,
   intentMoved: false,
+  intentVisible: true,
 }));
 
 /** The keys the six style files write through the helper: fill / border /
@@ -69,12 +73,9 @@ describe("writeDimension", () => {
 });
 
 describe("resetDimension", () => {
-  it("returns the projection delta for every key the style panel uses", () => {
+  it("returns the projection commit for every key the style panel uses", () => {
     for (const key of WRITTEN_KEYS) {
-      expect(resetDimension(key, ui, "layer-1")).toEqual({
-        wroteVisible: true,
-        intentMoved: false,
-      });
+      expect(resetDimension(key, ui, "layer-1")).toEqual(reset());
       expect(reset).toHaveBeenCalledWith(ui, "layer-1");
     }
   });

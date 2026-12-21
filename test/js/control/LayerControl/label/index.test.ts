@@ -963,7 +963,7 @@ describe("LabelManager — render & plan", () => {
     canvasA!.paint.mockClear();
     canvasB!.paint.mockClear();
 
-    ensureEvents(map).emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" });
+    ensureEvents(map).emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "a", kind: "vector" });
     await new Promise(r => requestAnimationFrame(() => setTimeout(() => r(null), 0)));
 
     // Only the layer that left the map is re-planned; the other keeps its
@@ -972,8 +972,8 @@ describe("LabelManager — render & plan", () => {
     expect(canvasB!.paint).not.toHaveBeenCalled();
   });
 
-  it("coalesces a burst of LAYER_CHANGE in one frame into one repaint per layer", async () => {
-    // A bulk registration (or a container expand) emits dozens of LAYER_CHANGE
+  it("coalesces a burst of LAYER_MEMBERSHIP_CHANGED in one frame into one repaint per layer", async () => {
+    // A bulk registration (or a container expand) emits dozens of LAYER_MEMBERSHIP_CHANGED
     // in one task. The subscription merges them per (event, id), so the manager
     // sees one delivery in the next frame and repaints each affected layer
     // once — not once per emit.
@@ -997,10 +997,10 @@ describe("LabelManager — render & plan", () => {
     const events = ensureEvents(map);
 
     // A burst inside one task: repeated ids collapse, distinct ids stay.
-    events.emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" });
-    events.emit(EVENTS.LAYER_CHANGE, { id: "b", kind: "vector" });
-    events.emit(EVENTS.LAYER_CHANGE, { id: "a", kind: "vector" });
-    events.emit(EVENTS.LAYER_CHANGE, { id: "c", kind: "vector" });
+    events.emit(EVENTS.LAYER_MEMBERSHIP_CHANGED, { id: "a", kind: "vector" });
+    events.emit(EVENTS.LAYER_MEMBERSHIP_CHANGED, { id: "b", kind: "vector" });
+    events.emit(EVENTS.LAYER_MEMBERSHIP_CHANGED, { id: "a", kind: "vector" });
+    events.emit(EVENTS.LAYER_MEMBERSHIP_CHANGED, { id: "c", kind: "vector" });
 
     // Still inside the frame: coalescing means nothing paints synchronously.
     expect(canvasA!.paint).not.toHaveBeenCalled();
@@ -1054,7 +1054,7 @@ describe("LabelManager — render & plan", () => {
     expect(canvasB!.paint).not.toHaveBeenCalled();
   });
 
-  it("repaints every layer on a bare LAYER_CHANGE (third-party payload-less emit)", async () => {
+  it("repaints every layer on a bare LAYER_SHOWN_CHANGED (third-party payload-less emit)", async () => {
     // Defense branch for the handler's `!payload` fallback: when an emit arrives
     // with no payload (legacy / third-party code, or a pre-refactor emit), the
     // handler can't know which layer moved — it falls back to a full repaint
@@ -1080,7 +1080,7 @@ describe("LabelManager — render & plan", () => {
     canvasA!.paint.mockClear();
     canvasB!.paint.mockClear();
 
-    ensureEvents(map).emit(EVENTS.LAYER_CHANGE as string);
+    ensureEvents(map).emit(EVENTS.LAYER_SHOWN_CHANGED as string);
     await new Promise(r => requestAnimationFrame(() => setTimeout(() => r(null), 0)));
 
     expect(canvasA!.paint).toHaveBeenCalled();

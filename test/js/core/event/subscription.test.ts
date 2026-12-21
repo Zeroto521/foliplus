@@ -53,7 +53,7 @@ describe("subscribe batch revision", () => {
     subscribe(
       map as never,
       {
-        events: [EVENTS.LAYER_CHANGE],
+        events: [EVENTS.LAYER_SHOWN_CHANGED],
         // Equivalent to the retired preset's idOf(payload): only a string id
         // can be a member of the set; undefined is never included.
         match: payload => ["a", "b"].includes(payload.id),
@@ -62,9 +62,9 @@ describe("subscribe batch revision", () => {
     );
     const bus = ensureEvents(map as never);
 
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("a"));
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("a"));
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("b"));
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("b"));
     await nextFrame();
 
     expect(handler).toHaveBeenCalledTimes(1);
@@ -151,7 +151,7 @@ describe("subscribe", () => {
     subscribe(
       map as never,
       {
-        events: [EVENTS.LAYER_CHANGE, EVENTS.MODE_CHANGE],
+        events: [EVENTS.LAYER_SHOWN_CHANGED, EVENTS.MODE_CHANGE],
         match: (_payload, event) => {
           seen.push(event);
           return event === EVENTS.MODE_CHANGE;
@@ -161,11 +161,11 @@ describe("subscribe", () => {
     );
 
     const bus = ensureEvents(map as never);
-    bus.publish(EVENTS.LAYER_CHANGE, layerChange("a"));
+    bus.publish(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
     bus.publish(EVENTS.MODE_CHANGE, { component: "MeasureControl", mode: "distance" });
     await nextFrame();
 
-    expect(seen).toEqual([EVENTS.LAYER_CHANGE, EVENTS.MODE_CHANGE]);
+    expect(seen).toEqual([EVENTS.LAYER_SHOWN_CHANGED, EVENTS.MODE_CHANGE]);
     expect(handler.mock.calls[0][0]).toHaveLength(1);
     expect(handler.mock.calls[0][0][0].event).toBe(EVENTS.MODE_CHANGE);
   });
@@ -174,13 +174,13 @@ describe("subscribe", () => {
     const handler = vi.fn();
     subscribe(
       map as never,
-      { events: [EVENTS.LAYER_CHANGE, EVENTS.LAYER_INTENT_CHANGE] },
+      { events: [EVENTS.LAYER_SHOWN_CHANGED, EVENTS.LAYER_VISIBILITY_INTENT_CHANGED] },
       handler,
     );
 
     const bus = ensureEvents(map as never);
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("a"));
-    bus.emit(EVENTS.LAYER_INTENT_CHANGE, {
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
+    bus.emit(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, {
       ...layerChange("a"),
       intent: { visible: false },
     });
@@ -190,15 +190,19 @@ describe("subscribe", () => {
     const batch = handler.mock.calls[0][0];
     expect(batch).toHaveLength(2);
     expect(batch.map((d: { event: string }) => d.event)).toEqual([
-      EVENTS.LAYER_CHANGE,
-      EVENTS.LAYER_INTENT_CHANGE,
+      EVENTS.LAYER_SHOWN_CHANGED,
+      EVENTS.LAYER_VISIBILITY_INTENT_CHANGED,
     ]);
   });
 
   it("unsubscribes idempotently and drops the bus listeners", async () => {
     const map = makeMap();
     const handler = vi.fn();
-    const stop = subscribe(map as never, { events: [EVENTS.LAYER_CHANGE] }, handler);
+    const stop = subscribe(
+      map as never,
+      { events: [EVENTS.LAYER_SHOWN_CHANGED] },
+      handler,
+    );
     const bus = ensureEvents(map as never);
     expect(bus.listenerCount).toBe(1);
 
@@ -206,7 +210,7 @@ describe("subscribe", () => {
     stop();
     expect(bus.listenerCount).toBe(0);
 
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("a"));
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
     await nextFrame();
     expect(handler).not.toHaveBeenCalled();
   });
@@ -214,10 +218,14 @@ describe("subscribe", () => {
   it("cancels a frame that was already scheduled when unsubscribed", async () => {
     const map = makeMap();
     const handler = vi.fn();
-    const stop = subscribe(map as never, { events: [EVENTS.LAYER_CHANGE] }, handler);
+    const stop = subscribe(
+      map as never,
+      { events: [EVENTS.LAYER_SHOWN_CHANGED] },
+      handler,
+    );
     const bus = ensureEvents(map as never);
 
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("a"));
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
     stop();
     await nextFrame();
     expect(handler).not.toHaveBeenCalled();
@@ -226,15 +234,15 @@ describe("subscribe", () => {
   it("stops delivering once the map unloads", async () => {
     const map = makeMap();
     const handler = vi.fn();
-    subscribe(map as never, { events: [EVENTS.LAYER_CHANGE] }, handler);
+    subscribe(map as never, { events: [EVENTS.LAYER_SHOWN_CHANGED] }, handler);
     const bus = ensureEvents(map as never);
 
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("a"));
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
     await nextFrame();
     expect(handler).toHaveBeenCalledTimes(1);
 
     map.fireUnload();
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("a"));
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
     await nextFrame();
     expect(handler).toHaveBeenCalledTimes(1);
     expect(bus.listenerCount).toBe(0);
@@ -243,10 +251,10 @@ describe("subscribe", () => {
   it("works with a bare stub map that has no on/off hooks", async () => {
     const map = {} as never;
     const handler = vi.fn();
-    const stop = subscribe(map, { events: [EVENTS.LAYER_CHANGE] }, handler);
+    const stop = subscribe(map, { events: [EVENTS.LAYER_SHOWN_CHANGED] }, handler);
 
     const bus = ensureEvents(map);
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("a"));
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
     await nextFrame();
 
     expect(handler).toHaveBeenCalledTimes(1);
@@ -264,10 +272,14 @@ describe("subscribe", () => {
     // A sibling subscriber (internal phase runs first) tears the layer
     // subscription down while this round is still walking the bus snapshot;
     // the captured listener must notice and stop.
-    bus.on(EVENTS.LAYER_CHANGE, () => held.stop?.(), "internal");
-    held.stop = subscribe(map as never, { events: [EVENTS.LAYER_CHANGE] }, handler);
+    bus.on(EVENTS.LAYER_SHOWN_CHANGED, () => held.stop?.(), "internal");
+    held.stop = subscribe(
+      map as never,
+      { events: [EVENTS.LAYER_SHOWN_CHANGED] },
+      handler,
+    );
 
-    bus.emit(EVENTS.LAYER_CHANGE, layerChange("a"));
+    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
     await nextFrame();
 
     expect(handler).not.toHaveBeenCalled();

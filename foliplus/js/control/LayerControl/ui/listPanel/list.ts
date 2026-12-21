@@ -1,5 +1,5 @@
 // LayerControl UI — Layer row structure / list layout / insert / reindex.
-import { type ProjectionBatch, notifyDeltas } from "../apply.js";
+import { type VisibilityCommitBatch, announceCommits } from "../apply.js";
 import { getColorSurface } from "../color.js";
 import { seedAuthorVisible } from "../intent.js";
 import { closeAttrsPanel } from "../overlayPanel/attr.js";
@@ -111,7 +111,7 @@ const indexOfView = (view: OrderView): ViewIndex => {
 const initTypesAndVisibility = (
   ui: LayerUI,
   opts: { replay?: boolean } = {},
-): ProjectionBatch => {
+): VisibilityCommitBatch => {
   // A fold repaint only changes which rows are visible; it must NOT re-seed
   // the color basemap default or replay the saved order doc. Both are version
   // funnels (setAuthorVisible / applyOrder) and would invalidate the role
@@ -180,7 +180,7 @@ const rebuildList = (ui: LayerUI, opts: { replay?: boolean } = {}): void => {
   // Last: the rows are painted, the counts and the tri-state agree with them,
   // and the readiness flag is up — a subscriber that re-enters reads a
   // finished panel rather than the bare list this pass started from.
-  notifyDeltas(ui, moved);
+  announceCommits(ui, moved);
 };
 
 /** Repaint the fold projection in place. A fold changes which rows an ancestor

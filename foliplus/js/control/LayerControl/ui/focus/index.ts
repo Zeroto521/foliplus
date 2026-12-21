@@ -3,11 +3,7 @@
 // `pane.ts`, the disabled-state hints in `hint.ts`; this file re-exports
 // all three so the existing external import surface (`./focus/index.js`)
 // stays unchanged.
-import {
-  type ProjectionDeltaItem,
-  applyProjectionAll,
-  notifyDeltas,
-} from "../apply.js";
+import { announceCommits, applyProjectionAll } from "../apply.js";
 import { ROW_NOUN, type RowNoun } from "../rowNoun.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays } from "../teardown.js";
@@ -93,23 +89,7 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
   // Bounds come from the Leaflet layer (with a walkLeaf fallback), or
   // from a canvas layer's getBounds provider (heatmap has no Leaflet layer).
   let bounds: L.LatLngBounds | null = null;
-  // A layer the policy pulled off (a zoom sweep, an unchecked-by-policy row)
-  // rejoins the map so the rectangle highlight is visible. That add is a real
-  // membership change; its delta is collected here and announced with the rest
-  // of the focus round, once the focus state is fully established.
-  const rejoined: ProjectionDeltaItem[] = [];
-  let rejoinedLayer: L.Layer | null = null;
   if (layer) {
-    // Ensure the layer is on the map so the rectangle highlight is visible.
-    if (!ui.c.map.hasLayer(layer)) {
-      ui.c.map.addLayer(layer);
-      rejoinedLayer = layer;
-      rejoined.push({
-        id: layerInfo.id,
-        delta: { wroteVisible: true, intentMoved: false },
-        entry: layerInfo,
-      });
-    }
     bounds = computeLayerBounds(layer);
   } else if (typeof layerInfo.getBounds === "function") {
     bounds = layerInfo.getBounds();
@@ -121,7 +101,6 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
   // the way we found it, so a rejected focus leaves no membership change (and
   // no announce) behind.
   if (!bounds?.isValid()) {
-    if (rejoinedLayer) ui.c.map.removeLayer(rejoinedLayer);
     // An empty container has no extent because it has no members, which is a
     // different fix for the user than a layer that has members but no bounds.
     let members = 0;
@@ -178,7 +157,7 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
   // + auto-cancel), so a subscriber that re-enters and cancels is not undone
   // by the frames the outer call has not drawn yet.
   const swept = applyProjectionAll(ui);
-  const announceFocus = (): void => notifyDeltas(ui, [...rejoined, ...swept]);
+  const announceFocus = (): void => announceCommits(ui, swept);
 
   // Single-point / tiny bounds → flyTo the center.
   const southWest = bounds.getSouthWest();
@@ -328,7 +307,7 @@ const dismissFocus = (ui: LayerUI): void => {
     // still excludes the current zoom, the executor removes it from the map —
     // the "unfocus returns it to hidden" half of the focus gate. Last step of
     // the teardown: the sweep, then one announcement per moved layer.
-    ["sweep", () => notifyDeltas(ui, applyProjectionAll(ui))],
+    ["sweep", () => announceCommits(ui, applyProjectionAll(ui))],
   ];
   finalize(steps, failure =>
     ui.log.warn(`dismissFocus step "${failure.name}" threw`, failure.error),

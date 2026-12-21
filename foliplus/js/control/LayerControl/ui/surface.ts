@@ -20,7 +20,7 @@
 // constructor or the class identity takes the class type from `ui/index.js`.
 import type { LayerController } from "../controller.js";
 import type { LayerIntentStore } from "../domain/index.js";
-import type { ProjectionBatch } from "./apply.js";
+import type { VisibilityCommitBatch } from "./apply.js";
 import type { FocusController } from "./focus/focusController.js";
 import type { ListPanel } from "./listPanel/index.js";
 import type { OverlayPanel } from "./overlayPanel/index.js";
@@ -92,8 +92,8 @@ interface LayerUI {
   getAuthorVisible(id: string): boolean | undefined;
   hasAuthorVisible(id: string): boolean;
   setAuthorVisible(id: string, visible: boolean): void;
-  applyIntentState(id?: string): ProjectionBatch;
-  initTypesAndVisibility(): ProjectionBatch;
+  applyIntentState(id?: string): VisibilityCommitBatch;
+  initTypesAndVisibility(): VisibilityCommitBatch;
   handleOutsideMousedown(event: MouseEvent): void;
   handleKeyDown(event: KeyboardEvent): void;
   openMoreMenu(item: HTMLElement): void;

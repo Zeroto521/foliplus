@@ -24,18 +24,11 @@ import { ControlStatePersistence } from "./persistence/controlState.js";
 import { LayerPersistence } from "./persistence/index.js";
 import { createPersistenceOrderDoc } from "./persistence/orderDoc.js";
 import { createPersistenceSavedOrder } from "./persistence/savedOrder.js";
-import type { ProjectionBatch } from "./ui/apply.js";
+import type { VisibilityCommitBatch } from "./ui/apply.js";
 import type { LayerUI } from "./ui/index.js";
 import { createPanelHost } from "./ui/lifecycle.js";
 import { revealLayer } from "./ui/reveal.js";
-import {
-  EVENTS,
-  type EventBus,
-  ORIGIN_KIND,
-  SYSTEM_VIA,
-  SettledOperation,
-  ensureEvents,
-} from "#core/event/index.js";
+import { type EventBus, SettledOperation, ensureEvents } from "#core/event/index.js";
 import {
   type BorderPatch,
   COMMAND_TYPES,
@@ -94,6 +87,7 @@ import {
   type VisibilityVerdict,
   applyLeafClass,
   buildFilterFeatures,
+  changeChannelOf,
   contentChangeOf,
   createHiddenFilterQuery,
   createLeafElementCache,
@@ -521,10 +515,6 @@ class LayerController implements LayerAPI {
       apply: cmd => this.applyCommand(cmd),
       enforceOrder: () => this.enforceOrder(),
       saveOrder: () => this.saveOrder(),
-      beginOperation: () => this.beginOperation(),
-      emitLayerChange: (id, kind, operation) =>
-        this.emitLayerChange(id, kind, operation),
-      isRetired: (id, item) => this.isRetired(id, item),
       canReorderBetween: (from, to) => this.canReorderBetween(from, to),
       warn: (message, ...args) => this.log.warn(message, ...args),
     });
@@ -1250,7 +1240,7 @@ class LayerController implements LayerAPI {
    *  The projection batch is returned (not published) so the caller can
    *  settle its own rows/counts before announcing — same contract as
    *  applyIntentState. */
-  replayStoredState(id: string): ProjectionBatch {
+  replayStoredState(id: string): VisibilityCommitBatch {
     return this.persistenceSavedOrder.replayStoredState(id);
   }
 
@@ -1261,7 +1251,7 @@ class LayerController implements LayerAPI {
    *  full order replay, declared fill/border replay) and adds the per-layer
    *  filter replay that would otherwise only reach seed layers via a separate
    *  pass. Returns the combined projection batch for the caller's notify. */
-  replayStoredStateAll(): ProjectionBatch {
+  replayStoredStateAll(): VisibilityCommitBatch {
     return this.persistenceSavedOrder.replayStoredStateAll();
   }
 
@@ -1408,27 +1398,16 @@ class LayerController implements LayerAPI {
     return this.styleQuery.snapshot(id);
   }
 
-  /** Broadcast a layer's registry / map-membership change with the id and kind
-   *  stamped from the registry entry — LayerController's single emit site, so
-   *  every subscriber can filter on the payload instead of re-walking the
-   *  registry. Covers register / unregister / reorder / visibility toggle /
-   *  late re-attachment: those are all "the map now shows a different set of
-   *  layers", which is what the label manager repaints on.
-   *
-   *  Always routed through the caller's operation: this event has the same
-   *  settled fan-out whichever lifecycle entry produced it, so a consumer
-   *  cannot truncate the rest of a register/unregister/reorder by throwing. */
+  /** Broadcast a layer's registry / map-membership change. The core channel
+   *  owns the payload, the origin and the settled envelope; this method is the
+   *  controller's only entry into it, so a lifecycle fact cannot be emitted
+   *  beside the channel. */
   private emitLayerChange(
     id: string,
     kind: LayerKind,
     operation: SettledOperation,
   ): void {
-    operation.emitSuperseding(
-      EVENTS.LAYER_CHANGE,
-      id,
-      { id, kind },
-      { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-    );
+    changeChannelOf(this, this.events).layerSet(id, kind, operation);
   }
 
   /** Start one settled fan-out for a lifecycle operation. Queue every event the
