@@ -166,6 +166,19 @@ describe("applyVisibility", () => {
     expect(item.classList.contains(CONST.CLASSES.ACTIVE)).toBe(false);
   });
 
+  it("announces nothing for a layer whose projection has no surface", () => {
+    // A registered entry can still have no surface (a late registration the
+    // ordering pass has not stamped). The intent write still happens, but the
+    // own-commit slot is empty and nothing is announced for it.
+    const seen = vi.fn();
+    ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, seen);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValueOnce(null as never);
+
+    expect(applyVisibility(ui, "overlay1", false)).toBe(true);
+
+    expect(seen).not.toHaveBeenCalled();
+  });
+
   it("re-shows a hidden layer without touching its pane pin", () => {
     // The layer's `options.pane` was set when its surface was materialized, and
     // `map.addLayer` reads it back — so a re-show needs no "re-push" flag any
@@ -1299,6 +1312,33 @@ describe("ui/list folder rows (visibility)", () => {
     expect(count()).toBe("0/2");
     expect(box().checked).toBe(false);
     expect(box().indeterminate).toBe(false);
+  });
+
+  it("tolerates a folder member whose projection has no surface", () => {
+    // The folder loop keeps going per member even when one has no surface to
+    // project: the intent write is the user's, the missing commit only means
+    // there is nothing to announce for that id.
+    const { ui } = initFixture({
+      seedLayout: layoutFromRoles({ overlay: ["roads"] }),
+      data: [
+        {
+          id: "rd1",
+          name: "Roads",
+          role: "overlay",
+          folder: "roads",
+          layer: polygonLayer(),
+        },
+      ],
+    });
+    const folderCb = ui.uiContainer!.querySelector(
+      `.${CONST.CLASSES.FOLDER_ROW} input[type="checkbox"]`,
+    ) as HTMLInputElement;
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValueOnce(null as never);
+    folderCb.checked = false;
+
+    ui.handleChange({ target: folderCb } as unknown as Event);
+
+    expect(getIntent(ui, "rd1", "visible")).toBe(false);
   });
 
   it("folder checkbox toggles only the folder's members", () => {
