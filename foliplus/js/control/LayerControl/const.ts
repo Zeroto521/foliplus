@@ -32,6 +32,10 @@ const STORAGE = { KEY: layerDocKeyOf(map) };
 
 /** Color map layer. */
 const SOLID_BASEMAP_ID = "foliplus_color_map";
+
+/** This component's identity tokens: the owner namespace is the capability
+ *  authority. */
+const IDENTITY = { namespace: "foliplus.layer" } as const;
 const COLOR = { DEFAULT: "#cccccc" };
 
 /** Defaults for the value-based fill (the fill row). The method / scheme
@@ -473,6 +477,7 @@ export {
   DRAG,
   ENFORCE_ORDER_DEBOUNCE_MS,
   INVALIDATE_DERIVED_DEBOUNCE_MS,
+  IDENTITY,
   FOCUS,
   FOCUS_PANE,
   FILL_VALUE,

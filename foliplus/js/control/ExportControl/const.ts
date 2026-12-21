@@ -47,8 +47,17 @@ const CROP = {
 /** Arrow keys that nudge the crop box position (unlocked state). */
 const NUDGE_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 
+/** This component's identity tokens. They are independent facts that happen to
+ *  share a stem: the namespace is the capability authority and the storage
+ *  suffix scopes the persisted record. Declared together and read, never
+ *  derived from one another. */
+const IDENTITY = {
+  namespace: "foliplus.export",
+  storageSuffix: "export_rect",
+} as const;
+
 /** The storage-key suffix for this component's persistent record. */
-const STORAGE_SUFFIX = "export_rect" as const;
+const STORAGE_SUFFIX = IDENTITY.storageSuffix;
 
 /** Persistent storage key for the last crop rectangle. */
 const STORAGE = { KEY: scopedStorageKey(map, STORAGE_SUFFIX), VERSION: 1 };
@@ -271,6 +280,7 @@ const EXPORT_BLOCKERS = (T: (key: string) => string) => [
 
 export {
   CROP,
+  IDENTITY,
   NUDGE_KEYS,
   STORAGE,
   TIMING,
