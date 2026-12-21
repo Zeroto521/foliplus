@@ -3,9 +3,9 @@
 // The filter runtime hands back a whole FilterRecord; its one persisted home is
 // layers[id].filter[namespace] = { value, owned } inside the LayerDoc intent
 // domain. This module projects between the two shapes and is one of the two
-// intent owners: it submits a pure reducer through the shared typed domain
-// handle, so the layer entry keeps every dimension the other owner wrote.
-// It holds no state and never emits an event.
+// intent owners: it declares exactly the filter slot paths it writes, so the
+// layer entry keeps every dimension the other owner wrote. It holds no state
+// and never emits an event.
 import {
   type FilterRecord,
   type LayerFilterState,
@@ -14,46 +14,48 @@ import {
 import type { FilterStoreAdapter } from "../model/filterSource.js";
 import { LAYER_DOC_DOMAINS } from "../model/layerDoc/index.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "../model/layerDoc/type.js";
+import type { LayerPath } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
-/** A stored layer entry is empty when it carries no override, label or filter:
- *  the record parser would drop it on the next read anyway. */
-const emptyLayerEntry = (entry: LayerIntentEntry): boolean => {
-  if (entry.filter !== undefined) return false;
-  const rest = Object.keys(entry);
-  if (rest.length === 0) return true;
-  const overrides = entry.overrides;
-  return (
-    rest.length === 1 &&
-    Array.isArray(overrides) &&
-    overrides.length === 0 &&
-    entry.label === undefined
-  );
+/** Every layer id whose filter slot this write can touch: the stored slots (a
+ *  source that disappeared must be deleted) and the runtime record's. One path
+ *  per id, because the whole slot map of a layer is one owner's unit. */
+const filterPathsOf = (
+  intent: LayerIntentDoc | undefined,
+  filters: FilterRecord | undefined,
+): LayerPath[] => {
+  const ids = new Set<string>();
+  for (const [layerId, state] of Object.entries(intent?.layers ?? {})) {
+    if (state.filter !== undefined) ids.add(layerId);
+  }
+  for (const layerId of Object.keys(filters ?? {})) ids.add(layerId);
+  return [...ids].map(layerId => ["layers", layerId, "filter"]);
 };
 
-/** Replace the stored filter slots with the runtime record: it is the complete
- *  truth, so a source absent from it disappears. Other dimensions of the same
- *  layer are kept, and an entry left empty is dropped. */
+/** Project the runtime record onto the stored intent: the record is the
+ *  complete truth for filter slots, so a source absent from it is an explicit
+ *  `undefined` (the kernel's delete) and an entry the deletion empties is
+ *  pruned there. Every other dimension of the entry is copied through
+ *  untouched: this owner declares only the filter path. */
 const withFilterRecord = (
   intent: LayerIntentDoc,
   filters: FilterRecord | undefined,
 ): LayerIntentDoc => {
   const layers: Record<string, LayerIntentEntry> = {};
   for (const [layerId, state] of Object.entries(intent.layers ?? {})) {
-    const rest: LayerIntentEntry = { ...state };
-    delete rest.filter;
-    layers[layerId] = rest;
+    layers[layerId] = { ...state };
   }
   for (const [layerId, byNamespace] of Object.entries(filters ?? {})) {
-    const state = layers[layerId] ?? { overrides: [] };
-    const filter: LayerFilterState = { ...state.filter };
+    const filter: LayerFilterState = {};
     for (const [namespace, slot] of Object.entries(byNamespace)) {
       filter[namespace] = { value: slot.value, owned: true };
     }
-    layers[layerId] = { ...state, filter };
+    layers[layerId] = { ...(layers[layerId] ?? {}), filter };
   }
-  for (const [layerId, entry] of Object.entries(layers)) {
-    if (emptyLayerEntry(entry)) delete layers[layerId];
+  for (const [layerId, state] of Object.entries(layers)) {
+    if (filters?.[layerId] === undefined && state.filter !== undefined) {
+      layers[layerId] = { ...state, filter: undefined };
+    }
   }
   return { ...intent, layers };
 };
@@ -74,10 +76,12 @@ const createLayerDocFilterAdapter = (map: MapLike): FilterStoreAdapter => ({
   write: filters => {
     // A filter write is a user gesture, not a per-frame stream: it applies in
     // order with every pending intent update and writes before returning, so a
-    // reload can never observe the previous record.
-    LAYER_DOC_DOMAINS.intent
-      .of(map)
-      .submitSync(intent => withFilterRecord(intent ?? {}, filters));
+    // reload can never observe the previous record. Declaring the slot paths
+    // is what keeps the other intent owner's dimensions out of this write.
+    const domain = LAYER_DOC_DOMAINS.intent.of(map);
+    const paths = filterPathsOf(domain.read(), filters);
+    if (paths.length === 0) return;
+    domain.patchSync(paths, intent => withFilterRecord(intent ?? {}, filters));
   },
 });
 

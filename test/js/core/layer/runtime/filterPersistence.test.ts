@@ -122,31 +122,30 @@ describe("createLayerDocFilterAdapter", () => {
       makeDoc().write({ a: { generic: intent(ATOM) } }, "a");
 
       expect((storedIntent() as { layers: unknown }).layers).toEqual({
-        a: { overrides: [], filter: { generic: { value: ATOM, owned: true } } },
+        a: { filter: { generic: { value: ATOM, owned: true } } },
       });
     });
 
-    it("drops a stored layer entry that carries nothing", () => {
+    it("leaves a stored layer entry that carries nothing alone", () => {
+      // A path-scoped owner declares only slots it writes; an entry with no
+      // dimension is not one of them, so nothing is claimed or deleted.
       seed({ renamedNames: {}, layers: { a: {} } });
 
       makeDoc().write(undefined, "a");
 
-      expect(
-        (storedIntent() as { layers: Record<string, unknown> }).layers.a,
-      ).toBeUndefined();
+      expect((storedIntent() as { layers: Record<string, unknown> }).layers).toEqual({
+        a: {},
+      });
     });
 
     it("reads the document, not a stale copy of its own last write", () => {
-      // Two controls on one map share the map-scoped layer document, and each
-      // has its own read face. A face must answer the document, not a copy of
-      // its own last write, or a commit built on that copy drops the newer
-      // write.
-      const older = makeDoc();
-      const newer = makeDoc();
-      older.write({ a: { generic: intent(ATOM) } }, "a");
-      newer.write({ a: { generic: intent(OTHER) } }, "a");
+      // A face must answer the document, not a copy of its own last write: a
+      // commit built on that copy would drop the newer write.
+      const doc = makeDoc();
+      doc.write({ a: { generic: intent(ATOM) } }, "a");
+      doc.write({ a: { generic: intent(OTHER) } }, "a");
 
-      expect(older.read()).toEqual({ a: { generic: intent(OTHER) } });
+      expect(doc.read()).toEqual({ a: { generic: intent(OTHER) } });
     });
   });
 
@@ -185,7 +184,6 @@ describe("createLayerDocFilterAdapter", () => {
       makeDoc().write({ a: { generic: intent(ATOM) } }, "a");
 
       expect((storedIntent() as { layers: Record<string, unknown> }).layers.a).toEqual({
-        overrides: [],
         filter: { generic: { value: ATOM, owned: true } },
       });
     });
@@ -193,6 +191,18 @@ describe("createLayerDocFilterAdapter", () => {
     it("drops a layer whose last stored dimension was its filter", () => {
       seed({
         renamedNames: { a: "A2" },
+        layers: { a: { filter: { generic: { value: ATOM, owned: true } } } },
+      });
+
+      makeDoc().write(undefined, "a");
+
+      // The slot is the entry's last key: deleting it prunes the entry and the
+      // emptied layers table, so only the rename survives.
+      expect(storedIntent()).toEqual({ renamedNames: { a: "A2" } });
+    });
+
+    it("leaves another owner's dimensions when the filter is deleted", () => {
+      seed({
         layers: {
           a: {
             overrides: [],
@@ -203,7 +213,11 @@ describe("createLayerDocFilterAdapter", () => {
 
       makeDoc().write(undefined, "a");
 
-      expect(storedIntent()).toEqual({ renamedNames: { a: "A2" }, layers: {} });
+      // `overrides` belongs to the LayerControl projection: this owner deletes
+      // only its own slot and never claims another writer's path.
+      expect((storedIntent() as { layers: unknown }).layers).toEqual({
+        a: { overrides: [] },
+      });
     });
 
     it("drops a source the store no longer reports", () => {
@@ -251,7 +265,6 @@ describe("createLayerDocFilterAdapter", () => {
       expect(stored.renamedNames).toEqual({ a: "A2" });
       expect(stored.layers.a).toEqual({ overrides: ["visible"], visible: false });
       expect(stored.layers.onlyFilter).toEqual({
-        overrides: [],
         filter: { generic: { value: ATOM, owned: true } },
       });
     });
