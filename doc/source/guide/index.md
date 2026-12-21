@@ -10,7 +10,7 @@ folder-layout
 layer-control
 layer-api
 geocode-provider
-layer-style-change
+layer-style-changed
 event-bus
 paint
 folium-integration

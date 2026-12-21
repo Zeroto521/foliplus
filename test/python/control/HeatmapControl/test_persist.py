@@ -306,12 +306,12 @@ class TestHeatmapControlCacheBrowser:
             )
 
             # EXPORT_STARTED sets renderAll = true
-            page.evaluate(_js("HeatmapControl/emit_export_before"))
+            page.evaluate(_js("HeatmapControl/emit_export_started"))
             render_all = page.evaluate(_js("HeatmapControl/read_render_all"))
             assert render_all is True, "renderAll should be True after EXPORT_STARTED"
 
             # EXPORT_FINISHED resets renderAll = false
-            page.evaluate(_js("HeatmapControl/emit_export_after"))
+            page.evaluate(_js("HeatmapControl/emit_export_finished"))
             render_all = page.evaluate(_js("HeatmapControl/read_render_all"))
             assert render_all is False, (
                 "renderAll should be False after EXPORT_FINISHED"
