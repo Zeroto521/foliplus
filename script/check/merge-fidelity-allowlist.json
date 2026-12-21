@@ -386,8 +386,8 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "The merged production walk is 467: main's 464 (the persistence kernel plus the core content channel) plus this PR's three style modules. No main hunk is reverted.",
-    "mainBlob": "d5745ae3fa2ba4bc9ef7fcf9a383929e309105ee"
+    "reason": "The merged production walk is 471: main's 469 (the LayerDoc layout split) plus this branch's change channel replacing intentChange and adding the visibility command and policy. No main hunk is reverted.",
+    "mainBlob": "f85ad4f358f1c4bd3864bcb7f980080e85369959"
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
@@ -406,12 +406,12 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main re-pinned the measured production module count and rewrote the provenance comment. This branch's LayerDoc layout adds record.ts and type.ts, so the count is re-measured at the merged tree and the moved intent module is named at its new path; main's wording is kept and only the pin moves.",
-    "mainBlob": "b4cd2dcd6c6ab334fd89b263f99c008f3462c4ab"
+    "reason": "Main re-pinned the measured production module count and rewrote the provenance comment. This branch's LayerDoc layout adds record.ts and type.ts, so the count is re-measured at the merged tree and the moved intent module is named at its new path; main's wording is kept and only the pin moves. The visibility change slice additionally replaces intentChange with the change channel and adds the visibility command and policy, so the merged walk is 471; no main hunk is reverted.",
+    "mainBlob": "f85ad4f358f1c4bd3864bcb7f980080e85369959"
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
     "reason": "The controller line ratchet is an exact pin: this branch merges main's LayerPersistence narrowing with its own visibility change slice, then re-pins it to the measured 2058. Main's full provenance note is kept and extended; no main hunk is reverted.",
-    "mainBlob": "2a05de465aba57d919fc8c8dc35872970418fa79"
+    "mainBlob": "11707c2dd645534abc877b532fce7697fafeef7a"
   }
 ]
