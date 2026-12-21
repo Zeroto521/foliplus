@@ -79,9 +79,11 @@ reports the icon-declared alpha (`getStyle` reports the intent).
 
 A direct `setOpacity()` on a marker updates the marker's own option, not the
 icon's `markerColorOpacity`, so this read keeps reporting the icon-declared
-alpha. A delegated component surface (Heatmap or Measure) paints through its
-own canvas, not Leaflet leaf options; when no leaf is readable it answers the
-empty `none` paint rather than a fabricated colour.
+alpha. A delegated component surface is read the same way: Heatmap paints its
+aggregation on its own canvas, so with no readable leaf paint it answers the
+empty `none` paint rather than a fabricated colour; Measure draws ordinary
+Leaflet vectors, so its carrier reports their fill/stroke like any other vector
+layer.
 
 The walk is O(leaves) on every call and is not cached: read it on demand (a
 panel open, a legend refresh), never per frame or per pointer event.
