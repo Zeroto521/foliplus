@@ -47,6 +47,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { collectSources } from "./source-scan.mjs";
 
 /** Production source root, relative to the repo root. */
 const JS_ROOT_REL = path.join("foliplus", "js");
@@ -89,15 +90,8 @@ const blankBlockComments = source =>
 /** Strip a trailing `//` comment. The `[^:]` guard keeps `https://` intact. */
 const stripLineComment = line => line.replace(/(^|[^:])\/\/.*$/, "$1");
 
-const walkTs = (dir, acc = []) => {
-  if (!fs.existsSync(dir)) return acc;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walkTs(full, acc);
-    else if (entry.name.endsWith(".ts")) acc.push(full);
-  }
-  return acc;
-};
+/** Reuses the one shared walker; the name stays for the test surface. */
+const walkTs = (dir, acc = []) => collectSources(dir, { suffixes: [".ts"], out: acc });
 
 /** The exemption attached to a hit: same line first, then the line above. */
 const exemptionAt = (rawLines, index) => {
