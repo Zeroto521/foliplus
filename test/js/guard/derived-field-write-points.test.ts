@@ -6,9 +6,9 @@
 // compound assignment to a property on a known identifier base
 // (`layerInfo.type = ...`, `li.type += ...`, with `const li = layerInfo` tracked
 // as an alias) is recognised, while comments and code-looking string contents
-// are not. A string-literal element access (`layerInfo["type"]`) is a write
-// too. Scope limit: destructuring targets and writes through a non-const alias
-// are NOT covered - assert only what the scan actually sees.
+// are not. A literal element access (`layerInfo["type"]`, `layerInfo[\`type\`]`)
+// is a write too. Scope limit: destructuring targets and writes through a
+// non-const alias are NOT covered - assert only what the scan actually sees.
 //
 // The filter slot is retired as a mirror: the committed filter lives in
 // filterStore (which falls back to the declaration channel), and the registry
@@ -120,7 +120,11 @@ const collect = (
         aliases.has(target.expression.text)
       ) {
         const key = target.argumentExpression;
-        if (key && ts.isStringLiteral(key) && mirrors.includes(key.text)) {
+        if (
+          key &&
+          (ts.isStringLiteral(key) || ts.isNoSubstitutionTemplateLiteral(key)) &&
+          mirrors.includes(key.text)
+        ) {
           return key.text;
         }
       }
@@ -328,6 +332,8 @@ describe("scan semantics", () => {
           "// layerInfo.type = 42;",
           'layerInfo["type"] = 4;',
           'const read = layerInfo["type"];',
+          "layerInfo[`type`] = 5;",
+          "const readTpl = layerInfo[`type`];",
         ].join("\n"),
       );
       const hits = collect(root);
@@ -336,6 +342,7 @@ describe("scan semantics", () => {
         "type@4",
         "type@5",
         "type@8",
+        "type@10",
       ]);
       expect(hits.every(h => h.enclosing === "(top-level)")).toBe(true);
     } finally {
