@@ -176,9 +176,10 @@ After a map unloads, the mounted actions are inert replacements (post-unload
 
 These slots are part of the v1 contract but are not implemented yet. They are
 declared in the machine copy of the contract and tracked by the card named
-there; feature-detect the slot's `capabilities.register` bit (for example
-`capabilities.register.layerType`), never by calling the slot and catching
-the error.
+there. `registerLayerType` and `registerRowAction` are probed through
+`capabilities.register.layerType` / `.rowAction`; `setExtension` and
+`clearExtension` have no register bit yet, so treat them as unavailable until
+implemented. Never probe by calling the slot and catching the error.
 
 | Slot                | Status   | What it will do                                     | Tracking |
 | ------------------- | -------- | --------------------------------------------------- | -------- |
@@ -400,9 +401,9 @@ instead of repeating it.
    manager reference to link two controls.
 5. **Register.** Create your own layers with `createLayers(...)` or
    `createCanvas(...)`, and feature-detect a new slot through
-   `api.capabilities` - for a deferred slot, its `capabilities.register` bit
-   (for example `register.layerType`); a `false` bit is honest until the
-   implementation lands (see Deferred v1 slots). Register a filter host only through
+   `api.capabilities` - `register.layerType` / `register.rowAction` for those
+   deferred slots (extensions have no bit yet); a `false` bit is honest until
+   the implementation lands (see Deferred v1 slots). Register a filter host only through
    `registerFilterHost` when the control owns filter state (see Filter
    sub-contract).
 6. **Imports.** Import from `#core/layer` only through its barrel. An internal
