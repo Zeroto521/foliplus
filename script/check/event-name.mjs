@@ -17,6 +17,13 @@
  *     prefix is the public contract a subscriber uses to route a layer
  *     event, so a layer event that spells a different prefix is a routing
  *     break, not a rename.
+ *   - every `EVENTS` entry is referenced as `EVENTS.<KEY>` from production
+ *     code, or is declared in `NO_EMITTER_DECLARATIONS` with a reason. A
+ *     dictionary entry nothing ever names is a dead event; a declaration that
+ *     no longer describes reality is stale. The scan reads every source under
+ *     `foliplus/js` (component-owned `control/**` included) so a legitimate
+ *     component event is not mistaken for a dead one, and it masks comments
+ *     and string content so a mention in a message is not a reference.
  *
  * Scope: the single source of event names, `foliplus/js/core/event/const.ts`.
  * Subscribers spell the constant (EVENTS.X), not the literal, so the
@@ -28,15 +35,136 @@
  *   Prints each violation as `file:line: text` with a suggested fix and
  *   exits 1 when any are found.
  */
+import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
 const CONST_REL = path.join("foliplus", "js", "core", "event", "const.ts");
 const DOC_REL = path.join("doc", "source", "guide", "event-bus.md");
+const JS_REL = path.join("foliplus", "js");
+/** Files that name every event as a declaration: the dictionary itself and the
+ *  payload map. Counting their mentions would make every entry look referenced,
+ *  so an event nothing ever publishes could never be caught. */
+const DECLARATION_RELS = new Set([
+  "foliplus/js/core/event/const.ts",
+  "foliplus/js/core/event/type.ts",
+]);
+/** Events that are deliberately never emitted: key -> reason. This is the one
+ *  exemption from the emitter requirement, and it is itself checked: every
+ *  entry must be a real EVENTS key with no code reference (a stale declaration
+ *  is a violation). Empty today: every EVENTS entry is referenced from
+ *  production code. Guard-side on purpose — it costs the production bundle
+ *  nothing. */
+const NO_EMITTER_DECLARATIONS = {};
+/** Lower bounds for the production scan. They sit below the real counts
+ *  (469 files, 65 code references, 14 events) so an ordinary event or file
+ *  removal stays green, while a broken walk or a lost parser (0 files, 0
+ *  references) is RED instead of vacuously green. */
+const SCANNED_FILES_FLOOR = 400;
+const EVENT_REFERENCES_FLOOR = 50;
+const EVENTS_ENTRIES_FLOOR = 10;
 /** `foliplus:<domain>:<action>` with every segment kebab-case. Three
  *  colon-separated segments; an empty segment (e.g. `foliplus:layer:`) fails. */
 const LAYER_PREFIX = "foliplus:layer:";
 const NAME_RE = /^foliplus:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+
+/** Blank the content of string and template literals, keeping every newline so
+ *  line numbers survive. `${...}` inside a template is code and stays. Comments
+ *  are already spaces (`stripComments`), so only quotes need tracking. */
+const maskStrings = source => {
+  let out = "";
+  let i = 0;
+  const stack = [{ kind: "code" }];
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+    const frame = stack[stack.length - 1];
+    if (frame.kind === "string") {
+      if (ch === "\\") {
+        out += "  ";
+        i += 2;
+        continue;
+      }
+      if (ch === frame.quote) {
+        stack.pop();
+        out += ch;
+        i += 1;
+        continue;
+      }
+      out += ch === "\n" || ch === "\r" ? ch : " ";
+      i += 1;
+      continue;
+    }
+    if (frame.kind === "template") {
+      if (ch === "\\") {
+        out += "  ";
+        i += 2;
+        continue;
+      }
+      if (ch === "`") {
+        stack.pop();
+        out += ch;
+        i += 1;
+        continue;
+      }
+      if (ch === "$" && next === "{") {
+        out += "${";
+        stack.push({ kind: "expr", depth: 1 });
+        i += 2;
+        continue;
+      }
+      out += ch === "\n" || ch === "\r" ? ch : " ";
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      stack.push({ kind: "string", quote: ch });
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "`") {
+      stack.push({ kind: "template" });
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (frame.kind === "expr") {
+      if (ch === "{") frame.depth += 1;
+      else if (ch === "}") {
+        frame.depth -= 1;
+        if (frame.depth === 0) {
+          stack.pop();
+          out += ch;
+          i += 1;
+          continue;
+        }
+      }
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+};
+
+/** Code-only text: comments and string content blanked, line numbers kept. */
+const maskNonCode = source => maskStrings(stripComments(source));
+
+/** `EVENTS.<KEY>` in code, never in a comment or a string. */
+const EVENT_REFERENCE_RE = /\bEVENTS\.([A-Z_0-9]+)\b/g;
+
+/** Count code references per event key across the scanned sources.
+ *  @param sources Record<repo-relative path, source text>
+ *  @returns Map<key, count> */
+const collectEventReferences = sources => {
+  const counts = new Map();
+  for (const source of Object.values(sources)) {
+    for (const match of maskNonCode(source).matchAll(EVENT_REFERENCE_RE)) {
+      counts.set(match[1], (counts.get(match[1]) ?? 0) + 1);
+    }
+  }
+  return counts;
+};
 
 /** Parse the `EVENTS = { ... } as const` literal out of the const.ts source.
  *  @returns [{key, value, line}] — `line` is the 1-based source line of the
@@ -274,6 +402,106 @@ const findEventCatalogDrift = (
   return violations;
 };
 
+/** Every EVENTS entry needs a code reference or an explicit declaration.
+ *  Both directions are reported: an entry covered by neither is a dead event,
+ *  and a declaration that names an unknown key, carries no reason or describes
+ *  an event that is referenced anyway is stale.
+ *  @param entries [{key, value, line}] from parseEvents.
+ *  @param references Map<key, count> from collectEventReferences.
+ *  @param declarations key -> reason; defaults to NO_EMITTER_DECLARATIONS.
+ *  @returns [{key, line, reason, fix}] */
+const findUndeclaredEvents = (
+  entries,
+  references,
+  declarations = NO_EMITTER_DECLARATIONS,
+) => {
+  const violations = [];
+  const keys = new Set(entries.map(entry => entry.key));
+  for (const { key, line = 0 } of entries) {
+    if ((references.get(key) ?? 0) > 0) continue;
+    if (declarations[key] !== undefined) continue;
+    violations.push({
+      key,
+      line,
+      reason: `EVENTS.${key} has no emitter and no NO_EMITTER declaration`,
+      fix: "reference EVENTS.X from production code, or declare it in NO_EMITTER_DECLARATIONS with a reason",
+    });
+  }
+  for (const [key, reason] of Object.entries(declarations)) {
+    if (!keys.has(key)) {
+      violations.push({
+        key,
+        line: 0,
+        reason: `NO_EMITTER declaration for unknown EVENTS key ${key}`,
+        fix: "remove the declaration or add the event to EVENTS",
+      });
+    } else if (!reason.trim()) {
+      violations.push({
+        key,
+        line: 0,
+        reason: `NO_EMITTER declaration for EVENTS.${key} has an empty reason`,
+        fix: "state why the event has no emitter",
+      });
+    } else if ((references.get(key) ?? 0) > 0) {
+      violations.push({
+        key,
+        line: 0,
+        reason: `stale NO_EMITTER declaration: EVENTS.${key} is referenced ${references.get(key)} time(s)`,
+        fix: "remove the declaration; the event has a code reference",
+      });
+    }
+  }
+  return violations;
+};
+
+/** The scan itself must be big enough to mean something: a short walk, a lost
+ *  parser or a dictionary that shrank to nothing is RED, not vacuous green.
+ *  @param counts {fileCount, referenceCount, entryCount} */
+const findScanFloorViolations = ({ fileCount, referenceCount, entryCount }) => {
+  const violations = [];
+  if (fileCount < SCANNED_FILES_FLOOR) {
+    violations.push({
+      key: "(scan)",
+      file: "js",
+      line: 0,
+      reason: `scanned ${fileCount} production files, below the floor of ${SCANNED_FILES_FLOOR}`,
+      fix: "walk every *.ts source under foliplus/js",
+    });
+  }
+  if (referenceCount < EVENT_REFERENCES_FLOOR) {
+    violations.push({
+      key: "(scan)",
+      file: "js",
+      line: 0,
+      reason: `found ${referenceCount} EVENTS.<KEY> references, below the floor of ${EVENT_REFERENCES_FLOOR}`,
+      fix: "keep the EVENTS.<KEY> scan over every production source",
+    });
+  }
+  if (entryCount < EVENTS_ENTRIES_FLOOR) {
+    violations.push({
+      key: "(dictionary)",
+      line: 0,
+      reason: `parsed ${entryCount} EVENTS entries, below the floor of ${EVENTS_ENTRIES_FLOOR}`,
+      fix: "keep the EVENTS literal parseable by parseEvents",
+    });
+  }
+  return violations;
+};
+
+/** Every production source the reference scan reads: the *.ts files under
+ *  foliplus/js, minus ambient declarations and the two declaration files.
+ *  @returns Record<repo-relative posix path, source text> */
+const productionSources = root => {
+  const sources = {};
+  for (const file of collectSources(path.join(root, JS_REL), { suffixes: [".ts"] })) {
+    if (file.endsWith(".d.ts")) continue;
+    const rel = path.relative(root, file).split(path.sep).join("/");
+    if (DECLARATION_RELS.has(rel)) continue;
+    sources[rel] = fs.readFileSync(file, "utf8");
+  }
+  return sources;
+};
+
 /** CLI entry — reads the real const.ts and feeds parseEvents into the pure
  *  checker. Only runs when executed directly, never when a test imports this. */
 const main = (root = process.cwd()) => {
@@ -281,6 +509,7 @@ const main = (root = process.cwd()) => {
   const docFile = path.join(root, DOC_REL);
   const rel = path.relative(root, file).split(path.sep).join("/");
   const docRel = path.relative(root, docFile).split(path.sep).join("/");
+  const jsRel = path.relative(root, path.join(root, JS_REL)).split(path.sep).join("/");
   const source = fs.readFileSync(file, "utf8");
   const entries = parseEvents(source);
   const knownDomains = new Set(entries.map(e => e.value.split(":")[1]).filter(Boolean));
@@ -289,6 +518,9 @@ const main = (root = process.cwd()) => {
   const policyKeyCount = policySource
     ? [...policySource.matchAll(/\[EVENTS\.\w+\]/g)].length
     : 0;
+  const sources = productionSources(root);
+  const references = collectEventReferences(sources);
+  const referenceCount = [...references.values()].reduce((sum, n) => sum + n, 0);
   const violations = [
     ...findEventNameDrift(entries, knownDomains),
     ...findEventCatalogDrift(
@@ -297,15 +529,21 @@ const main = (root = process.cwd()) => {
       parseEventPolicies(source),
       policyKeyCount,
     ),
+    ...findUndeclaredEvents(entries, references),
+    ...findScanFloorViolations({
+      fileCount: Object.keys(sources).length,
+      referenceCount,
+      entryCount: entries.length,
+    }),
   ];
   for (const v of violations) {
-    const base = v.file === "doc" ? docRel : rel;
+    const base = v.file === "doc" ? docRel : v.file === "js" ? jsRel : rel;
     const at = v.line > 0 ? `${base}:${v.line}` : base;
     console.log(`${at}: ${v.key ?? v.value}: ${v.reason}\n  fix: ${v.fix}`);
   }
   if (violations.length === 0) {
     console.log(
-      "event-name: every EVENTS value follows `foliplus:<domain>:<action>` and the event catalog matches EVENTS",
+      "event-name: every EVENTS value follows `foliplus:<domain>:<action>`, the event catalog matches EVENTS, and every EVENTS entry is referenced or declared",
     );
   }
   return violations.length === 0 ? 0 : 1;
@@ -324,12 +562,22 @@ runCli(process.argv.slice(2), process.argv[1]);
 
 export {
   NAME_RE,
+  DECLARATION_RELS,
+  NO_EMITTER_DECLARATIONS,
+  SCANNED_FILES_FLOOR,
+  EVENT_REFERENCES_FLOOR,
+  EVENTS_ENTRIES_FLOOR,
   parseEvents,
   parseEventCatalog,
   parseEventPolicies,
   sourceOfPolicies,
+  maskNonCode,
+  collectEventReferences,
+  productionSources,
   findEventNameDrift,
   findEventCatalogDrift,
+  findUndeclaredEvents,
+  findScanFloorViolations,
   main,
   runCli,
 };
