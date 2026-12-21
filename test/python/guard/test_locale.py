@@ -837,7 +837,7 @@ class TestAllKeysCoverJS:
 
 
 class TestDynamicSupplementDrift:
-    """C4: the hand-written _DYNAMIC_SUPPLEMENT set must stay honest.
+    """The hand-written _DYNAMIC_SUPPLEMENT set must stay honest.
 
     The set exists because the JS scanner cannot see keys reached through a
     dynamic lookup (a template literal, a map lookup, a function parameter).

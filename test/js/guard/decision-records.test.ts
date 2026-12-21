@@ -171,7 +171,7 @@ const decisionProblems = (
       problems.push(`${row.id}: an obsolete row has no reason`);
     }
 
-    // S3 self-contained: a ref may only cite sources a reader of this repository can open.
+    // Self-contained: a ref may only cite sources a reader of this repository can open.
     for (const marker of LOCAL_MARKERS) {
       if (row.ref.toLowerCase().includes(marker)) {
         problems.push(`${row.id}: ref cites a local-only source (${marker})`);

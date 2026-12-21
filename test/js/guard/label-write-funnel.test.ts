@@ -1,6 +1,6 @@
 // test/js/guard/label-write-funnel — every user label write goes through the label owner and the core intent seam; no module writes the label config manager directly.
 //
-// D2 made the label owner the single write entry: it merges the patch in
+// The label owner is the single write entry: it merges the patch in
 // core/layer/resolve/dimension/label and lands intent + repaint + storage in
 // one place. A second setConfig call would create a write path that skips the
 // merge, provenance and persistence order this guard pins. The load-time seed
@@ -91,7 +91,7 @@ describe("label write funnel", () => {
     expect(retiredOffenders(files, /\bconst applyPatch\b/)).toEqual([]);
   });
 
-  // D3: the delegated write is now one styleApply(patch) hook reached through
+  // The delegated write is now one styleApply(patch) hook reached through
   // the style contract. A surviving styleSetters identifier would be
   // a second, untyped write channel that bypasses both seams, so the whole
   // production tree must be clean (comments included — a stale name invites

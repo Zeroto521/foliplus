@@ -28,7 +28,7 @@ import {
 } from "./dimTable.js";
 import { isColorBasemap } from "./fillAuthor.js";
 
-/** The surface geometry classification published for the S3 mode resolver.
+/** The surface geometry classification published for the mode resolver.
  *  Five values are the surface's own `geometryType()` answer (point / line /
  *  polygon / empty / unknown / custom); `"basemap"` is a UI synthesis — the
  *  color basemap is a solid fill, not a surface-native geometry — and `null`

@@ -262,7 +262,7 @@ const structuralViolations = (src: string): string[] => {
       `${PUBLIC}: capabilities.version must be LAYER_API_VERSION directly (no Number/string wrapper)`,
     );
   }
-  // S3/S4 are deferred: the public capabilities table must not advertise an
+  // The capabilities are deferred: the public capabilities table must not advertise an
   // extensions namespace at all. A reintroduced property is a RED guard hit,
   // not a null default that third parties can feature-detect forever.
   if (props.has("extensions")) {

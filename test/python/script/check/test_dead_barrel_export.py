@@ -974,7 +974,7 @@ class TestPathlibHelpers:
 
 
 class TestControlEntryDiscovery:
-    r"""C3: IIFE entry detection must be path-based, not content-regex only.
+    r"""IIFE entry detection must be path-based, not content-regex only.
 
     The old content-only regex (``new\s+\w+Control\s*\(``) silently stopped
     matching when a control was renamed or when a 9th control used a

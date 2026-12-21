@@ -6,7 +6,7 @@
 // Sampled per the paint-dimension parity harness:
 //   - DOM structure: row root tagName + className (class stack ORDER), children
 //     2 levels (tag + class stack + role + data-action), detail slot children
-//   - class stack order (S6 abstraction can drift it)
+//   - class stack order (the abstraction can drift it)
 //   - aria: mode select aria-label, interactive role/aria-label/pressed/checked,
 //     row aria-hidden
 //   - computed style: display/position/flex-direction/gap/width/height/color/

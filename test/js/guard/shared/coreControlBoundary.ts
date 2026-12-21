@@ -47,8 +47,13 @@ type BoundaryRule = {
 };
 
 const OWNERS: readonly BoundaryOwner[] = ["core", "control", "split"];
-/** B1 is this guard; later batches are the only legal deferrals. */
-const PLANNED_BATCHES = ["B3", "B4", "B5", "B6"] as const;
+/** This guard owns the enforced rows; planned rows are the only legal deferrals. */
+const PLANNED_BATCHES = [
+  "filter-state",
+  "label-dimension",
+  "focus-session",
+  "export-timing",
+] as const;
 
 /** The eight rows, in the note's order. */
 const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
@@ -84,9 +89,9 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     event: "LAYER_FILTER_CHANGE",
     enforcement: {
       kind: "planned",
-      batch: "B5",
+      batch: "filter-state",
       reason:
-        "the A2 filter state-ownership batches move the remaining controller fields; a boundary guard here would duplicate filter-doc-boundary",
+        "the filter state-ownership work moves the remaining controller fields; a boundary guard here would duplicate filter-doc-boundary",
     },
   },
   {
@@ -102,7 +107,7 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     event: "LAYER_VIEW_CHANGED",
     enforcement: {
       kind: "planned",
-      batch: "B4",
+      batch: "label-dimension",
       reason:
         "label is the last duck-typed dimension; the dimension-registry and invariant-#5 guards own the priority chain until it migrates",
     },
@@ -114,15 +119,15 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     readSeam: {
       label: "FocusSession snapshot",
       reason:
-        "the session fields are still spread across FocusController and the overlay entry; B3 unifies them first",
+        "the session fields are still spread across FocusController and the overlay entry; the focus-session work unifies them first",
     },
     writeEntry: "focus/cancel command",
     event: "semantic focus event",
     enforcement: {
       kind: "planned",
-      batch: "B3",
+      batch: "focus-session",
       reason:
-        "the session fields are still spread across FocusController and the overlay entry; B3 unifies them before a guard can pin one accessor",
+        "the session fields are still spread across FocusController and the overlay entry; that work unifies them before a guard can pin one accessor",
     },
   },
   {
@@ -134,9 +139,9 @@ const BOUNDARY_ENTRIES: readonly BoundaryEntry[] = [
     event: "BEFORE_EXPORT/AFTER_EXPORT",
     enforcement: {
       kind: "planned",
-      batch: "B6",
+      batch: "export-timing",
       reason:
-        "the crop is UI-local and single-owned today; B6 adds the protocol-literal guard once the export contract consumers are audited",
+        "the crop is UI-local and single-owned today; the export-timing work adds the protocol-literal guard once the export contract consumers are audited",
     },
   },
   {
@@ -175,13 +180,13 @@ const BOUNDARY_RULES: readonly BoundaryRule[] = [
         file: "foliplus/js/control/ExportControl/renderer/index.ts",
         count: 1,
         reason:
-          "the export renderer waits one frame for tile paint before the canvas pass; B6 audits export timing",
+          "the export renderer waits one frame for tile paint before the canvas pass; export timing is audited separately",
       },
       {
         file: "foliplus/js/control/LayerControl/ui/focus/focusMarquee.ts",
         count: 2,
         reason:
-          "cancel + schedule of the one marquee rAF; B3 moves it onto the platform primitive",
+          "cancel + schedule of the one marquee rAF; the focus-session work moves it onto the platform primitive",
       },
       {
         file: "foliplus/js/core/geocode/rateLimit.ts",
@@ -215,7 +220,7 @@ const BOUNDARY_RULES: readonly BoundaryRule[] = [
         file: "foliplus/js/control/LayerControl/ui/panelController.ts",
         count: 1,
         reason:
-          "the attach point for a floating panel; B2 makes openSurface the single writer",
+          "the attach point for a floating panel; openSurface owns the other writes",
       },
       {
         file: "foliplus/js/control/MeasureControl/mode/marker.ts",
@@ -232,7 +237,7 @@ const BOUNDARY_RULES: readonly BoundaryRule[] = [
       {
         file: "foliplus/js/ui/panel/fold.ts",
         count: 1,
-        reason: "shared fold panel opener; B2 converges it behind the surface machine",
+        reason: "shared fold panel opener; it converges behind the surface machine",
       },
     ],
   },
