@@ -171,6 +171,7 @@
 - `LayerControl` / `HeatmapControl`: the point walk reads every point feature leaf, so the child markers of a GeoJSON `MultiPoint` or `GeometryCollection` no longer disappear from the Heatmap scan ([#2351](https://github.com/Zeroto521/foliplus/pull/2351))
 - `ExportControl`: a marker chassis (the pin body behind the glyph) is exported on HiDPI displays and for markers scaled by a declared icon size, instead of the glyph alone ([#2363](https://github.com/Zeroto521/foliplus/pull/2363))
 - `ExportControl`: a marker sprite positioned with a CSS percentage (`background-position` / `mask-position`) slices at the offset the browser paints, instead of reading the percentage as pixels and dropping or misplacing the marker ([#2375](https://github.com/Zeroto521/foliplus/pull/2375))
+- `MeasureControl`: `label_show=False` keeps its chips hidden across collision plans and map moves instead of being restored on the next frame ([#2465](https://github.com/Zeroto521/foliplus/pull/2465))
 
 ## [v0.4.1] (2026-10-18)
 
