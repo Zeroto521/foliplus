@@ -3,11 +3,13 @@ import { CLASSES, IDENTITY, containerId } from "./const.js";
 import * as SVGs from "./icon.js";
 import {
   buildFullscreenChangeHandler,
+  exitPseudoOnEscape,
   releaseNativeSession,
   releasePseudo,
   toggleFullscreen,
 } from "./logic.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
+import { ensureInteraction } from "#core/interaction/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { ensureHint } from "#core/overlay/index.js";
 import type { ConfigFullscreen } from "#foliplus/config-schema.js";
@@ -100,13 +102,36 @@ const FullscreenControl = defineControl<unknown, ConfigFullscreen>({
       }),
     );
 
-    // The pseudo session is this mounting's resource: the toggle is the only
-    // user gesture that can end it, and the mounting can go away mid-session
-    // (map.removeControl()). Nothing else strips the class — a stale
-    // leaflet-pseudo-fullscreen makes fullscreenSurface() resolve every
-    // body-level overlay's host to a container that no longer exists. Cleanups
-    // run while the mounting's signal is still live, so the in-flight native
-    // paths see a release, not a torn-down map.
+    // Pseudo mode is not the native Fullscreen API, so the browser has no Esc
+    // exit for it; with the default hide_self=True the toggle is hidden too,
+    // and the session would have no way out. Registered as the lowest-priority
+    // Escape fallback: an open popup, an active measurement or a focused panel
+    // shortcut keeps the first press, and native fullscreen keeps the
+    // browser's own exit (the handler only acts on the pseudo class).
+    this.effect(() =>
+      ensureInteraction(map).register(config.name, [
+        {
+          key: "Escape",
+          priority: -1,
+          // Exiting pseudo mode is not a reason to cancel the key: a native
+          // session's browser-handled exit (when one exists) must still run.
+          preventDefault: false,
+          handler: () =>
+            exitPseudoOnEscape(map, fsBtn, container, {
+              config: this.config,
+              T: this.T,
+            }),
+        },
+      ]),
+    );
+
+    // The pseudo session is this mounting's resource: the toggle and Esc are
+    // the user gestures that can end it, and the mounting can go away
+    // mid-session (map.removeControl()). Nothing else strips the class — a
+    // stale leaflet-pseudo-fullscreen makes fullscreenSurface() resolve every
+    // body-level overlay's host to a container that no longer exists.
+    // Cleanups run while the mounting's signal is still live, so the in-flight
+    // native paths see a release, not a torn-down map.
     this.effect(() => () => {
       releasePseudo(map);
       releaseNativeSession(map);
