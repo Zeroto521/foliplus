@@ -187,6 +187,12 @@ const ALLOWED: ReadonlyArray<{
     reason: "runtime bootstrap imports the shared base class",
   },
   {
+    file: "BaseControl.ts",
+    spec: "#core/lifecycle/component.js",
+    reason:
+      "the base class names itself in the CONTROL_ATTACHED payload; the lifecycle barrel re-exports defineControl, which imports BaseControl, so the barrel would close a value cycle while component.ts is a zero-dependency leaf",
+  },
+  {
     file: "type/global.d.ts",
     spec: "#foliplus/config-schema.js",
     reason: "global type declaration reuses the config schema",

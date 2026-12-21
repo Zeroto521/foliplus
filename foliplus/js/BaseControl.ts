@@ -56,6 +56,7 @@ import {
   ensureEvents,
   publish,
 } from "#core/event/index.js";
+import { componentNameOf } from "#core/lifecycle/component.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
@@ -71,6 +72,11 @@ class BaseControl extends L.Control {
   /** The owner namespace this control type declares in `defineControl`; absent
    *  for anonymous controls, which can only subscribe. */
   static ownerNamespace?: string;
+  /** Explicit component name for the CONTROL_ATTACHED payload. `defineControl`
+   *  already names its class after `CONFIG.name`, so only a control built
+   *  without the factory needs to declare it; otherwise the class name is the
+   *  last fallback before "anonymous". */
+  static componentName?: string;
   /** Internal authority for the reserved root; only core-owned entries carry
    *  the real symbol. It must be an own static of the concrete class: an
    *  inherited value never authorizes the reserved root. */
@@ -157,7 +163,7 @@ class BaseControl extends L.Control {
         // origin-exempt: attachment is a lifecycle broadcast with no self-echo
         // consumer — every control is new, no subscriber initiated it.
         publish(events, EVENTS.CONTROL_ATTACHED, {
-          component: this.constructor.name,
+          component: componentNameOf(this),
         });
       }
       return container;

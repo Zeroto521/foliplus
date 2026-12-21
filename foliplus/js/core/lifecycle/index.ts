@@ -13,6 +13,7 @@ export {
   MAP_OWNING_COMPONENTS,
   blockedComponentsFor,
   assertComponentName,
+  componentNameOf,
   generateId,
 } from "./component.js";
 export { assertCompatible } from "./compatibility.js";

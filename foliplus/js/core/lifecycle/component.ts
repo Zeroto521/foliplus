@@ -1,4 +1,4 @@
-// core/lifecycle/component — canonical component name constants.
+// core/lifecycle/component — canonical component name constants and resolver.
 // Single source of truth for every foliplus component identity.
 // Components use CONFIG.name (runtime, from Python) for self-reference;
 // cross-component references use COMPONENTS.xxx (compile-time constant).
@@ -57,6 +57,54 @@ const blockedComponentsFor = (owner: string): string[] =>
 const generateId = (prefix: string, namespace?: string): string =>
   namespace ? `${prefix}_${namespace}` : prefix;
 
+/** The payload name of a component that declared nothing and has no class
+ *  name: an anonymous control is still reported as some component. */
+const UNNAMED_COMPONENT = "anonymous";
+
+/** What a payload producer can know about a component's identity: the runtime
+ *  config name, an explicit class-level declaration, and the class itself. */
+interface ComponentNameSource {
+  readonly config?: { readonly name?: string };
+  readonly constructor: {
+    readonly name?: string;
+    readonly componentName?: string;
+  };
+}
+
+/** One non-empty trimmed name, or undefined for a missing/blank candidate. */
+const declaredName = (candidate: string | undefined): string | undefined => {
+  const name = candidate?.trim();
+  return name ? name : undefined;
+};
+
+/**
+ * The one component-name resolver for event payloads.
+ *
+ * Precedence: an explicit `static componentName` on the class (how a control
+ * that does not use `defineControl` declares its name) → the runtime
+ * `CONFIG.name` (what `defineControl` installs on the instance) → the class
+ * name (`constructor.name`, which `defineControl` pins to `CONFIG.name`) →
+ * `"anonymous"` when nothing is named.
+ *
+ * A string is a name the caller already resolved (the mode registry's
+ * argument): it is trimmed, and a blank one reads as `"anonymous"` instead of
+ * silently becoming an empty key.
+ *
+ * Pure: it reads only its argument. No DOM, no global state.
+ */
+const componentNameOf = (
+  source: ComponentNameSource | string | null | undefined,
+): string => {
+  if (typeof source === "string") return declaredName(source) ?? UNNAMED_COMPONENT;
+  if (source === null || source === undefined) return UNNAMED_COMPONENT;
+  return (
+    declaredName(source.constructor.componentName) ??
+    declaredName(source.config?.name) ??
+    declaredName(source.constructor.name) ??
+    UNNAMED_COMPONENT
+  );
+};
+
 /** Runtime assertion that a CONFIG.name matches a known component.
  *  Call early in component initialization (constructor / onAdd). */
 const assertComponentName = (name: string): void => {
@@ -72,5 +120,6 @@ export {
   MAP_OWNING_COMPONENTS,
   blockedComponentsFor,
   assertComponentName,
+  componentNameOf,
   generateId,
 };

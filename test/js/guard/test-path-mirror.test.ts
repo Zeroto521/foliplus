@@ -146,8 +146,6 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
   "core/leaflet/markerIcon/chassis":
     "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
-  "core/lifecycle/component":
-    "component lifecycle helpers exercised through the defineControl / controlEnv suites",
   "ui/listbox/scrollIntoView":
     "DOM scroll helper exercised through the dropdown / listbox suites",
 };
