@@ -1,5 +1,6 @@
 // SearchControl constants — CSS classes, search parameters, zoom levels.
 import { scopedStorageKey } from "#platform/storage.js";
+import { identityOf } from "#core/lifecycle/index.js";
 
 const MODE = { COORD: "coord", ADDR: "addr" } as const;
 const SOURCE = { SUGGESTION: "suggestion", HISTORY: "history" } as const;
@@ -37,10 +38,7 @@ const CLASSES = {
 /** This component's identity tokens. They are independent facts that happen to
  *  share a stem: the namespace is the capability authority and the storage
  *  suffix scopes the persisted record. Declared together, read, never derived. */
-const IDENTITY = {
-  namespace: "foliplus.search",
-  storageSuffix: "search",
-} as const;
+const IDENTITY = identityOf("search");
 
 /** Search history configuration. */
 const HISTORY = {

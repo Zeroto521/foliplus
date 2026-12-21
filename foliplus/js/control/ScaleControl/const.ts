@@ -1,7 +1,9 @@
 // ScaleControl constants — CSS class names for the scale shell.
+import { identityOf } from "#core/lifecycle/index.js";
+
 /** This component's identity tokens: the owner namespace is the capability
  *  authority. */
-const IDENTITY = { namespace: "foliplus.scale" } as const;
+const IDENTITY = identityOf("scale");
 
 const CLASSES = {
   /** The zoom readout label inside the scale control. */

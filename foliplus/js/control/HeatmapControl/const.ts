@@ -4,6 +4,7 @@
 // via ``CONFIG.*`` directly in the consuming code.
 import { scopedStorageKey } from "#platform/storage.js";
 import { DEFAULT_LABEL_COLOR, LABEL_SIZE } from "#ui/index.js";
+import { identityOf } from "#core/lifecycle/index.js";
 
 const TIMING = {
   ZOOM_DEBOUNCE: 200,
@@ -40,11 +41,7 @@ const H3 = {
  *  share a stem: the namespace is the capability authority, the id prefix names
  *  external artifacts and the storage suffix scopes the persisted record. They
  *  are declared together and read, never derived from one another. */
-const IDENTITY = {
-  namespace: "foliplus.heatmap",
-  idPrefix: "foliplus_heatmap",
-  storageSuffix: "heatmap",
-} as const;
+const IDENTITY = identityOf("heatmap");
 
 const AGG = {
   DEFAULT: CONFIG.agg,

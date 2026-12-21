@@ -14,6 +14,7 @@ import {
   LABEL_SIZE,
   SCHEME_PICKER_CLASS,
 } from "#ui/index.js";
+import { identityOf } from "#core/lifecycle/index.js";
 
 /** Timing / delay constants. */
 const ENFORCE_ORDER_DEBOUNCE_MS = 50;
@@ -35,7 +36,7 @@ const SOLID_BASEMAP_ID = "foliplus_color_map";
 
 /** This component's identity tokens: the owner namespace is the capability
  *  authority. */
-const IDENTITY = { namespace: "foliplus.layer" } as const;
+const IDENTITY = identityOf("layer");
 const COLOR = { DEFAULT: "#cccccc" };
 
 /** Defaults for the value-based fill (the fill row). The method / scheme

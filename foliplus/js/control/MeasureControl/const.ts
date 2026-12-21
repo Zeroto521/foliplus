@@ -2,6 +2,7 @@
 import type { ExportDataFormat } from "./type.js";
 import { DEL_ICON_SELECTOR } from "#core/leaflet/index.js";
 import { scopedStorageKey } from "#platform/storage.js";
+import { identityOf } from "#core/lifecycle/index.js";
 
 /** Timing / delay constants. */
 const TIMING = {
@@ -70,11 +71,7 @@ const UNIT_FORMAT = {
  *  share a stem: the namespace is the capability authority, the id prefix names
  *  external artifacts and the storage suffix scopes the persisted record. They
  *  are declared together and read, never derived from one another. */
-const IDENTITY = {
-  namespace: "foliplus.measure",
-  idPrefix: "foliplus_measure",
-  storageSuffix: "measure",
-} as const;
+const IDENTITY = identityOf("measure");
 
 /** CSS class names. */
 const CLASSES = {
