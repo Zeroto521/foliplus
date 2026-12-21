@@ -94,7 +94,7 @@ describe("core/control boundary manifest", () => {
             ...entry,
             enforcement: {
               kind: "planned" as const,
-              batch: stale === "B3" ? "B4" : "B3",
+              batch: stale === "focus-session" ? "label-dimension" : "focus-session",
               reason: "a reason long enough to pass the length check",
             },
           }
@@ -117,7 +117,7 @@ describe("core/control boundary manifest", () => {
       },
     }));
     expect(boundaryProblems(allRules, BOUNDARY_RULES)).toContain(
-      "B3: planned batch has no row",
+      "filter-state: planned batch has no row",
     );
   });
 

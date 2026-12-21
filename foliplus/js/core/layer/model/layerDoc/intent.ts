@@ -1,4 +1,4 @@
-// core/layer/model/intentDoc — the `intent` domain of the one LayerDoc record.
+// core/layer/model/layerDoc/intent — the `intent` domain of the one LayerDoc record.
 //
 // The domain has two owners: the filter runtime (core) owns
 // layers[id].filter[namespace], and LayerControl owns renamedNames plus the
@@ -6,22 +6,12 @@
 // module-level codec, so one parser owns the slice. The codec understands the
 // shared structure only: a string-only rename map, opaque per-layer entries and
 // the filter slot envelope with its AST gate. It never names a control field.
-import { type LayerFilterState, parseFilterState } from "./filterIntent.js";
-import { parsePersistedFilter } from "./filterParse.js";
-import { layerDocDomainOf } from "./layerDoc.js";
+import { type LayerFilterState, parseFilterState } from "../filterIntent.js";
+import { parsePersistedFilter } from "../filterParse.js";
+import { layerDocDomainOf } from "./record.js";
+import type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
-
-/** One layer entry: the filter slice is parsed; every other dimension stays
- *  opaque to core and is owned by the component that wrote it. */
-type LayerIntentEntry = { filter?: LayerFilterState } & Record<string, unknown>;
-
-/** The intent domain payload. It carries no version of its own: the layer_doc
- *  record version is the one shape gate. */
-type LayerIntentDoc = {
-  renamedNames?: Record<string, string>;
-  layers?: Record<string, LayerIntentEntry>;
-};
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === "object" && !Array.isArray(value)
@@ -98,5 +88,4 @@ const INTENT_CODEC: DomainCodec<LayerIntentDoc> = {
 const layerIntentDomainOf = (map: MapLike): DomainHandle<LayerIntentDoc> =>
   layerDocDomainOf(map, "intent", INTENT_CODEC);
 
-export { layerIntentDomainOf };
-export type { LayerIntentDoc, LayerIntentEntry };
+export { INTENT_CODEC, layerIntentDomainOf };

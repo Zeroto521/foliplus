@@ -18,12 +18,12 @@
 //     element's own paint (color + hatch), which must not change on entering
 //     fullscreen.
 //
-// Fullscreen needs transient user activation, so the caller arms a button here
-// and clicks it with a real input event between the two reads.
+// Fullscreen needs transient user activation, so the caller prepares a button
+// here and clicks it with a real input event between the two reads.
 //
-// Driver: window.__probe = { action: "arm" | "read" }
-//   arm  — add the no-basemap state and mount the fullscreen trigger
-//   read — return the container's computed paint state (default)
+// Driver: window.__probe = { action: "prepare" | "read" }
+//   prepare — add the no-basemap state and mount the fullscreen trigger
+//   read    — return the container's computed paint state (default)
 () => {
   const spec = window.__probe || { action: "read" };
   delete window.__probe;
@@ -50,7 +50,7 @@
     };
   };
 
-  if (spec.action === "arm") {
+  if (spec.action === "prepare") {
     container.classList.add("foliplus-no-base-map");
     const btn = document.createElement("button");
     btn.id = "foliplus-fs-trigger";

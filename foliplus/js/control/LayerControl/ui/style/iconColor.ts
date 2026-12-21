@@ -18,7 +18,7 @@
 // core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel row.
 //
-// NOTE (S5e, user decision Q3): the hard default #ffffff below is kept on
+// NOTE (user decision): the hard default #ffffff below is kept on
 // purpose. The icon glyph is white-on-color by convention (awesome-markers
 // paints the glyph white over the marker face), so a no-author-paint icon
 // falls back to white — the same default the derive path uses. It is NOT the

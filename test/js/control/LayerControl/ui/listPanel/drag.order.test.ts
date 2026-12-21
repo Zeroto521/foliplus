@@ -394,13 +394,13 @@ describe("drag — the dataTransfer is always optional", () => {
       dataTransfer: null,
     }) as unknown as DragEvent;
 
-  it("arms a folder drag on an event without a dataTransfer", () => {
+  it("starts a folder drag on an event without a dataTransfer", () => {
     const { ui } = folderFixture(["a", "b"]);
     const row = folderRowOf(ui, "a");
 
     handleDragStart(ui, noTransfer(row));
 
-    // The gesture is armed regardless: the dataTransfer only carries the
+    // The gesture starts regardless: the dataTransfer only carries the
     // cursor affordance the browser paints.
     expect(ui.listPanel.dragFolder).toEqual({ role: "overlay", key: "a" });
     expect(row.classList.contains(CONST.CLASSES.DRAGGING)).toBe(true);

@@ -121,12 +121,12 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     {
       file: "foliplus/js/control/HeatmapControl/ui/control.ts",
       reason:
-        "H6/H7 UI-local notification (aggregation/field selection), not a core filter write; pending a future UI-local channel",
+        "UI-local notification (aggregation/field selection), not a core filter write; pending a future UI-local channel",
     },
     {
       file: "foliplus/js/control/HeatmapControl/ui/field.ts",
       reason:
-        "H8 UI-local notification (source selection), not a core filter write; pending a future UI-local channel",
+        "UI-local notification (source selection), not a core filter write; pending a future UI-local channel",
     },
   ],
   LAYER_VISIBILITY_INTENT_CHANGED: [

@@ -7,10 +7,10 @@ import * as dimensionRegistry from "#control/LayerControl/ui/style/dimensionRegi
 import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
-describe("label write side (D2)", () => {
-  // D2 gives the owned panel one public write entry: LayerAPI.setLabel merges
+describe("label write side", () => {
+  // The owned panel has one public write entry: LayerAPI.setLabel merges
   // the patch in the core label seam, stores the result as intent, repaints and
-  // persists. These pin the write contract against the read side D1 pinned — a
+  // persists. These pin the write contract against the read side pinned above — a
   // partial patch resolves over the declaration, and the descriptor and the
   // public snapshot agree after the write.
   const makeLeaf = (props: Record<string, unknown> = {}) =>
@@ -135,7 +135,7 @@ describe("label write side (D2)", () => {
     });
     expect(snap.provenance.label).toBe("intent");
     // Write-side parity: the descriptor and the public snapshot read the same
-    // intent through D1's core seam, before and after the write.
+    // intent through the core seam, before and after the write.
     expect(LABEL_DIMENSION.value(ui, "w2")).toEqual(snap.label);
     // The stored record stays complete (same six-key shape persistence
     // already parses), not the sparse patch: a later layer update cannot make

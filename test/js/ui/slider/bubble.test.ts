@@ -258,7 +258,7 @@ describe("Slider bubbles retire when the window loses the pointer", () => {
     expect(liveBubbles()).toHaveLength(1);
   });
 
-  it("does not re-arm the readout on a key the slider does not own", async () => {
+  it("does not reschedule the readout on a key the slider does not own", async () => {
     // A keystroke elsewhere on the page reaches the thumb only while it holds
     // focus; it is not the user driving THIS control.
     const { host } = make({ min: 0, max: 100, value: 13, label: "x" });
@@ -272,7 +272,7 @@ describe("Slider bubbles retire when the window loses the pointer", () => {
     press(thumbEl, "a");
     expect(liveBubbles()).toHaveLength(0);
 
-    // A key the control owns does re-arm it.
+    // A key the control owns does reschedule it.
     press(thumbEl, "ArrowRight");
     expect(liveBubbles()).toHaveLength(1);
   });

@@ -1,4 +1,4 @@
-// test/js/core/layer/model/persist — saved order documents load through the repair funnel.
+// test/js/core/layer/model/layerDoc/order — saved order documents load through the repair funnel.
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   type OrderDoc,

@@ -10,7 +10,7 @@
 // Source blobs (git hash-object): layerDoc.ts
 // 6e1724d653261f4fde7d4d301071e3d018bba953, persistence/index.ts
 // 108fc43eccdac886c4b992cf91ffda5f0609cce3.
-//   - foliplus/js/core/layer/model/layerDoc.ts: readLayerDoc, loadRaw,
+//   - foliplus/js/core/layer/model/layerDoc/index.ts: readLayerDoc, loadRaw,
 //     resolveValue, saveLayerDoc, queueLayerDoc, flushLayerDoc
 //   - foliplus/js/control/LayerControl/persistence/index.ts: mergeFields
 //

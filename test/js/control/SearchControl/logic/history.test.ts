@@ -257,7 +257,7 @@ describe("SearchControl history — versioned envelope", () => {
     };
 
     it("drops partial rows an older version wrote instead of filling defaults", () => {
-      // C7: old-version tolerance removed — a row missing any current-format
+      // Old-version tolerance removed — a row missing any current-format
       // field is old data and is dropped, not defaulted.
       store([{ type: MODE.ADDR, addrDisplay: "Paris", lng: 0, lat: 0 }]);
       expect(loadHistory(ctx())).toEqual([]);
@@ -396,7 +396,7 @@ describe("SearchControl history — versioned envelope", () => {
     });
 
     it("drops old label-field rows instead of migrating them", () => {
-      // C7: label was an old-format display field; rows carrying it are old
+      // Label was an old-format display field; rows carrying it are old
       // data and are dropped, not rewritten into coordDisplay/addrDisplay.
       store([
         {
@@ -439,7 +439,7 @@ describe("SearchControl history — versioned envelope", () => {
     });
 
     it("keeps complete rows with non-canonical coord keys distinct", () => {
-      // C7: the load path no longer canonicalizes legacy raw-input keys, so
+      // The load path no longer canonicalizes legacy raw-input keys, so
       // complete rows with distinct key strings stay distinct (only exact
       // type:query duplicates merge). Old rows with partial fields were already
       // dropped, but complete rows are kept verbatim.

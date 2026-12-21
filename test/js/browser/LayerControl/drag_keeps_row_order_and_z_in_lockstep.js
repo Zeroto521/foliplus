@@ -51,7 +51,7 @@
   const beforeReg = regOf();
   const beforeZ = zsOf(beforeReg);
 
-  // Arm the drag on the last overlay and drop it on the first row.
+  // Start the drag on the last overlay and drop it on the first row.
   const draggedId = beforeReg[beforeReg.length - 1];
   const targetId = beforeReg[0];
   const targetRow = panel.querySelector(

@@ -21,7 +21,7 @@ type StateClass = "UI_PREF" | "COMPONENT_PRIVATE" | "USER_CONTENT" | "MIXED";
  *  sharing the vocabulary. */
 const OWNERSHIP: Record<string, { owner: string; kind: StateClass; reason: string }> = {
   layer_doc: {
-    owner: "core/layer/model/layerDoc.ts",
+    owner: "core/layer/model/layerDoc/record.ts",
     kind: "MIXED",
     reason:
       "order/intent are domain state; the ui domain is the UI-local preference record",
@@ -205,7 +205,7 @@ describe("persisted state ownership", () => {
   });
 
   it("turns RED on an owner outside the declaring subtree", () => {
-    const injected = new Map([["layer_doc", "core/layer/model/layerDoc.ts"]]);
+    const injected = new Map([["layer_doc", "core/layer/model/layerDoc/record.ts"]]);
     const table = {
       layer_doc: {
         owner: "control/LayerControl/ui/surface.ts",

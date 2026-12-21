@@ -8,7 +8,7 @@ import type { CropRect } from "./type.js";
 import { resolveExportBackground } from "./util.js";
 import { EVENTS } from "#core/event/index.js";
 import { type GeoBounds, boundsToRect } from "#core/geo/index.js";
-import { guardBlocked } from "#core/lifecycle/index.js";
+import { componentNameOf, guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
 import { download } from "#platform/download.js";
@@ -60,7 +60,9 @@ const doExport = (m: ExportHost) => {
   // Every render this pipeline starts belongs to this generation; abortExport()
   // bumps it, so callbacks from a retired render are dropped.
   const token = ++m.renderToken;
-  m.eventProducer.produce(EVENTS.BEFORE_EXPORT, { component: CONFIG.name });
+  m.eventProducer.produce(EVENTS.BEFORE_EXPORT, {
+    component: componentNameOf(CONFIG.name),
+  });
   const r = Object.assign({}, m.cropState.rect);
   const geoBounds = m.cropState.geoBounds;
   if (geoBounds) {
@@ -371,7 +373,7 @@ const endExport = (m: ExportHost) => {
   const operation = m.eventProducer.begin();
   m.setExportPhase("idle");
   m.removeExportOverlay();
-  operation.produce(EVENTS.AFTER_EXPORT, { component: CONFIG.name });
+  operation.produce(EVENTS.AFTER_EXPORT, { component: componentNameOf(CONFIG.name) });
   const outcome = operation.settle();
   if (!outcome.ok) throw outcome.error;
 };

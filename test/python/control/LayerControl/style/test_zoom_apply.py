@@ -57,23 +57,27 @@ class TestStyleBrowser(LayerControlBrowserBase):
                 state="attached",
                 timeout=5000,
             )
-            arm = page.evaluate(
-                _js("LayerControl/native_gate_arm"),
+            prepared = page.evaluate(
+                _js("LayerControl/native_gate_prepare"),
                 load_geojson("common", "point_1193_2608"),
             )
-            assert arm.get("error") is None, f"setup failed: {arm}"
-            assert arm["sliderBefore"] > arm["sliderMin"], (
+            assert prepared.get("error") is None, f"setup failed: {prepared}"
+            assert prepared["sliderBefore"] > prepared["sliderMin"], (
                 "the thumb rests on its floor, so ArrowDown has nowhere to go: "
-                + str(arm)
+                + str(prepared)
             )
-            assert arm["focusedType"] == "slider", f"slider thumb not focused: {arm}"
+            assert prepared["focusedType"] == "slider", (
+                f"slider thumb not focused: {prepared}"
+            )
 
             page.keyboard.press("ArrowDown")
 
             mid = page.evaluate(_js("LayerControl/native_gate_mid"))
-            assert mid["sliderAfter"] == arm["sliderBefore"] - arm["sliderStep"], (
+            assert (
+                mid["sliderAfter"] == prepared["sliderBefore"] - prepared["sliderStep"]
+            ), (
                 "the thumb did not step down natively: before="
-                + str(arm["sliderBefore"])
+                + str(prepared["sliderBefore"])
                 + " after="
                 + str(mid["sliderAfter"])
             )
@@ -92,9 +96,12 @@ class TestStyleBrowser(LayerControlBrowserBase):
             # The cursor is compared against its pre-press baseline, not against
             # "absent": opening the style panel and focusing the checkbox both
             # legitimately light the row cursor, so only a change is in scope.
-            assert mid["rowFocused"] == arm["rowFocused"], (
+            assert mid["rowFocused"] == prepared["rowFocused"], (
                 "the row keyboard cursor moved while the slider was focused: "
-                "before=" + str(arm["rowFocused"]) + " after=" + str(mid["rowFocused"])
+                "before="
+                + str(prepared["rowFocused"])
+                + " after="
+                + str(mid["rowFocused"])
             )
             assert not errors, f"JS errors: {errors}"
 

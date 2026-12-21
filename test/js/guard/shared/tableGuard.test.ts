@@ -38,20 +38,20 @@ describe("tableProblems", () => {
     );
   });
 
-  it("RED-S3: rejects an undeclared row id", () => {
+  it("rejects an undeclared row id", () => {
     expect(tableProblems(spec([{ id: "a" }, { id: "b" }, { id: "x" }]))).toContain(
       "probe table: x is not a declared id",
     );
   });
 
-  it("RED-S4: rejects an unknown status", () => {
+  it("rejects an unknown status", () => {
     const rows = [{ id: "a", status: "weird" }, { id: "b" }];
     expect(
       tableProblems(spec(rows, { statuses: ["ok"], statusOf: row => row.status })),
     ).toContain("probe table: a unknown status weird");
   });
 
-  it("RED-S5: rejects a non-terminal row without a reason", () => {
+  it("rejects a non-terminal row without a reason", () => {
     expect(
       tableProblems(
         spec([{ id: "a" }, { id: "b" }], {
@@ -62,7 +62,7 @@ describe("tableProblems", () => {
     ).toContain("probe table: a needs a reason");
   });
 
-  it("RED-S6: rejects a reference that does not exist", () => {
+  it("rejects a reference that does not exist", () => {
     const rows = [{ id: "a", guards: ["gone"] }, { id: "b" }];
     expect(
       tableProblems(
@@ -74,7 +74,7 @@ describe("tableProblems", () => {
     ).toContain("probe table: a references missing gone");
   });
 
-  it("RED-S7: rejects an empty table", () => {
+  it("rejects an empty table", () => {
     expect(
       tableProblems<Row>({
         name: "probe table",
@@ -85,7 +85,7 @@ describe("tableProblems", () => {
     ).toContain("probe table: empty table is never green");
   });
 
-  it("RED-S8: rejects a duplicated declared id", () => {
+  it("rejects a duplicated declared id", () => {
     expect(
       tableProblems(spec([{ id: "a" }, { id: "b" }], { ids: ["a", "a", "b"] })),
     ).toContain("probe table: duplicate declared id");
