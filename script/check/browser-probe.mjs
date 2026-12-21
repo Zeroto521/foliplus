@@ -31,6 +31,7 @@
  *   node script/check/browser-probe.mjs --strict --json browser-probe.json
  *   node script/check/browser-probe.mjs --github-summary
  */
+import { parseArgs as parseCliArgs } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -302,13 +303,20 @@ const renderSummary = report => {
   return output;
 };
 
+/** The shared parser owns the argv grammar; this informational entry keeps its
+ *  historical tolerance of unknown arguments and a valueless --json. */
+const CLI_SPEC = {
+  strict: { type: "bool" },
+  "github-summary": { type: "bool" },
+  json: { type: "string", desc: "Write the JSON report to this path" },
+};
+
 const parseArgs = argv => {
-  const jsonIndex = argv.indexOf("--json");
+  const parsed = parseCliArgs(argv, CLI_SPEC);
   return {
-    strict: argv.includes("--strict"),
-    githubSummary: argv.includes("--github-summary"),
-    jsonPath:
-      jsonIndex >= 0 && jsonIndex + 1 < argv.length ? argv[jsonIndex + 1] : undefined,
+    strict: parsed.strict,
+    githubSummary: parsed["github-summary"],
+    jsonPath: parsed.json || undefined,
   };
 };
 

@@ -16,6 +16,12 @@ const ROOT = resolve(process.cwd(), "foliplus/js/control/LayerControl");
 const recordSrc = readFileSync(resolve(ROOT, "type.ts"), "utf-8");
 const persistenceSrc = readFileSync(resolve(ROOT, "persistence/index.ts"), "utf-8");
 const controlSrc = readFileSync(resolve(ROOT, "persistence/controlState.ts"), "utf-8");
+/** The intent slice's field table is core-owned; the factory in LayerControl
+ *  resolves its computed keys through it. */
+const intentSrc = readFileSync(
+  resolve(ROOT, "../../core/layer/model/layerDoc/intent.ts"),
+  "utf-8",
+);
 
 const forbidden =
   /(hover|cursor|focus|drag|drop|openpanel|opensurface|surface|registry)/i;
@@ -53,8 +59,51 @@ const interfaceFields = (src: string, name: string): string[] => {
   return fields;
 };
 
-/** Keys literally written by an empty-record factory in the named source. */
-const emptyRecordKeys = (src: string, fileName: string, name: string): string[] => {
+/** One source's `const NAME = { KEY: "value" } as const` tables, keyed
+ *  `NAME.KEY` -> value. A computed factory key is resolved through them, so a
+ *  single-sourced vocabulary stays readable by this guard. */
+const memberValuesIn = (src: string, fileName: string): Map<string, string> => {
+  const file = ts.createSourceFile(fileName, src, ts.ScriptTarget.Latest, true);
+  const values = new Map<string, string>();
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer !== undefined
+    ) {
+      const init = ts.isAsExpression(node.initializer)
+        ? node.initializer.expression
+        : node.initializer;
+      if (ts.isObjectLiteralExpression(init)) {
+        for (const prop of init.properties) {
+          if (
+            ts.isPropertyAssignment(prop) &&
+            ts.isStringLiteralLike(prop.initializer)
+          ) {
+            values.set(
+              `${node.name.text}.${prop.name.getText(file)}`,
+              prop.initializer.text,
+            );
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return values;
+};
+
+/** Keys written by an empty-record factory in the named source. A computed key
+ *  is resolved through the supplied vocabulary (by default the source's own
+ *  tables); an unknown one is returned verbatim so it still reads as a
+ *  whitelist violation. */
+const emptyRecordKeys = (
+  src: string,
+  fileName: string,
+  name: string,
+  vocabulary: Map<string, string> = memberValuesIn(src, fileName),
+): string[] => {
   const file = ts.createSourceFile(fileName, src, ts.ScriptTarget.Latest, true);
   const names: string[] = [];
   const visit = (node: ts.Node): void => {
@@ -73,7 +122,11 @@ const emptyRecordKeys = (src: string, fileName: string, name: string): string[] 
         return;
       }
       for (const prop of object.properties) {
-        if (ts.isPropertyAssignment(prop)) names.push(prop.name.getText(file));
+        if (!ts.isPropertyAssignment(prop)) continue;
+        const raw = prop.name.getText(file);
+        const member =
+          raw.startsWith("[") && raw.endsWith("]") ? raw.slice(1, -1) : raw;
+        names.push(vocabulary.get(member) ?? raw);
       }
     }
     ts.forEachChild(node, visit);
@@ -81,6 +134,13 @@ const emptyRecordKeys = (src: string, fileName: string, name: string): string[] 
   visit(file);
   return names;
 };
+
+/** Every table a persisted factory key may name, across the owner modules. */
+const persistedVocabulary = new Map([
+  ...memberValuesIn(persistenceSrc, "persistence.ts"),
+  ...memberValuesIn(controlSrc, "controlState.ts"),
+  ...memberValuesIn(intentSrc, "intent.ts"),
+]);
 
 const MIN_CRITERION = 20;
 
@@ -186,6 +246,7 @@ describe("UI state is not persisted", () => {
       persistenceSrc,
       "persistence.ts",
       "emptyRecord",
+      persistedVocabulary,
     ).sort();
     expect(layer).toEqual([...layerWhitelist].sort());
     expect(layer.filter(key => forbidden.test(key))).toEqual([]);
@@ -193,6 +254,7 @@ describe("UI state is not persisted", () => {
       controlSrc,
       "controlState.ts",
       "emptyControlStateRecord",
+      persistedVocabulary,
     ).sort();
     // panelOpen is an optional opinion: an empty record means "the user never
     // said", so the panel can fall back to the author default. Every other

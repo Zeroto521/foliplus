@@ -1,9 +1,10 @@
 // test/js/script/check/patch-coverage.test.ts - the patch-coverage parser aspects: added diff lines, repo-relative paths, and the Istanbul/LCOV/Cobertura coverage readers.
 import { REPO, entry, stmt } from "./patch-coverage.fixture.js";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   parseAddedLines,
+  parseArgs,
   parseCobertura,
   parseIstanbul,
   parseLcov,
@@ -639,5 +640,56 @@ describe("parseCobertura", () => {
     const fc = covByRel.get("src.py");
     expect(fc.lines.get(1)).toBe("covered");
     expect(fc.lines.get(2)).toBe("uncovered");
+  });
+});
+describe("parseArgs", () => {
+  it("parses inline and spaced forms with the historical defaults", () => {
+    const inline = parseArgs([
+      "--base=abc",
+      "--threshold=10.5",
+      "--coverage=lcov.info",
+      "--py-coverage=cov.xml",
+      "--cwd=/tmp/x",
+    ]);
+    expect(inline.base).toBe("abc");
+    expect(inline.threshold).toBe(10.5);
+    expect(inline.coverage).toBe("lcov.info");
+    expect(inline.pyCoverage).toBe("cov.xml");
+    expect(inline.cwd).toBe("/tmp/x");
+
+    const spaced = parseArgs(["--base", "def", "--threshold", "3"]);
+    expect(spaced.base).toBe("def");
+    expect(spaced.threshold).toBe(3);
+  });
+
+  it("keeps the defaults and a null threshold when no flag is given", () => {
+    const opts = parseArgs([]);
+    expect(typeof opts.base).toBe("string");
+    expect(opts.threshold).toBeNull();
+    expect(opts.help).toBe(false);
+  });
+
+  it("warns on an unknown argument instead of exiting", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const opts = parseArgs(["--bogus"]);
+    expect(opts.base).toBe(parseArgs([]).base);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("Unknown flag: --bogus"),
+    );
+    error.mockRestore();
+  });
+
+  it("reports a non-numeric threshold as an error", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const opts = parseArgs(["--threshold=nope"]);
+    expect(opts.threshold).toBeNull();
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("--threshold must be a number"),
+    );
+    error.mockRestore();
+  });
+
+  it("sets help for --help", () => {
+    expect(parseArgs(["--help"]).help).toBe(true);
   });
 });

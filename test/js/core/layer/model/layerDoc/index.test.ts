@@ -10,6 +10,9 @@ import * as Storage from "#platform/storage.js";
 
 let map = { getContainer: () => ({ id: "layerdoc-probe" }) };
 
+/** One logical writer identity: the registry caches one handle per writer. */
+const WRITER: object = {};
+
 const stored = (): unknown =>
   JSON.parse(window.localStorage.getItem(layerDocKeyOf(map)) ?? "null");
 
@@ -35,7 +38,7 @@ describe("layerDoc", () => {
 
   it("writes one record with a shape marker and three domain slots", () => {
     for (const domain of ["order", "intent", "ui"] as const) {
-      layerDocDomainOf(map, domain, opaqueCodec()).submitSync(() => domain);
+      layerDocDomainOf(map, domain, opaqueCodec(), WRITER).submitSync(() => domain);
     }
     expect(stored()).toEqual({
       version: 2,
@@ -54,7 +57,7 @@ describe("layerDoc", () => {
       probe += 1;
       const seeded = { getContainer: () => ({ id: `layerdoc-version-${probe}` }) };
       window.localStorage.setItem(layerDocKeyOf(seeded), JSON.stringify(record));
-      return layerDocDomainOf(seeded, "order", opaqueCodec()).read();
+      return layerDocDomainOf(seeded, "order", opaqueCodec(), WRITER).read();
     };
     for (const version of [undefined, 0, 1, 99, "2"]) {
       expect(
@@ -73,27 +76,31 @@ describe("layerDoc", () => {
 
   it("reads undefined for an absent or non-object root, and leaves domains raw", () => {
     const codec = opaqueCodec();
-    expect(layerDocDomainOf(map, "ui", codec).read()).toBeUndefined();
+    expect(layerDocDomainOf(map, "ui", codec, WRITER).read()).toBeUndefined();
     const corrupt = { getContainer: () => ({ id: "layerdoc-corrupt" }) };
     window.localStorage.setItem(layerDocKeyOf(corrupt), "not-json");
-    expect(layerDocDomainOf(corrupt, "ui", opaqueCodec()).read()).toBeUndefined();
+    expect(
+      layerDocDomainOf(corrupt, "ui", opaqueCodec(), WRITER).read(),
+    ).toBeUndefined();
     // A domain shape is its owner's to reject: the record layer keeps it raw.
-    layerDocDomainOf(map, "ui", codec).submitSync(() => ({
+    layerDocDomainOf(map, "ui", codec, WRITER).submitSync(() => ({
       panelOpen: "yes",
     }));
-    expect(layerDocDomainOf(map, "ui", codec).read()).toEqual({ panelOpen: "yes" });
+    expect(layerDocDomainOf(map, "ui", codec, WRITER).read()).toEqual({
+      panelOpen: "yes",
+    });
   });
 
   it("merges patches and copies untouched domains through", () => {
-    layerDocDomainOf(map, "order", opaqueCodec()).submitSync(() => "order");
-    layerDocDomainOf(map, "ui", opaqueCodec()).submitSync(() => "ui");
+    layerDocDomainOf(map, "order", opaqueCodec(), WRITER).submitSync(() => "order");
+    layerDocDomainOf(map, "ui", opaqueCodec(), WRITER).submitSync(() => "ui");
     expect(stored()).toEqual({ version: 2, order: "order", ui: "ui" });
   });
 
   it("coalesces queued patches into one debounced write at flush", () => {
     vi.useFakeTimers();
     const save = vi.spyOn(Storage, "saveRecord");
-    const ui = layerDocDomainOf(map, "ui", opaqueCodec());
+    const ui = layerDocDomainOf(map, "ui", opaqueCodec(), WRITER);
     ui.submitReplace(() => "first");
     ui.submitReplace(() => "second");
     expect(save).not.toHaveBeenCalled();
@@ -103,18 +110,20 @@ describe("layerDoc", () => {
   });
 
   it("flushLayerDoc writes immediately and is idempotent", () => {
-    layerDocDomainOf(map, "order", opaqueCodec()).submit(() => "order");
+    layerDocDomainOf(map, "order", opaqueCodec(), WRITER).submit(() => "order");
     flushLayerDoc(map);
     expect(stored()).toEqual({ version: 2, order: "order" });
     flushLayerDoc(map);
     expect(stored()).toEqual({ version: 2, order: "order" });
   });
 
-  it("mints one owner handle per domain and codec identity", () => {
+  it("mints one owner handle per writer and domain codec identity", () => {
     const codec = opaqueCodec();
-    const first = layerDocDomainOf(map, "ui", codec);
-    expect(layerDocDomainOf(map, "ui", codec)).toBe(first);
-    expect(() => layerDocDomainOf(map, "ui", opaqueCodec())).toThrow(
+    const first = layerDocDomainOf(map, "ui", codec, WRITER);
+    expect(layerDocDomainOf(map, "ui", codec, WRITER)).toBe(first);
+    // Another logical writer gets its own owner capability for the same slice.
+    expect(layerDocDomainOf(map, "ui", codec, {})).not.toBe(first);
+    expect(() => layerDocDomainOf(map, "ui", opaqueCodec(), WRITER)).toThrow(
       /^\[LayerDoc\] layer_doc domain "ui" is already registered by another codec/,
     );
   });
@@ -129,7 +138,7 @@ describe("layerDoc", () => {
       throw new Error("quota");
     });
     try {
-      layerDocDomainOf(map, "order", opaqueCodec()).submitSync(() => "order");
+      layerDocDomainOf(map, "order", opaqueCodec(), WRITER).submitSync(() => "order");
       expect(warn).toHaveBeenCalledWith(
         expect.stringMatching(/^\[LayerDoc\] failed to save data/),
         expect.any(Error),
@@ -146,17 +155,41 @@ describe("layerDoc", () => {
 
   it("releases a domain so a later owner can register its own codec", () => {
     const first = opaqueCodec();
-    layerDocDomainOf(map, "ui", first);
-    layerDocDomainDispose(map, "ui", first);
-    layerDocDomainOf(map, "ui", opaqueCodec()).submitSync(() => ({
+    layerDocDomainOf(map, "ui", first, WRITER);
+    layerDocDomainDispose(map, "ui", first, WRITER);
+    layerDocDomainOf(map, "ui", opaqueCodec(), WRITER).submitSync(() => ({
       panelOpen: true,
     }));
     expect(stored()).toEqual({ version: 2, ui: { panelOpen: true } });
   });
 
   it("keeps an unregistered domain raw while a typed owner writes", () => {
-    layerDocDomainOf(map, "ui", opaqueCodec()).submitSync(() => "ui");
-    layerDocDomainOf(map, "order", opaqueCodec()).submitSync(() => "order");
+    layerDocDomainOf(map, "ui", opaqueCodec(), WRITER).submitSync(() => "ui");
+    layerDocDomainOf(map, "order", opaqueCodec(), WRITER).submitSync(() => "order");
     expect(stored()).toEqual({ version: 2, ui: "ui", order: "order" });
+  });
+
+  it("releases only the calling writer's handle and owned paths", () => {
+    const codec = opaqueCodec();
+    const firstTag = {};
+    const secondTag = {};
+    const first = layerDocDomainOf(map, "intent", codec, firstTag);
+    const second = layerDocDomainOf(map, "intent", codec, secondTag);
+    first.patch([["first"]], () => ({ first: 1 }));
+    second.patch([["second"]], () => ({ second: 2 }));
+    flushLayerDoc(map);
+    expect(stored()).toEqual({ version: 2, intent: { first: 1, second: 2 } });
+
+    layerDocDomainDispose(map, "intent", codec, firstTag);
+    // The released handle is inert: it writes nothing and releases nothing the
+    // other writer owns.
+    first.patch([["late"]], () => ({ first: 1, second: 2, late: 3 }));
+    flushLayerDoc(map);
+    expect(stored()).toEqual({ version: 2, intent: { first: 1, second: 2 } });
+
+    // The surviving writer keeps its path and can now reclaim the released one.
+    second.patch([["second"], ["first"]], () => ({ first: 4, second: 5 }));
+    flushLayerDoc(map);
+    expect(stored()).toEqual({ version: 2, intent: { first: 4, second: 5 } });
   });
 });

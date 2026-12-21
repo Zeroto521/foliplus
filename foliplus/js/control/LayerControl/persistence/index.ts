@@ -1,4 +1,4 @@
-// control/LayerControl/persistence/index — the panel projection over the layer_doc intent domain: parse every persisted layer dimension at load and merge a live panel change back into it.
+// control/LayerControl/persistence/index — the panel projection over the layer_doc intent domain: parse every persisted layer dimension at load and patch a live panel change into it.
 import {
   OVERRIDE_VALUES,
   PARSE_OVERRIDE,
@@ -10,10 +10,14 @@ import type {
   PersistedLayerState,
 } from "../type.js";
 import {
+  DIM,
+  INTENT_FIELD,
   type LayerIntentDoc,
   type LayerIntentEntry,
+  layerIntentDomainDispose,
   layerIntentDomainOf,
 } from "#core/layer/index.js";
+import type { LayerPath } from "#core/persistence/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a
  *  dimension you omit is left exactly as it stands in storage, so a caller that
@@ -32,29 +36,23 @@ type LiveState = {
  *  older-generation slot is discarded by the record version before this parser
  *  sees it. Nothing migrates here. */
 const emptyRecord = (): LayerPersistedRecord => ({
-  renamedNames: {},
-  layers: {},
+  [INTENT_FIELD.RENAMED_NAMES]: {},
+  [INTENT_FIELD.LAYERS]: {},
 });
 
-/** Every per-layer dimension this owner understands: the override values,
- *  their provenance array, the label seed and the core-owned filter slot. Any
- *  other key on an entry belongs to another owner and is carried through
- *  verbatim. */
-const CONTROL_LAYER_KEYS: ReadonlySet<string> = new Set([
-  "overrides",
-  "label",
-  "filter",
-  ...OVERRIDE_VALUES,
-]);
+/** The stored provenance array's key: it is also the key of each override value
+ *  (the marker spells the same key as the value, no alias map). */
+const OVERRIDES_KEY = "overrides" as const;
 
-/** The dimensions of a stored entry this owner does not understand. */
-const opaqueDimensionsOf = (entry: LayerIntentEntry): Record<string, unknown> => {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(entry)) {
-    if (!CONTROL_LAYER_KEYS.has(key)) out[key] = value;
-  }
-  return out;
-};
+/** Every per-layer dimension this owner writes: the override values, their
+ *  provenance array and the label seed. `filter` is absent on purpose: the
+ *  filter runtime owns that slot on the same entry, and one path has one owner.
+ *  Any other key on an entry belongs to another owner and is never declared. */
+const CONTROL_LAYER_KEYS: readonly string[] = [
+  OVERRIDES_KEY,
+  DIM.LABEL,
+  ...OVERRIDE_VALUES,
+];
 
 /**
  * Coerce one entry of `layers`. Validates value and provenance together, so a
@@ -69,26 +67,28 @@ const opaqueDimensionsOf = (entry: LayerIntentEntry): Record<string, unknown> =>
  * labels is still a stored layer).
  */
 const parseLayerState = (data: LayerIntentEntry): PersistedLayerState | null => {
-  const persistedOverridesRaw = data.overrides;
+  const persistedOverridesRaw = data[OVERRIDES_KEY];
   // The provenance marker spells the same key as the value: no alias map.
   const declared = Array.isArray(persistedOverridesRaw)
     ? OVERRIDE_VALUES.filter(override => persistedOverridesRaw.includes(override))
     : [];
-  const out: PersistedLayerState = { overrides: [] };
+  const out: PersistedLayerState = { [OVERRIDES_KEY]: [] };
   for (const override of declared) {
     // The disk key is the provenance key; `null` means "drop this marker".
     const value = PARSE_OVERRIDE[override](data);
     if (value !== null) {
       (out as Record<LayerOverride, unknown>)[override] = value;
-      out.overrides.push(override);
+      out[OVERRIDES_KEY].push(override);
     }
   }
-  const label = parseLabel(data.label);
-  if (label) out.label = label;
+  const label = parseLabel(data[DIM.LABEL]);
+  if (label) out[DIM.LABEL] = label;
   // The intent codec already applied the filter shape and AST gate.
-  const filter = data.filter;
-  if (filter) out.filter = filter;
-  return out.overrides.length > 0 || out.label || out.filter ? out : null;
+  const filter = data[INTENT_FIELD.FILTER];
+  if (filter) out[INTENT_FIELD.FILTER] = filter;
+  return out[OVERRIDES_KEY].length > 0 || out[DIM.LABEL] || out[INTENT_FIELD.FILTER]
+    ? out
+    : null;
 };
 
 /**
@@ -101,68 +101,75 @@ const parseRecord = (doc: LayerIntentDoc | undefined): LayerPersistedRecord => {
   const record = emptyRecord();
   if (!doc) return record;
 
-  record.renamedNames = { ...doc.renamedNames };
-  for (const [id, entry] of Object.entries(doc.layers ?? {})) {
+  record[INTENT_FIELD.RENAMED_NAMES] = { ...doc[INTENT_FIELD.RENAMED_NAMES] };
+  for (const [id, entry] of Object.entries(doc[INTENT_FIELD.LAYERS] ?? {})) {
     const state = parseLayerState(entry);
     if (state) record.layers[id] = state;
   }
   return record;
 };
 
-/** Overwrite only the dimensions a caller scheduled; the rest are copied
- *  through from what storage already holds, so a caller that knows only the
- *  layer order cannot wipe the rename or label state it never read.
- *
- *  Segment-level only: the per-dimension rules live in DIMENSION_REGISTRY
- *  (core/layer/command/dimensionRegistry.ts), and `layers` is one nested record rather
- *  than a per-dimension merge map. LayerPersistedRecord is a literal type, so
- *  adding a top-level segment without adding it here is a compile error.
- *
- *  The label config writes through `layers[id].label`; the legacy
- *  `annotations` segment no longer exists, so it is not copied through. */
-const mergeFields = (record: LayerIntentDoc, fields: LiveState): LayerIntentDoc => {
-  // Re-project the stored slice first: every dimension the intent store owns is
-  // canonicalized exactly as a load would read it, so a value the codec kept
-  // verbatim (e.g. a short hex color) cannot stay un-normalized on disk just
-  // because this write did not touch it.
-  const current = parseRecord(record);
-  let layers: Record<string, LayerIntentEntry> = fields.layers
-    ? { ...fields.layers() }
-    : current.layers;
-  if (fields.layers) {
-    // A visibility/name/label save rewrites the intent store's layers, which
-    // do not carry filter slots. The filter runtime owns those slots on the
-    // same layer record, so carry the stored filter through for every layer
-    // (including a filter-only layer id that the intent store does not know).
-    const merged: Record<string, LayerIntentEntry> = { ...layers };
-    for (const [id, stored] of Object.entries(current.layers)) {
-      if (stored.filter === undefined) continue;
-      const next = merged[id];
-      if (next === undefined) {
-        // The id disappeared from the live intent/label projection (deleted,
-        // dropped or its last override was reset). Only the filter slot is
-        // still owned by the filter runtime; never resurrect the old visible/
-        // opacity/zoom/name/label fields by copying the stored row wholesale.
-        merged[id] = { overrides: [], filter: stored.filter };
-      } else if (next.filter === undefined) {
-        merged[id] = { ...next, filter: stored.filter };
+/** Every path one scheduled write may touch: the rename segment when it was
+ *  scheduled, and one path per layer dimension that exists in the live
+ *  projection or in the current document (a dimension that disappeared from
+ *  the projection must be deleted, not left behind). A layer entry that only
+ *  carries another owner's dimensions declares nothing here. */
+const livePathsOf = (
+  doc: LayerIntentDoc | undefined,
+  fields: LiveState,
+): LayerPath[] => {
+  const paths: LayerPath[] = [];
+  if (fields.renamedNames) paths.push([INTENT_FIELD.RENAMED_NAMES]);
+  if (!fields.layers) return paths;
+  const live = fields.layers();
+  const stored = doc?.[INTENT_FIELD.LAYERS] ?? {};
+  for (const id of new Set([...Object.keys(stored), ...Object.keys(live)])) {
+    const state = live[id] as Record<string, unknown> | undefined;
+    const entry = (stored[id] ?? {}) as Record<string, unknown>;
+    for (const key of CONTROL_LAYER_KEYS) {
+      const liveHas =
+        state !== undefined && (key === OVERRIDES_KEY || state[key] !== undefined);
+      if (liveHas || entry[key] !== undefined) {
+        paths.push([INTENT_FIELD.LAYERS, id, key]);
       }
     }
-    layers = merged;
   }
-  // The intent codec keeps dimensions it does not own verbatim, and another
-  // owner may write them on the same entry. This projection is authoritative
-  // for LayerControl's dimensions only, so an opaque one is carried through:
-  // a rename write must not erase it.
-  for (const [id, stored] of Object.entries(record.layers ?? {})) {
-    const opaque = opaqueDimensionsOf(stored);
-    if (Object.keys(opaque).length === 0) continue;
-    layers[id] = { ...opaque, ...(layers[id] ?? {}) };
+  return paths;
+};
+
+/** Apply exactly the scheduled dimensions to the current document. Every
+ *  declared path is written explicitly, `undefined` included: the kernel reads
+ *  an explicit `undefined` as the delete and prunes the emptied entry, while a
+ *  path the live projection dropped must not keep its old value. Paths this
+ *  owner did not declare keep whatever another owner stored there.
+ *
+ *  The getters run at flush time, so a drag / toggleAll / rename batch writes
+ *  the final state once. */
+const applyLiveFields = (
+  doc: LayerIntentDoc,
+  fields: LiveState,
+  paths: readonly LayerPath[],
+): LayerIntentDoc => {
+  const next: LayerIntentDoc = { ...doc };
+  if (fields.renamedNames) {
+    next[INTENT_FIELD.RENAMED_NAMES] = fields.renamedNames();
   }
-  return {
-    renamedNames: fields.renamedNames ? fields.renamedNames() : current.renamedNames,
-    layers,
+  if (!fields.layers) return next;
+  const live = fields.layers();
+  const layers: Record<string, LayerIntentEntry> = {
+    ...(doc[INTENT_FIELD.LAYERS] ?? {}),
   };
+  for (const path of paths) {
+    if (path[0] !== INTENT_FIELD.LAYERS) continue;
+    const id = path[1]!;
+    const key = path[2]!;
+    const state = live[id] as Record<string, unknown> | undefined;
+    const entry = { ...(layers[id] ?? {}) } as Record<string, unknown>;
+    entry[key] = state?.[key];
+    layers[id] = entry as LayerIntentEntry;
+  }
+  next[INTENT_FIELD.LAYERS] = layers;
+  return next;
 };
 
 /**
@@ -176,13 +183,17 @@ const mergeFields = (record: LayerIntentDoc, fields: LiveState): LayerIntentDoc 
  * teardown flushes go straight to `flushLayerDoc(map)`.
  *
  * Reads go through {@link load}, writes through {@link schedule}; both sides
- * name every dimension explicitly (parseRecord and mergeFields), so a new one
- * cannot be wired on one side and forgotten on the other. Storage key:
+ * name every dimension explicitly (parseRecord and the path table), so a new
+ * one cannot be wired on one side and forgotten on the other. Storage key:
  * <prefix>_<mapContainerId> -- map-scoped, so multi-map pages keep their per-map
  * state separate. The key lives in const.ts so tests can assert on it without
  * importing this module.
  */
 class LayerPersistence {
+  /** This instance is one logical writer of the intent domain: its handle owns
+   *  only the layer dimensions this projection declares. */
+  private readonly writerTag: object = {};
+
   // ── Read ───────────────────────────────────────────────────────────
 
   /**
@@ -213,7 +224,7 @@ class LayerPersistence {
     // The intent domain of the one map record; the record version is the shape
     // gate (an older record never reaches this parser) and parseRecord owns
     // every per-field fallback, so an invalid sub-object reads as its default.
-    return parseRecord(layerIntentDomainOf(map).read());
+    return parseRecord(layerIntentDomainOf(map, this.writerTag).read());
   }
 
   // ── Write ──────────────────────────────────────────────────────────
@@ -231,10 +242,20 @@ class LayerPersistence {
    */
   schedule(fields: LiveState): void {
     // Incremental, not accumulated: only the dimensions this call supplied are
-    // overlaid on the latest authority. `submit` composes consecutive updates
-    // in submission order, so a second write of another dimension never
-    // replays an older getter over a newer owner's value.
-    layerIntentDomainOf(map).submit(record => mergeFields(record ?? {}, fields));
+    // overlaid on the latest authority. A path write composes with this
+    // owner's pending ones in submission order, so a second write of another
+    // dimension never replays an older getter over a newer owner's value.
+    const domain = layerIntentDomainOf(map, this.writerTag);
+    const paths = livePathsOf(domain.read(), fields);
+    if (paths.length === 0) return;
+    domain.patch(paths, record => applyLiveFields(record ?? {}, fields, paths));
+  }
+
+  /** Release this projection's intent-domain handle at teardown. Paths this
+   *  writer owned become claimable again; the slice stays as opaque raw once
+   *  the last writer releases it, so a remount on the same map parses it. */
+  dispose(): void {
+    layerIntentDomainDispose(map, this.writerTag);
   }
 }
 

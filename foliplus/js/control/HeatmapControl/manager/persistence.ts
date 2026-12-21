@@ -196,6 +196,11 @@ const HEATMAP_CODEC: DomainCodec<SavedConfig> = {
   serialize: value => value,
 };
 
+/** One logical writer for the map-scoped record: every HeatmapControl manager
+ *  on a map joins the same kernel owner, so a whole-domain write stays legal
+ *  and the last release unloads the codec. */
+const HEATMAP_CONFIG_WRITER: object = {};
+
 /** The one owner capability on the heatmap record. The component owns the
  *  codec and the key; the generic kernel owns the in-memory authority, the
  *  ordered queue and the single storage write. */
@@ -207,9 +212,12 @@ interface SavedConfigRecord {
   dispose(): void;
 }
 
-/** The record's typed domain map: one slice, named as the stored envelope
- *  field so the physical shape is unchanged. */
-type HeatmapDomains = { data: SavedConfig };
+/** The record's one domain name: the stored envelope field, so the physical
+ *  shape is unchanged. */
+const HEATMAP_DOMAIN = "data" as const;
+
+/** The record's typed domain map: one slice. */
+type HeatmapDomains = Record<typeof HEATMAP_DOMAIN, SavedConfig>;
 
 /** Open (or join) the per-map heatmap record. Every manager instance on one
  *  map shares the kernel record; the kernel refcount releases it when the last
@@ -220,7 +228,11 @@ const openSavedConfigRecord = (owner: MapLike): SavedConfigRecord => {
     version: CONST.RECORD_VERSION,
     name: CONFIG.name,
   });
-  const domain: DomainHandle<SavedConfig> = record.domain("data", HEATMAP_CODEC);
+  const domain: DomainHandle<SavedConfig> = record.domain(
+    HEATMAP_DOMAIN,
+    HEATMAP_CODEC,
+    HEATMAP_CONFIG_WRITER,
+  );
   return {
     load: () => domain.read() ?? null,
     // Write-through, as before: the absolute projection supersedes every

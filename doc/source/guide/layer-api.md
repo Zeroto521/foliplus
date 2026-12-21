@@ -131,7 +131,7 @@ the change and `meta.revision` is the bus delivery stamp.
 The event catalog is documented once, in `doc/source/guide/event-bus.md`: its
 names are machine-checked against `EVENTS` (`core/event/const.ts`) and its
 payloads are declared in `EventPayloadMap` (`core/event/type.ts`). This section
-does not repeat the catalog. `api.capabilities.events` lists the seven events
+does not repeat the catalog. `api.capabilities.events` lists the events
 that are the public API; every other event on the bus is internal.
 
 There is no single emission phase: each event is published by the module that
