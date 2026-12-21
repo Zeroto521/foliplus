@@ -13,6 +13,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # One release run per ref: a re-run or a second push to the same tag must not
+  # race the same upload to TestPyPI/PyPI. Never cancel an in-flight publish.
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   sdist:
     if: >-
@@ -27,6 +33,7 @@ jobs:
         )
       }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,6 +95,7 @@ jobs:
         )
       }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -109,6 +117,7 @@ jobs:
     needs: TestPyPI
     if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -129,6 +138,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v8
         with:
