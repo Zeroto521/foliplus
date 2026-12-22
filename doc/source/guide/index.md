@@ -12,6 +12,7 @@ layer-api
 geocode-provider
 layer-style-changed
 event-bus
+platform-storage
 paint
 folium-integration
 folium-parameter-boundary
