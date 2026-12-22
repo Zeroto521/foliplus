@@ -3,6 +3,7 @@ import { PANEL_CLASS } from "#ui/panel/className.js";
 import { CLASSES } from "#control/FullscreenControl/const.js";
 import {
   buildFullscreenChangeHandler,
+  exitPseudoOnEscape,
   releasePseudo,
   toggleFullscreen,
 } from "#control/FullscreenControl/logic.js";
@@ -256,6 +257,46 @@ describe("releasePseudo", () => {
     expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
     expect(mapMock.isFullscreen).toBe(true);
     expect(mapMock.invalidateSize).not.toHaveBeenCalled();
+  });
+});
+
+describe("exitPseudoOnEscape", () => {
+  let fsBtn: HTMLElement;
+  let container: HTMLElement;
+  let mapMock: L.Map;
+
+  beforeEach(() => {
+    mocks.isEnabled = false;
+    mocks.getFullscreenEl.mockReturnValue(null);
+    fsBtn = document.createElement("button");
+    container = makeContainer();
+    mapMock = makeMapMock(container);
+  });
+
+  it("exits the pseudo session and restores the UI", () => {
+    container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
+    mapMock.isFullscreen = true;
+
+    exitPseudoOnEscape(mapMock, fsBtn, container, makeEnv());
+
+    expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
+    expect(mapMock.isFullscreen).toBe(false);
+    expect(mapMock.invalidateSize).toHaveBeenCalled();
+    expect(fsBtn.innerHTML).toContain("M8 3H5"); // MAXIMIZE
+  });
+
+  it("leaves a native-only session alone (Esc there is the browser's)", () => {
+    // No pseudo class: the session belongs to the native Fullscreen API,
+    // whose Esc exit the browser performs itself. Clearing map.isFullscreen
+    // here would desync the control from the document's real state.
+    mapMock.isFullscreen = true;
+
+    exitPseudoOnEscape(mapMock, fsBtn, container, makeEnv());
+
+    expect(mapMock.isFullscreen).toBe(true);
+    expect(mapMock.invalidateSize).not.toHaveBeenCalled();
+    expect(fsBtn.innerHTML).toBe(""); // never repainted
+    expect(mapMock.foliplus.hint.set).not.toHaveBeenCalled();
   });
 });
 

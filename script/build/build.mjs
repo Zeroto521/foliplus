@@ -18,6 +18,7 @@
  *   node script/build/build.mjs --verify     # don't build; assert the dist/ tree is complete
  */
 import { help, parseArgs } from "../args.mjs";
+import { childExitCode } from "./build-exit.mjs";
 import { resolveJsRoot } from "./build-path.mjs";
 import {
   assertNoSurvivorMarker,
@@ -324,7 +325,10 @@ const mergeMetafiles = metafiles => {
 };
 
 /** Generate .build/js/_shared-registry.ts via external script.
- *  Auto-scans component imports for used exports (see scan-registry.mjs). */
+ *  Auto-scans component imports for used exports (see scan-registry.mjs).
+ *  Returns the child's exit code instead of exiting: the caller settles the
+ *  dist marker first. A signal death has status null, which the exit-code
+ *  mapping keeps non-zero (see build-exit.mjs). */
 const generateSharedRegistry = () => {
   const genResult = spawnSync(
     process.execPath,
@@ -333,7 +337,14 @@ const generateSharedRegistry = () => {
   );
   if (genResult.error) throw genResult.error;
   if (genResult.stderr) console.error(genResult.stderr);
-  if (genResult.status !== 0) process.exit(genResult.status);
+  if (genResult.status !== 0) {
+    console.error(
+      genResult.status === null
+        ? `scan-registry.mjs was terminated by ${genResult.signal ?? "an unknown signal"}`
+        : `scan-registry.mjs exited with code ${genResult.status}`,
+    );
+  }
+  return childExitCode(genResult);
 };
 
 /** Assert the generated registry publishes what the components import.
@@ -342,18 +353,19 @@ const generateSharedRegistry = () => {
  * registry (a scan that lost a spec, a generator regression, a truncated write)
  * leaves component shims resolving `window.foliplus.core.<x>` to undefined in
  * the browser. Compare the generated text against the same scan the generator
- * used, name every missing namespace/spec, and exit before esbuild — a broken
- * registry never becomes a bundle. */
+ * used, name every missing namespace/spec, and fail before esbuild — a broken
+ * registry never becomes a bundle. Returns false instead of exiting so the
+ * caller's dist-marker settle always runs. */
 const assertSharedRegistry = () => {
   const registryFile = resolve(buildJs, "_shared-registry.ts");
   let text;
   try {
     text = readFileSync(registryFile, "utf-8");
-  } catch {
+  } catch (e) {
     console.error(
-      `Shared registry missing: ${registryFile} — scan-registry.mjs did not write it`,
+      `Shared registry missing: ${registryFile} (${e.code ?? e.message}) — scan-registry.mjs did not write it`,
     );
-    process.exit(1);
+    return false;
   }
   // The generator records the scan it used next to the registry; read that
   // rather than re-scanning (one scan, no import of scan-registry.mjs — its
@@ -363,11 +375,11 @@ const assertSharedRegistry = () => {
     usedExports = JSON.parse(
       readFileSync(resolve(buildJs, "registry-used-exports.json"), "utf-8"),
     );
-  } catch {
+  } catch (e) {
     console.error(
-      "Shared registry has no recorded scan (registry-used-exports.json) — scan-registry.mjs did not write it",
+      `Shared registry has no recorded scan (registry-used-exports.json: ${e.code ?? e.message}) — scan-registry.mjs did not write it`,
     );
-    process.exit(1);
+    return false;
   }
   const problems = registryProblems(text, usedExports);
   if (problems.length) {
@@ -375,8 +387,9 @@ const assertSharedRegistry = () => {
       "Shared registry is incomplete — components would read undefined globals:",
     );
     for (const problem of problems) console.error(`  ${problem}`);
-    process.exit(1);
+    return false;
   }
+  return true;
 };
 
 const main = async () => {
@@ -384,10 +397,10 @@ const main = async () => {
     const problems = verifyDist({ root: CFG.root, buildVersion: BUILD_VERSION });
     if (problems.length) {
       for (const problem of problems) console.error(problem);
-      process.exit(1);
+      return 1;
     }
     console.log(`${OK} dist/ is complete and was built from this source tree`);
-    return;
+    return 0;
   }
   // Dist-mode marker lifecycle — plan/settle/assert are isolated in
   // dist-marker.mjs (see there for the full rationale); this entry only
@@ -407,8 +420,9 @@ const main = async () => {
 
     // ── Step 2: Generate shared registry ───────────────────────────
     // Auto-registers every platform/core module on window.foliplus (P5).
-    generateSharedRegistry();
-    assertSharedRegistry();
+    const registryCode = generateSharedRegistry();
+    if (registryCode !== 0) return registryCode;
+    if (!assertSharedRegistry()) return 1;
 
     // ── Step 3: Discover components & build entries ───────────────
     const components = findComponents();
@@ -469,17 +483,23 @@ const main = async () => {
     buildOk = !failed;
   } finally {
     settleDistMarker({ dev: CFG.dev, buildOk, marker: devMarker });
+    assertNoSurvivorMarker({ dev: CFG.dev, marker: devMarker });
   }
-  assertNoSurvivorMarker({ dev: CFG.dev, marker: devMarker });
-  if (failed) process.exit(1);
+  if (failed) return 1;
   console.timeEnd("build");
+  return 0;
 };
 
 // CLI entry point: `node script/build/build.mjs [--dev|--verify|--sonda]`.
 // Guarded so importing this module has no side effects.
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  main().catch(e => {
-    console.error(e);
-    process.exit(1);
-  });
+  main().then(
+    code => {
+      process.exitCode = code;
+    },
+    e => {
+      console.error(e);
+      process.exitCode = 1;
+    },
+  );
 }

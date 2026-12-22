@@ -554,4 +554,28 @@ describe("build gate CLI", () => {
       expect(run.stderr).toContain("core/nope");
     },
   );
+
+  it(
+    "a failed dev build removes the dev marker so the cap cases cannot silently skip",
+    { timeout: 30_000 },
+    () => {
+      const root = gateTree({
+        "foliplus/js/platform/index.ts": "export {};\n",
+        "foliplus/js/ui/index.ts": "export {};\n",
+        "foliplus/js/core/index.ts": "export {};\n",
+        "foliplus/js/control/Foo/index.ts":
+          'import { nope } from "#core/nope.js";\nexport const Foo = nope;\n',
+      });
+      const marker = resolve(root, "foliplus/dist/.dev-build");
+
+      // --dev writes the marker before building; the registry assertion then
+      // fails. The marker must be settled in a finally, or the next
+      // absolute-cap bundle test skips on a dist that is not a real dev build.
+      const run = runBuild(root, "--dev");
+
+      expect(run.status).not.toBe(0);
+      expect(run.stderr).toContain("Shared registry is incomplete");
+      expect(existsSync(marker)).toBe(false);
+    },
+  );
 });

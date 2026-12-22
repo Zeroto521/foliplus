@@ -18,7 +18,8 @@ class FullscreenControl(BaseControl):
         One of "topleft", "topright", "bottomleft", "bottomright".
 
     hide_self : bool, default True
-        Whether to hide the fullscreen button itself after entering fullscreen.
+        Whether to hide this control's own buttons (the fullscreen toggle and
+        the zoom in/out buttons) after entering fullscreen.
         Users can exit via the ``Esc`` key.
 
     hide_others : bool, default True
