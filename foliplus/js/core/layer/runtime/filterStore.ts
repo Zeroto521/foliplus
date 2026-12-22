@@ -58,7 +58,7 @@ class FilterHostFailure extends Error {
      *  the caller still owes the change notification. */
     readonly committed = false,
   ) {
-    super(`filter host ${operation} failed for ${layerId}/${source}`);
+    super(log.msg(`filter host ${operation} failed for ${layerId}/${source}`));
     this.name = "FilterHostFailure";
   }
 }

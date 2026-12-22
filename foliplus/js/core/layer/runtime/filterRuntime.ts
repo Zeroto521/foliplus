@@ -268,7 +268,9 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       reportError(
         FAIL.HOST_CONFLICT,
         new Error(
-          `filter host conflict for ${layerId}/${source}: unregister the current host first`,
+          log.msg(
+            `filter host conflict for ${layerId}/${source}: unregister the current host first`,
+          ),
         ),
       );
       return () => undefined;
