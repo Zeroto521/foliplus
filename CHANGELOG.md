@@ -179,6 +179,7 @@
 - `MeasureControl`: `label_show=False` keeps its chips hidden across collision plans and map moves instead of being restored on the next frame ([#2465](https://github.com/Zeroto521/foliplus/pull/2465))
 - `SearchControl`: on GCJ02/BD09 basemaps a picked suggestion and a replayed history entry land on the point the map shows, and a coordinate search re-enters where it was made — coordinates convert once at the map boundary and the history record stores WGS84 ([#2467](https://github.com/Zeroto521/foliplus/pull/2467))
 - `platform/storage`: the shared runtime publishes `scopedStorageKey`, `loadRecord`, `saveRecord` and `removeRecord` on `window.foliplus.platform.storage` again, so custom inline controls can reach the `loadRecord`/`saveRecord` replacements named when `createPersisted` was removed ([#2468](https://github.com/Zeroto521/foliplus/pull/2468))
+- `LayerControl`: a marker chassis colour or opacity edit keeps the glyph's FontAwesome family, so `icon_prefix="fa-regular"` no longer silently returns to the solid glyph, and a declared icon size scales the marker on reset instead of fading its pin ([#2481](https://github.com/Zeroto521/foliplus/pull/2481))
 
 ## [v0.4.1] (2026-10-18)
 
