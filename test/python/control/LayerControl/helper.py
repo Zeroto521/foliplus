@@ -52,6 +52,5 @@ def _expand_panel(m: folium.Map) -> None:
     interaction left in the test to expand it, and the rows are not rendered
     until the panel opens.
     """
-    m.get_root().html.add_child(
-        Element(f"<script>{_js('LayerControl/expand_panel_on_load')}</script>")
-    )
+    script = _js("LayerControl/expand_panel_on_load")
+    m.get_root().html.add_child(Element(f"<script>{script}</script>"))

@@ -7,6 +7,7 @@ import json
 import folium
 import pytest
 from conftest import (
+    _capture_controls,
     _CdnBrowserProxy,
     _js,
     _prefetch_cdn_cache,
@@ -44,8 +45,10 @@ def _expose_heatmap(html: str) -> str:
 
     The instance resolves itself from the mount capture by ``CONFIG.name``
     (``test/js/browser/_probe/_expose_heatmap_ctrl.js``); Python only appends
-    the tag after the page's own scripts.
+    the tag after the page's own scripts. Pages served raw (not through
+    ``make_browser_page``) need the capture prelude placed here.
     """
+    html = _capture_controls(html)
     return html.replace(
         "</html>",
         f"<script>{_js('_probe/_expose_heatmap_ctrl')}</script></html>",
