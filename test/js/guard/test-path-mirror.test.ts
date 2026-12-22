@@ -70,6 +70,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "the v6 pure-read contract across the controller, its facade and the registry id view; there is no controller.exportFacts module",
   "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
+  "core/layer/runtime/derivedInvariants":
+    "tests the shared test-side derived-index helper (derivedInvariants.fixture.ts); no production module",
   "control/HeatmapControl/filter.host":
     "filter-host teardown integration across Heatmap manager/scan modules, no single module file",
   "control/LayerControl/ui/listPanel/viewSequence":
