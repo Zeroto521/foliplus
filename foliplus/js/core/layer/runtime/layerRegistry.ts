@@ -142,9 +142,10 @@ class LayerRegistry {
    *
    *  TypeScript `private`, never an ES `#` field: the shared runtime is inlined
    *  into a Jinja2 template at render time, and minification drops the space in
-   *  `class X { #f` to `class e{#f` — `{#` starts a Jinja comment and the render
-   *  aborts with "Missing end of comment tag". Keeping the codebase
-   *  Jinja-inert means nobody has to know which bundle a module ends up in. */
+   *  `class X { #f`, leaving a brace immediately before `#` - Jinja2's comment
+   *  opener - so the render aborts with "Missing end of comment tag". Keeping
+   *  the codebase Jinja-inert means nobody has to know which bundle a module
+   *  ends up in. */
   private list: LayerRecord[];
   /** id → entry. Rebuilt from the list by every commit; never a second source. */
   byId: Map<string, LayerRecord>;
