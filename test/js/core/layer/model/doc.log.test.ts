@@ -17,9 +17,9 @@ vi.mock("#platform/log.js", async importOriginal => {
 describe("order-doc depth clamp diagnostics", () => {
   it("warns once through createLogger with a single prefix", async () => {
     // The setup fixtures already loaded the layer graph with the real logger,
-    // so reload this module under the wrapper to observe its prefix.
+    // so reload the cluster under the wrapper to observe this module's prefix.
     vi.resetModules();
-    const { sanitizeOrderDoc } = await import("#core/layer/model/doc.js");
+    const { sanitizeOrderDoc } = await import("#core/layer/index.js");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     // Three nested folders put the leaf past ORDER_MAX_DEPTH (3).
     const doc: OrderDoc = {
