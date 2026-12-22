@@ -190,6 +190,25 @@ describe("normalizeFilterInput", () => {
     ).toEqual({ ok: true, value: { kind: "enum", field: "t", values: ["a"] } });
   });
 
+  it("strips fields the canonical shape does not carry", () => {
+    const child = { kind: "atom", field: "c", op: "eq", value: 1 };
+    expect(
+      normalizeFilterInput({
+        kind: "atom",
+        field: "c",
+        op: "eq",
+        value: 1,
+        extra: true,
+      }),
+    ).toEqual({ ok: true, value: child });
+    expect(
+      normalizeFilterInput({ kind: "enum", field: "t", values: ["a"], extra: true }),
+    ).toEqual({ ok: true, value: { kind: "enum", field: "t", values: ["a"] } });
+    expect(
+      normalizeFilterInput({ kind: "and", children: [child, child], extra: true }),
+    ).toEqual({ ok: true, value: { kind: "and", children: [child, child] } });
+  });
+
   it("caps recursion at the one shared depth limit", () => {
     const chain = (levels: number): unknown => {
       let node: unknown = { kind: "enum", field: "t", values: ["a"] };
