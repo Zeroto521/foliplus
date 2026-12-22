@@ -133,6 +133,20 @@ describe("getCategoryColors", () => {
     getCategoryColors("Set2", 12);
     expect(colorsSpy).toHaveBeenCalledWith(8);
   });
+  it("does not treat an inherited table key as a family cap", () => {
+    // CATEGORY_SCHEMES is a plain object, so an inherited name resolves
+    // through Object.prototype. Inject a numeric inherited entry so the wrong
+    // read is observable as a cap the family never declared.
+    Object.setPrototypeOf(CATEGORY_SCHEMES, { inheritedScheme: 1 });
+    try {
+      const colorsSpy = vi.fn(() => ["#a", "#b"]);
+      globalThis.chroma = { scale: () => ({ colors: colorsSpy }) } as never;
+      getCategoryColors("inheritedScheme", 2);
+      expect(colorsSpy).toHaveBeenCalledWith(2);
+    } finally {
+      Object.setPrototypeOf(CATEGORY_SCHEMES, Object.prototype);
+    }
+  });
   it("falls back to a flat fallback array when chroma is absent", () => {
     expect(getCategoryColors("Set3", 3)).toEqual([
       SCHEME_FALLBACK_COLOR,

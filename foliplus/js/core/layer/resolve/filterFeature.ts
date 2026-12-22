@@ -106,6 +106,13 @@ const isFilterableValue = (raw: unknown): boolean =>
   (typeof raw === "string" && raw.length > 0) ||
   typeof raw === "boolean";
 
+/** An own-key dictionary. GeoJSON property names are external, and a plain
+ *  object would answer inherited names ("constructor", "toString") from
+ *  Object.prototype on read, silently drop a "__proto__" write, or
+ *  re-prototype the dictionary on assignment. A null prototype makes every
+ *  read and write below an own-key operation. */
+const ownDict = <T>(): Record<string, T> => Object.create(null) as Record<string, T>;
+
 /** One pass over the layer's leaves produces the feature snapshot. Walk order
  *  is preserved, L.stamp dedupes, isLabel leaves are skipped, and only
  *  geometry leaves are kept (matching `countFeatureGeometry`). Numeric extents
@@ -116,9 +123,9 @@ const buildFilterFeatures = (layer: L.Layer): LayerFilterFeatures => {
   const seen = new Set<number>();
   const fieldKind = new Map<string, FieldKind>();
   const numericFields: string[] = [];
-  const ranges: Record<string, [number, number]> = {};
+  const ranges = ownDict<[number, number]>();
   const enumFields: string[] = [];
-  const enumValues: Record<string, Set<string>> = {};
+  const enumValues = ownDict<Set<string>>();
 
   walkLeaf(layer, (leaf: L.Layer) => {
     if ((leaf as LabelAwareLayer).isLabel) return;
@@ -128,7 +135,7 @@ const buildFilterFeatures = (layer: L.Layer): LayerFilterFeatures => {
     seen.add(stamp);
 
     const props = (leaf as FeatureLeaf).feature?.properties;
-    const fields: Record<string, FilterFieldValue> = {};
+    const fields = ownDict<FilterFieldValue>();
     if (props) {
       for (const [name, raw] of Object.entries(props)) {
         if (isInternalProperty(name)) continue;
@@ -181,7 +188,7 @@ const buildFilterFeatures = (layer: L.Layer): LayerFilterFeatures => {
     features.push({ leaf, fields });
   });
 
-  const enumValuesOut: Record<string, readonly string[]> = {};
+  const enumValuesOut = ownDict<readonly string[]>();
   for (const [name, set] of Object.entries(enumValues)) {
     enumValuesOut[name] = [...set];
   }
