@@ -16,6 +16,7 @@ import {
   type LayerFilterModel,
   deepFreezeFilter,
 } from "../model/filterAst.js";
+import { BUILTIN_FILTER_HOST, isBuiltinFilterSource } from "../model/filterIntent.js";
 import { normalizeFilterInput } from "../model/filterParse.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
 import {
@@ -86,6 +87,12 @@ interface FilterRuntime {
 
 const nonEmpty = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
+
+/** A registration carrying the built-in owner mark. Internal: the public
+ *  `FilterHostRegistration` does not name the symbol. */
+type BuiltinFilterHostRegistration = FilterHostRegistration & {
+  readonly [BUILTIN_FILTER_HOST]?: true;
+};
 
 /** Detach a host-provided pure-data value (dimension/field options) into a
  *  deeply frozen copy. The host keeps its own arrays/objects; a consumer can
@@ -208,6 +215,23 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       return () => undefined;
     }
     const { layerId, source } = registration;
+    // The two built-in slot names are reserved: only their first-party owner
+    // may register them, and the mark is a module-private symbol a third-party
+    // caller cannot name. HeatmapControl keeps its own check as defence in
+    // depth for the dynamic sources it registers.
+    if (
+      isBuiltinFilterSource(source) &&
+      (registration as BuiltinFilterHostRegistration)[BUILTIN_FILTER_HOST] !== true
+    ) {
+      log.warn(`refused reserved filter source ${source} for ${layerId}`);
+      reportError(
+        FAIL.UNKNOWN_SOURCE,
+        new Error(
+          log.msg(`filter source "${source}" is reserved for its built-in owner`),
+        ),
+      );
+      return () => undefined;
+    }
     let disposed = false;
     const dispose = (): void => {
       if (disposed) return;

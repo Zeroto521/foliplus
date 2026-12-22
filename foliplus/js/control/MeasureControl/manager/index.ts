@@ -18,6 +18,7 @@ import {
   type LayerAPI,
   type LayerFilter,
   type LayerFilterModel,
+  builtinFilterHostRegistration,
   ensureLayerAPI,
 } from "#core/layer/index.js";
 import { hideDelIcons } from "#core/leaflet/index.js";
@@ -343,12 +344,15 @@ class MeasureManager {
       // through, so there is nothing to drop before it.
       invalidate: () => void 0,
     };
-    this.filterHostDisposer = this.layerApi.registerFilterHost({
-      layerId: this.layerId,
-      source: FILTER_SOURCE.MEASURE,
-      host: filterHost,
-      contractVersion: FILTER_HOST_CONTRACT_VERSION,
-    });
+    this.filterHostDisposer = this.layerApi.registerFilterHost(
+      // This control is the first-party owner of the reserved measure slot.
+      builtinFilterHostRegistration({
+        layerId: this.layerId,
+        source: FILTER_SOURCE.MEASURE,
+        host: filterHost,
+        contractVersion: FILTER_HOST_CONTRACT_VERSION,
+      }),
+    );
     this.layerApi.setFilterDeclaration(
       this.layerId,
       FILTER_SOURCE.MEASURE,

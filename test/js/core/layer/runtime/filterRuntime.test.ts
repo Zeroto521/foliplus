@@ -2,6 +2,7 @@
 // slot implementation over the internal per-map store.
 import { describe, expect, it, vi } from "vitest";
 import {
+  BUILTIN_FILTER_HOST,
   FILTER_HOST_CONTRACT_VERSION,
   type FilterHostRegistration,
   type FilterRecord,
@@ -94,7 +95,17 @@ const registration = (
   source: string,
   host: FilterSourceHost,
   contractVersion = 1,
-) => ({ layerId, source, host, contractVersion: contractVersion as 1 });
+  /** First-party ownership of a reserved slot, as the built-in controls pass
+   *  it. Default true keeps the mechanics tests focused; the reserved-name
+   *  test opts out to model a third-party caller. */
+  builtin = true,
+) => ({
+  layerId,
+  source,
+  host,
+  contractVersion: contractVersion as 1,
+  ...(builtin ? { [BUILTIN_FILTER_HOST]: true as const } : {}),
+});
 
 const alwaysExists = () => true;
 const neverExists = () => false;
@@ -297,6 +308,38 @@ describe("filterRuntime — host lifecycle", () => {
     // must change the constant (and every registration with it).
     const bumped: FilterHostRegistration = { ...ok, contractVersion: 2 };
     void bumped;
+  });
+
+  it("refuses the reserved source names unless the built-in owner marks them", () => {
+    const onError = vi.fn();
+    const map = makeMap();
+    map.foliplus.onError = onError;
+    const runtime = runtimeOf(map as never);
+    for (const source of ["generic", "measure"]) {
+      const release = runtime.registerFilterHost(
+        registration("L1", source, makeHost(), 1, false),
+      );
+      release();
+    }
+    // No third-party host took a reserved slot...
+    expect(runtime.getFilterSlot("L1", "generic")).toBeNull();
+    expect(runtime.getFilterSlot("L1", "measure")).toBeNull();
+    expect(onError.mock.calls.map(([reason]) => reason)).toEqual([
+      LAYER_REASON.filter.UNKNOWN_SOURCE,
+      LAYER_REASON.filter.UNKNOWN_SOURCE,
+    ]);
+    // ...a dynamic source needs no mark...
+    const dynamic = runtime.registerFilterHost(
+      registration("L1", "points", makeHost(), 1, false),
+    );
+    expect(runtime.getFilterSlot("L1", "points")).not.toBeNull();
+    dynamic();
+    // ...and the built-in owner still registers its own slot.
+    const builtin = runtime.registerFilterHost(
+      registration("L1", "generic", makeHost()),
+    );
+    expect(runtime.getFilterSlot("L1", "generic")).not.toBeNull();
+    builtin();
   });
 
   it("refuses a second host and keeps the first until it is released", () => {

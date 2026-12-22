@@ -2,6 +2,7 @@
 // ownership and the persistence adapter binding of the filter runtime.
 import { describe, expect, it } from "vitest";
 import {
+  BUILTIN_FILTER_HOST,
   FILTER_HOST_CONTRACT_VERSION,
   type FilterRecord,
   type FilterSourceHost,
@@ -63,6 +64,8 @@ const registration = (layerId: string, source: string, host: FilterSourceHost) =
   source,
   host,
   contractVersion: FILTER_HOST_CONTRACT_VERSION,
+  // The first-party owners of the reserved slots pass this mark.
+  [BUILTIN_FILTER_HOST]: true as const,
 });
 
 const alwaysExists = () => true;
