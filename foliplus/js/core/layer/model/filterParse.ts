@@ -1,57 +1,115 @@
-// core/layer/model/filterParse — the pure schema gate for a persisted filter AST.
+// core/layer/model/filterParse — the one schema gate for a filter AST.
 //
-// A stored filter crosses from JSON into the runtime here: one reader owns the
-// shape and the op vocabulary, and every consumer (the intent record, the
-// control's declared filter, the filter panel) asks it instead of trusting a
-// cast. No DOM, no Leaflet, no evaluator: this module only rebuilds a valid
-// AST or refuses the node.
+// A filter crosses an untrusted boundary twice: JSON into the runtime (the
+// stored intent record, a control's declared filter) and a JS caller into
+// LayerAPI.dispatch. Both directions used to own their own shape checks and
+// disagreed, so a value the write gate accepted could vanish or change on the
+// next reload. This module owns the shape, the op vocabulary and the depth
+// cap once; every boundary asks the same function instead of trusting a cast.
+// No DOM, no Leaflet, no evaluator: it only rebuilds a canonical AST or
+// refuses the node.
 import {
   FILTER_KIND,
   FILTER_OP,
+  type FilterExpr,
   type FilterOp,
   type LayerFilter,
 } from "./filterAst.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
+/** Deepest AST the gate accepts. A persisted document is hand-editable JSON,
+ *  so the read path needs the same bound the write path always had: without
+ *  it a deep chain overflows the stack while loading. One constant, both
+ *  boundaries. */
+const MAX_FILTER_DEPTH = 64;
+
 /** The only ops a persisted filter may carry. Anything else is a record from
  *  another build (or a hand edit) and is dropped rather than re-meant. */
 const FILTER_OPS: ReadonlySet<string> = new Set<string>(Object.values(FILTER_OP));
 
-/** Read one persisted filter node through a runtime schema. An invalid node
- *  is `undefined` (= no filter), never a partially-applied condition: a
- *  filter that dropped one malformed child would silently widen a selection. */
-const parsePersistedFilter = (raw: unknown): LayerFilter => {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+/** One gate answer: the canonical value, or a refusal. `value: undefined` is
+ *  the legal "no filter"; a refusal stays distinct so the write boundary can
+ *  answer `filter.invalidValue` instead of silently clearing. */
+type FilterInput =
+  { readonly ok: true; readonly value: LayerFilter } | { readonly ok: false };
+
+const INVALID: FilterInput = { ok: false };
+
+/** Whether a node carries exactly the canonical fields for its kind/op. A
+ *  canonical node is handed back by identity (the write path pins "no copy"
+ *  and the freeze cache keys on the root); anything else is rebuilt. */
+const hasOnlyKeys = (node: Record<string, unknown>, keys: readonly string[]): boolean =>
+  Object.keys(node).length === keys.length &&
+  keys.every(key => Object.hasOwn(node, key));
+
+/** Canonicalize one filter node through the runtime schema. The result is the
+ *  value every boundary stores or reads: `and`/`or` wrappers with fewer than
+ *  two children are folded (an empty one is refused), enum values are
+ *  deduplicated, and an invalid node is refused whole, never partially
+ *  applied: a filter that dropped one malformed child would silently widen a
+ *  selection. */
+const normalizeFilterInput = (raw: unknown, depth = 0): FilterInput => {
+  if (raw === undefined) return { ok: true, value: undefined };
+  if (
+    depth > MAX_FILTER_DEPTH ||
+    !raw ||
+    typeof raw !== "object" ||
+    Array.isArray(raw)
+  ) {
+    return INVALID;
+  }
   const node = raw as Record<string, unknown>;
   if (node.kind === FILTER_KIND.ENUM) {
-    if (typeof node.field !== "string" || !node.field) return undefined;
+    if (typeof node.field !== "string" || !node.field) return INVALID;
     const values = node.values;
     if (
       !Array.isArray(values) ||
       values.length === 0 ||
       !values.every(v => typeof v === "string" && v.length > 0)
     ) {
-      return undefined;
+      return INVALID;
     }
-    return { kind: FILTER_KIND.ENUM, field: node.field, values: [...new Set(values)] };
+    const unique = [...new Set(values)];
+    if (
+      unique.length === values.length &&
+      hasOnlyKeys(node, ["kind", "field", "values"])
+    ) {
+      return { ok: true, value: node as FilterExpr };
+    }
+    return {
+      ok: true,
+      value: { kind: FILTER_KIND.ENUM, field: node.field, values: unique },
+    };
   }
   if (node.kind === FILTER_KIND.ATOM) {
-    if (typeof node.field !== "string" || !node.field) return undefined;
-    if (typeof node.op !== "string" || !FILTER_OPS.has(node.op)) return undefined;
+    if (typeof node.field !== "string" || !node.field) return INVALID;
+    if (typeof node.op !== "string" || !FILTER_OPS.has(node.op)) return INVALID;
     const op = node.op as FilterOp;
     if (op === FILTER_OP.BETWEEN) {
       const range = node.range;
-      if (!Array.isArray(range) || range.length !== 2) return undefined;
+      if (!Array.isArray(range) || range.length !== 2) return INVALID;
       const [lo, hi] = range;
       if (!isFiniteNumber(lo) || !isFiniteNumber(hi) || lo > hi) {
-        return undefined;
+        return INVALID;
       }
-      return { kind: FILTER_KIND.ATOM, field: node.field, op, range: [lo, hi] };
+      if (hasOnlyKeys(node, ["kind", "field", "op", "range"])) {
+        return { ok: true, value: node as FilterExpr };
+      }
+      return {
+        ok: true,
+        value: { kind: FILTER_KIND.ATOM, field: node.field, op, range: [lo, hi] },
+      };
     }
     if (op === FILTER_OP.EQ || op === FILTER_OP.NE) {
       const value = node.value;
-      if (!isFiniteNumber(value)) return undefined;
-      return { kind: FILTER_KIND.ATOM, field: node.field, op, value };
+      if (!isFiniteNumber(value)) return INVALID;
+      if (hasOnlyKeys(node, ["kind", "field", "op", "value"])) {
+        return { ok: true, value: node as FilterExpr };
+      }
+      return {
+        ok: true,
+        value: { kind: FILTER_KIND.ATOM, field: node.field, op, value },
+      };
     }
     const values = node.values;
     if (
@@ -59,33 +117,52 @@ const parsePersistedFilter = (raw: unknown): LayerFilter => {
       values.length === 0 ||
       !values.every(isFiniteNumber)
     ) {
-      return undefined;
+      return INVALID;
+    }
+    if (hasOnlyKeys(node, ["kind", "field", "op", "values"])) {
+      return { ok: true, value: node as FilterExpr };
     }
     return {
-      kind: FILTER_KIND.ATOM,
-      field: node.field,
-      op,
-      values: values as number[],
+      ok: true,
+      value: {
+        kind: FILTER_KIND.ATOM,
+        field: node.field,
+        op,
+        values: values as number[],
+      },
     };
   }
   if (node.kind === "and" || node.kind === "or") {
-    if (!Array.isArray(node.children)) return undefined;
+    if (!Array.isArray(node.children)) return INVALID;
     const children: NonNullable<LayerFilter>[] = [];
+    let same = true;
     for (const child of node.children) {
-      const parsed = parsePersistedFilter(child);
+      const parsed = normalizeFilterInput(child, depth + 1);
       // One malformed child rejects the whole logical node: keeping the valid
       // siblings would apply half of the saved tree (an AND would silently
       // widen, an OR would narrow).
-      if (parsed === undefined) return undefined;
-      children.push(parsed);
+      if (!parsed.ok || parsed.value === undefined) return INVALID;
+      if (parsed.value !== child) same = false;
+      children.push(parsed.value);
     }
-    // Empty logical nodes are "no filter" in this schema; a single child is
+    // An empty logical node has no persisted meaning (the evaluator's empty
+    // `and`/`or` identities do not survive the slot schema); a single child is
     // the child itself (no wrapper to carry).
-    if (children.length === 0) return undefined;
-    if (children.length === 1) return children[0];
-    return { kind: node.kind, children };
+    if (children.length === 0) return INVALID;
+    if (children.length === 1) return { ok: true, value: children[0] };
+    if (same && hasOnlyKeys(node, ["kind", "children"])) {
+      return { ok: true, value: node as FilterExpr };
+    }
+    return { ok: true, value: { kind: node.kind, children } };
   }
-  return undefined;
+  return INVALID;
 };
 
-export { parsePersistedFilter };
+/** The read-boundary answer: an unreadable node is `undefined` (= no filter),
+ *  never a partially-applied condition. */
+const parsePersistedFilter = (raw: unknown): LayerFilter => {
+  const input = normalizeFilterInput(raw);
+  return input.ok ? input.value : undefined;
+};
+
+export { normalizeFilterInput, parsePersistedFilter };

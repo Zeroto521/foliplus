@@ -12,12 +12,11 @@
 // map.foliplus.onError and answered as `filter.hostError`, never rethrown into
 // another plugin.
 import {
-  FILTER_KIND,
-  FILTER_OP,
   type LayerFilter,
   type LayerFilterModel,
   deepFreezeFilter,
 } from "../model/filterAst.js";
+import { normalizeFilterInput } from "../model/filterParse.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
@@ -43,7 +42,6 @@ import {
   ensureEvents,
   publish,
 } from "#core/event/index.js";
-import { isFiniteNumber } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("filterRuntime");
@@ -58,49 +56,6 @@ const fail = (reason: FilterFailureReason): LayerDispatchResult => ({
   ok: false,
   reason,
 });
-
-/** Structural validation of a caller-supplied filter value (JS callers are
- *  outside the type system). `undefined` is the legal "no filter". */
-const isFilterInput = (value: unknown, depth = 0): boolean => {
-  if (value === undefined) return true;
-  if (depth > 64 || typeof value !== "object" || value === null) return false;
-  const node = value as Record<string, unknown>;
-  const kind = node.kind;
-  if (kind === FILTER_KIND.ATOM) {
-    if (typeof node.field !== "string" || node.field.length === 0) return false;
-    const op = node.op;
-    if (op === FILTER_OP.BETWEEN) {
-      const range = node.range;
-      return (
-        Array.isArray(range) &&
-        range.length === 2 &&
-        range.every(bound => isFiniteNumber(bound))
-      );
-    }
-    if (op === FILTER_OP.EQ || op === FILTER_OP.NE) {
-      return isFiniteNumber(node.value);
-    }
-    if (op === FILTER_OP.IN) {
-      return Array.isArray(node.values) && node.values.every(v => isFiniteNumber(v));
-    }
-    return false;
-  }
-  if (kind === FILTER_KIND.ENUM) {
-    return (
-      typeof node.field === "string" &&
-      node.field.length > 0 &&
-      Array.isArray(node.values) &&
-      node.values.every(v => typeof v === "string")
-    );
-  }
-  if (kind === "and" || kind === "or") {
-    return (
-      Array.isArray(node.children) &&
-      node.children.every(child => isFilterInput(child, depth + 1))
-    );
-  }
-  return false;
-};
 
 /** The public LayerAPI filter face over one map's internal store. */
 interface FilterRuntime {
@@ -286,7 +241,10 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     switch (command.kind) {
       case LAYER_COMMAND.FILTER: {
         if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
-        if (!isFilterInput(command.value)) return fail(FAIL.INVALID_VALUE);
+        // The same schema gate the persisted read uses: a value accepted here
+        // is a value the next reload reads back unchanged.
+        const input = normalizeFilterInput(command.value);
+        if (!input.ok) return fail(FAIL.INVALID_VALUE);
         const sourceKnown =
           store.hasHost(id, command.source) ||
           store.getDeclaration(id, command.source) !== undefined;
@@ -294,7 +252,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         if (!sourceKnown) return fail(FAIL.UNKNOWN_SOURCE);
         return guarded(() => {
           const changed = runNotified(id, () =>
-            store.setFilter(id, command.source, command.value),
+            store.setFilter(id, command.source, input.value),
           );
           return { ok: true as const, changed };
         }, fail(FAIL.HOST_ERROR));
@@ -359,11 +317,12 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     registerFilterHost,
     setDeclaration(layerId, source, declared) {
       if (!nonEmpty(layerId) || !nonEmpty(source)) return;
-      if (declared !== undefined && !isFilterInput(declared)) {
+      const input = normalizeFilterInput(declared);
+      if (!input.ok) {
         log.warn(`ignored invalid filter declaration for ${layerId}/${source}`);
         return;
       }
-      store.setDeclaration(layerId, source, declared);
+      store.setDeclaration(layerId, source, input.value);
     },
     getFilter(layerId, source) {
       if (!nonEmpty(layerId) || !nonEmpty(source)) return undefined;
