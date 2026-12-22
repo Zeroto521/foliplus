@@ -392,6 +392,59 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
     expect(inner.style.color).toBe("rgb(255, 0, 0)");
   });
 
+  it("carries the control's icon_prefix into the chassis write (fa-regular survives an opacity edit)", () => {
+    const saved = (window as any).CONFIG.icon_prefix;
+    (window as any).CONFIG.icon_prefix = "fa-regular";
+    try {
+      // ui.config is captured at construction, so re-mount with the regular
+      // family in place (the fixture reads window.CONFIG once).
+      ({ manager, ui } = fixtureWithMarkers([school]));
+      window.localStorage.removeItem(CONST.STORAGE.KEY);
+      MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#ff9900" });
+      flushMarkerColor("overlay1");
+      // The opacity edit re-derives the whole icon; the glyph family must
+      // still be the control's regular one, never the default solid.
+      MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { opacity: 50 });
+      flushMarkerColor("overlay1");
+      const inner = school.options.icon.createIcon().querySelector("i") as HTMLElement;
+      expect(inner.className).toContain("fa-regular");
+      expect(inner.className).not.toContain("fa-solid");
+    } finally {
+      (window as any).CONFIG.icon_prefix = saved;
+    }
+  });
+
+  it("keeps the control's icon_prefix on a chassis reset", () => {
+    const saved = (window as any).CONFIG.icon_prefix;
+    (window as any).CONFIG.icon_prefix = "fa-regular";
+    try {
+      ({ manager, ui } = fixtureWithMarkers([school]));
+      window.localStorage.removeItem(CONST.STORAGE.KEY);
+      MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#d63e2a" });
+      flushMarkerColor("overlay1");
+      resetLayerMarkerColor(ui, "overlay1");
+      const inner = school.options.icon.createIcon().querySelector("i") as HTMLElement;
+      expect(inner.className).toContain("fa-regular");
+      expect(inner.className).not.toContain("fa-solid");
+    } finally {
+      (window as any).CONFIG.icon_prefix = saved;
+    }
+  });
+
+  it("passes a declared icon size to the scale slot, not the chassis opacity", () => {
+    // The reset re-derives the author chassis; the declared size must scale the
+    // whole icon (the 7th argument), never land in the chassis-opacity slot
+    // (which would both skip the scale and fade the pin to size/100).
+    const layer = ui.c.findLayer("overlay1") as any;
+    layer.options.foliplus = { icon_size: 48 };
+    MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#d63e2a" });
+    flushMarkerColor("overlay1");
+    resetLayerMarkerColor(ui, "overlay1");
+    const div = school.options.icon.createIcon();
+    expect(div.style.width).toBe("48px");
+    expect(div.querySelector(".foliplus-marker-chassis")).toBeNull();
+  });
+
   it("reset restores the author chassis and drops the intent", () => {
     MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#d63e2a" });
     flushMarkerColor("overlay1");
