@@ -62,9 +62,9 @@ const BOUNDS_CODEC: DomainCodec<SavedBounds> = {
   serialize: bounds => bounds,
 };
 
-/** One logical writer for the map-scoped rectangle: every ExportControl
- *  instance on a map joins the same kernel owner, so a whole-domain write stays
- *  legal and the last release unloads the codec. */
+/** One logical writer for the map-scoped rectangle: the mounted ExportControl
+ *  joins this kernel owner, so a whole-domain write stays legal and the last
+ *  release unloads the codec. */
 const BOUNDS_WRITER: object = {};
 
 /** One owner capability on the export-rectangle record. */

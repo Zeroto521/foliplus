@@ -219,9 +219,10 @@ const HEATMAP_DOMAIN = "data" as const;
 /** The record's typed domain map: one slice. */
 type HeatmapDomains = Record<typeof HEATMAP_DOMAIN, SavedConfig>;
 
-/** Open (or join) the per-map heatmap record. Every manager instance on one
- *  map shares the kernel record; the kernel refcount releases it when the last
- *  instance disposes. Multi-map pages stay isolated through the scoped key. */
+/** Open (or join) the per-map heatmap record. The mounted manager owns the
+ *  kernel record (one HeatmapControl per map is the supported policy); the
+ *  kernel refcount releases it when the last handle disposes. Multi-map pages
+ *  stay isolated through the scoped key. */
 const openSavedConfigRecord = (owner: MapLike): SavedConfigRecord => {
   const record = persistenceKernelOf(owner).registerRecord<HeatmapDomains>({
     key: CONST.STORAGE.KEY,

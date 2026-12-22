@@ -13,6 +13,7 @@ import { initFixture, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
+  LayerRegistry,
   type OrderDoc,
   ROLE,
   defaultDoc,
@@ -190,8 +191,11 @@ describe("LayerController", () => {
     manager.registerLayer({ id: "a", name: "A", layer: new window.L.TileLayer() });
     manager.registerLayer({ id: "b", name: "B", layer: new window.L.TileLayer() });
     const before = manager.orderView().rows.overlay.map((r: any) => r.key);
-    const arr = manager.layerRegistry.layers.slice().reverse();
-    manager.layerRegistry.replace(arr);
+    // The registry list is read-only; the constructor is the one entry that
+    // accepts a reversed (registration-order) layout.
+    manager.layerRegistry = new LayerRegistry(
+      manager.layerRegistry.layers.slice().reverse(),
+    );
     const spy = vi.spyOn(Storage, "saveRecord");
     manager.saveOrder();
     expect(spy).not.toHaveBeenCalled();

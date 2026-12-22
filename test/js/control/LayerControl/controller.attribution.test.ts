@@ -5,6 +5,7 @@ import {
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LayerRegistry } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 
 describe("LayerController", () => {
@@ -89,7 +90,9 @@ describe("LayerController", () => {
     const overlayInfo = manager.layerRegistry.get("overlay1")!;
     // Force the interleaved layout: an invisible base, then the overlay, then
     // a visible base — the visible tile must still win.
-    manager.layerRegistry.replace([
+    // The registry list is read-only; the constructor is the one entry that
+    // accepts an interleaved (registration-order) layout.
+    manager.layerRegistry = new LayerRegistry([
       manager.layerRegistry.get("baseA")!,
       overlayInfo,
       manager.layerRegistry.get("baseB")!,

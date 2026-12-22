@@ -14,10 +14,7 @@ import {
 } from "#core/interaction/pageHub.js";
 
 interface Host {
-  handleDocumentEvent: ReturnType<typeof vi.fn<(event: Event) => void>>;
-  collectEscapeCandidates: ReturnType<
-    typeof vi.fn<(event: KeyboardEvent) => HubCandidate[]>
-  >;
+  collectCandidates: ReturnType<typeof vi.fn<(event: Event) => HubCandidate[]>>;
   unregisterRegistration: ReturnType<typeof vi.fn<(registration: number) => void>>;
 }
 
@@ -27,15 +24,13 @@ const candidate = (over: Partial<HubCandidate> = {}): HubCandidate => ({
   mapAttributed: false,
   sequence: 1,
   order: 0,
+  observer: false,
   consume: () => {},
   ...over,
 });
 
 const makeHost = (candidates: HubCandidate[] = []): Host => ({
-  handleDocumentEvent: vi.fn<(event: Event) => void>(),
-  collectEscapeCandidates: vi.fn<(event: KeyboardEvent) => HubCandidate[]>(
-    () => candidates,
-  ),
+  collectCandidates: vi.fn<(event: Event) => HubCandidate[]>(() => candidates),
   unregisterRegistration: vi.fn<(registration: number) => void>(),
 });
 
@@ -75,17 +70,22 @@ describe("pageHub", () => {
     expect(remove.mock.calls.filter(([type]) => type === "keydown")).toHaveLength(1);
   });
 
-  it("forwards one document event to every joined host", () => {
-    const a = join(makeHost());
-    const b = join(makeHost());
+  it("consults every joined host but lets exactly one consume a document event", () => {
+    const consumeA = vi.fn();
+    const consumeB = vi.fn();
+    const a = join(makeHost([candidate({ sequence: 1, consume: consumeA })]));
+    const b = join(makeHost([candidate({ sequence: 2, consume: consumeB })]));
     addDocumentType("keydown");
 
     document.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
 
-    expect(a.handleDocumentEvent).toHaveBeenCalledTimes(1);
-    expect(b.handleDocumentEvent).toHaveBeenCalledTimes(1);
+    expect(a.collectCandidates).toHaveBeenCalledTimes(1);
+    expect(b.collectCandidates).toHaveBeenCalledTimes(1);
+    // LIFO: the later activation wins, and only it runs.
+    expect(consumeB).toHaveBeenCalledTimes(1);
+    expect(consumeA).not.toHaveBeenCalled();
     removeDocumentType("keydown");
   });
 
@@ -149,8 +149,8 @@ describe("pageHub", () => {
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
 
-    expect(first.handleDocumentEvent).not.toHaveBeenCalled();
-    expect(second.handleDocumentEvent).toHaveBeenCalledTimes(1);
+    expect(first.collectCandidates).not.toHaveBeenCalled();
+    expect(second.collectCandidates).toHaveBeenCalledTimes(1);
     removeDocumentType("keydown");
   });
 
@@ -174,7 +174,7 @@ describe("pageHub", () => {
     );
     // The stray release left refs at zero, so this join is the first host and
     // the dispatch reaches exactly it.
-    expect(host.handleDocumentEvent).toHaveBeenCalledTimes(1);
+    expect(host.collectCandidates).toHaveBeenCalledTimes(1);
     removeDocumentType("keydown");
   });
 
@@ -186,7 +186,7 @@ describe("pageHub", () => {
     document.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
-    expect(host.handleDocumentEvent).toHaveBeenCalledTimes(1);
+    expect(host.collectCandidates).toHaveBeenCalledTimes(1);
     removeDocumentType("keydown");
   });
 
@@ -199,7 +199,7 @@ describe("pageHub", () => {
     document.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
-    expect(host.handleDocumentEvent).toHaveBeenCalledTimes(1);
+    expect(host.collectCandidates).toHaveBeenCalledTimes(1);
     removeDocumentType("keydown");
   });
 
@@ -249,8 +249,8 @@ describe("pageHub", () => {
   it("arbitrates Escape across hosts: exactly one candidate consumes", () => {
     const consumeA = vi.fn();
     const consumeB = vi.fn();
-    const a = join(makeHost([candidate({ sequence: 1, consume: consumeA })]));
-    const b = join(makeHost([candidate({ sequence: 2, consume: consumeB })]));
+    join(makeHost([candidate({ sequence: 1, consume: consumeA })]));
+    join(makeHost([candidate({ sequence: 2, consume: consumeB })]));
     addDocumentType("keydown");
 
     document.dispatchEvent(
@@ -260,9 +260,36 @@ describe("pageHub", () => {
     // LIFO: the later activation wins, and only it runs.
     expect(consumeB).toHaveBeenCalledTimes(1);
     expect(consumeA).not.toHaveBeenCalled();
-    // Escape never reaches the per-host fan-out.
-    expect(a.handleDocumentEvent).not.toHaveBeenCalled();
-    expect(b.handleDocumentEvent).not.toHaveBeenCalled();
+    removeDocumentType("keydown");
+  });
+
+  it("broadcasts observer candidates to every host", () => {
+    const observeA = vi.fn();
+    const observeB = vi.fn();
+    join(makeHost([candidate({ observer: true, sequence: 1, consume: observeA })]));
+    join(makeHost([candidate({ observer: true, sequence: 2, consume: observeB })]));
+    addDocumentType("mousedown");
+
+    document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+
+    expect(observeA).toHaveBeenCalledTimes(1);
+    expect(observeB).toHaveBeenCalledTimes(1);
+    removeDocumentType("mousedown");
+  });
+
+  it("drops an observer that ranks below the best action", () => {
+    const observe = vi.fn();
+    const act = vi.fn();
+    join(makeHost([candidate({ observer: true, priority: -1, consume: observe })]));
+    join(makeHost([candidate({ observer: false, priority: 0, consume: act })]));
+    addDocumentType("keydown");
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+
+    expect(act).toHaveBeenCalledTimes(1);
+    expect(observe).not.toHaveBeenCalled();
     removeDocumentType("keydown");
   });
 

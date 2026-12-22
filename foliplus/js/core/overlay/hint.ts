@@ -2,6 +2,12 @@
 // Each map gets its own HintManager instance (via ensureHint), attached to
 // `map.foliplus.hint` as `{ set, clear, registerIcon }`. No global state leaks
 // to `window.foliplus`.
+//
+// Ownership is explicit on both axes: one Map owns the icon markup every
+// manager reads, and one per-map mount record owns the manager together with
+// the exact unload handler that retires it. A manager destroyed directly is a
+// terminal state (`set`/`clear` no-op), and an unload handler from an earlier
+// generation can no longer unmount or stub the manager that replaced it.
 import { parseSVG } from "../sanitize.js";
 import { HINT_CLASS } from "./hintClassName.js";
 import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
@@ -57,6 +63,10 @@ interface HintEntry {
   text: string;
   /** The icon markup the entry currently paints ("" = no icon). */
   icon: string;
+  /** The auto-dismiss delay this entry was last set with (0 = persist).
+   *  Stored so an identical push with a different duration realigns the timer
+   *  instead of being treated as a no-op. */
+  duration: number;
 }
 
 /** The timer name an entry owns: the store key names the hint, so a leak report
@@ -92,32 +102,43 @@ interface HintAPI {
   registerIcon: (key: string, iconSvg: string) => void;
 }
 
-// Module-level icon registry seeded by createControlEnv; every HintManager
-// instance copies it so icons registered at load time are available per-map.
-const hintIconRegistry: Record<string, string> = {};
+// Module-level icon registry seeded by createControlEnv. It is the single
+// owner of icon markup: a manager reads it while painting a hint, so an icon
+// registered before or after a manager exists reaches it without a per-manager
+// copy and without a fan-out over live instances. A Map because the key is
+// external input: `__proto__`/`constructor` are ordinary keys here, not
+// prototype holes a plain object would expose on write or read.
+const hintIconRegistry = new Map<string, string>();
 
-/** Register an SVG icon for a hint type and sync it into every active manager.
- *  Icons may be registered AFTER a manager was created (a later control's
- *  createControlEnv), so all live managers must be re-seeded.
+/** Register an SVG icon for a hint type. Icons may be registered AFTER a
+ *  manager was created (a later control's createControlEnv): managers read the
+ *  registry lazily, so there is no re-seeding step to forget.
  *
  *  This is a public runtime API — a plugin author reaches it through
  *  `map.foliplus.hint.registerIcon(key, svg)` (hint.ts ensureHint), and the
  *  value lands in an innerHTML sink on every hint that carries this key. Clean
  *  it on the way in so no caller can bypass the allowlist. */
 const registerHintIcon = (key: string, iconSvg: string) => {
-  hintIconRegistry[key] = parseSVG(iconSvg);
-  for (const mgr of activeManagers) mgr.syncIcons();
+  hintIconRegistry.set(key, parseSVG(iconSvg));
 };
 
-// Per-map instance storage (WeakMap so destroyed maps are GC'd).
-const instances = new WeakMap<L.Map, HintManager>();
+/** One map's hint ownership: the live manager and the exact `unload` handler
+ *  that retires it. The WeakMap keeps a dropped map collectable; storing the
+ *  handler lets teardown unbind it (no accumulation) and lets a stale
+ *  generation recognise that it no longer owns the map before touching the
+ *  API or the manager that replaced it. */
+interface HintMount {
+  readonly mgr: HintManager;
+  readonly unload: () => void;
+}
 
-// All live managers — iterated by registerHintIcon to propagate new icons.
-const activeManagers = new Set<HintManager>();
+const instances = new WeakMap<L.Map, HintMount>();
 
 class HintManager {
-  hintIcons: Record<string, string>;
   hintMap: Map<string, HintEntry>;
+  /** Terminal-state flag: once `destroy` ran, no write may grow the DOM again
+   *  and a second destroy is a no-op. */
+  private destroyed = false;
   /** The map container this manager belongs to — scopes surface resolution so
    *  hints never land in a sibling map's pseudo container. Null when the
    *  manager is constructed directly (tests, page-level use). */
@@ -128,7 +149,6 @@ class HintManager {
   private readonly timers: Timers;
 
   constructor(surfaceScope: HTMLElement | null = null) {
-    this.hintIcons = { ...hintIconRegistry };
     this.hintMap = new Map();
     this.timers = createTimers();
     this.surfaceScope = surfaceScope;
@@ -142,7 +162,12 @@ class HintManager {
     // showHint. Standard API only — the webkit prefix is dropped (see
     // FullscreenControl/api.ts).
     this.detachSurface = onFullscreenSurfaceChange(() => this.reattachHints());
-    activeManagers.add(this);
+  }
+
+  /** True once {@link destroy} reached its terminal state. The per-map mount
+   *  uses it to tell a live manager from one a public-class caller destroyed. */
+  get isDestroyed(): boolean {
+    return this.destroyed;
   }
 
   /** Resolve the host for this manager's overlays. Scoped to the map
@@ -166,11 +191,6 @@ class HintManager {
     if (moved) anchorRelative(target);
   }
 
-  /** (Re)seed icons from the shared registry (called at registerHintIcon time). */
-  syncIcons() {
-    Object.assign(this.hintIcons, hintIconRegistry);
-  }
-
   /** Resolve the icon markup for a `set` call.
    *
    *  The icon is the only HTML in a hint (`registerHintIcon` sanitises at
@@ -179,10 +199,10 @@ class HintManager {
   private iconMarkup(key: string, icon?: HintIcon): string {
     if (icon === "loading") return ICON_LOADING;
     if (icon === null) return "";
-    const name = icon ?? key;
-    // Own keys only: hintIcons is a plain object, and an inherited name would
-    // hand back an Object.prototype member that is then inserted as HTML.
-    return Object.hasOwn(this.hintIcons, name) ? this.hintIcons[name] : "";
+    // A Map has no inherited keys, so an unregistered name (including
+    // `__proto__`/`constructor`) reads as "no icon" instead of an
+    // Object.prototype member that would be inserted as HTML.
+    return hintIconRegistry.get(icon ?? key) ?? "";
   }
 
   /** Set the hint in one slot — the single public write entry.
@@ -200,13 +220,30 @@ class HintManager {
    *  @param opts.icon - Icon override; see {@link HintIcon}.
    */
   set(key: string, slot: string, text: string, opts: HintOptions = {}) {
+    if (this.destroyed) return;
     const { duration = HINT_DURATION.MEDIUM, icon } = opts;
     const storeKey = slot ? `${key}|${slot}` : key;
     const iconMarkup = this.iconMarkup(key, icon);
     const previous = this.hintMap.get(storeKey);
-    if (previous?.text === text && previous.icon === iconMarkup) {
+    if (
+      previous?.text === text &&
+      previous.icon === iconMarkup &&
+      previous.element?.isConnected
+    ) {
       // Identical push: the caller is re-applying its state, not changing it.
-      // Dom and timer stay exactly as they are.
+      // The DOM stays as it is; only a changed duration realigns the timer
+      // (otherwise a switch to/from PERSIST would keep the stale one).
+      if (previous.duration !== duration) {
+        this.timers.clear(timerName(storeKey));
+        if (duration !== 0) {
+          this.timers.timeout(
+            timerName(storeKey),
+            () => this.clear(key, slot),
+            duration,
+          );
+        }
+        previous.duration = duration;
+      }
       return;
     }
 
@@ -234,7 +271,7 @@ class HintManager {
       if (previous.element.parentElement) previous.element.replaceWith(el);
     }
     anchorRelative(hintTarget);
-    this.hintMap.set(storeKey, { element: el, text, icon: iconMarkup });
+    this.hintMap.set(storeKey, { element: el, text, icon: iconMarkup, duration });
     this.repositionHints();
 
     if (duration !== 0) {
@@ -245,8 +282,11 @@ class HintManager {
   /** Drop the hint in one slot, or every slot of a key when `slot` is omitted.
    *  Removes the node and its pending timer, then re-stacks what is left. */
   clear(key: string, slot?: string) {
-    if (slot) {
-      this.dropEntry(`${key}|${slot}`);
+    if (this.destroyed) return;
+    if (slot !== undefined) {
+      // `""` is the key's default slot, exactly as `set` encodes it; only an
+      // omitted slot clears every slot of the key.
+      this.dropEntry(slot === "" ? key : `${key}|${slot}`);
       this.repositionHints();
       return;
     }
@@ -278,10 +318,12 @@ class HintManager {
   }
 
   destroy() {
+    if (this.destroyed) return;
+    this.destroyed = true;
     // One named step per hint, so a single unremovable node cannot strand the
-    // listener below or leave this manager in the module-level active set. The
-    // timers come out as one step: they are a single owned set, so releasing
-    // them cannot be partial and does not need a step per entry.
+    // listener below. The timers come out as one step: they are a single owned
+    // set, so releasing them cannot be partial and does not need a step per
+    // entry.
     const steps: FinalizeStep[] = [...this.hintMap].map(
       ([key, entry]): FinalizeStep => [
         `hint:${key}`,
@@ -305,12 +347,6 @@ class HintManager {
             this.detachSurface();
           },
         ],
-        [
-          "deregister",
-          () => {
-            activeManagers.delete(this);
-          },
-        ],
       ],
       failure => log.warn(`destroy step "${failure.name}" threw`, failure.error),
     );
@@ -318,23 +354,29 @@ class HintManager {
   }
 }
 
-/** Per-map teardown hook, called from the `unload` handler in `ensureHint`.
- *  Clears the `instances` WeakMap entry so `ensureHint` for the same map object
- *  rebuilds a fresh manager, and detaches the bound `showHint`/`hideHint`
- *  closures on `map.foliplus` — `destroy()` alone would leave them wired to a
- *  manager whose nodes and timers are already gone, so a call after unload would
- *  append nodes to `document.body` forever. Every call site reaches hints through
- *  `map.foliplus`, so replacing the closures here covers all of them. */
-const destroyManager = (map: L.Map, mgr: HintManager): void => {
-  mgr.destroy();
+/** The hint face a torn-down map keeps: every call is inert, and `set` says why
+ *  instead of silently appending to a manager whose nodes and timers are gone. */
+const INERT_HINT_API: HintAPI = {
+  set: () => log.warn("hint.set called after the map unloaded"),
+  /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
+  clear: () => {},
+  /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
+  registerIcon: () => {},
+};
+
+/** Retire one generation of a map's hint ownership.
+ *
+ *  The exact `unload` handler is unbound first, so a rebuild cannot accumulate
+ *  one listener per generation. The identity check is the ownership gate: only
+ *  the mount that still names *this* manager may clear the entry and replace the
+ *  map API. A stale generation (an earlier manager of the same map) is unbound
+ *  and then leaves the current owner completely untouched. */
+const destroyManager = (map: L.Map, mgr: HintManager, unload: () => void): void => {
+  map.off("unload", unload);
+  if (instances.get(map)?.mgr !== mgr) return;
   instances.delete(map);
-  unmountMapApi(map, "hint", {
-    set: () => log.warn("hint.set called after the map unloaded"),
-    /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
-    clear: () => {},
-    /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
-    registerIcon: () => {},
-  });
+  mgr.destroy();
+  unmountMapApi(map, "hint", INERT_HINT_API);
 };
 
 /** The mounted hint actions: documented PUBLIC_ACTION API with argument
@@ -391,27 +433,33 @@ const validatedHintApi = (mgr: HintManager): HintAPI => ({
       log.warn("hint.registerIcon ignored: key and SVG must be strings");
       return;
     }
-    registerHintIcon(key, iconSvg); // syncs every active manager
+    registerHintIcon(key, iconSvg); // one registry write; managers read it lazily
   },
 });
 
 /** Ensure `map.foliplus` has a per-map HintManager.  Idempotent. */
 const ensureHint = (map: L.Map): HintManager => {
   const existing = instances.get(map);
-  if (existing) return existing;
+  if (existing && !existing.mgr.isDestroyed) return existing.mgr;
+  if (existing) {
+    // A public-class caller destroyed the manager directly. Unbind that
+    // generation before the replacement claims the map.
+    destroyManager(map, existing.mgr, existing.unload);
+  }
   // Scope surface resolution to this map's container. A manager built without
   // a map (tests, standalone use) keeps the document-wide resolver.
   const mgr = new HintManager(
     typeof map.getContainer === "function" ? map.getContainer() : null,
   );
-  instances.set(map, mgr);
   mountMapApi(map, "hint", validatedHintApi(mgr));
   // On map unload, tear down hints and drop the surface subscription. Without
   // this the manager outlives its map: the WeakMap entry frees the instance,
   // but document.body hints, the open setTimeout timers, and the surface
   // subscription all leak. Mirrors the per-map cleanup pattern used by
   // core/mode and core/interaction.
-  map.on("unload", () => destroyManager(map, mgr));
+  const unload = (): void => destroyManager(map, mgr, unload);
+  instances.set(map, { mgr, unload });
+  map.on("unload", unload);
   return mgr;
 };
 
