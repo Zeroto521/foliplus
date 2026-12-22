@@ -402,7 +402,11 @@ instead of repeating it.
 
 1. **Entry.** Use `requireLayerAPI(name, T, map)` when the control cannot work
    without a real LayerControl panel, and `ensureLayerAPI(map)` when the
-   lightweight stub is enough (see Accessor helpers).
+   lightweight stub is enough (see Accessor helpers). A first-party control is
+   one instance per map: the owner policy refuses a second instance before it
+   can register a filter host, a layer id or a pane. A control that genuinely
+   needs two instances must opt into `multi` and carry per-instance identity
+   (see {doc}`event-bus`).
 2. **Read.** Read effective state from `view()`, `getLayer(id)`,
    `getVisibility(id)` and `getStyle(id)`; `getVisibility(id)` also carries the
    user's stored choice as `intentVisible` (see Reading and writing). Never

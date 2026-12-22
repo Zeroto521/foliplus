@@ -87,14 +87,14 @@ interface FilterStore {
   resolve(layerId: string, name: string, declared: LayerFilter): LayerFilter;
   /** The model a filter panel renders for one source. */
   filterModel(layerId: string, name: string): LayerFilterModel;
-  /** Swap the persistence adapter. A second controller instance on the same
-   *  map gets the cached store but owns a different order doc — rebinding is
-   *  what keeps multi-instance pages from reading the first controller's doc. */
+  /** Swap the persistence adapter. A re-mounted controller on the same map
+   *  gets the cached store but owns a different order doc — rebinding keeps a
+   *  remount from reading the previous controller's doc. */
   setAdapter(adapter: FilterStoreAdapter): void;
   /** Release an adapter bound by `setAdapter`: when it is still the current
-   *  one, the store falls back to its in-memory seam (no persistence). A
-   *  second controller that has since rebound the store keeps its own adapter,
-   *  so tearing down one control cannot cut another one off. Control teardown
+   *  one, the store falls back to its in-memory seam (no persistence). A later
+   *  mount that has since rebound the store keeps its own adapter, so tearing
+   *  down the previous control cannot cut the new one off. Control teardown
    *  calls this; the store itself has no lifecycle. */
   releaseAdapter(adapter: FilterStoreAdapter): void;
   /** Register a surface's variant bits for one layer. Keyed by (layerId,

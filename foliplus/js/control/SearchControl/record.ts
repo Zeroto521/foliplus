@@ -3,8 +3,9 @@
 // The component owns the key, the version, the row schema and the discard
 // policy; the generic persistence kernel owns the in-memory authority, the
 // ordered queue, the debounce timer and the single storage write. One record
-// per map: every SearchControl instance on the map shares it, and the kernel
-// reference count releases it when the last instance disposes.
+// per map: the mounted SearchControl owns it (one control per map is the
+// supported policy), and the kernel reference count releases it when the last
+// handle disposes.
 import { HISTORY, MODE, RECORD_VERSION } from "./const.js";
 import type { SearchHistoryEntry } from "./type.js";
 import {
@@ -94,9 +95,9 @@ const SEARCH_CODEC: DomainCodec<SearchHistoryEntry[]> = {
   serialize: entries => entries,
 };
 
-/** One logical writer for the map-scoped history: every SearchControl instance
- *  on a map joins the same kernel owner, so a whole-domain write stays legal
- *  and the last release unloads the codec. */
+/** One logical writer for the map-scoped history: the mounted SearchControl
+ *  joins this kernel owner, so a whole-domain write stays legal and the last
+ *  handle release unloads the codec. */
 const SEARCH_HISTORY_WRITER: object = {};
 
 /** One owner capability on the search-history record. */
