@@ -42,7 +42,7 @@ hook and a provider-aware control).
 | `hint`            | `set` / `clear` / `registerIcon`                                | {doc}`layer-api`        |
 | `registerOwner`   | claim an event namespace and get a typed producer               | {doc}`event-bus`        |
 | `geocodeProvider` | read this map's default provider (installed by `SearchControl`) | {doc}`geocode-provider` |
-| `onError`         | assign a handler to observe a subscriber or style failure       | {doc}`layer-api`        |
+| `onError`         | assign a handler to observe a subscriber or style failure       | -                       |
 
 Deliberately not mounted: `modes`, `interaction` and the retired `filterStore`.
 Core owns the first two in per-map WeakMaps, and no third party gets a map-level

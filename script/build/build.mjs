@@ -368,8 +368,8 @@ const assertSharedRegistry = () => {
     return false;
   }
   // The generator records the scan it used next to the registry; read that
-  // rather than re-scanning (one scan, no import of scan-registry.mjs — its
-  // argv parsing must not see the build's flags).
+  // rather than re-scanning (one scan; registry-assert.mjs owns the spec
+  // mapping and already imports scan-registry.mjs).
   let usedExports;
   try {
     usedExports = JSON.parse(
