@@ -32,7 +32,8 @@ second Figure or a hot reload keeps the first runtime's objects.
 ## Per-map API
 
 `map.foliplus` is the per-map namespace. It has six members: four required, and
-two optional ones that exist only after their owner installs them.
+two optional ones that are present only when something assigns them (a host
+hook and a provider-aware control).
 
 | Member            | What a custom script may do                                     | Guide                   |
 | ----------------- | --------------------------------------------------------------- | ----------------------- |
@@ -92,5 +93,5 @@ bundle and the page agree, not that one field is redundant.
 - `LayerAPI.capabilities.version` is the API-shape version (see {doc}`layer-api`).
 - Event names in `capabilities.events` only grow; the rest of the catalog is
   internal (see {doc}`event-bus`).
-- `window.foliplus` has no version of its own. The four `platform.storage`
-  names are the declared public surface.
+- `window.foliplus.version` is the build version, not an API-shape version.
+  The four `platform.storage` names are the declared public surface.
