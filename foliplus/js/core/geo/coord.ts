@@ -9,8 +9,8 @@ import { internalLayers, layerUrl } from "#core/leafletAdapter.js";
 import { createLogger } from "#platform/log.js";
 
 // coord.ts has no CONFIG — it is shared across components and core — so the
-// library name is the only prefix that is correct here.
-const log = createLogger("foliplus");
+// prefix names this module, not a component: `coord` is unique in the tree.
+const log = createLogger("coord");
 
 /** The CRS vocabulary — one source; every consumer derives from it. */
 const CRS_TYPE = {

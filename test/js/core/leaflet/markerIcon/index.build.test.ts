@@ -360,6 +360,9 @@ describe("buildMarkerIcon", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(buildMarkerIcon({ author, glyph: "map-location-dot" })).toBe(author);
     expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0][0]).toMatch(
+      /^\[markerIcon\] glyph "map-location-dot" is not in the loaded FontAwesome stylesheet/,
+    );
     // Second encounter of the same name warns no more (cache + warned set).
     expect(buildMarkerIcon({ author, glyph: "map-location-dot" })).toBe(author);
     expect(warnSpy).toHaveBeenCalledTimes(1);

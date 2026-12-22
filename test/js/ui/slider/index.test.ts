@@ -603,7 +603,7 @@ describe("Slider primitive", () => {
     expect(host.children).toHaveLength(0);
     expect(host.classList.contains(SLIDER_CLASS.ROOT)).toBe(false);
     expect(warn).toHaveBeenCalledWith(
-      '[LayerControl] slider destroy step "commit-drag" threw',
+      '[slider] slider destroy step "commit-drag" threw',
       expect.any(Error),
     );
     warn.mockRestore();

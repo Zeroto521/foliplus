@@ -62,7 +62,7 @@ describe("getColorScale", () => {
       /chroma cannot build a scale from "NotAScheme"/,
     );
     // Namespaced like every other foliplus diagnostic.
-    expect(() => getColorScale("NotAScheme", 2)).toThrow(/^\[foliplus\] /);
+    expect(() => getColorScale("NotAScheme", 2)).toThrow(/^\[palette\] /);
   });
 
   it("wraps a non-Error throw without failing a second time", () => {

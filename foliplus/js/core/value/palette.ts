@@ -11,7 +11,7 @@
 // moment a user's saved state asks for a scheme neither side lists.
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("foliplus");
+const log = createLogger("palette");
 
 /** Scheme names available by default. Chroma.js supports any ColorBrewer
  *  palette name, but this list is the shared vocabulary — every picker
