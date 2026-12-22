@@ -1,6 +1,9 @@
 // core/geocode/util — Pure helpers for the geocode provider layer (URL templates,
 // normalizers and the provider identity key).
 import type { SuggestItem } from "./type.js";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("geocode");
 
 const TEMPLATE_RE = /\{(\w+)\}/g;
 
@@ -84,7 +87,7 @@ const withParams = (url: string, params?: Record<string, string | number>): stri
  *  (operation not configured, or its endpoint unparsable). Shared by the
  *  runtime geocoder and SearchControl so both degrade with one diagnosis. */
 const noRequestUrlError = (providerKind: string): Error =>
-  new Error(`[foliplus] geocode provider "${providerKind}" produced no request URL`);
+  new Error(log.msg(`provider "${providerKind}" produced no request URL`));
 
 /** Coerce an arbitrary value into a `SuggestItem[]` (drops non-array results
  *  and entries whose coordinate strings are not numeric — a malformed custom

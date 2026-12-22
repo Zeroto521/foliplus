@@ -41,6 +41,9 @@ import type { GeocodeProvider, GeocodeResult } from "./type.js";
 import { noRequestUrlError } from "./util.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { GEOCODE_TIMEOUT_MS, fetchWithTimeout } from "#platform/fetch.js";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("geocode");
 
 // Cache record separator. U+0001 never appears in addresses or coordinate
 // strings, so it cannot collide with payload content.
@@ -112,7 +115,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
       // must not reach the normalizer and be cached as a result.
       if (!r.ok) {
         throw new Error(
-          `[foliplus] geocode request for "${provider.kind}" failed: HTTP ${r.status}`,
+          log.msg(`request for "${provider.kind}" failed: HTTP ${r.status}`),
         );
       }
       return r.json();
