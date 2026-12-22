@@ -219,8 +219,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 318,
-    lines: [318],
+    line: 334,
+    lines: [334],
     reason: "marker-color input listener is owned by its style row",
   },
   {
