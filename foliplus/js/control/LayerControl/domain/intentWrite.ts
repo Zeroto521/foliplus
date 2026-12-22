@@ -38,11 +38,6 @@ type IntentWrite =
   | { readonly op: "clear"; readonly id: string; readonly key: IntentKey }
   | { readonly op: "clearValue"; readonly id: string; readonly key: IntentKey }
   | { readonly op: "drop"; readonly id: string }
-  | {
-      readonly op: "seed";
-      readonly key: IntentKey;
-      readonly record: Record<string, unknown>;
-    }
   | { readonly op: "mark"; readonly id: string; readonly override: LayerOverride }
   | { readonly op: "unmark"; readonly id: string; readonly override: LayerOverride }
   | { readonly op: "hydrate"; readonly source: LoadSource };
@@ -51,7 +46,7 @@ type IntentWrite =
  *  their shape (drop/mark answer boolean, the rest void).
  *
  *  The three indexed-access casts restore the per-key correlation the union
- *  cannot express: set/setValue/seed are generic over the key while the union
+ *  cannot express: set/setValue are generic over the key while the union
  *  carries the erased value type; every call site still passes a value
  *  narrowed by LayerIntent[K], and never the strongest `as never`. */
 const writeIntent = (
@@ -79,11 +74,6 @@ const writeIntent = (
       return intentStore.clearValue(write.id, write.key);
     case "drop":
       return intentStore.dropRow(write.id);
-    case "seed":
-      return intentStore.seedValues(
-        write.key,
-        write.record as Record<string, NonNullable<LayerIntent[typeof write.key]>>,
-      );
     case "mark":
       return intentStore.mark(write.id, write.override);
     case "unmark":
