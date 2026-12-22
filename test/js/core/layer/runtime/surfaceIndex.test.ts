@@ -69,6 +69,10 @@ describe("SurfaceIndex", () => {
     expect(index.surfaces.has("b")).toBe(true);
     expect(index.surfaces.size).toBe(2);
     expect([...index.surfaces.keys()]).toEqual(["a", "b"]);
+    const walked: string[] = [];
+    index.surfaces.forEach((surface, id) => walked.push(`${id}:${surface.id}`));
+    expect(walked).toEqual(["a:a", "b:b"]);
+    expect([...index.surfaces]).toEqual([...index.surfaces.entries()]);
     // The view has no write half at all, not a type-level-only one.
     const view = index.surfaces as unknown as Record<string, unknown>;
     expect(view.set).toBeUndefined();
