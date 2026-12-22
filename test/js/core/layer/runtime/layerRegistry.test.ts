@@ -379,6 +379,21 @@ describe("LayerRegistry", () => {
       expect(registry.firstBaseIdx).toBe(-1);
     });
 
+    it("replaces the entry that owns the id after a rebuild", () => {
+      // The index points at a ghost whose id the list carries under another
+      // object: the rebuild resolves the real owner and the upsert replaces it
+      // instead of appending a second entry with the same id.
+      const stale = registry.get("overlay1")!;
+      registry.replace([registry.createLayerInfo({ id: "overlay1", name: "Live" })]);
+      registry.byId.set("overlay1", stale);
+      const updated = registry.createLayerInfo({ id: "overlay1", name: "Updated" });
+      registry.upsert(updated);
+
+      expect(registry.size).toBe(1);
+      expect(registry.at(0)).toBe(updated);
+      expect(registry.indexOfId("overlay1")).toBe(0);
+    });
+
     it("refuses to bring a base layer to the front", () => {
       expect(() => registry.moveToFront("base1")).toThrow(/base/);
       // The overlay role is still movable.
@@ -503,6 +518,16 @@ describe("LayerRegistry", () => {
 
     it("returns null for unknown id", () => {
       expect(registry.remove("nonexistent")).toBeNull();
+    });
+
+    it("drops an index-only entry from the index", () => {
+      // The list is the truth: an id that only the index knows is returned to
+      // the caller and committed away, never left as a ghost.
+      const ghost = { id: "ghost", role: "overlay" } as unknown as LayerRecord;
+      registry.byId.set("ghost", ghost);
+      expect(registry.remove("ghost")).toBe(ghost);
+      expect(registry.get("ghost")).toBeUndefined();
+      expect(registry.size).toBe(3);
     });
   });
 
