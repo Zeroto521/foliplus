@@ -35,7 +35,11 @@ const resolveUrl = (url: string, baseUrl?: string): URL | null => {
     // Relative (or malformed) input: resolution needs a base.
   }
   try {
-    return new URL(url, baseUrl || pageUrl());
+    // An empty base is no base: fall back to the page URL. Spelled as an
+    // explicit empty check instead of `baseUrl || pageUrl()` so the fallback
+    // stays intentional rather than looking like a nullish-coalescing slip.
+    const base = baseUrl === undefined || baseUrl === "" ? pageUrl() : baseUrl;
+    return new URL(url, base);
   } catch {
     return null;
   }
@@ -47,7 +51,7 @@ const joinUrl = (baseUrl: string | undefined, url: string): string => {
   if (!url) return "";
   const base = baseUrl ? normalizeBaseUrl(baseUrl) : "";
   const joined = base && !resolveUrl(url) ? `${base}/${url.replace(/^\/+/, "")}` : url;
-  return resolveUrl(joined, base || undefined)?.toString() ?? "";
+  return resolveUrl(joined, base === "" ? undefined : base)?.toString() ?? "";
 };
 
 /** Trim a base URL and strip trailing slashes so two spellings of the same
