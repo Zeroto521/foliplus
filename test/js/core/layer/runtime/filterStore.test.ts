@@ -935,8 +935,9 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     expect(next.writes).toEqual([undefined]);
   });
 
-  it("falls back to the stable memory seam when every bound adapter is released", () => {
+  it("the creation adapter is the permanent floor and is never released", () => {
     const first = memoryAdapter();
+    const firstWrite = vi.spyOn(first, "write");
     const store = createFilterStore(fakeMap("seam") as never, first);
     const controller = adapterWith();
     store.setAdapter(controller.adapter);
@@ -944,10 +945,14 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     store.setFilter("L1", "p", enumFilter("marker"));
     const controllerWrites = controller.writes.length;
     store.releaseAdapter(controller.adapter);
+    // Releasing the creation adapter is a no-op: it is the standalone session
+    // itself, not a binding above it, so there is no seam behind it.
     store.releaseAdapter(first);
-    // The seam keeps the latest record and still serves standalone writes.
     expect(store.getFilter("L1", "p")).toEqual(enumFilter("marker"));
+    const writesBefore = firstWrite.mock.calls.length;
     expect(store.setFilter("L1", "p", enumFilter("marker", "park"))).toBe(true);
+    // The standalone write lands on that same adapter, not on a hidden seam.
+    expect(firstWrite.mock.calls.length).toBe(writesBefore + 1);
     expect(controller.writes.length).toBe(controllerWrites);
   });
 });

@@ -132,12 +132,10 @@ const createFilterStore = (
   const declarations = new Map<string, Map<string, LayerFilter>>();
   /** Controller adapters in binding order. The last one is current; releasing
    *  it falls back to the one below, never straight to memory, so a second
-   *  controller on the same map cannot cut the first one's persistence. */
+   *  controller on the same map cannot cut the first one's persistence. Index
+   *  0 is the adapter the store was created with: it is the standalone session
+   *  itself, so it is the permanent floor and can never be released. */
   const adapterStack: FilterStoreAdapter[] = [adapter];
-  /** Stable seam for the case where every bound adapter (including the one the
-   *  store was created with) has been released: values written here survive a
-   *  later bind/release cycle instead of starting from a fresh adapter. */
-  const memorySeam = memoryAdapter();
   let persistence = adapter;
   /** Standalone-session differences accumulated on the transient memory seam
    *  before the next controller binds: source namespaces touched (including
@@ -310,11 +308,13 @@ const createFilterStore = (
       // restore the one below it. A stale release (a controller tearing down
       // after another rebound the store) leaves the current adapter alone.
       const index = adapterStack.lastIndexOf(released);
-      if (index < 0) return;
+      // The creation adapter is the standalone session and the permanent
+      // fallback; only bindings above it are releasable.
+      if (index <= 0) return;
       const wasCurrent = index === adapterStack.length - 1;
       const currentRecord = wasCurrent ? readFilters() : undefined;
       adapterStack.splice(index, 1);
-      persistence = adapterStack[adapterStack.length - 1] ?? memorySeam;
+      persistence = adapterStack[adapterStack.length - 1];
       // Returning from a controller to the transient in-memory seam keeps the
       // latest writes available to standalone controls on the same map. A
       // lower controller adapter keeps its own document untouched.
