@@ -313,6 +313,8 @@ describe("filterRuntime — host lifecycle", () => {
     const releaseSecond = runtime.registerFilterHost(registration("L1", "p", second));
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
     expect(onError.mock.calls[0]?.[0]).toBe(LAYER_REASON.filter.HOST_CONFLICT);
+    const reported = onError.mock.calls[0]?.[1] as Error;
+    expect(reported.message).toMatch(/^\[filterRuntime\] filter host conflict /);
     releaseSecond();
     expect(runtime.getFilterModel("L1", "p")).not.toBeNull();
     releaseFirst();

@@ -76,11 +76,10 @@ if (!foliplus.isInitialized) {
   // predates the stamp), so the check only fires when both sides are present.
   const pageSchema = foliplus.schema_fingerprint;
   if (pageSchema !== undefined && pageSchema !== schemaFingerprint) {
-    const error = new Error(
-      `schema generation mismatch: this bundle expects ${schemaFingerprint}, the page CONF was built with ${pageSchema}`,
-    );
+    const message = `schema generation mismatch: this bundle expects ${schemaFingerprint}, the page CONF was built with ${pageSchema}`;
+    const error = new Error(log.msg(message));
     log.warn(
-      `${error.message} — page CONF and bundle schema differ; reinstall foliplus or clear the CDN cache`,
+      `${message} — page CONF and bundle schema differ; reinstall foliplus or clear the CDN cache`,
     );
     try {
       foliplus.onError?.("runtime", error);
@@ -109,11 +108,10 @@ if (!foliplus.isInitialized) {
   const existing = foliplus.version;
   const incoming = buildVersion;
   if (existing !== incoming) {
-    const error = new Error(
-      `mixed foliplus builds on one page: this runtime is ${incoming}, the page already initialized ${existing}`,
-    );
+    const message = `mixed foliplus builds on one page: this runtime is ${incoming}, the page already initialized ${existing}`;
+    const error = new Error(log.msg(message));
     log.warn(
-      `${error.message} — shared modules keep ${existing}; load a single foliplus version`,
+      `${message} — shared modules keep ${existing}; load a single foliplus version`,
     );
     // Same hook shape as `map.foliplus.onError`; the global hook is the one
     // reachable here because the shared header runs before any map exists.

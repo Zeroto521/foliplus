@@ -100,6 +100,8 @@ describe("runtime mixed-build guard", () => {
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0][0]).toBe("runtime");
     expect(onError.mock.calls[0][1]).toBeInstanceOf(Error);
+    const error = onError.mock.calls[0][1] as Error;
+    expect(error.message).toMatch(/^\[runtime\] mixed foliplus builds on one page: /);
   });
 
   it("a throwing diagnostic hook never takes the runtime down", async () => {
@@ -146,6 +148,9 @@ describe("runtime schema-generation guard", () => {
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0][0]).toBe("runtime");
     expect(onError.mock.calls[0][1]).toBeInstanceOf(Error);
+    const error = onError.mock.calls[0][1] as Error;
+    expect(error.message).toMatch(/^\[runtime\] schema generation mismatch: /);
+    expect(message.match(/\[runtime\]/g)).toHaveLength(1);
   });
 
   it("sees the stamp when installed in the shared header order", async () => {
