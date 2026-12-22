@@ -301,3 +301,49 @@ describe("custom provider without a base URL", () => {
     expect(provider.id).toBe("x@");
   });
 });
+
+describe("custom provider URL resolution", () => {
+  it("resolves a relative endpoint against the page URL when base_url is absent", () => {
+    const provider = providerFromConfig({
+      id: "relative",
+      search: { url: "/search?q={q}", params: { format: "json" } },
+    });
+
+    expect(provider.search("Berlin", "en")).toBe(
+      new URL("/search?q=Berlin&format=json", window.location.href).toString(),
+    );
+  });
+
+  it("keeps an explicit base_url ahead of the page URL", () => {
+    const provider = providerFromConfig({
+      id: "based",
+      base_url: "https://geo.example.com",
+      search: { url: "/search?q={q}" },
+    });
+
+    expect(provider.search("Berlin", "en")).toBe(
+      "https://geo.example.com/search?q=Berlin",
+    );
+  });
+
+  it("keeps a base_url path prefix when the endpoint is relative", () => {
+    const provider = providerFromConfig({
+      id: "based-path",
+      base_url: "https://geo.example.com/v1",
+      search: { url: "/search?q={q}" },
+    });
+
+    expect(provider.search("Berlin", "en")).toBe(
+      "https://geo.example.com/v1/search?q=Berlin",
+    );
+  });
+
+  it("returns an empty URL for an unparsable endpoint instead of throwing", () => {
+    const provider = providerFromConfig({
+      id: "broken-url",
+      search: { url: "http://[", params: { a: "1" } },
+    });
+
+    expect(provider.search("q", "en")).toBe("");
+  });
+});
