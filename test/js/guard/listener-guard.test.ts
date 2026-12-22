@@ -89,8 +89,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
-    line: 414,
-    lines: [414],
+    line: 462,
+    lines: [462],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
