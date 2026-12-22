@@ -3,8 +3,9 @@
 // The component owns the key, the version, the parse/discard policy and the
 // payload shape; the generic persistence kernel owns the in-memory authority,
 // the ordered queue, the debounce timer and the single storage write. One
-// record per map: every MeasureControl instance on the map shares it, and the
-// kernel reference count releases it when the last instance disposes.
+// record per map: the mounted MeasureControl owns it (one control per map is
+// the supported policy), and the kernel reference count releases it when the
+// last handle disposes.
 import * as CONST from "./const.js";
 import {
   type DomainCodec,
@@ -30,9 +31,9 @@ const MEASURE_CODEC: DomainCodec<MeasureData[]> = {
   serialize: items => items,
 };
 
-/** One logical writer for the map-scoped record: every MeasureControl instance
- *  on a map joins the same kernel owner, so a whole-domain write stays legal
- *  and the last release unloads the codec. */
+/** One logical writer for the map-scoped record: the mounted MeasureControl
+ *  joins this kernel owner, so a whole-domain write stays legal and the last
+ *  release unloads the codec. */
 const MEASURE_WRITER: object = {};
 
 /** One owner capability on the measure record. */
