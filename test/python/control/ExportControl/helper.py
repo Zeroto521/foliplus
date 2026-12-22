@@ -25,7 +25,7 @@ def _stub_html(html: str) -> str:
         if semi > 0:
             stub = (
                 "window.GeoTIFF={writeArrayBuffer:function(){return new ArrayBuffer(0)}};"
-                "window.pako={deflateRaw:function(a){return a}};"
+                "window.pako={deflate:function(a){return a}};"
             )
             html = html[: semi + 1] + stub + html[semi + 1 :]
     return html
