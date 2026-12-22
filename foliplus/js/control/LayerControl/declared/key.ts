@@ -109,9 +109,6 @@ const readDeclaredKey = <R, I>(
   rawOf?: (layer: object) => unknown,
 ): { declared?: R; invalid: I[] } => {
   if (layer === null || layer === undefined) return { invalid: [] };
-  // Every rejected key of this read shares one prefix, and a caller-supplied
-  // sink skips the construction entirely.
-  const warnSink = warn ?? createLogger(CONFIG.name).warn;
   let perLayer = caches.get(layer);
   if (!perLayer) {
     perLayer = new Map();
@@ -125,10 +122,15 @@ const readDeclaredKey = <R, I>(
     warned.set(layer, warnedOnLayer);
   }
   const layerWarnings = warnedOnLayer;
+  // Built on the first rejected key, then reused for the rest of the read: a
+  // successful read or a cache hit allocates no logger, and a caller-supplied
+  // sink skips the construction entirely.
+  let warnSink: ((message: string) => void) | undefined;
   const reject: RejectFn = (scope, message) => {
     const fullScope = `${declaredKey}:${scope}`;
     if (layerWarnings.has(fullScope)) return;
     layerWarnings.add(fullScope);
+    warnSink ??= warn ?? createLogger(CONFIG.name).warn;
     warnSink(message);
   };
   const result = parse(

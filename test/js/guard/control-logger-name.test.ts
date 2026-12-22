@@ -205,6 +205,59 @@ describe("control logger names at read time", () => {
     }
   });
 
+  it("a successful or cached declared read allocates no logger", async () => {
+    const reads: string[] = [];
+    const saved = window.CONFIG;
+    window.CONFIG = {
+      ...saved,
+      get name() {
+        reads.push("name");
+        return SENTINEL;
+      },
+    };
+    try {
+      vi.resetModules();
+      const { readDeclaredKey } = await import("#control/LayerControl/declared/key.js");
+      const layer = { foliplus: { probe: "raw" } };
+      const parse = () => ({ invalid: [] as string[] });
+      readDeclaredKey(layer, "overlay1", "probe", parse);
+      expect(reads).toEqual([]);
+      // A cache hit returns before the warn sink could be built.
+      readDeclaredKey(layer, "overlay1", "probe", parse);
+      expect(reads).toEqual([]);
+    } finally {
+      window.CONFIG = saved;
+    }
+  });
+
+  it("a successful dimension registration allocates no logger", async () => {
+    const reads: string[] = [];
+    const saved = window.CONFIG;
+    window.CONFIG = {
+      ...saved,
+      get name() {
+        reads.push("name");
+        return SENTINEL;
+      },
+    };
+    try {
+      vi.resetModules();
+      const { registerDimension } =
+        await import("#control/LayerControl/ui/style/dimensionRegistry.js");
+      // The registry only reads `key` on this path; a full descriptor would
+      // add nothing to the probe.
+      const probe = { key: "probe-dimension" } as unknown as LayerDimension<unknown>;
+      registerDimension(probe);
+      expect(reads).toEqual([]);
+      expect(() => registerDimension(probe)).toThrow(
+        new RegExp(`^\\[${SENTINEL}\\] dimension "probe-dimension" already registered`),
+      );
+      expect(reads.length).toBeGreaterThan(0);
+    } finally {
+      window.CONFIG = saved;
+    }
+  });
+
   it("the measure token error names its logger from CONFIG.name", async () => {
     const root = document.documentElement;
     const size = root.style.getPropertyValue("--foliplus-dot-size");
