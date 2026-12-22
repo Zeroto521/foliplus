@@ -1,7 +1,7 @@
 // SearchControl search/suggestion logic — geocoding, suggestions, result panel
 // and the result marker. Moved from logic.ts; history lives in ./history.ts.
 import { AUTOCOMPLETE, MODE, SOURCE, ZOOM } from "../const.js";
-import type { AddressResult, ResultItem } from "../type.js";
+import type { ResultItem } from "../type.js";
 import { recordHistorySearch, renderHistory, saveHistory } from "./history.js";
 import { ownLayer } from "./owned.js";
 import {
@@ -94,11 +94,14 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
   attachSearchDelIcon(ctrl, [lat, lng]);
 
   const coordDisplay = formatLatLng(lng, lat);
+  // History is a WGS84 record (type.ts owns that contract); the input, the
+  // marker and the reverse read above stay in map CRS.
+  const [wlng, wlat] = toWgs84(map, lng, lat);
   // Save coord entry immediately, then update address via reverse geocode.
   // NOTE: reverse-geocode updates the existing entry in-place to avoid
   // incrementing the count (a later addHistoryEntry for the same type:query
   // key would treat it as a repeat).
-  recordHistorySearch(ctrl, key, MODE.COORD, coordDisplay, "", lng, lat);
+  recordHistorySearch(ctrl, key, MODE.COORD, coordDisplay, "", wlng, wlat);
   // The gate covers the reverse read too: its late address label must not write
   // history after a newer search or after the control was removed.
   const reverseSeq = beginRequest(ctrl, "reverse");
@@ -186,29 +189,18 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
 
 const renderAddressResult = (
   ctrl: SearchControlCtx,
-  result: AddressResult | { lat: number; lng: number; display_name: string },
+  result: { lat: number; lng: number; display_name: string },
 ): boolean => {
   // The panel can stay open while another control holds a mode, so a picked
   // suggestion must not fly the map. Suggestion picks, history entry clicks,
   // and the Enter fallback all converge here; returning false lets the caller
   // skip recording history and keep the panel open with the "blocked" hint.
   if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return false;
-  let displayName: string;
-  let lng: number;
-  let lat: number;
-
-  const raw = result as { lat: number; lng: number; display_name: string };
-  if (Object.hasOwn(result, "display_name")) {
-    displayName = raw.display_name;
-    lng = raw.lng;
-    lat = raw.lat;
-  } else {
-    const item = (result as AddressResult).item;
-    displayName = (result as AddressResult).displayName ?? "";
-    const converted = fromWgs84(map, parseFloat(item.lng), parseFloat(item.lat));
-    lng = converted[0];
-    lat = converted[1];
-  }
+  // Map-CRS in, map-CRS out: both callers (the geocoder result and a picked
+  // suggestion) convert at their own boundary, so this shared placement path
+  // never converts again.
+  const { lng, lat } = result;
+  const displayName = result.display_name ?? "";
 
   const zoom = Math.min(
     ZOOM.MAX,
@@ -252,22 +244,32 @@ const renderSuggestions = (
     const displayName =
       formatAddress(item.display_name, map, ctrl.config.locale_code) ||
       (item.name ?? "");
-    const coordDisplay = formatLatLng(parseFloat(item.lng), parseFloat(item.lat));
+    const wlng = parseFloat(item.lng);
+    const wlat = parseFloat(item.lat);
+    // One conversion per suggestion: the panel display and the picked marker
+    // share this map-CRS pair, while history keeps the WGS84 source value.
+    const [mlng, mlat] = fromWgs84(map, wlng, wlat);
+    const coordDisplay = formatLatLng(mlng, mlat);
     return {
       icon: Icons.ICON_LOCATION_PIN,
       source: SOURCE.SUGGESTION,
       primaryText: displayName,
       coordDisplay,
       onClick: () => {
-        if (!renderAddressResult(ctrl, { item, displayName })) return false;
+        const placed = renderAddressResult(ctrl, {
+          lat: mlat,
+          lng: mlng,
+          display_name: displayName,
+        });
+        if (!placed) return false;
         recordHistorySearch(
           ctrl,
           query,
           MODE.ADDR,
           coordDisplay,
           displayName,
-          parseFloat(item.lng),
-          parseFloat(item.lat),
+          wlng,
+          wlat,
         );
         return true;
       },
@@ -351,12 +353,10 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
     .then(r => r.json())
     .then((raw: unknown) => {
       // Provider normalizes raw API JSON into the shared SuggestItem shape
-      // (WGS84). Convert to the map CRS so the panel coordinates, the placed
-      // marker and the cache-warmed forward entry all agree with the map.
-      const results: SuggestItem[] = provider.normalizeSuggest(raw).map(item => {
-        const [lng, lat] = fromWgs84(map, parseFloat(item.lng), parseFloat(item.lat));
-        return { ...item, lng: String(lng), lat: String(lat) };
-      });
+      // (WGS84) and this stays the suggestion's space: the panel, the marker
+      // and the history record each derive from it, converting once at their
+      // own boundary (renderSuggestions / cacheSuggestion).
+      const results: SuggestItem[] = provider.normalizeSuggest(raw);
       if (!requestCurrent(ctrl, "suggest", reqSeq)) return;
       // Same live-input check as the cache-hit path above, via one helper so
       // the two call sites cannot drift. Silently discarded: the request that
@@ -369,11 +369,18 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
       // an item or undefined.
       const first = results[0];
       if (first) {
+        // cacheSuggestion's public surface is map CRS; the geocoder converts
+        // back to provider WGS84 internally.
+        const [mlng, mlat] = fromWgs84(
+          map,
+          parseFloat(first.lng),
+          parseFloat(first.lat),
+        );
         window.foliplus.cacheSuggestion(
           map,
           query,
-          parseFloat(first.lng),
-          parseFloat(first.lat),
+          mlng,
+          mlat,
           first.display_name || query,
           ...providerArgs(ctrl.config),
           ctrl.config.locale_code ?? "en",
