@@ -398,7 +398,7 @@ describe("filterStore — invariants", () => {
   });
 
   it("a prefix-similar layer id is not another layer's host", () => {
-    // Host keys are `layerId\0source`: "L1" must not match "L10"'s host or
+    // Hosts are nested by layer id: "L1" must not match "L10"'s host or
     // record through a bare string prefix.
     const { store } = createMemoryStore();
     const host = makeEnumHost(["marker"]);
@@ -413,6 +413,23 @@ describe("filterStore — invariants", () => {
     expect(store.hasLayerState("L1")).toBe(false);
     // The host is gone but its persisted record still owns L10's state.
     expect(store.hasLayerState("L10")).toBe(true);
+  });
+
+  it("keeps NUL-bearing layer ids and sources as distinct structured keys", () => {
+    // A joined key cannot tell ("a\0b", "c") from ("a", "b\0c"); the nested
+    // table can, and no caller-supplied id needs escaping.
+    const { store } = createMemoryStore();
+    const first = makeEnumHost(["marker"]);
+    const second = makeEnumHost(["marker"]);
+    store.registerHost("a\0b", "c", first);
+    store.registerHost("a", "b\0c", second);
+    expect(store.sources("a\0b")).toEqual(["c"]);
+    expect(store.sources("a")).toEqual(["b\0c"]);
+    expect(store.setFilter("a\0b", "c", enumFilter("marker"))).toBe(true);
+    expect(store.getFilter("a", "b\0c")).toBeUndefined();
+    store.unregisterHost("a\0b", "c", first);
+    expect(store.hasLayerState("a\0b")).toBe(true); // the persisted record stays
+    expect(store.sources("a")).toEqual(["b\0c"]);
   });
 
   it("a dynamic source is namespaced in the doc but reads back as its raw name", () => {
