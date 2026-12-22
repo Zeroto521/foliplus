@@ -40,6 +40,37 @@ export const childDirectoryNames = (dir: string): string[] =>
     .map(entry => entry.name)
     .sort();
 
+/** The balanced `{...}` object literal starting at or after `index`.
+ *
+ *  Quote-aware (`"`, `'`, `` ` ``) with backslash escapes, so a brace inside a
+ *  string never shifts the depth. Returns null when no opening brace follows or
+ *  the literal never closes: a caller must treat null as "could not parse",
+ *  never as an empty literal. Shared instead of a sixth private copy of the
+ *  same balancing loop. */
+export const objectLiteralAt = (code: string, index: number): string | null => {
+  const start = code.indexOf("{", index);
+  if (start < 0) return null;
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = start; i < code.length; i += 1) {
+    const ch = code[i];
+    if (quote !== null) {
+      if (ch === "\\") i += 1;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+    } else if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return code.slice(start, i + 1);
+    }
+  }
+  return null;
+};
+
 /** Every regular file below dir, depth-first, in readdir order. */
 export function* walkFiles(dir: string, options: WalkOptions = {}): Generator<string> {
   const extensions = options.extensions;
