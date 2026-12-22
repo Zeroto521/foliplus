@@ -175,6 +175,8 @@
 - `LayerControl`: a layer drag-and-drop obeys the hover verdict, so a cross-role folder target or a group over a folder member row no longer commits a refused move, and a refused reorder no longer moves the layer out of its folder first ([#2461](https://github.com/Zeroto521/foliplus/pull/2461))
 - `ExportControl`: an exported GeoTIFF is georeferenced north-up, so GIS tools no longer show the image vertically flipped ([#2462](https://github.com/Zeroto521/foliplus/pull/2462))
 - `ExportControl`: an exported GeoTIFF carries a standards-compliant Adobe Deflate strip and explicit 3-band sample metadata, so geotiff.js, Pillow/libtiff and other TIFF readers decode its pixels ([#2463](https://github.com/Zeroto521/foliplus/pull/2463))
+- `LayerControl`: an open attrs panel refreshes every row on each content change - the built-in type, feature count, created and updated rows as well as the third-party meta rows - instead of freezing after the first event ([#2464](https://github.com/Zeroto521/foliplus/pull/2464))
+- `MeasureControl`: `label_show=False` keeps its chips hidden across collision plans and map moves instead of being restored on the next frame ([#2465](https://github.com/Zeroto521/foliplus/pull/2465))
 - `SearchControl`: on GCJ02/BD09 basemaps a picked suggestion and a replayed history entry land on the point the map shows, and a coordinate search re-enters where it was made — coordinates convert once at the map boundary and the history record stores WGS84 ([#2467](https://github.com/Zeroto521/foliplus/pull/2467))
 
 ## [v0.4.1] (2026-10-18)
