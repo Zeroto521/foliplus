@@ -23,11 +23,11 @@
  * With no --allowlist flag this repo uses the checked-in reviewed exceptions
  * in script/check/merge-fidelity-allowlist.json; --allowlist=none disables them.
  */
-import { parseArgs as parseCliArgs } from "../args.mjs";
+import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DEFAULT_MAIN = "origin/main";
 
@@ -610,7 +610,7 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (entry !== undefined && path.resolve(entry) === selfUrl) {
+  if (isEntry(pathToFileURL(selfUrl).href, entry)) {
     process.exitCode = main(parseArgs(argv));
   }
 };

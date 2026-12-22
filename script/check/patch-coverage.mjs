@@ -44,7 +44,7 @@
  * local aggregate gate would duplicate work and drift from CI. This script
  * stays a standalone check; run it before push.
  */
-import { parseArgs as parseCliArgs } from "../args.mjs";
+import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
 import {
   DEFAULT_CONFIG,
   parseCodecovConfig,
@@ -53,7 +53,7 @@ import {
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DEFAULT_BASE = "origin/main";
 const DEFAULT_COVERAGE = "coverage/coverage-final.json";
@@ -663,7 +663,7 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (entry !== undefined && path.resolve(entry) === selfUrl) {
+  if (isEntry(pathToFileURL(selfUrl).href, entry)) {
     process.exitCode = main(parseArgs(argv));
   }
 };

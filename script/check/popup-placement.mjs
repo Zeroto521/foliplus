@@ -45,6 +45,7 @@
  * Without `--check` it prints an inventory and always exits 0; with `--check`
  * it exits 1 on any violation.
  */
+import { isEntry } from "../args.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -215,10 +216,7 @@ const main = (argv = [], root = process.cwd()) => {
 /* v8 ignore next 3 -- CLI entry point; exercised by the shell, not by vitest.
  * main() is exported and covered by popup-placement.test.ts; only the "am I the
  * entry module and should I process.exit" branch is untestable from a runner. */
-if (
-  process.argv[1] &&
-  import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, "/")}`).href
-) {
+if (isEntry(import.meta.url, process.argv[1])) {
   process.exit(main(process.argv.slice(2)));
 }
 

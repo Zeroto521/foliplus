@@ -26,6 +26,7 @@
  *   Without `--check` the script prints its inventory and always exits 0.
  *   With `--check` it exits 1 when any literal is found.
  */
+import { isEntry } from "../args.mjs";
 import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -140,10 +141,7 @@ const main = (argv = [], root = process.cwd()) => {
  *  vitest. main() is exported and fully covered by
  *  core-class-literal.test.ts; only the "am I the entry module and should I
  *  process.exit" branch is untestable from a test runner. */
-if (
-  process.argv[1] &&
-  import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, "/")}`).href
-) {
+if (isEntry(import.meta.url, process.argv[1])) {
   process.exit(main(process.argv.slice(2)));
 }
 

@@ -16,10 +16,10 @@
  * The parsing and the split are pure so they can be asserted directly; only
  * `runTsc` and the `main` shell touch the filesystem or the exit status.
  */
+import { isEntry } from "../args.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 /** Resolve the target repo root from CLI args or `process.cwd()`.
  *
@@ -191,7 +191,8 @@ const main = ({
  * @param {string | undefined} argv1 node's `process.argv[1]`
  * @returns {boolean}
  */
-const isMain = (importMetaUrl, argv1) => argv1 === fileURLToPath(importMetaUrl);
+// Kept for the existing import surface; the primitive is isEntry.
+const isMain = isEntry;
 
 // The module's only load-time side effect. One expression, so the decision and
 // the action sit on the same line and importing the module leaves nothing
@@ -200,6 +201,8 @@ const isMain = (importMetaUrl, argv1) => argv1 === fileURLToPath(importMetaUrl);
  *  vitest. main() is exported and covered by typecheck-test.test.ts; only
  *  the "am I the entry module and should I run main" branch is untestable
  *  from a test runner. */
-process.exitCode = isMain(import.meta.url, process.argv[1]) ? main() : process.exitCode;
+process.exitCode = isEntry(import.meta.url, process.argv[1])
+  ? main()
+  : process.exitCode;
 
 export { PRODUCTION, filterProduction, isMain, main, parseErrors, resolveRoot, runTsc };
