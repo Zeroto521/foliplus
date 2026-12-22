@@ -1,5 +1,8 @@
 # Layer style read
 
+See {doc}`layer-api` for the full LayerAPI surface and {doc}`public-api` for
+the entry points.
+
 `LayerAPI.getStyle(id)` answers one question for a host page: _what style is
 this layer using, and where did each value come from?_ It returns plain,
 recursively pure `LayerStyleSnapshot` data for a registered id (and `null` for
