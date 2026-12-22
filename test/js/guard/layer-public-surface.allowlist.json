@@ -141,6 +141,10 @@
     "ensureLayerAPI": {
       "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
       "card": "#1776"
+    },
+    "builtinFilterHostRegistration": {
+      "reason": "the measure slot is reserved in core, and its first-party owner marks the registration through this core helper with a module-private symbol; it is not a LayerAPI member and is never exposed to third-party hosts, so it stays admitted under the public-surface gap tracked in #1776",
+      "card": "#1776"
     }
   },
   "foliplus/js/control/HeatmapControl/manager/host.ts": {

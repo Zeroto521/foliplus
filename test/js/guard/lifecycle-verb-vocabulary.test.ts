@@ -100,7 +100,7 @@ const VERB_CONTRACT = {
   },
   retire: {
     reason: "presence or registry exit only",
-    names: ["retireAll", "retireEntry", "retireOwner", "retireRow"],
+    names: ["retireAll", "retireEntry", "retireHostEntry", "retireOwner", "retireRow"],
   },
 } as const;
 

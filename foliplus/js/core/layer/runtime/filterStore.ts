@@ -157,7 +157,7 @@ const createFilterStore = (
 
   /** Remove one registration and prune the emptied layer row. The entry is
    *  returned so the caller decides whether its teardown runs. */
-  const deleteHostEntry = (layerId: string, source: string): HostEntry | undefined => {
+  const retireHostEntry = (layerId: string, source: string): HostEntry | undefined => {
     const bySource = hosts.get(layerId);
     const entry = bySource?.get(source);
     if (!bySource || entry === undefined) return undefined;
@@ -355,7 +355,7 @@ const createFilterStore = (
       // declaration so a re-add re-registers against the same saved filter.
       // A replaced host's old disposer must not remove its replacement.
       if (host !== undefined && hostEntry(layerId, name)?.host !== host) return;
-      deleteHostEntry(layerId, name);
+      retireHostEntry(layerId, name);
     },
     hasHost(layerId, name) {
       return hostEntry(layerId, name) !== undefined;
@@ -488,7 +488,7 @@ const createFilterStore = (
       // Same teardown contract as a whole-layer reset: the entry leaves the
       // registry before its disposer runs, and the registration's resources
       // (not just its map row) are released.
-      deleteHostEntry(layerId, source)?.dispose?.();
+      retireHostEntry(layerId, source)?.dispose?.();
       return hadValue;
     },
     filterModel(layerId, name) {
