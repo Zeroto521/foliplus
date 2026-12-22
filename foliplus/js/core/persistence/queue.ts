@@ -118,7 +118,9 @@ const scheduleRetry = (state: RecordState): void => {
     reportFailure(
       state,
       "persistence write failed after retries",
-      new Error("storage rejected every write"),
+      // A refusing codec is the cause when there was one; a backend that only
+      // returned false left no exception to preserve.
+      state.writeError ?? new Error("storage rejected every write"),
       state.retryDelaysMs.length + 1,
     );
     return;

@@ -758,6 +758,27 @@ describe("EventBus", () => {
     ).toThrow("terminal boom");
   });
 
+  it("reads an inherited Object.prototype name as the default terminal policy", () => {
+    // Event names are external input (a plugin may subscribe/publish any
+    // string). The static policy table is a plain object, so an unguarded read
+    // answers `constructor`/`__proto__` with an Object.prototype member
+    // instead of an EventPolicy.
+    const bus = new EventBus();
+    const policyOf = (
+      bus as unknown as { policyOf(event: string): { kind: string } }
+    ).policyOf.bind(bus);
+    for (const name of ["constructor", "__proto__", "toString", "valueOf"]) {
+      expect(policyOf(name), name).toEqual({ kind: EVENT_POLICY_KIND.TERMINAL });
+    }
+    // Own entries keep the policy the table declares.
+    expect(policyOf(EVENTS.MODE_CHANGE)).toEqual({
+      kind: EVENT_POLICY_KIND.NOTIFICATION,
+    });
+    expect(policyOf(EVENTS.LAYER_SHOWN_CHANGED)).toEqual({
+      kind: EVENT_POLICY_KIND.TERMINAL,
+    });
+  });
+
   it("listenerCount counts every listener across events", () => {
     const bus = new EventBus();
     bus.on("a", vi.fn());

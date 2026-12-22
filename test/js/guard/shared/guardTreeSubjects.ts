@@ -204,6 +204,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "file-name-case":
     "TS module filenames stay lower-camelCase; test/fixture stems use the same case rule and legacy PascalCase files are burn-down only",
   "fold-arrow": "how far a row is opened is one state, not a per-arrow copy",
+  "jinja-inert":
+    "production TypeScript stays inert inside the Jinja template that inlines it: no ES # private identifier (minified into {#) and no literal {# in raw text, comments and strings included",
   "generated-id-vocabulary":
     "generated DOM id prefixes stay pinned to their class-name owners",
   "trigger-a11y":

@@ -350,12 +350,88 @@ describe("record authority", () => {
     expect(handle.read()).toEqual({ version: 1, value: 1 });
   });
 
+  it("seals the authority root so a read cannot mutate it behind the kernel", () => {
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      list: number[];
+    }>({ key: "probe", version: 1 });
+    const domain = handle.domain("list", {
+      parse: (raw: unknown): number[] | undefined =>
+        Array.isArray(raw) ? (raw as number[]) : undefined,
+      serialize: (value: number[]): unknown => value,
+    });
+    domain.submit(() => [1]);
+    expect(handle.flush()).toBe(true);
+    const view = domain.read()!;
+    // The read is the authority itself (zero copy, stable identity), so its
+    // root is frozen: an accidental push cannot change the document without a
+    // dirty mark.
+    expect(Object.isFrozen(view)).toBe(true);
+    expect(() => view.push(2)).toThrow(TypeError);
+    domain.submit(list => [...(list ?? []), 3]);
+    expect(handle.flush()).toBe(true);
+    expect(store.get("probe")).toEqual({ version: 1, list: [1, 3] });
+    // The record-level envelope is an observation with the same boundary.
+    expect(Object.isFrozen(handle.read())).toBe(true);
+  });
+
+  it("never lets a codec throw out of teardown", () => {
+    const { port } = memoryStorage();
+    const failures: string[] = [];
+    const handle = persistenceKernelOf(
+      {},
+      { storage: port, onFailure: failure => failures.push(failure.error.message) },
+    ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+    let calls = 0;
+    const domain = handle.domain("value", {
+      parse: (raw: unknown): number => raw as number,
+      serialize: (value: number): unknown => {
+        calls += 1;
+        if (calls > 1) throw new Error("teardown boom");
+        return value;
+      },
+    });
+    domain.submit(() => 1);
+    expect(handle.flush()).toBe(true);
+    // The last release serializes the live value back to raw. A refusing
+    // codec is reported and the handle still unloads: teardown never throws.
+    domain.dispose();
+    expect(failures).toEqual([
+      "[PersistenceRecord] persistence serialize failed for value: teardown boom",
+    ]);
+  });
+
+  it("does not run a codec for a domain whose record is already gone", () => {
+    const { port } = memoryStorage();
+    const serialized: number[] = [];
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", {
+      parse: (raw: unknown): number => raw as number,
+      serialize: (value: number): number => {
+        serialized.push(value);
+        return value;
+      },
+    });
+    domain.submit(() => 1);
+    expect(handle.flush()).toBe(true);
+    handle.dispose();
+    // The record is torn down: a late handle release must not run owner code
+    // again (nothing could ever write its result).
+    domain.dispose();
+    expect(serialized).toEqual([1]);
+  });
+
   // Documented-but-unreachable defensive branches (nothing is ignored and no
   // `// v8 ignore` is used):
-  // - record.ts:227 (`disposeDomain` early return): the only caller is a
-  //   domain handle's own dispose (kernel.ts:178), which guards a second call
+  // - record.ts:460 (`disposeDomain` early return): the only caller is a
+  //   domain handle's own dispose (kernel.ts:220), which guards a second call
   //   with its `disposed` flag, and a handle always registered its domain, so
   //   neither `domain === undefined` nor `owners === 0` can happen.
-  // - record.ts:326 (`writeRecordState` empty-dirty early return): its only
-  //   production caller is queue.ts:98, which checks `dirty.size` first.
+  // - record.ts:958 (`restoreDomain` early return): a transaction only ever
+  //   snapshots domains that exist or that stage() just ensured, and the domain
+  //   map never shrinks, so the entry always resolves.
+  // - record.ts:901 (`writeRecordState` empty-dirty early return): its only
+  //   production caller is queue.ts:142, which checks `dirty.size` first.
 });

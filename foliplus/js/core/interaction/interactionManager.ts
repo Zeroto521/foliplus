@@ -259,6 +259,8 @@ class InteractionManager {
   private detach(entries: InteractionEntry[]): void {
     for (const s of entries) {
       if (s.element && s.elementHandler) {
+        // type-enforced: register() writes elementType and elementHandler together.
+        /* v8 ignore next */
         const eventType = s.elementType ?? "keydown";
         // listener-exempt: paired removal of the element-bound shortcut stored on the entry.
         s.element.removeEventListener(eventType, s.elementHandler);
