@@ -16,6 +16,7 @@ import re
 
 import folium
 from conftest import (
+    _capture_controls,
     _js,
     feature_collection,
     heatmap_ready,
@@ -45,37 +46,6 @@ _FORBIDDEN_ERRORS = (
 )
 
 
-def _expose_all_ctrls(html: str) -> str:
-    """Expose every ``<var>.addTo(map);`` control as ``window.__allCtrls``.
-
-    The rendered entry statements are matched at line start, then a tail script
-    filters by ``CONFIG.name`` so the test does not depend on bundle order or on
-    LayerControl's entry shape: only real HeatmapControl instances end up in
-    ``window.__heatmapCtrls`` (the first one stays ``window.__heatmapCtrl`` for
-    the existing probes). The replacement count is only a lower bound; the
-    filtered-length assertion is the real non-vacuity check.
-    """
-
-    def expose(match: re.Match[str]) -> str:
-        indent, var = match.group(1), match.group(2)
-        return (
-            f"{indent}window.__allCtrls = window.__allCtrls || []; "
-            f"window.__allCtrls.push({var}); {var}.addTo(map);"
-        )
-
-    html, replaced = re.subn(r"(?m)^(\s*)([A-Za-z0-9_$]+)\.addTo\(map\);", expose, html)
-    assert replaced >= 2, (
-        f"expected at least two control addTo statements, replaced {replaced}: "
-        "the entry shape changed, update this injection"
-    )
-    tail = (
-        "<script>window.__heatmapCtrls = (window.__allCtrls || []).filter("
-        'c => c && c.config && c.config.name === "HeatmapControl"); '
-        "window.__heatmapCtrl = window.__heatmapCtrls[0];</script>"
-    )
-    return html.replace("</html>", f"{tail}</html>")
-
-
 def _make_multiplicity_page(browser, tmp_path):
     """Minimal double-IIFE fixture: map + point layer + LayerControl + 2 Heatmaps."""
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
@@ -91,7 +61,9 @@ def _make_multiplicity_page(browser, tmp_path):
     HeatmapControl().add_to(m)
 
     html = _stub_html(m.get_root().render())
-    html = _expose_all_ctrls(html)
+    # Capture every control at L.Control.addTo; the probe files then resolve
+    # the HeatmapControl instances by CONFIG.name.
+    html = _capture_controls(html)
     page, errors = make_browser_page(
         browser,
         tmp_path,
@@ -104,6 +76,8 @@ def _make_multiplicity_page(browser, tmp_path):
         page_errors=True,
     )
     page.wait_for_selector(".foliplus-heatmap-ctrl", state="attached", timeout=10000)
+    captured = page.evaluate(_js("HeatmapControl/collect_controls"))
+    assert captured == 2, f"expected two HeatmapControl IIFEs, captured {captured}"
     heatmap_ready(page, timeout=10000)
     return page, errors
 

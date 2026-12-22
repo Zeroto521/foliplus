@@ -1006,18 +1006,46 @@ def assert_config_block(ctrl, expected: dict[str, Any]) -> None:
         )
 
 
+_LEAFLET_CORE_SCRIPT = re.compile(
+    r'<script src="[^"]*/leaflet(?:@[^"]*)?/dist/leaflet\.js"></script>'
+)
+
+
+def _capture_controls(html: str) -> str:
+    """Install the control-capture prelude right after Leaflet loads.
+
+    The JS lives in ``test/js/browser/_probe/capture_controls.js``; Python only
+    places the script tag. Capturing at ``L.Control.addTo`` gives probes the
+    live control objects without splicing assignments into the bundles.
+    Idempotent through the tag marker.
+    """
+    if "data-foliplus-control-capture" in html:
+        return html
+    match = _LEAFLET_CORE_SCRIPT.search(html)
+    if match is None:
+        raise ValueError("no core Leaflet <script> tag found for control capture")
+    tag = (
+        "<script data-foliplus-control-capture>"
+        f"{_js('_probe/capture_controls')}</script>"
+    )
+    return html[: match.end()] + tag + html[match.end() :]
+
+
 def _inject_window_map(html: str) -> str:
     """Expose the Leaflet map instance as ``window.map`` for browser snippets.
 
     Folium names the map variable ``map_<name>`` and renders its scripts after
     ``</body>`` but before ``</html>``; snippets run in ``page.evaluate`` and
     need a stable global to reach per-map APIs (e.g. ``map.foliplus.LayerAPI``).
+    The name travels as a data attribute; the JS is
+    ``test/js/browser/_probe/expose_window_map.js``.
     """
     match = re.search(r"var (map_[0-9a-f]+) = L\.map", html)
     if match:
         return html.replace(
             "</html>",
-            f"<script>window.map = {match.group(1)};</script></html>",
+            f'<div hidden data-foliplus-map-var="{match.group(1)}"></div>'
+            f"<script>{_js('_probe/expose_window_map')}</script></html>",
         )
     return html
 
@@ -1027,21 +1055,19 @@ def _inject_layer_ctrl(html: str) -> str:
 
     Browser probes that need controller-internal test support read it here;
     the public map.foliplus.LayerAPI is a narrow contract facade and must not
-    grow members just for tests. Idempotent: a page that already injects it
-    keeps exactly one.
+    grow members just for tests. The instance is resolved from the captured
+    controls by ``CONFIG.name`` (``expose_layer_ctrl.js``), never by editing
+    the bundle source. Idempotent: a page that already injects it keeps
+    exactly one.
     """
     if "window.__layerCtrl" in html:
         return html
     if "new LayerControl(" not in html:
         return html
-    html, injected = re.subn(
-        r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-        r"window.__layerCtrl = \1",
-        html,
-        count=1,
+    html = _capture_controls(html)
+    return html.replace(
+        "</html>", f"<script>{_js('_probe/expose_layer_ctrl')}</script></html>"
     )
-    assert injected == 1, "LayerControl instantiation not found for injection"
-    return html
 
 
 def make_browser_page(
