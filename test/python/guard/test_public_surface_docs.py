@@ -81,21 +81,9 @@ ALLOWED: Allowance = {
     ("CHANGELOG.md", "window.foliplus.common"): (
         "Breaking note: the common tier was renamed to platform"
     ),
-    ("CHANGELOG.md", "window.foliplus.platform"): (
-        "the platform tier is published by the runtime but not declared on "
-        "Foliplus yet; the type gap is a separate fix"
-    ),
     # The guide explains what was retired; the sentence must stay truthful.
     ("doc/source/guide/layer-api.md", "map.foliplus.filterStore"): (
         "explains the retired filter store"
-    ),
-    ("doc/source/guide/platform-storage.md", "window.foliplus.platform"): (
-        "the platform tier is published by the runtime but not declared on "
-        "Foliplus yet; the type gap is a separate fix"
-    ),
-    ("doc/source/guide/public-api.md", "window.foliplus.platform"): (
-        "the platform tier is published by the runtime but not declared on "
-        "Foliplus yet; the type gap is a separate fix"
     ),
 }
 
