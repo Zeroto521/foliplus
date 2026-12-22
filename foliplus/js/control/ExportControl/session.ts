@@ -5,7 +5,7 @@ import * as CONST from "./const.js";
 import type { ExportHost } from "./host.js";
 import { ExportRenderer, isCorsBlocked } from "./renderer/index.js";
 import type { CropRect } from "./type.js";
-import { resolveExportBackground } from "./util.js";
+import { resolveExportBackground, resolveGeoTiffModelTags } from "./util.js";
 import { EVENTS } from "#core/event/index.js";
 import { type GeoBounds, boundsToRect } from "#core/geo/index.js";
 import { componentNameOf, guardBlocked } from "#core/lifecycle/index.js";
@@ -428,8 +428,11 @@ const downloadGeoTiff = (m: ExportHost, canvas: HTMLCanvasElement, name: string)
     rgb[j + 2] = rgba[i + 2];
   }
 
-  const pixelWidth = (geoBounds.se.lng - geoBounds.nw.lng) / canvas.width;
-  const pixelHeight = (geoBounds.se.lat - geoBounds.nw.lat) / canvas.height;
+  const { ModelTiepoint, ModelPixelScale } = resolveGeoTiffModelTags(
+    geoBounds,
+    canvas.width,
+    canvas.height,
+  );
 
   // geotiff.js 3.x's writeArrayBuffer writes pixel data verbatim — the
   // Compression tag is stored but the data is not actually encoded, so
@@ -442,8 +445,8 @@ const downloadGeoTiff = (m: ExportHost, canvas: HTMLCanvasElement, name: string)
   const tiffBuffer = GeoTIFF.writeArrayBuffer(compressed, {
     width: canvas.width,
     height: canvas.height,
-    ModelTiepoint: [0, 0, 0, geoBounds.nw.lng, geoBounds.nw.lat, 0],
-    ModelPixelScale: [pixelWidth, pixelHeight, 0],
+    ModelTiepoint,
+    ModelPixelScale,
     GeographicTypeGeoKey: 4326,
     Compression: 8,
     SamplesPerPixel: [3],
