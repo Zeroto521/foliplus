@@ -131,4 +131,34 @@ describe("fetchSuggestions provider URL", () => {
       warn.mockRestore();
     }
   });
+
+  it("reports a throwing provider through the suggestion-failure path", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      globalThis.fetch = vi.fn() as unknown as typeof fetch;
+      const el = attachedPanel();
+      // A built-in provider with an unparsable base_url still throws inside its
+      // URL builder; the guarded construction must hand that to the chain.
+      const ctrl = makeFixture({
+        panelWrap: el,
+        config: {
+          ...ctx().config,
+          provider: "nominatim",
+          provider_config: { base_url: "not a url" },
+        },
+      });
+
+      fetchSuggestions(ctrl, "abc");
+      await tick();
+
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      expect(ctrl.panelWrap).toBeNull();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("suggestion fetch failed"),
+        expect.anything(),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

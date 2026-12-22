@@ -46,6 +46,20 @@ describe("joinUrl", () => {
     );
   });
 
+  it("keeps an absolute URL when no base is given", () => {
+    expect(joinUrl(undefined, "https://b.example.com/x")).toBe(
+      "https://b.example.com/x",
+    );
+  });
+
+  it("returns an empty URL for an empty path", () => {
+    expect(joinUrl("https://api.example.com", "")).toBe("");
+  });
+
+  it("returns an empty URL for an unusable base instead of resolving to the page", () => {
+    expect(joinUrl("not a url", "/v1/search")).toBe("");
+  });
+
   it("returns an empty URL for an unparsable URL instead of throwing", () => {
     expect(joinUrl(undefined, "http://[")).toBe("");
   });

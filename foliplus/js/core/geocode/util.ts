@@ -12,33 +12,29 @@ const interpolate = (template: string, vars: Record<string, string | number>): s
       : match,
   );
 
-/** The page URL that relative provider URLs resolve against. Outside a DOM
- *  (unit tests in a node environment, SSR) there is no page to resolve
- *  against, so the primitive reports the URL as unusable instead of inventing
- *  an origin. */
-const pageUrl = (): string =>
-  typeof window === "undefined" ? "" : (window.location?.href ?? "");
+/** The page URL that relative provider URLs resolve against. */
+const pageUrl = (): string => window.location.href;
 
 /**
  * The single URL primitive of the provider layer: parse `url` as an absolute
  * URL, or resolve it against `baseUrl` when that is given and the input is
- * relative, and finally against the page URL. Returns null instead of
- * throwing for an empty/unparsable URL or an unusable explicit base, so a
- * bad provider config degrades through the caller's error path instead of
- * crashing it (and never falls through to fetching the current page).
+ * relative, and finally against the page URL (`usePageBase`). Returns null
+ * instead of throwing for an empty/unparsable URL or an unusable explicit
+ * base, so a bad provider config degrades through the caller's error path
+ * instead of crashing it (and never falls through to fetching the current
+ * page).
  */
-const resolveUrl = (url: string, baseUrl?: string): URL | null => {
+const resolveUrl = (url: string, baseUrl?: string, usePageBase = true): URL | null => {
   if (!url) return null;
   try {
     return new URL(url);
   } catch {
     // Relative (or malformed) input: resolution needs a base.
   }
+  let base = baseUrl;
+  if (!base && usePageBase) base = pageUrl();
+  if (!base) return null;
   try {
-    // An empty base is no base: fall back to the page URL. Spelled as an
-    // explicit empty check instead of `baseUrl || pageUrl()` so the fallback
-    // stays intentional rather than looking like a nullish-coalescing slip.
-    const base = baseUrl === undefined || baseUrl === "" ? pageUrl() : baseUrl;
     return new URL(url, base);
   } catch {
     return null;
@@ -50,7 +46,8 @@ const resolveUrl = (url: string, baseUrl?: string): URL | null => {
 const joinUrl = (baseUrl: string | undefined, url: string): string => {
   if (!url) return "";
   const base = baseUrl ? normalizeBaseUrl(baseUrl) : "";
-  const joined = base && !resolveUrl(url) ? `${base}/${url.replace(/^\/+/, "")}` : url;
+  const absolute = resolveUrl(url, undefined, false) !== null;
+  const joined = base && !absolute ? `${base}/${url.replace(/^\/+/, "")}` : url;
   return resolveUrl(joined, base === "" ? undefined : base)?.toString() ?? "";
 };
 
