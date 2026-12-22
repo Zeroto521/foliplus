@@ -38,6 +38,7 @@
 import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const CONST_REL = path.join("foliplus", "js", "core", "event", "const.ts");
 const DOC_REL = path.join("doc", "source", "guide", "event-bus.md");
@@ -552,9 +553,8 @@ const main = (root = process.cwd()) => {
 /** CLI entry — wire `main` to process.argv when (and only when) this file is
  *  the entry module. `runCli` is exported so a test can drive it in-process
  *  (a spawned subprocess is invisible to the parent's coverage collector). */
-const runCli = (argv, entry) => {
-  const invoked =
-    entry !== undefined && path.resolve(entry) === path.resolve(process.argv[1] ?? "");
+const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
+  const invoked = entry !== undefined && path.resolve(entry) === selfUrl;
   if (!invoked) return;
   process.exitCode = main(argv[0] ? path.resolve(argv[0]) : process.cwd());
 };
