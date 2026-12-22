@@ -94,6 +94,20 @@ describe("cli-entry guard: the real tree", () => {
     expect(lint).toContain("node script/check/cli-entry.mjs");
     expect(lint.indexOf("eslint")).toBeGreaterThan(lint.indexOf("cli-entry"));
   });
+
+  it("the CLI honors an explicit root argument", () => {
+    // An ignored root would silently scan the repo instead and exit 0; an
+    // empty tree must hit the scan floor and exit 1.
+    const dir = mkdtempSync(join(tmpdir(), "cli-entry-"));
+    const r = spawnSync(
+      process.execPath,
+      [resolve("script/check/cli-entry.mjs"), dir],
+      { cwd: REPO_ROOT, encoding: "utf8" },
+    );
+    rmSync(dir, { recursive: true, force: true });
+    expect(r.stderr).toContain("floor");
+    expect(r.status).toBe(1);
+  });
 });
 
 describe("cli-entry guard: rejected shapes", () => {

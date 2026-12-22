@@ -455,7 +455,7 @@ const main = (root = process.cwd()) => {
 };
 
 if (isEntry(import.meta.url, process.argv[1])) {
-  process.exitCode = main();
+  process.exitCode = main(process.argv[2] ?? process.cwd());
 }
 
 export {
