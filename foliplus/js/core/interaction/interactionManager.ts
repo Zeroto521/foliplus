@@ -126,8 +126,8 @@ class InteractionManager {
    * @param defs - Shortcut definitions
    * @param container - Optional default container applied to all shortcuts that don't specify their own container
    * @returns A cleanup function that unregisters only this registration.
-   *  Two instances of one component register twice; the first instance's
-   *  cleanup must not remove the second instance's shortcuts.
+   *  Two registrations of one component (a `multi` owner) must stay
+   *  independent; the first cleanup must not remove the second's shortcuts.
    */
   register(
     component: string,
@@ -244,7 +244,7 @@ class InteractionManager {
     this.shortcuts = this.shortcuts.filter(s => s.registration !== registration);
   }
 
-  /** Unregister every shortcut of a component (all instances).
+  /** Unregister every shortcut of a component (all registrations).
    *
    *  A mount's own teardown uses the cleanup returned by `register()` instead;
    *  this is the explicit component-wide reset, named so a caller cannot reach

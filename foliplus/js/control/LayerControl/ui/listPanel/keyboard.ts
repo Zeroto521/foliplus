@@ -57,7 +57,7 @@ const handleOutsideMousedown = (ui: LayerUI, event: MouseEvent): void => {
   // portalled list mounted for *its* trigger counts as inside it and a list
   // mounted for another surface does not. The element comes off the overlay
   // panel's own state — a document-wide query would pick the first drawer on a
-  // page with two maps, which is the multi-instance form of the same bug.
+  // page with two maps, which is the multi-map form of the same bug.
   const stylePanel = ui.overlayPanel.stylePanelEl;
   const inStyleOverlay =
     !!target.closest(`.${CONST.CLASSES.STYLE_PANEL}`) ||

@@ -86,7 +86,7 @@ class MeasureStore {
     this.emitCount();
   }
 
-  /** Teardown: flush and release this instance's capability. The last store on
+  /** Teardown: flush and release this instance's capability. The last handle on
    *  the map unregisters the record; storage content stays. */
   dispose(): void {
     this.record.dispose();

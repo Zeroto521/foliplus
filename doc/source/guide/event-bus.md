@@ -113,10 +113,16 @@ capability it may attach. It returns `{ identity, events?, release }`, never
 accepts an owner id and never exposes the registry. `identity` is
 `{ ownerId, namespace }`: the namespace is the stable declaration, while the
 owner id is allocated per map, is monotonic and is never reused. Instances of
-one provider share the identity and its reference count; the last `release`
-leaves a tombstone and invalidates every old handle. A new registration may
-then reuse the namespace with a new owner id. Persistent data keyed by the
-namespace survives that reload.
+one provider share the identity and its reference count when the claim is
+`multi`, which is the public default; the last `release` leaves a tombstone and
+invalidates every old handle. A descriptor may declare
+`multiplicity: "single"`: the first registration then owns the namespace and a
+second one is refused with an `OwnerAlreadyMountedError` before it mounts. Every
+first-party control gets `single` from `defineControl` unless it explicitly opts
+into `multi`, and a `multi` opt-in must carry real per-instance identity
+(storage key, overlay/DOM id, mode key). A new registration may then reuse the
+namespace with a new owner id. Persistent data keyed by the namespace survives
+that reload.
 
 ### Namespace rules
 

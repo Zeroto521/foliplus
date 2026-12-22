@@ -196,9 +196,10 @@ const HEATMAP_CODEC: DomainCodec<SavedConfig> = {
   serialize: value => value,
 };
 
-/** One logical writer for the map-scoped record: every HeatmapControl manager
- *  on a map joins the same kernel owner, so a whole-domain write stays legal
- *  and the last release unloads the codec. */
+/** One logical writer for the map-scoped record: the mounted HeatmapControl
+ *  manager joins this kernel owner (one control per map is the supported
+ *  policy), so a whole-domain write stays legal and the last handle release
+ *  unloads the codec. */
 const HEATMAP_CONFIG_WRITER: object = {};
 
 /** The one owner capability on the heatmap record. The component owns the

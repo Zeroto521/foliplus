@@ -163,6 +163,51 @@ def _duplicate_json_keys(path: Path) -> list[str]:
 _TABLES = _load_merged_tables()
 _JS_USED_KEYS = _scan_js_keys() | _DYNAMIC_SUPPLEMENT
 
+_SINGLE_CONTROL_KEY = "foliplus.single_control"
+# The one user-facing wording of the refused-instance hint. Pinned verbatim:
+# the hint is the only explanation a user gets when a second first-party
+# control is refused, so a silent reword is a behaviour change.
+_SINGLE_CONTROL_TEXT = {
+    "en": "This control can only be added once per map",
+    "zh": "该控件每张地图只能添加一次",
+}
+
+
+def _tables_by_file() -> dict[str, dict[str, str]]:
+    """Every shipped locale table keyed by filename (common and component)."""
+    return {
+        path.name: json.loads(path.read_text(encoding="utf-8"))
+        for path in sorted(_LOCALE_DIR.glob("*.json"))
+    }
+
+
+def _single_control_problems(
+    tables: dict[str, dict[str, str]],
+) -> list[str]:
+    """Problems with the refused-instance hint: one source and one wording.
+
+    The hint is read unscoped (``foliplus.``) from the common table, so a
+    per-component copy is a second source that can drift, and a reworded common
+    value changes the explanation without any test noticing. A1 left only a
+    key-level assertion; both facts are checked here against the shipped text.
+    """
+    problems: list[str] = []
+    for lang, expected in _SINGLE_CONTROL_TEXT.items():
+        common_name = f"common.{lang}.json"
+        common = tables.get(common_name)
+        if common is None:
+            problems.append(f"{common_name}: missing")
+            continue
+        actual = common.get(_SINGLE_CONTROL_KEY)
+        if actual != expected:
+            problems.append(f"{common_name}: {actual!r} != {expected!r}")
+        for name, table in sorted(tables.items()):
+            if name == common_name or not name.endswith(f".{lang}.json"):
+                continue
+            if _SINGLE_CONTROL_KEY in table:
+                problems.append(f"{name}: duplicates {_SINGLE_CONTROL_KEY}")
+    return problems
+
 
 class TestLocaleTableIntegrity:
     def test_no_duplicate_keys_within_a_file(self):
@@ -362,6 +407,28 @@ class TestLocaleConfig:
                     f"{component}.{lang} duplicates the shared label vocabulary: "
                     f"{dupes} — it belongs in the common table only"
                 )
+
+    def test_single_control_hint_lives_only_in_common(self):
+        """The refused-instance hint has one text source: the common table."""
+        assert _single_control_problems(_tables_by_file()) == []
+
+    def test_single_control_hint_reworded_is_red(self):
+        """Counter-proof: a changed common wording is reported, not ignored."""
+        tables = _tables_by_file()
+        tables["common.zh.json"][_SINGLE_CONTROL_KEY] = "每张地图只能添加一次"
+        problems = _single_control_problems(tables)
+        assert any(p.startswith("common.zh.json:") for p in problems), problems
+
+    def test_single_control_hint_duplicated_in_component_is_red(self):
+        """Counter-proof: a per-component copy is reported as a second source."""
+        tables = _tables_by_file()
+        tables["HeatmapControl.en.json"][_SINGLE_CONTROL_KEY] = tables[
+            "common.en.json"
+        ][_SINGLE_CONTROL_KEY]
+        problems = _single_control_problems(tables)
+        assert any(
+            p.startswith("HeatmapControl.en.json: duplicates") for p in problems
+        ), problems
 
 
 class TestFillClassificationVocabulary:
