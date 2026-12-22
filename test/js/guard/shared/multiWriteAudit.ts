@@ -1,6 +1,6 @@
 // test/js/guard/shared/multiWriteAudit - validates the declaration table against
-// the discovered storages: count-exact rows, a real funnel, a checked revision,
-// and reasons specific enough to name what they are talking about.
+// the discovered storages: count-exact rows, an exact producer set, a real
+// funnel, a checked revision, and a reason that stays an explanation.
 import { enclosing } from "./derivedCaches.js";
 import type { StorageDeclaration } from "./multiWriteDeclarations.js";
 import { type StorageRecord, storageKey } from "./multiWriteStorage.js";
@@ -8,9 +8,6 @@ import ts from "typescript";
 
 const escapeRegExp = (text: string): string =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-const mentions = (reason: string, name: string): boolean =>
-  new RegExp(`(^|[^A-Za-z0-9_$])${escapeRegExp(name)}([^A-Za-z0-9_$]|$)`).test(reason);
 
 /** Comparison operators a revision gate can use. */
 const COMPARISONS = new Set<ts.SyntaxKind>([
@@ -83,27 +80,38 @@ const storageDeclarationProblems = (
     }
     const disposition = declaration.disposition;
     const hit = record.producers.length >= 2;
-    const names = [
-      ...record.writers.filter(
-        writer => writer !== "constructor" && writer !== "(top-level)",
-      ),
-      ...(disposition.kind === "funnel" ? disposition.funnels : []),
-      ...(disposition.kind === "revision" ? disposition.checkedIn : []),
-    ];
-    if (disposition.reason.trim().length < MIN_REASON) {
-      problems.push(`${key}: reason is shorter than ${MIN_REASON} characters`);
-    } else if (!names.some(name => mentions(disposition.reason, name))) {
+    // The producer set is structured data, never prose: a reason that happens
+    // to mention a function must not satisfy the pin for that function.
+    const pinned = Array.isArray(declaration.producers) ? declaration.producers : [];
+    if (pinned.length === 0) {
       problems.push(
-        `${key}: reason names none of its writers (${names.join(", ")}); a classification label is not a reason`,
+        `${key}: declare the producer set explicitly (producers: [...]) - the reason is not an enumeration`,
       );
     }
-    const unnamed = record.producers.filter(
-      producer => !mentions(disposition.reason, producer),
+    const duplicates = pinned.filter(
+      (producer, index) => pinned.indexOf(producer) !== index,
     );
-    if (unnamed.length > 0) {
+    if (duplicates.length > 0) {
       problems.push(
-        `${key}: reason does not name every producer (missing: ${unnamed.join(", ")}) - a new write path needs an audit, not an old reason`,
+        `${key}: duplicate declared producer(s): ${[...new Set(duplicates)].join(", ")}`,
       );
+    }
+    const pinnedSet = new Set(pinned);
+    const actualSet = new Set(record.producers);
+    const missing = [...actualSet].filter(producer => !pinnedSet.has(producer));
+    const surprise = [...pinnedSet].filter(producer => !actualSet.has(producer));
+    if (missing.length > 0) {
+      problems.push(
+        `${key}: missing producer(s): ${missing.join(", ")} - a new write path needs an audit, not an old reason`,
+      );
+    }
+    if (surprise.length > 0) {
+      problems.push(
+        `${key}: declared producer(s) not found: ${surprise.join(", ")} - stale or misspelled`,
+      );
+    }
+    if (disposition.reason.trim().length < MIN_REASON) {
+      problems.push(`${key}: reason is shorter than ${MIN_REASON} characters`);
     }
     if (disposition.kind === "exempt" && !hit) {
       problems.push(`${key}: stale exemption - the storage is not multi-write`);

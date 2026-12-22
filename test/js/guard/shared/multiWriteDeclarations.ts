@@ -5,6 +5,10 @@
 // A funnel or revision row may also pin a storage the scanner does not find
 // multi-write today: the pin turns a new second writer red even when that
 // writer only resets. An exemption is only valid for a real hit.
+//
+// `producers` is the exact set the scanner must find, not prose: a new write
+// path, a renamed one, a misspelling or a duplicate all fail. The reason stays
+// an explanation and never carries the enumeration.
 
 /** How a multi-write storage stays consistent. */
 type StorageDisposition =
@@ -31,6 +35,9 @@ type StorageDisposition =
 type StorageDeclaration = {
   readonly file: string;
   readonly storage: string;
+  /** Every function the scanner must find producing a value for it. Compared
+   *  as an exact set: missing, extra and duplicate names all fail. */
+  readonly producers: readonly string[];
   readonly disposition: StorageDisposition;
 };
 const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
@@ -38,6 +45,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/runtime/layerRegistry.ts",
     storage: "this.list",
+    producers: ["commitItems"],
     disposition: {
       kind: "funnel",
       funnels: ["commitItems"],
@@ -48,6 +56,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/runtime/layerRegistry.ts",
     storage: "this.byId",
+    producers: ["commitItems"],
     disposition: {
       kind: "funnel",
       funnels: ["commitItems"],
@@ -58,6 +67,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/runtime/layerRegistry.ts",
     storage: "this.positionById",
+    producers: ["commitItems"],
     disposition: {
       kind: "funnel",
       funnels: ["commitItems"],
@@ -68,6 +78,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/runtime/layerRegistry.ts",
     storage: "this.baseIndex",
+    producers: ["commitItems"],
     disposition: {
       kind: "funnel",
       funnels: ["commitItems"],
@@ -79,6 +90,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/domain/filterCache.ts",
     storage: "this.rows",
+    producers: ["row"],
     disposition: {
       kind: "revision",
       revision: "row.revision",
@@ -90,6 +102,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/runtime/change.ts",
     storage: "this.revisions",
+    producers: ["claim"],
     disposition: {
       kind: "revision",
       revision: "this.revisions",
@@ -101,6 +114,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/MeasureControl/mode/marker.ts",
     storage: "bindPinDrag::generation",
+    producers: ["onEnd", "bindPinDrag"],
     disposition: {
       kind: "revision",
       revision: "generation",
@@ -113,6 +127,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/label/canvas.ts",
     storage: "this.canvas",
+    producers: ["setVisible", "resize"],
     disposition: {
       kind: "exempt",
       reason:
@@ -122,6 +137,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
     storage: "this.retirementReplacements",
+    producers: ["retirementReplacementsSet", "markRetirementReplacement"],
     disposition: {
       kind: "exempt",
       reason:
@@ -131,6 +147,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
     storage: "this.orderDocValue",
+    producers: ["setOrderDoc", "assign"],
     disposition: {
       kind: "exempt",
       reason:
@@ -140,6 +157,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
     storage: "this.applyQueue",
+    producers: ["applyCommand", "drainApplyQueue"],
     disposition: {
       kind: "exempt",
       reason:
@@ -149,6 +167,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
     storage: "this.lastView",
+    producers: ["commit", "repair"],
     disposition: {
       kind: "exempt",
       reason:
@@ -158,6 +177,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/controller.ts",
     storage: "this.folderViewValue",
+    producers: ["commit", "repair"],
     disposition: {
       kind: "exempt",
       reason:
@@ -167,6 +187,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/label/index.ts",
     storage: "this.lastPlanned",
+    producers: ["refresh", "refreshLayer", "refreshPan"],
     disposition: {
       kind: "exempt",
       reason:
@@ -176,6 +197,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/label/index.ts",
     storage: "this.planOrigins",
+    producers: ["refresh", "refreshLayer", "refreshPan"],
     disposition: {
       kind: "exempt",
       reason:
@@ -185,6 +207,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/label/index.ts",
     storage: "this.cachedSpec",
+    producers: ["refresh", "layerSpec"],
     disposition: {
       kind: "exempt",
       reason:
@@ -194,6 +217,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/ui/focus/pane.ts",
     storage: "bringFocusedLayerToFront::restores",
+    producers: ["lift", "liftZ", "bringFocusedLayerToFront"],
     disposition: {
       kind: "exempt",
       reason:
@@ -203,6 +227,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/LayerControl/ui/scope.ts",
     storage: "createScope::steps",
+    producers: ["step", "unsubscribe", "dispose"],
     disposition: {
       kind: "exempt",
       reason:
@@ -212,6 +237,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/MeasureControl/mode/base.ts",
     storage: "this.previewLayers",
+    producers: ["addPreview", "removePreview"],
     disposition: {
       kind: "exempt",
       reason:
@@ -221,6 +247,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/MeasureControl/mode/distance.ts",
     storage: "this.modeCleanup",
+    producers: ["start", "finishDist"],
     disposition: {
       kind: "exempt",
       reason:
@@ -230,6 +257,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/MeasureControl/mode/polygon.ts",
     storage: "this.modeCleanup",
+    producers: ["start", "finishPoly"],
     disposition: {
       kind: "exempt",
       reason:
@@ -239,6 +267,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/MeasureControl/mode/polygon.ts",
     storage: "start::segLabels",
+    producers: ["finishPoly", "onPolyClick"],
     disposition: {
       kind: "exempt",
       reason:
@@ -248,6 +277,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/MeasureControl/store.ts",
     storage: "this.list",
+    producers: ["hydrate", "add", "remove", "clear"],
     disposition: {
       kind: "exempt",
       reason:
@@ -257,6 +287,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/SearchControl/index.ts",
     storage: "this.inp",
+    producers: ["createDOM", "setMode"],
     disposition: {
       kind: "exempt",
       reason:
@@ -266,6 +297,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/SearchControl/index.ts",
     storage: "this.modeBtn",
+    producers: ["createDOM", "initState", "setMode"],
     disposition: {
       kind: "exempt",
       reason:
@@ -275,6 +307,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/SearchControl/index.ts",
     storage: "this.mode",
+    producers: ["initState", "setMode"],
     disposition: {
       kind: "exempt",
       reason:
@@ -284,6 +317,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/controlIdentity.ts",
     storage: "registerOwner::bindings",
+    producers: ["registerOwner", "release"],
     disposition: {
       kind: "exempt",
       reason:
@@ -293,6 +327,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/event/eventBus.ts",
     storage: "this.failure",
+    producers: ["emit", "emitSuperseding", "absorb"],
     disposition: {
       kind: "exempt",
       reason:
@@ -302,6 +337,12 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/interaction/interactionManager.ts",
     storage: "this.shortcuts",
+    producers: [
+      "register",
+      "retire",
+      "unregisterRegistration",
+      "unregisterAllInstances",
+    ],
     disposition: {
       kind: "exempt",
       reason:
@@ -311,6 +352,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/model/default.ts",
     storage: "defaultDoc::nodes",
+    producers: ["appendRoot", "appendChild"],
     disposition: {
       kind: "exempt",
       reason:
@@ -320,6 +362,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/runtime/filterStore.ts",
     storage: "createFilterStore::adapterStack",
+    producers: ["setAdapter", "releaseAdapter"],
     disposition: {
       kind: "exempt",
       reason:
@@ -329,6 +372,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/runtime/filterStore.ts",
     storage: "createFilterStore::persistence",
+    producers: ["setAdapter", "releaseAdapter"],
     disposition: {
       kind: "exempt",
       reason:
@@ -338,6 +382,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/leaflet/mapSync.ts",
     storage: "bindMapSync::handlers",
+    producers: ["add", "bindMapSync"],
     disposition: {
       kind: "exempt",
       reason:
@@ -347,6 +392,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/runtime/layerSurface.ts",
     storage: "this.capabilities",
+    producers: ["refreshCapabilities", "auditCarrier"],
     disposition: {
       kind: "exempt",
       reason:
@@ -356,6 +402,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/persistence/record.ts",
     storage: "applyPendingOp::next",
+    producers: ["settleGroup", "applyPendingOp"],
     disposition: {
       kind: "exempt",
       reason:
@@ -365,6 +412,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/platform/timer.ts",
     storage: "createTimers::live",
+    producers: ["schedule", "timeout"],
     disposition: {
       kind: "exempt",
       reason:

@@ -32,6 +32,35 @@ const problemsFor = (
 
 const FIXTURE = "foliplus/js/core/example.ts";
 
+const TWO_WRITERS = [
+  "class Cache {",
+  "  private store = new Map<string, number>();",
+  "  fill(key: string): void { this.store.set(key, 1); }",
+  "  refill(key: string): void { this.store.set(key, 2); }",
+  "}",
+].join("\n");
+
+const ONE_WRITER = [
+  "class Cache {",
+  "  private store = new Map<string, number>();",
+  "  fill(key: string): void { this.store.set(key, 1); }",
+  "}",
+].join("\n");
+
+const cacheDeclaration = (
+  patch: Partial<StorageDeclaration> = {},
+): StorageDeclaration => ({
+  file: FIXTURE,
+  storage: "this.store",
+  producers: ["fill"],
+  disposition: {
+    kind: "funnel",
+    funnels: ["fill"],
+    reason: "fill is the one write path of the store in this fixture",
+  },
+  ...patch,
+});
+
 describe("multi-write storage discovery", () => {
   it("scans the production tree, not an empty walk", () => {
     expect(Object.keys(SOURCES).length).toBeGreaterThan(300);
@@ -62,16 +91,8 @@ describe("multi-write storage discovery", () => {
 });
 
 describe("injected second writer", () => {
-  const twoWriters = [
-    "class Cache {",
-    "  private store = new Map<string, number>();",
-    "  fill(key: string): void { this.store.set(key, 1); }",
-    "  refill(key: string): void { this.store.set(key, 2); }",
-    "}",
-  ].join("\n");
-
   it("turns RED on a class whose two methods write the same Map", () => {
-    const problems = problemsFor({ [FIXTURE]: twoWriters }, []);
+    const problems = problemsFor({ [FIXTURE]: TWO_WRITERS }, []);
     expect(problems).toContainEqual(
       expect.stringContaining("undeclared multi-write storage"),
     );
@@ -79,37 +100,116 @@ describe("injected second writer", () => {
   });
 
   it("turns RED when one of the two writers sits outside the declared funnel", () => {
-    const problems = problemsFor({ [FIXTURE]: twoWriters }, [
-      {
-        file: FIXTURE,
-        storage: "this.store",
+    const problems = problemsFor({ [FIXTURE]: TWO_WRITERS }, [
+      cacheDeclaration({
+        producers: ["fill", "refill"],
         disposition: {
           kind: "funnel",
           funnels: ["fill"],
           reason: "fill is the declared commit point for the store",
         },
-      },
+      }),
     ]);
     expect(problems).toContainEqual(
       expect.stringContaining("refill writes outside the declared funnel"),
     );
   });
 
-  it("turns RED when an exemption reason stops naming a new producer", () => {
-    const problems = problemsFor({ [FIXTURE]: twoWriters }, [
-      {
-        file: FIXTURE,
-        storage: "this.store",
+  it("turns RED when the declared producer set omits a writer", () => {
+    const problems = problemsFor({ [FIXTURE]: TWO_WRITERS }, [
+      cacheDeclaration({
         disposition: {
           kind: "exempt",
-          reason: "fill is the only writer that sets a value in the store",
+          reason: "fill and the other writer only set values in the store",
         },
-      },
+      }),
     ]);
     expect(problems).toContainEqual(
-      expect.stringContaining("does not name every producer (missing: refill)"),
+      expect.stringContaining("missing producer(s): refill"),
     );
   });
+
+  it("turns RED when the declared producer set invents a writer", () => {
+    const problems = problemsFor({ [FIXTURE]: TWO_WRITERS }, [
+      cacheDeclaration({ producers: ["fill", "refill", "ghost"] }),
+    ]);
+    expect(problems).toContainEqual(
+      expect.stringContaining("declared producer(s) not found: ghost"),
+    );
+  });
+
+  it("turns RED when the declared producer set repeats a writer", () => {
+    const problems = problemsFor({ [FIXTURE]: TWO_WRITERS }, [
+      cacheDeclaration({ producers: ["fill", "fill", "refill"] }),
+    ]);
+    expect(problems).toContainEqual(
+      expect.stringContaining("duplicate declared producer(s): fill"),
+    );
+  });
+
+  it("accepts an exact producer set", () => {
+    expect(
+      problemsFor({ [FIXTURE]: TWO_WRITERS }, [
+        cacheDeclaration({
+          producers: ["fill", "refill"],
+          disposition: {
+            kind: "exempt",
+            reason:
+              "fill and refill only set values in one store; no second representation exists",
+          },
+        }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("rejects a new writer even when the reason already names it", () => {
+    const timers = [
+      "class Timers {",
+      "  private live = new Map<string, number>();",
+      "  schedule(name: string): void { this.live.set(name, 1); }",
+      "  timeout(name: string): void { this.live.set(name, 2); }",
+      "  names(): string[] { return [...this.live.keys()]; }",
+      "}",
+    ].join("\n");
+    const declaration = cacheDeclaration({
+      storage: "this.live",
+      producers: ["schedule", "timeout"],
+      disposition: {
+        kind: "exempt",
+        reason:
+          "schedule and timeout are the only writers; names() only snapshots the keys of the registry",
+      },
+    });
+    expect(problemsFor({ [FIXTURE]: timers }, [declaration])).toEqual([]);
+    const injected = timers.replace(
+      "  names(): string[] { return [...this.live.keys()]; }",
+      '  names(): string[] {\n    this.live.set("x", 3);\n    return [...this.live.keys()];\n  }',
+    );
+    expect(problemsFor({ [FIXTURE]: injected }, [declaration])).toContainEqual(
+      expect.stringContaining("missing producer(s): names"),
+    );
+    const cleared = timers.replace(
+      "  names(): string[] { return [...this.live.keys()]; }",
+      '  clear(): void { this.live.set("x", 4); }\n  names(): string[] { return [...this.live.keys()]; }',
+    );
+    expect(problemsFor({ [FIXTURE]: cleared }, [declaration])).toContainEqual(
+      expect.stringContaining("missing producer(s): clear"),
+    );
+  });
+
+  it("catches a third writer injected into the real timer registry", () => {
+    const file = "foliplus/js/platform/timer.ts";
+    const source = SOURCES[file];
+    expect(source).toBeDefined();
+    const injected = source.replace(
+      "return [...live.keys()];",
+      'live.set("injected", {} as never);\n      return [...live.keys()];',
+    );
+    expect(injected).not.toBe(source);
+    expect(
+      problemsFor({ ...SOURCES, [file]: injected }, STORAGE_DECLARATIONS),
+    ).toContainEqual(expect.stringContaining("missing producer(s): names"));
+  }, 60_000);
 
   it("accepts a single commit funnel and rejects a reset outside it", () => {
     const committed = [
@@ -118,15 +218,14 @@ describe("injected second writer", () => {
       "  commit(key: string): void { this.store.set(key, 1); }",
       "}",
     ].join("\n");
-    const declaration: StorageDeclaration = {
-      file: FIXTURE,
-      storage: "this.store",
+    const declaration = cacheDeclaration({
+      producers: ["commit"],
       disposition: {
         kind: "funnel",
         funnels: ["commit"],
         reason: "commit is the one write path of the store",
       },
-    };
+    });
     expect(problemsFor({ [FIXTURE]: committed }, [declaration])).toEqual([]);
     const withReset = [
       "class Cache {",
@@ -142,20 +241,14 @@ describe("injected second writer", () => {
 });
 
 describe("declaration hygiene", () => {
-  const oneWriter = [
-    "class Cache {",
-    "  private store = new Map<string, number>();",
-    "  fill(key: string): void { this.store.set(key, 1); }",
-    "}",
-  ].join("\n");
-
   it("turns RED on a stale exemption for a storage that is not multi-write", () => {
-    const problems = problemsFor({ [FIXTURE]: oneWriter }, [
-      {
-        file: FIXTURE,
-        storage: "this.store",
-        disposition: { kind: "exempt", reason: "fill owns every write of the store" },
-      },
+    const problems = problemsFor({ [FIXTURE]: ONE_WRITER }, [
+      cacheDeclaration({
+        disposition: {
+          kind: "exempt",
+          reason: "fill owns every write of the store in this fixture",
+        },
+      }),
     ]);
     expect(problems).toContainEqual(
       expect.stringContaining("stale exemption - the storage is not multi-write"),
@@ -163,50 +256,95 @@ describe("declaration hygiene", () => {
   });
 
   it("turns RED on a declaration whose storage is gone", () => {
-    const problems = problemsFor({ [FIXTURE]: oneWriter }, [
-      {
-        file: FIXTURE,
-        storage: "this.retired",
-        disposition: {
-          kind: "funnel",
-          funnels: ["fill"],
-          reason: "fill is the declared commit point for the store",
-        },
-      },
+    const problems = problemsFor({ [FIXTURE]: ONE_WRITER }, [
+      cacheDeclaration({ storage: "this.retired" }),
     ]);
     expect(problems).toContainEqual(
       expect.stringContaining("stale declaration - no write found"),
     );
   });
 
-  it("turns RED on a classification label instead of a reason", () => {
-    const problems = problemsFor({ [FIXTURE]: oneWriter }, [
-      {
-        file: FIXTURE,
-        storage: "this.store",
+  it("turns RED on a reason that is only a classification label", () => {
+    const problems = problemsFor({ [FIXTURE]: ONE_WRITER }, [
+      cacheDeclaration({
         disposition: {
           kind: "funnel",
           funnels: ["fill"],
-          reason: "layer-scope mutable state owned by its module; not a derived cache",
+          reason: "not a derived cache",
         },
-      },
+      }),
     ]);
     expect(problems).toContainEqual(
-      expect.stringContaining("a classification label is not a reason"),
+      expect.stringContaining("reason is shorter than 40 characters"),
+    );
+  });
+
+  it("turns RED when producers are left to prose", () => {
+    const legacy = {
+      file: FIXTURE,
+      storage: "this.store",
+      disposition: {
+        kind: "funnel",
+        funnels: ["fill"],
+        reason: "fill is the one write path, as the reason enumerates it",
+      },
+    } as unknown as StorageDeclaration;
+    expect(problemsFor({ [FIXTURE]: ONE_WRITER }, [legacy])).toContainEqual(
+      expect.stringContaining("declare the producer set explicitly"),
+    );
+  });
+
+  it("turns RED on a duplicate declaration", () => {
+    const declaration = cacheDeclaration();
+    expect(
+      problemsFor({ [FIXTURE]: ONE_WRITER }, [declaration, declaration]),
+    ).toContainEqual(expect.stringContaining("duplicate declaration"));
+  });
+
+  it("turns RED on an ambiguous storage label", () => {
+    const collision = [
+      "function outer() {",
+      "  function same() {",
+      "    const state = new Map<string, number>();",
+      '    const write = () => { state.set("a", 1); };',
+      "    write();",
+      "  }",
+      "}",
+      "function other() {",
+      "  function same() {",
+      "    const state = new Map<string, number>();",
+      '    const write = () => { state.set("b", 2); };',
+      "    write();",
+      "  }",
+      "}",
+    ].join("\n");
+    expect(
+      problemsFor({ [FIXTURE]: collision }, [
+        cacheDeclaration({
+          storage: "same::state",
+          producers: ["write"],
+          disposition: {
+            kind: "funnel",
+            funnels: ["write"],
+            reason: "write is the one mutator of the per-scope state map",
+          },
+        }),
+      ]),
+    ).toContainEqual(
+      expect.stringContaining("storage label resolves to two declarations"),
     );
   });
 
   it("turns RED when a declared funnel stops writing", () => {
-    const problems = problemsFor({ [FIXTURE]: oneWriter }, [
-      {
-        file: FIXTURE,
-        storage: "this.store",
+    const problems = problemsFor({ [FIXTURE]: ONE_WRITER }, [
+      cacheDeclaration({
+        producers: ["commit"],
         disposition: {
           kind: "funnel",
           funnels: ["commit"],
           reason: "commit is the declared commit point for the store",
         },
-      },
+      }),
     ]);
     expect(problems).toContainEqual(
       expect.stringContaining("declared funnel commit no longer writes it"),
@@ -215,7 +353,7 @@ describe("declaration hygiene", () => {
 });
 
 describe("revision gate", () => {
-  const gated = [
+  const GATED = [
     "class Cache {",
     "  private store = new Map<string, number>();",
     "  private revision = 0;",
@@ -230,61 +368,37 @@ describe("revision gate", () => {
     "}",
   ].join("\n");
 
+  const revisionDeclaration = (checkedIn: string[]): StorageDeclaration =>
+    cacheDeclaration({
+      producers: ["fill", "refill"],
+      disposition: {
+        kind: "revision",
+        revision: "this.revision",
+        checkedIn,
+        reason:
+          "getFresh answers only when built === revision; fill and refill only set store rows and bump is the only revision write",
+      },
+    });
+
   it("accepts a declared reader that checks the revision first", () => {
     expect(
-      problemsFor({ [FIXTURE]: gated }, [
-        {
-          file: FIXTURE,
-          storage: "this.store",
-          disposition: {
-            kind: "revision",
-            revision: "this.revision",
-            checkedIn: ["getFresh"],
-            reason:
-              "getFresh answers only when built === revision; fill and refill only set store rows and bump is the only revision write",
-          },
-        },
-      ]),
+      problemsFor({ [FIXTURE]: GATED }, [revisionDeclaration(["getFresh"])]),
     ).toEqual([]);
   });
 
   it("turns RED when the declared reader does not check the revision", () => {
     expect(
-      problemsFor({ [FIXTURE]: gated }, [
-        {
-          file: FIXTURE,
-          storage: "this.store",
-          disposition: {
-            kind: "revision",
-            revision: "this.revision",
-            checkedIn: ["fill"],
-            reason:
-              "getFresh answers only when built === revision; bump is the only revision write",
-          },
-        },
-      ]),
+      problemsFor({ [FIXTURE]: GATED }, [revisionDeclaration(["fill"])]),
     ).toContainEqual(expect.stringContaining("is checked 0 times in fill"));
   });
 
   it("turns RED when a second reader checks the same revision", () => {
-    const second = gated.replace(
+    const second = GATED.replace(
       "  fill(key: string): void { this.store.set(key, 1); }",
       "  fill(key: string): void {\n    if (this.revision === 0) this.store.set(key, 1);\n  }",
     );
     expect(
-      problemsFor({ [FIXTURE]: second }, [
-        {
-          file: FIXTURE,
-          storage: "this.store",
-          disposition: {
-            kind: "revision",
-            revision: "this.revision",
-            checkedIn: ["getFresh"],
-            reason:
-              "getFresh answers only when built === revision; bump is the only revision write",
-          },
-        },
-      ]),
+      problemsFor({ [FIXTURE]: second }, [revisionDeclaration(["getFresh"])]),
     ).toContainEqual(expect.stringContaining("is also checked in fill"));
   });
 });
