@@ -184,6 +184,7 @@
 - `core/layer`: a throwing filter host callback is isolated at the public boundary, so it neither escapes into the plugin that reported a content change nor stops the other hosts on the layer from replaying; the guide now documents the real non-transactional failure contract ([#2472](https://github.com/Zeroto521/foliplus/pull/2472))
 - `SearchControl`: a custom geocode provider with relative endpoint URLs resolves them against its `base_url` or the page URL, so suggestions, address search and reverse geocode no longer crash on the URL and never request the current page; a non-2xx geocode response is a failed lookup instead of a cached result ([#2474](https://github.com/Zeroto521/foliplus/pull/2474))
 - `LayerControl`: a marker chassis colour or opacity edit keeps the glyph's FontAwesome family, so `icon_prefix="fa-regular"` no longer silently returns to the solid glyph, and a declared icon size scales the marker on reset instead of fading its pin ([#2481](https://github.com/Zeroto521/foliplus/pull/2481))
+- `core/interaction`: the element and document paths share one matcher and one consume, so a `once` shortcut fires only once after a matching key and a document-level `once` takes effect; a document-level observer entry (`preventDefault: false`) is broadcast to every matching map while an action is still consumed by exactly one map, and the cross-map Escape order is preserved ([#2485](https://github.com/Zeroto521/foliplus/pull/2485))
 
 ## [v0.4.1] (2026-10-18)
 
