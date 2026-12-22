@@ -240,30 +240,19 @@ class PaneManager {
     needRenderer: boolean,
     owner: string,
   ): { pane: HTMLElement | null; renderer: L.SVG | null } {
-    const held = this.paneLedger.get(paneName);
-    // Admission happens here, before any DOM or bookkeeping change: a pane
-    // another surface holds, or a pre-built pane that already paints foreign
-    // content, is not acquireable — the caller degrades instead of
-    // co-writing (or restyling) someone else's carrier.
-    if (held && held.owner !== owner) {
-      log.warn(
-        `pane "${paneName}" is held by surface ${held.owner}; refusing acquire from ${owner}`,
-      );
+    // Admission happens here, before any DOM or bookkeeping change. This is
+    // the one booking chokepoint, so every entry point (declared pane,
+    // discovered child, synthesized fallback, canvas face) passes the same
+    // gate; `canAcquirePane` is only the query face of it for callers that
+    // must decide before booking. Shared panes are refused here too: adopting
+    // one would stamp this layer's style class on every layer's carrier and
+    // make the first z write throw.
+    const refusal = this.acquireRefusal(paneName, owner);
+    if (refusal) {
+      log.warn(refusal);
       return { pane: null, renderer: null };
     }
-    if (!held) {
-      const existing = this.map.getPane(paneName);
-      if (existing && this.isForeignPane(paneName, existing)) {
-        // A pre-built pane that already paints content nobody here created:
-        // adopting it would restyle (class/z/focus) and export foreign DOM.
-        // Ownership is the ledger's element book, never the element's own CSS
-        // class — a class is a style stamp this tree writes, not a title deed.
-        log.warn(
-          `pane "${paneName}" already carries foreign content; refusing adoption from ${owner}`,
-        );
-        return { pane: null, renderer: null };
-      }
-    }
+    const held = this.paneLedger.get(paneName);
     let pane = this.map.getPane(paneName);
     if (!pane) {
       pane = this.map.createPane(paneName);
@@ -313,20 +302,36 @@ class PaneManager {
    *  forgot it. A caller that genuinely means "the pane name is my id"
    *  can say so. */
   canAcquirePane(paneName: string, selfId: string): boolean {
-    if (this.defaultPanes.has(paneName)) return false;
+    return this.acquireRefusal(paneName, selfId) === null;
+  }
+
+  /** Why `owner` cannot book `paneName`, or null when it can. The single
+   *  admission predicate: `canAcquirePane` answers it as a boolean at the
+   *  declaration edge, and `ensurePane` refuses with it at every booking, so
+   *  a new entry point cannot re-open the door by forgetting one rule.
+   *
+   *  A name is acquireable by `owner` when it is not a Leaflet shared pane,
+   *  not leased by another surface, and not a pre-built element painting
+   *  content this manager never adopted. */
+  private acquireRefusal(paneName: string, owner: string): string | null {
+    if (this.defaultPanes.has(paneName)) {
+      return `pane "${paneName}" is one of Leaflet's shared panes; refusing acquire from ${owner}`;
+    }
     const held = this.paneLedger.get(paneName);
-    if (held) return held.owner === selfId;
-    const existing = this.map.getPane(paneName);
-    if (!existing) return true;
-    // Ownership is the ledger's element book, never the CSS class stamp: a
-    // pane this manager created or adopted stays ours across a lease release
-    // (the unregister/re-register cycle re-adopts it, children included),
-    // while a stamped element left by a retired manager is foreign — adopting
-    // it on a class alone is the DOM readback this book replaces. A plain
-    // pane with content is somebody else's; an empty one is a caller
-    // preparing for its layer.
-    if (this.paneLedger.ownsElement(paneName)) return true;
-    return existing.childElementCount === 0;
+    if (held && held.owner !== owner) {
+      return `pane "${paneName}" is held by surface ${held.owner}; refusing acquire from ${owner}`;
+    }
+    if (!held) {
+      const existing = this.map.getPane(paneName);
+      if (existing && this.isForeignPane(paneName, existing)) {
+        // A pre-built pane that already paints content nobody here created:
+        // adopting it would restyle (class/z/focus) and export foreign DOM.
+        // Ownership is the ledger's element book, never the element's own CSS
+        // class — a class is a style stamp this tree writes, not a title deed.
+        return `pane "${paneName}" already carries foreign content; refusing adoption from ${owner}`;
+      }
+    }
+    return null;
   }
 
   /** Whether `owner` holds the live lease on `paneName` — the write-side twin
