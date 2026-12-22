@@ -231,6 +231,61 @@ describe.skipIf(!distReady)("build artifacts", () => {
     expect(content).toContain("foliplus.platform");
   });
 
+  it("common JS publishes a usable storage helper surface on the runtime global", () => {
+    // Custom inline controls read window.foliplus.platform.storage: they have
+    // no module loader, so the global is their whole API. Execute the real
+    // artifact (with the same Leaflet stub the unit tests use) in a fresh
+    // jsdom page and exercise the helpers, so a registry that publishes only
+    // the names components import fails here instead of in a downstream page.
+    const { JSDOM, VirtualConsole } = require("jsdom");
+    const content = readFileSync(resolve(distDir, "foliplus-common.min.js"), "utf-8");
+    const page = new JSDOM("<!doctype html><html><body></body></html>", {
+      url: "http://localhost/",
+      runScripts: "outside-only",
+      pretendToBeVisual: true,
+      virtualConsole: new VirtualConsole(),
+    });
+    try {
+      page.window.L = window.L;
+      page.window.eval(content);
+      const storage = page.window.foliplus.platform.storage;
+      expect(Object.keys(storage).sort()).toEqual([
+        "loadRecord",
+        "removeRecord",
+        "saveRecord",
+        "scopedStorageKey",
+      ]);
+      // The published functions are the real ones, not empty placeholders.
+      expect(storage.saveRecord("record", { a: 1 })).toBe(true);
+      expect(storage.loadRecord("record")).toEqual({ a: 1 });
+      expect(storage.removeRecord("record")).toBe(true);
+      expect(storage.removeRecord("record")).toBe(false);
+      expect(storage.loadRecord("record")).toBeNull();
+      const map = { getContainer: () => ({ id: "map-7" }) };
+      expect(storage.scopedStorageKey(map, "layer_doc")).toBe(
+        "foliplus_layer_doc_map-7",
+      );
+      // The documented fallback contract: a broken backend reports, never throws.
+      Object.defineProperty(page.window.Storage.prototype, "setItem", {
+        configurable: true,
+        value: () => {
+          throw new Error("quota");
+        },
+      });
+      expect(storage.saveRecord("record", { a: 1 })).toBe(false);
+      Object.defineProperty(page.window.Storage.prototype, "getItem", {
+        configurable: true,
+        value: () => {
+          throw new Error("blocked");
+        },
+      });
+      expect(storage.loadRecord("record")).toBeNull();
+      expect(storage.removeRecord("record")).toBe(false);
+    } finally {
+      page.window.close();
+    }
+  });
+
   it("component JS does NOT bundle common modules", () => {
     const content = readFileSync(
       resolve(distDir, "foliplus-ScaleControl.min.js"),
@@ -421,11 +476,22 @@ describe("minify invariant", () => {
 
 const gateRoots: string[] = [];
 
+// A minimal platform/storage.ts: the build validates the declared public
+// runtime surface against the source tree before generating the registry, and
+// these gate tests are about the registry assertion that runs afterwards.
+const GATE_STORAGE = [
+  "export const scopedStorageKey = () => {};",
+  "export const loadRecord = () => {};",
+  "export const saveRecord = () => {};",
+  "export const removeRecord = () => {};",
+].join("\n");
+
 /** A throwaway project root with a foliplus/js + foliplus/css source tree. */
 const gateTree = (files: Record<string, string>): string => {
   const root = mkdtempSync(join(tmpdir(), "build-gate-"));
   gateRoots.push(root);
-  for (const [rel, content] of Object.entries(files)) {
+  const tree = { "foliplus/js/platform/storage.ts": GATE_STORAGE, ...files };
+  for (const [rel, content] of Object.entries(tree)) {
     const abs = resolve(root, rel);
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, content);

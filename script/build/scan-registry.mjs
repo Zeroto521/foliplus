@@ -5,9 +5,11 @@
  *
  * Scans component .ts files for imports from #core/*, #platform/*, and
  * #foliplus/BaseControl.js — both targeted named imports and import * as
- * (resolved via property-access patterns).  Output registers only the
- * exports used by components on window.foliplus.core / .platform / BaseControl,
- * enabling esbuild to tree-shake unused exports from component bundles.
+ * (resolved via property-access patterns).  Output registers the exports used
+ * by components on window.foliplus.core / .platform / BaseControl, enabling
+ * esbuild to tree-shake unused exports from component bundles, plus the
+ * explicitly declared public runtime surface (PUBLIC_RUNTIME_EXPORTS) that
+ * custom inline scripts read off the same globals.
  *
  * The scan is script/build/import-scan.mjs, shared with
  * script/build/global-namespace-plugin.mjs: this file publishes a name on
@@ -201,6 +203,70 @@ const collectExportedNames = (filePath, seen = new Set(), depth = 0) => {
   return names;
 };
 
+/** The shared runtime's public surface, independent of what components import.
+ *
+ *  `window.foliplus.<tier>.<module>` is the only entry point for custom inline
+ *  scripts (they cannot import modules), so a helper that components happen not
+ *  to import would otherwise be tree-shaken out of the runtime bundle while the
+ *  docs still point at it. Each entry classifies the module's COMPLETE export
+ *  surface: `public` names are merged into the generated registry (so they are
+ *  always published) and `internal` names are the explicit decision not to.
+ *  Generation fails when a classified name is not exported or an export is not
+ *  classified, so a new export cannot silently skip the decision.
+ *
+ *  This widens the shared runtime only. Component bundles still externalize to
+ *  the global and tree-shake to their own imports
+ *  (script/build/global-namespace-plugin.mjs). */
+const PUBLIC_RUNTIME_EXPORTS = {
+  "platform/storage": {
+    public: ["loadRecord", "removeRecord", "saveRecord", "scopedStorageKey"],
+    internal: [],
+  },
+};
+
+/** Merge the declared public runtime surface into a used-export map.
+ *  @param {Record<string, string[]>} usedExports
+ *  @returns {Record<string, string[]>} */
+const mergePublicRuntimeExports = usedExports => {
+  const merged = {};
+  for (const [spec, names] of Object.entries(usedExports)) merged[spec] = [...names];
+  for (const [spec, surface] of Object.entries(PUBLIC_RUNTIME_EXPORTS)) {
+    if (surface.public.length === 0) continue;
+    merged[spec] = [...new Set([...(merged[spec] || []), ...surface.public])].sort();
+  }
+  return merged;
+};
+
+/** Every mismatch between the declared public runtime surface and the source
+ *  modules it names; empty means the declaration is complete and accurate.
+ *  @param {string} srcDir
+ *  @returns {string[]} */
+const publicRuntimeProblems = srcDir => {
+  const problems = [];
+  for (const [spec, surface] of Object.entries(PUBLIC_RUNTIME_EXPORTS)) {
+    const file = resolve(srcDir, `${spec}.ts`);
+    if (!existsSync(file)) {
+      problems.push(`${spec}: module is missing (${file})`);
+      continue;
+    }
+    const exported = collectExportedNames(file);
+    const classified = new Set([...surface.public, ...surface.internal]);
+    for (const name of [...classified].sort()) {
+      if (!exported.has(name)) {
+        problems.push(`${spec}: "${name}" is classified but not exported`);
+      }
+    }
+    for (const name of [...exported].sort()) {
+      if (!classified.has(name)) {
+        problems.push(
+          `${spec}: "${name}" is exported but not classified as public or internal`,
+        );
+      }
+    }
+  }
+  return problems;
+};
+
 /** Fail the build when a component imports a name the ui barrel does not
  *  re-export. The barrel namespace is generated from the same scan, so an
  *  import and its published name normally stay in lockstep; the only way they
@@ -312,6 +378,20 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     .sort();
 
   const usedExports = componentUsedExports(resolve(sourceDir, "control"));
+  const publicProblems = publicRuntimeProblems(sourceDir);
+  if (publicProblems.length) {
+    throw new Error(
+      [
+        "public runtime surface is out of sync with the source modules:",
+        ...publicProblems.map(problem => `  - ${problem}`),
+        "Update PUBLIC_RUNTIME_EXPORTS in script/build/scan-registry.mjs.",
+      ].join("\n"),
+    );
+  }
+  // What the runtime publishes: the component scan plus the declared public
+  // surface. The loops below emit this map, so a public name is never dropped
+  // just because no component imports it.
+  const publishedExports = mergePublicRuntimeExports(usedExports);
 
   // Track every name already imported so a same-named export from a
   // different module is aliased instead of collapsing (esbuild keeps only
@@ -333,7 +413,7 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
   ];
 
   for (const sub of coreSubs) {
-    const names = new Set(usedExports[`core/${sub}`] || []);
+    const names = new Set(publishedExports[`core/${sub}`] || []);
     // A component import of `#core/<sub>/<file>.js` shims to the same
     // `foliplus.core.<sub>` namespace in global-namespace-plugin (its rule
     // keys on the first path segment), but canonicalSpec files it under
@@ -343,9 +423,9 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     // pulls from the sub's index.js,
     // so a name the barrel does not re-export fails the build loudly
     // instead of silently shimming to undefined.
-    for (const key of Object.keys(usedExports)) {
+    for (const key of Object.keys(publishedExports)) {
       if (key.startsWith(`core/${sub}/`)) {
-        for (const n of usedExports[key]) names.add(n);
+        for (const n of publishedExports[key]) names.add(n);
       }
     }
     const sorted = [...names].sort();
@@ -361,7 +441,7 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
   }
 
   for (const name of coreSingleFiles) {
-    const names = usedExports[`core/${name}`] || [];
+    const names = publishedExports[`core/${name}`] || [];
     if (names.length === 0) continue;
     emitNamespace(
       lines,
@@ -374,7 +454,7 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
   }
 
   for (const name of commonModules) {
-    const names = usedExports[`platform/${name}`] || [];
+    const names = publishedExports[`platform/${name}`] || [];
     if (names.length === 0) continue;
     emitNamespace(
       lines,
@@ -387,7 +467,7 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
   }
 
   for (const name of uiModules) {
-    const names = usedExports[`ui/${name}`] || [];
+    const names = publishedExports[`ui/${name}`] || [];
     if (names.length === 0) continue;
     emitNamespace(
       lines,
@@ -409,7 +489,7 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
   // "foliplus.ui".
   // This is separate from the per-module loop, which still handles direct
   // ui/<name>.js imports (a few build-script tests import those directly).
-  const barrelNames = usedExports["ui"] || [];
+  const barrelNames = publishedExports["ui"] || [];
   if (barrelNames.length > 0) {
     assertBarrelExports(sourceDir, "ui", barrelNames);
     // A flat publish cannot host a per-module key with the same name as a
@@ -429,7 +509,7 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     emitNamespace(lines, usedNames, "ui", `ui`, barrelNames, "#ui/index.js");
   }
 
-  const baseNames = usedExports["foliplus/BaseControl"] || ["BaseControl"];
+  const baseNames = publishedExports["foliplus/BaseControl"] || ["BaseControl"];
   if (baseNames.length > 0) {
     // BaseControl publishes the class itself, not a { BaseControl } wrapper:
     // foliplus.BaseControl IS the class, so a consumer can write
@@ -443,16 +523,17 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
   }
 
   writeFileSync(resolve(buildDir, "_shared-registry.ts"), lines.join("\n"), "utf-8");
-  // The scan is recorded next to the registry so build.mjs (and the build gate
-  // test) can assert the generated text covers every spec without a second,
-  // drifting scan. Kept as output for backward compatibility; callers that can
-  // now import this module also receive the same map as a return value.
+  // The published map (component scan + declared public surface) is recorded
+  // next to the registry so build.mjs (and the build gate test) can assert the
+  // generated text covers every spec without a second, drifting scan. Kept as
+  // output for backward compatibility; callers that can now import this module
+  // also receive the same map as a return value.
   writeFileSync(
     resolve(buildDir, "registry-used-exports.json"),
-    `${JSON.stringify(usedExports, null, 2)}\n`,
+    `${JSON.stringify(publishedExports, null, 2)}\n`,
     "utf-8",
   );
-  return { usedExports, lineCount: lines.length };
+  return { usedExports: publishedExports, lineCount: lines.length };
 };
 
 /** The human summary line for a completed scan, as pure data. Kept out of

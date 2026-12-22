@@ -183,12 +183,27 @@ import { HIDDEN } from "#core/layer/index.js";
 });
 
 describe("generateRegistry", () => {
-  /** Build a fake foliplus/js tree and return (jsDir, outputDir). */
-  function buildFakeTree(files: Record<string, string>): [string, string] {
+  // platform/storage.ts as the real module declares it. generateRegistry
+  // validates PUBLIC_RUNTIME_EXPORTS against this file, so every fake tree
+  // carries it unless a test deliberately overrides or removes it.
+  const STORAGE_MODULE = [
+    "export const scopedStorageKey = () => {};",
+    "export const loadRecord = () => {};",
+    "export const saveRecord = () => {};",
+    "export const removeRecord = () => {};",
+  ].join("\n");
+
+  /** Build a fake foliplus/js tree and return (jsDir, outputDir). `seed`
+   *  supplies files a test does not name itself (default: the storage module);
+   *  pass `{}` to build a tree without it. */
+  function buildFakeTree(
+    files: Record<string, string>,
+    seed: Record<string, string> = { "platform/storage.ts": STORAGE_MODULE },
+  ): [string, string] {
     tmpDir = PATH.join(OS.tmpdir(), `scan-registry-gen-${Date.now()}`);
     const jsDir = PATH.join(tmpDir, "js");
     mkdirSync(jsDir, { recursive: true });
-    for (const [relative, content] of Object.entries(files)) {
+    for (const [relative, content] of Object.entries({ ...seed, ...files })) {
       const filePath = PATH.join(jsDir, relative);
       mkdirSync(PATH.dirname(filePath), { recursive: true });
       writeFileSync(filePath, content, "utf-8");
@@ -228,6 +243,64 @@ describe("generateRegistry", () => {
     expect(output).not.toContain("window.foliplus.platform = {};");
     expect(output).not.toMatch(/window\.foliplus\.core\[[^\]]+\] = \{/);
     expect(output).toMatch(/window\.foliplus\.ui\[key\] \?\?= value;/);
+  });
+
+  it("publishes the whole public storage surface even when a component imports one name", () => {
+    // The declared global contract is independent of the component scan: an
+    // inline custom control cannot import modules, so every public storage
+    // helper must stay on window.foliplus.platform.storage even if the only
+    // component import in the tree is scopedStorageKey.
+    const [jsDir, buildDir] = buildFakeTree({
+      "platform/dom.ts": `export const dom = {};\nexport const unusedByComponents = {};`,
+      "core/empty.ts": ``,
+      "control/MyComponent/index.ts": `
+        import { scopedStorageKey } from "#platform/storage.js";
+        import { dom } from "#platform/dom.js";
+        const key = scopedStorageKey(map, "x");
+        const node = dom;
+      `,
+    });
+    generateRegistry(jsDir, buildDir);
+    const output = readRegistry(buildDir);
+    expect(output).toContain(
+      'import { loadRecord, removeRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";',
+    );
+    expect(output).toMatch(
+      /window\.foliplus\.platform\["storage"\] \?\?= \{ [^}]*loadRecord[^}]*removeRecord[^}]*saveRecord[^}]*scopedStorageKey[^}]* \};/,
+    );
+    // Other modules still publish exactly what components import.
+    expect(output).toContain('window.foliplus.platform["dom"] ??= { dom };');
+    expect(output).not.toContain("unusedByComponents");
+  });
+
+  it("fails when a classified public name is not exported by its module", () => {
+    const [jsDir, buildDir] = buildFakeTree({
+      "platform/storage.ts": `export const scopedStorageKey = () => {};`,
+      "core/empty.ts": ``,
+    });
+    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
+      /platform\/storage: "loadRecord" is classified but not exported/,
+    );
+  });
+
+  it("fails when a module export is not classified as public or internal", () => {
+    const [jsDir, buildDir] = buildFakeTree({
+      "platform/storage.ts": `${STORAGE_MODULE}\nexport const newHelper = () => {};`,
+      "core/empty.ts": ``,
+    });
+    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
+      /platform\/storage: "newHelper" is exported but not classified/,
+    );
+  });
+
+  it("fails when a declared public module is missing from the tree", () => {
+    const [jsDir, buildDir] = buildFakeTree(
+      { "platform/dom.ts": `export const dom = {};`, "core/empty.ts": `` },
+      {},
+    );
+    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
+      /platform\/storage: module is missing/,
+    );
   });
 
   it("defaults both paths to the real tree when called with no arguments", () => {
