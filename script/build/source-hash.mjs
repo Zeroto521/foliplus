@@ -54,6 +54,7 @@ const BUILD_INPUTS = [
 
 /** Checks and reporters around the build; excluded from sourceHash. */
 const GATE_SCRIPTS = [
+  "script/build/build-exit.mjs",
   "script/build/bundle-fuse.mjs",
   "script/build/bundle-size-check.mjs",
   "script/build/bundle-size-lib.mjs",

@@ -31,6 +31,13 @@
  * test/python/* and below, script/*.py). Any other non-JS file (markdown,
  * yaml, config) is skipped too.
  *
+ * A changed JS/TS or Python file with no record in its coverage report is
+ * scored as fully uncovered, never dropped from the denominator: a new file
+ * with no test would otherwise leave the patch and let the mirror print OK for
+ * a patch it cannot score. Paths that codecov.yaml's coverage.ignore excludes
+ * (test/**, doc/**, foliplus/css/**) are outside codecov's patch scope and stay
+ * skipped.
+ *
  * Why this is not wired into `make gate`: 94e3b1f0 reverted the make gate
  * target because "CI already covers all checks independently" — the CI
  * workflows run lint / format / typecheck / tests as separate jobs, so a
@@ -38,7 +45,11 @@
  * stays a standalone check; run it before push.
  */
 import { parseArgs as parseCliArgs } from "../args.mjs";
-import { DEFAULT_CONFIG, readCodecovConfig } from "./codecov-config.mjs";
+import {
+  DEFAULT_CONFIG,
+  parseCodecovConfig,
+  readCodecovConfig,
+} from "./codecov-config.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -329,10 +340,9 @@ const parseCobertura = (text, cwd, pathExists = p => fs.existsSync(p)) => {
  */
 const reportFile = (f, side) => {
   const covName = side === "Python" ? "Python coverage" : "coverage";
-  const nonLabel = side === "Python" ? "non-Python" : "non-JS";
   if (f.status === "no-coverage") {
     console.log(
-      `  ${f.file}: not in the ${covName} report (excluded or ${nonLabel}) — skipped`,
+      `  ${f.file}: not in the ${covName} report — all ${f.missing.length} added ${f.missing.length === 1 ? "line" : "lines"} counted as uncovered`,
     );
   } else {
     if (f.missing.length) {
@@ -348,6 +358,10 @@ const reportFile = (f, side) => {
 
 /**
  * Compute patch coverage.
+ *
+ * A file with no coverage entry is scored as fully uncovered: every added line
+ * enters the miss count. Skipping it instead would remove it from the
+ * denominator, so a patch made only of unmeasured files would report 100%.
  * @param diffAdded Map<relPath, Set<line>> (repo-relative, forward slashes)
  * @param covByRel Map<relPath, { lines, partials }> (repo-relative keys)
  * @returns { files, covered, uncovered, total, pct, missing }
@@ -361,7 +375,19 @@ const computePatch = (diffAdded, covByRel) => {
   for (const [rel, lines] of diffAdded) {
     const entry = covByRel.get(slash(rel));
     if (!entry) {
-      files.push({ file: rel, status: "no-coverage" });
+      const missLines = [...lines].sort((a, b) => a - b);
+      files.push({
+        file: rel,
+        status: "no-coverage",
+        covered: 0,
+        uncovered: missLines.length,
+        partial: 0,
+        partialLines: [],
+        missing: missLines,
+        partials: [],
+      });
+      uncovered += missLines.length;
+      missing.push({ file: rel, lines: missLines });
       continue;
     }
     let cov = 0;
@@ -418,6 +444,19 @@ const readPatchTarget = (cwd = process.cwd()) => {
   return config.patch / 100;
 };
 
+/**
+ * codecov.yaml's coverage.ignore globs, or [] when the file is absent.
+ * parseCodecovConfig (not readCodecovConfig) is enough: the ignore list does
+ * not depend on the status keys readPatchTarget requires.
+ */
+const readIgnoreGlobs = (cwd = process.cwd()) => {
+  const configPath = path.resolve(cwd, DEFAULT_CONFIG);
+  if (!fs.existsSync(configPath)) {
+    return [];
+  }
+  return parseCodecovConfig(fs.readFileSync(configPath, "utf-8")).ignore;
+};
+
 const CLI_SPEC = {
   base: { type: "string", default: DEFAULT_BASE, desc: "Base ref" },
   threshold: { type: "number", desc: "Patch target override (percent)" },
@@ -467,6 +506,8 @@ const printHelp = () => {
       "Python coverage by `make test-python-fast` (coverage.xml). A mixed",
       "JS+Python patch needs both reports. Uncovered added lines are scored",
       "per side and the patch fails when either side is below the threshold.",
+      "A changed source file with no record in its report counts as fully",
+      "uncovered; paths matching codecov.yaml coverage.ignore are skipped.",
       "Exit 0 when the patch meets the threshold, 1 when it does not (uncovered",
       "added lines listed), 2 on an environment error.",
     ].join("\n"),
@@ -525,12 +566,17 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
   }
   // Scope split: JS/TS files are scored against the vitest report; Python
   // files (.py, test/python/) are scored against the pytest Cobertura report.
-  // Other files (markdown, yaml, configs) are out of scope and skipped.
+  // codecov.yaml-ignored paths (test/**, doc/**, foliplus/css/**) are outside
+  // codecov's patch scope; other files (markdown, yaml, configs) are skipped.
+  const ignoreGlobs = readIgnoreGlobs(opts.cwd);
   const jsFiles = new Map();
   const pythonFiles = new Map();
+  const ignoredFiles = [];
   const otherFiles = [];
   for (const [rel, lines] of diffAdded) {
-    if (isPythonFile(rel)) {
+    if (ignoreGlobs.some(pattern => path.matchesGlob(slash(rel), pattern))) {
+      ignoredFiles.push(rel);
+    } else if (isPythonFile(rel)) {
       pythonFiles.set(rel, lines);
     } else if (isJsFile(rel)) {
       jsFiles.set(rel, lines);
@@ -542,6 +588,9 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
 
   // Report out-of-scope files first so a non-code change is visibly a skip,
   // not a silent pass.
+  for (const f of ignoredFiles) {
+    console.log(`  ${f}: skipped: ignored by codecov.yaml coverage.ignore`);
+  }
   for (const f of otherFiles) {
     console.log(`  ${f}: skipped: not in a coverage report (excluded or non-code)`);
   }

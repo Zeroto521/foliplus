@@ -103,7 +103,27 @@ afterAll(() => {
   container.remove();
 });
 
-describe("FullscreenControl entry — pseudo session teardown", () => {
+describe("FullscreenControl entry — pseudo session lifecycle", () => {
+  it("ends an active pseudo session on a real Escape keydown", () => {
+    // hide_self hides the toggle in pseudo mode, so the keyboard is the only
+    // exit a real user has. Dispatch the event the browser would.
+    const fsBtn = container.querySelector(`.${CLASSES.TOGGLE}`) as HTMLButtonElement;
+    fsBtn.click();
+    expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(true);
+
+    const escape = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(escape);
+
+    expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
+    // The fallback must not cancel a key the browser may still need for a
+    // native fullscreen exit: it ends pseudo mode, it does not own Esc.
+    expect(escape.defaultPrevented).toBe(false);
+  });
+
   it("releases the pseudo session when the control is removed mid-session", () => {
     // Native fullscreen is unavailable (the setup stub exposes no
     // fullscreenEnabled), so the first toggle click takes the pseudo branch.
