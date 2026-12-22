@@ -32,8 +32,9 @@
  *
  * Known limits: only the literal `process.argv` spelling is tracked. Reaching
  * the vector through an alias of `process` itself (`const p = process;
- * p.argv[1]`) or through `globalThis` is not detected, and template
- * interpolations are masked as a whole. Do not do those things.
+ * p.argv[1]`) or through `globalThis` is not detected. Regex-vs-division is
+ * decided from the preceding token, so an exotic regex position can still
+ * confuse the masking. Do not do those things.
  *
  * Usage: node script/check/cli-entry.mjs [root]
  *   Prints each violation as file:line: message and exits 1 on any.
