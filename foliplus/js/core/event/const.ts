@@ -142,6 +142,15 @@ const EVENT_POLICY = {
   [EVENTS.LAYER_FILTER_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
 } satisfies Partial<Record<EventName, EventPolicy>>;
 
+/** Static policy of a core-owned event, or undefined for an unknown name.
+ *  Own-key read: the table is a plain object, so `constructor`/`__proto__`
+ *  would otherwise resolve to Object.prototype members that are not policies.
+ *  One predicate for every lookup site, so the guard cannot drift apart. */
+const coreEventPolicy = (event: string): EventPolicy | undefined =>
+  Object.hasOwn(EVENT_POLICY, event)
+    ? (EVENT_POLICY as Record<string, EventPolicy>)[event]
+    : undefined;
+
 /** The `void` arms of EventPayloadMap, derived from the type map itself so the
  *  two can never drift: every void entry must appear in the flags object below
  *  and no payload event may (a missing key fails the `satisfies` check with
@@ -212,6 +221,7 @@ export {
   EVENTS,
   EVENT_POLICY,
   EVENT_POLICY_KIND,
+  coreEventPolicy,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   SYSTEM_VIA,

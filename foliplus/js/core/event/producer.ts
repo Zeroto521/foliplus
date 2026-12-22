@@ -17,6 +17,7 @@ import {
   type EventPolicy,
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
+  coreEventPolicy,
   isVoidEvent,
 } from "./const.js";
 import type { EventOrigin, EventPayloadMap } from "./type.js";
@@ -131,7 +132,7 @@ const originOf = (): EventOrigin => ({
 const eventValues: ReadonlySet<string> = new Set(Object.values(EVENTS));
 
 const isControlEvent = (name: string): name is ControlEventName =>
-  eventValues.has(name) && !Object.hasOwn(EVENT_POLICY, name);
+  eventValues.has(name) && coreEventPolicy(name) === undefined;
 
 /** Why `channel` is not a legal local name, or null. The wire length is
  *  bounded by the separate namespace (64) and channel (48) caps. */

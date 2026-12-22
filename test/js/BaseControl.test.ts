@@ -178,6 +178,60 @@ describe("BaseControl", () => {
     ctrl.onRemove();
   });
 
+  it("releases the owner when a component event claim conflicts", () => {
+    // `own()` throws when another owner already holds the event. That happens
+    // after registerOwner succeeded, so a failed onAdd must release the owner
+    // handle again: otherwise the namespace stays registered with a dead
+    // control and every later mount of it is refused.
+    class HolderCtrl extends BaseControl {
+      static ownerNamespace = "acme.holder";
+      static ownerEvents = [
+        {
+          name: EVENTS.EXPORT_FINISHED,
+          policy: { kind: "terminal" as const },
+        },
+      ];
+      buildDOM() {
+        return document.createElement("div");
+      }
+    }
+    const holder = new HolderCtrl();
+    holder._map = map;
+    holder.onAdd();
+    try {
+      class ConflictCtrl extends BaseControl {
+        static ownerNamespace = "acme.conflict";
+        static ownerEvents = [
+          {
+            name: EVENTS.EXPORT_FINISHED,
+            policy: { kind: "terminal" as const },
+          },
+        ];
+        buildDOM() {
+          return document.createElement("div");
+        }
+      }
+      const conflict = new ConflictCtrl();
+      conflict._map = map;
+      expect(() => conflict.onAdd()).toThrow(/already claimed/);
+
+      // A different provider (class name) can only claim the namespace if the
+      // failed mount released it; a leaked handle would answer "already owned".
+      class AfterCtrl extends BaseControl {
+        static ownerNamespace = "acme.conflict";
+        buildDOM() {
+          return document.createElement("div");
+        }
+      }
+      const after = new AfterCtrl();
+      after._map = map;
+      expect(() => after.onAdd()).not.toThrow();
+      after.onRemove();
+    } finally {
+      holder.onRemove();
+    }
+  });
+
   it("claims owner identity when the event runtime cannot mount", () => {
     const degraded = { on: vi.fn(), off: vi.fn() } as any;
     ensureOwnerApi(degraded);

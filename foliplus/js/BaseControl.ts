@@ -138,8 +138,8 @@ class BaseControl extends L.Control {
     this.ac = new AbortController();
     this.removed = false;
     // Claim the namespace before the DOM/build runs: a manager constructed
-    // from buildDOM may need its producer during construction. A build that
-    // throws releases the claim again in the catch below.
+    // from buildDOM may need its producer during construction. Any failure
+    // inside the mounting try (a claim conflict included) releases it below.
     let events: ReturnType<typeof ensureEvents> | null = null;
     try {
       events = ensureEvents(this._map);
@@ -147,8 +147,8 @@ class BaseControl extends L.Control {
       // A lightweight stub map has no bus; a namespace-owning control then
       // has no producer, which its manager must tolerate in that environment.
     }
-    if (this._map) this.bindOwner(events);
     try {
+      if (this._map) this.bindOwner(events);
       const container = this.buildDOM?.() ?? this.build?.() ?? dom.el("div");
       L.DomEvent.disableClickPropagation(container);
       L.DomEvent.disableScrollPropagation(container);
