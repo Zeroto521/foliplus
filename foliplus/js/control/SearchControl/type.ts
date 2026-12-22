@@ -13,12 +13,6 @@ import type { ListCursor } from "#ui/index.js";
 /** Search type: coordinate pair or address keyword. */
 type SearchType = (typeof MODE)[keyof typeof MODE];
 
-/** Cached address result: the raw item + its formatted display name. */
-interface AddressResult {
-  item: SuggestItem;
-  displayName: string;
-}
-
 /** A single entry in the user's search history, persisted to localStorage. */
 interface SearchHistoryEntry {
   /**
@@ -108,10 +102,4 @@ interface SearchControl extends BaseControl {
   setMode(newMode: string): void;
 }
 
-export type {
-  AddressResult,
-  ResultItem,
-  SearchControl,
-  SearchHistoryEntry,
-  SearchType,
-};
+export type { ResultItem, SearchControl, SearchHistoryEntry, SearchType };
