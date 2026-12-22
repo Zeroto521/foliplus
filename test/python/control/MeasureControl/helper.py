@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import re
-
 import folium
-from conftest import make_browser_page, snippet
+from conftest import _capture_controls, _js, make_browser_page, snippet
 
 from foliplus._cdn_loader import load_cdn
 
@@ -34,8 +32,7 @@ def _make_page(browser, tmp_path, show_bearing=True, export_format="geojson"):
 
     Injects the test hooks that every browser test reads back:
     ``window.__measureCtrl`` (the control instance), ``window.__measureManager``
-    (its lazily-created manager), ``window.__map``, and
-    ``window.__measureStorageKey`` (STORAGE.KEY).
+    (its lazily-created manager) and ``window.__map``.
     """
     from foliplus import LayerControl, MeasureControl
 
@@ -44,20 +41,13 @@ def _make_page(browser, tmp_path, show_bearing=True, export_format="geojson"):
     MeasureControl(show_bearing=show_bearing, export_format=export_format).add_to(m)
 
     html = m.get_root().render()
-    # The manager is created lazily by the control's getter during addTo, so
-    # expose the control first and read back its manager via `mgr` (dev build
-    # keeps these names).
-    html, n = re.subn(
-        r"(new MeasureControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-        r"window.__measureCtrl = \1 "
-        r"window.__measureManager = window.__measureCtrl.mgr; "
-        r"window.__map = map; "
-        r"window.__measureStorageKey = STORAGE.KEY;",
-        html,
-        count=1,
-    )
-    assert n == 1, "MeasureControl instantiation not found in rendered HTML"
     html = _stub_cdn(html, {"turf": _TURF_STUB})
+    # The manager is created lazily by the control's getter, so the expose
+    # script resolves the mounted control by CONFIG.name and reads `mgr`.
+    html = _capture_controls(html)
+    html = html.replace(
+        "</html>", f"<script>{_js('_probe/_expose_measure_ctrl')}</script></html>"
+    )
     page, errors = make_browser_page(browser, tmp_path, html, "measure")
     page.wait_for_selector(".foliplus-measure-ctrl", state="attached", timeout=10000)
     return page, errors

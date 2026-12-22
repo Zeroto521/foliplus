@@ -25,11 +25,10 @@ from __future__ import annotations
 
 import inspect
 import json
-import re
 
 import folium
 import pytest
-from conftest import _js, make_browser_page, use_page
+from conftest import _capture_controls, _js, make_browser_page, use_page
 
 from foliplus import MeasureControl
 
@@ -133,7 +132,7 @@ def _select(page, values):
     # Capability writes are queued: wait for the frame to flush before the
     # read, so the model observed here is the last committed value.
     page.wait_for_function(
-        "() => window.__measureManager.filterFrame.pending() === 0",
+        _js("MeasureControl/wait_filter_frame_settled"),
         timeout=5000,
     )
     return page.evaluate(READ_STATE)
@@ -185,7 +184,7 @@ class TestMeasureTypeFilterBrowser:
 
             assert page.evaluate(CLEAR)
             page.wait_for_function(
-                "() => window.__measureManager.filterFrame.pending() === 0",
+                _js("MeasureControl/wait_filter_frame_settled"),
                 timeout=5000,
             )
             cleared = page.evaluate(READ_STATE)
@@ -273,7 +272,7 @@ class TestMeasureTypeFilterBrowser:
 
             assert page.evaluate(CLEAR)
             page.wait_for_function(
-                "() => window.__measureManager.filterFrame.pending() === 0",
+                _js("MeasureControl/wait_filter_frame_settled"),
                 timeout=5000,
             )
             cleared = page.evaluate(READ_STATE)
@@ -508,17 +507,11 @@ def _declared_make_page(browser, tmp_path, **ctrl_kwargs):
     MeasureControl(**ctrl_kwargs).add_to(m)
 
     html = m.get_root().render()
-    html, n = re.subn(
-        r"(new MeasureControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-        r"window.__measureCtrl = \1 "
-        r"window.__measureManager = window.__measureCtrl.mgr; "
-        r"window.__map = map; "
-        r"window.__measureStorageKey = STORAGE.KEY;",
-        html,
-        count=1,
-    )
-    assert n == 1, "MeasureControl instantiation not found in rendered HTML"
     html = _stub_cdn(html, {"turf": _TURF_STUB})
+    html = _capture_controls(html)
+    html = html.replace(
+        "</html>", f"<script>{_js('_probe/_expose_measure_ctrl')}</script></html>"
+    )
     page, errors = make_browser_page(browser, tmp_path, html, "measure_filter")
     page.wait_for_selector(".foliplus-measure-ctrl", state="attached", timeout=10000)
     return page, errors
@@ -542,7 +535,7 @@ class TestDeclaredMeasureFilterBrowser:
             assert before["before"] is None, before
             assert before["pending"] == 1, before
             page.wait_for_function(
-                "() => window.__measureManager.filterFrame.pending() === 0",
+                _js("MeasureControl/wait_filter_frame_settled"),
                 timeout=5000,
             )
             state = page.evaluate(_READ_STATE)

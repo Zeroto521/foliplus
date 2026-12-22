@@ -401,14 +401,9 @@ class TestExportMarkerPixelsBrowser:
             name="Points",
             marker=folium.Marker(icon=folium.Icon(color="green")),
         )
-        # No inline JS: the listener writes into a data attribute, read back with
-        # a Playwright attribute call (browser-probe bans inline evaluate strings).
-        prelude = (
-            "document.addEventListener('securitypolicyviolation', e => {"
-            "const el = document.documentElement;"
-            "el.dataset.cspViolations = (el.dataset.cspViolations || '')"
-            " + e.violatedDirective + ';'; });"
-        )
+        # The listener writes into a data attribute, read back with a Playwright
+        # attribute call; its source lives in the browser-test JS tree.
+        prelude = _js("_probe/_csp_violation_probe")
         csp = "script-src 'self' 'unsafe-inline' https:; object-src 'none'"
         with use_page(
             _make_page,

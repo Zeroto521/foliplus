@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import folium
 from conftest import (
+    _capture_controls,
     _js,
     feature_collection,
     heatmap_ready,
@@ -71,20 +71,14 @@ def _stub_html(html: str, *, marker: str = 'CONFIG = {"name": "HeatmapControl"')
 def _expose_ctrl(html: str) -> str:
     """Expose the HeatmapControl instance as ``window.__heatmapCtrl``.
 
-    The control variable is minified (e.g. ``de``) in production builds, so
-    match the generic ``<expr>.addTo(map);`` call added last (the
-    HeatmapControl mounts after LayerControl) instead of a fixed name.
+    The control is captured at mount time and resolved by ``CONFIG.name`` in
+    ``test/js/browser/_probe/_expose_heatmap_ctrl.js``; the minified bundle
+    variable never has to be matched in the rendered source.
     """
-    matches = list(re.finditer(r"([a-zA-Z0-9_$]+)\.addTo\(map\);", html))
-    if matches:
-        m = matches[-1]  # last addTo = HeatmapControl
-        var_name = m.group(1)
-        html = (
-            html[: m.start()]
-            + f"window.__heatmapCtrl = {var_name};"
-            + html[m.start() :]
-        )
-    return html
+    html = _capture_controls(html)
+    return html.replace(
+        "</html>", f"<script>{_js('_probe/_expose_heatmap_ctrl')}</script></html>"
+    )
 
 
 def _make_page(

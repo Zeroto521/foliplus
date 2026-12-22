@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import base64
 import io
-import re
 
 import folium
-from conftest import _js, make_browser_page
+from conftest import _capture_controls, _js, make_browser_page
 
 from foliplus import ExportControl, MeasureControl
 
@@ -23,10 +22,7 @@ def _stub_html(html: str) -> str:
     if idx > 0:
         semi = html.find(";", idx)
         if semi > 0:
-            stub = (
-                "window.GeoTIFF={writeArrayBuffer:function(){return new ArrayBuffer(0)}};"
-                "window.pako={deflate:function(a){return a}};"
-            )
+            stub = _js("_probe/_export_stubs")
             html = html[: semi + 1] + stub + html[semi + 1 :]
     return html
 
@@ -53,41 +49,21 @@ def _make_page(
     for layer in layers:
         layer.add_to(m)
     html = _stub_html(m.get_root().render())
-    # Inject test hooks at the control-entry line: a synchronous rafLoop
-    # scheduler (read by the lazily-created manager), then the control and
-    # its manager read back via `mgr` (dev build keeps these names). The
-    # LayerControl instance is exposed too, so export tests can drive
-    # label labels.
-    html, n = re.subn(
-        r"(new ExportControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-        r"window.__foliplusExportScheduler = function(fn){return 0;}; window.__exportCtrl = \1 window.__exportManager = window.__exportCtrl.mgr; window.__map = map;",
-        html,
-        count=1,
-    )
-    assert n == 1, "ExportControl instantiation not found in rendered HTML"
-    html, n = re.subn(
-        r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-        r"window.__layerCtrl = \1",
-        html,
-        count=1,
-    )
-    assert n == 1, "LayerControl instantiation not found in rendered HTML"
-    # Inject MeasureControl hooks if present.
-    html, n = re.subn(
-        r"(new MeasureControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-        r"window.__measureCtrl = \1 window.__measureManager = window.__measureCtrl.mgr;",
-        html,
-        count=1,
-    )
-    if n == 0:
-        html, n = re.subn(
-            r"(new MeasureControl\([^)]*\)\.addTo\(map\);)",
-            r"window.__measureCtrl = \1 window.__measureManager = window.__measureCtrl.mgr;",
-            html,
-            count=1,
-        )
-    if n == 0 and any(isinstance(l, MeasureControl) for l in layers):
-        raise AssertionError("MeasureControl instantiation not found in rendered HTML")
+    # Inject test hooks by capturing mounted controls at addTo and resolving
+    # them by CONFIG.name at the end of the page. The scheduler stub rides the
+    # ExportControl IIFE (see _stub_html), so it exists before the manager is
+    # built during addTo.
+    assert "new ExportControl(" in html, "ExportControl instantiation not found"
+    assert "new LayerControl(" in html, "LayerControl instantiation not found"
+    if any(isinstance(layer, MeasureControl) for layer in layers):
+        assert "new MeasureControl(" in html, "MeasureControl instantiation not found"
+    html = _capture_controls(html)
+    for script in (
+        "_probe/_expose_export_ctrl",
+        "_probe/_expose_layer_ctrl",
+        "_probe/_expose_measure_ctrl",
+    ):
+        html = html.replace("</html>", f"<script>{_js(script)}</script></html>")
     page, errors = make_browser_page(
         browser,
         tmp_path,

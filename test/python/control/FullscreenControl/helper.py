@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import re
-
 import folium
 from conftest import (
+    _capture_controls,
     _inject_window_map,
     _js,
     inject_fullscreen_stub,
@@ -18,19 +17,13 @@ from foliplus import FullscreenControl
 def _expose_ctrl(html: str) -> str:
     """Expose the FullscreenControl instance as ``window.__fullscreenCtrl``.
 
-    The control is constructed inline — ``new FullscreenControl({...}).addTo(map)``
-    — so the statement is rewritten to assign the *instance*. Reaching for
-    the matched identifier alone would hand us the constructor, not the
-    instance.
+    The instance is captured at mount time and resolved by ``CONFIG.name`` in
+    ``test/js/browser/_probe/_expose_fullscreen_ctrl.js``, so the inline
+    constructor statement is never rewritten.
     """
-    match = re.search(r"new ([A-Za-z0-9_$.]+)\(([^)]*)\)\.addTo\(map\);", html)
-    if not match:
-        return html
-    ctor, args = match.group(1), match.group(2)
-    return (
-        html[: match.start()]
-        + f"window.__fullscreenCtrl = new {ctor}({args}).addTo(map);"
-        + html[match.end() :]
+    html = _capture_controls(html)
+    return html.replace(
+        "</html>", f"<script>{_js('_probe/_expose_fullscreen_ctrl')}</script></html>"
     )
 
 

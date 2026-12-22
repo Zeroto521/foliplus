@@ -168,12 +168,7 @@ class TestHeatmapControlSelectionBrowser:
                 f"the hidden Clear button must not claim focus: {state}"
             )
             focus_is_trigger = page.evaluate(
-                "() => {"
-                " const select = document.querySelector('select[data-heatmap-layer]');"
-                " const trigger = select && select.parentElement"
-                "   && select.parentElement.querySelector('button');"
-                " return !!trigger && document.activeElement === trigger;"
-                "}"
+                _js("HeatmapControl/read_focus_is_layer_trigger")
             )
             assert focus_is_trigger, (
                 "focus should fall to the layer dropdown trigger, not <body>"

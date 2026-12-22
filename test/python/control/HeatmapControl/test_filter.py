@@ -241,7 +241,7 @@ def _open_panel(page):
 
 def _wait_for_frame(page):
     page.wait_for_function(
-        "() => window.__heatmapCtrl.mgr.cache.features !== null", timeout=10000
+        _js("HeatmapControl/wait_filter_features_ready"), timeout=10000
     )
 
 
@@ -307,7 +307,7 @@ class TestDeclaredHeatmapFilterBrowser:
             # Wait for the queued frame to flush, not merely for the first
             # render (which is already settled before the writes land).
             page.wait_for_function(
-                "() => window.__heatmapCtrl.mgr.filterFrame.pending() === 0",
+                _js("HeatmapControl/wait_filter_frame_settled"),
                 timeout=5000,
             )
             state = page.evaluate(_READ)
