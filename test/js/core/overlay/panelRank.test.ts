@@ -56,6 +56,16 @@ describe("panelRank", () => {
     expect(orderOf("brand.new.overlay")).toBe(Number.NEGATIVE_INFINITY);
   });
 
+  it("returns -Infinity for inherited Object.prototype names", () => {
+    // A plain object table inherits constructor/toString/__proto__/valueOf; a
+    // lookup that indexes it directly hands back a function or object where a
+    // number is promised. Every inherited name must read as "unknown id".
+    for (const id of ["constructor", "toString", "__proto__", "valueOf"]) {
+      expect(rankForId(id), id).toBe(Number.NEGATIVE_INFINITY);
+      expect(orderOf(id), id).toBe(Number.NEGATIVE_INFINITY);
+    }
+  });
+
   it("keeps a strict total order across all ten fixed ids", () => {
     const ranks = Object.values(OVERLAY_IDS).map(id => rankForId(id));
     expect(new Set(ranks).size).toBe(ranks.length);

@@ -179,7 +179,10 @@ class HintManager {
   private iconMarkup(key: string, icon?: HintIcon): string {
     if (icon === "loading") return ICON_LOADING;
     if (icon === null) return "";
-    return this.hintIcons?.[icon ?? key] ?? "";
+    const name = icon ?? key;
+    // Own keys only: hintIcons is a plain object, and an inherited name would
+    // hand back an Object.prototype member that is then inserted as HTML.
+    return Object.hasOwn(this.hintIcons, name) ? this.hintIcons[name] : "";
   }
 
   /** Set the hint in one slot — the single public write entry.

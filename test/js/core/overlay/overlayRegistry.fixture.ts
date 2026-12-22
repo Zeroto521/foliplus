@@ -33,7 +33,9 @@ const ESCAPE_EXEMPTIONS: Readonly<Partial<Record<string, string>>> = {
  *  unknown ids sort last. One copy shared by every overlay aspect test
  *  (press / topmost / panelRank) so the mirror cannot drift between them. */
 const orderOf = (id: string): number =>
-  (ESC_PRIORITY as Record<string, number>)[id] ?? Number.NEGATIVE_INFINITY;
+  Object.hasOwn(ESC_PRIORITY, id)
+    ? (ESC_PRIORITY as Record<string, number>)[id]
+    : Number.NEGATIVE_INFINITY;
 
 /** The id value every register call site produces, across the source tree.
  *  Two shapes exist:
