@@ -151,9 +151,13 @@ const ESC_PRIORITY: Readonly<Record<OverlayId, number>> = Object.fromEntries(
   Object.values(OVERLAY_IDS).map(id => [id, rankForId(id)]),
 ) as Readonly<Record<OverlayId, number>>;
 
-/** Rank of an id, or -Infinity for an id the table does not know (sorts last). */
+/** Rank of an id, or -Infinity for an id the table does not know (sorts last).
+ *  Own keys only: the table is a plain object, so an inherited name such as
+ *  "constructor" would otherwise rank as a function and make the sort NaN. */
 const orderOf = (id: string): number =>
-  ESC_PRIORITY[id as OverlayId] ?? Number.NEGATIVE_INFINITY;
+  Object.hasOwn(ESC_PRIORITY, id)
+    ? ESC_PRIORITY[id as OverlayId]
+    : Number.NEGATIVE_INFINITY;
 
 /** The Escape rank an entry is ordered by: its explicit override, else the
  *  table rank of its id. */

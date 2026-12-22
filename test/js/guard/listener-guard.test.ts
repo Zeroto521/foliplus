@@ -83,14 +83,14 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 360,
-    lines: [360, 361, 365, 380, 381, 387, 458, 463, 528],
+    line: 364,
+    lines: [364, 365, 369, 384, 385, 391, 462, 467, 532],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
-    line: 411,
-    lines: [411],
+    line: 414,
+    lines: [414],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
