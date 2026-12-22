@@ -1,8 +1,7 @@
 // test/js/core/persistence/kernel — the generic registry: one read per record,
 // typed domain capabilities, raw passthrough and per-map isolation.
 import { describe, expect, it, vi } from "vitest";
-import { persistenceKernelOf } from "#core/persistence/index.js";
-import type { DomainHandle } from "#core/persistence/index.js";
+import { type DomainHandle, persistenceKernelOf } from "#core/persistence/index.js";
 
 /** One record's storage fake with observable I/O counters. It clones on the
  *  boundary exactly like JSON storage, so a test that passes by reference
