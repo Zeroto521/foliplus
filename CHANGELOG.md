@@ -179,6 +179,7 @@
 - `MeasureControl`: `label_show=False` keeps its chips hidden across collision plans and map moves instead of being restored on the next frame ([#2465](https://github.com/Zeroto521/foliplus/pull/2465))
 - `SearchControl`: on GCJ02/BD09 basemaps a picked suggestion and a replayed history entry land on the point the map shows, and a coordinate search re-enters where it was made — coordinates convert once at the map boundary and the history record stores WGS84 ([#2467](https://github.com/Zeroto521/foliplus/pull/2467))
 - `platform/storage`: the shared runtime publishes `scopedStorageKey`, `loadRecord`, `saveRecord` and `removeRecord` on `window.foliplus.platform.storage` again, so custom inline controls can reach the `loadRecord`/`saveRecord` replacements named when `createPersisted` was removed ([#2468](https://github.com/Zeroto521/foliplus/pull/2468))
+- `core/layer`: a throwing filter host callback is isolated at the public boundary, so it neither escapes into the plugin that reported a content change nor stops the other hosts on the layer from replaying; the guide now documents the real non-transactional failure contract ([#2472](https://github.com/Zeroto521/foliplus/pull/2472))
 
 ## [v0.4.1] (2026-10-18)
 
