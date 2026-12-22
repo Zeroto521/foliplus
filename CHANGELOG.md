@@ -173,6 +173,7 @@
 - `ExportControl`: a marker sprite positioned with a CSS percentage (`background-position` / `mask-position`) slices at the offset the browser paints, instead of reading the percentage as pixels and dropping or misplacing the marker ([#2375](https://github.com/Zeroto521/foliplus/pull/2375))
 - `HeatmapControl`: the source-content callback reads the host's bound `LayerAPI` instead of the page global `map`, so the API has one source even when the global is absent or belongs to another map ([#2453](https://github.com/Zeroto521/foliplus/pull/2453))
 - `LayerControl`: a layer drag-and-drop obeys the hover verdict, so a cross-role folder target or a group over a folder member row no longer commits a refused move, and a refused reorder no longer moves the layer out of its folder first ([#2461](https://github.com/Zeroto521/foliplus/pull/2461))
+- `ExportControl`: an exported GeoTIFF is georeferenced north-up, so GIS tools no longer show the image vertically flipped ([#2462](https://github.com/Zeroto521/foliplus/pull/2462))
 - `SearchControl`: on GCJ02/BD09 basemaps a picked suggestion and a replayed history entry land on the point the map shows, and a coordinate search re-enters where it was made — coordinates convert once at the map boundary and the history record stores WGS84 ([#2467](https://github.com/Zeroto521/foliplus/pull/2467))
 
 ## [v0.4.1] (2026-10-18)
