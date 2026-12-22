@@ -106,6 +106,26 @@ describe("OverlayRegistry", () => {
       expect(registry.topmost()).toBe(style.entry);
     });
 
+    it("ranks an inherited Object.prototype id last, not above a real surface", () => {
+      // An unguarded rank lookup returns a function for id "constructor"; the
+      // sort comparator then yields NaN and registration order wins, making an
+      // unknown surface outrank layer.style and swallow its Escape.
+      const inherited = makeEntry({
+        id: "constructor",
+        panels: () => [panel("inherited")],
+      });
+      const style = makeEntry({
+        id: OVERLAY_IDS.LAYER_STYLE,
+        panels: () => [panel("style")],
+      });
+      registry.register(inherited.entry);
+      registry.register(style.entry);
+      expect(registry.topmost()).toBe(style.entry);
+      escape(document.body);
+      expect(style.closeCalls).toHaveLength(1);
+      expect(inherited.closeCalls).toHaveLength(0);
+    });
+
     // --- the single-Escape-dispatcher contract (#1011) ---
 
     it("closes only the rank-highest surface per Escape, then falls to the next", () => {

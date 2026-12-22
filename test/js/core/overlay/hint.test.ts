@@ -21,6 +21,7 @@ beforeEach(() => {
 type StubMap = {
   foliplus?: { hint: HintAPI };
   on: (type: string, fn: unknown) => void;
+  off: (type: string, fn: unknown) => void;
   handlers: Record<string, Array<() => void>>;
 };
 
@@ -30,6 +31,9 @@ const makeMap = (): StubMap => {
     on: (type, fn) => {
       if (typeof fn !== "function") return; // mirror Leaflet's `_on` guard
       handlers[type] = [...(handlers[type] ?? []), fn as () => void];
+    },
+    off: (type, fn) => {
+      handlers[type] = (handlers[type] ?? []).filter(handler => handler !== fn);
     },
     handlers,
   };
@@ -110,6 +114,43 @@ describe("HintManager", () => {
     expect(icon!.querySelector("svg")!.classList.contains("foliplus-spin")).toBe(false);
   });
 
+  it("treats __proto__ and constructor as ordinary icon keys", () => {
+    registerHintIcon(
+      "__proto__",
+      '<svg viewBox="0 0 8 8"><rect width="4" height="4"/></svg>',
+    );
+    registerHintIcon("constructor", '<svg viewBox="0 0 8 8"><circle r="2"/></svg>');
+    const mgr = new HintManager();
+    try {
+      // A plain-object registry silently drops the __proto__ write (the
+      // inherited setter ignores a string) while `constructor` shadows the
+      // inherited one. A Map owns both as data keys.
+      mgr.set("__proto__", "", "proto", { duration: 0 });
+      expect(document.querySelector(".foliplus-hint-icon svg rect")).not.toBeNull();
+      mgr.set("constructor", "", "ctor", { duration: 0, icon: "constructor" });
+      expect(document.querySelector(".foliplus-hint-icon svg circle")).not.toBeNull();
+    } finally {
+      mgr.destroy();
+      // Restore the shared registry so no later test sees these names registered.
+      registerHintIcon("__proto__", "");
+      registerHintIcon("constructor", "");
+    }
+  });
+
+  it("does not render inherited Object.prototype names as icons", () => {
+    // The registry is a Map, so these names have no inherited value to leak
+    // into the icon span as HTML. Unregistered names must read as "no icon".
+    const mgr = new HintManager();
+    for (const name of ["constructor", "toString", "__proto__"]) {
+      mgr.set(name, "", "text", { duration: 0 });
+      expect(document.querySelector(".foliplus-hint-icon"), name).toBeNull();
+      mgr.clear(name);
+      mgr.set("key", "", "text", { duration: 0, icon: name });
+      expect(document.querySelector(".foliplus-hint-icon"), `icon:${name}`).toBeNull();
+      mgr.clear("key");
+    }
+  });
+
   it("auto-dismisses after the duration elapses", () => {
     vi.useFakeTimers();
     const mgr = new HintManager();
@@ -154,6 +195,18 @@ describe("HintManager", () => {
     vi.useRealTimers();
   });
 
+  it("is terminal: a write after destroy grows no DOM and a second destroy is safe", () => {
+    const mgr = new HintManager();
+    mgr.set("a", "", "one", { duration: 0 });
+    mgr.destroy();
+    mgr.destroy(); // idempotent: the second call is a no-op
+
+    mgr.set("b", "", "two", { duration: 100 });
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(0);
+    mgr.clear("b");
+    expect(mgr.hintMap.size).toBe(0);
+  });
+
   it("destroy is defensive against entries missing an element", () => {
     // The guard on entry.element must not throw when an entry is stored without
     // one — a defensive fallback if the map is mutated externally, not a
@@ -179,7 +232,7 @@ describe("HintManager", () => {
     expect(() => mgr.destroy()).not.toThrow();
 
     // The failure is named, the other hint still goes, and the surface
-    // subscription and the module-level registration are released regardless.
+    // subscription is released regardless.
     expect(warn).toHaveBeenCalledWith(
       '[Hint] destroy step "hint:a" threw',
       expect.any(Error),
@@ -191,9 +244,11 @@ describe("HintManager", () => {
     expect(mgr.hintMap.size).toBe(0);
     document.dispatchEvent(new Event("fullscreenchange"));
     expect(reattach).not.toHaveBeenCalled();
-    const sync = vi.spyOn(mgr, "syncIcons");
+    // The terminal state holds: a write after destroy grows no DOM and the
+    // registry no longer reaches this manager.
     registerHintIcon("after_destroy", '<svg viewBox="0 0 8 8"></svg>');
-    expect(sync).not.toHaveBeenCalled();
+    mgr.set("after_destroy", "", "late", { duration: 100 });
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);
   });
 
   it("migrates hints to the fullscreen element on fullscreenchange", () => {
@@ -345,6 +400,40 @@ describe("HintManager", () => {
     mgr.destroy();
   });
 
+  it("scopes native fullscreen re-seating to the manager's own map", () => {
+    const mapA = document.createElement("div");
+    mapA.className = "leaflet-container";
+    const mapB = document.createElement("div");
+    mapB.className = "leaflet-container";
+    document.body.append(mapA, mapB);
+
+    const a = new HintManager(mapA);
+    const b = new HintManager(mapB);
+    a.set("persist", "", "A", { duration: HINT_DURATION.PERSIST });
+    b.set("persist", "", "B", { duration: HINT_DURATION.PERSIST });
+    const elA = a.hintMap.values().next().value!.element;
+    const elB = b.hintMap.values().next().value!.element;
+
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: () => mapA,
+    });
+    document.dispatchEvent(new Event("fullscreenchange"));
+
+    // One document event reaches every manager; each re-seats only its own
+    // hints onto its own surface.
+    expect(elA.parentElement).toBe(mapA);
+    expect(elB.parentElement).toBe(document.body);
+
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: () => null,
+    });
+    document.dispatchEvent(new Event("fullscreenchange"));
+    a.destroy();
+    b.destroy();
+  });
+
   it("hint.clear(key, slot) removes only that slot", () => {
     const mgr = new HintManager();
     mgr.set("key", "sub", "one", { duration: 0 });
@@ -466,6 +555,52 @@ describe("hint.set / hint.clear", () => {
     vi.advanceTimersByTime(50);
     expect(document.querySelectorAll(".foliplus-hint")).toHaveLength(0);
     vi.useRealTimers();
+  });
+
+  it("realigns the timer when an identical push changes the duration", () => {
+    vi.useFakeTimers();
+    const mgr = new HintManager();
+
+    // PERSIST -> finite: the no-op path must arm the missing timer.
+    mgr.set("key", "", "hello", { duration: 0 });
+    mgr.set("key", "", "hello", { duration: 100 });
+    vi.advanceTimersByTime(101);
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(0);
+
+    // Finite -> PERSIST: the stale timer must be released, not left to fire.
+    mgr.set("key", "", "second", { duration: 100 });
+    vi.advanceTimersByTime(60);
+    mgr.set("key", "", "second", { duration: 0 });
+    vi.advanceTimersByTime(1000);
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);
+
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("rebuilds when the painted element was removed externally", () => {
+    const mgr = new HintManager();
+    mgr.set("key", "", "same", { duration: 0 });
+    document.querySelector(".foliplus-hint")!.remove();
+
+    // Same text + icon, but the painted node is gone: a no-op would leave the
+    // entry pointing at a detached element forever.
+    mgr.set("key", "", "same", { duration: 0 });
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);
+    mgr.destroy();
+  });
+
+  it('clear(key, "") drops only the default slot', () => {
+    const mgr = new HintManager();
+    mgr.set("key", "", "default", { duration: 0 });
+    mgr.set("key", "sub", "slot", { duration: 0 });
+
+    mgr.clear("key", "");
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);
+    expect(document.querySelector(".foliplus-hint")!.textContent).toBe("slot");
+
+    mgr.clear("key");
+    mgr.destroy();
   });
 
   it("keeps slots of the same key independent", () => {
@@ -619,12 +754,13 @@ describe("ensureHint", () => {
     expect(document.querySelector(".foliplus-hint")!.textContent).toBe("text");
   });
 
-  it("syncs icons to a manager created before registration, via syncIcons", () => {
+  it("reads icons lazily, so a manager created before registration still sees it", () => {
     const mgr = new HintManager();
     const svg = '<svg viewBox="0 0 8 8"><rect width="4" height="4"/></svg>';
     registerHintIcon("probe", svg);
-    // syncIcons was called by registerHintIcon for active managers
-    expect(mgr.hintIcons["probe"]).toContain("<rect");
+    // No sync fan-out: the manager resolves the registry at paint time.
+    mgr.set("probe", "", "text", { duration: 0 });
+    expect(document.querySelector(".foliplus-hint-icon svg rect")).not.toBeNull();
   });
 
   it("shows the icon for EVERY component regardless of load order", () => {
@@ -745,6 +881,55 @@ describe("map unload teardown", () => {
     second.destroy();
   });
 
+  it("unbinds the unload handler instead of accumulating one per rebuild", () => {
+    const map = makeMap();
+    ensureHint(map);
+    expect(map.handlers.unload).toHaveLength(1);
+
+    fire(map, "unload");
+    expect(map.handlers.unload ?? []).toHaveLength(0);
+
+    ensureHint(map);
+    expect(map.handlers.unload).toHaveLength(1);
+    fire(map, "unload");
+    expect(map.handlers.unload ?? []).toHaveLength(0);
+  });
+
+  it("ignores a stale unload handler from an earlier generation", () => {
+    const map = makeMap();
+    ensureHint(map);
+    const stale = map.handlers.unload![0];
+
+    fire(map, "unload");
+    const live = ensureHint(map);
+
+    // A duplicate delivery of the previous generation's unload must not delete
+    // the new manager from `instances` or overwrite its API with the inert face.
+    stale();
+    expect(live.isDestroyed).toBe(false);
+    map.foliplus!.hint.set("key", "", "still live", { duration: 0 });
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);
+    expect(document.querySelector(".foliplus-hint")!.textContent).toBe("still live");
+
+    live.destroy();
+  });
+
+  it("rebuilds after the public class was destroyed directly", () => {
+    const map = makeMap();
+    const first = ensureHint(map);
+    first.destroy();
+
+    // The mount is stale, not the map: ensureHint must replace it instead of
+    // handing back a terminal manager.
+    const second = ensureHint(map);
+    expect(second).not.toBe(first);
+    second.set("key", "", "again", { duration: 0 });
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);
+
+    fire(map, "unload");
+    expect(second.hintMap.size).toBe(0);
+  });
+
   it("detaches the bound hint.set closure so a call after unload warns without adding a node", () => {
     vi.useFakeTimers();
     const map = makeMap();
@@ -793,8 +978,12 @@ describe("map unload teardown", () => {
     expect(typeof hint.registerIcon).toBe("function");
 
     hint.registerIcon("@unloaded", '<svg viewBox="0 0 8 8"><rect/></svg>');
-    expect(new HintManager().hintIcons["@unloaded"]).toBeUndefined();
-    expect(document.querySelectorAll(".foliplus-hint").length).toBe(0);
+    // No registry write survived: a manager that reads the registry now still
+    // paints no icon for the key.
+    const probe = new HintManager();
+    probe.set("@unloaded", "", "late", { duration: 0 });
+    expect(document.querySelector(".foliplus-hint-icon")).toBeNull();
+    probe.destroy();
   });
 
   it("teardown is scoped per map — a sibling map keeps its manager", () => {
@@ -814,9 +1003,11 @@ describe("map unload teardown", () => {
       "sibling_icon",
       '<svg viewBox="0 0 8 8"><rect width="4" height="4"/></svg>',
     );
-    expect(b.hintIcons["sibling_icon"]).toContain("<rect");
-    // The dead manager no longer receives icons through activeManagers.
-    expect(a.hintIcons["sibling_icon"]).toBeUndefined();
+    b.set("sibling_icon", "", "sibling", { duration: 0 });
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(2);
+    // The dead manager is terminal: its write is a no-op, not a new node.
+    a.set("sibling_icon", "", "dead", { duration: 0 });
+    expect(document.querySelectorAll(".foliplus-hint").length).toBe(2);
     // mapA's closures were replaced, mapB's were not.
     expect(mapA.foliplus?.hint?.set).not.toBe(mapB.foliplus?.hint?.set);
 

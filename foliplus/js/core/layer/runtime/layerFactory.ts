@@ -562,6 +562,9 @@ class LayerFactory {
       if (paneSpecs.length) panes.registerPaneSpecs(paneSpecs);
 
       const directCount = (): number => mainLayer.getLayers().length - subLayers.size;
+      /** The sub-layer scaffold itself, told apart from direct content in
+       *  `clearLayers`: only the direct children are cleared there. */
+      const subLayerGroups = new Set<L.Layer>(subLayers.values());
 
       mainLayer.addLayer = (layer: LabelAwareLayer) => {
         const declared = layer.options.pane;
@@ -606,6 +609,15 @@ class LayerFactory {
           directCount() > 0 ||
           Array.from(subLayers.values()).some(g => g.getLayers().length > 0);
         for (const g of subLayers.values()) g.clearLayers();
+        // Direct children (the no-panes route adds through `origAddLayer`) live
+        // on `mainLayer` itself, so the sub-layer loop never reaches them.
+        // Dropping them through the same primitive that added them keeps the
+        // group and the registry consistent: otherwise they stayed in the
+        // group while the map dropped it, `directCount() > 0` made `unregister`
+        // refuse, and the next visibility projection re-added them.
+        for (const child of [...mainLayer.getLayers()]) {
+          if (!subLayerGroups.has(child)) origRemoveLayer(child);
+        }
         // The bulk delete point: these leaves never pass through `removeLayer`.
         panes.forgetAllChildOwnership(mainLayer);
         if (hadContent) {

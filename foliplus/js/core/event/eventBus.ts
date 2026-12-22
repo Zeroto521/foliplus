@@ -20,7 +20,7 @@ import {
   type EventPolicy,
   isVoidEvent,
 } from "./const.js";
-import { createProducer } from "./producer.js";
+import { type ClaimOutcome, type ClaimOwner, createProducer } from "./producer.js";
 import type { EventMeta, EventOrigin, EventPayloadMap } from "./type.js";
 import { ensureOwnerApi, provideOwnerCapability } from "#core/controlIdentity.js";
 import { mountMapApi } from "#core/mapApi.js";
@@ -51,9 +51,15 @@ type Listener = { fn: EventHandler; phase: ListenerPhase };
  *  It exposes subscribing/removing and diagnostics only: `emit*`, `publish`,
  *  `consumeByPolicy` and `clear` stay on the internal EventBus returned by
  *  `ensureEvents(map)`. Producers (first-party included) use that internal
- *  handle; third-party code subscribes here and never writes the bus. */
+ *  handle; third-party code subscribes here and never writes the bus. The
+ *  owner-only `phase` argument stays on the internal EventBus.on: an observer
+ *  cannot take the owner slot. */
 interface EventSubscriptionAPI {
-  on: EventBus["on"];
+  on<K extends keyof EventPayloadMap>(
+    event: K,
+    handler: (payload: EventPayloadMap[K]) => void,
+  ): () => void;
+  on(event: string, handler: EventHandler): () => void;
   off: (event: string, handler: EventHandler) => boolean;
   hasListeners(event: string): boolean;
   readonly revision: number;
@@ -89,10 +95,11 @@ class EventBus {
    *  the core table so one lookup answers both. */
   private readonly declaredPolicies = new Map<string, EventPolicy>();
   /** Component-owned event claims, keyed by event value. One owner per event
-   *  per map; `refs` counts that owner's mounted producers. */
+   *  per map, bound to the owner's namespace as well as its runtime id;
+   *  `refs` counts that owner's mounted producers. */
   private readonly eventClaims = new Map<
     string,
-    { ownerId: number; refs: number; policy: EventPolicy }
+    { owner: ClaimOwner; refs: number; policy: EventPolicy }
   >();
 
   /** The owning map, when the bus is attached per-map. Used for the optional
@@ -159,24 +166,41 @@ class EventBus {
     if (entry) entry.policy = policy;
   }
 
-  /** Claim one component-owned event for an owner. Same owner increments its
-   *  refcount (multi-instance); another owner is refused. */
-  claimEvent(event: string, policy: EventPolicy, ownerId: number): boolean {
+  /** Claim one component-owned event for an owner. The same owner (namespace
+   *  and id) increments its refcount for multi-instance mounts; another owner
+   *  is refused with the holder named. */
+  claimEvent(event: string, policy: EventPolicy, owner: ClaimOwner): ClaimOutcome {
     const existing = this.eventClaims.get(event);
     if (existing) {
-      if (existing.ownerId !== ownerId) return false;
+      if (
+        existing.owner.ownerId !== owner.ownerId ||
+        existing.owner.namespace !== owner.namespace
+      ) {
+        return { ok: false, holder: existing.owner };
+      }
       existing.refs += 1;
-      return true;
+      return { ok: true };
     }
-    this.eventClaims.set(event, { ownerId, refs: 1, policy });
+    this.eventClaims.set(event, {
+      owner: Object.freeze({ ownerId: owner.ownerId, namespace: owner.namespace }),
+      refs: 1,
+      policy,
+    });
     this.declarePolicy(event, policy);
-    return true;
+    return { ok: true };
   }
 
-  /** Drop one owner's claim; the last reference removes the dynamic policy. */
-  unclaimEvent(event: string, ownerId: number): void {
+  /** Drop one owner's claim; the last reference removes the dynamic policy.
+   *  A release from another namespace is a no-op, never someone else's drop. */
+  unclaimEvent(event: string, owner: ClaimOwner): void {
     const existing = this.eventClaims.get(event);
-    if (existing?.ownerId !== ownerId) return;
+    if (!existing) return;
+    if (
+      existing.owner.ownerId !== owner.ownerId ||
+      existing.owner.namespace !== owner.namespace
+    ) {
+      return;
+    }
     existing.refs -= 1;
     if (existing.refs > 0) return;
     this.eventClaims.delete(event);
@@ -648,11 +672,8 @@ const instances = new WeakMap<L.Map, EventBus>();
 
 /** Build the frozen public read-only façade over the internal bus. */
 const subscriptionFaceOf = (bus: EventBus): EventSubscriptionAPI => {
-  const on = ((
-    event: string,
-    handler: EventHandler,
-    phase?: ListenerPhase,
-  ): (() => void) => bus.on(event, handler, phase)) as EventSubscriptionAPI["on"];
+  const on = ((event: string, handler: EventHandler): (() => void) =>
+    bus.on(event, handler)) as EventSubscriptionAPI["on"];
   return Object.freeze({
     on,
     off: (event: string, handler: EventHandler) => bus.off(event, handler),
@@ -685,8 +706,8 @@ const ensureEvents = (map: L.Map): EventBus => {
           else bus.publish(event, payload, origin);
         },
         declarePolicy: (event, policy) => bus.declarePolicy(event, policy),
-        claimEvent: (event, policy, ownerId) => bus.claimEvent(event, policy, ownerId),
-        unclaimEvent: (event, ownerId) => bus.unclaimEvent(event, ownerId),
+        claimEvent: (event, policy, owner) => bus.claimEvent(event, policy, owner),
+        unclaimEvent: (event, owner) => bus.unclaimEvent(event, owner),
       },
       context,
     ),

@@ -83,14 +83,14 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 360,
-    lines: [360, 361, 365, 380, 381, 387, 458, 463, 528],
+    line: 364,
+    lines: [364, 365, 369, 384, 385, 391, 462, 467, 532],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
-    line: 411,
-    lines: [411],
+    line: 462,
+    lines: [462],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
@@ -107,8 +107,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/layer/runtime/layerFactory.ts",
-    line: 737,
-    lines: [737, 740, 878, 881],
+    line: 749,
+    lines: [749, 752, 890, 893],
     reason: "runtime layer binding is torn down with the map runtime",
   },
 
@@ -219,8 +219,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 315,
-    lines: [315],
+    line: 318,
+    lines: [318],
     reason: "marker-color input listener is owned by its style row",
   },
   {

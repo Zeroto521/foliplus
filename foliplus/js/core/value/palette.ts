@@ -121,7 +121,10 @@ const CATEGORY_SCHEMES: Record<string, number> = {
  *  that asked — a stale or hand-edited record must not stop a panel from
  *  mounting. */
 const getCategoryColors = (name: string, n: number): string[] => {
-  const max = CATEGORY_SCHEMES[name] ?? 0;
+  // Own keys only: the table is a plain object, so an inherited name such as
+  // "constructor" would hand back an Object.prototype member typed as a
+  // family count.
+  const max = Object.hasOwn(CATEGORY_SCHEMES, name) ? CATEGORY_SCHEMES[name] : 0;
   if (typeof chroma === "undefined") {
     return Array(n).fill(SCHEME_FALLBACK_COLOR);
   }

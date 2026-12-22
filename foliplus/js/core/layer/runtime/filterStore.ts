@@ -58,7 +58,7 @@ class FilterHostFailure extends Error {
      *  the caller still owes the change notification. */
     readonly committed = false,
   ) {
-    super(`filter host ${operation} failed for ${layerId}/${source}`);
+    super(log.msg(`filter host ${operation} failed for ${layerId}/${source}`));
     this.name = "FilterHostFailure";
   }
 }
@@ -222,15 +222,26 @@ const createFilterStore = (
     },
     invalidateLayer(layerId) {
       const prefix = `${layerId}\u0000`;
+      /** First host failure of this pass. Every host still runs: one broken
+       *  surface must not skip the memo drop and replay of the others. */
+      let firstFailure: FilterHostFailure | undefined;
       for (const [hostKey, host] of [...hosts]) {
         if (!hostKey.startsWith(prefix)) continue;
         const source = hostKey.slice(prefix.length);
-        invokeHost(layerId, source, "invalidate", () => host.invalidate());
-        const current = store.getFilter(layerId, source);
-        if (current !== undefined) {
-          invokeHost(layerId, source, "apply", () => host.apply(current));
+        try {
+          invokeHost(layerId, source, "invalidate", () => host.invalidate());
+          const current = store.getFilter(layerId, source);
+          if (current !== undefined) {
+            invokeHost(layerId, source, "apply", () => host.apply(current));
+          }
+        } catch (error) {
+          // Only a host callback is isolated here; a persistence/record error
+          // is not this loop's to swallow.
+          if (!(error instanceof FilterHostFailure)) throw error;
+          firstFailure ??= error;
         }
       }
+      if (firstFailure) throw firstFailure;
     },
     setAdapter(next) {
       // A controller binding over a standalone in-memory session inherits that

@@ -205,12 +205,15 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
     // name maps forward through the table; a non-preset hex is used as-is).
     // isHexColor also admits the 3-digit form, but this branch feeds a
     // chassis the swatch row shows as 6 digits, so keep the 6-digit shape.
+    // Own keys only: the table is a plain object, so an inherited name such as
+    // "constructor" would hand back an Object.prototype member typed as a hex.
+    const presetHex = Object.hasOwn(MARKER_COLOR_PRESET_HEX, authorChassis)
+      ? MARKER_COLOR_PRESET_HEX[authorChassis]
+      : undefined;
     const authorHex =
       isHexColor(authorChassis) && authorChassis.length === 7
         ? authorChassis.toLowerCase()
-        : ((MARKER_COLOR_PRESET_HEX as Record<string, string | undefined>)[
-            authorChassis
-          ] ?? MARKER_COLOR_PRESET_HEX.blue);
+        : (presetHex ?? MARKER_COLOR_PRESET_HEX.blue);
     applyMarkerColorToLeaves(
       layer,
       authorHex,

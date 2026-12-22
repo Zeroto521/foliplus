@@ -28,11 +28,21 @@ const log = createLogger("PersistenceRecord");
  *  parsed value and the raw JSON kept for opaque passthrough. */
 interface DomainState {
   codec: DomainCodec<unknown> | null;
-  /** Live handle count per logical owner: the one owner bookkeeping. A domain
-   *  is multi-owner when this map names anyone besides the writer asking. */
-  readonly ownerCounts: Map<number, number>;
   value: unknown;
   raw: unknown;
+}
+
+/** One logical owner: the domains its live handles hold and whether its last
+ *  handle already retired. This is the one owner bookkeeping - per-domain
+ *  handle counts and release state together - so no table can drift from
+ *  another. Dropping record content never retires an owner; only the last
+ *  handle release does. */
+interface OwnerState {
+  /** True once the last handle retired: queued updates of this owner never
+   *  land. A new handle for the same writer re-arms it. */
+  retired: boolean;
+  /** Domain name -> live handle count for this owner. */
+  readonly domains: Map<string, number>;
 }
 
 /** One pending update: a reducer plus the field paths it may write. `paths`
@@ -189,12 +199,12 @@ interface RecordState {
   readonly ownership: OwnerNode;
   /** Reverse index of the ownership trie: owner -> claimed path keys. */
   readonly ownerPaths: Map<number, Set<string>>;
-  /** Logical writer -> kernel owner id. One owner may hold several handles. */
+  /** Logical writer -> kernel owner id. An index of `owners`: one owner may
+   *  hold several handles, and it keeps its id across a drop while any lives.
+   *  Only the test-only revoke replaces it. */
   writerOwners: WeakMap<object, number>;
-  /** Live handle count per owner; ownership is released at zero. */
-  readonly ownerRefs: Map<number, number>;
-  /** Owners whose last handle was released: their queued ops never land. */
-  readonly releasedOwners: Set<number>;
+  /** The one owner table: per-domain handle counts and release state. */
+  readonly owners: Map<number, OwnerState>;
   readonly stats: MutableStats;
   pending: PendingOp[];
   present: boolean;
@@ -248,8 +258,7 @@ const createRecordState = (
     ownership: createOwnerNode(),
     ownerPaths: new Map(),
     writerOwners: new WeakMap(),
-    ownerRefs: new Map(),
-    releasedOwners: new Set(),
+    owners: new Map(),
     stats: {
       reads: 0,
       domainParses: 0,
@@ -285,7 +294,6 @@ const loadRecordState = (state: RecordState): void => {
     if (name === VERSION_FIELD) continue;
     state.domains.set(name, {
       codec: null,
-      ownerCounts: new Map(),
       value: undefined,
       raw,
     });
@@ -326,7 +334,6 @@ const ensureDomain = <D>(
   if (domain === undefined) {
     domain = {
       codec: null,
-      ownerCounts: new Map(),
       value: undefined,
       raw: undefined,
     };
@@ -350,8 +357,30 @@ const ensureDomain = <D>(
   return domain;
 };
 
-/** Bind one owner to a domain. Owners are the merge identities of the queue:
- *  two owners sharing a domain are ordered, never composed. */
+/** The table entry of one owner, created on first use. */
+const ownerStateOf = (state: RecordState, owner: number): OwnerState => {
+  let entry = state.owners.get(owner);
+  if (entry === undefined) {
+    entry = { retired: false, domains: new Map() };
+    state.owners.set(owner, entry);
+  }
+  return entry;
+};
+
+/** The owner id of one logical writer, minting the next id on first use. The
+ *  mapping is stable for the writer's lifetime on the record: a drop must not
+ *  make a live handle look like a stranger. */
+const writerOwnerOf = (state: RecordState, tag: object): number => {
+  const known = state.writerOwners.get(tag);
+  if (known !== undefined) return known;
+  const owner = state.nextOwner++;
+  state.writerOwners.set(tag, owner);
+  return owner;
+};
+
+/** Bind one handle to a domain for `owner`. Owners are the merge identities of
+ *  the queue: two owners sharing a domain are ordered, never composed. A new
+ *  handle re-arms an owner whose previous handle set was retired. */
 const registerDomain = <D>(
   state: RecordState,
   name: string,
@@ -359,16 +388,18 @@ const registerDomain = <D>(
   owner: number,
 ): DomainState => {
   const domain = ensureDomain(state, name, codec);
-  domain.ownerCounts.set(owner, (domain.ownerCounts.get(owner) ?? 0) + 1);
+  const entry = ownerStateOf(state, owner);
+  entry.domains.set(name, (entry.domains.get(name) ?? 0) + 1);
+  entry.retired = false;
   return domain;
 };
 
 /** True when a writer other than `owner` still holds `name`. A domain with one
  *  owner accepts whole-domain writes; with several it accepts paths only. */
 const hasOtherOwner = (state: RecordState, name: string, owner: number): boolean => {
-  const domain = state.domains.get(name);
-  if (domain === undefined) return false;
-  for (const other of domain.ownerCounts.keys()) if (other !== owner) return true;
+  for (const [id, entry] of state.owners) {
+    if (id !== owner && (entry.domains.get(name) ?? 0) > 0) return true;
+  }
   return false;
 };
 
@@ -377,16 +408,17 @@ const hasOtherOwner = (state: RecordState, name: string, owner: number): boolean
  *  component writing the record later carries it through verbatim instead of
  *  losing it. */
 const disposeDomain = (state: RecordState, name: string, owner: number): void => {
-  const domain = state.domains.get(name);
-  if (domain === undefined) return;
-  const count = domain.ownerCounts.get(owner);
-  if (count === undefined) return;
+  const entry = state.owners.get(owner);
+  const count = entry?.domains.get(name);
+  if (entry === undefined || count === undefined) return;
   if (count > 1) {
-    domain.ownerCounts.set(owner, count - 1);
+    entry.domains.set(name, count - 1);
     return;
   }
-  domain.ownerCounts.delete(owner);
-  if (domain.ownerCounts.size > 0 || domain.codec === null) return;
+  entry.domains.delete(name);
+  if (hasOtherOwner(state, name, owner)) return;
+  const domain = state.domains.get(name);
+  if (domain === undefined || domain.codec === null) return;
   domain.raw =
     domain.value === undefined ? undefined : domain.codec.serialize(domain.value);
   domain.codec = null;
@@ -580,6 +612,20 @@ const disposeOwnerPaths = (state: RecordState, owner: number): void => {
   state.ownerPaths.delete(owner);
 };
 
+/** One handle of `owner` is going away. An owner retires only when no handle is
+ *  left: its paths are released then, and its queued updates can never land.
+ *  Called before the handle's domain is dropped, so one handle is still counted
+ *  here. */
+const retireOwner = (state: RecordState, owner: number): void => {
+  const entry = state.owners.get(owner);
+  if (entry === undefined) return;
+  let handles = 0;
+  for (const count of entry.domains.values()) handles += count;
+  if (handles > 1) return;
+  entry.retired = true;
+  disposeOwnerPaths(state, owner);
+};
+
 /** The first declared path that is malformed or owned by another owner. */
 const conflictingPath = (
   state: RecordState,
@@ -668,9 +714,9 @@ const mergeDeclared = (
  *  going with the next entry. */
 const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
   if (op.epoch !== state.epoch) return false;
-  // A released writer's queued updates never land and never re-claim a path,
+  // A retired writer's queued updates never land and never re-claim a path,
   // even while another owner keeps the codec loaded.
-  if (state.releasedOwners.has(op.owner)) return false;
+  if (state.owners.get(op.owner)?.retired === true) return false;
   const domain = state.domains.get(op.domain);
   if (domain === undefined || domain.codec === null) return false;
   let next = domain.value;
@@ -805,13 +851,14 @@ const writeRecordState = (state: RecordState): boolean => {
 };
 
 /** Forget the record's content and invalidate every update captured before the
- *  reset. Codecs and owner capabilities survive: handles cached by a facade
- *  keep working and start a fresh envelope. */
+ *  reset. Codecs, owner identity and path ownership survive: handles cached by
+ *  a facade keep working and start a fresh envelope, and a later handle of the
+ *  same writer joins the surviving owner instead of looking like a second one.
+ *  Only releasing the last handle retires an owner. */
 const resetRecordState = (state: RecordState): void => {
   state.epoch += 1;
   state.pending = [];
   for (const domain of state.domains.values()) {
-    domain.ownerCounts.clear();
     domain.value = undefined;
     domain.raw = undefined;
   }
@@ -819,13 +866,20 @@ const resetRecordState = (state: RecordState): void => {
   state.present = false;
   state.retries = 0;
   state.terminal = false;
+};
+
+/** TEST-ONLY: the fixture's page-load simulation. Unlike `resetRecordState`
+ *  this also detaches every cached owner capability, so a handle left
+ *  undisposed by the previous test is never counted as an owner of the next
+ *  one. Production never calls it: a real map's kernel dies with the map. */
+const revokeRecordState = (state: RecordState): void => {
+  resetRecordState(state);
   state.ownership.owner = undefined;
   state.ownership.children.clear();
   state.ownership.subtreeOwners.clear();
   state.ownerPaths.clear();
   state.writerOwners = new WeakMap();
-  state.ownerRefs.clear();
-  state.releasedOwners.clear();
+  state.owners.clear();
 };
 
 /** Drop the record's content from the authority and from storage. */
@@ -854,9 +908,10 @@ export {
   restoreOwnership,
   snapshotOwnership,
   registerDomain,
-  disposeOwnerPaths,
   disposeDomain,
+  retireOwner,
   reportFailure,
-  resetRecordState,
+  revokeRecordState,
+  writerOwnerOf,
   writeRecordState,
 };

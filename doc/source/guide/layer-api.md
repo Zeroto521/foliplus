@@ -298,12 +298,17 @@ Permission rules, all answered with `LAYER_REASON.filter.*`:
 
 `FilterSourceHost` is a REGISTER-class contract: core wraps every host callback
 in try/catch and reports a throw through `map.foliplus.onError?.("filter.hostError", error)`,
-returning `{ ok: false, reason: "filter.hostError" }` for commands (reads fall
-back to `null`/empty). A throwing callback never escapes into another plugin,
-and the previously stored value is kept. Callbacks: required `normalize`,
-`apply`, `invalidate`; optional `publish`, `dimensions`, `counts`, `fields`, and
-`revalidate(current)` (the surface-owned alignment transform). There is no
-`hasFields` callback: core models presence through `dimensions`/`fields`.
+commands answer `{ ok: false, reason: "filter.hostError" }` and reads fall back
+to `null`/empty. A throwing callback never escapes into another plugin, and one
+failing host does not stop the remaining hosts of the same layer from being
+replayed. Failures are not transactional: a throw before the commit
+(`normalize`, `revalidate`) leaves the slot unchanged, while a throw after it
+(`invalidate`, `apply`) keeps the committed value — there is no rollback; a
+source `filterReset` has already removed the intent when it replays the
+declaration. Callbacks: required `normalize`, `apply`, `invalidate`; optional
+`publish`, `dimensions`, `counts`, `fields`, and `revalidate(current)` (the
+surface-owned alignment transform). There is no `hasFields` callback: core
+models presence through `dimensions`/`fields`.
 
 Write-boundary purity: normalized, revalidated, restored and declared ASTs are
 deep-frozen once and stored as that frozen reference; `getFilterValue` returns the

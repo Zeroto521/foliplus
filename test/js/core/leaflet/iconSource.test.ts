@@ -59,6 +59,15 @@ describe("divIcon className whitelist", () => {
     expect(divIconClassNameOf(123)).toBeNull();
     expect(divIconClassNameOf(undefined)).toBeNull();
   });
+
+  it("rejects inherited Object.prototype names instead of treating them as shapes", () => {
+    // dimensionVocabulary accepts a shape by `!== null`; an unguarded table
+    // lookup would hand back Object.prototype members for these names and
+    // authorize a divIcon shape that was never registered.
+    for (const shape of ["constructor", "toString", "__proto__", "valueOf"]) {
+      expect(divIconClassNameOf(shape), shape).toBeNull();
+    }
+  });
 });
 
 describe("divIcon glyph arm", () => {

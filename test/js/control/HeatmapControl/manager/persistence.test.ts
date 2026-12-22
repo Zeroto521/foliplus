@@ -121,6 +121,22 @@ describe("saved-config record ownership", () => {
     expect(third.load()).not.toBeNull();
     third.dispose();
   });
+
+  it("keeps the record owner across a clear so a live handle can still save", () => {
+    const map = { getContainer: () => ({ id: "clear-map" }) } as never;
+    const mgr = withState(makeManager(), NON_DEFAULT);
+    const first = openSavedConfigRecord(map);
+    first.save(mgr);
+    const second = openSavedConfigRecord(map);
+    first.clear();
+    // A new instance after the clear joins the same writer, not a second owner.
+    const third = openSavedConfigRecord(map);
+    expect(first.save(mgr)).toBe(true);
+    expect(third.save(mgr)).toBe(true);
+    first.dispose();
+    second.dispose();
+    third.dispose();
+  });
 });
 
 /** The manager-shaped state the parser/apply suites mutate. Defaults are the

@@ -299,6 +299,71 @@ describe("persistence kernel", () => {
     }
   });
 
+  it("keeps a live handle's owner identity across a drop", () => {
+    const map = {};
+    const { port, store } = memoryStorage();
+    const handle = persistenceKernelOf(map, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    const tag = {};
+    const before = handle.domain("value", numberCodec, tag);
+    expect(before.submitSync(() => 1)).toBe(true);
+    expect(handle.drop()).toBe(true);
+    // A second handle for the same writer joins the surviving owner instead of
+    // minting a second one: both keep writing the whole domain.
+    const after = handle.domain("value", numberCodec, tag);
+    expect(after.submitSync(() => 2)).toBe(true);
+    expect(before.submitSync(() => 3)).toBe(true);
+    expect(store.get("probe")).toEqual({ version: 1, value: 3 });
+  });
+
+  it("keeps multi-owner protection across a drop", () => {
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: Record<string, unknown>;
+    }>({ key: "probe", version: 1 });
+    const first = handle.domain("value", treeCodec, {});
+    const second = handle.domain("value", treeCodec, {});
+    handle.drop();
+    // The two live handles are still two owners: whole-domain writes stay
+    // refused even though the record content is gone.
+    expect(() => first.submit(() => ({ a: 1 }))).toThrow(/multi-owner/);
+    expect(() => second.submitSync(() => ({ b: 2 }))).toThrow(/multi-owner/);
+    // Path writes are still the legal form for a multi-owner domain.
+    first.patch([["a"]], doc => ({ ...doc, a: 1 }));
+    second.patch([["b"]], doc => ({ ...doc, b: 2 }));
+    expect(handle.flush()).toBe(true);
+    expect(handle.read()).toEqual({ version: 1, value: { a: 1, b: 2 } });
+  });
+
+  it("unloads the codec only after the last handle of a dropped record disposes", () => {
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    const serialized: number[] = [];
+    const codec = {
+      parse: (raw: unknown): number => raw as number,
+      serialize: (value: number): number => {
+        serialized.push(value);
+        return value;
+      },
+    };
+    const tag = {};
+    const first = handle.domain("value", codec, tag);
+    const second = handle.domain("value", codec, tag);
+    handle.drop();
+    expect(second.submitSync(() => 5)).toBe(true);
+    // The one storage write serialized the live value.
+    expect(serialized).toEqual([5]);
+    first.dispose();
+    // The shared owner still has one handle: the codec stays loaded.
+    expect(serialized).toEqual([5]);
+    second.dispose();
+    // The last release serializes the live value back to raw exactly once.
+    expect(serialized).toEqual([5, 5]);
+  });
+
   it("flushes on the last record dispose and unregisters it", () => {
     const map = {};
     const { port, store } = memoryStorage();
@@ -584,6 +649,22 @@ describe("persistence kernel", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("resetForTests detaches cached owner capabilities", () => {
+    const map = {};
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf(map, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    const stale = handle.domain("value", numberCodec);
+    persistenceKernelOf(map).resetForTests();
+    // The fixture simulates a page load: a handle the previous test left
+    // behind must not count as a second owner of this one.
+    const fresh = handle.domain("value", numberCodec);
+    expect(fresh.submitSync(() => 1)).toBe(true);
+    stale.dispose();
+    fresh.dispose();
   });
 
   it("reports a non-Error transaction throw and tolerates a throwing hook", () => {
