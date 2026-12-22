@@ -41,6 +41,12 @@ interface OwnerProvider {
   readonly providerKey: string;
 }
 
+/** How many mounted instances of one owner a map may carry. `single` is the
+ *  first-party control policy (`defineControl` defaults to it): a second
+ *  registration is refused before it builds anything. `multi` keeps the
+ *  refcounted handle model for third-party owners and explicit opt-ins. */
+type OwnerMultiplicity = "single" | "multi";
+
 /** The public claim shape. It deliberately has no owner id: the registry
  *  allocates that. `provider` is an optional stable package/class key for the
  *  multi-instance check; without it `displayName` identifies the provider. */
@@ -50,15 +56,49 @@ interface OwnerDescriptor {
   readonly provider?: string;
   readonly ctor?: string;
   readonly packageName?: string;
+  /** Instance policy for this claim. Omitted means `multi` on the public
+   *  `registerOwner` path; `defineControl` supplies `single` by default. */
+  readonly multiplicity?: OwnerMultiplicity;
   /** Internal authority; never documented and never mounted on `map.foliplus`. */
   readonly [CORE_OWNER_AUTHORITY]?: true;
 }
 
-/** One namespace's active owner. `refs` is the number of mounted handles. */
+/** One namespace's active owner. `refs` is the number of mounted handles;
+ *  `multiplicity` is fixed by the first registration while the entry lives. */
 interface OwnerEntry {
   readonly identity: OwnerIdentity;
   readonly provider: OwnerProvider;
+  readonly multiplicity: OwnerMultiplicity;
   refs: number;
+}
+
+/** A second instance of a `single` owner was registered on one map. Carries
+ *  the namespace and both provider descriptions so a control can report the
+ *  refusal without parsing the message. */
+class OwnerAlreadyMountedError extends Error {
+  readonly namespace: OwnerNamespace;
+  readonly mountedProvider: string;
+  readonly requestedProvider: string;
+
+  constructor(
+    namespace: OwnerNamespace,
+    mounted: OwnerProvider,
+    requested: OwnerProvider,
+  ) {
+    super(
+      log.msg(
+        `owner namespace "${namespace}" already has a mounted instance of ${describeProvider(
+          mounted,
+        )}; ${describeProvider(
+          requested,
+        )} is declared single-instance (multiplicity: "single")`,
+      ),
+    );
+    this.name = "OwnerAlreadyMountedError";
+    this.namespace = namespace;
+    this.mountedProvider = describeProvider(mounted);
+    this.requestedProvider = describeProvider(requested);
+  }
 }
 
 /** Capability names a caller can request. The neutral module does not know
@@ -152,13 +192,15 @@ class ControlIdentityRegistry {
   }
 
   /** Register one mounted handle. Same namespace + same provider shares the
-   *  entry (one owner id); a different provider is refused with both names. */
+   *  entry (one owner id) while the entry is `multi`; a different provider, or
+   *  a second instance of a `single` owner, is refused with both names. */
   register(namespace: OwnerNamespace, descriptor: OwnerDescriptor): OwnerEntry {
     const problem = namespaceProblem(namespace, {
       allowReserved: descriptor[CORE_OWNER_AUTHORITY] === true,
     });
     if (problem) throw new Error(log.msg(problem));
     const provider = providerOf(descriptor);
+    const multiplicity = descriptor.multiplicity ?? "multi";
     const existing = this.active.get(namespace);
     if (existing) {
       if (existing.provider.providerKey !== provider.providerKey) {
@@ -170,12 +212,16 @@ class ControlIdentityRegistry {
           ),
         );
       }
+      if (existing.multiplicity === "single" || multiplicity === "single") {
+        throw new OwnerAlreadyMountedError(namespace, existing.provider, provider);
+      }
       existing.refs += 1;
       return existing;
     }
     const entry: OwnerEntry = {
       identity: Object.freeze({ ownerId: this.nextOwnerId, namespace }),
       provider,
+      multiplicity,
       refs: 1,
     };
     this.nextOwnerId += 1;
@@ -317,6 +363,7 @@ export {
   CORE_OWNER_AUTHORITY,
   coreOwnerNamespace,
   ensureOwnerApi,
+  OwnerAlreadyMountedError,
   provideOwnerCapability,
   registerOwner,
 };
@@ -325,5 +372,6 @@ export type {
   OwnerCapabilityContext,
   OwnerCapabilityNeeds,
   OwnerDescriptor,
+  OwnerMultiplicity,
   OwnerRegistration,
 };

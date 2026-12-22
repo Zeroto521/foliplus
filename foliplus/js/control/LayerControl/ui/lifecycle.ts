@@ -97,7 +97,6 @@ import {
   ensureLayerAPI,
   findLayer,
   flushLayerDoc,
-  hasLayerControl,
   layerControlOf,
   layerIdOf,
   registerLayerControl,
@@ -1106,22 +1105,9 @@ const createPanelHost = (deps: PanelHostDeps) => {
   };
 };
 
-/** The entry-level owner gate: a second full LayerControl on one map is
- *  refused before any controller, persistence, adapter binding or doc writer is
- *  constructed. The owner table (core/layer/api.ts) is the verdict: the stub
- *  never registers, and this gate never writes to the mounted API - the owner
- *  keeps its object identity, so a refused entry cannot downgrade it on
- *  teardown. Returns true when the entry may construct the control. */
-const claimLayerControlEntry = (map: L.Map, name: string, text: string): boolean => {
-  if (!hasLayerControl(map)) return true;
-  map.foliplus?.hint.set(name, "", text);
-  return false;
-};
-
 export {
   attachUI,
   bindLayerEvents,
-  claimLayerControlEntry,
   createPanelHost,
   onLayerItemCountChange,
   unbindEvents,
