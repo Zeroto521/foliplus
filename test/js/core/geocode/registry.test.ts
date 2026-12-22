@@ -137,27 +137,27 @@ describe("warnInvalidProvider", () => {
       warnInvalidProvider(spec, new Error("compile failed again"));
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith(
-        '[foliplus] geocode provider "warn-once-object" is invalid; falling back to nominatim',
+        '[geocode] geocode provider "warn-once-object" is invalid; falling back to nominatim',
         firstError,
       );
       const anonymous = { base_url: "https://anonymous.example.com" };
       warnInvalidProvider(anonymous, "plain reason");
       expect(warn).toHaveBeenLastCalledWith(
-        `[foliplus] geocode provider "${JSON.stringify(anonymous)}" is invalid; falling back to nominatim`,
+        `[geocode] geocode provider "${JSON.stringify(anonymous)}" is invalid; falling back to nominatim`,
         "plain reason",
       );
       const emptyId = { id: "" };
       const emptyIdError = new Error("empty id");
       warnInvalidProvider(emptyId, emptyIdError);
       expect(warn).toHaveBeenLastCalledWith(
-        `[foliplus] geocode provider "${JSON.stringify(emptyId)}" is invalid; falling back to nominatim`,
+        `[geocode] geocode provider "${JSON.stringify(emptyId)}" is invalid; falling back to nominatim`,
         emptyIdError,
       );
       const cyclic: Record<string, unknown> = {};
       cyclic.self = cyclic;
       warnInvalidProvider(cyclic, new Error("cycle"));
       expect(warn).toHaveBeenLastCalledWith(
-        '[foliplus] geocode provider "[object Object]" is invalid; falling back to nominatim',
+        '[geocode] geocode provider "[object Object]" is invalid; falling back to nominatim',
         expect.any(Error),
       );
     } finally {
@@ -174,7 +174,7 @@ describe("warnInvalidProvider", () => {
       warnInvalidProvider(null, nullError);
       expect(warn).toHaveBeenCalledTimes(2);
       expect(warn).toHaveBeenLastCalledWith(
-        '[foliplus] geocode provider "default" is invalid; falling back to nominatim',
+        '[geocode] geocode provider "default" is invalid; falling back to nominatim',
         nullError,
       );
     } finally {
@@ -190,7 +190,7 @@ describe("warnInvalidProvider", () => {
       const spec = { toJSON: () => undefined };
       warnInvalidProvider(spec, new Error("unserialisable"));
       expect(warn).toHaveBeenCalledWith(
-        '[foliplus] geocode provider "[object Object]" is invalid; falling back to nominatim',
+        '[geocode] geocode provider "[object Object]" is invalid; falling back to nominatim',
         expect.any(Error),
       );
     } finally {

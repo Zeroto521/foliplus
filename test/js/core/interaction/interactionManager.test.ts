@@ -550,3 +550,68 @@ describe("document events: one action, every observer", () => {
     expect(observer).not.toHaveBeenCalled();
   });
 });
+
+describe("entry retirement and candidate collection edges", () => {
+  it("retires once even when the handler already tore its registration down", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const map = makeMap();
+    const im = ensureInteraction(map);
+    // A handler is allowed to unregister itself. The one-shot wrapper must
+    // then find the entry already gone instead of detaching it twice.
+    const handler = vi.fn(() => im.unregisterAllInstances("Once"));
+    im.register("Once", [{ key: "Enter", once: true, handler }]);
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(im["shortcuts"]).toHaveLength(0);
+  });
+
+  it("skips element-bound entries when collecting document candidates", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const map = makeMap();
+    const el = document.createElement("input");
+    document.body.appendChild(el);
+    const elementHandler = vi.fn();
+    const documentHandler = vi.fn();
+    cleanups.push(
+      ensureInteraction(map).register("Mixed", [
+        { key: "Enter", element: el, handler: elementHandler },
+        { key: "Enter", handler: documentHandler },
+      ]),
+    );
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+
+    // The element entry is delivered by its own listener, never by the hub.
+    expect(elementHandler).not.toHaveBeenCalled();
+    expect(documentHandler).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a map without a container as unattributed but still dispatches", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    // A partial map double: the manager only needs the events it subscribes to.
+    const map: any = {
+      foliplus: {},
+      on: vi.fn(),
+      off: vi.fn(),
+      getContainer: vi.fn(() => undefined),
+    };
+    maps.push(map);
+    const handler = vi.fn();
+    cleanups.push(
+      ensureInteraction(map).register("NoContainer", [{ key: "Escape", handler }]),
+    );
+
+    pressEscape();
+
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+});

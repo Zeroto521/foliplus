@@ -118,8 +118,10 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
     reason: "panel controller bookkeeping (internals, wires, destroyed, attached)",
   },
   {
-    cache: "foliplus/js/control/LayerControl/ui/panelController.ts|destroyed",
-    reason: "panel controller bookkeeping (internals, wires, destroyed, attached)",
+    cache:
+      "foliplus/js/control/LayerControl/ui/panelController.ts|destroyedControllers",
+    reason:
+      "panel controller bookkeeping (internals, wires, destroyedControllers, attached)",
   },
   {
     cache: "foliplus/js/control/LayerControl/ui/panelController.ts|internals",

@@ -5,7 +5,7 @@
 import { COMPONENTS } from "./componentRegistry.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("foliplus");
+const log = createLogger("lifecycle");
 
 /** Every shipped component's canonical name, for own-property membership. */
 const COMPONENT_NAMES: ReadonlySet<string> = new Set(Object.keys(COMPONENTS));

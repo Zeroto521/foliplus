@@ -10,6 +10,7 @@ import {
   normalizeFilter,
   pickFilterField,
 } from "#core/layer/index.js";
+import { createLogger } from "#platform/log.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
@@ -25,8 +26,13 @@ const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
   // those ids would silently read and write the built-in persisted slot.
   // Refuse loudly instead of sharing it.
   if (isBuiltinFilterSource(sourceId)) {
+    // The component's own CONFIG owns the diagnostic name; the manager's
+    // narrowed config is the per-instance source of it.
+    const log = createLogger(m.config.name);
     throw new Error(
-      `HeatmapControl: filter source "${sourceId}" is reserved (built-in slots: ${Object.values(FILTER_SOURCE).join(", ")})`,
+      log.msg(
+        `filter source "${sourceId}" is reserved (built-in slots: ${Object.values(FILTER_SOURCE).join(", ")})`,
+      ),
     );
   }
   const previous = m.filterHostDisposers.get(sourceId);
