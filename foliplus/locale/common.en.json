@@ -25,5 +25,6 @@
   "foliplus.classification_equal": "Equal Interval",
   "foliplus.classification_heads": "Equal Count",
   "foliplus.unit_px": "px",
-  "foliplus.unit_pct": "%"
+  "foliplus.unit_pct": "%",
+  "foliplus.single_control": "Only one instance of this control is supported per map"
 }

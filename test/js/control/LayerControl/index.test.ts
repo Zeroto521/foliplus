@@ -46,13 +46,13 @@ describe("LayerControl panel-open wiring", () => {
 });
 
 describe("LayerControl single-owner entry", () => {
-  it("claims the map owner before constructing the control", () => {
-    expect(INDEX).toMatch(
-      /claimLayerControlEntry\(map, config\.name, T\("single_control"\)\)/,
-    );
-    expect(INDEX.indexOf("claimLayerControlEntry(map")).toBeLessThan(
-      INDEX.indexOf("new LayerControl("),
-    );
+  it("has no private entry gate: the shared owner policy is the only gate", () => {
+    // The gate lives in BaseControl.onAdd / core/controlIdentity, driven by
+    // the defineControl default (multiplicity "single"). A control-local
+    // pre-check or a "multi" override would fork that one policy again.
+    expect(INDEX).not.toMatch(/claimLayerControlEntry/);
+    expect(INDEX).not.toMatch(/single_control/);
+    expect(INDEX).not.toMatch(/multiplicity\s*:\s*"multi"/);
   });
 
   it("constructs exactly one control and mounts no LayerAPI itself", () => {

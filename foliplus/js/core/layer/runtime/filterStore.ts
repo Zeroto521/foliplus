@@ -77,9 +77,9 @@ const invokeHost = <T>(
   }
 };
 
-/** Composite host key. Two heatmap controls on the same map can each register
- *  a source named "points" against different layer ids; NUL cannot appear in
- *  either half, so this is collision-free. */
+/** Composite host key: one source name ("points") can be registered against
+ *  more than one layer id, and NUL cannot appear in either half, so the pair
+ *  is collision-free. */
 const keyOf = (layerId: string, name: string): string => `${layerId}\u0000${name}`;
 
 /** The in-memory seam: a standalone control's persistence until a

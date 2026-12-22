@@ -163,3 +163,19 @@ describe("defineControl — optional spec arms", () => {
     expect(createManager).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("defineControl — owner multiplicity", () => {
+  it("defaults a first-party control owner to single", () => {
+    const Ctrl = defineControl({ config: makeConfig() });
+    expect((Ctrl as unknown as { ownerMultiplicity: string }).ownerMultiplicity).toBe(
+      "single",
+    );
+  });
+
+  it("keeps an explicit multi opt-in", () => {
+    const Ctrl = defineControl({ config: makeConfig(), multiplicity: "multi" });
+    expect((Ctrl as unknown as { ownerMultiplicity: string }).ownerMultiplicity).toBe(
+      "multi",
+    );
+  });
+});
