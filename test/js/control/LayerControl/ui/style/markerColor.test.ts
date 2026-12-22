@@ -715,6 +715,21 @@ describe("markerColor branch coverage", () => {
     expect(div.className).toContain("awesome-marker-icon-blue");
   });
 
+  it("reset falls back to blue for an inherited Object.prototype chassis name", () => {
+    // MARKER_COLOR_PRESET_HEX is a plain object: the unguarded lookup answered
+    // "constructor" with Object.prototype's constructor and that function
+    // flowed into the icon paint as if it were a hex.
+    const inherited = makeMarker(
+      { type: "school" },
+      makeAuthorIcon({ markerColor: "constructor" }),
+    );
+    const { ui: uInh } = fixtureWithMarkers([inherited]);
+    writeIntentKeys(uInh, "overlay1", [[INTENT.MARKER_COLOR, "#38aadd"]]);
+    resetLayerMarkerColor(uInh, "overlay1");
+    const div = inherited.options.icon.createIcon();
+    expect(div.className).toContain("awesome-marker-icon-blue");
+  });
+
   it("buildMarkerColorRow defaults the opacity to 100 when only a color is stored", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR, "#d63e2a"]]);
     const row = MARKER_COLOR_DIMENSION.row(ui, "overlay1")!;

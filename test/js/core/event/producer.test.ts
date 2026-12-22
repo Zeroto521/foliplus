@@ -134,6 +134,31 @@ describe("control event producer", () => {
     ).toThrow(/\[EventProducer\].*takes exactly one payload/);
   });
 
+  it("validates and freezes component-owned payloads like declared channels", () => {
+    const { producer, emitted } = harness();
+    const input = { component: "ProbeControl" };
+    producer.produce(EVENTS.EXPORT_STARTED, input);
+    expect(emitted).toHaveLength(1);
+    const payload = emitted[0]?.payload as typeof input;
+    expect(payload).toEqual(input);
+    expect(payload).not.toBe(input);
+    expect(Object.isFrozen(payload)).toBe(true);
+    expect(Object.isFrozen(input)).toBe(false);
+
+    // The same JSON contract as a declared channel: no cycle, no function.
+    const cyclic: Record<string, unknown> = { component: "ProbeControl" };
+    cyclic.self = cyclic;
+    (producer.produce as (name: string, payload: unknown) => void)(
+      EVENTS.EXPORT_STARTED,
+      cyclic,
+    );
+    (producer.produce as (name: string, payload: unknown) => void)(
+      EVENTS.EXPORT_STARTED,
+      { component: "ProbeControl", cb: () => 1 },
+    );
+    expect(emitted).toHaveLength(1);
+  });
+
   it("enforces void/json arity on declared channels", () => {
     const { producer } = harness();
     producer.declare({ channel: "signal" });
@@ -210,6 +235,32 @@ describe("control event producer", () => {
     expect((emitted[0]?.payload as { s: string }).s.length).toBe(2);
   });
 
+  it("accepts a shared reference (a DAG) but still rejects a cycle", () => {
+    const { producer, emitted } = harness();
+    producer.declare({ channel: "data", payload: "json" });
+    const shared = { x: 1 };
+    produceCustom(producer, "data", { a: shared, b: shared });
+    expect(emitted).toHaveLength(1);
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    produceCustom(producer, "data", cyclic);
+    expect(emitted).toHaveLength(1);
+  });
+
+  it("preserves a null prototype in the frozen copy", () => {
+    const { producer, emitted } = harness();
+    producer.declare({ channel: "data", payload: "json" });
+    const input: Record<string, unknown> = Object.assign(Object.create(null), {
+      a: 1,
+    });
+    produceCustom(producer, "data", input);
+    expect(emitted).toHaveLength(1);
+    const payload = emitted[0]?.payload as Record<string, unknown>;
+    expect(Object.getPrototypeOf(payload)).toBeNull();
+    expect(payload.a).toBe(1);
+    expect(Object.isFrozen(payload)).toBe(true);
+  });
+
   it("emits a frozen copy and leaves the caller's object alone", () => {
     const { producer, emitted } = harness();
     producer.declare({ channel: "data", payload: "json" });
@@ -245,6 +296,30 @@ describe("control event producer", () => {
     produceOperation(mixed, "data", Number.NaN);
     mixed.produce(EVENTS.EXPORT_STARTED);
     expect(mixed.settle()).toMatchObject({ ok: false });
+  });
+
+  it("settles an operation once and delivers nothing afterwards", () => {
+    const { producer, emitted } = harness();
+    const operation = producer.begin();
+    operation.produce(EVENTS.EXPORT_STARTED, { component: "ProbeControl" });
+    expect(operation.settle()).toEqual({ ok: true });
+    // A second settle must not replay the queue.
+    expect(operation.settle()).toEqual({ ok: true });
+    expect(emitted).toHaveLength(1);
+
+    // Produce after settle is a no-op: the operation is closed.
+    operation.produce(EVENTS.EXPORT_STARTED, { component: "ProbeControl" });
+    expect(operation.settle()).toEqual({ ok: true });
+    expect(emitted).toHaveLength(1);
+  });
+
+  it("re-checks the owner at settle and drops the queued events after release", () => {
+    const { producer, registration, emitted } = harness();
+    const operation = producer.begin();
+    operation.produce(EVENTS.EXPORT_STARTED, { component: "ProbeControl" });
+    registration.release();
+    expect(operation.settle()).toMatchObject({ ok: false });
+    expect(emitted).toEqual([]);
   });
 
   it("wraps a terminal consumer failure once and preserves the cause", () => {
@@ -314,7 +389,7 @@ describe("control event producer", () => {
       { events: true },
     ).events!;
     expect(() => other.own(EVENTS.EXPORT_FINISHED, { kind: "terminal" })).toThrow(
-      /\[EventProducer\].*already claimed/,
+      /\[EventProducer\].*already claimed by owner "probe.one", not "probe.two"/,
     );
   });
 });

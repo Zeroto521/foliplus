@@ -19,6 +19,18 @@ type LocaleConfig = {
   locale_code?: string;
 };
 
+/** An own-key dictionary: a null-prototype copy of `source`.
+ *
+ *  Every table read in this module is keyed by a string that came from
+ *  outside it (browser language, CONFIG code, an injected component table, a
+ *  translation key), and a plain object answers inherited names such as
+ *  "constructor" with an Object.prototype member. Copying at the boundary
+ *  makes every read an own-key read, and merging through the same helper
+ *  keeps object spread from reintroducing a plain prototype. Object.assign
+ *  copies own enumerable keys only, so an inherited member reads as absent. */
+const ownDict = <T>(source?: Record<string, T> | null): Record<string, T> =>
+  Object.assign(Object.create(null) as Record<string, T>, source);
+
 /**
  * Resolve the active locale table by checking (in order):
  * explicit code, parent iframe path, referrer URL, document URL path,
@@ -29,10 +41,11 @@ const resolveLocale = (
   tables: LocaleTables | null,
 ): Record<string, string> | null => {
   if (!tables) return null;
+  const dict = ownDict(tables);
   let lang = "";
 
   // 1. Explicit code from Python (Highest priority if provided)
-  if (code && tables[code]) lang = code;
+  if (code && dict[code]) lang = code;
 
   // 2. Detect from parent context if inside an iframe
   if (!lang) {
@@ -47,7 +60,7 @@ const resolveLocale = (
           let pLang = parentWin.document.documentElement.lang || "";
           if (pLang) {
             pLang = pLang.split("-")[0].split("_")[0].toLowerCase();
-            if (tables[pLang]) lang = pLang;
+            if (dict[pLang]) lang = pLang;
           }
         }
       }
@@ -59,27 +72,27 @@ const resolveLocale = (
   // 3. Detect from embedding referrer URL
   if (!lang && typeof document !== "undefined" && document.referrer) {
     const m = document.referrer.match(PATH_LANG_RE);
-    if (m && tables[m[1].toLowerCase()]) lang = m[1].toLowerCase();
+    if (m && dict[m[1].toLowerCase()]) lang = m[1].toLowerCase();
   }
 
   // 4. Detect from current window URL path
   if (!lang) {
     const path = window.location.pathname;
     const m = path.match(PATH_LANG_RE);
-    if (m && tables[m[1].toLowerCase()]) lang = m[1].toLowerCase();
+    if (m && dict[m[1].toLowerCase()]) lang = m[1].toLowerCase();
   }
 
   // 5. HTML lang attribute
-  if (!lang || !tables[lang]) {
+  if (!lang || !dict[lang]) {
     let htmlLang = document.documentElement.lang || "";
     if (htmlLang) {
       htmlLang = htmlLang.split("-")[0].split("_")[0].toLowerCase();
-      if (tables[htmlLang]) lang = htmlLang;
+      if (dict[htmlLang]) lang = htmlLang;
     }
   }
 
   // 6. Browser language
-  if (!lang || !tables[lang]) {
+  if (!lang || !dict[lang]) {
     lang = (
       typeof navigator !== "undefined"
         ? (navigator.language ??
@@ -92,7 +105,7 @@ const resolveLocale = (
       .toLowerCase();
   }
 
-  return tables[lang] ?? tables["en"] ?? null;
+  return dict[lang] ?? dict["en"] ?? null;
 };
 
 /**
@@ -102,10 +115,10 @@ const resolveLocale = (
  * English fallback chain. Keep this separate from the table keys — `accept-
  * language` and `notation: "compact"` both take `zh` correctly.
  */
-const INTL_LOCALES: Record<string, string> = {
+const INTL_LOCALES: Record<string, string> = ownDict({
   en: "en",
   zh: "zh-CN",
-};
+});
 
 /** The Intl tag for a resolved locale code, or the code itself. */
 const intlLocale = (code: string): string => INTL_LOCALES[code] ?? code;
@@ -118,8 +131,9 @@ const intlLocale = (code: string): string => INTL_LOCALES[code] ?? code;
  */
 const resolveLocaleCode = (config: LocaleConfig): string => {
   if (config.locale_code) return config.locale_code;
-  const componentTables = window.foliplus.componentTables?.[config.name ?? ""] ?? {};
-  const tables = { ...componentTables, ...config.locale_tables };
+  const componentTablesByName = ownDict(window.foliplus.componentTables);
+  const componentTables = ownDict(componentTablesByName[config.name ?? ""]);
+  const tables = ownDict({ ...componentTables, ...config.locale_tables });
   const table = resolveLocale("", tables);
   config.locale_code = table?.["locale.code"] ?? "en";
   return config.locale_code;
@@ -143,13 +157,13 @@ const createTranslator = (
   const code = resolveLocaleCode(config);
 
   // Merge common + component built-in + custom tables
-  const tables = commonTables ?? window.foliplus.localeTables ?? {};
-  const common = tables[code] ?? {};
-  const componentTables = window.foliplus.componentTables ?? {};
-  const component =
-    componentTables[name]?.[code] ?? componentTables[name]?.["en"] ?? {};
-  const custom = config.locale_tables?.[code] ?? {};
-  const table = { ...common, ...component, ...custom };
+  const tables = ownDict(commonTables ?? window.foliplus.localeTables);
+  const common = ownDict(tables[code]);
+  const componentTables = ownDict(window.foliplus.componentTables);
+  const componentTable = ownDict(componentTables[name]);
+  const component = ownDict(componentTable[code] ?? componentTable["en"]);
+  const custom = ownDict(ownDict(config.locale_tables)[code]);
+  const table = ownDict({ ...common, ...component, ...custom });
   table["locale.code"] = code;
 
   return k => (table[k] !== undefined ? table[k] : k);
