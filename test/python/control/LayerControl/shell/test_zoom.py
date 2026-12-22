@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import inspect
 import json
-import re
 
 import folium
 from conftest import (
+    _inject_layer_ctrl,
     _js,
     load_geojson,
     make_browser_page,
@@ -62,13 +62,8 @@ def _make_page(browser, tmp_path):
     LayerControl(locale="en").add_to(m)
     html = m.get_root().render()
     # Expose the control instance so the snippets can reach the row.
-    html, n = re.subn(
-        r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-        r"window.__layerCtrl = \1",
-        html,
-        count=1,
-    )
-    assert n == 1, "LayerControl instantiation not found in rendered HTML"
+    assert "new LayerControl(" in html, "LayerControl instantiation not found"
+    html = _inject_layer_ctrl(html)
     page, errors = make_browser_page(browser, tmp_path, html, "zoom_declared")
     page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)
     return page, errors

@@ -6,13 +6,13 @@ import base64
 import copy
 import json
 import os
-import re
 import time
 from pathlib import Path
 
 import folium
 import pytest
 from conftest import (
+    _inject_layer_ctrl,
     _js,
     feature_collection,
     heatmap_ready,
@@ -64,13 +64,9 @@ class TestStyleBrowser(LayerControlBrowserBase):
         LayerControl().add_to(m)
         _expand_panel(m)
         # Expose the control instance for the probe (dev build keeps names).
-        html, n = re.subn(
-            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-            r"window.__layerCtrl = \1",
-            m.get_root().render(),
-            count=1,
-        )
-        assert n == 1, "LayerControl instantiation not found"
+        html = m.get_root().render()
+        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        html = _inject_layer_ctrl(html)
         html_path = tmp_path / "test_sole_basemap_opacity.html"
         html_path.write_text(html, encoding="utf-8")
 

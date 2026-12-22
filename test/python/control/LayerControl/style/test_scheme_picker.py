@@ -20,7 +20,6 @@ measured in Chromium against the real DOM rather than a class:
 from __future__ import annotations
 
 import json
-import re
 
 import folium
 import pytest
@@ -60,27 +59,18 @@ def _points_group() -> folium.FeatureGroup:
 def _expose_heatmap(html: str) -> str:
     """Expose the HeatmapControl instance as `window.__heatmapCtrl`.
 
-    The minified control variable is unknown, so the last `<expr>.addTo(map);`
-    (HeatmapControl mounts after LayerControl) is instrumented.
+    The instance resolves itself from the mount capture by ``CONFIG.name``
+    (``test/js/browser/_probe/_expose_heatmap_ctrl.js``); Python only appends
+    the tag after the page's own scripts.
     """
-    matches = list(re.finditer(r"([a-zA-Z0-9_$]+)\.addTo\(map\);", html))
-    if matches:
-        m = matches[-1]
-        html = (
-            html[: m.start()]
-            + f"window.__heatmapCtrl = {m.group(1)};"
-            + html[m.start() :]
-        )
-    return html
+    return html.replace(
+        "</html>",
+        f"<script>{_js('_probe/_expose_heatmap_ctrl')}</script></html>",
+    )
 
 
 def _flip_centre(page, selector: str) -> dict:
-    return page.evaluate(
-        "(sel) => { const r = document.querySelector(sel).getBoundingClientRect();"
-        " return { x: r.left + r.width / 2, y: r.top + r.height / 2,"
-        "  top: r.top, bottom: r.bottom, height: r.height }; }",
-        selector,
-    )
+    return page.evaluate(_js("LayerControl/element_centre_rect"), selector)
 
 
 def _ramp_layer() -> folium.GeoJson:
@@ -105,13 +95,7 @@ LAYER_TRIGGER = ".foliplus-layer-style-panel .foliplus-scheme-picker-trigger"
 FITTING_SCHEMES = ["Reds", "Blues", "Greens", "Purples"]
 
 # Capture console.warn during page setup to detect duplicate overlay ids.
-_WARN_PRELUDE = """
-  (() => {
-    const _w = console.warn;
-    window.__setupWarns = [];
-    console.warn = (...a) => { window.__setupWarns.push(String(a[0])); _w(...a); };
-  })();
-"""
+_WARN_PRELUDE = _js("_probe/capture_console_warn")
 
 
 def _make_flip_page(browser, tmp_path):
@@ -158,10 +142,7 @@ def _open_layer_list(page) -> dict:
 
 def _open_heatmap_list(page) -> dict:
     """Open the heatmap panel's scheme list and measure it."""
-    expanded = page.evaluate(
-        "() => document.querySelector('.foliplus-heatmap-ctrl')"
-        ".classList.contains('foliplus-is-expanded')"
-    )
+    expanded = page.evaluate(_js("HeatmapControl/panel_is_open"))
     if not expanded:
         page.evaluate(_js("HeatmapControl/click_toggle_button"))
         page.wait_for_selector(
