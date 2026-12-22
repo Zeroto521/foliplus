@@ -2,6 +2,7 @@
 // typed domain capabilities, raw passthrough and per-map isolation.
 import { describe, expect, it, vi } from "vitest";
 import { persistenceKernelOf } from "#core/persistence/index.js";
+import type { DomainHandle } from "#core/persistence/index.js";
 
 /** One record's storage fake with observable I/O counters. It clones on the
  *  boundary exactly like JSON storage, so a test that passes by reference
@@ -234,15 +235,105 @@ describe("persistence kernel", () => {
       value: number;
     }>({ key: "tx-owner", version: 1 });
     const tag = {};
+    let survivor: DomainHandle<number> | undefined;
     expect(
       handle.transaction(tx => {
         tx.domain("value", numberCodec, tag).submit(() => 1);
         // A second writer registers before the staged write commits: the
         // whole-domain entry is no longer legal and the transaction rolls back.
-        handle.domain("value", numberCodec, {});
+        survivor = handle.domain("value", numberCodec, {});
       }),
     ).toBe(false);
     expect(handle.read()?.value).toBeUndefined();
+    // The handle registered inside the failed transaction keeps its codec: a
+    // rollback must not unbind a slice a live owner is still writing.
+    expect(survivor!.submitSync(() => 7)).toBe(true);
+    expect(handle.read()?.value).toBe(7);
+  });
+
+  it("keeps a stored __proto__ domain as an ordinary envelope member", () => {
+    // JSON.parse makes "__proto__" an own data property; a plain-object
+    // envelope would turn reading or writing that domain into a prototype
+    // write and silently drop the slice.
+    const stored = JSON.parse(
+      '{"version":1,"__proto__":{"polluted":true},"ui":{"open":true}}',
+    ) as Record<string, unknown>;
+    const store = new Map<string, unknown>([["probe", stored]]);
+    const written: Record<string, unknown>[] = [];
+    const port = {
+      read: (key: string): unknown => store.get(key) ?? null,
+      write: (key: string, value: unknown): boolean => {
+        written.push(value as Record<string, unknown>);
+        store.set(key, value);
+        return true;
+      },
+      remove: (key: string): boolean => store.delete(key),
+    };
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      ui: unknown;
+    }>({ key: "probe", version: 1 });
+    const read = handle.read()!;
+    expect(Object.getPrototypeOf(read)).toBeNull();
+    expect(Object.getOwnPropertyDescriptor(read, "__proto__")?.value).toEqual({
+      polluted: true,
+    });
+    handle.domain("ui", identityCodec).submit(() => ({ open: false }));
+    expect(handle.flush()).toBe(true);
+    const envelope = written[0]!;
+    expect(Object.getPrototypeOf(envelope)).toBeNull();
+    expect(Object.getOwnPropertyDescriptor(envelope, "__proto__")?.value).toEqual({
+      polluted: true,
+    });
+    expect(Object.getOwnPropertyDescriptor(envelope, "ui")?.value).toEqual({
+      open: false,
+    });
+  });
+
+  it("restores a transaction's first codec binding so a stored raw survives", () => {
+    const { port, store } = memoryStorage({
+      probe: { version: 1, kept: { a: 1 } },
+    });
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      kept: { a: number };
+      other: number;
+    }>({ key: "probe", version: 1 });
+    const keptCodec = {
+      parse: (raw: unknown) => raw as { a: number },
+      serialize: (value: { a: number }) => value,
+    };
+    expect(
+      handle.transaction(tx => {
+        tx.domain("kept", keptCodec, {}).submit(doc => doc);
+        tx.domain("other", numberCodec, {}).submit(() => {
+          throw new Error("abort");
+        });
+      }),
+    ).toBe(false);
+    // The codec bound by the failed transaction is unloaded again: the stored
+    // raw is still the authority, so the next write carries it verbatim.
+    handle.domain("other", numberCodec).submit(() => 2);
+    expect(handle.flush()).toBe(true);
+    expect(store.get("probe")).toEqual({ version: 1, kept: { a: 1 }, other: 2 });
+  });
+
+  it("restores the record's presence when a transaction rolls back", () => {
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      value: number;
+      other: number;
+    }>({ key: "probe", version: 1 });
+    expect(handle.read()).toBeNull();
+    expect(
+      handle.transaction(tx => {
+        tx.domain("value", numberCodec, {}).submit(() => 1);
+        tx.domain("other", numberCodec, {}).submit(() => {
+          throw new Error("abort");
+        });
+      }),
+    ).toBe(false);
+    // The staged value was rolled back, so nothing is present: a read is null,
+    // never an envelope with only its version member.
+    expect(handle.read()).toBeNull();
   });
 
   it("rejects an unmergeable transaction path and keeps a no-op one clean", () => {
@@ -709,14 +800,14 @@ describe("persistence kernel", () => {
 
   // Documented-but-unreachable defensive branches (nothing is ignored and no
   // `// v8 ignore` is used):
-  // - kernel.ts:224's `slice === undefined` half and :235
-  //   (`target === undefined`): a record's domain map only ever grows (no
-  //   `domains.delete` in record.ts or kernel.ts), so a staged domain and every
-  //   backup key always resolve. (The `slice.codec === null` half of :224 is
-  //   reachable through a reducer that disposes its own domain; record.test.ts
-  //   pins it.)
-  // - kernel.ts:225-226 (lazy backup): `tx.domain(...).submit` writes a backup
-  //   entry for its domain before staging (kernel.ts:200-211) and `backup` is
+  // - kernel.ts:323's `slice === undefined` half: a record's domain map only
+  //   ever grows (no `domains.delete` in record.ts or kernel.ts), so a staged
+  //   domain always resolves. (The `slice.codec === null` half is reachable
+  //   through a reducer that disposes its own domain; record.test.ts pins it.)
+  //   The same reason makes both `snapshotDomain(...)!` calls resolve
+  //   (kernel.ts:261, :264).
+  // - kernel.ts:263-264 (lazy backup): `tx.domain(...).submit` writes a backup
+  //   entry for its domain before staging (kernel.ts:294, :304) and `backup` is
   //   never cleared inside one transaction, so `!backup.has(domain)` cannot be
   //   true when a staged entry applies.
 });

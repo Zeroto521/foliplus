@@ -83,7 +83,13 @@ interface PersistenceStats {
 }
 
 /** One owner's typed capability on one domain. Two handles for the same domain
- *  are two owners: their pending updates are ordered, never merged together. */
+ *  are two owners: their pending updates are ordered, never merged together.
+ *
+ *  Reads hand out the in-memory authority itself (zero copy, stable identity):
+ *  its root is frozen, and the whole value MUST be treated as immutable -
+ *  mutating it bypasses the dirty set, so the kernel may persist the mutation
+ *  together with an unrelated later update. Nested values are structurally
+ *  shared for the same reason. */
 interface DomainHandle<D> {
   readonly name: string;
   read(): D | undefined;
@@ -123,6 +129,9 @@ type DomainMap = Record<string, unknown>;
  *  reducer cannot be submitted against another record or an untyped string. */
 interface RecordHandle<Domains extends DomainMap = DomainMap> {
   readonly key: string;
+  /** The frozen envelope observation, or null before anything was loaded or
+   *  written. Every slice root is sealed authority; the same immutable contract
+   *  as `DomainHandle.read` covers the nested values. */
   read(): Readonly<Partial<Domains>> | null;
   domain<K extends keyof Domains & string>(
     name: K,
