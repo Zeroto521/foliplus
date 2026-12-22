@@ -80,9 +80,8 @@ describe("event-origin: bus calls must carry an origin", () => {
   });
 
   it("accepts a publish whose origin is a reference to an origin-shaped constant", () => {
-    // `isOriginArg` also recognises a binding (`const ORIGIN = { kind: ... }`)
-    // passed by name, not by literal: the guard cannot inline-check a reference, so
-    // the identifier/property-access arm returns true.
+    // A reference counts when it resolves in-file to an origin-shaped binding
+    // (`const ORIGIN = { kind: ... }`), not merely because it is an identifier.
     const v = check(
       "const bus = new EventBus();\n" +
         "const ORIGIN = { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL };\n" +
@@ -135,15 +134,277 @@ describe("event-origin: bus calls must carry an origin", () => {
     expect(v).toHaveLength(0);
   });
   it("flags a publish whose origin slot holds a non-origin value", () => {
-    // A trailing argument that is neither an object literal, an identifier nor
-    // a property access (here: a numeric literal) is not an origin — `isOriginArg`
-    // falls through to its `return false` and the publish is still a violation.
+    // A trailing argument that carries no origin evidence (here: a numeric
+    // literal) is not an origin, so the publish is still a violation.
     const v = check(
       "const bus = new EventBus();\n" +
         "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, 42);\n",
     );
     expect(v).toHaveLength(1);
     expect(v[0].line).toBe(3);
+  });
+});
+
+describe("event-origin: an origin reference must resolve to origin evidence", () => {
+  it("flags a payload identifier passed with no origin", () => {
+    // P2 regression: any Identifier used to count as an origin, so naming the
+    // payload silenced the missing-origin rule.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const payload = { id: 'a' };\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, payload);\n",
+    );
+    expect(v).toHaveLength(1);
+    expect(v[0].line).toBe(4);
+    expect(v[0].message).toContain("must pass an origin");
+  });
+
+  it("flags a property-access payload passed with no origin", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "class X {\n" +
+        "  private payload = { id: 'a' };\n" +
+        "  m() { bus.emit(EVENTS.LAYER_SHOWN_CHANGED, this.payload); }\n" +
+        "}\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a reference the guard cannot resolve instead of trusting it", () => {
+    // An imported origin constant is not visible in this file: fail closed and
+    // ask for an in-file origin or an explicit exemption.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, IMPORTED_ORIGIN);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a named payload that carries a non-origin kind field", () => {
+    // A `kind` field alone is not origin evidence: a payload's kind is a
+    // different discriminant, so the reference must still resolve to an origin.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const payload = { id: 'a', kind: layerKind };\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, payload);\n",
+    );
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("must pass an origin");
+  });
+
+  it("flags a superseding emit whose trailing argument is the kind-bearing payload", () => {
+    // The origin is the LAST argument; a payload in that slot is not an origin
+    // even when it has a `kind` property.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "bus.emitSuperseding(EVENTS.LAYER_MEMBERSHIP_CHANGED, id, { id, kind: layerKind });\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("accepts a parameter annotated EventOrigin", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const emit = (origin: EventOrigin) =>\n" +
+        "  bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, origin);\n",
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("accepts a property of an origin-shaped constant", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const STYLE_ORIGIN = { PANEL: { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL } } as const;\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, STYLE_ORIGIN.PANEL);\n",
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("accepts this.<origin-typed property> through a ?? fallback", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "class X {\n" +
+        "  private pendingOrigin: EventOrigin | null = null;\n" +
+        "  m() {\n" +
+        "    const origin = this.pendingOrigin ?? { kind: ORIGIN_KIND.PROGRAMMATIC };\n" +
+        "    bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, origin);\n" +
+        "  }\n" +
+        "}\n",
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("accepts an object literal that spreads an origin constant", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const BASE = { kind: ORIGIN_KIND.INTENT };\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, { ...BASE, via: INTENT_VIA.PANEL });\n",
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("flags a conditional origin with one non-origin branch", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const ORIGIN = { kind: ORIGIN_KIND.INTENT };\n" +
+        "const payload = { id: 'a' };\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, flag ? ORIGIN : payload);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("accepts a conditional whose both branches are origins", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const PANEL = { kind: ORIGIN_KIND.INTENT };\n" +
+        "const SELF = { kind: ORIGIN_KIND.PROGRAMMATIC };\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, flag ? PANEL : SELF);\n",
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("reports a bare kind string reached through a constant", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const ORIGIN = { kind: 'intent', via: 'panel' };\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, ORIGIN);\n",
+    );
+    expect(v).toHaveLength(1);
+    expect(v[0].message).toContain("bare string");
+  });
+
+  it("terminates on a cyclic origin reference", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const A = B;\n" +
+        "const B = A;\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, A);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a shadowed name when no binding of it is an origin", () => {
+    // Two bindings share a name; the index keeps both and neither resolves to
+    // an origin, so the argument is still not evidence.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const origin = { id: 'a' };\n" +
+        "const emit = origin =>\n" +
+        "  bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, origin);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a this-property outside a class", () => {
+    // There is no owning class to read a property declaration from.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, this.origin);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a binary expression that is not a nullish fallback", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, flag && ORIGIN);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("accepts a destructured parameter annotated EventOrigin", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const emit = ({ origin }: { origin: EventOrigin }) =>\n" +
+        "  bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, origin);\n",
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("accepts a destructured variable annotated EventOrigin", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const { origin }: { origin: EventOrigin } = options;\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, origin);\n",
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("flags a destructured origin the guard cannot type", () => {
+    // A catch binding has no annotation to read, so the reference is not
+    // evidence even though it is destructured like the accepted forms.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "try {} catch ({ origin }) {\n" +
+        "  bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, origin);\n" +
+        "}\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a parameter with no annotation or default", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const emit = origin =>\n" +
+        "  bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, origin);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a nested property reference it cannot resolve", () => {
+    // Only `this.<property>` and `<constant>.<property>` are followed; a
+    // deeper path is unresolved and fails closed.
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "class X {\n" +
+        "  private options = { origin: { kind: ORIGIN_KIND.INTENT } };\n" +
+        "  m() { bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, this.options.origin); }\n" +
+        "}\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a property of an unknown constant", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, UNKNOWN.PANEL);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a property of a binding without an initializer", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const emit = o =>\n" +
+        "  bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, o.PANEL);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("flags a property of a non-literal constant", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const O = makeOrigin();\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, O.PANEL);\n",
+    );
+    expect(v).toHaveLength(1);
+  });
+
+  it("accepts a shorthand property of an origin constant", () => {
+    const v = check(
+      "const bus = new EventBus();\n" +
+        "const PANEL = { kind: ORIGIN_KIND.INTENT };\n" +
+        "const ORIGINS = { PANEL };\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, ORIGINS.PANEL);\n",
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("flags an emit with neither payload nor origin", () => {
+    const v = check(
+      "const bus = new EventBus();\nbus.emit(EVENTS.LAYER_SHOWN_CHANGED);\n",
+    );
+    expect(v).toHaveLength(1);
   });
 });
 

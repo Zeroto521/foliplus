@@ -408,11 +408,32 @@ describe("event-name CLI", () => {
   });
 
   it("runCli wires main to process.exitCode when this file is the entry", () => {
+    // The entry is the script's filesystem path, as node passes it in
+    // process.argv[1] -- a file:// URL would never match the guard.
     const original = process.exitCode;
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    process.exitCode = 0;
     try {
-      runCli([], import.meta.url);
+      runCli([], path.resolve("script/check/event-name.mjs"));
       expect(process.exitCode).toBe(0);
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      process.exitCode = original;
+      spy.mockRestore();
+    }
+  });
+
+  it("runCli is a no-op when imported by another entry (the import-time call)", () => {
+    // The module calls runCli(process.argv.slice(2), process.argv[1]) at import
+    // time. In this test process argv[1] belongs to the test runner, not to
+    // this script, so the guard must not dispatch main.
+    const original = process.exitCode;
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    process.exitCode = 7;
+    try {
+      runCli([], process.argv[1]);
+      expect(process.exitCode).toBe(7);
+      expect(spy).not.toHaveBeenCalled();
     } finally {
       process.exitCode = original;
       spy.mockRestore();
@@ -422,8 +443,10 @@ describe("event-name CLI", () => {
   it("runCli is a no-op when the entry is not this script", () => {
     const original = process.exitCode;
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    process.exitCode = 7;
     try {
       runCli([], "some/other/file.mjs");
+      expect(process.exitCode).toBe(7);
       expect(spy).not.toHaveBeenCalled();
     } finally {
       process.exitCode = original;

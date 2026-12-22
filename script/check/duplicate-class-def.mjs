@@ -50,6 +50,7 @@
 import { collectSources, parseClassDefs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Production source root, relative to the repo root. Tests are out of scope:
  *  a test may spell a class name to assert on the DOM it builds. */
@@ -176,11 +177,10 @@ const main = (argv = [], root = process.cwd()) => {
 
 /** Wire `main` to `process.exitCode` only when this file is the entry module,
  *  so importing it from a test cannot exit the collector process. */
-const runCli = entry => {
-  const isEntry =
-    entry !== undefined && path.resolve(entry) === path.resolve(process.argv[1] ?? "");
+const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
+  const isEntry = entry !== undefined && path.resolve(entry) === selfUrl;
   if (!isEntry) return;
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = main(argv);
 };
 
 export {
@@ -195,4 +195,4 @@ export {
   runCli,
 };
 
-runCli(process.argv[1]);
+runCli(process.argv.slice(2), process.argv[1]);

@@ -21,7 +21,7 @@
 import { help, parseArgs as parseArgsCore } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { FAIL, OK } from "../build/glyph.mjs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { dirname, relative, resolve } from "path";
 import { pathToFileURL } from "url";
 
@@ -106,7 +106,9 @@ const parseArgs = (argv = process.argv.slice(2), spec = SPEC) => {
  * the existing keys sort ahead of the new one.
  */
 const insertSortedLine = (text, block, line) => {
-  if (text.includes(line)) return text;
+  // Compare whole trimmed lines: a substring hit (a comment, a longer name)
+  // is not an existing entry and must not suppress the insertion.
+  if (text.split("\n").some(l => l.trim() === line.trim())) return text;
   const lines = text.split("\n");
   const start = lines.findIndex(l => l.trim() === block.start);
   if (start < 0) throw new Error(`marker not found: ${block.start}`);
@@ -132,28 +134,61 @@ const insertSortedLine = (text, block, line) => {
   return lines.join("\n");
 };
 
-/** Add `from .Name import Name` and a sorted `__all__` entry. */
+/**
+ * Parse the `__all__` body into entry names. Only the canonical `"Name",` line
+ * is rewritten: anything else (inline comment, single quotes) would be mangled
+ * by the re-emit, so it is an error and the scaffold rolls back.
+ */
+const parseAllEntries = body => {
+  const items = [];
+  for (const raw of body.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const entry = line.match(/^"([^"]+)",$/);
+    if (!entry) {
+      throw new Error(
+        `foliplus/__init__.py: unrecognized __all__ entry ${JSON.stringify(line)}`,
+      );
+    }
+    items.push(entry[1]);
+  }
+  return items;
+};
+
+/**
+ * Ensure `from .Name import Name` and its sorted `__all__` entry together.
+ * A missing anchor is an error, never a silent no-op: leaving one of the pair
+ * behind produces a half-wired `__init__.py`.
+ */
 const patchInitPy = (text, name) => {
-  if (text.includes(`from .control.${name} import ${name}`)) return text;
   const importLine = `from .control.${name} import ${name}`;
-  const afterImports = text.replace(
-    /(from \.BaseControl import BaseControl\n)/,
-    `$1${importLine}\n`,
-  );
-  return afterImports.replace(
-    /(__all__ = \[\n)([\s\S]*?)(\n\])/,
-    (m, head, body, tail) => {
-      if (body.includes(`"${name}"`)) return m;
-      const items = body
-        .split("\n")
-        .map(l => l.trim())
-        .filter(Boolean)
-        .map(l => l.replace(/,$/, "").replace(/^"|"$/g, ""));
-      if (!items.includes(name)) items.push(name);
-      items.sort();
-      return head + items.map(i => `    "${i}",`).join("\n") + tail;
-    },
-  );
+  const importAnchor = /(from \.BaseControl import BaseControl\n)/;
+  const allBlock = /(__all__ = \[\n)([\s\S]*?)(\n\])/;
+  const allMatch = text.match(allBlock);
+  const items = allMatch ? parseAllEntries(allMatch[2]) : [];
+  const hasImport = text.includes(importLine);
+  const hasAll = items.includes(name);
+  if (hasImport && hasAll) return text;
+
+  let out = text;
+  if (!hasImport) {
+    if (!importAnchor.test(out)) {
+      throw new Error(
+        'foliplus/__init__.py: import anchor "from .BaseControl import BaseControl" not found',
+      );
+    }
+    out = out.replace(importAnchor, `$1${importLine}\n`);
+  }
+  if (!hasAll) {
+    if (!allMatch) throw new Error("foliplus/__init__.py: __all__ block not found");
+    items.push(name);
+    items.sort();
+    out = out.replace(
+      allBlock,
+      (_m, head, _body, tail) => head + items.map(i => `    "${i}",`).join("\n") + tail,
+    );
+  }
+  return out;
 };
 
 /** Add the control to the api.rst autosummary list. */
@@ -356,12 +391,36 @@ const scaffoldControl = (opts, root = ROOT) => {
   const created = [];
   const patched = [];
   const skipped = [];
+  // Write journal: every touched file with its previous content (null = new),
+  // so a failed run restores the tree instead of leaving it half-wired.
+  const journal = [];
+  // No dedupe: a path touched twice restores in reverse order (second entry
+  // first), so the original content still wins.
+  const remember = path => {
+    journal.push({
+      path,
+      previous: existsSync(path) ? readFileSync(path, "utf-8") : null,
+    });
+  };
+  const rollback = () => {
+    for (const { path, previous } of journal.reverse()) {
+      try {
+        if (previous === null) rmSync(path, { force: true });
+        else writeFileSync(path, previous, "utf-8");
+      } catch (err) {
+        // Best effort: keep restoring the rest, never mask the original error.
+        /* v8 ignore next -- defensive: a restore write only fails on an I/O error, which no test can induce without mocking fs */
+        console.error(`${FAIL} rollback failed: ${rel(path)} (${err.message})`);
+      }
+    }
+  };
 
   const writeIfAbsent = (path, content) => {
     if (existsSync(path) && !force) {
       skipped.push(rel(path));
       return false;
     }
+    remember(path);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content, "utf-8");
     created.push(rel(path));
@@ -380,28 +439,42 @@ const scaffoldControl = (opts, root = ROOT) => {
       throw err;
     }
     if (after === before) {
-      if (!before.includes(name)) skipped.push(`${rel(path)} (already present)`);
+      // Mutators only no-op when their target state is already complete. A
+      // no-op with the name absent means an anchor was missed: fail loud.
+      /* v8 ignore next 4 -- unreachable: every mutator's no-op implies the name is present (each contract is pinned above) */
+      if (!before.includes(name)) {
+        throw new Error(
+          `${rel(path)}: patch made no change and "${name}" is absent (missing anchor?)`,
+        );
+      }
+      skipped.push(`${rel(path)} (already present)`);
       return;
     }
+    remember(path);
     writeFileSync(path, after.replace(/\n/g, eol), "utf-8");
     patched.push(rel(path));
   };
 
-  for (const [relPath, content] of files) {
-    writeIfAbsent(abs(...relPath.split("/")), content);
-  }
+  try {
+    for (const [relPath, content] of files) {
+      writeIfAbsent(abs(...relPath.split("/")), content);
+    }
 
-  patchFile(abs("foliplus", "__init__.py"), t => patchInitPy(t, name));
-  patchFile(abs("doc", "source", "api.rst"), t => patchApiRst(t, name));
-  patchFile(abs("README.md"), t => patchReadme(t, name, description, icon));
-  patchFile(abs("script", "check", "scan-locale-key.mjs"), t =>
-    patchScannerControls(t, name),
-  );
-  // test_build.py derives COMPONENTS from the package — no patch needed.
-  // vitest.config.mjs excludes foliplus/js/*/index.ts by glob — no patch needed.
-  // test_locale.py derives _JS_USED_KEYS dynamically (_scan_js_keys) — a new
-  // control's T("title") is picked up automatically once scan-locale-key.mjs
-  // lists it in CONTROLS; no literal set to patch (removed on main).
+    patchFile(abs("foliplus", "__init__.py"), t => patchInitPy(t, name));
+    patchFile(abs("doc", "source", "api.rst"), t => patchApiRst(t, name));
+    patchFile(abs("README.md"), t => patchReadme(t, name, description, icon));
+    patchFile(abs("script", "check", "scan-locale-key.mjs"), t =>
+      patchScannerControls(t, name),
+    );
+    // test_build.py derives COMPONENTS from the package — no patch needed.
+    // vitest.config.mjs excludes foliplus/js/*/index.ts by glob — no patch needed.
+    // test_locale.py derives _JS_USED_KEYS dynamically (_scan_js_keys) — a new
+    // control's T("title") is picked up automatically once scan-locale-key.mjs
+    // lists it in CONTROLS; no literal set to patch (removed on main).
+  } catch (err) {
+    rollback();
+    throw err;
+  }
 
   return { created, patched, skipped, name, description, position, icon };
 };
@@ -487,7 +560,12 @@ Example:
     );
     process.exit(1);
   }
-  report(scaffoldControl(opts, resolve(opts.root)));
+  try {
+    report(scaffoldControl(opts, resolve(opts.root)));
+  } catch (err) {
+    console.error(`${FAIL} scaffold failed: ${err.message}`);
+    process.exit(1);
+  }
 };
 
 // CLI entry point: `node script/tool/new-control.mjs <NameControl> [options]`.
