@@ -12,7 +12,7 @@ import {
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("foliplus");
+const log = createLogger("geocode");
 
 /** One provider per config object. The provider owns the warn-once state for
  *  bad responses, so resolving the same CONFIG again must return the same

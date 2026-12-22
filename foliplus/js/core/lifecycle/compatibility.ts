@@ -38,11 +38,10 @@ const assertCompatible = (
   if (reportedComponents.has(componentName)) return;
   reportedComponents.add(componentName);
 
-  const error = new Error(
-    `mixed foliplus builds: ${componentName} expects ${expectedVersion}/${expectedSchema}, the page initialized ${runtimeVersion}/${runtimeSchema}`,
-  );
+  const message = `mixed foliplus builds: ${componentName} expects ${expectedVersion}/${expectedSchema}, the page initialized ${runtimeVersion}/${runtimeSchema}`;
+  const error = new Error(log.msg(message));
   log.warn(
-    `${error.message} — diagnostic only; the control will still initialize. Load a single foliplus version or clear the CDN cache`,
+    `${message} — diagnostic only; the control will still initialize. Load a single foliplus version or clear the CDN cache`,
   );
   try {
     host.onError?.("component", error);

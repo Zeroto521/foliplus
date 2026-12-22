@@ -7,7 +7,7 @@
 // while the attribution control still named the invisible base.
 import { createLayerControllerFixture } from "../controller.fixture.js";
 import { describe, expect, it } from "vitest";
-import { HIDDEN } from "#core/layer/index.js";
+import { HIDDEN, type LayerRecord, LayerRegistry } from "#core/layer/index.js";
 
 interface OpacityStore {
   setRaw: (id: string, key: never, value: unknown) => void;
@@ -86,10 +86,13 @@ describe("desiredAttribution", () => {
     const { manager, map } = createLayerControllerFixture();
     map.hasLayer.mockReturnValue(true);
     setOpacity(manager, 0);
-    (manager.layerRegistry.items as unknown as unknown[]).push({
-      id: "stray",
-      role: "overlay",
-    });
+    // The registry list is read-only, so an unpartitioned list (a non-base row
+    // after the base role) can only be built by the constructor — the one
+    // entry that accepts registration order rather than doc order.
+    manager.layerRegistry = new LayerRegistry([
+      ...manager.layerRegistry.layers,
+      { id: "stray", role: "overlay" } as unknown as LayerRecord,
+    ]);
     expect(manager.desiredAttribution()).toBe("");
   });
 });

@@ -107,7 +107,7 @@ describe("CRS probe error reporting", () => {
     });
     expect(getMapCrsType(foreignMap)).toBe("WGS84");
     expect(console.warn).toHaveBeenCalledWith(
-      "[foliplus] L.CRS unavailable (Baidu CRS check skipped):",
+      "[coord] L.CRS unavailable (Baidu CRS check skipped):",
       expect.any(Error),
     );
   });
@@ -115,7 +115,7 @@ describe("CRS probe error reporting", () => {
   it("warns when crs.code is an unreadable property", () => {
     expect(getMapCrsType(throwingCodeMap())).toBe("WGS84");
     expect(console.warn).toHaveBeenCalledWith(
-      "[foliplus] map CRS code unreadable (CRS fallback to WGS84):",
+      "[coord] map CRS code unreadable (CRS fallback to WGS84):",
       expect.any(Error),
     );
   });
@@ -129,7 +129,7 @@ describe("CRS probe error reporting", () => {
     };
     expect(getMapCrsType(map)).toBe("WGS84");
     expect(console.warn).toHaveBeenCalledWith(
-      "[foliplus] tile layer URL traversal failed (CRS fallback to WGS84):",
+      "[coord] tile layer URL traversal failed (CRS fallback to WGS84):",
       expect.any(Error),
     );
   });
@@ -145,7 +145,7 @@ describe("CRS probe error reporting", () => {
     getMapCrsType(throwingCodeMap());
     const messages = vi.mocked(console.warn).mock.calls.map(call => call[0]);
     expect(messages).toEqual([
-      "[foliplus] map CRS code unreadable (CRS fallback to WGS84):",
+      "[coord] map CRS code unreadable (CRS fallback to WGS84):",
     ]);
   });
 
@@ -166,8 +166,8 @@ describe("CRS probe error reporting", () => {
     const messages = vi.mocked(console.warn).mock.calls.map(call => call[0]);
     // Order follows probeMap: _layers is read first, crs.code second.
     expect(messages).toEqual([
-      "[foliplus] tile layer URL traversal failed (CRS fallback to WGS84):",
-      "[foliplus] map CRS code unreadable (CRS fallback to WGS84):",
+      "[coord] tile layer URL traversal failed (CRS fallback to WGS84):",
+      "[coord] map CRS code unreadable (CRS fallback to WGS84):",
     ]);
   });
 });
@@ -222,7 +222,7 @@ describe("input domain at the conversion boundary", () => {
     expect(toWgs84(domesticMap, NaN, 30)).toEqual([NaN, 30]);
     expect(fromWgs84(domesticMap, 120, Infinity)).toEqual([120, Infinity]);
     expect(console.warn).toHaveBeenCalledWith(
-      "[foliplus] input coordinate outside the supported domain, left unconverted:",
+      "[coord] input coordinate outside the supported domain, left unconverted:",
       NaN,
       30,
     );

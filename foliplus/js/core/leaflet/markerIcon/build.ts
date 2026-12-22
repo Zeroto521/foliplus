@@ -27,7 +27,7 @@ import {
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("icon-dimension");
+const log = createLogger("markerIcon");
 /** Glyph names already warned as unavailable — warn once per name, not per
  *  leaf walk. The CSS is static, so a second encounter of the same name is
  *  the same fact. */

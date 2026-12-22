@@ -1,7 +1,9 @@
 // core/interaction/interactionManager — per-map user interaction manager (keyboard + mouse + touch).
-// Provides a central document-level keydown listener that dispatches to
-// registered shortcuts by priority, avoiding duplicate listeners across
-// components and resolving key conflicts.
+// Registers shortcuts on their owning element or on the page hub's single
+// document listener, and answers the hub's per-event candidate query. The hub
+// decides which one map consumes a document event; this manager decides which
+// of its own entries matches, so both delivery paths share one matcher and one
+// one-shot rule.
 import {
   type HubCandidate,
   acquirePageHub,
@@ -45,7 +47,9 @@ interface InteractionDef {
   /** If set, binds keydown directly to this element instead of the document.
    *  Only fires when this element has focus (native behavior). */
   element?: HTMLElement;
-  /** If true, the listener is automatically removed after the first trigger. */
+  /** If true, the entry is removed after its first *matching* trigger. A
+   *  non-matching event never consumes it (the DOM's native `once` option
+   *  would, which is why the manager wraps it explicitly instead). */
   once?: boolean;
   /** Whether a matched event is swallowed via preventDefault + stopPropagation
    *  (default true, the shortcut semantics). Set false for observers that must
@@ -151,34 +155,12 @@ class InteractionManager {
       }
       if (entry.element) {
         const eventType = entry.event ?? "keydown";
-        const handler = (event: Event) => {
-          if ((eventType === "keydown" || eventType === "keyup") && entry.key) {
-            const ke = event as KeyboardEvent;
-            if (entry.key !== ke.key) return;
-            if (entry.ctrl && !ke.ctrlKey && !ke.metaKey) return;
-            if (entry.meta && !ke.metaKey) return;
-            if (entry.shift && !ke.shiftKey) return;
-            if (entry.alt && !ke.altKey) return;
-            // Same gate as the document-level path. A binding on the focused
-            // control itself is the `element:` opt-in — an explicit claim (a
-            // combobox input navigating its list with the arrows). A binding
-            // on a container that now holds a *different* native consumer must
-            // stand aside rather than swallow the key.
-            const owner = keyOwner(event);
-            if (owner !== entry.element && nativeConsumesKey(owner, ke.key)) return;
-          }
-          if (entry.preventDefault ?? true) {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-          entry.handler(event);
+        const handler = (event: Event): void => {
+          if (!this.matches(entry, event)) return;
+          this.consume(entry, event);
         };
-        // listener-exempt: element-bound shortcut; the exact closure is stored on the entry and removed on unregister/clear.
-        entry.element.addEventListener(
-          eventType,
-          handler,
-          entry.once ? { once: true } : undefined,
-        );
+        // listener-exempt: element-bound shortcut; the exact closure is stored on the entry and removed on unregister/clear/once.
+        entry.element.addEventListener(eventType, handler);
         entry.elementHandler = handler;
         entry.elementType = eventType;
         this.track(entry.element, registration);
@@ -191,6 +173,63 @@ class InteractionManager {
       this.shortcuts.push(entry);
     }
     return () => this.unregisterRegistration(registration);
+  }
+
+  /** The one matcher for both delivery paths (a direct element listener and the
+   *  document gateway): event type, key/modifier filter, input ownership and
+   *  container focus. A `once` entry is retired only after this returns true,
+   *  so a non-matching event can never burn the one shot. */
+  private matches(entry: InteractionEntry, event: Event): boolean {
+    const eventType = entry.event ?? "keydown";
+    if (eventType !== event.type) return false;
+    if (eventType === "keydown" || eventType === "keyup") {
+      const ke = event as KeyboardEvent;
+      if (entry.key) {
+        if (entry.key !== ke.key) return false;
+        if (entry.ctrl && !ke.ctrlKey && !ke.metaKey) return false;
+        if (entry.meta && !ke.metaKey) return false;
+        if (entry.shift && !ke.shiftKey) return false;
+        if (entry.alt && !ke.altKey) return false;
+      }
+      // Input ownership is decided once per entry: a control that natively
+      // consumes the key keeps it. A binding on the focused control itself is
+      // the `element:` opt-in — an explicit claim (a combobox input navigating
+      // its list with the arrows). A binding on a container that now holds a
+      // *different* native consumer must stand aside rather than swallow it.
+      const owner = keyOwner(event);
+      if (owner !== entry.element && nativeConsumesKey(owner, ke.key)) return false;
+    }
+    if (
+      !entry.element &&
+      entry.container &&
+      !entry.container.contains(document.activeElement)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  /** Run one matched entry: cancel per the entry's contract, call the handler,
+   *  then retire it if it asked for one shot. Both delivery paths go through
+   *  here, so `once` has a single definition instead of the DOM's first-call
+   *  rule. */
+  private consume(entry: InteractionEntry, event: Event): void {
+    if (entry.preventDefault ?? true) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    entry.handler(event);
+    if (entry.once) this.retire(entry);
+  }
+
+  /** One-shot retirement: drop exactly this entry and its native side. Called
+   *  after a successful match, never from the event itself, so a non-matching
+   *  key cannot consume the one shot. */
+  private retire(entry: InteractionEntry): void {
+    const index = this.shortcuts.indexOf(entry);
+    if (index === -1) return;
+    this.shortcuts.splice(index, 1);
+    this.detach([entry]);
   }
 
   /** Drop one registration's shortcuts and native listeners.
@@ -239,27 +278,17 @@ class InteractionManager {
     }
   }
 
-  /** Best matching document-level Escape entries of this map. The page hub
-   *  orders the candidates of every map and lets exactly one consume the event,
-   *  so a keypress can never fan out across maps. */
-  collectEscapeCandidates(event: KeyboardEvent): HubCandidate[] {
-    // Input ownership is decided once before matching: a control that natively
-    // consumes the key keeps it, and no map acts on it.
-    if (nativeConsumesKey(keyOwner(event), event.key)) return [];
+  /** Best matching document-level entries of this map for one event. The page
+   *  hub orders the candidates of every map and lets exactly one consume the
+   *  event, so no document event (Escape or not) can fan out across maps. */
+  collectCandidates(event: Event): HubCandidate[] {
     const active = document.activeElement;
+    const mapAttributed = this.mapAttributed(event);
     const out: HubCandidate[] = [];
     for (const s of this.shortcuts) {
       // Element-bound shortcuts use their own listeners, not this channel.
       if (s.element) continue;
-      if ((s.event ?? "keydown") !== "keydown") continue;
-      if (s.key) {
-        if (s.key !== event.key) continue;
-        if (s.ctrl && !event.ctrlKey && !event.metaKey) continue;
-        if (s.meta && !event.metaKey) continue;
-        if (s.shift && !event.shiftKey) continue;
-        if (s.alt && !event.altKey) continue;
-      }
-      if (s.container && !s.container.contains(active)) continue;
+      if (!this.matches(s, event)) continue;
       let containerDepth: number | null = null;
       if (s.container && active instanceof HTMLElement) {
         let depth = 0;
@@ -273,92 +302,28 @@ class InteractionManager {
       out.push({
         priority: s.priority ?? 0,
         containerDepth,
-        mapAttributed: this.map.getContainer?.()?.contains(active) ?? false,
+        mapAttributed,
         sequence: s.sequence,
         order: s.order,
-        consume: ev => {
-          if (s.preventDefault ?? true) {
-            ev.preventDefault();
-            ev.stopPropagation();
-          }
-          s.handler(ev);
-        },
+        observer: (s.preventDefault ?? true) === false,
+        consume: ev => this.consume(s, ev),
       });
     }
     return out;
   }
 
-  /** Document-level dispatch, forwarded by the page hub. */
-  handleDocumentEvent(event: Event): void {
-    const eventType = event.type;
-    const ke = event as KeyboardEvent;
-    // Input ownership, decided once before dispatch: a control that natively
-    // consumes the key keeps it — foliplus neither acts nor cancels. The
-    // table in inputOwnership is the single source, so a new native control
-    // in a panel is let through here without touching any handler.
-    if (
-      (eventType === "keydown" || eventType === "keyup") &&
-      nativeConsumesKey(keyOwner(event), ke.key)
-    ) {
-      return;
+  /** Whether one document event is attributed to this map: the event target for
+   *  pointer/mouse events, the focused element for keys. The hub uses it only as
+   *  an ordering field, so an unattributed event still reaches exactly one map
+   *  (the LIFO winner) instead of every map. */
+  private mapAttributed(event: Event): boolean {
+    const container = this.map.getContainer?.();
+    if (!container) return false;
+    if (event.target instanceof Node && container.contains(event.target)) {
+      return true;
     }
-    // For container-bound shortcuts, the deepest (innermost) container that
-    // contains activeElement should win when priorities are tied — matches
-    // how native DOM focus/keyboard events work.
     const active = document.activeElement;
-    const sort = (a: InteractionEntry, b: InteractionEntry) => {
-      const pDiff = (b.priority ?? 0) - (a.priority ?? 0);
-      if (pDiff !== 0) return pDiff;
-      // Container-bound shortcuts are more specific than pure document-
-      // level ones, so they take precedence when priorities are tied.
-      if (a.container && !b.container) return -1;
-      if (!a.container && b.container) return 1;
-      // Both containers present: innermost (closest to activeElement) wins.
-      if (a.container && b.container && active instanceof HTMLElement) {
-        const depth = (c: HTMLElement) => {
-          let n = 0;
-          let cur: HTMLElement | null = active;
-          while (cur && cur !== c) {
-            n++;
-            cur = cur.parentElement;
-          }
-          return n;
-        };
-        return depth(a.container) - depth(b.container);
-      }
-      // Same priority + same container binding: later-registered wins
-      return b.order - a.order;
-    };
-    // Separate element-bound shortcuts (they use direct element listeners,
-    // not document-level dispatch) from document-level ones.
-    const docShortcuts = this.shortcuts.filter(s => !s.element);
-    const matches = docShortcuts
-      .filter(s => {
-        // Match event type
-        const sType = s.event ?? "keydown";
-        if (sType !== eventType) return false;
-        // Key matching for key events (keydown / keyup)
-        if ((sType === "keydown" || sType === "keyup") && s.key) {
-          if (s.key !== ke.key) return false;
-          if (s.ctrl && !ke.ctrlKey && !ke.metaKey) return false;
-          if (s.meta && !ke.metaKey) return false;
-          if (s.shift && !ke.shiftKey) return false;
-          if (s.alt && !ke.altKey) return false;
-        }
-        // Container focus check
-        if (s.container && !s.container.contains(document.activeElement)) return false;
-        return true;
-      })
-      .sort(sort);
-
-    if (matches.length === 0) return;
-
-    const best = matches[0];
-    if (best.preventDefault ?? true) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    best.handler(event);
+    return active instanceof Node && container.contains(active);
   }
 
   destroy(): void {

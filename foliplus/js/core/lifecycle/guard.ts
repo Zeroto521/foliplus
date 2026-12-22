@@ -10,7 +10,7 @@
 // accessor is for the "runtime must be live" call sites only.
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("foliplus");
+const log = createLogger("lifecycle");
 
 /** Read the per-map foliplus namespace. Throws when the runtime hasn't
  *  seeded it — a programming error, since every control reaches the

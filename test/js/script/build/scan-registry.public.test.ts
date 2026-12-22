@@ -70,6 +70,9 @@ describe("namespaceKeyOf", () => {
     expect(namespaceKeyOf("ui/panelChrome")).toBe("ui/panelChrome");
     expect(namespaceKeyOf("foliplus/BaseControl")).toBe("foliplus/BaseControl");
     expect(namespaceKeyOf("platform/nested/helper")).toBe("platform/nested/helper");
+    // A `core/` spec with no sub segment has no namespace to fold onto; it
+    // keeps its own key instead of producing `core/undefined`.
+    expect(namespaceKeyOf("core/")).toBe("core/");
   });
 });
 
@@ -88,6 +91,13 @@ describe("PUBLIC_RUNTIME_EXPORT manifest", () => {
     expect(publicRuntimeProblems(resolve(process.cwd(), "foliplus/js"), {})).toEqual(
       [],
     );
+  });
+
+  it("validates a source tree with no platform or core directory", () => {
+    // emittableNamespaceKeys only adds platform/core namespaces when those
+    // dirs exist; an empty manifest stays valid instead of throwing.
+    const [jsDir] = mkTree({ "ui/index.ts": "export const panelButton = 1;" });
+    expect(publicRuntimeProblems(jsDir, {})).toEqual([]);
   });
 
   it("declares each spec once in the manifest literal", () => {
