@@ -25,13 +25,12 @@
  * runs it with `--verify`, which never writes and fails on a stale committed
  * file; the build itself never spawns Python.
  */
-import { help, parseArgs } from "../args.mjs";
+import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettierConfig.mjs";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { format } from "prettier";
-import { pathToFileURL } from "url";
 
 const SPEC = {
   json: {
@@ -153,6 +152,6 @@ const main = async (o = opts) => {
 
 export { buildComponentRegistry, componentNames, main };
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta.url, process.argv[1])) {
   await main();
 }
