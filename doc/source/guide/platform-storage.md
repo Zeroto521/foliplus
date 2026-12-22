@@ -62,8 +62,8 @@ A custom inline control that remembers a panel position per map:
 <script>
   // Runs after the foliplus runtime and your map exist.
   const rememberPanelPosition = map => {
-    const storage = window.foliplus.platform.storage;
-    if (!storage) return; // the runtime did not load
+    const storage = window.foliplus?.platform?.storage;
+    if (!storage) return; // the runtime or its storage module did not load
 
     const key = storage.scopedStorageKey(map, "acme_panel");
 

@@ -124,10 +124,10 @@ both are terminal. They answer different questions:
 
 |                     | `foliplus:layer:shown-changed`                                                                 | `foliplus:layer:style-changed`                                        |
 | ------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Question it answers | _Is this layer's shown face on the map, and what is it?_                                       | _Did this layer's paint change?_                                      |
+| Question it answers | _Is this layer's shown face on the map, and what is it?_                                       | _Did this layer's committed style change?_                            |
 | Payload             | `{ id, kind }`                                                                                 | `{ id }`                                                              |
-| Fires when          | Registry/membership changes: registered, unregistered, reordered, toggled on/off, re-attached. | A style dimension moves through the foliplus write path.              |
-| Semantic scope      | **Effective** map membership after policy (focus, zoom range) is applied.                      | The **paint** of a layer that is already a member.                    |
+| Fires when          | Registry/membership changes: registered, unregistered, toggled on/off, re-attached.            | A style dimension moves through the foliplus write path.              |
+| Semantic scope      | **Effective** map membership after policy (focus, zoom range) is applied.                      | The **committed style** of a layer that is already a member.          |
 | Does NOT fire on    | A pure style change (paint moved, membership did not).                                         | A membership change (layer added/removed/reordered, paint unchanged). |
 
 A concrete walk-through: unchecking a layer's visibility checkbox fires
@@ -143,7 +143,7 @@ from the effective shown face. It exists because policy (zoom range, focus)
 can gate the effective flip: a user who checks a box while the layer sits
 outside its zoom range fires `visibility-intent-changed` without a
 `shown-changed`. Style is a different dimension again and rides
-`style-change`, not `visibility-intent-changed`.
+`style-changed`, not `visibility-intent-changed`.
 
 ## Notes
 
