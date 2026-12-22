@@ -3,8 +3,7 @@
 // and reasons specific enough to name what they are talking about.
 import { enclosing } from "./derivedCaches.js";
 import type { StorageDeclaration } from "./multiWriteDeclarations.js";
-import { storageKey } from "./multiWriteStorage.js";
-import type { StorageRecord } from "./multiWriteStorage.js";
+import { type StorageRecord, storageKey } from "./multiWriteStorage.js";
 import ts from "typescript";
 
 const escapeRegExp = (text: string): string =>

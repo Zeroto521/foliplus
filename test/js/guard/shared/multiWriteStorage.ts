@@ -111,7 +111,9 @@ const MUTATORS = new Set([
  *  content instead of gaining a second source. */
 const isReset = (rhs: ts.Expression): boolean => {
   if (rhs.kind === ts.SyntaxKind.NullKeyword) return true;
-  if (ts.isIdentifier(rhs)) return rhs.text === "undefined";
+  if (ts.isIdentifier(rhs)) {
+    return rhs.text === "undefined";
+  }
   if (
     rhs.kind === ts.SyntaxKind.TrueKeyword ||
     rhs.kind === ts.SyntaxKind.FalseKeyword ||
