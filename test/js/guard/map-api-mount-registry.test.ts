@@ -21,6 +21,7 @@ const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 const MAP_API_REL = "foliplus/js/core/mapApi.ts";
 const GLOBAL_TYPES = "foliplus/js/type/global.d.ts";
+const GLOBAL_REGISTRY = "script/build/scan-registry.mjs";
 
 const relOf = (file: string) => relative(REPO_ROOT, file).split(sep).join("/");
 const read = (rel: string) => readFileSync(join(REPO_ROOT, rel), "utf8");
@@ -87,6 +88,99 @@ const parseRegistry = (src: string): Entry[] => {
 };
 
 const FACE_VALUES = new Set(["CONTRACT", "PUBLIC_READ", "PUBLIC_ACTION", "DATA"]);
+
+/** R7 parser: read the HostInjectedField union structurally, like
+ *  MAP_API_MOUNTS. It is a type, not a value: the classification is
+ *  compile-time only and must add no runtime code. */
+const parseHostInjected = (src: string): string[] => {
+  const sf = parse(MAP_API_REL, src);
+  const names: string[] = [];
+  const collect = (type: ts.TypeNode): void => {
+    if (ts.isUnionTypeNode(type)) {
+      for (const member of type.types) collect(member);
+    } else if (ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)) {
+      names.push(type.literal.text);
+    }
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isTypeAliasDeclaration(node) && node.name.text === "HostInjectedField") {
+      collect(node.type);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return names;
+};
+
+/** Member names declared by one (possibly merged) interface in a .d.ts source. */
+const interfaceMembers = (file: string, src: string, name: string): string[] => {
+  const sf = parse(file, src);
+  const members: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === name) {
+      for (const member of node.members) {
+        if (
+          (ts.isPropertySignature(member) || ts.isMethodSignature(member)) &&
+          (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name))
+        ) {
+          members.push(member.name.text);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return members;
+};
+
+/** R7: MapFoliplus's members must be exactly the mount table plus the
+ *  explicitly host-injected ones, each declared once. */
+const memberProblems = (
+  mounted: readonly string[],
+  hostInjected: readonly string[],
+  declared: readonly string[],
+): string[] => {
+  const problems: string[] = [];
+  const expected = new Set([...mounted, ...hostInjected]);
+  for (const name of declared) {
+    if (!expected.has(name)) {
+      problems.push(
+        `${name}: declared on MapFoliplus but neither mounted nor host-injected`,
+      );
+    }
+  }
+  for (const name of expected) {
+    if (!declared.includes(name)) {
+      problems.push(`${name}: classified but not declared on MapFoliplus`);
+    }
+  }
+  const seen = new Set<string>();
+  for (const name of declared) {
+    if (seen.has(name)) problems.push(`${name}: declared twice on MapFoliplus`);
+    seen.add(name);
+  }
+  return problems;
+};
+
+/** Every `window.foliplus.<member>` the registry generator seeds or registers,
+ *  read from its source (the generated artifact is not checked in). */
+const seededGlobalMembers = (src: string): string[] => {
+  const names = new Set<string>();
+  // (?!\{) skips template interpolations like window.foliplus.${target}.
+  for (const m of src.matchAll(/window\.foliplus\.([A-Za-z_$][\w$]*)(?!\{)/g)) {
+    names.add(m[1]);
+  }
+  return [...names].sort();
+};
+
+/** R7: every member the registry writes must be declared on Foliplus. */
+const globalMemberProblems = (
+  declared: readonly string[],
+  seeded: readonly string[],
+): string[] =>
+  seeded
+    .filter(name => !declared.includes(name))
+    .map(name => `${name}: seeded by the registry but not declared on Foliplus`);
 
 /** Public-face fields that must never be mounted or reachable via foliplus. */
 const FORBIDDEN_PUBLIC_FIELDS = ["modes", "interaction", "filterStore"] as const;
@@ -682,5 +776,60 @@ describe("mapApi mount registry", () => {
     expect(unregisteredIn('mountMapApi(map, "rogue", value);', fields)).toEqual([
       "rogue",
     ]);
+  });
+
+  it("classifies every MapFoliplus member as a mount or an explicit host injection (R7)", () => {
+    // The interface is the public shape of map.foliplus; the mount table is the
+    // only factory-owned part of it. Without this assertion a new optional
+    // member could be declared, documented, and never classified.
+    const hostInjected = parseHostInjected(read(MAP_API_REL));
+    expect(hostInjected).toEqual(["onError"]);
+    const declared = interfaceMembers(GLOBAL_TYPES, read(GLOBAL_TYPES), "MapFoliplus");
+    expect(declared.length, "MapFoliplus must not be empty").toBeGreaterThan(0);
+    expect(
+      memberProblems(
+        registry.map(e => e.field),
+        hostInjected,
+        declared,
+      ),
+    ).toEqual([]);
+    // onError is the documented host hook, not a factory mount.
+    expect(registry.map(e => e.field)).not.toContain("onError");
+  });
+
+  it("goes RED for an unclassified MapFoliplus member (R7)", () => {
+    expect(memberProblems(["hint"], ["onError"], ["hint", "onError", "rogue"])).toEqual(
+      ["rogue: declared on MapFoliplus but neither mounted nor host-injected"],
+    );
+    expect(memberProblems(["hint"], ["onError"], ["hint"])).toEqual([
+      "onError: classified but not declared on MapFoliplus",
+    ]);
+    expect(memberProblems(["hint"], ["onError"], ["hint", "onError", "hint"])).toEqual([
+      "hint: declared twice on MapFoliplus",
+    ]);
+  });
+});
+
+describe("global namespace declarations", () => {
+  it("declares every member the registry seeds on Foliplus (R7)", () => {
+    // platform was written by the registry but missing from Foliplus, so
+    // window.foliplus.platform.storage was a TS error despite being documented.
+    const seeded = seededGlobalMembers(read(GLOBAL_REGISTRY));
+    expect(seeded.length, "the registry seed scan must not be empty").toBeGreaterThan(
+      0,
+    );
+    expect(seeded).toEqual(expect.arrayContaining(["core", "platform", "ui"]));
+    const declared = interfaceMembers(GLOBAL_TYPES, read(GLOBAL_TYPES), "Foliplus");
+    expect(declared).toContain("platform");
+    expect(globalMemberProblems(declared, seeded)).toEqual([]);
+  });
+
+  it("goes RED for a registry seed missing from Foliplus (R7)", () => {
+    expect(globalMemberProblems(["core", "ui"], ["core", "platform", "ui"])).toEqual([
+      "platform: seeded by the registry but not declared on Foliplus",
+    ]);
+    expect(globalMemberProblems(["core", "platform", "ui"], ["core", "ui"])).toEqual(
+      [],
+    );
   });
 });

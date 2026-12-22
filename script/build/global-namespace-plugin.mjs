@@ -31,18 +31,21 @@ const NAMED_RE = /export\s*\{([^}]+)\}/g;
 const STAR_RE = /export\s*\*\s*from\s*["']([^"']+)["']/g;
 const RE_EXPORT_RE = /export\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
 
-/** Parse a comma-separated export list, returning exported names (respects as).
- *  `type` is a modifier (`type A`), never a prefix — `export { typeFoo }` is
- *  a real identifier and survives. */
+/** Parse a comma-separated export list, returning value export names (respects
+ *  as) and dropping type-only entries. `type` is a modifier (`type A`,
+ *  `type A as B`), never a prefix — `export { typeFoo }` is a real identifier
+ *  and survives. A shim declares each name as a runtime `const`, so a
+ *  type-only name must never reach it. */
 const exportNames = list =>
   list
     .split(",")
     .map(part => {
       const trimmed = part.trim();
+      if (/^type\s+/.test(trimmed)) return null;
       const m = trimmed.match(/^(.+?)\s+as\s+(.+)$/);
       return m ? m[2].trim() : trimmed;
     })
-    .filter(n => n && !/^type\s/.test(n));
+    .filter(Boolean);
 
 const exportCache = new Map();
 

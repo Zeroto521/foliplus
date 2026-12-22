@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  PUBLIC_RUNTIME_EXPORTS,
   collectExportedNames,
   generateRegistry,
   parseOptions,
@@ -183,9 +184,10 @@ import { HIDDEN } from "#core/layer/index.js";
 });
 
 describe("generateRegistry", () => {
-  // platform/storage.ts as the real module declares it. generateRegistry
-  // validates PUBLIC_RUNTIME_EXPORTS against this file, so every fake tree
-  // carries it unless a test deliberately overrides or removes it.
+  // platform/storage.ts as the real module declares it, for the tests that
+  // exercise the real manifest. Fake trees no longer seed it by default:
+  // generateRegistry accepts an injected manifest, so an unrelated test passes
+  // `{}` instead of depending on the shape of a real module.
   const STORAGE_MODULE = [
     "export const scopedStorageKey = () => {};",
     "export const loadRecord = () => {};",
@@ -194,11 +196,10 @@ describe("generateRegistry", () => {
   ].join("\n");
 
   /** Build a fake foliplus/js tree and return (jsDir, outputDir). `seed`
-   *  supplies files a test does not name itself (default: the storage module);
-   *  pass `{}` to build a tree without it. */
+   *  supplies files a test does not name itself. */
   function buildFakeTree(
     files: Record<string, string>,
-    seed: Record<string, string> = { "platform/storage.ts": STORAGE_MODULE },
+    seed: Record<string, string> = {},
   ): [string, string] {
     tmpDir = PATH.join(OS.tmpdir(), `scan-registry-gen-${Date.now()}`);
     const jsDir = PATH.join(tmpDir, "js");
@@ -209,6 +210,16 @@ describe("generateRegistry", () => {
       writeFileSync(filePath, content, "utf-8");
     }
     return [jsDir, tmpDir];
+  }
+
+  /** generateRegistry with an empty manifest unless a test names one, so a
+   *  fake tree only carries the modules its own scenario needs. */
+  function generate(
+    jsDir: string,
+    buildDir: string,
+    manifest: Record<string, { public: string[]; internal: string[] }> = {},
+  ) {
+    return generateRegistry(jsDir, buildDir, manifest);
   }
 
   function readRegistry(buildDir: string): string {
@@ -233,7 +244,7 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
 
     expect(output).toContain("window.foliplus.core ||= {};");
@@ -251,6 +262,7 @@ describe("generateRegistry", () => {
     // helper must stay on window.foliplus.platform.storage even if the only
     // component import in the tree is scopedStorageKey.
     const [jsDir, buildDir] = buildFakeTree({
+      "platform/storage.ts": STORAGE_MODULE,
       "platform/dom.ts": `export const dom = {};\nexport const unusedByComponents = {};`,
       "core/empty.ts": ``,
       "control/MyComponent/index.ts": `
@@ -260,7 +272,7 @@ describe("generateRegistry", () => {
         const node = dom;
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS);
     const output = readRegistry(buildDir);
     expect(output).toContain(
       'import { loadRecord, removeRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";',
@@ -278,7 +290,7 @@ describe("generateRegistry", () => {
       "platform/storage.ts": `export const scopedStorageKey = () => {};`,
       "core/empty.ts": ``,
     });
-    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
+    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS)).toThrow(
       /platform\/storage: "loadRecord" is classified but not exported/,
     );
   });
@@ -288,7 +300,7 @@ describe("generateRegistry", () => {
       "platform/storage.ts": `${STORAGE_MODULE}\nexport const newHelper = () => {};`,
       "core/empty.ts": ``,
     });
-    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
+    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS)).toThrow(
       /platform\/storage: "newHelper" is exported but not classified/,
     );
   });
@@ -298,7 +310,7 @@ describe("generateRegistry", () => {
       { "platform/dom.ts": `export const dom = {};`, "core/empty.ts": `` },
       {},
     );
-    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
+    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS)).toThrow(
       /platform\/storage: module is missing/,
     );
   });
@@ -310,7 +322,7 @@ describe("generateRegistry", () => {
     // in-process without relying on the CLI subprocess.
     const result = generateRegistry();
     expect(result.lineCount).toBeGreaterThan(0);
-    expect(result.usedExports).toHaveProperty("platform/dom");
+    expect(result.publishedExports).toHaveProperty("platform/dom");
     expect(
       existsSync(resolve(process.cwd(), "foliplus/.build/js/_shared-registry.ts")),
     ).toBe(true);
@@ -324,7 +336,7 @@ describe("generateRegistry", () => {
       "control/MyComponent/index.ts": `import { dom } from "#platform/dom.js";`,
       "control/MyComponent/util.ts": `import { EventBus } from "#core/event/index.js";`,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain('window.foliplus.core["event"]');
     expect(output).toContain("#core/event/index.js");
@@ -344,7 +356,7 @@ describe("generateRegistry", () => {
       "core/layer/const.ts": `export const HIDDEN = "hidden";`,
       "control/MyComponent/index.ts": `import { HIDDEN } from "#core/layer/const.js";`,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain('window.foliplus.core["layer"]');
     expect(output).toContain('from "#core/layer/index.js"');
@@ -366,7 +378,7 @@ describe("generateRegistry", () => {
         import { ensureFilterRuntime } from "#core/layer/runtime/filterRuntime.js";
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain('from "#core/layer/index.js"');
     expect(output).toContain("ensureFilterRuntime");
@@ -385,7 +397,7 @@ describe("generateRegistry", () => {
       "core/lonely/index.ts": `export const nothing = 1;`,
       "control/MyComponent/index.ts": `import { dom } from "#platform/dom.js";`,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).not.toContain('window.foliplus.core["lonely"]');
     expect(output).not.toContain("#core/lonely/index.js");
@@ -405,7 +417,7 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     // component/hint/mode are registered manually in runtime/index.ts → skipped.
     expect(output).not.toContain("core/component");
@@ -421,7 +433,7 @@ describe("generateRegistry", () => {
       "runtime/index.ts": ``,
       "control/MyComponent/index.ts": `import { EventBus } from "#core/event/index.js";`,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain("core/event");
     expect(output).not.toContain("core/component");
@@ -442,7 +454,7 @@ describe("generateRegistry", () => {
         import { fromWgs84 as again } from "#core/index.js";
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain('window.foliplus.core["geo"]');
     expect(output).not.toContain("core/index");
@@ -456,7 +468,7 @@ describe("generateRegistry", () => {
       "runtime/index.ts": ``,
       "control/MyComponent/index.ts": `import { BaseControl } from "#foliplus/BaseControl.js";`,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain("window.foliplus.BaseControl");
     expect(output).toContain("#foliplus/BaseControl.js");
@@ -472,7 +484,7 @@ describe("generateRegistry", () => {
       "runtime/index.ts": ``,
       "control/MyComponent/index.ts": `import { } from "#foliplus/BaseControl.js";`,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).not.toContain("BaseControlNS");
   });
@@ -487,7 +499,7 @@ describe("generateRegistry", () => {
       "runtime/index.ts": ``,
       "control/MyComponent/index.ts": `import { NotBase } from "#foliplus/BaseControl.js";`,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain("window.foliplus.BaseControl ??= NotBase;");
     expect(output).toContain('import { NotBase } from "#foliplus/BaseControl.js";');
@@ -502,7 +514,7 @@ describe("generateRegistry", () => {
       "runtime/index.ts": ``,
       "control/MyComponent/index.ts": `import { dom } from "#platform/dom.js";`,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain("window.foliplus.ui ||= {};");
     expect(output).not.toContain("ui/panelChrome");
@@ -519,7 +531,7 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain('window.foliplus.ui["panelChrome"]');
     expect(output).toContain('from "#ui/panelChrome.js"');
@@ -545,7 +557,7 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain("window.foliplus.ui[key] ??= value;");
     expect(output).toContain('from "#ui/index.js"');
@@ -574,9 +586,7 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
-      /collides with the ui module/,
-    );
+    expect(() => generate(jsDir, buildDir)).toThrow(/collides with the ui module/);
   });
 
   it("aliases a same-named export from two modules (collision-safe)", () => {
@@ -598,7 +608,7 @@ describe("generateRegistry", () => {
         const b = UIMODE.ORIGINAL;
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     // The second (ui barrel) import must be aliased; the core one stays bare.
     expect(output).toContain("STYLE_MODE as STYLE_MODE__ui");
@@ -630,7 +640,7 @@ describe("generateRegistry", () => {
         const b = STYLE_MODE.ORIGINAL;
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain('window.foliplus.core["classify"] ??= {');
     expect(output).toContain("METHOD");
@@ -647,7 +657,7 @@ describe("generateRegistry", () => {
         const a = STYLE_MODE.ORIGINAL;
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain('window.foliplus.core["layer"] ??= {');
     expect(output).toContain("STYLE_MODE");
@@ -662,7 +672,7 @@ describe("generateRegistry", () => {
       "runtime/index.ts": ``,
       "control/MyComponent/index.ts": `import { dom } from "#platform/dom.js";`,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).not.toContain('window.foliplus.ui["panelChrome"]');
     expect(output).not.toContain("#ui/panelChrome.js");
@@ -673,7 +683,7 @@ describe("generateRegistry", () => {
       "core/empty.ts": ``,
       "runtime/index.ts": ``,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain("// AUTO-GENERATED");
     expect(output).toContain("window.foliplus = window.foliplus || {};");
@@ -707,9 +717,7 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
-      /does not re-export: missingName/,
-    );
+    expect(() => generate(jsDir, buildDir)).toThrow(/does not re-export: missingName/);
   });
 
   it("throws when the ui barrel is emptied but a component imports from it", () => {
@@ -727,9 +735,7 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
-      /does not re-export: panelButton/,
-    );
+    expect(() => generate(jsDir, buildDir)).toThrow(/does not re-export: panelButton/);
   });
 
   it("throws when the ui barrel file is missing but a component imports from it", () => {
@@ -745,18 +751,18 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    expect(() => generateRegistry(jsDir, buildDir)).toThrow(/index\.ts is missing/);
+    expect(() => generate(jsDir, buildDir)).toThrow(/index\.ts is missing/);
   });
 
-  it("returns the used-export map and emitted lines it generated from", () => {
+  it("returns the published-export map and emitted lines it generated from", () => {
     const [jsDir, buildDir] = buildFakeTree({
       "platform/dom.ts": `export const dom = {};`,
       "core/empty.ts": ``,
       "runtime/index.ts": ``,
       "control/MyComponent/index.ts": `import { dom } from "#platform/dom.js";`,
     });
-    const result = generateRegistry(jsDir, buildDir);
-    expect(result.usedExports["platform/dom"]).toEqual(["dom"]);
+    const result = generate(jsDir, buildDir);
+    expect(result.publishedExports["platform/dom"]).toEqual(["dom"]);
     expect(result.lineCount).toBe(readRegistry(buildDir).split("\n").length);
   });
 
@@ -774,7 +780,7 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    generateRegistry(jsDir, buildDir);
+    generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain("window.foliplus.ui");
     expect(output).toContain("panelButton");
@@ -794,7 +800,7 @@ describe("generateRegistry", () => {
         import { dom } from "#platform/dom.js";
       `,
     });
-    expect(() => generateRegistry(jsDir, buildDir)).toThrow(
+    expect(() => generate(jsDir, buildDir)).toThrow(
       /does not re-export: missingOne, missingTwo\. Add these names/,
     );
   });
