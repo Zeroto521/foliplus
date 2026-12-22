@@ -332,17 +332,14 @@ describe("LayerRegistry", () => {
       expect(registry.firstBaseIdx).toBe(2);
     });
 
-    it("refreshes the boundary only when the entry is new", () => {
-      const refresh = vi.spyOn(registry, "refreshFirstBaseIdx");
+    it("keeps the boundary correct for in-place and new entries", () => {
+      // An in-place swap keeps the slot and cannot change the group (the gate
+      // above); the commit re-derives the same answer.
       registry.upsert(registry.createLayerInfo({ id: "overlay1", name: "Updated" }));
-      // An in-place swap keeps the slot and cannot change the group (the
-      // gate above), so the O(N) boundary scan would only repeat the same
-      // answer — bulk re-registration must not pay for it.
-      expect(refresh).not.toHaveBeenCalled();
+      expect(registry.firstBaseIdx).toBe(2);
 
-      registry.upsert(registry.createLayerInfo({ id: "fresh" }));
-      expect(refresh).toHaveBeenCalledTimes(1);
       // The fresh overlay enters before the base role, so the boundary moves.
+      registry.upsert(registry.createLayerInfo({ id: "fresh" }));
       expect(registry.firstBaseIdx).toBe(3);
     });
 
@@ -364,10 +361,11 @@ describe("LayerRegistry", () => {
 
     it("repairs every derived map on an index/list disagreement", () => {
       // The defensive branch: id and list disagree (a lost delete or a bad
-      // replace). Appending alone would leave stale `byId` entries and
-      // positions behind, so the whole registry is rebuilt from the list.
-      registry.items.length = 0;
-      registry.byId.set("ghost", { id: "ghost" } as unknown as LayerRecord);
+      // replace). The list is the truth, so the registry is rebuilt from it
+      // and the upsert is re-applied against the rebuilt state.
+      registry.replace([]);
+      const ghost = { id: "overlay1", role: "overlay" } as unknown as LayerRecord;
+      registry.byId.set("overlay1", ghost);
       const recovered = registry.createLayerInfo({ id: "overlay1", name: "Recovered" });
       registry.upsert(recovered);
 
@@ -375,7 +373,7 @@ describe("LayerRegistry", () => {
       expect(registry.at(0)).toBe(recovered);
       expect(registry.indexOfId("overlay1")).toBe(0);
       // Entries that were only in the index are gone with the rebuild.
-      expect(registry.get("ghost")).toBeUndefined();
+      expect(registry.get("overlay1")).not.toBe(ghost);
       expect(registry.get("base1")).toBeUndefined();
       expect(registry.indexOfId("base1")).toBe(-1);
       expect(registry.firstBaseIdx).toBe(-1);
@@ -514,6 +512,25 @@ describe("LayerRegistry", () => {
       expect(registry.at(0).id).toBe("overlay2");
     });
 
+    it("re-derives the base boundary when an overlay behind a base moves", () => {
+      // Registration order can put the base first (folium adds the tile layer
+      // before its overlays), so an overlay may sit after the first base.
+      const reg = new LayerRegistry([
+        { id: "base1", name: "B", role: "base" },
+        { id: "overlay1", name: "O1", role: "overlay" },
+        { id: "overlay2", name: "O2", role: "overlay" },
+      ] as unknown as LayerRecord[]);
+      expect(reg.firstBaseIdx).toBe(0);
+
+      reg.moveToFront("overlay2");
+      // [overlay2, base1, overlay1]: the boundary moved with the base.
+      expect(reg.firstBaseIdx).toBe(1);
+      // A base may no longer be inserted inside the overlay block.
+      expect(() =>
+        reg.insertAt(reg.createLayerInfo({ id: "base2", role: ROLE.BASE }), 0),
+      ).toThrow(/base role/);
+    });
+
     it("does nothing when layer is already at front", () => {
       registry.moveToFront("overlay1");
       expect(registry.at(0).id).toBe("overlay1");
@@ -557,14 +574,19 @@ describe("LayerRegistry", () => {
       expect(registry.indexOfId("only")).toBe(-1);
     });
 
-    it("is repaired by a structural write after an unsupported direct mutation", () => {
-      // `items` is public for tests and internal walks, but direct mutation
-      // is unsupported: the derived maps can only be rebuilt by a structural
-      // method.
-      registry.items.length = 0;
-      registry.replace([registry.createLayerInfo({ id: "only" })]);
-      expect(registry.indexOfId("only")).toBe(0);
-      expect(registry.indexOfId("overlay1")).toBe(-1);
+    it("blocks direct mutation through the read-only items view", () => {
+      // `items` is the same read-only view as `layers`: a direct write would
+      // desynchronise `byId` and the position map, so it throws instead.
+      const items = registry.items as LayerRecord[];
+      expect(() => {
+        items.length = 0;
+      }).toThrow(TypeError);
+      expect(() => items.push({ id: "stray" } as unknown as LayerRecord)).toThrow(
+        TypeError,
+      );
+      expect(() => items.splice(0, 1)).toThrow(TypeError);
+      expect(registry.indexOfId("overlay1")).toBe(0);
+      expect(registry.size).toBe(3);
     });
   });
 
@@ -579,6 +601,22 @@ describe("LayerRegistry", () => {
       expect(r.at(0).id).toBe("overlay1");
       expect(r.at(1).role === "base").toBe(true);
       expect(r.at(2).role === "base").toBe(true);
+    });
+
+    it("dedupes a repeated id instead of cloning the record", () => {
+      // A repeated id would put one record in the list twice while `byId`
+      // keeps one entry and the position map the last one.
+      registry.normalizeGroups(["overlay2", "overlay2", "base1"]);
+      expect(registry.layers.map(l => l.id)).toEqual(["overlay2", "overlay1", "base1"]);
+      expect(registry.size).toBe(3);
+    });
+
+    it("keeps the partition for a layer the doc does not name yet", () => {
+      // A registered layer absent from z stays in the list; stranding an
+      // overlay after the base role would corrupt firstBaseIdx.
+      registry.normalizeGroups(["overlay1", "base1"]);
+      expect(registry.layers.map(l => l.id)).toEqual(["overlay1", "overlay2", "base1"]);
+      expect(registry.firstBaseIdx).toBe(2);
     });
   });
 
@@ -649,6 +687,14 @@ describe("LayerRegistry", () => {
       expect(registry.layers[0].id).toBe("new1");
       expect(registry.layers.length).toBe(4);
     });
+
+    it("exposes items as the same read-only view as layers", () => {
+      expect(registry.items).toBe(registry.layers);
+      expect(() => {
+        (registry.items as LayerRecord[]).length = 0;
+      }).toThrow(TypeError);
+      expect(registry.size).toBe(3);
+    });
   });
 
   describe("replace", () => {
@@ -662,6 +708,22 @@ describe("LayerRegistry", () => {
       expect(registry.at(0).id).toBe("a");
       expect(registry.get("b")!.role === "base").toBe(true);
       expect(registry.firstBaseIdx).toBe(1);
+    });
+
+    it("refuses a duplicate id", () => {
+      expect(() => registry.replace([registry.at(0), registry.at(0)])).toThrow(
+        /duplicate layer id/,
+      );
+      // The rejected write left the registry untouched.
+      expect(registry.size).toBe(3);
+    });
+
+    it("refuses to break the overlay/base partition", () => {
+      // Registry order is the z axis: a base above an overlay would invert it.
+      expect(() =>
+        registry.replace([registry.get("base1")!, registry.get("overlay1")!]),
+      ).toThrow(/partition/);
+      expect(registry.size).toBe(3);
     });
   });
 
@@ -832,6 +894,17 @@ describe("LayerRegistry layerIds", () => {
     const one = () => new LayerRegistry([info("a")]);
     expectInvalidated(one, reg => void reg.upsert(info("b")));
     expectInvalidated(one, reg => void reg.upsert(info("a")));
+    // The repair branch must commit too: an index-only id is re-applied against
+    // the list, and the cached id view is dropped with everything else.
+    expectInvalidated(
+      () => {
+        const reg = new LayerRegistry([info("a")]);
+        reg.replace([]);
+        reg.byId.set("a", info("a"));
+        return reg;
+      },
+      reg => void reg.upsert(info("a")),
+    );
     expectInvalidated(one, reg => void reg.prepend(info("b")));
     expectInvalidated(one, reg => void reg.insertAt(info("b"), 1));
     expectInvalidated(one, reg => void reg.remove("a"));
@@ -852,5 +925,43 @@ describe("LayerRegistry layerIds", () => {
     const before = reg.layerIds;
     expect(reg.touch("a")).toBe(true);
     expect(reg.layerIds).toBe(before);
+  });
+});
+
+describe("LayerRegistry committed invariants", () => {
+  const info = (id: string, role: LayerRecord["role"] = ROLE.OVERLAY) =>
+    ({ id, name: id, role }) as unknown as LayerRecord;
+
+  // One check for the whole derived set: the index, the position map and the
+  // id projection must agree with the list after every write.
+  const expectConsistent = (reg: LayerRegistry) => {
+    expect(reg.byId.size).toBe(reg.size);
+    expect([...reg.byId.keys()]).toEqual(reg.layers.map(l => l.id));
+    expect(reg.layerIds).toEqual(reg.layers.map(l => l.id));
+    reg.layers.forEach((layerInfo, i) => expect(reg.indexOfId(layerInfo.id)).toBe(i));
+    expect(reg.firstBaseIdx).toBe(reg.layers.findIndex(l => l.role === ROLE.BASE));
+  };
+
+  it("holds after every structural mutator", () => {
+    const reg = new LayerRegistry([info("o1"), info("b1", ROLE.BASE), info("o2")]);
+    expectConsistent(reg);
+    reg.moveToFront("o2");
+    expectConsistent(reg);
+    reg.upsert(info("o3"));
+    expectConsistent(reg);
+    reg.upsert(info("o2"));
+    expectConsistent(reg);
+    reg.remove("o3");
+    expectConsistent(reg);
+    reg.normalizeGroups(["b1"]);
+    expectConsistent(reg);
+    reg.prepend(info("o4"));
+    expectConsistent(reg);
+    reg.insertAt(info("b2", ROLE.BASE), reg.size);
+    expectConsistent(reg);
+    reg.replace([info("o5")]);
+    expectConsistent(reg);
+    reg.clear();
+    expectConsistent(reg);
   });
 });

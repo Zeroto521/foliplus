@@ -4,7 +4,7 @@
 import { attachedPanel, initFixture } from "../fixture.js";
 import { folderFixture } from "./drag.fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import { ROLE } from "#core/layer/index.js";
+import { LayerRegistry, ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { syncRowOrder } from "#control/LayerControl/ui/listPanel/index.js";
 
@@ -47,10 +47,11 @@ describe("panel row order survives registry corruption", () => {
     expect(before).toEqual(viewIds(ui, "overlay"));
     expect(before.length).toBeGreaterThan(2);
 
-    // Bypass the read-only proxy: a direct splice of the backing array is
-    // exactly the corruption that would invent a second row-order source if
-    // rows were sequenced from the registry instead of the View.
-    ((ui.c.layerRegistry as any).items as any[]).reverse();
+    // The registry list is read-only; the constructor is the one entry that
+    // accepts a reversed (registration-order) layout, which is exactly the
+    // corruption that would invent a second row-order source if rows were
+    // sequenced from the registry instead of the View.
+    ui.c.layerRegistry = new LayerRegistry([...ui.c.layerRegistry.layers].reverse());
     syncRowOrder(ui);
 
     expect(domIds(ui, "overlay")).toEqual(before);
@@ -99,7 +100,7 @@ describe("role headers stay in the fixed role order", () => {
   });
 
   it("keeps overlay before base even when the registry is reversed", () => {
-    ((ui.c.layerRegistry as any).items as any[]).reverse();
+    ui.c.layerRegistry = new LayerRegistry([...ui.c.layerRegistry.layers].reverse());
     syncRowOrder(ui);
     expect(headers()).toEqual([ROLE.OVERLAY, ROLE.BASE]);
     // Each header still sits ahead of its own rows.
