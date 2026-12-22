@@ -305,6 +305,7 @@ class InteractionManager {
         mapAttributed,
         sequence: s.sequence,
         order: s.order,
+        observer: (s.preventDefault ?? true) === false,
         consume: ev => this.consume(s, ev),
       });
     }

@@ -24,6 +24,7 @@ const candidate = (over: Partial<HubCandidate> = {}): HubCandidate => ({
   mapAttributed: false,
   sequence: 1,
   order: 0,
+  observer: false,
   consume: () => {},
   ...over,
 });
@@ -259,6 +260,36 @@ describe("pageHub", () => {
     // LIFO: the later activation wins, and only it runs.
     expect(consumeB).toHaveBeenCalledTimes(1);
     expect(consumeA).not.toHaveBeenCalled();
+    removeDocumentType("keydown");
+  });
+
+  it("broadcasts observer candidates to every host", () => {
+    const observeA = vi.fn();
+    const observeB = vi.fn();
+    join(makeHost([candidate({ observer: true, sequence: 1, consume: observeA })]));
+    join(makeHost([candidate({ observer: true, sequence: 2, consume: observeB })]));
+    addDocumentType("mousedown");
+
+    document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+
+    expect(observeA).toHaveBeenCalledTimes(1);
+    expect(observeB).toHaveBeenCalledTimes(1);
+    removeDocumentType("mousedown");
+  });
+
+  it("drops an observer that ranks below the best action", () => {
+    const observe = vi.fn();
+    const act = vi.fn();
+    join(makeHost([candidate({ observer: true, priority: -1, consume: observe })]));
+    join(makeHost([candidate({ observer: false, priority: 0, consume: act })]));
+    addDocumentType("keydown");
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+
+    expect(act).toHaveBeenCalledTimes(1);
+    expect(observe).not.toHaveBeenCalled();
     removeDocumentType("keydown");
   });
 

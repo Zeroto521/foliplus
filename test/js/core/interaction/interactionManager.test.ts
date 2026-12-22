@@ -445,7 +445,7 @@ describe("once: one shot only after a match", () => {
   });
 });
 
-describe("document events: exactly one map consumes", () => {
+describe("document events: one action, every observer", () => {
   it("delivers a pointermove to the attributed map only", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const a = makeMap();
@@ -453,14 +453,10 @@ describe("document events: exactly one map consumes", () => {
     const ha = vi.fn();
     const hb = vi.fn();
     cleanups.push(
-      ensureInteraction(a).register("A", [
-        { event: "pointermove", preventDefault: false, handler: ha },
-      ]),
+      ensureInteraction(a).register("A", [{ event: "pointermove", handler: ha }]),
     );
     cleanups.push(
-      ensureInteraction(b).register("B", [
-        { event: "pointermove", preventDefault: false, handler: hb },
-      ]),
+      ensureInteraction(b).register("B", [{ event: "pointermove", handler: hb }]),
     );
 
     a.getContainer().dispatchEvent(new Event("pointermove", { bubbles: true }));
@@ -476,14 +472,10 @@ describe("document events: exactly one map consumes", () => {
     const ha = vi.fn();
     const hb = vi.fn();
     cleanups.push(
-      ensureInteraction(a).register("A", [
-        { event: "pointerup", preventDefault: false, handler: ha },
-      ]),
+      ensureInteraction(a).register("A", [{ event: "pointerup", handler: ha }]),
     );
     cleanups.push(
-      ensureInteraction(b).register("B", [
-        { event: "pointerup", preventDefault: false, handler: hb },
-      ]),
+      ensureInteraction(b).register("B", [{ event: "pointerup", handler: hb }]),
     );
 
     document.dispatchEvent(new Event("pointerup", { bubbles: true }));
@@ -491,5 +483,70 @@ describe("document events: exactly one map consumes", () => {
     // No map owns the target or the focus: the LIFO activation order decides,
     // instead of both maps acting on the same pointer event.
     expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([0, 1]);
+  });
+
+  it("broadcasts an observer event to every map", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const ha = vi.fn();
+    const hb = vi.fn();
+    cleanups.push(
+      ensureInteraction(a).register("A", [
+        { event: "mousedown", preventDefault: false, handler: ha },
+      ]),
+    );
+    cleanups.push(
+      ensureInteraction(b).register("B", [
+        { event: "mousedown", preventDefault: false, handler: hb },
+      ]),
+    );
+
+    document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+
+    // Observers never claim the event, so one map's panel cursor must not
+    // starve the other map's observer.
+    expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it("keeps an action event to exactly one map", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const ha = vi.fn();
+    const hb = vi.fn();
+    cleanups.push(
+      ensureInteraction(a).register("A", [{ event: "mousedown", handler: ha }]),
+    );
+    cleanups.push(
+      ensureInteraction(b).register("B", [{ event: "mousedown", handler: hb }]),
+    );
+
+    document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+
+    expect(ha.mock.calls.length + hb.mock.calls.length).toBe(1);
+  });
+
+  it("keeps a low-priority observer as a fallback behind an action", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const observer = vi.fn();
+    const action = vi.fn();
+    // The pseudo-fullscreen Escape observer: it must not exit fullscreen on the
+    // same press that a panel action keeps ("the panel keeps the first press").
+    cleanups.push(
+      ensureInteraction(a).register("A", [
+        { key: "Escape", priority: -1, preventDefault: false, handler: observer },
+      ]),
+    );
+    cleanups.push(
+      ensureInteraction(b).register("B", [{ key: "Escape", handler: action }]),
+    );
+
+    pressEscape();
+
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(observer).not.toHaveBeenCalled();
   });
 });

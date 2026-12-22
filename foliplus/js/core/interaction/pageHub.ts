@@ -1,7 +1,8 @@
 // core/interaction/pageHub — page-level owner of document listeners and the DOM observer.
 //
 // InteractionManager is per map, but its document-level side effects are not:
-// one keydown listener and one MutationObserver serve every map on the page.
+// one listener per registered event type and one MutationObserver serve every
+// map on the page.
 // This hub is the singleton that owns them (reference counted by managers), so
 // N maps no longer mean N listeners and N observers. It deliberately knows
 // nothing about shortcut matching: each host keeps its own entry list and
@@ -32,6 +33,10 @@ interface HubCandidate {
   sequence: number;
   /** Registration order inside the host: the final stable tie-break. */
   order: number;
+  /** True when the entry must not disturb the event (`preventDefault: false`).
+   *  An observer never claims the event, so it must not starve another map's
+   *  observer; an action is the claimer and stays single-consumer. */
+  observer: boolean;
   /** Claim the event: preventDefault/stopPropagation per the entry, run handler. */
   consume: (event: Event) => void;
 }
@@ -137,14 +142,23 @@ const addDocumentType = (type: string): void => {
   h.docCounts.set(type, count);
   if (count > 1) return;
   const handler = (event: Event): void => {
-    // Every document event is a page-level single-consumer event: collect each
-    // host's best candidates, order them once and let exactly one consume it.
     // Snapshot: a handler may unload a map (and thus leave the hub) mid-dispatch.
     const candidates: HubCandidate[] = [];
     for (const host of [...h.hosts]) candidates.push(...host.collectCandidates(event));
     if (candidates.length === 0) return;
     candidates.sort(compareCandidates);
-    candidates[0].consume(event);
+    // An observer never claims the event, so it must not starve another map's
+    // observer: every observer is delivered. It is still a fallback, though:
+    // an action that outranks it keeps the event (a panel Escape keeps the
+    // first press from also leaving pseudo fullscreen). The best action is the
+    // one claimer; with no action at all, every observer is delivered.
+    const bestAction = candidates.find(c => !c.observer);
+    for (const c of candidates) {
+      if (!c.observer) continue;
+      if (bestAction && compareCandidates(c, bestAction) > 0) continue;
+      c.consume(event);
+    }
+    bestAction?.consume(event);
   };
   // listener-exempt: the page hub is the single owner of document listeners for every map; the per-type refcount pairs this with removeDocumentType.
   document.addEventListener(type, handler);
