@@ -62,7 +62,10 @@
   ui.listPanel.dragEntry = draggedLi;
   ui.onDrop({
     target: targetRow,
-    clientY: 10,
+    // A real drop carries a pointer position; the top edge is the reorder
+    // zone. Omitting clientY reads as the middle zone, which the hover refuses
+    // when both rows are groups.
+    clientY: targetRow.getBoundingClientRect().top + 1,
     preventDefault: () => {},
     dataTransfer: { effectAllowed: "", dropEffect: "" },
   });
