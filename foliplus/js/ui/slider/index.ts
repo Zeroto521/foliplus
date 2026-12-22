@@ -30,7 +30,7 @@ import { finalize } from "#platform/finalize.js";
 import { onGestureRetire } from "#platform/gesture.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("LayerControl");
+const log = createLogger("slider");
 
 class Slider {
   readonly root: HTMLElement;
