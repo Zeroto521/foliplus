@@ -338,15 +338,12 @@ type Carrier = { nested: { deeper: L.Layer } };
 });
 
 describe("real-control caller pin", () => {
-  const CALLERS = [
-    "core/layer/api.ts",
-    "control/LayerControl/ui/lifecycle.ts",
-  ] as const;
+  const CALLERS = ["core/layer/api.ts"] as const;
   const readCallers = (): Map<string, string> =>
     new Map(CALLERS.map(file => [file, read(`foliplus/js/${file}`)]));
 
   it("keeps the exact first-party caller set", () => {
-    expect(LAYER_CONTROL_CALLS).toHaveLength(2);
+    expect(LAYER_CONTROL_CALLS).toHaveLength(1);
     expect(
       read("foliplus/js/core/layer/api.ts").match(/const hasLayerControl = /g) ?? [],
     ).toHaveLength(1);
@@ -355,9 +352,12 @@ describe("real-control caller pin", () => {
 
   it("turns RED when a pinned caller is renamed away", () => {
     const sources = readCallers();
-    sources.delete("control/LayerControl/ui/lifecycle.ts");
+    sources.set(
+      "core/layer/api.ts",
+      "const hasLayerControl = (map: L.Map) => layerControls.has(map);",
+    );
     expect(layerControlCallProblems(sources)).toContain(
-      "R15 control/LayerControl/ui/lifecycle.ts: pinned caller no longer calls hasLayerControl",
+      "R15 core/layer/api.ts: pinned caller no longer calls hasLayerControl",
     );
   });
 

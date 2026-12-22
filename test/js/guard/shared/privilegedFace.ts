@@ -372,8 +372,8 @@ const barrelTypeProblems = (
     }
     return hits;
   };
-/** The owner-table probe replaced the public flag: these are its only  *  first-party callers. Exact set - a new caller is a reviewed change. */ const LAYER_CONTROL_CALLS =
-  ["core/layer/api.ts", "control/LayerControl/ui/lifecycle.ts"] as const;
+/** The owner-table probe replaced the public flag: these are its only  *  first-party callers. Exact set - a new caller is a reviewed change.  *  The LayerControl entry gate was retired onto the shared owner policy  *  (multiplicity "single"), so the API module is the only caller left. */ const LAYER_CONTROL_CALLS =
+  ["core/layer/api.ts"] as const;
 /** The real-control owner read is defined once and called only where declared.  *  A pinned caller that stopped calling (a renamed read) and a new caller (a  *  missed migration) are both reported by name. */ const layerControlCallProblems =
   (sources: ReadonlyMap<string, string>): string[] => {
     const problems: string[] = [];

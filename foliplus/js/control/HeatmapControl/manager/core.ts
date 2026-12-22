@@ -353,7 +353,9 @@ class HeatmapManager {
    *   NO_OP_ENV when omitted.
    * @param opts - Optional configuration.
    * @param opts.id - Optional namespace for the layer ID. When provided,
-   *   the canvas is registered as "{ID}_{id}" to support multi-instance maps.
+   *   the canvas is registered as "{ID}_{id}". The control entry omits it:
+   *   one HeatmapControl per map is the supported policy (owner multiplicity
+   *   is single), so there is no second instance to namespace.
    */
   constructor(
     mapInstance: L.Map,

@@ -256,6 +256,48 @@ describe("in-place paint (no rebuild)", () => {
     expect(m.setIcon).toHaveBeenCalledTimes(setIconCalls + 1);
   });
 
+  it("applyMarkerColorToLeaves carries the glyph family into the plan and the rebuild", () => {
+    const author = makeAuthorIcon({ iconColor: "blue" });
+    const m = makeMountedMarker(author);
+    // Mount a chassis span under the control's regular family.
+    applyMarkerColorToLeaves(
+      makeMarkerGroup(m),
+      "#ff9900",
+      "star",
+      undefined,
+      50,
+      "fa-regular",
+    );
+    const el = m._icon as HTMLElement;
+    const inner = el.querySelector("i") as HTMLElement;
+    expect(inner.classList.contains("fa-regular")).toBe(true);
+    expect(inner.classList.contains("fa-solid")).toBe(false);
+    const setIconCalls = m.setIcon.mock.calls.length;
+    // The same family on the next chassis write matches the mounted glyph:
+    // an in-place repaint, not a rebuild that could reset the family.
+    applyMarkerColorToLeaves(
+      makeMarkerGroup(m),
+      "#38aadd",
+      "star",
+      undefined,
+      50,
+      "fa-regular",
+    );
+    expect(m.setIcon).toHaveBeenCalledTimes(setIconCalls);
+    expect(
+      (el.querySelector("i") as HTMLElement).classList.contains("fa-regular"),
+    ).toBe(true);
+  });
+
+  it("applyMarkerColorToLeaves keeps the solid family by default", () => {
+    const author = makeAuthorIcon({ iconColor: "blue" });
+    const m = makeMountedMarker(author);
+    applyMarkerColorToLeaves(makeMarkerGroup(m), "#ff9900", "star", undefined, 50);
+    const inner = (m._icon as HTMLElement).querySelector("i") as HTMLElement;
+    expect(inner.classList.contains("fa-solid")).toBe(true);
+    expect(inner.classList.contains("fa-regular")).toBe(false);
+  });
+
   it("applyIconColorToLeaves matches a mounted fa- token (no fa- prefix on the glyph name)", () => {
     const author = makeAuthorIcon({ iconColor: "blue" });
     const m = makeMountedMarker(author);
@@ -431,6 +473,7 @@ describe("in-place paint (no rebuild)", () => {
       "star",
       undefined,
       50,
+      undefined,
       48,
     );
     expect(sizeMarker.setIcon).toHaveBeenCalledTimes(beforeSize + 1);
