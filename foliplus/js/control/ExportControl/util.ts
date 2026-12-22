@@ -1,5 +1,6 @@
 // control/ExportControl/util — canvas image/text helpers behind the export preview, each failure path closing what it opened.
 import * as CONST from "./const.js";
+import type { GeoBounds } from "#core/geo/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
@@ -111,6 +112,31 @@ const resolveExportBackground = (container: HTMLElement): string | undefined => 
 };
 
 /**
+ * GeoTIFF georeferencing tags for a north-up WGS84 raster.
+ *
+ * `geoBounds` is the crop box (NW/SE corners) and `width`/`height` are the
+ * rendered canvas in pixels, whose row 0 is the northern edge.  ModelPixelScale
+ * is the pixel size in model units as a positive magnitude: GeoTIFF readers
+ * derive the southward row step as the negated Y scale (GDAL `gt[5]`,
+ * geotiff.js `getResolution()`), so a negative Y scale declares a south-up
+ * raster and flips the image vertically.  ModelTiepoint maps raster (0, 0) —
+ * the outer corner of the first pixel under the default PixelIsArea — to the
+ * NW corner in (longitude, latitude) order.
+ */
+const resolveGeoTiffModelTags = (
+  geoBounds: GeoBounds,
+  width: number,
+  height: number,
+) => {
+  const pixelWidth = (geoBounds.se.lng - geoBounds.nw.lng) / width;
+  const pixelHeight = (geoBounds.nw.lat - geoBounds.se.lat) / height;
+  return {
+    ModelTiepoint: [0, 0, 0, geoBounds.nw.lng, geoBounds.nw.lat, 0],
+    ModelPixelScale: [pixelWidth, pixelHeight, 0],
+  };
+};
+
+/**
  * True when the node itself is export-excluded, or sits under a marked
  * ancestor (chrome host trees). Shared by pane-canvas and marker passes
  * for the "self or ancestor" rule. SVG clone pruning stays on
@@ -125,5 +151,6 @@ export {
   loadImage,
   ensureFont,
   resolveExportBackground,
+  resolveGeoTiffModelTags,
   isExportExcluded,
 };

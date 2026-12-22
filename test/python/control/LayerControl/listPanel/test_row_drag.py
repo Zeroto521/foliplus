@@ -56,6 +56,12 @@ class TestRowDragBrowser(LayerControlBrowserBase):
             page,
             errors,
         ):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
             panel_ready(page)
             state = page.evaluate(
                 _js("LayerControl/drag_scrambled_dom_only_updates_correct_row")
@@ -85,6 +91,12 @@ class TestRowDragBrowser(LayerControlBrowserBase):
             page,
             errors,
         ):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
             panel_ready(page)
             state = page.evaluate(
                 _js("LayerControl/drag_keeps_row_order_and_z_in_lockstep")
