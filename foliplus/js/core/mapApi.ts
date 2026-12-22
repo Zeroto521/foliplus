@@ -43,10 +43,14 @@ type MapApiFace = "CONTRACT" | "PUBLIC_READ" | "PUBLIC_ACTION" | "DATA";
 /** Members `MapFoliplus` declares that no factory mounts: the host injects
  *  them (an embedding page or a test assigns them directly). The guard in
  *  test/js/guard/map-api-mount-registry asserts `MapFoliplus`'s members are
- *  exactly the mount table's fields plus this list, so a new member must be
+ *  exactly the mount table's fields plus this union, so a new member must be
  *  classified one way or the other. `onError` is the per-map diagnostic hook
- *  documented in layer-api.md; it is not a mount and must not become one. */
-const HOST_INJECTED_FIELDS = ["onError"] as const;
+ *  documented in layer-api.md; it is not a mount and must not become one.
+ *
+ *  Type-only on purpose: the classification is a compile-time fact, so a
+ *  runtime value would be dead weight in every bundle (and a value only the
+ *  guard reads is a dead export). */
+type HostInjectedField = "onError";
 
 /** The one owner table for `map.foliplus` fields. Every mount and unmount goes
  *  through the helpers below, which consult this table; a new factory must add
@@ -89,7 +93,7 @@ const MAP_API_MOUNTS = [
     reason: "provider spec owned by SearchControl",
   },
 ] as const satisfies ReadonlyArray<{
-  field: Exclude<keyof MapFoliplus, (typeof HOST_INJECTED_FIELDS)[number]>;
+  field: Exclude<keyof MapFoliplus, HostInjectedField>;
   owners: readonly string[];
   face: MapApiFace;
   reason: string;

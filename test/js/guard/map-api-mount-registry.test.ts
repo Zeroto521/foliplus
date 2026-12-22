@@ -89,24 +89,22 @@ const parseRegistry = (src: string): Entry[] => {
 
 const FACE_VALUES = new Set(["CONTRACT", "PUBLIC_READ", "PUBLIC_ACTION", "DATA"]);
 
-/** R7 parser: read HOST_INJECTED_FIELDS structurally, like MAP_API_MOUNTS. */
+/** R7 parser: read the HostInjectedField union structurally, like
+ *  MAP_API_MOUNTS. It is a type, not a value: the classification is
+ *  compile-time only and must add no runtime code. */
 const parseHostInjected = (src: string): string[] => {
   const sf = parse(MAP_API_REL, src);
-  let names: string[] = [];
+  const names: string[] = [];
+  const collect = (type: ts.TypeNode): void => {
+    if (ts.isUnionTypeNode(type)) {
+      for (const member of type.types) collect(member);
+    } else if (ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)) {
+      names.push(type.literal.text);
+    }
+  };
   const visit = (node: ts.Node): void => {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.name.text === "HOST_INJECTED_FIELDS" &&
-      node.initializer
-    ) {
-      let init: ts.Expression = node.initializer;
-      while (ts.isAsExpression(init) || ts.isSatisfiesExpression(init)) {
-        init = init.expression;
-      }
-      if (ts.isArrayLiteralExpression(init)) {
-        names = init.elements.filter(ts.isStringLiteral).map(lit => lit.text);
-      }
+    if (ts.isTypeAliasDeclaration(node) && node.name.text === "HostInjectedField") {
+      collect(node.type);
     }
     ts.forEachChild(node, visit);
   };
