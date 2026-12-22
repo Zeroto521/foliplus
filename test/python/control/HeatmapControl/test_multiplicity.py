@@ -108,7 +108,7 @@ class TestHeatmapMultiplicityBrowser:
                 "mountedClass": False,
             }, second
             assert page.locator(".foliplus-heatmap-ctrl").count() == 1
-            hint_log = page.evaluate(_js("_probe/hint_log"))
+            hint_log = page.evaluate(_js("_probe/_hint_log"))
             assert _SINGLE_CONTROL_HINT in hint_log, hint_log
             assert not errors, f"JS errors: {errors}"
             for forbidden in _FORBIDDEN_ERRORS:

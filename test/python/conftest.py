@@ -1014,7 +1014,7 @@ _LEAFLET_CORE_SCRIPT = re.compile(
 def _capture_controls(html: str) -> str:
     """Install the control-capture prelude right after Leaflet loads.
 
-    The JS lives in ``test/js/browser/_probe/capture_controls.js``; Python only
+    The JS lives in ``test/js/browser/_probe/_capture_controls.js``; Python only
     places the script tag. Capturing at ``L.Control.addTo`` gives probes the
     live control objects without splicing assignments into the bundles.
     Idempotent through the tag marker.
@@ -1026,7 +1026,7 @@ def _capture_controls(html: str) -> str:
         raise ValueError("no core Leaflet <script> tag found for control capture")
     tag = (
         "<script data-foliplus-control-capture>"
-        f"{_js('_probe/capture_controls')}</script>"
+        f"{_js('_probe/_capture_controls')}</script>"
     )
     return html[: match.end()] + tag + html[match.end() :]
 
@@ -1038,14 +1038,14 @@ def _inject_window_map(html: str) -> str:
     ``</body>`` but before ``</html>``; snippets run in ``page.evaluate`` and
     need a stable global to reach per-map APIs (e.g. ``map.foliplus.LayerAPI``).
     The name travels as a data attribute; the JS is
-    ``test/js/browser/_probe/expose_window_map.js``.
+    ``test/js/browser/_probe/_expose_window_map.js``.
     """
     match = re.search(r"var (map_[0-9a-f]+) = L\.map", html)
     if match:
         return html.replace(
             "</html>",
             f'<div hidden data-foliplus-map-var="{match.group(1)}"></div>'
-            f"<script>{_js('_probe/expose_window_map')}</script></html>",
+            f"<script>{_js('_probe/_expose_window_map')}</script></html>",
         )
     return html
 
@@ -1066,7 +1066,7 @@ def _inject_layer_ctrl(html: str) -> str:
         return html
     html = _capture_controls(html)
     return html.replace(
-        "</html>", f"<script>{_js('_probe/expose_layer_ctrl')}</script></html>"
+        "</html>", f"<script>{_js('_probe/_expose_layer_ctrl')}</script></html>"
     )
 
 
