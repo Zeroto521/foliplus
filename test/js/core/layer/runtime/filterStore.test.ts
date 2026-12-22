@@ -10,7 +10,11 @@ import {
   type FilterValue,
   type LayerFilter,
 } from "#core/layer/index.js";
-import { createFilterStore, memoryAdapter } from "#core/layer/runtime/filterStore.js";
+import {
+  FilterHostFailure,
+  createFilterStore,
+  memoryAdapter,
+} from "#core/layer/runtime/filterStore.js";
 
 const fakeMap = (id = "test-map"): { getContainer: () => { id: string } } => ({
   getContainer: () => ({ id }),
@@ -144,6 +148,40 @@ describe("filterStore — write funnel", () => {
     calls.length = 0;
     store.reset("L1", FILTER_SOURCE.GENERIC);
     expect(calls).toEqual(["invalidate", "apply"]);
+  });
+
+  it("replays every host when one host throws, then surfaces the first failure", () => {
+    const { store } = createMemoryStore();
+    const healthy = makeEnumHost(["marker"]);
+    const failing: FilterSourceHost = {
+      normalize: filter => filter,
+      invalidate: () => {
+        throw new Error("invalidate boom");
+      },
+      apply: vi.fn(),
+    };
+    store.registerHost("L1", "heatmap", failing);
+    store.registerHost("L1", "measure", healthy);
+    store.restore("L1", "heatmap", enumFilter("marker"));
+    store.restore("L1", "measure", enumFilter("marker"));
+    // The failure is still surfaced (the runtime reports it), but only after
+    // the remaining hosts on the layer were replayed.
+    expect(() => store.invalidateLayer("L1")).toThrow(FilterHostFailure);
+    expect(healthy.invalidate).toHaveBeenCalledTimes(1);
+    expect(healthy.apply).toHaveBeenCalledWith(enumFilter("marker"));
+  });
+
+  it("propagates a non-host failure from the invalidate walk instead of isolating it", () => {
+    // The walk isolates host callbacks only: a persistence read failure is a
+    // real error the caller must see, not a reportable host failure.
+    const store = createFilterStore(fakeMap("invalidate-read-boom") as never, {
+      read: () => {
+        throw new Error("read boom");
+      },
+      write: () => undefined,
+    });
+    store.registerHost("L1", "heatmap", makeEnumHost(["marker"]));
+    expect(() => store.invalidateLayer("L1")).toThrow("read boom");
   });
 
   it("reset(layerId, source) clears only that namespace and leaves siblings", () => {

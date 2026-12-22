@@ -55,7 +55,9 @@ const DIVICON_CLASS_NAMES = {
  *  not one the panel registered (a non-whitelisted className degrades to the
  *  FontAwesome glyph, never an arbitrary CSS class). */
 const divIconClassNameOf = (shape: unknown): string | null => {
-  if (typeof shape !== "string") return null;
+  if (typeof shape !== "string" || !Object.hasOwn(DIVICON_CLASS_NAMES, shape)) {
+    return null;
+  }
   return (DIVICON_CLASS_NAMES as Record<string, string | undefined>)[shape] ?? null;
 };
 

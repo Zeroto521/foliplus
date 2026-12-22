@@ -36,10 +36,12 @@ const RANK_KEY_OF_ID: Readonly<Record<string, PanelRankId>> = {
   "layer.rename": "LAYER_RENAME",
 };
 
-/** Rank of a stable overlay id, or -Infinity for a dynamic/unknown id. */
+/** Rank of a stable overlay id, or -Infinity for a dynamic/unknown id.
+ *  Own keys only: a plain object table inherits constructor/toString/__proto__,
+ *  and those must read as unknown ids, not as ranks. */
 const rankForId = (id: string): number => {
-  const key = RANK_KEY_OF_ID[id];
-  return key ? PANEL_RANK[key] : Number.NEGATIVE_INFINITY;
+  if (!Object.hasOwn(RANK_KEY_OF_ID, id)) return Number.NEGATIVE_INFINITY;
+  return PANEL_RANK[RANK_KEY_OF_ID[id]];
 };
 
 /** Rank of a row-panel spec (owner.localId), derived from the same table.

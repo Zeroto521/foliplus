@@ -110,6 +110,21 @@ describe("HintManager", () => {
     expect(icon!.querySelector("svg")!.classList.contains("foliplus-spin")).toBe(false);
   });
 
+  it("does not render inherited Object.prototype names as icons", () => {
+    // hintIcons is a plain object: an unguarded read returns Object.prototype
+    // members for these names and the icon span would carry their source text
+    // as HTML. Inherited names must read as "no icon".
+    const mgr = new HintManager();
+    for (const name of ["constructor", "toString", "__proto__"]) {
+      mgr.set(name, "", "text", { duration: 0 });
+      expect(document.querySelector(".foliplus-hint-icon"), name).toBeNull();
+      mgr.clear(name);
+      mgr.set("key", "", "text", { duration: 0, icon: name });
+      expect(document.querySelector(".foliplus-hint-icon"), `icon:${name}`).toBeNull();
+      mgr.clear("key");
+    }
+  });
+
   it("auto-dismisses after the duration elapses", () => {
     vi.useFakeTimers();
     const mgr = new HintManager();

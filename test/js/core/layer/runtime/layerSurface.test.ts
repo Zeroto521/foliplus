@@ -275,6 +275,35 @@ describe("LayerSurface pane resolution", () => {
     expect(panes.overlayPane).toBeUndefined();
   });
 
+  it.each(["overlayPane", "markerPane"])(
+    "never adopts the shared %s pane through addMissingSpecs",
+    shared => {
+      // A raw paneSpec can name a Leaflet shared pane while the layer declares
+      // no paneName: the synthesized base is booked first, then
+      // `addMissingSpecs` walks the same spec list. An empty shared pane used
+      // to be adopted there (style class + lease), so the next `setZ` threw on
+      // the write gate and focus mode hid every marker on the map.
+      const { panes, host } = makeMap();
+      const sharedPane = document.createElement("div");
+      panes[shared] = sharedPane;
+      const surface = new LayerSurface(host, {
+        id: "raw-adopter",
+        layer: new Group([new Path()]) as unknown as L.Layer,
+        paneSpecs: [{ role: "label", order: 1, name: shared }],
+      });
+      surface.materialize();
+
+      expect(surface.paneNames).not.toContain(shared);
+      // No style stamp and no lease: the shared pane is not this layer's carrier.
+      expect(sharedPane.classList.contains("foliplus-layer-pane")).toBe(false);
+      // A real write on the surface's own panes: it would throw on the shared
+      // pane's write gate if the adoption above had happened.
+      expect(surface.setZ(400)).toBe(true);
+      surface.destroy();
+      expect(sharedPane.classList.contains("foliplus-layer-pane")).toBe(false);
+    },
+  );
+
   it("reports a spec addMissingSpecs could not book", () => {
     // A spec the constructor route never discovered, naming a pane another
     // surface holds: it must be refused and reported, not declared in

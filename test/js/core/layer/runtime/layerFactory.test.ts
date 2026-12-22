@@ -393,6 +393,29 @@ describe("LayerFactory", () => {
       expect(unreg).toHaveBeenCalledWith("test");
     });
 
+    it("clearLayers removes directly-added content, not just sub-layers", () => {
+      const unreg = vi.fn(() => true);
+      const f = new LayerFactory({
+        map: { ...map, hasLayer: vi.fn(() => true) },
+        panes: new PaneManager(map),
+        registerLayer: vi.fn(() => null),
+        unregisterLayer: unreg,
+        bringLayerToFront: vi.fn(),
+        invalidateType: vi.fn(),
+      });
+      const api = f.createLayers({ id: "test", name: "Test" }); // no panes
+      api.register();
+      api.addLayer(new window.L.Path()); // no sub-layer: straight onto mainLayer
+      expect(api.mainLayer.getLayers()).toHaveLength(1);
+
+      api.clearLayers();
+
+      // Leaving the direct layer in the group kept `directCount() > 0`, so
+      // unregister refused and the next visibility projection re-added it.
+      expect(api.mainLayer.getLayers()).toHaveLength(0);
+      expect(unreg).toHaveBeenCalledWith("test");
+    });
+
     it("clearLayers leaves the map untouched when the map does not hold the mainLayer", () => {
       const f = new LayerFactory({
         map: { ...map, hasLayer: vi.fn(() => false) },

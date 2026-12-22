@@ -50,8 +50,11 @@ const presetNameOfHex = (hex: string): string | null => {
  *  the panel rows and the paint read both go through it. */
 const markerColorHexOf = (value: unknown): string | null => {
   if (typeof value !== "string" || value === "") return null;
-  const preset = MARKER_COLOR_PRESET_HEX[value];
-  if (preset) return preset;
+  // Own keys only: the table is a plain object, so an inherited name would
+  // return an Object.prototype member typed as a hex string.
+  if (Object.hasOwn(MARKER_COLOR_PRESET_HEX, value)) {
+    return MARKER_COLOR_PRESET_HEX[value];
+  }
   if (!isHexColor(value)) return null;
   return normalizeHexColor(value).toLowerCase();
 };

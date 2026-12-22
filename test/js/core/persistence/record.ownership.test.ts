@@ -129,14 +129,24 @@ describe("persistence path ownership", () => {
     expect(record.read()?.intent).toBeUndefined();
   });
 
-  it("reports owned paths and clears them on drop", () => {
+  it("keeps a live owner's paths across a drop and releases them on dispose", () => {
     const { record } = open();
     const a = record.domain("intent", treeCodec);
     a.patch([["left"]], doc => ({ ...doc, left: 1 }));
     expect(record.flush()).toBe(true);
     expect(record.stats().ownedPaths).toBe(1);
     record.drop();
-    expect(record.stats().ownedPaths).toBe(0);
+    // Path ownership is owner identity, not record content: the live handle
+    // keeps its claim across the drop.
+    expect(record.stats().ownedPaths).toBe(1);
+    const b = record.domain("intent", treeCodec);
+    b.patch([["left"]], doc => ({ ...doc, left: 2 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()).toBeNull();
+    a.dispose();
+    b.patch([["left"]], doc => ({ ...doc, left: 3 }));
+    expect(record.flush()).toBe(true);
+    expect(record.read()?.intent).toEqual({ left: 3 });
   });
 
   it("shares one owner across handles of a writer tag and releases at the last", () => {

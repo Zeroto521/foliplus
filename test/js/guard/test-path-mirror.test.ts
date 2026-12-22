@@ -138,8 +138,6 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
   "core/layer/model/util":
     "covered by the aggregate test/js/core/layer/command/operation.aggregate.test.ts",
 
-  "core/leaflet/markerColorPreset":
-    "preset data table pinned by test/js/script/check/marker-color-preset.test.ts",
   "core/leaflet/markerIcon/apply":
     "family member; behaviour pinned by the aggregate test/js/core/leaflet/markerIcon/index.test.ts",
   "core/leaflet/markerIcon/author":
