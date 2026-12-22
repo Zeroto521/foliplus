@@ -43,7 +43,7 @@ const SCAN_SPEC = {
 /** @typedef {{root: string, silent: boolean, help: boolean, errors: string[]}} ScanOpts */
 /** @typedef {{opts: ScanOpts, help: boolean, errors: string[]}} ParsedOptions */
 /** @typedef {{root: string, srcDir: string, buildJs: string}} ResolvedPaths */
-/** @typedef {{usedExports: Record<string, string[]>, lineCount: number}} RegistryResult */
+/** @typedef {{publishedExports: Record<string, string[]>, lineCount: number}} RegistryResult */
 
 /** Parse CLI flags into data. No console writes, no process.exit, no argv
  *  read — the caller passes argv explicitly so this is unit-testable and an
@@ -113,33 +113,47 @@ const componentUsedExports = controlDir => {
   return usedExports;
 };
 
-/** Bound on `export * from` chains before collectExportedNames stops recursing. */
+/** Bound on `export * from` chains before the export-surface walk stops recursing. */
 const MAX_EXPORT_DEPTH = 16;
 
 // `export { A, B as C } from "./mod.js"` — a named re-export clause.
 const RE_EXPORT_NAMED_FROM = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
+// `export type { A, B as C }` (with or without `from`) — a type-only clause.
+const RE_EXPORT_TYPE = /export\s+type\s*\{([^}]*)\}(?:\s*from\s*["']([^"']+)["'])?/g;
 // `export * from "./mod.js"` — a star re-export clause.
 const RE_EXPORT_STAR_FROM = /export\s*\*\s*from\s*["']([^"']+)["']/g;
 // `export { A, B as C }` — a local re-export clause (no `from`).
 const RE_EXPORT_NAMED_LOCAL = /export\s*\{([^}]*)\}/g;
-// `export const X` / `export function X` / `export class X` — a direct export.
+// `export const X` / `export function X` / `export class X` — a direct value export.
 const RE_EXPORT_DECL =
   /export\s+(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g;
+// `export type X =` / `export interface X` — a direct type export.
+const RE_TYPE_DECL = /export\s+(?:declare\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/g;
+// Locally declared names, used to classify a bare `export { X }` clause.
+const RE_LOCAL_VALUE_DECL =
+  /(?:^|\n)\s*(?:export\s+)?(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g;
+const RE_LOCAL_TYPE_DECL =
+  /(?:^|\n)\s*(?:export\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/g;
 
-/** Names an `export { ... }` clause makes importable: `A, B as C` → `A, C`
- *  (the `as` alias is the published name). A `default` alias publishes no
- *  named export, so it is dropped. */
-const parseExportNames = list =>
-  list
-    .split(",")
-    .map(part => {
-      const trimmed = part.trim();
-      if (!trimmed) return null;
-      const asMatch = trimmed.match(/\s+as\s+([A-Za-z_$][\w$]*)$/);
-      const name = asMatch ? asMatch[1] : trimmed;
-      return name === "default" ? null : name;
-    })
-    .filter(Boolean);
+/** Split an `export { ... }` clause by kind: `A, type B, C as D` →
+ *  `{values: {A, D}, types: {B}}`. The `as` alias is the exported name; a
+ *  `type` modifier marks the name as type-only. `default` publishes no named
+ *  export, so it is dropped. */
+const parseExportNames = list => {
+  const values = new Set();
+  const types = new Set();
+  for (const part of list.split(",")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const typeOnly = /^type\s+/.test(trimmed);
+    const bare = typeOnly ? trimmed.replace(/^type\s+/, "") : trimmed;
+    const asMatch = bare.match(/\s+as\s+([A-Za-z_$][\w$]*)$/);
+    const name = asMatch ? asMatch[1] : bare;
+    if (!name || name === "default") continue;
+    (typeOnly ? types : values).add(name);
+  }
+  return { values, types };
+};
 
 /** Resolve a relative specifier in an `export * from` clause to an existing
  *  source file. `./mod.js` may live on disk as `mod.ts`; a bare specifier
@@ -165,42 +179,91 @@ const resolveModuleSpecifier = (dir, spec) => {
   return null;
 };
 
-/** Collect the named-export surface of a module file — every name importable
- *  via `import { X } from ...`. Reads the file, walks its `export` clauses
- *  (named-from, star-from, local named, and direct `const`/`function`/`class`),
- *  and resolves `export * from` targets recursively. `seen` guards cycles and
- *  `depth` bounds star chains, so a self-referential or unresolvable barrel
- *  reports the missing names rather than recursing forever. */
-const collectExportedNames = (filePath, seen = new Set(), depth = 0) => {
-  if (depth > MAX_EXPORT_DEPTH) return new Set();
+/** Collect a module's export surface split by kind: `values` are names
+ *  importable as runtime values, `types` are names that exist only in type
+ *  space. A name in both is still a value (a class or const with a same-named
+ *  type companion is importable as a value).
+ *
+ *  Reads every `export` clause (direct declarations, named/star/type-only
+ *  re-exports), resolves relative re-export targets recursively, and classifies
+ *  a named re-export by the target's surface when the target is readable.
+ *  `seen` guards cycles and `depth` bounds star chains, so a self-referential
+ *  or unresolvable barrel reports the missing names rather than recursing
+ *  forever. */
+const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
+  const values = new Set();
+  const types = new Set();
+  if (depth > MAX_EXPORT_DEPTH) return { values, types };
   const abs = resolve(filePath);
-  if (seen.has(abs)) return new Set();
+  if (seen.has(abs)) return { values, types };
   seen.add(abs);
   let source;
   try {
     source = readFileSync(abs, "utf-8");
   } catch {
-    return new Set();
+    return { values, types };
   }
-  const names = new Set();
   const dir = dirname(abs);
+  const addFrom = (surface, name) => {
+    if (surface.values.has(name)) values.add(name);
+    else if (surface.types.has(name)) types.add(name);
+    // Unknown to the target's scan: keep the optimistic classification so a
+    // name esbuild can resolve is never hidden here.
+    else values.add(name);
+  };
+  // Type-only clauses first: every name in one is a type, whatever an inner
+  // `type` modifier says.
+  for (const m of source.matchAll(RE_EXPORT_TYPE)) {
+    const parsed = parseExportNames(m[1]);
+    for (const n of [...parsed.values, ...parsed.types]) types.add(n);
+  }
   for (const m of source.matchAll(RE_EXPORT_NAMED_FROM)) {
-    for (const n of parseExportNames(m[1])) names.add(n);
+    const parsed = parseExportNames(m[1]);
+    for (const n of parsed.types) types.add(n);
+    const target = resolveModuleSpecifier(dir, m[2]);
+    const surface = target
+      ? collectExportSurface(target, new Set(seen), depth + 1)
+      : null;
+    for (const n of parsed.values) {
+      if (surface) addFrom(surface, n);
+      else values.add(n);
+    }
   }
   for (const m of source.matchAll(RE_EXPORT_STAR_FROM)) {
     const target = resolveModuleSpecifier(dir, m[1]);
-    if (target) {
-      for (const n of collectExportedNames(target, seen, depth + 1)) names.add(n);
-    }
+    if (!target) continue;
+    const surface = collectExportSurface(target, new Set(seen), depth + 1);
+    for (const n of surface.values) values.add(n);
+    for (const n of surface.types) types.add(n);
   }
   // Local `export { ... }` clauses (no `from`) after the `from` forms are
   // removed, so a clause that ends in `from "..."` is not counted twice.
-  const withoutFrom = source.replace(RE_EXPORT_NAMED_FROM, "");
+  const withoutFrom = source
+    .replace(RE_EXPORT_NAMED_FROM, "")
+    .replace(RE_EXPORT_TYPE, "");
+  const localValues = new Set(
+    [...withoutFrom.matchAll(RE_LOCAL_VALUE_DECL)].map(m => m[1]),
+  );
+  const localTypes = new Set(
+    [...withoutFrom.matchAll(RE_LOCAL_TYPE_DECL)].map(m => m[1]),
+  );
   for (const m of withoutFrom.matchAll(RE_EXPORT_NAMED_LOCAL)) {
-    for (const n of parseExportNames(m[1])) names.add(n);
+    const parsed = parseExportNames(m[1]);
+    for (const n of parsed.types) types.add(n);
+    for (const n of parsed.values) {
+      if (localTypes.has(n) && !localValues.has(n)) types.add(n);
+      else values.add(n);
+    }
   }
-  for (const m of source.matchAll(RE_EXPORT_DECL)) names.add(m[1]);
-  return names;
+  for (const m of source.matchAll(RE_EXPORT_DECL)) values.add(m[1]);
+  for (const m of source.matchAll(RE_TYPE_DECL)) types.add(m[1]);
+  return { values, types };
+};
+
+/** Every name importable from a module, values and types together. */
+const collectExportedNames = filePath => {
+  const { values, types } = collectExportSurface(filePath);
+  return new Set([...values, ...types]);
 };
 
 /** The shared runtime's public surface, independent of what components import.
@@ -224,42 +287,181 @@ const PUBLIC_RUNTIME_EXPORTS = {
   },
 };
 
+/** The namespace key the generated registry publishes a spec under.
+ *
+ *  This is the ONE spec → namespace mapping: the manifest validator (which
+ *  source module a spec names), the emitter (which key its names are read
+ *  from) and the post-generation assertion (which registration must hold a
+ *  name) all call it. Without it, validation resolved `<spec>.ts` while the
+ *  emitter read six hand-written keys, so `ui/index` validated but was never
+ *  emitted, and `ui` / `core/layer` / `foliplus/BaseControl` could not be
+ *  registered at all.
+ *
+ *  - core specs fold onto their sub's barrel namespace (`core/layer/registry`
+ *    → `core/layer`), the namespace the runtime shim reads;
+ *  - the ui barrel (`ui` and `ui/index`) is the flat `ui` root;
+ *  - platform modules and BaseControl keep their spec. */
+const namespaceKeyOf = spec => {
+  if (spec === "ui/index") return "ui";
+  if (spec.startsWith("core/")) {
+    const [, sub] = spec.split("/");
+    return sub ? `core/${sub}` : spec;
+  }
+  return spec;
+};
+
+/** The source module a manifest spec names. Specs are namespace keys, not file
+ *  paths: `ui` is ui/index.ts, `core/layer` is the sub barrel, and
+ *  `foliplus/BaseControl` is the top-level BaseControl.ts (its `#foliplus/`
+ *  alias resolves to the js root). Tries the direct file first, then the
+ *  namespace's file and index forms; returns the most specific candidate when
+ *  none exists so the error names the path a reader would expect. */
+const moduleFileOf = (srcDir, spec) => {
+  const key = namespaceKeyOf(spec);
+  if (key === "foliplus/BaseControl") {
+    return resolve(srcDir, "BaseControl.ts");
+  }
+  const candidates = [
+    resolve(srcDir, `${spec}.ts`),
+    resolve(srcDir, `${key}.ts`),
+    resolve(srcDir, key, "index.ts"),
+  ];
+  return candidates.find(candidate => existsSync(candidate)) ?? candidates[0];
+};
+
+/** Every namespace key the emitter can publish: exactly the keys its loops
+ *  read. A manifest entry whose namespace is not in here would be validated
+ *  and then silently dropped, so the validator rejects it instead. */
+const emittableNamespaceKeys = srcDir => {
+  const keys = new Set(["ui", "foliplus/BaseControl"]);
+  const platformDir = resolve(srcDir, "platform");
+  if (existsSync(platformDir)) {
+    for (const file of readdirSync(platformDir)) {
+      if (file.endsWith(".ts") && file !== "index.ts") {
+        keys.add(`platform/${file.replace(/\.ts$/, "")}`);
+      }
+    }
+  }
+  const coreDir = resolve(srcDir, "core");
+  if (existsSync(coreDir)) {
+    for (const entry of readdirSync(coreDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) keys.add(`core/${entry.name}`);
+      else if (entry.name.endsWith(".ts") && entry.name !== "index.ts") {
+        keys.add(`core/${entry.name.replace(/\.ts$/, "")}`);
+      }
+    }
+  }
+  const uiDir = resolve(srcDir, "ui");
+  if (existsSync(uiDir)) {
+    for (const file of readdirSync(uiDir)) {
+      if (file.endsWith(".ts") && file !== "index.ts") {
+        keys.add(`ui/${file.replace(/\.ts$/, "")}`);
+      }
+    }
+  }
+  return keys;
+};
+
 /** Merge the declared public runtime surface into a used-export map.
  *  @param {Record<string, string[]>} usedExports
+ *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {Record<string, string[]>} */
-const mergePublicRuntimeExports = usedExports => {
+const mergePublicRuntimeExports = (usedExports, manifest = PUBLIC_RUNTIME_EXPORTS) => {
   const merged = {};
   for (const [spec, names] of Object.entries(usedExports)) merged[spec] = [...names];
-  for (const [spec, surface] of Object.entries(PUBLIC_RUNTIME_EXPORTS)) {
+  for (const [spec, surface] of Object.entries(manifest)) {
     if (surface.public.length === 0) continue;
     merged[spec] = [...new Set([...(merged[spec] || []), ...surface.public])].sort();
   }
   return merged;
 };
 
+/** Fold a spec-keyed export map onto the namespace keys the emitter reads.
+ *  The artifact keeps the spec-keyed shape; the emitter and its assertion use
+ *  this folded view, so a name can only be published under `namespaceKeyOf`. */
+const foldNamespaceKeys = specMap => {
+  const folded = {};
+  for (const [spec, names] of Object.entries(specMap)) {
+    const key = namespaceKeyOf(spec);
+    folded[key] = [...new Set([...(folded[key] || []), ...names])].sort();
+  }
+  return folded;
+};
+
 /** Every mismatch between the declared public runtime surface and the source
  *  modules it names; empty means the declaration is complete and accurate.
  *  @param {string} srcDir
+ *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {string[]} */
-const publicRuntimeProblems = srcDir => {
+const publicRuntimeProblems = (srcDir, manifest = PUBLIC_RUNTIME_EXPORTS) => {
   const problems = [];
-  for (const [spec, surface] of Object.entries(PUBLIC_RUNTIME_EXPORTS)) {
-    const file = resolve(srcDir, `${spec}.ts`);
+  const emittable = emittableNamespaceKeys(srcDir);
+  for (const [spec, surface] of Object.entries(manifest)) {
+    const key = namespaceKeyOf(spec);
+    if (!emittable.has(key)) {
+      problems.push(
+        `${spec}: namespace "${key}" is never emitted by the registry generator`,
+      );
+    }
+    const file = moduleFileOf(srcDir, spec);
     if (!existsSync(file)) {
       problems.push(`${spec}: module is missing (${file})`);
       continue;
     }
-    const exported = collectExportedNames(file);
+    const { values, types } = collectExportSurface(file);
+    const exported = new Set([...values, ...types]);
     const classified = new Set([...surface.public, ...surface.internal]);
     for (const name of [...classified].sort()) {
       if (!exported.has(name)) {
         problems.push(`${spec}: "${name}" is classified but not exported`);
       }
     }
+    for (const name of surface.public) {
+      if (surface.internal.includes(name)) {
+        problems.push(`${spec}: "${name}" is classified as both public and internal`);
+      } else if (exported.has(name) && !values.has(name)) {
+        problems.push(
+          `${spec}: "${name}" is type-only and cannot be public (classify it internal)`,
+        );
+      }
+    }
     for (const name of [...exported].sort()) {
       if (!classified.has(name)) {
         problems.push(
           `${spec}: "${name}" is exported but not classified as public or internal`,
+        );
+      }
+    }
+  }
+  return problems;
+};
+
+/** Every public name the manifest declares that the generated registry does
+ *  not actually publish: checked against the emitter's per-namespace record
+ *  AND the generated text. The first closes the spec-domain gap (a spec whose
+ *  namespace is never emitted); the second catches a serialization regression
+ *  between the record and the artifact.
+ *  @param {string} text
+ *  @param {Map<string, Set<string>>} publishedNames
+ *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
+ *  @returns {string[]} */
+const publicSurfaceProblems = (
+  text,
+  publishedNames,
+  manifest = PUBLIC_RUNTIME_EXPORTS,
+) => {
+  const problems = [];
+  for (const [spec, surface] of Object.entries(manifest)) {
+    const key = namespaceKeyOf(spec);
+    for (const name of surface.public) {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (!publishedNames.get(key)?.has(name)) {
+        problems.push(
+          `${spec}: public "${name}" is not published under namespace "${key}"`,
+        );
+      } else if (!new RegExp(`\\b${escaped}\\b`).test(text)) {
+        problems.push(
+          `${spec}: public "${name}" is missing from the generated registry text`,
         );
       }
     }
@@ -346,8 +548,13 @@ const emitNamespace = (
 };
 /** @param {string} [srcDirParam]
  *  @param {string} [buildJsParam]
+ *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {RegistryResult} */
-const generateRegistry = (srcDirParam, buildJsParam) => {
+const generateRegistry = (
+  srcDirParam,
+  buildJsParam,
+  manifest = PUBLIC_RUNTIME_EXPORTS,
+) => {
   const defaults = resolvePaths({ root: repoRoot(import.meta.url) });
   const sourceDir = srcDirParam ?? defaults.srcDir;
   const buildDir = buildJsParam ?? defaults.buildJs;
@@ -377,8 +584,8 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     .map(f => f.name.replace(/\.ts$/, ""))
     .sort();
 
-  const usedExports = componentUsedExports(resolve(sourceDir, "control"));
-  const publicProblems = publicRuntimeProblems(sourceDir);
+  const componentExports = componentUsedExports(resolve(sourceDir, "control"));
+  const publicProblems = publicRuntimeProblems(sourceDir, manifest);
   if (publicProblems.length) {
     throw new Error(
       [
@@ -389,9 +596,11 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     );
   }
   // What the runtime publishes: the component scan plus the declared public
-  // surface. The loops below emit this map, so a public name is never dropped
-  // just because no component imports it.
-  const publishedExports = mergePublicRuntimeExports(usedExports);
+  // surface, kept spec-keyed for the artifact. `published` folds it through
+  // namespaceKeyOf -- the view the loops below read -- so a spec declared in
+  // the manifest can never miss the loop that publishes its namespace.
+  const publishedExports = mergePublicRuntimeExports(componentExports, manifest);
+  const published = foldNamespaceKeys(publishedExports);
 
   // Track every name already imported so a same-named export from a
   // different module is aliased instead of collapsing (esbuild keeps only
@@ -412,71 +621,42 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     "window.foliplus.ui ||= {};",
   ];
 
+  /** Names the emitter actually published, per namespace key. The post-emit
+   *  assertion compares the manifest against this record, not against the
+   *  intent, so a loop that drops a namespace is visible. */
+  const publishedNames = new Map();
+  /** Emit one namespace (if it has names) and record exactly what it published. */
+  const publish = (namespaceKey, scopeKey, registrationTarget, specifier) => {
+    const names = published[namespaceKey] || [];
+    if (names.length === 0) return;
+    emitNamespace(lines, usedNames, scopeKey, registrationTarget, names, specifier);
+    publishedNames.set(namespaceKey, new Set(names));
+  };
+
+  // A component import of `#core/<sub>/<file>.js` shims to `foliplus.core.<sub>`
+  // in global-namespace-plugin, and namespaceKeyOf folds that file key into the
+  // sub's namespace -- the generated import pulls from the sub's index.js, so a
+  // name the barrel does not re-export fails the build loudly instead of
+  // silently shimming to undefined.
   for (const sub of coreSubs) {
-    const names = new Set(publishedExports[`core/${sub}`] || []);
-    // A component import of `#core/<sub>/<file>.js` shims to the same
-    // `foliplus.core.<sub>` namespace in global-namespace-plugin (its rule
-    // keys on the first path segment), but canonicalSpec files it under
-    // `core/<sub>/<file>` — a key this loop would never read, so the name
-    // registered nothing and the shim resolved `undefined` at runtime.
-    // Fold the file keys into the namespace; the generated import below
-    // pulls from the sub's index.js,
-    // so a name the barrel does not re-export fails the build loudly
-    // instead of silently shimming to undefined.
-    for (const key of Object.keys(publishedExports)) {
-      if (key.startsWith(`core/${sub}/`)) {
-        for (const n of publishedExports[key]) names.add(n);
-      }
-    }
-    const sorted = [...names].sort();
-    if (sorted.length === 0) continue;
-    emitNamespace(
-      lines,
-      usedNames,
-      `core_${sub}`,
-      `core["${sub}"]`,
-      sorted,
-      `#core/${sub}/index.js`,
-    );
+    publish(`core/${sub}`, `core_${sub}`, `core["${sub}"]`, `#core/${sub}/index.js`);
   }
 
   for (const name of coreSingleFiles) {
-    const names = publishedExports[`core/${name}`] || [];
-    if (names.length === 0) continue;
-    emitNamespace(
-      lines,
-      usedNames,
-      `core_${name}`,
-      `core["${name}"]`,
-      names,
-      `#core/${name}.js`,
-    );
+    publish(`core/${name}`, `core_${name}`, `core["${name}"]`, `#core/${name}.js`);
   }
 
   for (const name of commonModules) {
-    const names = publishedExports[`platform/${name}`] || [];
-    if (names.length === 0) continue;
-    emitNamespace(
-      lines,
-      usedNames,
+    publish(
+      `platform/${name}`,
       `platform_${name}`,
       `platform["${name}"]`,
-      names,
       `#platform/${name}.js`,
     );
   }
 
   for (const name of uiModules) {
-    const names = publishedExports[`ui/${name}`] || [];
-    if (names.length === 0) continue;
-    emitNamespace(
-      lines,
-      usedNames,
-      `ui_${name}`,
-      `ui["${name}"]`,
-      names,
-      `#ui/${name}.js`,
-    );
+    publish(`ui/${name}`, `ui_${name}`, `ui["${name}"]`, `#ui/${name}.js`);
   }
 
   // The ui barrel (#ui/index.js): a component importing from it is scanned
@@ -489,7 +669,7 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
   // "foliplus.ui".
   // This is separate from the per-module loop, which still handles direct
   // ui/<name>.js imports (a few build-script tests import those directly).
-  const barrelNames = publishedExports["ui"] || [];
+  const barrelNames = published["ui"] || [];
   if (barrelNames.length > 0) {
     assertBarrelExports(sourceDir, "ui", barrelNames);
     // A flat publish cannot host a per-module key with the same name as a
@@ -507,9 +687,10 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
       }
     }
     emitNamespace(lines, usedNames, "ui", `ui`, barrelNames, "#ui/index.js");
+    publishedNames.set("ui", new Set(barrelNames));
   }
 
-  const baseNames = publishedExports["foliplus/BaseControl"] || ["BaseControl"];
+  const baseNames = published["foliplus/BaseControl"] || ["BaseControl"];
   if (baseNames.length > 0) {
     // BaseControl publishes the class itself, not a { BaseControl } wrapper:
     // foliplus.BaseControl IS the class, so a consumer can write
@@ -520,9 +701,21 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     // ??=: the first build's BaseControl is authoritative too (the runtime's
     // own isInitialized guard skips its assignment on a second evaluation).
     lines.push(`window.foliplus.BaseControl ??= ${baseName};`);
+    publishedNames.set("foliplus/BaseControl", new Set([baseName]));
   }
 
-  writeFileSync(resolve(buildDir, "_shared-registry.ts"), lines.join("\n"), "utf-8");
+  const registryText = lines.join("\n");
+  const surfaceProblems = publicSurfaceProblems(registryText, publishedNames, manifest);
+  if (surfaceProblems.length) {
+    throw new Error(
+      [
+        "public runtime surface is declared but missing from the generated registry:",
+        ...surfaceProblems.map(problem => `  - ${problem}`),
+        "Update PUBLIC_RUNTIME_EXPORTS or the emitter in script/build/scan-registry.mjs.",
+      ].join("\n"),
+    );
+  }
+  writeFileSync(resolve(buildDir, "_shared-registry.ts"), registryText, "utf-8");
   // The published map (component scan + declared public surface) is recorded
   // next to the registry so build.mjs (and the build gate test) can assert the
   // generated text covers every spec without a second, drifting scan. Kept as
@@ -533,13 +726,13 @@ const generateRegistry = (srcDirParam, buildJsParam) => {
     `${JSON.stringify(publishedExports, null, 2)}\n`,
     "utf-8",
   );
-  return { usedExports: publishedExports, lineCount: lines.length };
+  return { publishedExports, lineCount: lines.length };
 };
 
 /** The human summary line for a completed scan, as pure data. Kept out of
  *  main so the output wording is unit-testable without capturing stdout. */
-const registrySummary = (usedExports, lineCount) =>
-  `_shared-registry.ts written (${lineCount} lines, ${Object.keys(usedExports).length} specs)`;
+const registrySummary = (publishedExports, lineCount) =>
+  `_shared-registry.ts written (${lineCount} lines, ${Object.keys(publishedExports).length} specs)`;
 
 /** Run the registry scan for the current working tree. */
 const main = (argv = process.argv.slice(2)) => {
@@ -556,19 +749,26 @@ const main = (argv = process.argv.slice(2)) => {
     return;
   }
   const paths = resolvePaths(opts);
-  const { usedExports, lineCount } = generateRegistry(paths.srcDir, paths.buildJs);
+  const { publishedExports, lineCount } = generateRegistry(paths.srcDir, paths.buildJs);
   if (!opts.silent) {
-    console.log(registrySummary(usedExports, lineCount));
+    console.log(registrySummary(publishedExports, lineCount));
   }
 };
 
 export {
+  PUBLIC_RUNTIME_EXPORTS,
   assertBarrelExports,
+  collectExportSurface,
   collectExportedNames,
   componentUsedExports,
+  foldNamespaceKeys,
   generateRegistry,
   main,
+  mergePublicRuntimeExports,
+  namespaceKeyOf,
   parseOptions,
+  publicRuntimeProblems,
+  publicSurfaceProblems,
   registrySummary,
   registryUsedExports,
   resolvePaths,

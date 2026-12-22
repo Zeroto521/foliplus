@@ -140,9 +140,11 @@ declare global {
    *  bound when a generic must work with both. */
   type ConfigCommon = import("#foliplus/config-schema.js").ConfigCommon;
 
-  /** Runtime helpers injected by the foliplus Python wrapper.
-   * `runtime/index.ts` is the single builder of this object — members added
-   * there must land here or they silently type as `unknown`.
+  /** Runtime helpers injected by the foliplus Python wrapper and written by
+   * the shared runtime (`runtime/index.ts`) plus the generated
+   * `_shared-registry.ts`. Members written by any of them must land here or
+   * they silently type as `unknown`; the guard in
+   * test/js/guard/map-api-mount-registry checks every registry seed.
    *
    * Hint instances deliberately do NOT appear on this interface: the per-map
    * `hint` API (set/clear/registerIcon) lives only on `map.foliplus` (see
@@ -203,6 +205,9 @@ declare global {
     componentTables?: Record<string, Record<string, Record<string, string>>>;
     /** Shared core modules, exposed by the generated `_shared-registry.ts`. */
     core: Record<string, unknown>;
+    /** Shared platform modules, exposed by the generated
+     *  `_shared-registry.ts`. */
+    platform: Record<string, unknown>;
     /** Shared ui modules (the ui package root), exposed by the generated
      *  `_shared-registry.ts`. */
     ui: Record<string, unknown>;

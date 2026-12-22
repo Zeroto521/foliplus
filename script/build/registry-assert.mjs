@@ -1,4 +1,5 @@
 // script/build/registry-assert — the generated shared registry must publish every spec components import
+import { namespaceKeyOf } from "./scan-registry.mjs";
 
 /**
  * scan-registry.mjs can exit 0 after writing a partial or empty registry (a
@@ -21,30 +22,36 @@ const REQUIRED_NAMESPACES = [
   "window.foliplus.ui",
 ];
 
-/** The import specifiers the generator can use for one scanned spec key. */
+/** The import specifiers the generator can use for one scanned spec key.
+ *  Keyed through namespaceKeyOf so this assertion and the emitter agree on
+ *  which namespace a spec belongs to (core specs fold onto their sub barrel,
+ *  `ui/index` is the flat ui root). */
 const importCandidates = spec => {
-  if (spec === "ui") return ["#ui/index.js"];
-  if (spec === "foliplus/BaseControl") return ["#foliplus/BaseControl.js"];
-  const coreSub = spec.match(/^core\/([^/]+)(?:\/(.+))?$/);
+  const key = namespaceKeyOf(spec);
+  if (key === "ui") return ["#ui/index.js"];
+  if (key === "foliplus/BaseControl") return ["#foliplus/BaseControl.js"];
+  const coreSub = key.match(/^core\/([^/]+)(?:\/(.+))?$/);
   if (coreSub) {
     return [`#core/${coreSub[1]}/index.js`, `#core/${coreSub[1]}.js`];
   }
-  const slash = spec.indexOf("/");
+  const slash = key.indexOf("/");
   if (slash === -1) return [];
-  const tier = spec.slice(0, slash);
-  const rest = spec.slice(slash + 1);
+  const tier = key.slice(0, slash);
+  const rest = key.slice(slash + 1);
   return [`#${tier}/${rest}.js`, `#${tier}/${rest}/index.js`];
 };
 
-/** Every completeness problem in one generated registry text; empty = complete. */
-const registryProblems = (text, usedExports) => {
+/** Every completeness problem in one generated registry text; empty = complete.
+ *  `publishedExports` is the spec-keyed map the generator wrote next to the
+ *  registry (component scan + declared public surface). */
+const registryProblems = (text, publishedExports) => {
   const problems = [];
   for (const namespace of REQUIRED_NAMESPACES) {
     if (!text.includes(namespace)) {
       problems.push(`missing namespace ${namespace}`);
     }
   }
-  for (const [spec, names] of Object.entries(usedExports)) {
+  for (const [spec, names] of Object.entries(publishedExports)) {
     if (names.length === 0) continue;
     const candidates = importCandidates(spec);
     if (candidates.length === 0) {

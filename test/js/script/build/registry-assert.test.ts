@@ -97,4 +97,15 @@ describe("importCandidates", () => {
     ]);
     expect(importCandidates("weird")).toEqual([]);
   });
+
+  it("maps the ui barrel spec onto the flat ui import", () => {
+    // namespaceKeyOf is the one mapping: ui/index and ui are the same
+    // namespace, so the assertion must not expect a ui/index/index.js line.
+    expect(importCandidates("ui/index")).toEqual(["#ui/index.js"]);
+    expect(importCandidates("ui")).toEqual(["#ui/index.js"]);
+    expect(importCandidates("core/layer/index")).toEqual([
+      "#core/layer/index.js",
+      "#core/layer.js",
+    ]);
+  });
 });

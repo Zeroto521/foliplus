@@ -449,6 +449,25 @@ describe("collectExports with as alias", () => {
       } catch {}
     }
   });
+
+  it("drops a type-only entry even when it is aliased", () => {
+    // The shim declares every returned name as a runtime `const`, so a
+    // `type X as Y` entry would become a value that reads `undefined`.
+    const code = [
+      "export type LocalType = string;",
+      "export const value = 1;",
+      "export { type LocalType as AliasedType, value };",
+    ].join("\n");
+    const tmpDir = createTempFile("type-alias.test.ts", code);
+    try {
+      const exports = collectExports(tmpDir.path);
+      expect(exports).toContain("value");
+      expect(exports).not.toContain("AliasedType");
+      expect(exports).not.toContain("LocalType");
+    } finally {
+      tmpDir.cleanup();
+    }
+  });
 });
 
 describe("collectSources", () => {
