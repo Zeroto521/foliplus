@@ -415,7 +415,6 @@
     "mainBlob": "11707c2dd645534abc877b532fce7697fafeef7a"
   },
   {
-
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "The merged production walk is 474: main's 472 (the actual-paint read adds core/layer/paint/read.ts) plus this branch's generated component registry and identity helper. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "c56bd05ccbed6400af5fc6fdf9520e6cd30faec5"
@@ -434,5 +433,20 @@
     "file": "test/js/guard/listener-guard.test.ts",
     "reason": "This PR threads the glyph family through the chassis write, which adds lines to markerColor.ts and moves its pinned style-row input listener from main's 318 to the measured 334. The pin is recomputed from the merged file; no main listener rule or exemption is reverted.",
     "mainBlob": "37c5f4d3762544b73e668495b823ba0578ecefa6"
+  },
+  {
+    "file": "foliplus/js/BaseControl.ts",
+    "reason": "Main #2482 added the single-instance refusal path around bindOwner; this branch keeps that path (inert hidden container) and adds a dispose before rethrowing any other bind failure, so a conflicting event claim cannot leak the owner. No main hunk is reverted; the merged disk is the reviewed resolution.",
+    "mainBlob": "3b36318c95a7caa8845bfbdae0bfa737f923ddbd"
+  },
+  {
+    "file": "test/js/guard/listener-guard.test.ts",
+    "reason": "The BaseControl owner-release guard adds lines above the sanctioned on/onMap raw listeners, so the pinned lines move from main's 340/345 to the measured 347/352. The pin is recomputed from the merged file; no main listener rule or exemption is reverted.",
+    "mainBlob": "ceae966d20fc7046035753acb0e7b6e588655910"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "This merge appends reviewed pin provenance for the BaseControl resolution, its listener-guard pin and this self entry; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
+    "mainBlob": "068788544b03a5365782e27564a5ab6b06508265"
   }
 ]
