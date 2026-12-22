@@ -70,10 +70,15 @@ is a row in the panel too, so it can land in a folder. `HeatmapControl` and
 `MeasureControl` take a `folder=` argument for exactly that:
 
 ```python
+import foliplus
+
 foliplus.HeatmapControl(folder="Analysis").add_to(m)
 foliplus.MeasureControl(folder="Analysis").add_to(m)
-LayerControl(folders=[{"name": "Analysis"}]).add_to(m)
+foliplus.LayerControl(folders={"overlay": [{"name": "Analysis"}]}).add_to(m)
 ```
+
+Both controls' rows are overlays, so their folder defaults are declared under
+the `"overlay"` role.
 
 A folder a user drags the row into always wins: the panel persists that
 membership per layer id, and a persisted membership is read before the

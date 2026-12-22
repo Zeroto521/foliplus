@@ -180,9 +180,11 @@ data without retiring the layer.
 
 ## Grouping layers into folders
 
-A folder is a grouping _intent_ declared by the author, not something a user
-creates at runtime. The map author decides which layers belong to a folder and
-what it is called; the panel only lets you fold, rename and delete it.
+A folder is a grouping _intent_. The map author can declare which layers
+belong to a folder and what it is called, and the panel lets you fold, rename,
+delete and create folders, and drag rows in or out. A membership you change by
+dragging is persisted per layer id and wins over the author's declaration on
+reload (see {doc}`folder-layout`).
 
 ### Where folders come from
 
@@ -373,7 +375,7 @@ already filtered:
 import geopandas as gpd
 
 gdf = gpd.read_file("points.geojson")
-gdf.explore(foliplus={"filter": {"field": "score", "range": [40, 80]}})
+gdf.explore(foliplus={"filter": {"field": "score", "min": 40, "max": 80}})
 ```
 
 See the {ref}`declaration <filter>` page for the `range` / `values` forms

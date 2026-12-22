@@ -14,10 +14,10 @@ instead of taking the page down.
 
 :::{note}
 
-The namespace is read two ways. `zoom_range`, `folder` and `label` are
-normalised on the Python side into the panel's CONF facts
-(`data[].zoom_range`, `data[].folder` and `data[].label`). `fill`,
-`filter`, `border`, `marker_color`, `icon_size`, `opacity`,
+The namespace is read two ways. `zoom_range`, `folder`, `label` and
+`filter` are normalised on the Python side into the panel's CONF facts
+(`data[].zoom_range`, `data[].folder`, `data[].label` and `data[].filter`).
+`fill`, `border`, `marker_color`, `icon_size`, `opacity`,
 `icon` and `marker` are consumed by the JavaScript panel straight off
 `layer.options.foliplus`; Python validates their shape and warns once at
 collection time so a malformed declaration is reported where it was
@@ -215,22 +215,17 @@ first spelling, `folded` is last-wins.
 - `folders=` does not order folders. A folder's block sits at its first member
   layer's registration position; a user's drag order wins afterwards.
 
-### Group rows expand into their child layers
+### Group rows are one row, not a tree
 
 A `FeatureGroup` or `LayerGroup` renders as a **group container row**: a
-row with a group glyph, a visible-of-total child count, and a chevron. The
-count reads "shown / total" and tracks the children's own visibility, not the
-group's single toggle.
+row with a group glyph and a visible-of-total child count. The count reads
+"shown / total" and tracks the children's own visibility, not the group's
+single toggle.
 
-Pressing the chevron **expands** the group in place: one row per direct child
-appears indented beneath the container, each carrying its own visibility
-toggle. Toggling a child shows or hides only that child — the container row
-stays put and its count updates. Collapsing the group hides the child rows and
-leaves every child's visibility as it was.
-
-Focus on the container row fits the map to the group as a whole and raises
-every child pane together, so a group that spans several layers focuses in one
-step.
+The container does **not** expand into its children in the panel: the row has
+no chevron, and a child layer keeps its own row where folium put it. Focus on
+the container row fits the map to the group as a whole and raises every child
+pane together, so a group that spans several layers focuses in one step.
 
 :::{note}
 
