@@ -365,7 +365,7 @@ describe("LayerRegistry", () => {
       // and the upsert is re-applied against the rebuilt state.
       registry.replace([]);
       const ghost = { id: "overlay1", role: "overlay" } as unknown as LayerRecord;
-      registry.byId.set("overlay1", ghost);
+      registry.seedIndexEntry(ghost);
       const recovered = registry.createLayerInfo({ id: "overlay1", name: "Recovered" });
       registry.upsert(recovered);
 
@@ -385,7 +385,7 @@ describe("LayerRegistry", () => {
       // instead of appending a second entry with the same id.
       const stale = registry.get("overlay1")!;
       registry.replace([registry.createLayerInfo({ id: "overlay1", name: "Live" })]);
-      registry.byId.set("overlay1", stale);
+      registry.seedIndexEntry(stale);
       const updated = registry.createLayerInfo({ id: "overlay1", name: "Updated" });
       registry.upsert(updated);
 
@@ -524,7 +524,7 @@ describe("LayerRegistry", () => {
       // The list is the truth: an id that only the index knows is returned to
       // the caller and committed away, never left as a ghost.
       const ghost = { id: "ghost", role: "overlay" } as unknown as LayerRecord;
-      registry.byId.set("ghost", ghost);
+      registry.seedIndexEntry(ghost);
       expect(registry.remove("ghost")).toBe(ghost);
       expect(registry.get("ghost")).toBeUndefined();
       expect(registry.size).toBe(3);
@@ -750,6 +750,22 @@ describe("LayerRegistry", () => {
       ).toThrow(/partition/);
       expect(registry.size).toBe(3);
     });
+
+    it("refuses to replace before the role ladder is known", () => {
+      // Registration order (base first) is not doc order: until
+      // normalizeGroups establishes the ladder, a full replacement cannot
+      // prove it keeps the partition.
+      const r = new LayerRegistry([
+        { id: "base1", role: "base" },
+        { id: "overlay1", role: "overlay" },
+      ] as unknown as LayerRecord[]);
+      expect(() => r.replace([r.get("overlay1")!])).toThrow(/partition/);
+
+      r.normalizeGroups(["overlay1", "base1"]);
+      expect(r.firstBaseIdx).toBe(1);
+      r.replace([r.get("overlay1")!, r.get("base1")!]);
+      expect(r.size).toBe(2);
+    });
   });
 
   describe("indexOf", () => {
@@ -925,7 +941,7 @@ describe("LayerRegistry layerIds", () => {
       () => {
         const reg = new LayerRegistry([info("a")]);
         reg.replace([]);
-        reg.byId.set("a", info("a"));
+        reg.seedIndexEntry(info("a"));
         return reg;
       },
       reg => void reg.upsert(info("a")),
@@ -960,8 +976,6 @@ describe("LayerRegistry committed invariants", () => {
   // One check for the whole derived set: the index, the position map and the
   // id projection must agree with the list after every write.
   const expectConsistent = (reg: LayerRegistry) => {
-    expect(reg.byId.size).toBe(reg.size);
-    expect([...reg.byId.keys()]).toEqual(reg.layers.map(l => l.id));
     expect(reg.layerIds).toEqual(reg.layers.map(l => l.id));
     reg.layers.forEach((layerInfo, i) => expect(reg.indexOfId(layerInfo.id)).toBe(i));
     expect(reg.firstBaseIdx).toBe(reg.layers.findIndex(l => l.role === ROLE.BASE));

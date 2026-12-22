@@ -72,6 +72,7 @@ export { LayerSurface } from "./runtime/layerSurface.js";
 export { PaneLedger } from "./runtime/paneLedger.js";
 export { PaneManager, layerPaneNamesOf } from "./runtime/pane.js";
 export { SurfaceIndex } from "./runtime/surfaceIndex.js";
+export { readonlyMapOf } from "./runtime/readonlyMap.js";
 export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capabilityQuery.js";
 export {
   countFeatureGeometry,

@@ -58,6 +58,24 @@ describe("SurfaceIndex", () => {
     index.assertConsistent(new Set(["a"]));
   });
 
+  it("exposes the id direction as a read-only view", () => {
+    const index = new SurfaceIndex();
+    const layer = makeLayer();
+    const surface = makeSurface("a", layer);
+    index.register(surface);
+    index.register(makeSurface("b", null));
+
+    expect(index.surfaces.get("a")).toBe(surface);
+    expect(index.surfaces.has("b")).toBe(true);
+    expect(index.surfaces.size).toBe(2);
+    expect([...index.surfaces.keys()]).toEqual(["a", "b"]);
+    // The view has no write half at all, not a type-level-only one.
+    const view = index.surfaces as unknown as Record<string, unknown>;
+    expect(view.set).toBeUndefined();
+    expect(view.delete).toBeUndefined();
+    expect(view.clear).toBeUndefined();
+  });
+
   it("drops the old edge when the replacement has no layer", () => {
     const index = new SurfaceIndex();
     const oldLayer = makeLayer();
@@ -148,7 +166,10 @@ describe("SurfaceIndex", () => {
     it("names an id that maps to a different surface", () => {
       const index = new SurfaceIndex();
       index.register(makeSurface("a", null));
-      index.byId.set("b", index.get("a")!);
+      (index as unknown as { byId: Map<string, LayerSurface> }).byId.set(
+        "b",
+        index.get("a")!,
+      );
 
       expect(() => index.assertConsistent(new Set(["a", "b"]))).toThrow(
         /surface mismatch: id "b" maps to surface "a"/,

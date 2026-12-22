@@ -14,30 +14,36 @@
 // into a Jinja2 template at render time (see PaneManager's header for the
 // comment-tag failure this avoids: `{` immediately followed by `#`).
 import type { LayerSurface } from "./layerSurface.js";
+import { readonlyMapOf } from "./readonlyMap.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("SurfaceIndex");
 
 class SurfaceIndex {
-  /** id -> surface, the authoritative direction. Public as a READ-ONLY view:
-   *  LayerController forwards it as its legacy `surfaces` field, and tests
-   *  read it. Writes go through `register` / `delete` / `clear` so the stamp
-   *  edge below is always updated with it. */
-  readonly byId = new Map<string, LayerSurface>();
+  /** id -> surface, the authoritative direction. Private: reads go through
+   *  `get` / `has` / `values` / `entries` / `size` or the read-only `surfaces`
+   *  view, writes through `register` / `delete` / `clear`, so the stamp edge
+   *  below is always updated with it. */
+  private readonly byId = new Map<string, LayerSurface>();
   /** L.stamp(layer) -> surface, for the lookups that start from a live layer
    *  rather than from a registry entry (attribution, export). One row per
    *  surface that has a layer; declaration-derived surfaces (canvas / color
    *  with `layer === null`) have no reverse edge. */
   private readonly byStamp = new Map<number, LayerSurface>();
+  /** The id direction as the read-only view LayerController forwards as its
+   *  legacy `surfaces` field. One stable facade for the index's lifetime, and
+   *  the read face the class itself uses below, so a consumer cannot reach a
+   *  writable handle. */
+  readonly surfaces: ReadonlyMap<string, LayerSurface> = readonlyMapOf(this.byId);
 
   /** The surface painting `id`, when any. */
   get(id: string): LayerSurface | undefined {
-    return this.byId.get(id);
+    return this.surfaces.get(id);
   }
 
   /** Whether `id` currently has a surface. */
   has(id: string): boolean {
-    return this.byId.has(id);
+    return this.surfaces.has(id);
   }
 
   /** The surface keyed by a layer stamp, when any. */
@@ -87,18 +93,18 @@ class SurfaceIndex {
 
   /** Every surface in id-registration order. */
   values(): IterableIterator<LayerSurface> {
-    return this.byId.values();
+    return this.surfaces.values();
   }
 
   /** Every [id, surface] pair in registration order — the shape callers that
    *  announce per-id capabilities iterate. */
   entries(): IterableIterator<[string, LayerSurface]> {
-    return this.byId.entries();
+    return this.surfaces.entries();
   }
 
   /** Number of indexed surfaces. */
   get size(): number {
-    return this.byId.size;
+    return this.surfaces.size;
   }
 
   /** Drop both directions — the controller's destroy step. */
