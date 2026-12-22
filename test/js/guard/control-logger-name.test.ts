@@ -167,9 +167,19 @@ describe("control logger names at read time", () => {
   it("the no-op envs name their logger from CONFIG.name", async () => {
     await withSentinelConfig(async () => {
       const heatmap = await import("#control/HeatmapControl/manager/env.js");
-      expect(heatmap.NO_OP_ENV.log.msg("probe")).toBe(`[${SENTINEL}] probe`);
+      const heatmapLog = heatmap.NO_OP_ENV.log;
+      expect(heatmap.NO_OP_ENV.log).toBe(heatmapLog);
+      expect(heatmapLog.msg("probe")).toBe(`[${SENTINEL}] probe`);
       const layer = await import("#control/LayerControl/env.js");
-      expect(layer.NO_OP_ENV.log.msg("probe")).toBe(`[${SENTINEL}] probe`);
+      const layerLog = layer.NO_OP_ENV.log;
+      expect(layer.NO_OP_ENV.log).toBe(layerLog);
+      expect(layerLog.msg("probe")).toBe(`[${SENTINEL}] probe`);
+      // A different runtime name must not be served by the cached instance.
+      window.CONFIG.name = "OtherControl";
+      expect(heatmap.NO_OP_ENV.log).not.toBe(heatmapLog);
+      expect(heatmap.NO_OP_ENV.log.msg("probe")).toBe("[OtherControl] probe");
+      expect(layer.NO_OP_ENV.log).not.toBe(layerLog);
+      expect(layer.NO_OP_ENV.log.msg("probe")).toBe("[OtherControl] probe");
     });
   });
 

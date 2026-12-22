@@ -173,6 +173,9 @@ const paintByValue = (
    *  or the author's declared value fill when the user has not chosen one. */
   liveValue: () => ValueConfig | undefined = () => decl.readValueConfig(ui, layerId),
 ): void => {
+  // One logger per paint: the ramp fallback and the outer catch report the
+  // same operation with the same prefix.
+  const log = createLogger(CONFIG.name);
   const layerInfo = ui.c.layerRegistry.get(layerId);
   // Snapshot-then-resolve: the registry's own `layer` reference is fast and
   // stable once populated, so it wins; the controller's `findLayer`
@@ -237,7 +240,7 @@ const paintByValue = (
         value.method,
         m => buildRamp(values, { ...value, method: m }),
         err => {
-          createLogger(CONFIG.name).warn(decl.logLabel, err);
+          log.warn(decl.logLabel, err);
           // Dedup by layer: the degradation is reported once per layer per
           // page, so a re-render of the same layer must not re-pop the hint.
           const hinted = degradedHintedLayers.get(ui.c.map) ?? new Set<string>();
@@ -255,7 +258,7 @@ const paintByValue = (
       );
     }
   } catch (err) {
-    createLogger(CONFIG.name).warn(decl.logLabel, err);
+    log.warn(decl.logLabel, err);
   }
 
   // `buildRamp` / `buildCategoryRamp` return no colors when the sample

@@ -9,11 +9,19 @@ type LayerControllerEnv = {
   readonly config: ConfigLayer;
 };
 
+/** The no-op env is long-lived while tests swap CONFIG per case: keep the
+ *  logger for the current name and rebuild only when the name changes. */
+let cachedLog: { name: string; log: Logger } | null = null;
+const noOpLog = (): Logger => {
+  const name = CONFIG.name;
+  if (cachedLog?.name !== name) cachedLog = { name, log: createLogger(name) };
+  return cachedLog.log;
+};
+
 const NO_OP_ENV: LayerControllerEnv = {
   T: key => `LayerControl.${key}`,
-  // Read at access time, not module load: tests swap window.CONFIG per case.
   get log() {
-    return createLogger(CONFIG.name);
+    return noOpLog();
   },
   // Read at construction time, not module load: tests swap window.CONFIG per case.
   get config(): ConfigLayer {

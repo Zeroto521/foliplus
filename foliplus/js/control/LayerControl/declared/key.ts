@@ -89,8 +89,8 @@ type RejectFn = (scope: string, message: string) => void;
  *    border, ...).
  *  @param parse turns the raw value into a validated read; gets a `reject`
  *    callback to record a rejected key and warn once.
- *  @param warn the one-time warn sink (defaults to a logger named by the
- *    component's CONFIG.name, read at call time).
+ *  @param warn the one-time warn sink (defaults to one logger named by the
+ *    component's CONFIG.name, built once per read).
  */
 const readDeclaredKey = <R, I>(
   layer: object | null | undefined,
@@ -101,7 +101,7 @@ const readDeclaredKey = <R, I>(
     layerId: string | undefined,
     reject: RejectFn,
   ) => { declared?: R; invalid: I[] },
-  warn: (message: string) => void = message => createLogger(CONFIG.name).warn(message),
+  warn?: (message: string) => void,
   /** Override the raw read: a block sub-key reader passes the value it already
    *  extracted off its block, so the cache/warn-once skeleton still owns the
    *  dedup without re-reading a composite key off the namespace (which would
@@ -109,6 +109,9 @@ const readDeclaredKey = <R, I>(
   rawOf?: (layer: object) => unknown,
 ): { declared?: R; invalid: I[] } => {
   if (layer === null || layer === undefined) return { invalid: [] };
+  // Every rejected key of this read shares one prefix, and a caller-supplied
+  // sink skips the construction entirely.
+  const warnSink = warn ?? createLogger(CONFIG.name).warn;
   let perLayer = caches.get(layer);
   if (!perLayer) {
     perLayer = new Map();
@@ -126,7 +129,7 @@ const readDeclaredKey = <R, I>(
     const fullScope = `${declaredKey}:${scope}`;
     if (layerWarnings.has(fullScope)) return;
     layerWarnings.add(fullScope);
-    warn(message);
+    warnSink(message);
   };
   const result = parse(
     rawOf ? rawOf(layer) : rawDeclaredKeyOf(layer, declaredKey),

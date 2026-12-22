@@ -71,10 +71,10 @@ const defineDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
  *  silently overwrites is a bug that only surfaces once a user's saved state
  *  no longer round-trips. */
 const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
+  // Both throws below report through the same component prefix.
+  const log = createLogger(CONFIG.name);
   if (registry.has(d.key)) {
-    throw new Error(
-      createLogger(CONFIG.name).msg(`dimension "${d.key}" already registered`),
-    );
+    throw new Error(log.msg(`dimension "${d.key}" already registered`));
   }
   // Intent keys are a domain fact of the core table, never a descriptor
   // literal: a hand-written list that disagrees is a second source and fails
@@ -82,7 +82,7 @@ const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
   const intentKeys = intentKeysOf(d.key);
   if (d.intentKeys && [...d.intentKeys].join() !== intentKeys.join()) {
     throw new Error(
-      createLogger(CONFIG.name).msg(
+      log.msg(
         `dimension "${d.key}" intentKeys must be derived from DIMENSION_REGISTRY`,
       ),
     );
