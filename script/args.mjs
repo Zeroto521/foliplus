@@ -192,7 +192,7 @@ const help = spec => {
  * resolved: a script reached through a symlink compares as a different path.
  *
  * @param {string} importMetaUrl the caller's own `import.meta.url`
- * @param {string | undefined} argv1 node's `process.argv[1]`
+ * @param {string | null | undefined} argv1 node's `process.argv[1]`
  * @returns {boolean}
  */
 const isEntry = (importMetaUrl, argv1) => {
