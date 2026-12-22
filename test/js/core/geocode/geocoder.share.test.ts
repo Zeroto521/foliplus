@@ -18,7 +18,7 @@ const mapA = mapOf("a");
 const mapB = mapOf("b");
 
 const jsonResponse = (data: unknown) =>
-  ({ json: () => Promise.resolve(data) }) as Response;
+  ({ ok: true, status: 200, json: () => Promise.resolve(data) }) as Response;
 
 beforeEach(() => {
   vi.restoreAllMocks();

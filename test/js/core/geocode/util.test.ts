@@ -39,6 +39,41 @@ describe("joinUrl", () => {
       "https://b.example.com/x",
     );
   });
+
+  it("keeps a base URL's path prefix when joining a relative endpoint", () => {
+    // Regression: resolving the endpoint against the page URL first would drop
+    // the base path (`/v1` treated as a file name by the URL parser).
+    expect(joinUrl("https://api.example.com/v1", "/search")).toBe(
+      "https://api.example.com/v1/search",
+    );
+    expect(joinUrl("https://api.example.com/v1", "search")).toBe(
+      "https://api.example.com/v1/search",
+    );
+  });
+
+  it("resolves a relative URL against the page URL when no base is given", () => {
+    expect(joinUrl(undefined, "/v1/search")).toBe(
+      new URL("/v1/search", window.location.href).toString(),
+    );
+  });
+
+  it("keeps an absolute URL when no base is given", () => {
+    expect(joinUrl(undefined, "https://b.example.com/x")).toBe(
+      "https://b.example.com/x",
+    );
+  });
+
+  it("returns an empty URL for an empty path", () => {
+    expect(joinUrl("https://api.example.com", "")).toBe("");
+  });
+
+  it("returns an empty URL for an unusable base instead of resolving to the page", () => {
+    expect(joinUrl("not a url", "/v1/search")).toBe("");
+  });
+
+  it("returns an empty URL for an unparsable URL instead of throwing", () => {
+    expect(joinUrl(undefined, "http://[")).toBe("");
+  });
 });
 
 describe("withParams", () => {
@@ -54,6 +89,22 @@ describe("withParams", () => {
 
   it("returns an empty URL unchanged", () => {
     expect(withParams("", { a: "1" })).toBe("");
+  });
+
+  it("resolves a relative URL against the page URL before appending params", () => {
+    expect(withParams("/s?q=x", { format: "json" })).toBe(
+      new URL("/s?q=x&format=json", window.location.href).toString(),
+    );
+  });
+
+  it("resolves a relative URL even when there are no params", () => {
+    expect(withParams("/s?q=x")).toBe(
+      new URL("/s?q=x", window.location.href).toString(),
+    );
+  });
+
+  it("returns an empty URL instead of throwing for an unparsable URL", () => {
+    expect(withParams("http://[", { a: "1" })).toBe("");
   });
 });
 

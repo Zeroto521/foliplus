@@ -40,16 +40,19 @@ interface GeocodeProvider {
   throttleMs: number;
   /** Extra request headers sent with every call (e.g. Photon's X-User-Agent). */
   headers: Record<string, string>;
-  /** Autocomplete URL for the given query (optionally biased to `center`). */
+  /** Autocomplete URL for the given query (optionally biased to `center`).
+   *  Always an absolute URL, or `""` when the operation is not configured or
+   *  its endpoint cannot be resolved: callers must treat `""` as "no request"
+   *  and never hand it to fetch (which would request the current page). */
   suggest(
     q: string,
     limit: number,
     center: [number, number] | null,
     code: string,
   ): string;
-  /** Forward-geocode URL (first hit only). */
+  /** Forward-geocode URL (first hit only). Same `""` contract as `suggest`. */
   search(q: string, code: string): string;
-  /** Reverse-geocode URL. */
+  /** Reverse-geocode URL. Same `""` contract as `suggest`. */
   reverse(lng: number, lat: number, code: string): string;
   /** Map a raw suggest response to normalized items. */
   normalizeSuggest(data: unknown): SuggestItem[];
