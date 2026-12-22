@@ -40,6 +40,17 @@ describe("joinUrl", () => {
     );
   });
 
+  it("keeps a base URL's path prefix when joining a relative endpoint", () => {
+    // Regression: resolving the endpoint against the page URL first would drop
+    // the base path (`/v1` treated as a file name by the URL parser).
+    expect(joinUrl("https://api.example.com/v1", "/search")).toBe(
+      "https://api.example.com/v1/search",
+    );
+    expect(joinUrl("https://api.example.com/v1", "search")).toBe(
+      "https://api.example.com/v1/search",
+    );
+  });
+
   it("resolves a relative URL against the page URL when no base is given", () => {
     expect(joinUrl(undefined, "/v1/search")).toBe(
       new URL("/v1/search", window.location.href).toString(),
