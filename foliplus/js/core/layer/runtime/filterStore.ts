@@ -485,7 +485,10 @@ const createFilterStore = (
         persistence.write(clearFilterCondition(filters, layerId, source), layerId);
       }
       declarations.get(layerId)?.delete(source);
-      deleteHostEntry(layerId, source);
+      // Same teardown contract as a whole-layer reset: the entry leaves the
+      // registry before its disposer runs, and the registration's resources
+      // (not just its map row) are released.
+      deleteHostEntry(layerId, source)?.dispose?.();
       return hadValue;
     },
     filterModel(layerId, name) {

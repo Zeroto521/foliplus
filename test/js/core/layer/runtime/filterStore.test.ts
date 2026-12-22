@@ -576,6 +576,28 @@ describe("filterStore — invariants", () => {
     expect(store.filterModel("L1", "measure").dimensions).toEqual([]);
   });
 
+  it("drop runs the registration's teardown, as a whole-layer reset does", () => {
+    const { store } = createMemoryStore();
+    const dispose = vi.fn();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]), dispose);
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    expect(store.drop("L1", FILTER_SOURCE.GENERIC)).toBe(true);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(store.hasHost("L1", FILTER_SOURCE.GENERIC)).toBe(false);
+  });
+
+  it("an idempotent re-registration can supply the teardown the first one lacked", () => {
+    const { store } = createMemoryStore();
+    const host = makeEnumHost(["marker"]);
+    expect(store.registerHost("L1", FILTER_SOURCE.GENERIC, host)).toBeUndefined();
+    const dispose = vi.fn();
+    expect(store.registerHost("L1", FILTER_SOURCE.GENERIC, host, dispose)).toBe(
+      dispose,
+    );
+    store.drop("L1", FILTER_SOURCE.GENERIC);
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
   it("hasFields stays optional and the store never calls it", () => {
     const { store } = createMemoryStore();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
