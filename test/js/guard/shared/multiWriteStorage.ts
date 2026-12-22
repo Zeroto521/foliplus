@@ -146,8 +146,9 @@ const writeTargetOf = (node: ts.Node): WriteTarget | null => {
       productive: method !== "delete" && method !== "clear",
     };
   }
-  if (ts.isDeleteExpression(node))
+  if (ts.isDeleteExpression(node)) {
     return { target: node.expression, productive: false };
+  }
   if (
     (ts.isPostfixUnaryExpression(node) || ts.isPrefixUnaryExpression(node)) &&
     (node.operator === ts.SyntaxKind.PlusPlusToken ||
