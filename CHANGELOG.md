@@ -181,6 +181,7 @@
 - `platform/storage`: the shared runtime publishes `scopedStorageKey`, `loadRecord`, `saveRecord` and `removeRecord` on `window.foliplus.platform.storage` again, so custom inline controls can reach the `loadRecord`/`saveRecord` replacements named when `createPersisted` was removed ([#2468](https://github.com/Zeroto521/foliplus/pull/2468))
 - `core/layer`: a throwing filter host callback is isolated at the public boundary, so it neither escapes into the plugin that reported a content change nor stops the other hosts on the layer from replaying; the guide now documents the real non-transactional failure contract ([#2472](https://github.com/Zeroto521/foliplus/pull/2472))
 - `SearchControl`: a custom geocode provider with relative endpoint URLs resolves them against its `base_url` or the page URL, so suggestions, address search and reverse geocode no longer crash on the URL and never request the current page; a non-2xx geocode response is a failed lookup instead of a cached result ([#2474](https://github.com/Zeroto521/foliplus/pull/2474))
+- `core/layer` / `LayerControl` / `MeasureControl`: filter input has one schema gate on both the write and the persisted read side, so a value the API accepts reads back unchanged instead of disappearing after reload and the read depth is bounded; the reserved filter source names are refused to anyone but their built-in owner, a dropped filter host runs its teardown, and the host registry no longer relies on a NUL-joined key ([#2492](https://github.com/Zeroto521/foliplus/pull/2492))
 
 ## [v0.4.1] (2026-10-18)
 
