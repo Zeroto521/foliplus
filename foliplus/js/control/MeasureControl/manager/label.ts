@@ -69,6 +69,12 @@ const unbindLabelMapEvents = (host: MeasureHost): void => {
 
 const planLabels = (host: MeasureHost): void => {
   if (host.collidableLabels.length === 0) return;
+  // label_show=false owns the same `visibility` property as collision, and a
+  // placement pass unconditionally clears it on every chip it keeps. The plan
+  // is the single entry point for every re-show path (registration, map move,
+  // filter replay, collide toggle), so the user's hide is enforced here:
+  // nothing re-shows a chip until setLabelsVisible(true) schedules a plan again.
+  if (!host.labelShow) return;
   placeLabels(
     host.collidableLabels,
     mapProjector(host.map),
