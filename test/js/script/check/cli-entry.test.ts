@@ -3,6 +3,7 @@
 // hand-rolled entries), proves the scanner is a real scan (file floor), and
 // drives every rejected shape (V1/V3/V4/V5/V6/V7) plus the masked-comment and
 // allowlist probes, so the guard cannot go decorative.
+import { runCli as runScript } from "../../fixture.js";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,6 +19,7 @@ import {
 } from "#script/check/cli-entry.mjs";
 
 const REPO_ROOT = process.cwd();
+const SELF = resolve("script/check/cli-entry.mjs");
 
 /** Run `fn` against a throwaway tree built from `files` (repo-relative path). */
 const withTree = (files: Record<string, string>, fn: (dir: string) => void): void => {
@@ -51,6 +53,7 @@ const V7 =
   "const isMain = (importMetaUrl, argv1) => argv1 === fileURLToPath(importMetaUrl);\nprocess.exitCode = isMain(import.meta.url, process.argv[1]) ? main() : process.exitCode;\n";
 
 const ALLOWED = "if (isEntry(import.meta.url, process.argv[1])) {\n  main();\n}\n";
+const ALLOWED_SWAPPED = "isEntry(process.argv[1], import.meta.url);\n";
 const ALLOWED_RUN_CLI =
   "const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {\n  if (isEntry(pathToFileURL(selfUrl).href, entry)) {\n    process.exitCode = main(argv[0]);\n  }\n};\nrunCli(process.argv.slice(2), process.argv[1]);\n";
 
@@ -138,6 +141,34 @@ describe("cli-entry guard: rejected shapes", () => {
   it("flags .at(1)", () => {
     expect(checkSource("const entry = process.argv.at(1);\n")).toHaveLength(1);
   });
+
+  it("flags process.argv[1] with no enclosing call", () => {
+    const hits = checkSource("const entry = process.argv[1];\n");
+    expect(hits).toHaveLength(1);
+    expect(hits[0].line).toBe(1);
+  });
+
+  it("flags isEntry with the arguments swapped", () => {
+    expect(checkSource(ALLOWED_SWAPPED)).toHaveLength(1);
+  });
+
+  it("flags runCli with the entry as its first argument", () => {
+    expect(checkSource("runCli(process.argv[1]);\n")).toHaveLength(1);
+  });
+
+  it("flags a runCli whose body has no braces", () => {
+    expect(checkSource("const runCli = (argv, entry) => 0;\n")).toHaveLength(1);
+  });
+
+  it("flags a runCli whose body is not closed", () => {
+    const src = "const runCli = (argv, entry) => {\n  process.exitCode = 0;\n";
+    expect(checkSource(src)).toHaveLength(1);
+  });
+
+  it("flags a runCli whose parameter list is not closed", () => {
+    const src = "const runCli = (argv, entry => {\n  process.exitCode = 0;\n};\n";
+    expect(checkSource(src)).toHaveLength(1);
+  });
 });
 
 describe("cli-entry guard: accepted shapes", () => {
@@ -155,6 +186,11 @@ describe("cli-entry guard: accepted shapes", () => {
         'const argv = process.argv.slice(2);\nconst root = process.argv[2] ?? ".";\n',
       ),
     ).toEqual([]);
+  });
+
+  it("accepts passing the whole vector through", () => {
+    // Not entry detection; the alias-tracking rule is what covers [1] later.
+    expect(checkSource("consume(process.argv);\n")).toEqual([]);
   });
 
   it("ignores comments and string/template contents", () => {
@@ -183,6 +219,81 @@ describe("cli-entry guard: masking", () => {
     expect(masked.split("\n")).toHaveLength(src.split("\n").length);
     expect(masked).toContain("const a =");
     expect(masked).toContain("const b = 2;");
+  });
+
+  it("recovers from an unterminated regex at end of line", () => {
+    // Without the newline escape hatch the regex frame would mask the rest of
+    // the file and every later rule would silently see nothing.
+    const src = "const re = /abc\nconst after = 1;\n";
+    expect(maskCode(src)).toContain("const after = 1;");
+  });
+
+  it("recovers from an unterminated string at end of line", () => {
+    const src = 'const s = "abc\nconst after = 1;\n';
+    expect(maskCode(src)).toContain("const after = 1;");
+  });
+
+  it("masks a regex that starts the file", () => {
+    // No preceding token: the start of input is a regex position.
+    expect(maskCode("/abc/.test(x);\n")).toContain(".test(x);");
+  });
+});
+
+describe("cli-entry guard: main", () => {
+  const cleanTree = (n: number): Record<string, string> =>
+    Object.fromEntries(
+      Array.from({ length: n }, (_, i) => [
+        `script/f${i}.mjs`,
+        "export const x = 1;\n",
+      ]),
+    );
+
+  it("returns 0 on the real tree", () => {
+    expect(main(REPO_ROOT)).toBe(0);
+  });
+
+  it("prints violations and returns 1 on a bad tree above the floor", () => {
+    withTree({ ...cleanTree(SCANNED_FILES_FLOOR), "script/bad.mjs": V1 }, dir => {
+      expect(main(dir)).toBe(1);
+    });
+  });
+
+  it("reports a stale allowlist entry and returns 1", () => {
+    withTree(cleanTree(SCANNED_FILES_FLOOR), dir => {
+      const allow = new Map([["script/gone.mjs", "reason"]]);
+      expect(main(dir, allow)).toBe(1);
+    });
+  });
+
+  it("runs main in-process when argv[1] is this module", async () => {
+    // The one line a normal import cannot reach; the spawn test covers the
+    // child process, this covers the true side of the entry condition.
+    const dir = mkdtempSync(join(tmpdir(), "cli-entry-"));
+    for (const [rel, content] of Object.entries(cleanTree(SCANNED_FILES_FLOOR))) {
+      const target = join(dir, rel);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, content);
+    }
+    const prev = process.exitCode;
+    process.exitCode = 0;
+    try {
+      await runScript("#script/check/cli-entry.mjs", ["node", SELF, dir]);
+      expect(process.exitCode).toBe(0);
+    } finally {
+      process.exitCode = prev;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("defaults the root to cwd when argv[2] is absent", async () => {
+    const prev = process.exitCode;
+    process.exitCode = 0;
+    try {
+      await runScript("#script/check/cli-entry.mjs", ["node", SELF]);
+      expect(process.exitCode).toBe(0);
+    } finally {
+      process.exitCode = prev;
+    }
   });
 });
 

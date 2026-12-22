@@ -159,7 +159,15 @@ const maskCode = source => {
         i += 1;
         continue;
       }
-      out += ch === "\n" || ch === "\r" ? ch : " ";
+      if (ch === "\n" || ch === "\r") {
+        // A quoted string cannot span lines: recover instead of masking the
+        // rest of an unterminated one.
+        stack.pop();
+        out += ch;
+        i += 1;
+        continue;
+      }
+      out += " ";
       i += 1;
       continue;
     }
@@ -255,7 +263,8 @@ const enclosingCall = (code, index) => {
   return null;
 };
 
-/** The text of the argument of the call opened at `open` that contains `index`. */
+/** The argument of the call opened at `open` containing `index`: its text, its
+ *  slot, and every argument text of that call. */
 const argumentAt = (code, open, index) => {
   let depth = 0;
   let start = open + 1;
@@ -272,8 +281,14 @@ const argumentAt = (code, open, index) => {
       start = i + 1;
     }
   }
-  const segment = segments.find(([s, e]) => index >= s && index < e);
-  return segment ? code.slice(segment[0], segment[1]) : null;
+  const slot = segments.findIndex(([s, e]) => index >= s && index < e);
+  // `index` lies between the call's `(` and its matching `)`, so the segment
+  // containing it always exists.
+  return {
+    text: code.slice(segments[slot][0], segments[slot][1]),
+    slot,
+    args: segments.map(([s, e]) => code.slice(s, e)),
+  };
 };
 
 /** Index of the delimiter at `open` (one of `openCh`) matching its pair, or -1. */
@@ -295,8 +310,8 @@ const findRunCli = code => {
   if (!decl) return null;
   const open = decl.index + decl[0].length - 1;
   const close = matchingDelimiter(code, open, "(", ")");
-  const params = close === -1 ? "" : code.slice(open + 1, close);
-  let i = close + 1;
+  const params = code.slice(open + 1, close === -1 ? undefined : close);
+  let i = close === -1 ? code.length : close + 1;
   while (i < code.length && /\s/.test(code[i])) i += 1;
   if (code.startsWith("=>", i)) i += 2;
   while (i < code.length && /\s/.test(code[i])) i += 1;
@@ -369,16 +384,31 @@ const checkSource = source => {
     }
 
     const call = enclosingCall(code, i);
-    const arg = call ? argumentAt(code, call.open, i) : null;
+    if (!call) {
+      hits.push({
+        line,
+        message:
+          "process.argv[1] must be isEntry(import.meta.url, …)/runCli(args, …)'s second argument, never compared/basename/endsWith by hand",
+      });
+      continue;
+    }
+    const arg = argumentAt(code, call.open, i);
+    // The entry vector is the SECOND input of both shapes: isEntry(url, argv1)
+    // and runCli(argvArgs, argv1). Passing argv1 first is a semantic bug even
+    // though the token is a whole argument.
+    const positioned =
+      call.name === "isEntry"
+        ? arg.slot === 1 && arg.args[0].trim() === "import.meta.url"
+        : arg.slot >= 1;
     if (
-      !call ||
       !ENTRY_ALLOWED_CALLEES.has(call.name) ||
-      (arg ?? "").trim() !== `${ARGV}[1]`
+      arg.text.trim() !== `${ARGV}[1]` ||
+      !positioned
     ) {
       hits.push({
         line,
         message:
-          "process.argv[1] must be a whole argument of isEntry()/runCli(), never compared/basename/endsWith by hand",
+          "process.argv[1] must be isEntry(import.meta.url, …)/runCli(args, …)'s second argument, never compared/basename/endsWith by hand",
       });
     }
   }
@@ -434,9 +464,10 @@ const scanCliEntry = (root = process.cwd(), allowlist = ENTRY_ALLOWLIST) => {
 
 /** CLI body.
  *  @param {string} [root]
+ *  @param {Map<string, string>} [allowlist] injectable for the stale-entry test
  *  @returns {number} exit code */
-const main = (root = process.cwd()) => {
-  const { scanned, violations, stale } = scanCliEntry(root);
+const main = (root = process.cwd(), allowlist = ENTRY_ALLOWLIST) => {
+  const { scanned, violations, stale } = scanCliEntry(root, allowlist);
   if (scanned.length < SCANNED_FILES_FLOOR) {
     console.error(
       `cli-entry: scanned only ${scanned.length} script file(s), floor is ${SCANNED_FILES_FLOOR} — the walk is broken`,
