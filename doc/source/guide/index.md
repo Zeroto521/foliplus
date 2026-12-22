@@ -8,6 +8,7 @@ Task-oriented guides for using foliplus on a map.
 declaration
 folder-layout
 layer-control
+public-api
 layer-api
 geocode-provider
 layer-style-changed

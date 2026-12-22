@@ -1,5 +1,8 @@
 # Layer API
 
+This page documents `map.foliplus.LayerAPI`; see {doc}`public-api` for the
+complete entry-point set.
+
 First-party and third-party controls both reach layer state through
 `map.foliplus.LayerAPI`. Third-party code reads that handle directly; first-party
 controls bootstrap it with the accessor helpers described under Accessor helpers.

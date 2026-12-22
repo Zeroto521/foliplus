@@ -157,7 +157,7 @@ Geocoding is **one page/Figure-level instance**, not one per map:
 - every map on the page shares one provider registry, one suggestion cache
   (bounded: 24 h TTL, 500 entries) and one throttle queue per provider identity;
 - `map.foliplus.geocodeProvider` only selects that map's default provider; it
-  does not create a per-map cache, queue or registry.
+  does not create a per-map cache, queue or registry (see {doc}`public-api`).
 
 Third-party provider registration is not part of this version's public surface;
 that extension question is deferred to #1776. The declarative `NormalizerSpec`

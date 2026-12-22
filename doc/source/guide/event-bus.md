@@ -19,6 +19,9 @@ that needs to announce a content change calls `LayerAPI.dataChanged(id)`
 instead of emitting. The mounted `events` field is classified PUBLIC_READ by
 the mount-face guard.
 
+The page-level entry point is {doc}`public-api`; this page owns
+`map.foliplus.events`.
+
 ## Why an event bus
 
 The bus is the decoupling point between controls on the same map. Instead of
