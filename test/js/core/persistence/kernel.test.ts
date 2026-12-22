@@ -315,6 +315,61 @@ describe("persistence kernel", () => {
     expect(store.get("probe")).toEqual({ version: 1, kept: { a: 1 }, other: 2 });
   });
 
+  it("keeps a codec a failed transaction bound when a live handle owns it", () => {
+    const { port, store } = memoryStorage({
+      probe: { version: 1, kept: { a: 1 } },
+    });
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      kept: { a: number };
+    }>({ key: "probe", version: 1 });
+    const keptCodec = {
+      parse: (raw: unknown) => raw as { a: number },
+      serialize: (value: { a: number }) => value,
+    };
+    let survivor: DomainHandle<{ a: number }> | undefined;
+    expect(
+      handle.transaction(tx => {
+        // Binds the codec to the stored raw slice...
+        tx.domain("kept", keptCodec, {}).submit(doc => doc);
+        // ...then a live owner joins before the transaction is rejected.
+        survivor = handle.domain("kept", keptCodec, {});
+        throw new Error("abort");
+      }),
+    ).toBe(false);
+    // The rollback cannot unload the codec under the live owner: it restores
+    // the raw and rebuilds the authority from it instead.
+    expect(survivor!.read()).toEqual({ a: 1 });
+    expect(survivor!.submitSync(value => ({ a: (value?.a ?? 0) + 1 }))).toBe(true);
+    expect(store.get("probe")).toEqual({ version: 1, kept: { a: 2 } });
+    survivor!.dispose();
+  });
+
+  it("rebinds a codec-less slice for a live handle without inventing a raw", () => {
+    const { port } = memoryStorage();
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      kept: { a: number };
+    }>({ key: "probe", version: 1 });
+    const keptCodec = {
+      parse: (raw: unknown) => raw as { a: number },
+      serialize: (value: { a: number }) => value,
+    };
+    // The first owner unloads with nothing left: codec null, raw undefined.
+    handle.domain("kept", keptCodec).dispose();
+    let survivor: DomainHandle<{ a: number }> | undefined;
+    expect(
+      handle.transaction(tx => {
+        tx.domain("kept", keptCodec, {}).submit(doc => doc);
+        survivor = handle.domain("kept", keptCodec, {});
+        throw new Error("abort");
+      }),
+    ).toBe(false);
+    // There is no raw to rebuild from, and the owner still keeps a codec.
+    expect(survivor!.read()).toBeUndefined();
+    expect(survivor!.submitSync(() => ({ a: 1 }))).toBe(true);
+    expect(handle.read()?.kept).toEqual({ a: 1 });
+    survivor!.dispose();
+  });
+
   it("restores the record's presence when a transaction rolls back", () => {
     const { port } = memoryStorage();
     const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
