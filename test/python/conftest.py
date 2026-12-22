@@ -1053,6 +1053,7 @@ def make_browser_page(
     page_options: dict[str, Any] | None = None,
     serve_over_http: bool = False,
     csp: str | None = None,
+    page_errors: bool = False,
 ):
     """Write *html* to a temp file and return a Playwright page with console
     error collection.
@@ -1080,6 +1081,13 @@ def make_browser_page(
         Optional Content-Security-Policy sent as a real response header (only
         meaningful with *serve_over_http*). Omit ``'unsafe-eval'`` to prove the
         bundle needs no dynamic code.
+    page_errors
+        Also collect uncaught page errors (``pageerror``), prefixed
+        ``pageerror:``, into the returned list. Default False keeps the
+        existing callers unchanged. A test that asserts a second control is
+        refused *without throwing* needs this: an exception in a later IIFE
+        otherwise leaves a half-mount behind while the console list stays
+        empty.
 
     Returns
     -------
@@ -1132,6 +1140,8 @@ def make_browser_page(
             else None
         ),
     )
+    if page_errors:
+        page.on("pageerror", lambda error: errors.append(f"pageerror: {error}"))
     if http_document is not None:
         page.goto(f"{origin}/{name}.html", wait_until="domcontentloaded")
     else:
