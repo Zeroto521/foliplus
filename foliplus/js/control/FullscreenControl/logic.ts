@@ -110,10 +110,25 @@ const exitPseudo = (
   updateUI(map, fsBtn, container, env);
 };
 
+/** Esc exit for a pseudo session. Native fullscreen's Esc belongs to the
+ *  browser (it leaves before a page handler could act), so this only touches
+ *  the session the browser does not know about: the one marked by the pseudo
+ *  class. Without it, `hide_self=True` leaves a pseudo session with no exit
+ *  gesture at all. */
+const exitPseudoOnEscape = (
+  map: L.Map,
+  fsBtn: HTMLElement,
+  container: HTMLElement,
+  env: Env,
+) => {
+  if (!map.getContainer().classList.contains(CLASSES.PSEUDO_FULLSCREEN)) return;
+  exitPseudo(map, fsBtn, container, env);
+};
+
 /** Release a pseudo session the mounting left behind.
  *  Conditional on the class actually being there: a native session on the same
  *  container must not have its flag cleared by a control going away, and the
- *  toggle (the only user gesture that ends pseudo mode) may already be gone.
+ *  user gestures that end pseudo mode (the toggle, Esc) may already be gone.
  *  No hint is shown — the control is being removed, and announcing "exit"
  *  fullscreen for it would be noise nobody asked for. */
 const releasePseudo = (map: L.Map) => {
@@ -253,6 +268,7 @@ const buildFullscreenChangeHandler =
 
 export {
   buildFullscreenChangeHandler,
+  exitPseudoOnEscape,
   releaseNativeSession,
   releasePseudo,
   toggleFullscreen,
