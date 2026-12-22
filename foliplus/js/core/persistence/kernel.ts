@@ -18,7 +18,6 @@ import {
   conflictingPath,
   createRecordState,
   disposeDomain,
-  disposeOwnerPaths,
   dropRecordState,
   ensureDomain,
   hasOtherOwner,
@@ -27,9 +26,11 @@ import {
   readDomain,
   readRecordState,
   registerDomain,
-  resetRecordState,
   restoreOwnership,
+  retireOwner,
+  revokeRecordState,
   snapshotOwnership,
+  writerOwnerOf,
 } from "./record.js";
 import { platformStorage } from "./storage.js";
 import type {
@@ -104,13 +105,15 @@ class PersistenceKernel {
   }
 
   /** TEST-ONLY: forget every record's content and cancel its timers, as if the
-   *  page had just loaded. The registry entries stay, so handles a facade
-   *  cached keep working against a fresh envelope. Production code never calls
-   *  it: a real map's kernel dies with the map, and the name says so. */
+   *  page had just loaded. Registry entries stay, but every cached owner
+   *  capability is detached with the content: a handle left undisposed by the
+   *  previous test must not count as an owner of the next one. Production code
+   *  never calls it: a real map's kernel dies with the map, and the name says
+   *  so. */
   resetForTests(): void {
     for (const state of this.records.values()) {
       cancel(state);
-      resetRecordState(state);
+      revokeRecordState(state);
     }
   }
 
@@ -163,21 +166,9 @@ class PersistenceKernel {
     if (typeof codec?.parse !== "function" || typeof codec.serialize !== "function") {
       throw new Error(log.msg(`domain "${name}" needs a parse/serialize codec`));
     }
-    let owner: number;
-    if (writerTag === undefined) {
-      owner = state.nextOwner++;
-    } else {
-      const known = state.writerOwners.get(writerTag);
-      owner = known ?? state.nextOwner++;
-    }
+    const owner =
+      writerTag === undefined ? state.nextOwner++ : writerOwnerOf(state, writerTag);
     registerDomain(state, name, codec, owner);
-    // Refcount only after the domain accepted the codec: a conflicting codec
-    // throws above and must not leave a half-registered writer behind.
-    if (writerTag !== undefined) {
-      state.writerOwners.set(writerTag, owner);
-      state.ownerRefs.set(owner, (state.ownerRefs.get(owner) ?? 0) + 1);
-      state.releasedOwners.delete(owner);
-    }
     let disposed = false;
     /** Whole-domain writes are legal only while this writer is the one owner:
      *  another writer's pending field writes are invisible to them. */
@@ -221,14 +212,7 @@ class PersistenceKernel {
       dispose: () => {
         if (disposed) return;
         disposed = true;
-        const refs =
-          writerTag === undefined ? 0 : (state.ownerRefs.get(owner) ?? 1) - 1;
-        if (refs > 0) state.ownerRefs.set(owner, refs);
-        else {
-          state.ownerRefs.delete(owner);
-          state.releasedOwners.add(owner);
-          disposeOwnerPaths(state, owner);
-        }
+        retireOwner(state, owner);
         disposeDomain(state, name, owner);
       },
     };
@@ -299,8 +283,7 @@ class PersistenceKernel {
         if (writerTag === null || typeof writerTag !== "object") {
           throw new Error(log.msg("a transaction domain needs a writer tag"));
         }
-        const owner = state.writerOwners.get(writerTag) ?? state.nextOwner++;
-        state.writerOwners.set(writerTag, owner);
+        const owner = writerOwnerOf(state, writerTag);
         return {
           submit: reducer => {
             if (hasOtherOwner(state, name, owner)) {
