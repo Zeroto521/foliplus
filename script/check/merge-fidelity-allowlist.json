@@ -434,5 +434,10 @@
     "file": "test/js/guard/listener-guard.test.ts",
     "reason": "This PR threads the glyph family through the chassis write, which adds lines to markerColor.ts and moves its pinned style-row input listener from main's 318 to the measured 334. The pin is recomputed from the merged file; no main listener rule or exemption is reverted.",
     "mainBlob": "37c5f4d3762544b73e668495b823ba0578ecefa6"
+  },
+  {
+    "file": "foliplus/js/core/layer/runtime/filterStore.ts",
+    "reason": "Main's only change here rewrote the comment on keyOf. This PR deletes keyOf in favour of nested layer/source maps, so that comment cannot survive the merge; the behaviour it described is carried by the nested table. No main code hunk is reverted - the host registry, ownership and teardown semantics are the reviewed PR change.",
+    "mainBlob": "3caf4267d95fd6b5185a5ec3ade7c76e63afbf2c"
   }
 ]
