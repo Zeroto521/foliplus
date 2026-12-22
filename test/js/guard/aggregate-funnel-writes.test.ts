@@ -151,29 +151,21 @@ interface Rule {
   why: string;
 }
 // Key = "<owner>.<method>" or "raw:<literal>". One rule per write *channel*,
-// not per token spelling: setValue / setRaw / seedValues / clear / dropRow all
+// not per token spelling: setValue / setRaw / clear / dropRow all
 // reach intentVisibleOf and must be declared with their funnel and reason.
 const RULES: Rule[] = [
   // The intent domain has one write entry: every store channel below is
   // dispatched from writeIntent, which never bumps. The visibility bump is
   // pinned at the caller by the INTENT.VISIBLE raw rule that follows.
-  ...(
-    [
-      "set",
-      "setValue",
-      "setRaw",
-      "clear",
-      "clearValue",
-      "dropRow",
-      "seedValues",
-    ] as const
-  ).map((method): Rule => ({
-    key: `intentStore.${method}`,
-    file: "control/LayerControl/domain/intentWrite.ts",
-    funnels: ["writeIntent"],
-    versioned: false,
-    why: "the one intent write entry dispatches this channel; the bump stays in the caller funnel",
-  })),
+  ...(["set", "setValue", "setRaw", "clear", "clearValue", "dropRow"] as const).map(
+    (method): Rule => ({
+      key: `intentStore.${method}`,
+      file: "control/LayerControl/domain/intentWrite.ts",
+      funnels: ["writeIntent"],
+      versioned: false,
+      why: "the one intent write entry dispatches this channel; the bump stays in the caller funnel",
+    }),
+  ),
   {
     key: "raw:INTENT.VISIBLE",
     file: "control/LayerControl/ui/state.ts",

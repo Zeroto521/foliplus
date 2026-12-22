@@ -65,6 +65,33 @@ class TestFullscreenPseudoBrowser:
             assert visible, "zoom not restored after exiting pseudo-fullscreen"
             assert not errors, f"JS errors: {errors}"
 
+    def test_pseudo_fullscreen_exits_with_escape(self, browser, tmp_path):
+        """Esc ends a pseudo session even though hide_self hides the toggle.
+
+        Pseudo mode is not the native Fullscreen API, so the browser has no
+        Esc exit of its own; with the default ``hide_self=True`` the toggle is
+        ``display: none`` and the keyboard would be the only exit a real user
+        could reach. Without an Esc handler the session is a trap.
+        """
+        with use_page(_make_pseudo_page, browser, tmp_path) as (page, errors):
+            page.wait_for_selector(
+                ".foliplus-fullscreen-toggle", state="attached", timeout=10000
+            )
+            page.click(".foliplus-fullscreen-toggle")
+            page.wait_for_function(_js("FullscreenControl/read_pseudo_fullscreen_on"))
+            # hide_self defaults to True: the toggle is hidden, so a real
+            # user's only way out is the keyboard.
+            assert page.evaluate(_js("FullscreenControl/read_zoom_hidden"))
+
+            page.keyboard.press("Escape")
+
+            page.wait_for_function(
+                _js("FullscreenControl/read_pseudo_fullscreen_off"), timeout=3000
+            )
+            visible = page.evaluate(_js("FullscreenControl/read_zoom_visible"))
+            assert visible, "zoom not restored after Esc exited pseudo-fullscreen"
+            assert not errors, f"JS errors: {errors}"
+
     def test_pseudo_fullscreen_after_late_downgrade(self, browser, tmp_path):
         """Downgrading AFTER the bundle loads still routes to pseudo-fullscreen.
 

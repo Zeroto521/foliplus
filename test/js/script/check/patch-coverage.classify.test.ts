@@ -76,7 +76,7 @@ describe("computePatch", () => {
     expect(res.covered).toBe(1);
   });
 
-  it("reports a changed file missing from the coverage report and skips it", () => {
+  it("scores a changed file missing from the coverage report as uncovered", () => {
     const diffAdded = new Map([
       ["foliplus/js/x.ts", new Set([1])],
       ["script/check/other.mjs", new Set([1])],
@@ -84,8 +84,24 @@ describe("computePatch", () => {
     const res = computePatch(diffAdded, covByRel) as unknown as PatchResult;
     const other = res.files.find(f => f.file === "script/check/other.mjs");
     expect(other?.status).toBe("no-coverage");
-    // only the covered file's lines count
-    expect(res.total).toBe(1);
+    expect(other?.uncovered).toBe(1);
+    // x.ts line 1 is covered; other.mjs line 1 has no record and is a miss.
+    expect(res.covered).toBe(1);
+    expect(res.uncovered).toBe(1);
+    expect(res.total).toBe(2);
+    expect(res.pct).toBeCloseTo(0.5, 5);
+    expect(res.missing).toEqual([{ file: "script/check/other.mjs", lines: [1] }]);
+  });
+
+  it("cannot look green when the whole patch is an unmeasured file", () => {
+    const res = computePatch(
+      new Map([["script/check/new.mjs", new Set([3, 4, 5])]]),
+      new Map(),
+    ) as unknown as PatchResult;
+    expect(res.covered).toBe(0);
+    expect(res.uncovered).toBe(3);
+    expect(res.total).toBe(3);
+    expect(res.pct).toBe(0);
   });
 
   it("filters branch partials to the added lines", () => {
