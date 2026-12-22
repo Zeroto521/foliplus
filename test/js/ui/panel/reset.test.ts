@@ -77,6 +77,29 @@ describe("finishPanelReset", () => {
     ).not.toThrow();
     expect(close).not.toHaveBeenCalled();
   });
+
+  it("reports a failed step through the shared [panelReset] channel when no hook is given", () => {
+    // finishPanelReset's default onError is the only diagnostic a caller that
+    // forgot its own hook gets; the prefix names the shared panel-reset module
+    // rather than a generic "reset" that could be any panel's.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      finishPanelReset({
+        restore: [
+          () => {
+            throw new Error("boom");
+          },
+        ],
+        close: vi.fn(),
+      });
+      expect(warn).toHaveBeenCalledWith(
+        "[panelReset] reset step 0 failed — the remaining steps still ran",
+        expect.any(Error),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
 
 describe("syncPanelAction", () => {

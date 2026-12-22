@@ -14,6 +14,7 @@ import {
   submitSyncOp,
 } from "./queue.js";
 import {
+  type DomainSnapshot,
   type RecordState,
   conflictingPath,
   createRecordState,
@@ -26,9 +27,12 @@ import {
   readDomain,
   readRecordState,
   registerDomain,
+  restoreDomain,
   restoreOwnership,
   retireOwner,
   revokeRecordState,
+  sealAuthority,
+  snapshotDomain,
   snapshotOwnership,
   writerOwnerOf,
 } from "./record.js";
@@ -231,8 +235,9 @@ class PersistenceKernel {
     // Read-merge-write: pending updates are part of the document this
     // transaction reads, so it can never overwrite an owner's earlier change.
     flushQueue(state, false);
-    const backup = new Map<string, { value: unknown; raw: unknown }>();
+    const backup = new Map<string, DomainSnapshot>();
     const dirtyBefore = new Set(state.dirty);
+    const presentBefore = state.present;
     const ownershipBefore = snapshotOwnership(state);
     const staged: Array<{
       domain: string;
@@ -253,23 +258,20 @@ class PersistenceKernel {
       // or drop an unreadable raw slice, and a rollback must undo both.
       const known = state.domains.get(name);
       if (known !== undefined && !backup.has(name)) {
-        backup.set(name, { value: known.value, raw: known.raw });
+        backup.set(name, snapshotDomain(state, name)!);
       }
       ensureDomain(state, name, codec);
-      if (!backup.has(name)) backup.set(name, { value: undefined, raw: undefined });
+      if (!backup.has(name)) backup.set(name, snapshotDomain(state, name)!);
       staged.push({ domain: name, owner, paths, reducer, mode });
     };
     const rollback = (): void => {
-      for (const [name, saved] of backup) {
-        // stage() ensured every backed-up domain, and a domain is never
-        // removed from the record, so the entry always resolves.
-        const target = state.domains.get(name)!;
-        target.value = saved.value;
-        target.raw = saved.raw;
-      }
+      // stage() ensured every backed-up domain, and a domain is never removed
+      // from the record, so every snapshot always resolves.
+      for (const [name, saved] of backup) restoreDomain(state, name, saved);
       for (const name of backup.keys()) {
         if (!dirtyBefore.has(name)) state.dirty.delete(name);
       }
+      state.present = presentBefore;
       restoreOwnership(state, ownershipBefore);
     };
     const reject = (error: unknown): false => {
@@ -360,7 +362,7 @@ class PersistenceKernel {
           merged = outcome.value;
         }
         if (!Object.is(merged, slice.value)) {
-          slice.value = merged;
+          slice.value = sealAuthority(merged);
           state.dirty.add(entry.domain);
           state.present = true;
         }

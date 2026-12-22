@@ -76,7 +76,8 @@ type PathWithPane = L.Path & { options: L.PathOptions & { pane?: string } };
  *  TypeScript `private`, never an ES `#` field. Component bundles are inlined
  *  into a Jinja2 `Template` at render time (`BaseControl`
  *  `_build_component_template`), and minification drops the space in
- *  `class X { #f`, leaving `class e{#f` — the `{#` is Jinja2's comment start,
+ *  `class X { #f`, leaving `class e{` immediately followed by `#f` — that pair
+ *  is Jinja2's comment start,
  *  so the render aborts with "Missing end of comment tag". This file only ever
  *  lands in the shared runtime bundle, which is built as a plain string, so the
  *  rule is convention rather than local necessity; keeping the whole codebase
