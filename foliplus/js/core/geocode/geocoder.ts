@@ -38,8 +38,12 @@ import { NOMINATIM, formatAddress } from "./nominatim.js";
 import { resolveProvider, warnInvalidProvider } from "./registry.js";
 import { type GeocodeRuntime, defaultGeocodeRuntime } from "./runtime.js";
 import type { GeocodeProvider, GeocodeResult } from "./type.js";
+import { noRequestUrlError } from "./util.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { GEOCODE_TIMEOUT_MS, fetchWithTimeout } from "#platform/fetch.js";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("geocode");
 
 // Cache record separator. U+0001 never appears in addresses or coordinate
 // strings, so it cannot collide with payload content.
@@ -99,11 +103,41 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
     return common[key] ?? fallback;
   };
 
-  const requestJson = (provider: GeocodeProvider, url: string): Promise<unknown> =>
-    fetchWithTimeout(url, {
+  const requestJson = (provider: GeocodeProvider, url: string): Promise<unknown> => {
+    // "" is the provider contract for "no request URL": never fetch it, since
+    // fetch("") would silently request the current page.
+    if (!url) return Promise.reject(noRequestUrlError(provider.kind));
+    return fetchWithTimeout(url, {
       timeoutMs: GEOCODE_TIMEOUT_MS,
       headers: provider.headers,
-    }).then(r => r.json());
+    }).then(r => {
+      // A provider answering 4xx/5xx is a failed lookup, not data: its body
+      // must not reach the normalizer and be cached as a result.
+      if (!r.ok) {
+        throw new Error(
+          log.msg(`request for "${provider.kind}" failed: HTTP ${r.status}`),
+        );
+      }
+      return r.json();
+    });
+  };
+
+  /** One provider request: the URL is built inside the queue's promise chain,
+   *  so a provider that throws or yields no URL rejects and degrades through
+   *  `onFailure` instead of escaping the caller synchronously. */
+  const request = <T>(
+    provider: GeocodeProvider,
+    buildUrl: () => string,
+    onData: (data: unknown) => T,
+    onFailure: () => T,
+  ): Promise<T> =>
+    throttled(provider, () =>
+      Promise.resolve()
+        .then(buildUrl)
+        .then(url => requestJson(provider, url))
+        .then(onData)
+        .catch(onFailure),
+    );
 
   /** Reverse geocode coordinates to an address via the given provider (cached, throttled). */
   const reverseGeocode = (
@@ -131,20 +165,20 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
     if (cached) return Promise.resolve(formatAddress(cached, map, code) || notFound);
 
     // Request coordinates stay in map CRS; the wrapper converts at the provider boundary.
-    const url = resolved.mapAware.reverse(
-      parseFloat(String(lng)),
-      parseFloat(String(lat)),
-      code,
-    );
-
-    return throttled(resolved.mapAware, () =>
-      requestJson(resolved.mapAware, url)
-        .then(data => {
-          const raw = resolved.raw.normalizeReverse(data);
-          runtime.cache.set(key, raw);
-          return formatAddress(raw, map, code) || notFound;
-        })
-        .catch(() => fail),
+    return request(
+      resolved.mapAware,
+      () =>
+        resolved.mapAware.reverse(
+          parseFloat(String(lng)),
+          parseFloat(String(lat)),
+          code,
+        ),
+      data => {
+        const raw = resolved.raw.normalizeReverse(data);
+        runtime.cache.set(key, raw);
+        return formatAddress(raw, map, code) || notFound;
+      },
+      () => fail,
     );
   };
 
@@ -172,29 +206,28 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
       }
     }
 
-    const url = resolved.mapAware.search(address, code);
-
-    return throttled(resolved.mapAware, () =>
-      requestJson(resolved.mapAware, url)
-        .then(data => {
-          // Raw normalizer keeps WGS84 coordinates and the original display_name.
-          const item = resolved.raw.normalizeSearch(data);
-          if (!item) return null;
-          const raw = item.display_name;
-          runtime.cache.set(key, `${item.lng}${SEP}${item.lat}${SEP}${raw}`);
-          const [mlng, mlat] = fromProviderCoords(
-            map,
-            parseFloat(item.lng),
-            parseFloat(item.lat),
-          );
-          const result: GeocodeResult = {
-            lng: mlng,
-            lat: mlat,
-            display_name: formatAddress(raw, map, code),
-          };
-          return result;
-        })
-        .catch(() => null),
+    return request(
+      resolved.mapAware,
+      () => resolved.mapAware.search(address, code),
+      data => {
+        // Raw normalizer keeps WGS84 coordinates and the original display_name.
+        const item = resolved.raw.normalizeSearch(data);
+        if (!item) return null;
+        const raw = item.display_name;
+        runtime.cache.set(key, `${item.lng}${SEP}${item.lat}${SEP}${raw}`);
+        const [mlng, mlat] = fromProviderCoords(
+          map,
+          parseFloat(item.lng),
+          parseFloat(item.lat),
+        );
+        const result: GeocodeResult = {
+          lng: mlng,
+          lat: mlat,
+          display_name: formatAddress(raw, map, code),
+        };
+        return result;
+      },
+      () => null,
     );
   };
 

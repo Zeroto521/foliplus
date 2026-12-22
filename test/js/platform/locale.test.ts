@@ -19,6 +19,17 @@ describe("intlLocale", () => {
     expect(intlLocale("ja")).toBe("ja");
     expect(intlLocale("")).toBe("");
   });
+
+  it("reads an inherited Object.prototype name as an unmapped code", () => {
+    // The code comes from CONFIG / detection, so it is external. A plain
+    // table answers these names with Object.prototype members (a function or
+    // an object), not with the string the return type promises.
+    for (const code of ["constructor", "toString", "__proto__", "valueOf"]) {
+      const mapped = intlLocale(code);
+      expect(mapped, code).toBe(code);
+      expect(typeof mapped, code).toBe("string");
+    }
+  });
 });
 
 describe("createTranslator", () => {
@@ -62,6 +73,26 @@ describe("createTranslator", () => {
     const config = { locale_code: "en", locale_tables: {} };
     const t = createTranslator(config);
     expect(t("missing.key")).toBe("missing.key");
+  });
+
+  it("returns the key for an inherited Object.prototype name", () => {
+    // Translation keys are external. The merged table is a plain object, so
+    // an unguarded read hands back Object.prototype members instead of the
+    // key the caller asked for.
+    const t = createTranslator({ locale_code: "en", locale_tables: {} });
+    for (const key of ["constructor", "toString", "__proto__", "valueOf"]) {
+      expect(t(key), key).toBe(key);
+    }
+  });
+
+  it("still serves an own translation whose key is an inherited name", () => {
+    // Own-key rejection must not become a blacklist: a table that really
+    // defines "constructor" keeps working.
+    const t = createTranslator({
+      locale_code: "en",
+      locale_tables: { en: { constructor: "C" } },
+    });
+    expect(t("constructor")).toBe("C");
   });
 
   it("auto-detects locale from navigator.language", () => {
