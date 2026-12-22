@@ -36,7 +36,9 @@
 import { type ExpectedIdentity, assertCompatible } from "./compatibility.js";
 import { createControlEnv } from "./controlEnv.js";
 import type { ControlEnv } from "./type.js";
+import type { OwnerMultiplicity } from "#core/controlIdentity.js";
 import type { ComponentEventClaim, ControlEventProducer } from "#core/event/index.js";
+import { ensureHint } from "#core/overlay/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
@@ -65,6 +67,10 @@ type DefineControlSpec<M = unknown, C extends ConfigCommon = ComponentConfig> = 
   /** Internal authority for the reserved `foliplus` root. Only the core-owned
    *  namespace helper supplies it; third-party specs omit it. */
   ownerAuthority?: symbol;
+  /** Mounted-instance policy for this owner. Defaults to `single`: one
+   *  first-party control per map. `multi` is the explicit opt-in for a
+   *  component that carries real per-instance identity. */
+  multiplicity?: OwnerMultiplicity;
   /** Component-owned events this owner claims, with their policies. */
   ownerEvents?: readonly ComponentEventClaim[];
   /** Build the control DOM. Called by BaseControl.onAdd. */
@@ -97,6 +103,7 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
     createManager,
     ownerNamespace,
     ownerAuthority,
+    multiplicity = "single",
     ownerEvents,
     buildDOM,
     destroy,
@@ -122,6 +129,17 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
     readonly T: (key: string) => string = T;
     readonly _: (key: string) => string = _;
     readonly log: Logger = log;
+
+    /** A refused single-instance claim still owes the user a reason. This runs
+     *  before any DOM or manager exists, so it only touches the map hint; the
+     *  shared key keeps the wording identical across every first-party control. */
+    protected override onOwnerRefused(): void {
+      ensureHint(this._map).set(
+        this.config.name,
+        "",
+        this._("foliplus.single_control"),
+      );
+    }
   }
 
   if (createManager) {
@@ -171,6 +189,7 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
   if (ownerAuthority) {
     Object.defineProperty(Control, "ownerAuthority", { value: ownerAuthority });
   }
+  Object.defineProperty(Control, "ownerMultiplicity", { value: multiplicity });
   if (ownerEvents) {
     Object.defineProperty(Control, "ownerEvents", { value: ownerEvents });
   }

@@ -1,6 +1,9 @@
+import { configFactoryFor } from "./fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY, ensureOwnerApi } from "#core/controlIdentity.js";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
+import { defineControl } from "#core/lifecycle/index.js";
+import { HintManager } from "#core/overlay/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 
 describe("BaseControl", () => {
@@ -971,5 +974,147 @@ describe("BaseControl", () => {
       trackCleanup: false,
       events: false,
     });
+  });
+});
+
+describe("BaseControl single-instance owner policy", () => {
+  const makeMap = () => ({ on: vi.fn(), off: vi.fn() }) as unknown as L.Map;
+  const makeConfig = configFactoryFor("TestControl");
+
+  it("refuses a second single-instance control before buildDOM", () => {
+    const buildDOM = vi.fn(() => document.createElement("div"));
+    const Ctrl = defineControl({
+      config: makeConfig(),
+      ownerNamespace: "acme.single",
+      buildDOM,
+    });
+    const map = makeMap();
+    const first = new Ctrl();
+    first._map = map;
+    first.onAdd();
+
+    const hintSet = vi.spyOn(HintManager.prototype, "set");
+    const second = new Ctrl();
+    second._map = map;
+    const container = second.onAdd();
+
+    expect(container.hidden).toBe(true);
+    expect(buildDOM).toHaveBeenCalledTimes(1);
+    expect(hintSet).toHaveBeenCalledWith("TestControl", "", "foliplus.single_control");
+  });
+
+  it("does not publish CONTROL_ATTACHED for a refused mount", () => {
+    const Ctrl = defineControl({
+      config: makeConfig(),
+      ownerNamespace: "acme.single-events",
+    });
+    const map = makeMap();
+    const seen: unknown[] = [];
+    ensureEvents(map).on(EVENTS.CONTROL_ATTACHED, payload => seen.push(payload));
+    const first = new Ctrl();
+    first._map = map;
+    first.onAdd();
+    const second = new Ctrl();
+    second._map = map;
+    second.onAdd();
+    expect(seen).toEqual([{ component: "TestControl" }]);
+  });
+
+  it("never materializes the manager of a refused mount", () => {
+    const createManager = vi.fn(() => ({ id: "mgr" }));
+    const Ctrl = defineControl({
+      config: makeConfig(),
+      ownerNamespace: "acme.single-manager",
+      createManager,
+      buildDOM(this: any) {
+        void this.mgr;
+        return document.createElement("div");
+      },
+    });
+    const map = makeMap();
+    const first = new Ctrl();
+    first._map = map;
+    first.onAdd();
+    const second = new Ctrl();
+    second._map = map;
+    second.onAdd();
+    expect(createManager).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips destroy for a refused mount and releases it on remove", () => {
+    const destroy = vi.fn();
+    const Ctrl = defineControl({
+      config: makeConfig(),
+      ownerNamespace: "acme.single-destroy",
+      buildDOM: () => document.createElement("div"),
+      destroy,
+    });
+    const map = makeMap();
+    const first = new Ctrl();
+    first._map = map;
+    first.onAdd();
+    const second = new Ctrl();
+    second._map = map;
+    second.onAdd();
+
+    second.onRemove();
+    expect(destroy).not.toHaveBeenCalled();
+
+    // The first owner is still mounted, so a third instance is still refused.
+    const third = new Ctrl();
+    third._map = map;
+    expect(third.onAdd().hidden).toBe(true);
+
+    first.onRemove();
+    expect(destroy).toHaveBeenCalledTimes(1);
+
+    // Releasing the first owner frees the namespace again.
+    const fourth = new Ctrl();
+    fourth._map = map;
+    expect(fourth.onAdd().hidden).toBeFalsy();
+    fourth.onRemove();
+  });
+
+  it("re-adds a previously refused instance once the owner is gone", () => {
+    const buildDOM = vi.fn(() => document.createElement("div"));
+    const Ctrl = defineControl({
+      config: makeConfig(),
+      ownerNamespace: "acme.single-readd",
+      buildDOM,
+    });
+    const map = makeMap();
+    const first = new Ctrl();
+    first._map = map;
+    first.onAdd();
+    const second = new Ctrl();
+    second._map = map;
+    expect(second.onAdd().hidden).toBe(true);
+
+    first.onRemove();
+    expect(second.onAdd().hidden).toBeFalsy();
+    expect(buildDOM).toHaveBeenCalledTimes(2);
+    second.onRemove();
+  });
+
+  it("keeps an explicit multi opt-in mounting several instances", () => {
+    const buildDOM = vi.fn(() => document.createElement("div"));
+    const Ctrl = defineControl({
+      config: makeConfig(),
+      ownerNamespace: "acme.multi",
+      multiplicity: "multi",
+      buildDOM,
+    });
+    const map = makeMap();
+    const hintSet = vi.spyOn(HintManager.prototype, "set");
+    const first = new Ctrl();
+    first._map = map;
+    const second = new Ctrl();
+    second._map = map;
+    expect(first.onAdd().hidden).toBeFalsy();
+    expect(second.onAdd().hidden).toBeFalsy();
+    expect(buildDOM).toHaveBeenCalledTimes(2);
+    expect(hintSet).not.toHaveBeenCalled();
+    first.onRemove();
+    second.onRemove();
   });
 });

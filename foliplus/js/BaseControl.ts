@@ -46,6 +46,8 @@
 //     is a programming error, and a silent fallback would hide it.
 import {
   CORE_OWNER_AUTHORITY,
+  OwnerAlreadyMountedError,
+  type OwnerMultiplicity,
   type OwnerRegistration,
   registerOwner,
 } from "#core/controlIdentity.js";
@@ -84,6 +86,10 @@ class BaseControl extends L.Control {
   /** Component-owned events this control claims when the event capability is
    *  available. */
   static ownerEvents?: readonly ComponentEventClaim[];
+  /** Mounted-instance policy for the declared owner namespace. `defineControl`
+   *  sets it (`single` unless the spec opts into `multi`); a raw subclass that
+   *  omits it keeps the public `registerOwner` default (`multi`). */
+  static ownerMultiplicity?: OwnerMultiplicity;
 
   /**
    * One AbortController per mounting. Installed on every `onAdd()` so
@@ -106,6 +112,11 @@ class BaseControl extends L.Control {
    * second call within the same mounting cycle short-circuits.
    */
   private removed = false;
+
+  /** This mounting was refused by the owner policy (a second `single`
+   *  instance): no DOM or manager was built, so `onRemove` must not run the
+   *  component's destroy hook against a half-initialized instance. */
+  private refused = false;
 
   /** Active owner handle for this mounting; null when not registered. */
   private owner: OwnerWithEvents | null = null;
@@ -137,9 +148,11 @@ class BaseControl extends L.Control {
     // controller is exactly the failure mode to prevent.
     this.ac = new AbortController();
     this.removed = false;
+    this.refused = false;
     // Claim the namespace before the DOM/build runs: a manager constructed
-    // from buildDOM may need its producer during construction. Any failure
-    // inside the mounting try (a claim conflict included) releases it below.
+    // from buildDOM may need its producer during construction. A refused
+    // single-instance mount returns inert; any other claim failure releases
+    // the handle in the catch below.
     let events: ReturnType<typeof ensureEvents> | null = null;
     try {
       events = ensureEvents(this._map);
@@ -147,8 +160,29 @@ class BaseControl extends L.Control {
       // A lightweight stub map has no bus; a namespace-owning control then
       // has no producer, which its manager must tolerate in that environment.
     }
+    if (this._map) {
+      try {
+        this.bindOwner(events);
+      } catch (error) {
+        // The owner policy refused this mounting (a second instance of a
+        // `single` owner). Nothing was built yet: no DOM, no manager, no
+        // persistence record. Return an inert hidden container instead of a
+        // half-mount and tell the user why nothing appeared.
+        if (error instanceof OwnerAlreadyMountedError) {
+          this.refused = true;
+          this.onOwnerRefused();
+          const inert = dom.el("div");
+          inert.hidden = true;
+          return inert;
+        }
+        // Any other failure (e.g. a component event claim conflict) happens
+        // after the owner handle exists: release it before propagating so the
+        // namespace is not left registered to a dead control.
+        this.disposeEventProducer();
+        throw error;
+      }
+    }
     try {
-      if (this._map) this.bindOwner(events);
       const container = this.buildDOM?.() ?? this.build?.() ?? dom.el("div");
       L.DomEvent.disableClickPropagation(container);
       L.DomEvent.disableScrollPropagation(container);
@@ -188,7 +222,10 @@ class BaseControl extends L.Control {
     if (this.removed) return;
     this.removed = true;
     try {
-      this.destroy();
+      // A refused mounting never built DOM or a manager, so its destroy hook
+      // would run against uninitialized state; skip it and release only the
+      // lifecycle resources this onAdd did install (the abort controller).
+      if (!this.refused) this.destroy();
     } finally {
       // Auto-unbind tracked listeners — always runs, cannot be skipped by
       // subclasses or by a throwing destroy(). Order matters: map listeners
@@ -248,6 +285,7 @@ class BaseControl extends L.Control {
         displayName: Ctor.name,
         provider: Ctor.name,
         ctor: Ctor.name,
+        ...(Ctor.ownerMultiplicity ? { multiplicity: Ctor.ownerMultiplicity } : {}),
         ...(reservedAuthority ? { [CORE_OWNER_AUTHORITY]: true as const } : {}),
       },
       events ? { events: true } : {},
@@ -261,6 +299,12 @@ class BaseControl extends L.Control {
   /** Override to release resources on removal. Called before auto-unbind. */
   // eslint-disable-next-line @typescript-eslint/no-empty-function -- base hook; the default releases nothing
   destroy(): void {}
+
+  /** Override to explain a refused mount. Runs only when the owner policy
+   *  rejected this mounting; nothing was built, so implementations must stay
+   *  side-effect-free apart from user feedback (a hint). */
+  // eslint-disable-next-line @typescript-eslint/no-empty-function -- base hook; the default explains nothing
+  protected onOwnerRefused(): void {}
 
   /**
    * The abort signal for the current mounting. Components register DOM

@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CORE_OWNER_AUTHORITY,
+  OwnerAlreadyMountedError,
   provideOwnerCapability,
   registerOwner,
 } from "#core/controlIdentity.js";
@@ -205,5 +206,96 @@ describe("owner registration lifecycle", () => {
     registration.release();
 
     expect(nestedRan).toBe(true);
+  });
+});
+
+describe("owner multiplicity", () => {
+  const single = (map: L.Map, displayName = "Acme Probe") =>
+    registerOwner(map, {
+      namespace: "acme.single",
+      displayName,
+      multiplicity: "single",
+    });
+
+  it("refuses a second single-instance registration of the same provider", () => {
+    const map = {} as L.Map;
+    single(map);
+    expect(() => single(map)).toThrow(OwnerAlreadyMountedError);
+  });
+
+  it("reports the namespace and both providers on the typed error", () => {
+    const map = {} as L.Map;
+    single(map);
+    let caught: unknown;
+    try {
+      single(map);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(OwnerAlreadyMountedError);
+    const refused = caught as OwnerAlreadyMountedError;
+    expect(refused.namespace).toBe("acme.single");
+    expect(refused.mountedProvider).toBe("Acme Probe");
+    expect(refused.requestedProvider).toBe("Acme Probe");
+    expect(refused.message).toMatch(/\[ControlIdentity\].*single-instance/);
+  });
+
+  it("keeps refcounted sharing for an explicit multi registration", () => {
+    const map = {} as L.Map;
+    const descriptor = {
+      namespace: "acme.multi",
+      displayName: "Acme Multi",
+      multiplicity: "multi" as const,
+    };
+    const first = registerOwner(map, descriptor);
+    const second = registerOwner(map, descriptor);
+    expect(second.identity).toBe(first.identity);
+    first.release();
+    expect(first.active).toBe(false);
+    expect(second.active).toBe(true);
+    second.release();
+  });
+
+  it("keeps the public registration multi by default", () => {
+    const map = {} as L.Map;
+    const first = setup(map, "acme.default", "Acme Default", "acme");
+    const second = setup(map, "acme.default", "Acme Default", "acme");
+    expect(second.identity).toBe(first.identity);
+    first.release();
+    expect(second.active).toBe(true);
+    second.release();
+  });
+
+  it("refuses a single claim when a multi entry is already mounted", () => {
+    const map = {} as L.Map;
+    registerOwner(map, { namespace: "acme.mixed", displayName: "Acme Mixed" });
+    expect(() =>
+      registerOwner(map, {
+        namespace: "acme.mixed",
+        displayName: "Acme Mixed",
+        multiplicity: "single",
+      }),
+    ).toThrow(OwnerAlreadyMountedError);
+  });
+
+  it("refuses a multi claim when a single entry is already mounted", () => {
+    const map = {} as L.Map;
+    registerOwner(map, {
+      namespace: "acme.mixed",
+      displayName: "Acme Mixed",
+      multiplicity: "single",
+    });
+    expect(() =>
+      registerOwner(map, { namespace: "acme.mixed", displayName: "Acme Mixed" }),
+    ).toThrow(OwnerAlreadyMountedError);
+  });
+
+  it("admits a new single instance after the previous one released", () => {
+    const map = {} as L.Map;
+    const first = single(map);
+    first.release();
+    const second = single(map);
+    expect(second.active).toBe(true);
+    second.release();
   });
 });

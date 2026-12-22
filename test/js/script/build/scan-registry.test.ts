@@ -4,8 +4,10 @@ import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   PUBLIC_RUNTIME_EXPORTS,
+  collectExportSurface,
   collectExportedNames,
   generateRegistry,
+  mergePublicRuntimeExports,
   parseOptions,
   registrySummary,
   registryUsedExports,
@@ -1003,6 +1005,88 @@ describe("collectExportedNames", () => {
     const names = collectExportedNames(PATH.join(d, "ui/index.ts"));
     expect(names.has("n0")).toBe(true);
     expect(names.has("leaf")).toBe(false);
+  });
+});
+
+describe("collectExportSurface", () => {
+  const dir = (files: Record<string, string>): string => mkDir("test", files);
+
+  it("classifies a `type` modifier inside a named export clause as a type", () => {
+    // `export { type X }` marks X type-only even without an `export type`
+    // clause; the parser strips the modifier before publishing the name, so a
+    // type never lands in the value surface the registry imports.
+    const d = dir({
+      "ui/index.ts": `type LocalType = string;\nexport { type LocalType };`,
+    });
+    const { values, types } = collectExportSurface(PATH.join(d, "ui/index.ts"));
+    expect(types.has("LocalType")).toBe(true);
+    expect(values.has("LocalType")).toBe(false);
+  });
+
+  it("classifies a named re-export by the target's surface", () => {
+    // A re-exported name takes the target's kind: a type there is a type here
+    // too (importing it as a value would make the registration read
+    // undefined), while a value stays a value.
+    const d = dir({
+      "ui/index.ts": `export { OnlyType, panelButton } from "./panelChrome.js";`,
+      "ui/panelChrome.ts": `export type OnlyType = string;\nexport const panelButton = () => {};`,
+    });
+    const { values, types } = collectExportSurface(PATH.join(d, "ui/index.ts"));
+    expect(types.has("OnlyType")).toBe(true);
+    expect(values.has("OnlyType")).toBe(false);
+    expect(values.has("panelButton")).toBe(true);
+    expect(types.has("panelButton")).toBe(false);
+  });
+
+  it("classifies a local `export { X }` by its declaration kind", () => {
+    // A bare local clause carries no modifier, so the declaration it names
+    // decides: a type-only name is a type, while a name declared as both a
+    // type and a value stays a value (it is importable at runtime).
+    const d = dir({
+      "ui/index.ts": [
+        "type OnlyType = string;",
+        "type Both = number;",
+        "const Both = 1;",
+        "export { OnlyType, Both };",
+      ].join("\n"),
+    });
+    const { values, types } = collectExportSurface(PATH.join(d, "ui/index.ts"));
+    expect(types.has("OnlyType")).toBe(true);
+    expect(values.has("OnlyType")).toBe(false);
+    expect(values.has("Both")).toBe(true);
+    expect(types.has("Both")).toBe(false);
+  });
+
+  it("carries type-only names through a re-export clause and a star re-export", () => {
+    // Both re-export forms relay the target's types, not just its values: a
+    // dropped type would make the registry import a name esbuild removes.
+    const d = dir({
+      "ui/index.ts": [
+        `export { type TypeFromClause } from "./typed.js";`,
+        `export * from "./typed.js";`,
+      ].join("\n"),
+      "ui/typed.ts": [
+        "export type TypeFromClause = string;",
+        "export type StarType = number;",
+        "export const value = 1;",
+      ].join("\n"),
+    });
+    const { values, types } = collectExportSurface(PATH.join(d, "ui/index.ts"));
+    expect(types.has("TypeFromClause")).toBe(true);
+    expect(types.has("StarType")).toBe(true);
+    expect(values.has("value")).toBe(true);
+  });
+});
+
+describe("mergePublicRuntimeExports", () => {
+  it("skips a manifest entry that declares no public names", () => {
+    // An entry with only internal names adds nothing to the published map;
+    // it must not create an empty key the emitter would then visit.
+    const merged = mergePublicRuntimeExports(
+      { "platform/dom": ["dom"] },
+      { "platform/empty": { public: [], internal: ["internalOnly"] } },
+    );
+    expect(merged).toEqual({ "platform/dom": ["dom"] });
   });
 });
 

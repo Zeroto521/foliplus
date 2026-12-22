@@ -40,6 +40,7 @@ import {
   authorGlyphName as authorGlyphNameOnLayer,
   authorMarkerColor,
   authorMarkerColorHex,
+  coerceGlyphPrefix,
   markerColorHexOf,
   resetIconLeaves,
   resolveChassisPaint as resolveChassisPaintCore,
@@ -78,6 +79,14 @@ const declaredIconOf = (
   layer: unknown,
   layerId?: string,
 ): DeclaredIconFace | undefined => readDeclaredIcon(layer, layerId).declared;
+
+/** The panel's FontAwesome family. A chassis write re-derives the WHOLE icon,
+ *  so it must carry the same family the glyph / icon-colour dimensions paint
+ *  under; otherwise a mounted `fa-regular` glyph silently returns to the
+ *  default solid family on the first chassis edit. One read, every chassis
+ *  write. */
+const panelGlyphPrefix = (ui: LayerUI): string =>
+  coerceGlyphPrefix(ui.config.icon_prefix);
 
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the marker-color capability (an awesome-markers chassis carrier —
@@ -136,6 +145,7 @@ const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
     glyph,
     iconColor,
     typeof opacity === "number" ? opacity : undefined,
+    panelGlyphPrefix(ui),
     declaredIconSizeOf(layer),
   );
 };
@@ -219,6 +229,8 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
       authorHex,
       glyph,
       iconColor,
+      undefined,
+      panelGlyphPrefix(ui),
       declaredIconSizeOf(layer),
     );
   } else {
@@ -233,6 +245,8 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
         resolveMarkerColor(layer),
         glyph,
         iconColor,
+        undefined,
+        panelGlyphPrefix(ui),
         declaredIconSizeOf(layer),
       );
     }
@@ -270,6 +284,8 @@ const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
         authorGlyphNameOnLayer(layer)?.name ??
         null,
       declaredIconOf(layer, layerId)?.color,
+      undefined,
+      panelGlyphPrefix(ui),
       declaredIconSizeOf(layer),
     );
   }

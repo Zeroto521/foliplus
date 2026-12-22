@@ -429,5 +429,10 @@
     "file": "doc/source/guide/paint.md",
     "reason": "Main squash-merged #2446 into one commit whose paint.md content is identical to this branch's base head 1c0d7e2aa. The merge of main therefore keeps the whole page plus this branch's P3 clarifications; one main-added line (the stub sentence) is reworded rather than kept verbatim, so the hunk-level check reports it. The diff against main is only the reviewed +13/-1 guide clarification and no main content is missing.",
     "mainBlob": "557af3269402a259a36fb531f502946b057c3b3c"
+  },
+  {
+    "file": "test/js/guard/listener-guard.test.ts",
+    "reason": "This PR threads the glyph family through the chassis write, which adds lines to markerColor.ts and moves its pinned style-row input listener from main's 318 to the measured 334. The pin is recomputed from the merged file; no main listener rule or exemption is reverted.",
+    "mainBlob": "37c5f4d3762544b73e668495b823ba0578ecefa6"
   }
 ]
