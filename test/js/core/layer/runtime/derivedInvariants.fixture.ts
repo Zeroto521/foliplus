@@ -88,8 +88,9 @@ function snapshotProblems<T extends { id: string }>(
       }
     });
     for (const id of positions.keys()) {
-      if (!ids.includes(id))
+      if (!ids.includes(id)) {
         problems.push(`positionById keeps a stale row for ${quote(id)}`);
+      }
     }
   }
 
