@@ -4,7 +4,7 @@
 // lands; the string protocol is stable so both sides stay in lockstep.
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("foliplus");
+const log = createLogger("classify");
 
 /** The four classification methods this module knows how to compute. */
 const METHOD = {

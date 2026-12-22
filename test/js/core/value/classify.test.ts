@@ -67,10 +67,10 @@ describe("computeBreaks — the closed method protocol", () => {
     // The old trailing branch made every unmatched string an equal split, which
     // silently changed what a stale record meant.
     expect(() => computeBreaks([1, 2, 3], 2, "bogus" as never)).toThrow(
-      /unknown classification method/,
+      /^\[classify\] unknown classification method/,
     );
     expect(() => computeBreaks([1, 2, 3], 2, " equal " as never)).toThrow(
-      /unknown classification method/,
+      /^\[classify\] unknown classification method/,
     );
   });
 
@@ -78,7 +78,7 @@ describe("computeBreaks — the closed method protocol", () => {
     // The contract is about the config, not the sample: a caller must not
     // learn the method is unrecognised only once the layer has values.
     expect(() => computeBreaks([], 2, "bogus" as never)).toThrow(
-      /unknown classification method/,
+      /^\[classify\] unknown classification method/,
     );
   });
 
@@ -220,7 +220,7 @@ describe("withDependencyFallback", () => {
     );
     expect(onDegrade).toHaveBeenCalledTimes(1);
     expect(onDegrade.mock.calls[0][0]).toMatchObject({
-      message: expect.stringContaining("simple-statistics is not loaded"),
+      message: expect.stringMatching(/^\[classify\] simple-statistics is not loaded/),
     });
     // Equal over 6 values, 3 classes: 4 breaks.
     expect(breaks.length).toBe(4);

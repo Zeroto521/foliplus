@@ -74,6 +74,6 @@ describe("assertComponentName", () => {
       console.error = original;
     }
     expect(logged).toHaveLength(1);
-    expect(logged[0]).toContain('invalid component name: "toString"');
+    expect(logged[0]).toMatch(/^\[lifecycle\] invalid component name: "toString"/);
   });
 });

@@ -48,6 +48,16 @@ Deliberately not mounted: `modes`, `interaction` and the retired `filterStore`.
 Core owns the first two in per-map WeakMaps, and no third party gets a map-level
 write handle to them (see {doc}`layer-api`).
 
+:::{note}
+One instance of each first-party control mounts per map: `defineControl`
+declares the owner `single` by default, so a second instance of the same control
+is refused with a hint before it builds DOM, a manager or a persistence record.
+`registerOwner` keeps the `multi` default for third-party owners: their handles
+share one identity and reference count. A component that opts into `multi` must
+carry real per-instance identity (storage key, overlay/DOM id, mode key) - see
+{doc}`event-bus`.
+:::
+
 ## Page-level API
 
 `window.foliplus` is the shared runtime for the whole page. Only

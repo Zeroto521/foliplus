@@ -16,7 +16,7 @@ import { guardBlocked } from "#core/lifecycle/index.js";
 import * as Icons from "#platform/icon.js";
 
 /** The mounted history record. One per control bundle; the kernel record it
- *  joins is per map and shared with every other SearchControl instance. */
+ *  joins is per map (one control per map is the supported policy). */
 let historyRecord: SearchHistoryRecord | null = null;
 
 /** Open on first use: loadHistory runs from the control's initState, before

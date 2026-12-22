@@ -213,6 +213,10 @@ interface RecordState {
   nextOwner: number;
   retries: number;
   terminal: boolean;
+  /** The cause of the last failed write attempt (a refusing codec), kept for
+   *  the queue's terminal report. `undefined` when the backend rejected the
+   *  write without an exception to preserve. */
+  writeError: unknown;
   inTransaction: boolean;
   /** A flush is applying pending ops: nested writes only enqueue, nested
    *  flushes are ignored (no recursion). */
@@ -275,9 +279,51 @@ const createRecordState = (
     nextOwner: 1,
     retries: 0,
     terminal: false,
+    writeError: undefined,
     inTransaction: false,
     applying: false,
   };
+};
+
+/** Freeze the root of one authority value in place. Reads hand out the
+ *  authority itself (zero copy, stable identity), so its root is immutable: no
+ *  consumer can push an item or add a key behind the kernel's back. Nested
+ *  values stay structurally shared and are covered by the documented immutable
+ *  contract; class instances a codec hands through are left alone. */
+const sealAuthority = <T>(value: T): T => {
+  if (value === null || typeof value !== "object" || Object.isFrozen(value)) {
+    return value;
+  }
+  if (!Array.isArray(value)) {
+    const prototype = Object.getPrototypeOf(value) as object | null;
+    if (prototype !== Object.prototype && prototype !== null) return value;
+  }
+  return Object.freeze(value) as T;
+};
+
+/** Add one slice under its domain name as a data property. Plain assignment
+ *  would invoke the inherited `__proto__` setter and silently lose the slice. */
+const setEnvelopeField = (
+  out: Record<string, unknown>,
+  name: string,
+  value: unknown,
+): void => {
+  Object.defineProperty(out, name, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+};
+
+/** The one envelope: the version member plus domain slices, each written
+ *  through `setEnvelopeField`. It has no prototype, so a stored domain named
+ *  "__proto__" (or any other accessor key) is an ordinary member instead of a
+ *  write to the object's prototype. */
+const createEnvelope = (state: RecordState): Record<string, unknown> => {
+  const out: Record<string, unknown> = Object.create(null);
+  setEnvelopeField(out, VERSION_FIELD, state.version);
+  return out;
 };
 
 /** Read the stored record exactly once. The version field is the one shape
@@ -295,7 +341,7 @@ const loadRecordState = (state: RecordState): void => {
     state.domains.set(name, {
       codec: null,
       value: undefined,
-      raw,
+      raw: sealAuthority(raw),
     });
   }
 };
@@ -351,7 +397,7 @@ const ensureDomain = <D>(
       // An unreadable slice is dropped from the next envelope write: the owner
       // asked for this domain and its parser refused the stored data.
       if (parsed === undefined) domain.raw = undefined;
-      else domain.value = parsed;
+      else domain.value = sealAuthority(parsed);
     }
   }
   return domain;
@@ -406,7 +452,8 @@ const hasOtherOwner = (state: RecordState, name: string, owner: number): boolean
 /** Drop one handle of one owner. The last owner unloads the codec but keeps
  *  the slice: the live value is serialized back to raw once, so another
  *  component writing the record later carries it through verbatim instead of
- *  losing it. */
+ *  losing it. Teardown never throws and never runs owner code after the
+ *  record's end: a refusing codec is reported and the previous raw is kept. */
 const disposeDomain = (state: RecordState, name: string, owner: number): void => {
   const entry = state.owners.get(owner);
   const count = entry?.domains.get(name);
@@ -419,8 +466,16 @@ const disposeDomain = (state: RecordState, name: string, owner: number): void =>
   if (hasOtherOwner(state, name, owner)) return;
   const domain = state.domains.get(name);
   if (domain === undefined || domain.codec === null) return;
-  domain.raw =
-    domain.value === undefined ? undefined : domain.codec.serialize(domain.value);
+  if (domain.value === undefined) {
+    domain.raw = undefined;
+  } else if (state.refs > 0) {
+    // Only a live record can write again; a disposed one skips owner code.
+    try {
+      domain.raw = sealAuthority(domain.codec.serialize(domain.value));
+    } catch (error) {
+      reportFailure(state, `persistence serialize failed for ${name}`, error, 1);
+    }
+  }
   domain.codec = null;
   domain.value = undefined;
 };
@@ -430,23 +485,25 @@ const readDomain = (state: RecordState, name: string): unknown =>
   state.domains.get(name)?.value;
 
 /** The whole current envelope as an owner sees it, or null before anything was
- *  ever loaded or written. Raw domains are returned as their stored slice. */
+ *  ever loaded or written. Raw domains are returned as their stored slice. It
+ *  is a frozen observation: every slice root is the sealed authority and
+ *  nested values follow the documented immutable contract. */
 const readRecordState = (
   state: RecordState,
 ): Readonly<Record<string, unknown>> | null => {
   if (!state.present) return null;
-  const out: Record<string, unknown> = { [VERSION_FIELD]: state.version };
+  const out = createEnvelope(state);
   for (const [name, domain] of state.domains) {
     const value = domain.codec === null ? domain.raw : domain.value;
-    if (value !== undefined) out[name] = value;
+    if (value !== undefined) setEnvelopeField(out, name, value);
   }
-  return out;
+  return Object.freeze(out);
 };
 
 /** Assemble the envelope for the one write. Registered domains go through
  *  their codec; unregistered domains are copied verbatim. */
 const serializeRecordState = (state: RecordState): Record<string, unknown> => {
-  const out: Record<string, unknown> = { [VERSION_FIELD]: state.version };
+  const out = createEnvelope(state);
   for (const [name, domain] of state.domains) {
     const value =
       domain.codec === null
@@ -454,7 +511,7 @@ const serializeRecordState = (state: RecordState): Record<string, unknown> => {
         : domain.value === undefined
           ? undefined
           : domain.codec.serialize(domain.value);
-    if (value !== undefined) out[name] = value;
+    if (value !== undefined) setEnvelopeField(out, name, value);
   }
   return out;
 };
@@ -804,7 +861,7 @@ const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
   }
   settleGroup();
   if (Object.is(next, domain.value)) return false;
-  domain.value = next;
+  domain.value = sealAuthority(next);
   state.dirty.add(op.domain);
   state.present = true;
   return true;
@@ -836,18 +893,81 @@ const reportFailure = (
   }
 };
 
-/** One storage write of the current authority. */
+/** One storage write of the current authority. A codec that refuses its own
+ *  value (or a throwing observation hook) is one failed write: the cause is
+ *  kept and the queue's retry/terminal path owns it, so no exception escapes a
+ *  timer callback. */
 const writeRecordState = (state: RecordState): boolean => {
   if (state.dirty.size === 0) return true;
-  const payload = serializeRecordState(state);
-  state.stats.serializes += 1;
-  state.beforeWrite?.(state.key, payload);
+  state.writeError = undefined;
+  let payload: Record<string, unknown>;
+  try {
+    payload = serializeRecordState(state);
+    state.stats.serializes += 1;
+    state.beforeWrite?.(state.key, payload);
+  } catch (error) {
+    state.writeError = error;
+    return false;
+  }
   const ok = state.storage.write(state.key, payload, state.name);
   if (!ok) return false;
   state.stats.writes += 1;
   state.present = true;
   state.dirty.clear();
   return true;
+};
+
+/** A restorable copy of one domain slice: everything a transaction can change,
+ *  the codec binding included, so a rollback cannot leave a half-restored
+ *  slice behind. */
+interface DomainSnapshot {
+  readonly codec: DomainCodec<unknown> | null;
+  readonly value: unknown;
+  readonly raw: unknown;
+}
+
+const snapshotDomain = (
+  state: RecordState,
+  name: string,
+): DomainSnapshot | undefined => {
+  const domain = state.domains.get(name);
+  if (domain === undefined) return undefined;
+  return { codec: domain.codec, value: domain.value, raw: domain.raw };
+};
+
+/** True while any live handle still owns `name`. */
+const hasDomainOwner = (state: RecordState, name: string): boolean => {
+  for (const entry of state.owners.values()) {
+    if ((entry.domains.get(name) ?? 0) > 0) return true;
+  }
+  return false;
+};
+
+/** Restore one domain slice after a failed transaction. A codec the
+ *  transaction was first to bind is unloaded again, unless a live handle
+ *  registered in the meantime still needs it: then the binding stays and the
+ *  authority is rebuilt from the restored raw, so the owner never writes into
+ *  an unbound slice. */
+const restoreDomain = (
+  state: RecordState,
+  name: string,
+  snapshot: DomainSnapshot,
+): void => {
+  const domain = state.domains.get(name);
+  if (domain === undefined) return;
+  if (snapshot.codec === null && domain.codec !== null && hasDomainOwner(state, name)) {
+    domain.raw = snapshot.raw;
+    const parsed =
+      snapshot.raw === undefined
+        ? undefined
+        : parseSlice(state, name, domain.codec, snapshot.raw);
+    domain.value = sealAuthority(parsed);
+    if (parsed === undefined) domain.raw = undefined;
+    return;
+  }
+  domain.codec = snapshot.codec;
+  domain.value = snapshot.value;
+  domain.raw = snapshot.raw;
 };
 
 /** Forget the record's content and invalidate every update captured before the
@@ -866,6 +986,7 @@ const resetRecordState = (state: RecordState): void => {
   state.present = false;
   state.retries = 0;
   state.terminal = false;
+  state.writeError = undefined;
 };
 
 /** TEST-ONLY: the fixture's page-load simulation. Unlike `resetRecordState`
@@ -893,7 +1014,7 @@ const dropRecordState = (state: RecordState): boolean => {
   return state.storage.remove(state.key, state.name) || hadState;
 };
 
-export type { RecordState };
+export type { DomainSnapshot, RecordState };
 export {
   applyPendingOp,
   createRecordState,
@@ -905,7 +1026,10 @@ export {
   readRecordState,
   mergeDeclared,
   conflictingPath,
+  restoreDomain,
   restoreOwnership,
+  sealAuthority,
+  snapshotDomain,
   snapshotOwnership,
   registerDomain,
   disposeDomain,

@@ -10,6 +10,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "each control declares one identity stem; the derived namespace, id prefix and storage suffix stay one set and no override goes stale",
   "control-logger-name":
     "control loggers take their prefix from CONFIG.name; no hardcoded control name or generic foliplus literal, with a live allowlist",
+  "control-multiplicity":
+    "one first-party control instance per map: every defineControl caller is a roster entry inheriting one owner policy, multi is an exact empty allowlist, and the first-party default stays single while public registerOwner stays multi",
   "event-producer-boundary":
     "component-owned and custom wire events only leave through the owner capability; raw bus imports stay an exact, shrinking migration debt list",
   "codecov-config-single-source":
@@ -204,6 +206,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "file-name-case":
     "TS module filenames stay lower-camelCase; test/fixture stems use the same case rule and legacy PascalCase files are burn-down only",
   "fold-arrow": "how far a row is opened is one state, not a per-arrow copy",
+  "jinja-inert":
+    "production TypeScript stays inert inside the Jinja template that inlines it: no ES # private identifier (minified into {#) and no literal {# in raw text, comments and strings included",
   "generated-id-vocabulary":
     "generated DOM id prefixes stay pinned to their class-name owners",
   "trigger-a11y":

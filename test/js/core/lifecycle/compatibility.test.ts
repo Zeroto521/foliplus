@@ -76,6 +76,10 @@ describe("assertCompatible", () => {
     expect(String(warn.mock.calls[0][0])).toContain("1.0.0");
     expect(String(warn.mock.calls[0][0])).toContain("diagnostic only");
     expect(onError).toHaveBeenCalledWith("component", expect.any(Error));
+    const error = onError.mock.calls[0][1] as Error;
+    expect(error.message).toMatch(
+      /^\[runtime\] mixed foliplus builds: VersionMismatchControl /,
+    );
   });
 
   it("reports a schema mismatch even when the version matches", () => {

@@ -5,7 +5,7 @@
 import { COMPONENTS } from "./componentRegistry.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("foliplus");
+const log = createLogger("lifecycle");
 
 /** Every shipped component's canonical name, for own-property membership. */
 const COMPONENT_NAMES: ReadonlySet<string> = new Set(Object.keys(COMPONENTS));
@@ -60,7 +60,8 @@ const blockedComponentsFor = (owner: string): string[] =>
       )
     : [];
 
-/** Generate a namespaced ID for multi-instance support.
+/** Generate a namespaced ID for an explicit multi-instance owner (the
+ *  namespace is the instance id).
  *  e.g. generateId("foliplus_measure", "a") → "foliplus_measure_a". */
 const generateId = (prefix: string, namespace?: string): string =>
   namespace ? `${prefix}_${namespace}` : prefix;

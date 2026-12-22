@@ -130,7 +130,7 @@ const wires = new WeakMap<PanelController, ControllerWire>();
 /** Controllers that have been destroyed (terminal): attachPanel must reject
  *  them instead of silently registering a dead entry. Module-private so the
  *  check reads the same terminal flag the impl uses. */
-const destroyed = new WeakSet<PanelControllerImpl>();
+const destroyedControllers = new WeakSet<PanelControllerImpl>();
 
 class PanelControllerImpl implements PanelController {
   readonly owner: string;
@@ -138,12 +138,12 @@ class PanelControllerImpl implements PanelController {
   readonly rank: number;
   readonly dismiss: Readonly<Dismiss>;
 
-  readonly #spec: PanelSpec;
-  #open = false;
-  #destroyed = false;
+  private readonly spec: PanelSpec;
+  private opened = false;
+  private destroyed = false;
 
   constructor(spec: PanelSpec) {
-    this.#spec = spec;
+    this.spec = spec;
     this.owner = spec.owner;
     this.localId = spec.localId;
     this.rank = spec.rank ?? rankForPanel(spec.owner, spec.localId);
@@ -161,43 +161,43 @@ class PanelControllerImpl implements PanelController {
   }
 
   isOpen(): boolean {
-    return this.#open;
+    return this.opened;
   }
 
   root(): HTMLElement | null {
-    return this.#spec.root();
+    return this.spec.root();
   }
 
   open(): void {
-    if (this.#destroyed || this.#open) return;
-    this.#open = true;
+    if (this.destroyed || this.opened) return;
+    this.opened = true;
     try {
       // Opening one surface closes the open siblings of its exclusive group
       // (top-layer exclusivity). The hook is installed by attachPanel (which
       // owns the registry entry); before attach it is a no-op.
       wires.get(this)?.groupOpen();
-      this.#spec.open();
+      this.spec.open();
     } catch (error) {
       // spec.open threw: roll back so the controller is not left "open but
       // with no DOM" (which would also make the idempotence guard swallow
       // every later open). Rethrow so the caller sees the failure.
-      this.#open = false;
+      this.opened = false;
       throw error;
     }
     // onOpen is deliberately outside the try: a successful spec.open that
     // throws in onOpen must NOT roll the state back — the DOM is built and
     // visible, so the surface is genuinely open. The failure is the callback's
     // to handle (it already ran; the panel is on screen).
-    this.#spec.onOpen?.();
+    this.spec.onOpen?.();
   }
 
   close(opts?: { restoreFocus?: boolean }): boolean {
-    if (!this.#open) return false;
-    if (this.#spec.close({ restoreFocus: opts?.restoreFocus ?? false }) === false) {
+    if (!this.opened) return false;
+    if (this.spec.close({ restoreFocus: opts?.restoreFocus ?? false }) === false) {
       return false;
     }
-    this.#open = false;
-    this.#spec.onClose?.();
+    this.opened = false;
+    this.spec.onClose?.();
     return true;
   }
 
@@ -217,15 +217,15 @@ class PanelControllerImpl implements PanelController {
   }
 
   destroy(): void {
-    if (this.#destroyed) return;
-    this.#destroyed = true;
-    destroyed.add(this);
-    if (this.#open) {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    destroyedControllers.add(this);
+    if (this.opened) {
       // Best-effort teardown: destroy is terminal, so a "cannot close right
       // now" refusal is overridden (the surface is going away regardless).
-      this.#spec.close({ restoreFocus: false });
-      this.#open = false;
-      this.#spec.onClose?.();
+      this.spec.close({ restoreFocus: false });
+      this.opened = false;
+      this.spec.onClose?.();
     }
     wires.get(this)?.detach();
     wires.delete(this);
@@ -260,7 +260,7 @@ const bindPanelPress = (panel: HTMLElement, controller: PanelController): void =
  *  contract rejects duplicates instead of silently keeping the old entry. */
 const attachPanel = (map: L.Map, controller: PanelController): (() => void) => {
   const impl = controller as PanelControllerImpl;
-  if (destroyed.has(impl)) {
+  if (destroyedControllers.has(impl)) {
     throw new Error(
       `cannot attach a destroyed panel: ${controller.owner}.${controller.localId}`,
     );

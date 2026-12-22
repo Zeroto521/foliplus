@@ -364,4 +364,63 @@ describe("persistence queue", () => {
     expect(failures).toHaveLength(1);
     expect(failures[0].error.message).toMatch(/reducer failed for value/);
   });
+
+  it("routes a throwing codec into the write-failure retry path", () => {
+    vi.useFakeTimers();
+    const storage = flakyStorage();
+    let refusing = true;
+    const codec = {
+      parse: (raw: unknown): number => raw as number,
+      serialize: (value: number): unknown => {
+        if (refusing) throw new Error("codec boom");
+        return value;
+      },
+    };
+    const handle = persistenceKernelOf(
+      {},
+      { storage: storage.port, debounceMs: 5, retryDelaysMs: [10, 20] },
+    ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", codec);
+    domain.submit(() => 1);
+    // A codec that refuses its own authority is a failed write, not an
+    // exception out of the timer: the retry chain is armed and the authority
+    // is untouched.
+    vi.advanceTimersByTime(5);
+    expect(storage.counts.writes).toBe(0);
+    expect(handle.stats().retries).toBe(1);
+    expect(handle.read()!.value).toBe(1);
+    refusing = false;
+    vi.advanceTimersByTime(10);
+    expect(storage.store.get("probe")).toEqual({ version: 1, value: 1 });
+  });
+
+  it("reports the codec's own error as the terminal write failure", () => {
+    vi.useFakeTimers();
+    const storage = flakyStorage();
+    const failures: any[] = [];
+    const codec = {
+      parse: (raw: unknown): number => raw as number,
+      serialize: (): unknown => {
+        throw new Error("codec boom");
+      },
+    };
+    const handle = persistenceKernelOf(
+      {},
+      {
+        storage: storage.port,
+        debounceMs: 5,
+        retryDelaysMs: [10, 20],
+        onFailure: failure => failures.push(failure),
+      },
+    ).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+    handle.domain("value", codec).submit(() => 1);
+    vi.advanceTimersByTime(5); // first write
+    vi.advanceTimersByTime(10); // retry 1
+    vi.advanceTimersByTime(20); // retry 2 -> terminal
+    expect(failures).toHaveLength(1);
+    expect(failures[0].error.message).toBe(
+      "[PersistenceRecord] persistence write failed after retries: codec boom",
+    );
+    expect(failures[0].attempts).toBe(3);
+  });
 });

@@ -150,8 +150,9 @@ class BaseControl extends L.Control {
     this.removed = false;
     this.refused = false;
     // Claim the namespace before the DOM/build runs: a manager constructed
-    // from buildDOM may need its producer during construction. A build that
-    // throws releases the claim again in the catch below.
+    // from buildDOM may need its producer during construction. A refused
+    // single-instance mount returns inert; any other claim failure releases
+    // the handle in the catch below.
     let events: ReturnType<typeof ensureEvents> | null = null;
     try {
       events = ensureEvents(this._map);
@@ -167,12 +168,18 @@ class BaseControl extends L.Control {
         // `single` owner). Nothing was built yet: no DOM, no manager, no
         // persistence record. Return an inert hidden container instead of a
         // half-mount and tell the user why nothing appeared.
-        if (!(error instanceof OwnerAlreadyMountedError)) throw error;
-        this.refused = true;
-        this.onOwnerRefused();
-        const inert = dom.el("div");
-        inert.hidden = true;
-        return inert;
+        if (error instanceof OwnerAlreadyMountedError) {
+          this.refused = true;
+          this.onOwnerRefused();
+          const inert = dom.el("div");
+          inert.hidden = true;
+          return inert;
+        }
+        // Any other failure (e.g. a component event claim conflict) happens
+        // after the owner handle exists: release it before propagating so the
+        // namespace is not left registered to a dead control.
+        this.disposeEventProducer();
+        throw error;
       }
     }
     try {

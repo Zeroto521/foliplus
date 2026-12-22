@@ -15,9 +15,9 @@
 // inside a producer's transaction.
 // A dispatch nested more than three deep is a symptom and is logged once.
 import {
-  EVENT_POLICY,
   EVENT_POLICY_KIND,
   type EventPolicy,
+  coreEventPolicy,
   isVoidEvent,
 } from "./const.js";
 import { type ClaimOutcome, type ClaimOwner, createProducer } from "./producer.js";
@@ -86,7 +86,7 @@ const DEFAULT_POLICY: EventPolicy = { kind: EVENT_POLICY_KIND.TERMINAL };
  *  terminal here; the producer's `declarePolicy` overrides that for a declared
  *  custom channel. */
 const staticPolicyOf = (event: string): EventPolicy =>
-  (EVENT_POLICY as Record<string, EventPolicy>)[event] ?? DEFAULT_POLICY;
+  coreEventPolicy(event) ?? DEFAULT_POLICY;
 
 class EventBus {
   private entries = new Map<string, EventEntry>();

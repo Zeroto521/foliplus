@@ -10,7 +10,7 @@ import type { GeocodeProvider } from "./type.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("foliplus");
+const log = createLogger("geocode");
 
 /** The create functions default `baseUrl`, so a factory call with no argument is
  *  the built-in instance and a call with one is a configured override. */
