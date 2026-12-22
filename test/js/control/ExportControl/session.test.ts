@@ -418,20 +418,59 @@ describe("sessionMethods — download paths", () => {
     }
   });
 
-  it("downloadGeoTiff uses DEFLATE-compressed RGB (compression round-trips)", async () => {
-    const { deflateRaw, inflateRaw } = (await import("pako")) as any;
-    const raw = new Uint8Array(60000);
-    for (let i = 0; i < raw.length; i += 3) {
-      raw[i] = (i * 3) % 255;
-      raw[i + 1] = (i * 5) % 255;
-      raw[i + 2] = (i * 7) % 255;
+  it("downloadGeoTiff hands writeArrayBuffer a zlib strip and explicit band tags", async () => {
+    manager.cropState!.geoBounds = {
+      nw: { lat: 41.0, lng: -75.0 },
+      se: { lat: 40.0, lng: -74.0 },
+    };
+    const width = 8;
+    const height = 4;
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        rgba[i] = x * 3 + y * 10;
+        rgba[i + 1] = x * 5 + y * 20;
+        rgba[i + 2] = x * 7 + y * 30;
+        rgba[i + 3] = 255;
+      }
     }
-    const compressed = deflateRaw(raw);
-    expect(compressed.byteLength).toBeGreaterThan(0);
-    expect(compressed.byteLength).toBeLessThan(raw.byteLength);
-    const decompressed = inflateRaw(compressed) as Uint8Array;
-    expect(decompressed.length).toBe(raw.length);
-    expect(Array.from(decompressed)).toEqual(Array.from(raw));
+    const canvas = document.createElement("canvas") as HTMLCanvasElement;
+    Object.defineProperty(canvas, "width", { value: width });
+    Object.defineProperty(canvas, "height", { value: height });
+    canvas.getContext = vi
+      .fn()
+      .mockReturnValue({ getImageData: vi.fn().mockReturnValue({ data: rgba }) });
+    const claim = vi.spyOn(manager, "claimDownload").mockImplementation(() => {});
+
+    const geotiff = (await import("geotiff")) as any;
+    const writeArrayBuffer = vi.mocked(geotiff.writeArrayBuffer);
+    writeArrayBuffer.mockClear();
+
+    await manager.downloadGeoTiff(canvas, "test-map");
+
+    const [payload, metadata] = writeArrayBuffer.mock.calls[0] as [
+      Uint8Array,
+      Record<string, unknown>,
+    ];
+    // Compression=8 is Adobe Deflate: zlib-wrapped DEFLATE, so a raw stream
+    // must not inflate here.
+    const { inflate } = (await import("pako")) as any;
+    const rgb = inflate(payload) as Uint8Array;
+    expect(Array.from(rgb.slice(0, 3))).toEqual([0, 0, 0]);
+    expect(Array.from(rgb.slice(width * 3, width * 3 + 3))).toEqual([10, 20, 30]);
+    expect(metadata).toMatchObject({
+      Compression: 8,
+      SamplesPerPixel: [3],
+      BitsPerSample: [8, 8, 8],
+      SampleFormat: [1, 1, 1],
+      StripByteCounts: [payload.length],
+    });
+    expect(manager.claimDownload).toHaveBeenCalledWith(
+      expect.any(Blob),
+      "test-map.tif",
+    );
+    claim.mockRestore();
   });
 
   it("downloadGeoTiff uses savedBounds when cropState has been cleared", async () => {
