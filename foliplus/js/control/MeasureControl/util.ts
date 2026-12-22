@@ -11,8 +11,6 @@ import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";
 import { BUTTON_CLASS } from "#ui/index.js";
 
-const log = createLogger("MeasureControl");
-
 // Edit-specific helpers (buildEditOverlay, bindNodeDrag, drag-synthetic click
 // flag) live in edit.ts. Callers import them directly from there.
 
@@ -115,7 +113,11 @@ const nodeRadius = (): number => {
     cssVar(document.documentElement, "--foliplus-dot-stroke", ""),
   );
   if (!Number.isFinite(size) || !Number.isFinite(stroke) || size <= stroke) {
-    throw new Error(log.msg("--foliplus-dot-size / --foliplus-dot-stroke unreadable"));
+    throw new Error(
+      createLogger(CONFIG.name).msg(
+        "--foliplus-dot-size / --foliplus-dot-stroke unreadable",
+      ),
+    );
   }
   nodeRadiusCache = (size - stroke) / 2;
   return nodeRadiusCache;

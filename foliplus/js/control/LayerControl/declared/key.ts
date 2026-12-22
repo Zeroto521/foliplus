@@ -20,8 +20,6 @@
 // are cacheable — a reader never re-parses the same layer object.
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("LayerControl");
-
 /** The foliplus-owned slice of a layer's options. */
 type FoliplusOptions = { foliplus?: Record<string, unknown> };
 
@@ -91,7 +89,8 @@ type RejectFn = (scope: string, message: string) => void;
  *    border, ...).
  *  @param parse turns the raw value into a validated read; gets a `reject`
  *    callback to record a rejected key and warn once.
- *  @param warn the one-time warn sink (defaults to the `[LayerControl]` logger).
+ *  @param warn the one-time warn sink (defaults to a logger named by the
+ *    component's CONFIG.name, read at call time).
  */
 const readDeclaredKey = <R, I>(
   layer: object | null | undefined,
@@ -102,7 +101,7 @@ const readDeclaredKey = <R, I>(
     layerId: string | undefined,
     reject: RejectFn,
   ) => { declared?: R; invalid: I[] },
-  warn: (message: string) => void = message => log.warn(message),
+  warn: (message: string) => void = message => createLogger(CONFIG.name).warn(message),
   /** Override the raw read: a block sub-key reader passes the value it already
    *  extracted off its block, so the cache/warn-once skeleton still owns the
    *  dedup without re-reading a composite key off the namespace (which would

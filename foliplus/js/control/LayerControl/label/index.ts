@@ -49,12 +49,6 @@ import {
   withLabelPaint,
 } from "#ui/index.js";
 
-// The component's prefix, not the folder's: `Label` is an internal
-// subsystem name a user never sees, and every diagnostic from a mounted
-// LayerControl should grep as `[LayerControl]` — the same rule the UI modules
-// follow through `ui.log`.
-const log = createLogger("LayerControl");
-
 /** A label a layer asked for, described by its feature rather than by pixels —
  *  the plan converts the latlng on every frame, so a pan leaves no stale
  *  coordinates behind. */
@@ -604,7 +598,13 @@ class LabelManager {
           ([id, canvas]) => [`canvas:${id}`, () => canvas.destroy()] as const,
         ),
       ],
-      failure => log.warn(`destroy step "${failure.name}" threw`, failure.error),
+      // The component's runtime prefix (configRef), not the folder's:
+      // `Label` is an internal subsystem name a user never sees.
+      failure =>
+        createLogger(this.configRef.name).warn(
+          `destroy step "${failure.name}" threw`,
+          failure.error,
+        ),
     );
     // Plain state resets: they cannot throw, and a failed step must not leave
     // config for a torn-down manager readable.

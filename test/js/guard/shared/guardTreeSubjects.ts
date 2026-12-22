@@ -8,6 +8,8 @@
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "component-identity-stem":
     "each control declares one identity stem; the derived namespace, id prefix and storage suffix stay one set and no override goes stale",
+  "control-logger-name":
+    "control loggers take their prefix from CONFIG.name; no hardcoded control name or generic foliplus literal, with a live allowlist",
   "event-producer-boundary":
     "component-owned and custom wire events only leave through the owner capability; raw bus imports stay an exact, shrinking migration debt list",
   "codecov-config-single-source":

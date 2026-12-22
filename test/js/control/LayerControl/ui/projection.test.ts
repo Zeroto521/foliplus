@@ -3,6 +3,7 @@
 // intent; those here pin the pure range-vs-map-zoom predicate on its own,
 // including the clamp branches that a basemap switch exercises.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createLogger } from "#platform/log.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
@@ -37,6 +38,7 @@ const makeUI = (
     // caller's `?? true` (folium's default) applies.
     getAuthorVisible: () => undefined,
     focusController: { focusingLayerId: null },
+    log: createLogger("LayerControl"),
   } as any;
   return ui as LayerUI;
 };

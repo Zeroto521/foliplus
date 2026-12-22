@@ -62,8 +62,6 @@ import {
 } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("foliplus");
-
 /** One collected leaf: the node plus its finite drive value, if any. */
 type CollectedLeaf = {
   leaf: StyleSetter;
@@ -239,7 +237,7 @@ const paintByValue = (
         value.method,
         m => buildRamp(values, { ...value, method: m }),
         err => {
-          log.warn(decl.logLabel, err);
+          createLogger(CONFIG.name).warn(decl.logLabel, err);
           // Dedup by layer: the degradation is reported once per layer per
           // page, so a re-render of the same layer must not re-pop the hint.
           const hinted = degradedHintedLayers.get(ui.c.map) ?? new Set<string>();
@@ -257,7 +255,7 @@ const paintByValue = (
       );
     }
   } catch (err) {
-    log.warn(decl.logLabel, err);
+    createLogger(CONFIG.name).warn(decl.logLabel, err);
   }
 
   // `buildRamp` / `buildCategoryRamp` return no colors when the sample

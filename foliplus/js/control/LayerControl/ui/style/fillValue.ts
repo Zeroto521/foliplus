@@ -144,8 +144,6 @@ export {
   writeFillMode,
 };
 
-const log = createLogger("foliplus");
-
 /** The record a user write may persist: the class count is clamped to the
  *  range the persistence validator accepts, so a declared or seeded config can
  *  never produce a record the next load rejects. */
@@ -277,7 +275,7 @@ const warnDeclaredFillInference = (
   }
   if (fields.has(field)) return;
   fields.add(field);
-  log.warn(
+  createLogger(CONFIG.name).warn(
     inferred === "mixed"
       ? `declared fill: field "${field}" on layer "${layerId}" mixes number and category values; dropping the declaration`
       : `declared fill: no usable value to infer the fill kind from field "${field}" on layer "${layerId}"; dropping the declaration`,

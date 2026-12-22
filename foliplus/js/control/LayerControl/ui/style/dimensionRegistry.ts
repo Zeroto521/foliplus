@@ -34,8 +34,6 @@ import type {
   LayerDimension,
 } from "#control/LayerControl/type.js";
 
-const log = createLogger("LayerControl");
-
 const registry: Map<string, LayerDimension<any>> = new Map();
 
 /** Normalise one descriptor without registering it: intent keys are a domain
@@ -74,7 +72,9 @@ const defineDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
  *  no longer round-trips. */
 const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
   if (registry.has(d.key)) {
-    throw new Error(log.msg(`dimension "${d.key}" already registered`));
+    throw new Error(
+      createLogger(CONFIG.name).msg(`dimension "${d.key}" already registered`),
+    );
   }
   // Intent keys are a domain fact of the core table, never a descriptor
   // literal: a hand-written list that disagrees is a second source and fails
@@ -82,7 +82,7 @@ const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
   const intentKeys = intentKeysOf(d.key);
   if (d.intentKeys && [...d.intentKeys].join() !== intentKeys.join()) {
     throw new Error(
-      log.msg(
+      createLogger(CONFIG.name).msg(
         `dimension "${d.key}" intentKeys must be derived from DIMENSION_REGISTRY`,
       ),
     );

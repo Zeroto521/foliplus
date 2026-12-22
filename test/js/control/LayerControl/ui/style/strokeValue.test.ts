@@ -8,7 +8,7 @@
 import { repoPath } from "#test/path.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StyleMode, ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
@@ -46,6 +46,12 @@ const installChroma = (colors: string[]): void => {
 /** The pin getter registered for the n-th leaf (0-based). */
 const pinGetterOf = (n = 0): (() => Record<string, unknown> | null) =>
   (pinStyleOnHighlight as ReturnType<typeof vi.fn>).mock.calls[n][2];
+
+beforeEach(() => {
+  // The warn prefix must come from CONFIG.name, not a hardcoded control name:
+  // use a name no control has, so a literal can never satisfy the assertion.
+  window.CONFIG.name = "SentinelControl";
+});
 
 afterEach(() => {
   delete globalThis.chroma;
@@ -507,7 +513,7 @@ describe("applyValueStroke", () => {
       ),
     ).not.toThrow();
 
-    expect(warn.mock.calls[0][0]).toBe("[foliplus] value-based stroke:");
+    expect(warn.mock.calls[0][0]).toBe("[SentinelControl] value-based stroke:");
     expect((warn.mock.calls[0][1] as Error).message).toContain("simple-statistics");
     expect((layer.leaves[0].setStyle as any).mock.calls.at(-1)![0]).toEqual({
       color: "#ff0000",
@@ -536,7 +542,7 @@ describe("applyValueStroke", () => {
       ),
     ).not.toThrow();
 
-    expect(warn.mock.calls[0][0]).toBe("[foliplus] value-based stroke:");
+    expect(warn.mock.calls[0][0]).toBe("[SentinelControl] value-based stroke:");
     expect((warn.mock.calls[0][1] as Error).message).toContain(
       "unknown classification method",
     );
