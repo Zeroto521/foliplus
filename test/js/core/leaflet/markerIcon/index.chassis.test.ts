@@ -9,6 +9,7 @@ import {
 } from "./markerIcon.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyMarkerColorToLeaves, buildMarkerIcon } from "#core/leaflet/index.js";
+import { readChassisSprite } from "#core/leaflet/markerIcon/chassis.js";
 
 beforeEach(setupMarkerIconDom);
 afterEach(teardownMarkerIconDom);
@@ -126,6 +127,79 @@ describe("chassis span face geometry", () => {
       expect(span.style.maskSize).toBe("720px 46px");
     } finally {
       restore();
+    }
+  });
+});
+
+describe("chassis sprite cache", () => {
+  const spriteStyle = {
+    backgroundImage: 'url("sprite.png")',
+    backgroundPosition: "-108px 0px",
+    backgroundSize: "720px 46px",
+  } as CSSStyleDeclaration;
+  const missStyle = {
+    backgroundImage: "none",
+    backgroundPosition: "",
+    backgroundSize: "",
+  } as CSSStyleDeclaration;
+
+  /** Run `run` with the computed style answering `style`, then put the
+   *  beforeEach mock back. */
+  const withStyle = <T>(style: CSSStyleDeclaration, run: () => T): T => {
+    const spy = vi.mocked(window.getComputedStyle);
+    const original = spy.getMockImplementation()!;
+    spy.mockImplementation(() => style);
+    try {
+      return run();
+    } finally {
+      spy.mockImplementation(original);
+    }
+  };
+
+  it("does not cache a stylesheet miss", () => {
+    // A stylesheet that is not available yet must not judge the preset for
+    // the rest of the process: the next call re-probes.
+    expect(
+      withStyle(missStyle, () => readChassisSprite("review-probe-preset")),
+    ).toBeNull();
+    expect(
+      withStyle(spriteStyle, () => readChassisSprite("review-probe-preset")),
+    ).toEqual({
+      url: 'url("sprite.png")',
+      position: "-108px 0px",
+      size: "720px 46px",
+    });
+  });
+
+  it("keeps a found sprite cached", () => {
+    const spy = vi.mocked(window.getComputedStyle);
+    spy.mockClear();
+    withStyle(spriteStyle, () => {
+      readChassisSprite("review-probe-cached-preset");
+      readChassisSprite("review-probe-cached-preset");
+    });
+    // The second read is a cache hit: no second stylesheet probe.
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not cache a throwing stylesheet read", () => {
+    const spy = vi.mocked(window.getComputedStyle);
+    const original = spy.getMockImplementation()!;
+    try {
+      spy.mockImplementation(() => {
+        throw new Error("computed style unavailable");
+      });
+      // A broken CSS environment is a miss, not a verdict...
+      expect(readChassisSprite("review-probe-throw-preset")).toBeNull();
+      // ...so the next call with a working stylesheet still succeeds.
+      spy.mockImplementation(() => spriteStyle);
+      expect(readChassisSprite("review-probe-throw-preset")).toEqual({
+        url: 'url("sprite.png")',
+        position: "-108px 0px",
+        size: "720px 46px",
+      });
+    } finally {
+      spy.mockImplementation(original);
     }
   });
 });
