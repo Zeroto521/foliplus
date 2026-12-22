@@ -12,7 +12,7 @@
 //
 // TypeScript `private`, never an ES `#` field: component bundles are inlined
 // into a Jinja2 template at render time (see PaneManager's header for the
-// `{#` comment-tag failure this avoids).
+// comment-tag failure this avoids: `{` immediately followed by `#`).
 import type { LayerSurface } from "./layerSurface.js";
 import { createLogger } from "#platform/log.js";
 
