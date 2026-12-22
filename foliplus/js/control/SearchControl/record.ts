@@ -86,8 +86,9 @@ const parseHistoryRows = (raw: unknown): SearchHistoryEntry[] | undefined => {
   return mergeHistoryEntries(rows);
 };
 
-/** The one history codec. Module-level identity: every owner on every map
- *  registers this same object, and the kernel rejects a second parser. */
+/** The one history codec. Module-level identity: every handle in this IIFE
+ *  registers this same object, and the kernel rejects a second parser. One
+ *  SearchControl per map is the supported policy, so no second IIFE joins. */
 const SEARCH_CODEC: DomainCodec<SearchHistoryEntry[]> = {
   parse: parseHistoryRows,
   serialize: entries => entries,

@@ -249,22 +249,31 @@ const applyIconColorToLeaves = (
 /** Apply the user's chassis colour (and optional opacity) to every marker
  *  leaf. A pure colour/opacity write paints the already-mounted chassis span
  *  IN PLACE (no icon rebuild); a glyph or prefix change still rebuilds
- *  through the single `setLeafIcon`. A missing intent is a no-op. */
+ *  through the single `setLeafIcon`. A missing intent is a no-op.
+ *
+ *  `prefix` is the FontAwesome family the glyph is painted under, threaded
+ *  from the caller exactly like the glyph / icon-colour writes thread it. A
+ *  chassis write re-derives the WHOLE icon, so omitting the family here would
+ *  silently reset a mounted `fa-regular` glyph to the default solid one on the
+ *  first chassis edit; the in-place gate and the rebuild must read the same
+ *  family or they disagree about what is mounted. */
 const applyMarkerColorToLeaves = (
   layer: L.Layer,
   markerColor: string,
   glyph: string | null,
   color?: string,
   markerColorOpacity?: number,
+  prefix?: string,
   iconSize?: number,
 ): void => {
+  const panelPrefix = prefix ?? DEFAULT_GLYPH_PREFIX;
   walkLeaf(layer, leaf => {
     if (!isIconLeaf(leaf)) return;
     captureAuthorIcon(leaf);
     const author = authorIcon.get(leaf);
     const plan = planIconPaint({
       glyph,
-      prefix: DEFAULT_GLYPH_PREFIX,
+      prefix: panelPrefix,
       base: spriteBaseOf(author),
       declaredSize: iconSize,
       markerColor,
@@ -287,6 +296,7 @@ const applyMarkerColorToLeaves = (
       color,
       markerColor,
       markerColorOpacity,
+      prefix: panelPrefix,
       iconSize,
     });
     setLeafIcon(leaf, derived);

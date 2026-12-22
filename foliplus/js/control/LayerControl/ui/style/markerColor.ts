@@ -40,6 +40,7 @@ import {
   authorGlyphName as authorGlyphNameOnLayer,
   authorMarkerColor,
   authorMarkerColorHex,
+  coerceGlyphPrefix,
   markerColorHexOf,
   resetIconLeaves,
   resolveChassisPaint as resolveChassisPaintCore,
@@ -78,6 +79,14 @@ const declaredIconOf = (
   layer: unknown,
   layerId?: string,
 ): DeclaredIconFace | undefined => readDeclaredIcon(layer, layerId).declared;
+
+/** The panel's FontAwesome family. A chassis write re-derives the WHOLE icon,
+ *  so it must carry the same family the glyph / icon-colour dimensions paint
+ *  under; otherwise a mounted `fa-regular` glyph silently returns to the
+ *  default solid family on the first chassis edit. One read, every chassis
+ *  write. */
+const panelGlyphPrefix = (ui: LayerUI): string =>
+  coerceGlyphPrefix(ui.config.icon_prefix);
 
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the marker-color capability (an awesome-markers chassis carrier —
@@ -136,6 +145,7 @@ const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
     glyph,
     iconColor,
     typeof opacity === "number" ? opacity : undefined,
+    panelGlyphPrefix(ui),
     declaredIconSizeOf(layer),
   );
 };
@@ -205,17 +215,22 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
     // name maps forward through the table; a non-preset hex is used as-is).
     // isHexColor also admits the 3-digit form, but this branch feeds a
     // chassis the swatch row shows as 6 digits, so keep the 6-digit shape.
+    // Own keys only: the table is a plain object, so an inherited name such as
+    // "constructor" would hand back an Object.prototype member typed as a hex.
+    const presetHex = Object.hasOwn(MARKER_COLOR_PRESET_HEX, authorChassis)
+      ? MARKER_COLOR_PRESET_HEX[authorChassis]
+      : undefined;
     const authorHex =
       isHexColor(authorChassis) && authorChassis.length === 7
         ? authorChassis.toLowerCase()
-        : ((MARKER_COLOR_PRESET_HEX as Record<string, string | undefined>)[
-            authorChassis
-          ] ?? MARKER_COLOR_PRESET_HEX.blue);
+        : (presetHex ?? MARKER_COLOR_PRESET_HEX.blue);
     applyMarkerColorToLeaves(
       layer,
       authorHex,
       glyph,
       iconColor,
+      undefined,
+      panelGlyphPrefix(ui),
       declaredIconSizeOf(layer),
     );
   } else {
@@ -230,6 +245,8 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
         resolveMarkerColor(layer),
         glyph,
         iconColor,
+        undefined,
+        panelGlyphPrefix(ui),
         declaredIconSizeOf(layer),
       );
     }
@@ -267,6 +284,8 @@ const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
         authorGlyphNameOnLayer(layer)?.name ??
         null,
       declaredIconOf(layer, layerId)?.color,
+      undefined,
+      panelGlyphPrefix(ui),
       declaredIconSizeOf(layer),
     );
   }

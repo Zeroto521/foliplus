@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   EVENTS,
   EVENT_POLICY,
+  EVENT_POLICY_KIND,
   EventBus,
+  type EventSubscriptionAPI,
   SettledOperation,
   ensureEvents,
 } from "#core/event/index.js";
@@ -96,6 +98,29 @@ describe("EventBus", () => {
     expect(a).not.toHaveBeenCalled();
     expect(b).not.toHaveBeenCalled();
     expect(bus.eventCount).toBe(0);
+  });
+
+  it("binds a claim and its release to the owner namespace", () => {
+    // The claim records who holds it (namespace + runtime id). A release from a
+    // different namespace is a no-op, and a second namespace cannot take a held
+    // claim over.
+    const bus = new EventBus();
+    const policy = { kind: EVENT_POLICY_KIND.TERMINAL };
+    const first = { ownerId: 1, namespace: "acme.one" };
+    const second = { ownerId: 2, namespace: "acme.two" };
+    expect(bus.claimEvent(EVENTS.EXPORT_FINISHED, policy, first)).toEqual({
+      ok: true,
+    });
+    bus.unclaimEvent(EVENTS.EXPORT_FINISHED, second);
+    expect(bus.claimEvent(EVENTS.EXPORT_FINISHED, policy, second)).toEqual({
+      ok: false,
+      holder: first,
+    });
+    bus.unclaimEvent(EVENTS.EXPORT_FINISHED, first);
+    expect(bus.claimEvent(EVENTS.EXPORT_FINISHED, policy, second)).toEqual({
+      ok: true,
+    });
+    bus.unclaimEvent(EVENTS.EXPORT_FINISHED, second);
   });
 
   it("emitSuperseding stops an in-flight delivery a newer write supersedes", () => {
@@ -953,6 +978,13 @@ describe("ensureEvents", () => {
     for (const write of ["emit", "publish", "clear", "consumeByPolicy"]) {
       expect(write in facade, `facade must not expose ${write}`).toBe(false);
     }
+    // No mounted member may accept a third argument: the internal listener
+    // phase is the owner slot and lives on the internal EventBus only.
+    for (const [name, member] of Object.entries(facade)) {
+      if (typeof member === "function") {
+        expect(member.length, `${name} must not accept a phase`).toBeLessThanOrEqual(2);
+      }
+    }
     const seen: unknown[] = [];
     const off = facade.on(EVENTS.MODE_CHANGE, (p: unknown) => seen.push(p));
     bus.publish(EVENTS.MODE_CHANGE, {
@@ -968,5 +1000,24 @@ describe("ensureEvents", () => {
     expect(facade.off(EVENTS.MODE_CHANGE, () => {})).toBe(false);
     off();
     expect(facade.hasListeners(EVENTS.MODE_CHANGE)).toBe(false);
+  });
+
+  it("keeps the internal listener phase off the public facade", () => {
+    const map = { on: vi.fn() } as unknown as L.Map;
+    const bus = ensureEvents(map);
+    // `L.Map` is loose in tests, so pin the facade type explicitly: the
+    // suppression below is only meaningful against the real interface.
+    const facade: EventSubscriptionAPI = map.foliplus!.events;
+    const order: string[] = [];
+    // @ts-expect-error the facade has no phase: "internal" is the owner slot
+    facade.on(EVENTS.MODE_CHANGE, () => order.push("facade"), "internal");
+    bus.on(EVENTS.MODE_CHANGE, () => order.push("owner"), "internal");
+    bus.publish(EVENTS.MODE_CHANGE, {
+      component: "MeasureControl",
+      mode: "distance",
+    });
+    // The owner's internal handler runs first even though the facade
+    // subscribed earlier: a third party cannot buy the owner slot.
+    expect(order).toEqual(["owner", "facade"]);
   });
 });

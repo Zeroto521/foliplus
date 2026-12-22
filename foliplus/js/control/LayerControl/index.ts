@@ -3,7 +3,6 @@ import * as CONST from "./const.js";
 import { LayerController } from "./controller.js";
 import * as SVGs from "./icon.js";
 import { LayerUI } from "./ui/index.js";
-import { claimLayerControlEntry } from "./ui/lifecycle.js";
 import { panelOpenOptions } from "./ui/panelOpen.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND } from "#core/event/index.js";
@@ -11,11 +10,9 @@ import type { LayerRecord } from "#core/layer/index.js";
 import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import type { ConfigLayer, LayerData } from "#foliplus/config-schema.js";
-import { createScopedTranslator } from "#platform/locale.js";
 import { createPanelControl } from "#ui/index.js";
 
 const config = CONFIG as ConfigLayer;
-const T = createScopedTranslator(config);
 
 const LayerControl = defineControl<LayerController, ConfigLayer>({
   config,
@@ -108,8 +105,8 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
 
 // One full LayerControl per map: a second one would mount a second LayerAPI
 // over the owner and rebind the shared filter store to its own layer document.
-// The gate runs before construction, so a refused entry builds no controller,
-// persistence, adapter binding or doc writer at all.
-if (claimLayerControlEntry(map, config.name, T("single_control"))) {
-  new LayerControl({ position: CONFIG.position }).addTo(map);
-}
+// The shared owner policy refuses it (multiplicity "single", the defineControl
+// default) in BaseControl.onAdd before any DOM, controller, persistence,
+// adapter binding or doc writer exists, and shows the common single-control
+// hint instead. hasLayerControl stays the LayerAPI owner-table query.
+new LayerControl({ position: CONFIG.position }).addTo(map);

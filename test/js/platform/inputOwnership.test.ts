@@ -264,6 +264,15 @@ describe("nativeConsumesKey — classification edge cases", () => {
     expect(nativeConsumesKey(document.createElement("div"), "ArrowDown")).toBe(false);
   });
 
+  it("an inherited Object.prototype role name is not a widget class", () => {
+    // ROLE_CLASSES is a plain object keyed by a DOM role attribute. Inherited
+    // names must read as "no role": the unguarded lookup returned a function
+    // and the native table then threw on keys.has.
+    for (const role of ["constructor", "toString", "__proto__", "valueOf"]) {
+      expect(nativeConsumesKey(roleEl(role), "ArrowDown"), role).toBe(false);
+    }
+  });
+
   it("an input whose type property is absent is treated as text", () => {
     // The `?? "text"` fallback: an input with no `type` still owns the edit
     // family's navigation keys, so an unrecognized type cannot silently become

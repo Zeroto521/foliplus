@@ -89,8 +89,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
-    line: 414,
-    lines: [414],
+    line: 462,
+    lines: [462],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
@@ -181,9 +181,9 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 390,
+    line: 389,
     lines: [
-      390, 391, 392, 393, 394, 395, 396, 397, 398, 401, 414, 415, 431, 717, 961, 966,
+      389, 390, 391, 392, 393, 394, 395, 396, 397, 400, 413, 414, 430, 716, 960, 965,
     ],
     reason: "container/map listeners are unbound through this lifecycle",
   },
@@ -219,8 +219,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 315,
-    lines: [315],
+    line: 334,
+    lines: [334],
     reason: "marker-color input listener is owned by its style row",
   },
   {
@@ -249,8 +249,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/BaseControl.ts",
-    line: 303,
-    lines: [303, 308],
+    line: 340,
+    lines: [340, 345],
     reason: "BaseControl implements the sanctioned on/onMap/effect listener lifecycle",
   },
 ];
