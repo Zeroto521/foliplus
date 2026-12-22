@@ -4,9 +4,11 @@
 // one keydown listener and one MutationObserver serve every map on the page.
 // This hub is the singleton that owns them (reference counted by managers), so
 // N maps no longer mean N listeners and N observers. It deliberately knows
-// nothing about shortcut matching: each host keeps its own entry list and the
-// hub only forwards events and element-removal cleanups. Cross-map arbitration
-// is layered on top of this single dispatch point, not inside the hosts.
+// nothing about shortcut matching: each host keeps its own entry list and
+// answers the hub's per-event candidate query. The hub owns the one dispatch
+// rule for every event type (collect candidates, order them, exactly one
+// consumes), so cross-map arbitration is layered on this single point rather
+// than being an Escape-only special case inside the hosts.
 //
 // Scope contract: this is a per-runtime-instance singleton, not a
 // per-document one. The foliplus runtime is injected once per page
@@ -14,7 +16,7 @@
 // an independent figure has its own runtime and therefore its own hub, which is
 // the intended isolation (no cross-figure key stealing). The overlay
 // registry integration follows the same contract.
-/** One host's best matching entry for a document Escape, with the fields the
+/** One host's best matching entry for a document event, with the fields the
  *  page-wide ordering compares. The host decides matching; the hub decides the
  *  single winner. */
 interface HubCandidate {
@@ -35,12 +37,10 @@ interface HubCandidate {
 }
 
 interface HubHost {
-  /** Receive one document-level event (the host filters it against its entries). */
-  handleDocumentEvent(event: Event): void;
-  /** Best matching document Escape entries of this host, for the page-wide
-   *  single-consumer arbitration. Empty when the host has none or a native
-   *  control owns the key. */
-  collectEscapeCandidates(event: KeyboardEvent): HubCandidate[];
+  /** Best matching document-level entries of this host for one event, for the
+   *  page-wide single-consumer arbitration. Empty when the host has none or a
+   *  native control owns the key. */
+  collectCandidates(event: Event): HubCandidate[];
   /** Drop the shortcuts created by one `register()` call. */
   unregisterRegistration(registration: number): void;
 }
@@ -82,7 +82,7 @@ const ensureHub = (): PageHub => {
  *  next hub (a later page/runtime instance) starts again from 1. */
 const nextActivationSequence = (): number => ++ensureHub().sequence;
 
-/** The one page-wide Escape order: priority, then container specificity, then
+/** The one page-wide event order: priority, then container specificity, then
  *  map attribution, then LIFO activation, then registration order. */
 const compareCandidates = (a: HubCandidate, b: HubCandidate): number => {
   if (a.priority !== b.priority) return b.priority - a.priority;
@@ -137,20 +137,14 @@ const addDocumentType = (type: string): void => {
   h.docCounts.set(type, count);
   if (count > 1) return;
   const handler = (event: Event): void => {
-    // Escape is a page-level single-consumer key: collect every host's best
-    // candidate, order them once and let exactly one consume the event.
-    if (event.type === "keydown" && (event as KeyboardEvent).key === "Escape") {
-      const candidates: HubCandidate[] = [];
-      for (const host of [...h.hosts]) {
-        candidates.push(...host.collectEscapeCandidates(event as KeyboardEvent));
-      }
-      if (candidates.length === 0) return;
-      candidates.sort(compareCandidates);
-      candidates[0].consume(event);
-      return;
-    }
+    // Every document event is a page-level single-consumer event: collect each
+    // host's best candidates, order them once and let exactly one consume it.
     // Snapshot: a handler may unload a map (and thus leave the hub) mid-dispatch.
-    for (const host of [...h.hosts]) host.handleDocumentEvent(event);
+    const candidates: HubCandidate[] = [];
+    for (const host of [...h.hosts]) candidates.push(...host.collectCandidates(event));
+    if (candidates.length === 0) return;
+    candidates.sort(compareCandidates);
+    candidates[0].consume(event);
   };
   // listener-exempt: the page hub is the single owner of document listeners for every map; the per-type refcount pairs this with removeDocumentType.
   document.addEventListener(type, handler);

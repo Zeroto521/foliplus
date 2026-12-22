@@ -370,3 +370,126 @@ describe("multi-map Escape: ownership", () => {
 // T9 (re-entrancy: a handler that dispatches another Escape) is deferred to
 // the arbitration slice: the queue contract belongs to the page-level
 // dispatcher, not to the per-map managers, so it has nothing to pin yet.
+
+describe("once: one shot only after a match", () => {
+  it("does not burn an element-bound once on a non-matching key", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const map = makeMap();
+    const el = document.createElement("input");
+    document.body.appendChild(el);
+    const handler = vi.fn();
+    cleanups.push(
+      ensureInteraction(map).register("Once", [
+        { key: "Enter", element: el, once: true, handler },
+      ]),
+    );
+
+    // The DOM's native once removes the listener on the first *call*, even
+    // when the key filter inside the handler rejects it.
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    expect(handler).not.toHaveBeenCalled();
+
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies once to a document-level shortcut", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const map = makeMap();
+    const handler = vi.fn();
+    cleanups.push(
+      ensureInteraction(map).register("Once", [{ key: "Enter", once: true, handler }]),
+    );
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+    expect(handler).not.toHaveBeenCalled();
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it("retires only the one-shot entry, not its registration's siblings", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const map = makeMap();
+    const onceHandler = vi.fn();
+    const escapeHandler = vi.fn();
+    cleanups.push(
+      ensureInteraction(map).register("Mixed", [
+        { key: "Enter", once: true, handler: onceHandler },
+        { key: "Escape", handler: escapeHandler },
+      ]),
+    );
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+
+    expect(onceHandler).toHaveBeenCalledTimes(1);
+    expect(escapeHandler).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("document events: exactly one map consumes", () => {
+  it("delivers a pointermove to the attributed map only", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const ha = vi.fn();
+    const hb = vi.fn();
+    cleanups.push(
+      ensureInteraction(a).register("A", [
+        { event: "pointermove", preventDefault: false, handler: ha },
+      ]),
+    );
+    cleanups.push(
+      ensureInteraction(b).register("B", [
+        { event: "pointermove", preventDefault: false, handler: hb },
+      ]),
+    );
+
+    a.getContainer().dispatchEvent(new Event("pointermove", { bubbles: true }));
+
+    // The pointer is over map A: only A's drag/crop handler may see it.
+    expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([1, 0]);
+  });
+
+  it("falls back to the most recently activated map when unattributed", async () => {
+    const { ensureInteraction } = await import("#core/interaction/index.js");
+    const a = makeMap();
+    const b = makeMap();
+    const ha = vi.fn();
+    const hb = vi.fn();
+    cleanups.push(
+      ensureInteraction(a).register("A", [
+        { event: "pointerup", preventDefault: false, handler: ha },
+      ]),
+    );
+    cleanups.push(
+      ensureInteraction(b).register("B", [
+        { event: "pointerup", preventDefault: false, handler: hb },
+      ]),
+    );
+
+    document.dispatchEvent(new Event("pointerup", { bubbles: true }));
+
+    // No map owns the target or the focus: the LIFO activation order decides,
+    // instead of both maps acting on the same pointer event.
+    expect([ha.mock.calls.length, hb.mock.calls.length]).toEqual([0, 1]);
+  });
+});
