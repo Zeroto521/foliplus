@@ -39,6 +39,16 @@ describe("joinUrl", () => {
       "https://b.example.com/x",
     );
   });
+
+  it("resolves a relative URL against the page URL when no base is given", () => {
+    expect(joinUrl(undefined, "/v1/search")).toBe(
+      new URL("/v1/search", window.location.href).toString(),
+    );
+  });
+
+  it("returns an empty URL for an unparsable URL instead of throwing", () => {
+    expect(joinUrl(undefined, "http://[")).toBe("");
+  });
 });
 
 describe("withParams", () => {
@@ -54,6 +64,22 @@ describe("withParams", () => {
 
   it("returns an empty URL unchanged", () => {
     expect(withParams("", { a: "1" })).toBe("");
+  });
+
+  it("resolves a relative URL against the page URL before appending params", () => {
+    expect(withParams("/s?q=x", { format: "json" })).toBe(
+      new URL("/s?q=x&format=json", window.location.href).toString(),
+    );
+  });
+
+  it("resolves a relative URL even when there are no params", () => {
+    expect(withParams("/s?q=x")).toBe(
+      new URL("/s?q=x", window.location.href).toString(),
+    );
+  });
+
+  it("returns an empty URL instead of throwing for an unparsable URL", () => {
+    expect(withParams("http://[", { a: "1" })).toBe("");
   });
 });
 

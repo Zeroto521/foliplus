@@ -16,7 +16,7 @@ const mockMap = {
 } as any;
 
 const jsonResponse = (data: unknown) =>
-  ({ json: () => Promise.resolve(data) }) as Response;
+  ({ ok: true, status: 200, json: () => Promise.resolve(data) }) as Response;
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -472,5 +472,92 @@ describe("error boundary", () => {
     (globalThis.fetch as any).mockRejectedValue(new Error("network"));
     const addr = await reverseGeocode(mockMap, 116.1, 36.1, "en");
     expect(addr).toBe("Lookup failed");
+  });
+
+  it("does not accept a non-2xx response as a result", async () => {
+    (globalThis.fetch as any).mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve([{ lat: "1", lon: "2", display_name: "Error" }]),
+    } as Response);
+    const r = await geocode(mockMap, "HTTP Error Address", "en");
+    expect(r).toBeNull();
+    const addr = await reverseGeocode(mockMap, 117.1, 37.1, "en");
+    expect(addr).toBe("Lookup failed");
+  });
+});
+
+describe("relative and unusable provider URLs", () => {
+  const relative: ProviderConfig = {
+    id: "relative-api",
+    throttle_ms: 0,
+    search: { url: "/search?q={q}", params: { format: "json" } },
+    reverse: { url: "/reverse?lon={lon}&lat={lat}" },
+    normalize: {
+      search: {
+        $first: {
+          $map: {
+            from: { $get: "$.results" },
+            to: {
+              $object: {
+                lng: { $toString: { $get: "$.lon" } },
+                lat: { $toString: { $get: "$.lat" } },
+                display_name: { $get: "$.label" },
+              },
+            },
+          },
+        },
+      },
+      reverse: { $get: "$.label" },
+    },
+  };
+
+  it("resolves a relative search URL against the page URL", async () => {
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse({ results: [{ lon: 1.5, lat: 2.5, label: "Relative Place" }] }),
+    );
+    const r = await geocode(mockMap, "RelativeAddress", "en", relative);
+    expect(r).toEqual({ lng: 1.5, lat: 2.5, display_name: "Relative Place" });
+    const [url] = (globalThis.fetch as any).mock.calls[0];
+    expect(url).toBe(
+      new URL("/search?q=RelativeAddress&format=json", window.location.href).toString(),
+    );
+  });
+
+  it("resolves a relative reverse URL against the page URL", async () => {
+    (globalThis.fetch as any).mockResolvedValue(
+      jsonResponse({ label: "Relative Reverse" }),
+    );
+    const addr = await reverseGeocode(mockMap, 9.9, 4.4, "en", relative);
+    expect(addr).toBe("Relative Reverse");
+    const [url] = (globalThis.fetch as any).mock.calls[0];
+    expect(url).toBe(
+      new URL("/reverse?lon=9.9&lat=4.4", window.location.href).toString(),
+    );
+  });
+
+  it("does not fetch the current page when an operation URL is missing", async () => {
+    const noOps = { id: "no-ops", throttle_ms: 0 } as ProviderConfig;
+    const r = await geocode(mockMap, "No Ops Address", "en", noOps);
+    expect(r).toBeNull();
+    const addr = await reverseGeocode(mockMap, 8.8, 3.3, "en", noOps);
+    expect(addr).toBe("Lookup failed");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("degrades instead of throwing when a provider URL cannot be parsed", async () => {
+    const broken = {
+      id: "broken-url-api",
+      throttle_ms: 0,
+      search: { url: "http://[", params: { a: "1" } },
+      reverse: { url: "http://[" },
+    } as ProviderConfig;
+    await expect(
+      geocode(mockMap, "Broken URL Address", "en", broken),
+    ).resolves.toBeNull();
+    await expect(reverseGeocode(mockMap, 6.6, 1.1, "en", broken)).resolves.toBe(
+      "Lookup failed",
+    );
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 });

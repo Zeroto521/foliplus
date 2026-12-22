@@ -12,10 +12,42 @@ const interpolate = (template: string, vars: Record<string, string | number>): s
       : match,
   );
 
-/** Resolve an operation URL against an optional base URL prefix. */
+/** The page URL that relative provider URLs resolve against. Outside a DOM
+ *  (unit tests in a node environment, SSR) there is no page to resolve
+ *  against, so the primitive reports the URL as unusable instead of inventing
+ *  an origin. */
+const pageUrl = (): string =>
+  typeof window === "undefined" ? "" : (window.location?.href ?? "");
+
+/**
+ * The single URL primitive of the provider layer: parse `url` as an absolute
+ * URL, or resolve it against `baseUrl` when that is given and the input is
+ * relative, and finally against the page URL. Returns null instead of
+ * throwing for an empty/unparsable URL or an unusable explicit base, so a
+ * bad provider config degrades through the caller's error path instead of
+ * crashing it (and never falls through to fetching the current page).
+ */
+const resolveUrl = (url: string, baseUrl?: string): URL | null => {
+  if (!url) return null;
+  try {
+    return new URL(url);
+  } catch {
+    // Relative (or malformed) input: resolution needs a base.
+  }
+  try {
+    return new URL(url, baseUrl || pageUrl());
+  } catch {
+    return null;
+  }
+};
+
+/** Resolve an operation URL against an optional base URL prefix. A relative
+ *  URL with no base resolves against the page URL; an unusable one yields "". */
 const joinUrl = (baseUrl: string | undefined, url: string): string => {
-  if (!baseUrl || /^https?:\/\//i.test(url)) return url;
-  return `${baseUrl.replace(/\/+$/, "")}/${url.replace(/^\/+/, "")}`;
+  if (!url) return "";
+  const base = baseUrl ? normalizeBaseUrl(baseUrl) : "";
+  const joined = base && !resolveUrl(url) ? `${base}/${url.replace(/^\/+/, "")}` : url;
+  return resolveUrl(joined, base || undefined)?.toString() ?? "";
 };
 
 /** Trim a base URL and strip trailing slashes so two spellings of the same
@@ -35,15 +67,23 @@ const normalizeBaseUrl = (baseUrl: string): string =>
 const providerIdentity = (kind: string, baseUrl: string): string =>
   `${kind}@${normalizeBaseUrl(baseUrl)}`;
 
-/** Append static params to a URL (null/undefined values are skipped). */
+/** Append static params to a URL (null/undefined values are skipped). The URL
+ *  is resolved to absolute first (page URL as base); "" means it was empty or
+ *  unusable, so callers must never fetch the result. */
 const withParams = (url: string, params?: Record<string, string | number>): string => {
-  if (!params || url === "") return url;
-  const parsed = new URL(url);
-  for (const [k, v] of Object.entries(params)) {
+  const parsed = resolveUrl(url);
+  if (!parsed) return "";
+  for (const [k, v] of Object.entries(params ?? {})) {
     if (v != null) parsed.searchParams.set(k, String(v));
   }
   return parsed.toString();
 };
+
+/** The error reported when a provider operation cannot produce a request URL
+ *  (operation not configured, or its endpoint unparsable). Shared by the
+ *  runtime geocoder and SearchControl so both degrade with one diagnosis. */
+const noRequestUrlError = (providerKind: string): Error =>
+  new Error(`[foliplus] geocode provider "${providerKind}" produced no request URL`);
 
 /** Coerce an arbitrary value into a `SuggestItem[]` (drops non-array results
  *  and entries whose coordinate strings are not numeric — a malformed custom
@@ -95,6 +135,7 @@ export {
   featuresToItems,
   interpolate,
   joinUrl,
+  noRequestUrlError,
   normalizeBaseUrl,
   providerIdentity,
   toItems,
