@@ -10,6 +10,9 @@ import {
   normalizeFilter,
   pickFilterField,
 } from "#core/layer/index.js";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("HeatmapControl");
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
@@ -26,7 +29,9 @@ const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
   // Refuse loudly instead of sharing it.
   if (isBuiltinFilterSource(sourceId)) {
     throw new Error(
-      `HeatmapControl: filter source "${sourceId}" is reserved (built-in slots: ${Object.values(FILTER_SOURCE).join(", ")})`,
+      log.msg(
+        `filter source "${sourceId}" is reserved (built-in slots: ${Object.values(FILTER_SOURCE).join(", ")})`,
+      ),
     );
   }
   const previous = m.filterHostDisposers.get(sourceId);

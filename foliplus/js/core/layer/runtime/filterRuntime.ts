@@ -253,12 +253,8 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       log.warn(
         `refused filter host for ${layerId}/${source}: the source is already owned by another host`,
       );
-      map.foliplus?.onError?.(
-        FAIL.HOST_CONFLICT,
-        new Error(
-          `filter host conflict for ${layerId}/${source}: unregister the current host first`,
-        ),
-      );
+      const message = `filter host conflict for ${layerId}/${source}: unregister the current host first`;
+      map.foliplus?.onError?.(FAIL.HOST_CONFLICT, new Error(log.msg(message)));
       return () => undefined;
     }
     return accepted;

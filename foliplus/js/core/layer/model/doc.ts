@@ -22,6 +22,10 @@ import {
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
 import { isNonEmptyString } from "./util.js";
+import { createLogger } from "#platform/log.js";
+
+/** Module diagnostics prefix for every message this module logs. */
+const log = createLogger("layer-order");
 
 /** One node of the order document. `name` is only set on folder/group nodes. */
 interface OrderNode {
@@ -310,8 +314,8 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
     .filter(k => orderDepth(doc, k) > ORDER_MAX_DEPTH)
     .sort((a, b) => orderDepth(doc, b) - orderDepth(doc, a));
   if (overDeep.length > 0) {
-    console.warn(
-      `[layer-order] clamped ${overDeep.length} node(s) deeper than ${ORDER_MAX_DEPTH} (leaves promoted to the nearest legal container)`,
+    log.warn(
+      `clamped ${overDeep.length} node(s) deeper than ${ORDER_MAX_DEPTH} (leaves promoted to the nearest legal container)`,
     );
     for (const k of overDeep) {
       const node = doc.nodes[k];
