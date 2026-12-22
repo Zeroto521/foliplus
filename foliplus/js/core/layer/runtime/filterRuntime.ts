@@ -50,9 +50,14 @@ const log = createLogger("filterRuntime");
 
 const FAIL = LAYER_REASON.filter;
 
-const fail = (
-  reason: (typeof LAYER_REASON.filter)[keyof typeof LAYER_REASON.filter],
-): LayerDispatchResult => ({ ok: false, reason });
+/** One of the published `filter.*` failure reasons. */
+type FilterFailureReason =
+  (typeof LAYER_REASON.filter)[keyof typeof LAYER_REASON.filter];
+
+const fail = (reason: FilterFailureReason): LayerDispatchResult => ({
+  ok: false,
+  reason,
+});
 
 /** Structural validation of a caller-supplied filter value (JS callers are
  *  outside the type system). `undefined` is the legal "no filter". */
@@ -200,16 +205,23 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     }
   };
 
+  /** The only place a filter diagnostic reaches the map's error hook. The hook
+   *  is foreign code too: a broken one is worse than none, so it never escapes
+   *  back into the plugin that reported the failure. */
+  const reportError = (reason: FilterFailureReason, error: unknown): void => {
+    try {
+      map.foliplus?.onError?.(reason, error);
+    } catch {
+      // A broken diagnostic hook is worse than none.
+    }
+  };
+
   const reportHostFailure = (failure: FilterHostFailure): void => {
     log.warn(
       `filter host ${failure.operation} failed for ${failure.layerId}/${failure.source} — isolated`,
       failure.cause,
     );
-    try {
-      map.foliplus?.onError?.(FAIL.HOST_ERROR, failure.cause);
-    } catch {
-      // A broken diagnostic hook is worse than none.
-    }
+    reportError(FAIL.HOST_ERROR, failure.cause);
   };
 
   const guarded = <T>(run: () => T, fallback: T): T => {
@@ -253,8 +265,14 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       log.warn(
         `refused filter host for ${layerId}/${source}: the source is already owned by another host`,
       );
-      const message = `filter host conflict for ${layerId}/${source}: unregister the current host first`;
-      map.foliplus?.onError?.(FAIL.HOST_CONFLICT, new Error(log.msg(message)));
+      reportError(
+        FAIL.HOST_CONFLICT,
+        new Error(
+          log.msg(
+            `filter host conflict for ${layerId}/${source}: unregister the current host first`,
+          ),
+        ),
+      );
       return () => undefined;
     }
     return accepted;
@@ -381,7 +399,11 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     },
     invalidateContent(layerId) {
       if (!nonEmpty(layerId)) return;
-      store.invalidateLayer(layerId);
+      // The store runs every host of the layer before it surfaces the first
+      // failure; this boundary reports that failure and absorbs it, so a
+      // content change in one plugin never throws into the caller and never
+      // skips another host's replay.
+      guarded<void>(() => store.invalidateLayer(layerId), undefined);
     },
     hasFilterState(layerId) {
       if (!nonEmpty(layerId)) return false;
