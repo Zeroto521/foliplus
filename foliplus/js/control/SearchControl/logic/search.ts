@@ -19,6 +19,7 @@ import {
   formatAddress,
   lastRequestAt,
   markRequest,
+  noRequestUrlError,
   resolveProvider,
   warnInvalidProvider,
 } from "#core/geocode/index.js";
@@ -343,12 +344,27 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
   ctrl.lastSuggestFetch = Date.now();
   markRequest(provider.id); // share with the runtime geocoder's identity queue
   if (ctrl.suggestAbortController) ctrl.suggestAbortController.abort();
-  ctrl.suggestAbortController = new AbortController();
+  const suggestAbort = new AbortController();
+  ctrl.suggestAbortController = suggestAbort;
   const reqSeq = beginRequest(ctrl, "suggest");
 
-  const suggestRequest = fetchWithTimeout(
-    buildSearchUrl(ctrl, query, AUTOCOMPLETE.MAX_ITEMS),
-    { signal: ctrl.suggestAbortController.signal, headers: provider.headers },
+  // URL construction runs synchronously in the debounce timer, before any
+  // promise exists. A provider that throws (or yields no URL) must become a
+  // rejection on the chain below, or it escapes the timer as an uncaught error.
+  let suggestUrl = "";
+  let suggestError: unknown;
+  try {
+    suggestUrl = buildSearchUrl(ctrl, query, AUTOCOMPLETE.MAX_ITEMS);
+  } catch (error) {
+    suggestError = error;
+  }
+  const suggestRequest = (
+    suggestUrl
+      ? fetchWithTimeout(suggestUrl, {
+          signal: suggestAbort.signal,
+          headers: provider.headers,
+        })
+      : Promise.reject(suggestError ?? noRequestUrlError(provider.kind))
   )
     .then(r => r.json())
     .then((raw: unknown) => {

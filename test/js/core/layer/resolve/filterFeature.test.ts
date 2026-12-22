@@ -134,6 +134,39 @@ describe("buildFilterFeatures — field domain", () => {
     expect(feat.features[1].fields.score).toBe(30);
   });
 
+  it("keeps a string field named like an Object.prototype member", () => {
+    // GeoJSON property names are external. The enum dictionary is a plain
+    // object, so "constructor" resolved to Object.prototype's constructor and
+    // the builder called .add on it.
+    const leaf = makeLeaf("marker", { constructor: "c", toString: "t" });
+    const feat = buildFilterFeatures(group(leaf));
+    expect(feat.features[0].fields.constructor).toBe("c");
+    expect(feat.features[0].fields.toString).toBe("t");
+    expect(feat.enumFields).toEqual(["constructor", "toString"]);
+    expect(feat.enumValues.constructor).toEqual(["c"]);
+    expect(feat.enumValues.toString).toEqual(["t"]);
+  });
+
+  it("keeps a numeric field named like an Object.prototype member", () => {
+    // Same root in the range dictionary: the inherited member was truthy, so
+    // the first value was never recorded as a range.
+    const a = makeLeaf("marker", { constructor: 5 });
+    const b = makeLeaf("marker", { constructor: 9 });
+    const feat = buildFilterFeatures(group(a, b));
+    expect(feat.numericFields).toEqual(["constructor"]);
+    expect(feat.ranges.constructor).toEqual([5, 9]);
+  });
+
+  it("keeps a boolean field named like an Object.prototype member", () => {
+    const leaf = makeLeaf("marker", { valueOf: true });
+    const feat = buildFilterFeatures(group(leaf));
+    expect(feat.enumFields).toEqual(["valueOf"]);
+    expect(feat.enumValues.valueOf).toEqual([
+      booleanEnumLabel(true),
+      booleanEnumLabel(false),
+    ]);
+  });
+
   it("shrinks the range when a later value is below the running minimum", () => {
     // A value below the running minimum rewrites the range low edge.
     const a = makeLeaf("marker", { score: 30 });

@@ -89,8 +89,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/hint.ts",
-    line: 414,
-    lines: [414],
+    line: 462,
+    lines: [462],
     reason: "hint Escape listener is removed through the map unload lifecycle",
   },
   {
@@ -219,8 +219,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 331,
-    lines: [331],
+    line: 334,
+    lines: [334],
     reason: "marker-color input listener is owned by its style row",
   },
   {

@@ -92,12 +92,23 @@ interface ControlEventProducer {
   begin(): ControlEventOperation;
 }
 
+/** The owner facts a claim is bound to: the declarative namespace plus the
+ *  runtime id core allocated for it. */
+interface ClaimOwner {
+  readonly ownerId: number;
+  readonly namespace: string;
+}
+
+/** A claim attempt: granted, or refused with the owner that holds it. */
+type ClaimOutcome =
+  { readonly ok: true } | { readonly ok: false; readonly holder: ClaimOwner };
+
 /** The bus-facing half a producer needs. */
 interface ProducerTransport {
   emit(event: string, payload: unknown, origin: EventOrigin): void;
   declarePolicy(event: string, policy: EventPolicy): void;
-  claimEvent(event: string, policy: EventPolicy, ownerId: number): boolean;
-  unclaimEvent(event: string, ownerId: number): void;
+  claimEvent(event: string, policy: EventPolicy, owner: ClaimOwner): ClaimOutcome;
+  unclaimEvent(event: string, owner: ClaimOwner): void;
 }
 
 /** One validated delivery, already resolved to its wire name. */
@@ -122,8 +133,9 @@ const eventValues: ReadonlySet<string> = new Set(Object.values(EVENTS));
 const isControlEvent = (name: string): name is ControlEventName =>
   eventValues.has(name) && !Object.hasOwn(EVENT_POLICY, name);
 
-/** Why `channel` is not a legal local name under `namespace`, or null. */
-const channelProblem = (namespace: string, channel: string): string | null => {
+/** Why `channel` is not a legal local name, or null. The wire length is
+ *  bounded by the separate namespace (64) and channel (48) caps. */
+const channelProblem = (channel: string): string | null => {
   if (!CHANNEL_PATTERN.test(channel)) {
     return `channel "${channel}" must match ${CHANNEL_PATTERN.source}`;
   }
@@ -143,7 +155,9 @@ type PayloadCheck =
  *  measured in UTF-16 code units. */
 const checkedPayload = (value: unknown): PayloadCheck => {
   let nodes = 0;
-  const seen = new Set<object>();
+  // The recursion stack, not every object ever visited: a DAG that references
+  // one object twice is legal JSON, only a cycle is not.
+  const stack = new Set<object>();
   const walk = (current: unknown, depth: number, path: string): string | null => {
     nodes += 1;
     if (nodes > MAX_NODES) return `${path}: more than ${MAX_NODES} nodes`;
@@ -159,8 +173,13 @@ const checkedPayload = (value: unknown): PayloadCheck => {
     if (typeof current !== "object") {
       return `${path}: unsupported ${typeof current}`;
     }
-    if (seen.has(current)) return `${path}: circular reference`;
-    seen.add(current);
+    if (stack.has(current)) return `${path}: circular reference`;
+    stack.add(current);
+    const problem = walkObject(current, depth, path);
+    stack.delete(current);
+    return problem;
+  };
+  const walkObject = (current: object, depth: number, path: string): string | null => {
     if (Array.isArray(current)) {
       if (depth > MAX_DEPTH) return `${path}: deeper than ${MAX_DEPTH}`;
       for (let index = 0; index < current.length; index += 1) {
@@ -190,7 +209,10 @@ const checkedPayload = (value: unknown): PayloadCheck => {
 const frozenCopy = (value: unknown): unknown => {
   if (Array.isArray(value)) return Object.freeze(value.map(frozenCopy));
   if (value !== null && typeof value === "object") {
-    const copy: Record<string, unknown> = {};
+    // Keep a null prototype: validation accepts it, so the copy must not
+    // silently promote it to Object.prototype.
+    const copy: Record<string, unknown> =
+      Object.getPrototypeOf(value) === null ? Object.create(null) : {};
     for (const [key, child] of Object.entries(value)) copy[key] = frozenCopy(child);
     return Object.freeze(copy);
   }
@@ -229,12 +251,14 @@ const createProducer = (
   const deactivate = (): void => {
     if (!active) return;
     active = false;
-    for (const event of owned) transport.unclaimEvent(event, ownerId);
+    for (const event of owned) transport.unclaimEvent(event, context.identity);
     owned.clear();
   };
 
+  const isLive = (): boolean => active && context.isActive();
+
   const allowed = (): boolean => {
-    if (active && context.isActive()) return true;
+    if (isLive()) return true;
     log.warn(
       `inactive event producer for "${namespace}" (owner ${ownerId}) ignored the call`,
     );
@@ -271,7 +295,18 @@ const createProducer = (
       if (args.length !== 1) {
         return misuse(`${nameOrChannel} takes exactly one payload`);
       }
-      deliver({ event: nameOrChannel, payload: args[0], withPayload: true });
+      // Component-owned events go through the same JSON contract as a
+      // declared channel: validated, then delivered as a frozen copy.
+      const checked = checkedPayload(args[0]);
+      if (!checked.ok) {
+        log.warn(`invalid payload for "${nameOrChannel}": ${checked.reason}`);
+        return { kind: "ignored" };
+      }
+      deliver({
+        event: nameOrChannel,
+        payload: frozenCopy(checked.value),
+        withPayload: true,
+      });
       return { kind: "ok" };
     }
     const mode = contracts.get(nameOrChannel);
@@ -317,7 +352,7 @@ const createProducer = (
     },
     declare: contract => {
       if (!allowed()) return false;
-      const problem = channelProblem(namespace, contract.channel);
+      const problem = channelProblem(contract.channel);
       if (problem) {
         log.warn(problem);
         return false;
@@ -344,9 +379,12 @@ const createProducer = (
         );
       }
       if (owned.has(name)) return true;
-      if (!transport.claimEvent(name, policy, ownerId)) {
+      const claim = transport.claimEvent(name, policy, context.identity);
+      if (!claim.ok) {
         throw new Error(
-          log.msg(`event "${name}" is already claimed by another active owner`),
+          log.msg(
+            `event "${name}" is already claimed by owner "${claim.holder.namespace}", not "${namespace}"`,
+          ),
         );
       }
       owned.add(name);
@@ -359,8 +397,53 @@ const createProducer = (
     begin: () => {
       const queue: Delivery[] = [];
       let failure: unknown;
+      // One-shot: settle closes the operation; a repeated settle returns the
+      // recorded outcome and never replays the queue.
+      let settling = false;
+      let outcome: ControlEventOutcome | undefined;
+      const settle = (): ControlEventOutcome => {
+        if (settling) {
+          return {
+            ok: false,
+            error: new Error(log.msg("event operation is already settling")),
+          };
+        }
+        if (outcome !== undefined) return outcome;
+        settling = true;
+        try {
+          let firstError: unknown = failure;
+          if (failure === undefined) {
+            for (const delivery of queue) {
+              // The owner may have been released after produce validated it.
+              if (!isLive()) {
+                firstError = new Error(
+                  log.msg(
+                    `event operation for "${namespace}" stopped: the owner was released before settle`,
+                  ),
+                );
+                break;
+              }
+              try {
+                send(delivery);
+              } catch (error) {
+                firstError ??= error;
+              }
+            }
+          }
+          queue.length = 0;
+          outcome =
+            firstError === undefined ? { ok: true } : { ok: false, error: firstError };
+          return outcome;
+        } finally {
+          settling = false;
+        }
+      };
       const operation: ControlEventOperation = {
         produce: ((nameOrChannel: string, ...args: unknown[]) => {
+          if (outcome !== undefined || settling) {
+            log.warn(`event operation for "${namespace}" is settled; produce ignored`);
+            return operation;
+          }
           const result = validated(nameOrChannel, args, delivery =>
             queue.push(delivery),
           );
@@ -370,20 +453,7 @@ const createProducer = (
           }
           return operation;
         }) as ControlEventOperation["produce"],
-        settle: () => {
-          if (failure !== undefined) return { ok: false, error: failure };
-          let firstError: unknown;
-          for (const delivery of queue) {
-            try {
-              send(delivery);
-            } catch (error) {
-              firstError ??= error;
-            }
-          }
-          return firstError === undefined
-            ? { ok: true }
-            : { ok: false, error: firstError };
-        },
+        settle,
       };
       return operation;
     },
@@ -394,4 +464,4 @@ const createProducer = (
 };
 
 export { createProducer };
-export type { ComponentEventClaim, ControlEventProducer };
+export type { ClaimOutcome, ClaimOwner, ComponentEventClaim, ControlEventProducer };

@@ -205,7 +205,10 @@ const nativeClass = (el: Element | null): NativeClass => {
   if (tag === "button" || tag === "summary") return "activate";
   if (tag === "a" && el.hasAttribute("href")) return "link";
   const role = el.getAttribute("role");
-  if (role && ROLE_CLASSES[role]) return ROLE_CLASSES[role];
+  // Own keys only: a DOM role is external, and a plain table would answer
+  // inherited names ("constructor", "toString") with Object.prototype
+  // members that the native table below cannot index.
+  if (role && Object.hasOwn(ROLE_CLASSES, role)) return ROLE_CLASSES[role];
   if (isEditableEl(el)) return "editable";
   return "none";
 };
