@@ -1,12 +1,14 @@
 // test/js/core/layer/runtime/filterRuntime.change - the core runtime is the
 // single LAYER_FILTER_CHANGED emitter: one notification per top-level changed
 // command, none for a no-op/invalid/unchanged one, and one for a nested write.
+// Host failures on the content-invalidation path stay isolated from each other.
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
   type FilterRecord,
   type FilterSourceHost,
+  LAYER_REASON,
   type LayerFilter,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
@@ -33,7 +35,7 @@ const memoryAdapter = () => {
 const mapOf = () => ({
   getContainer: () => ({ id: "change-map" }),
   on: () => undefined,
-  foliplus: {},
+  foliplus: {} as { onError?: (event: string, error: unknown) => void },
 });
 
 const runtimeOf = (map: ReturnType<typeof mapOf>): FilterRuntime =>
@@ -157,5 +159,61 @@ describe("filterRuntime - one filter-change notification", () => {
     register(runtime, "p", hostOf());
     runtime.dispatchFilter(filter("p", RANGE), alwaysExists);
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("filterRuntime - host failure isolation", () => {
+  it("reports a throwing host on content invalidation and still replays the other hosts", () => {
+    const map = mapOf();
+    const onError = vi.fn();
+    map.foliplus.onError = onError;
+    const runtime = runtimeOf(map);
+    const invalidateBoom = hostOf({
+      invalidate: vi.fn(() => {
+        throw new Error("invalidate boom");
+      }),
+    });
+    const applyBoom = hostOf({
+      apply: vi.fn(() => {
+        throw new Error("apply boom");
+      }),
+    });
+    const healthy = hostOf();
+    register(runtime, "heatmap", invalidateBoom);
+    register(runtime, "measure", applyBoom);
+    register(runtime, "generic", healthy);
+    runtime.restore("L1", "heatmap", RANGE);
+    runtime.restore("L1", "measure", RANGE);
+    runtime.restore("L1", "generic", RANGE);
+
+    // The first host throws from invalidate(); the old walk aborts there.
+    runtime.invalidateContent("L1");
+
+    // Every host after the failing one still dropped its memo and replayed.
+    expect(invalidateBoom.invalidate).toHaveBeenCalledTimes(1);
+    expect(applyBoom.invalidate).toHaveBeenCalledTimes(1);
+    expect(applyBoom.apply).toHaveBeenCalledWith(RANGE);
+    expect(healthy.invalidate).toHaveBeenCalledTimes(1);
+    expect(healthy.apply).toHaveBeenCalledWith(RANGE);
+    // The first failure reaches the diagnostic hook with the public reason.
+    expect(onError).toHaveBeenCalledWith(
+      LAYER_REASON.filter.HOST_ERROR,
+      expect.any(Error),
+    );
+  });
+
+  it("keeps a throwing onError hook from escaping a rejected host registration", () => {
+    const map = mapOf();
+    map.foliplus.onError = () => {
+      throw new Error("hook boom");
+    };
+    const runtime = runtimeOf(map);
+    register(runtime, "p", hostOf());
+    // The second registration is a conflict: it reports through the hook.
+    const refused = register(runtime, "p", hostOf());
+    expect(typeof refused).toBe("function");
+    refused();
+    // The refused registration never displaced the accepted host.
+    expect(runtime.getFilterSlot("L1", "p")).not.toBeNull();
   });
 });
