@@ -4,7 +4,7 @@
 // drives every rejected shape (V1/V3/V4/V5/V6/V7) plus the masked-comment and
 // allowlist probes, so the guard cannot go decorative.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -82,6 +82,17 @@ describe("cli-entry guard: the real tree", () => {
     });
     expect(r.stdout).not.toContain("violation");
     expect(r.status).toBe(0);
+  });
+
+  it("is wired into the lint chain before eslint", () => {
+    // An unwired guard is the form-class-literal no-op again: assert the
+    // package.json step exists and runs before eslint can hide its exit code.
+    const pkg = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, "package.json"), "utf8"),
+    ) as { scripts: Record<string, string> };
+    const lint = pkg.scripts.lint;
+    expect(lint).toContain("node script/check/cli-entry.mjs");
+    expect(lint.indexOf("eslint")).toBeGreaterThan(lint.indexOf("cli-entry"));
   });
 });
 
