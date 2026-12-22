@@ -176,6 +176,7 @@
 - `ExportControl`: an exported GeoTIFF is georeferenced north-up, so GIS tools no longer show the image vertically flipped ([#2462](https://github.com/Zeroto521/foliplus/pull/2462))
 - `ExportControl`: an exported GeoTIFF carries a standards-compliant Adobe Deflate strip and explicit 3-band sample metadata, so geotiff.js, Pillow/libtiff and other TIFF readers decode its pixels ([#2463](https://github.com/Zeroto521/foliplus/pull/2463))
 - `LayerControl`: an open attrs panel refreshes every row on each content change - the built-in type, feature count, created and updated rows as well as the third-party meta rows - instead of freezing after the first event ([#2464](https://github.com/Zeroto521/foliplus/pull/2464))
+- `MeasureControl`: `label_show=False` keeps its chips hidden across collision plans and map moves instead of being restored on the next frame ([#2465](https://github.com/Zeroto521/foliplus/pull/2465))
 - `platform/storage`: the shared runtime publishes `scopedStorageKey`, `loadRecord`, `saveRecord` and `removeRecord` on `window.foliplus.platform.storage` again, so custom inline controls can reach the `loadRecord`/`saveRecord` replacements named when `createPersisted` was removed ([#2468](https://github.com/Zeroto521/foliplus/pull/2468))
 
 ## [v0.4.1] (2026-10-18)
