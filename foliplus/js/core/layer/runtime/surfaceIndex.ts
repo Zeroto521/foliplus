@@ -14,10 +14,29 @@
 // into a Jinja2 template at render time (see PaneManager's header for the
 // comment-tag failure this avoids: `{` immediately followed by `#`).
 import type { LayerSurface } from "./layerSurface.js";
-import { readonlyMapOf } from "./readonlyMap.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("SurfaceIndex");
+
+/** Read-only view of `map` with a stable identity per call site.
+ *
+ *  A facade, not a `Map` instance and not a Proxy: a Proxy over a Map breaks
+ *  every method's internal-slot check. It keeps the live reads and has no
+ *  write methods at all, so "read-only" is structural rather than an
+ *  annotation the runtime ignores. Local because this index is its only
+ *  consumer today; a second one is the moment to lift it to a shared module. */
+const readonlyMapOf = <K, V>(map: Map<K, V>): ReadonlyMap<K, V> => ({
+  get size() {
+    return map.size;
+  },
+  get: key => map.get(key),
+  has: key => map.has(key),
+  keys: () => map.keys(),
+  values: () => map.values(),
+  entries: () => map.entries(),
+  forEach: (callback, thisArg) => map.forEach(callback, thisArg),
+  [Symbol.iterator]: () => map.entries(),
+});
 
 class SurfaceIndex {
   /** id -> surface, the authoritative direction. Private: reads go through

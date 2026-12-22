@@ -7,6 +7,12 @@ import {
   normalizeFolderName,
 } from "#core/layer/index.js";
 
+/** Test-only handle on the private index: the repair backstop heals a state no
+ *  public write can create, and a production seam for it would be a second
+ *  writer outside `commitItems` (which the multi-write guard rejects). */
+const indexOf = (reg: LayerRegistry): Map<string, LayerRecord> =>
+  (reg as unknown as { byId: Map<string, LayerRecord> }).byId;
+
 describe("LayerRegistry", () => {
   let registry: LayerRegistry;
 
@@ -365,7 +371,7 @@ describe("LayerRegistry", () => {
       // and the upsert is re-applied against the rebuilt state.
       registry.replace([]);
       const ghost = { id: "overlay1", role: "overlay" } as unknown as LayerRecord;
-      registry.seedIndexEntry(ghost);
+      indexOf(registry).set("overlay1", ghost);
       const recovered = registry.createLayerInfo({ id: "overlay1", name: "Recovered" });
       registry.upsert(recovered);
 
@@ -385,7 +391,7 @@ describe("LayerRegistry", () => {
       // instead of appending a second entry with the same id.
       const stale = registry.get("overlay1")!;
       registry.replace([registry.createLayerInfo({ id: "overlay1", name: "Live" })]);
-      registry.seedIndexEntry(stale);
+      indexOf(registry).set("overlay1", stale);
       const updated = registry.createLayerInfo({ id: "overlay1", name: "Updated" });
       registry.upsert(updated);
 
@@ -524,7 +530,7 @@ describe("LayerRegistry", () => {
       // The list is the truth: an id that only the index knows is returned to
       // the caller and committed away, never left as a ghost.
       const ghost = { id: "ghost", role: "overlay" } as unknown as LayerRecord;
-      registry.seedIndexEntry(ghost);
+      indexOf(registry).set("ghost", ghost);
       expect(registry.remove("ghost")).toBe(ghost);
       expect(registry.get("ghost")).toBeUndefined();
       expect(registry.size).toBe(3);
@@ -941,7 +947,7 @@ describe("LayerRegistry layerIds", () => {
       () => {
         const reg = new LayerRegistry([info("a")]);
         reg.replace([]);
-        reg.seedIndexEntry(info("a"));
+        indexOf(reg).set("a", info("a"));
         return reg;
       },
       reg => void reg.upsert(info("a")),

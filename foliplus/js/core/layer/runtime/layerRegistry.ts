@@ -126,7 +126,7 @@ const carrierFor = (
  * **Internal (Manager only, not for external use):**
  *   `createLayerInfo` / `upsert` / `prepend` / `insertAt` / `remove`
  *   `moveToFront` / `replace` / `clear` / `normalizeGroups`
- *   `canReorderBetween` / `seedIndexEntry` / `view`
+ *   `canReorderBetween` / `view`
  *
  * External callers must use the Manager API for mutations:
  *   `api.registerLayer({...})`   — insert/update
@@ -436,14 +436,6 @@ class LayerRegistry {
    *  entry a gesture started with. */
   indexOfId(id: string): number {
     return this.positionById.get(id) ?? -1;
-  }
-
-  /** @internal Test seam for the repair backstop: seed one index row the list
-   *  does not carry, reproducing a lost delete. No production caller - the
-   *  index is private, so this named seam is the only test entry and
-   *  `commitItems` heals the disagreement on the next write. */
-  seedIndexEntry(entry: LayerRecord): void {
-    this.byId.set(entry.id, entry);
   }
 
   /** First position the base role may occupy. With no base yet the role is
