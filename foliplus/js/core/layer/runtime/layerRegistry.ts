@@ -138,8 +138,14 @@ class LayerRegistry {
    *  the registry's life (the read-only views proxy it), so every write is an
    *  in-place splice and every derived structure is rebuilt by `commitItems`.
    *  Private on purpose: external code reads the read-only `items` / `layers`
-   *  views and cannot desynchronise the index behind them. */
-  #items: LayerRecord[];
+   *  views instead of writing the index behind them.
+   *
+   *  TypeScript `private`, never an ES `#` field: the shared runtime is inlined
+   *  into a Jinja2 template at render time, and minification drops the space in
+   *  `class X { #f` to `class e{#f` — `{#` starts a Jinja comment and the render
+   *  aborts with "Missing end of comment tag". Keeping the codebase
+   *  Jinja-inert means nobody has to know which bundle a module ends up in. */
+  private list: LayerRecord[];
   /** id → entry. Rebuilt from the list by every commit; never a second source. */
   byId: Map<string, LayerRecord>;
   /** id → live array position. Rebuilt by every commit so the drag hot path
@@ -157,12 +163,12 @@ class LayerRegistry {
   private view: LayerRecord[];
 
   constructor(data: LayerRecord[] = [], map?: L.Map) {
-    this.#items = data.map(l => this.createLayerInfo(l, undefined, map));
+    this.list = data.map(l => this.createLayerInfo(l, undefined, map));
     this.byId = new Map();
     this.positionById = new Map();
     this.baseIndex = -1;
     this.view = this.createReadonlyView();
-    this.commitItems(this.#items);
+    this.commitItems(this.list);
     // The id -> layer truth lives in this registry, but `findLayer` has no way
     // back from the map; bridge it once per registry. Registration-time
     // lookups still miss (the entries are not in byId yet) and keep the
@@ -337,10 +343,10 @@ class LayerRegistry {
     // of the contract. `next` may be this list itself (a pure rebuild).
     this.positionById.clear();
     for (let i = 0; i < next.length; i++) {
-      this.#items[i] = next[i];
+      this.list[i] = next[i];
       this.positionById.set(next[i].id, i);
     }
-    this.#items.length = next.length;
+    this.list.length = next.length;
     this.byId = byId;
     this.baseIndex = baseIndex;
     this.partitioned = partitioned;
@@ -354,7 +360,7 @@ class LayerRegistry {
 
   /** Create a read-only proxy over the internal array. */
   createReadonlyView() {
-    return new Proxy(this.#items, {
+    return new Proxy(this.list, {
       set() {
         throw new TypeError(log.msg("layers is read-only, mutate via API"));
       },
@@ -387,17 +393,17 @@ class LayerRegistry {
   }
 
   get size() {
-    return this.#items.length;
+    return this.list.length;
   }
 
   /** The ordered ids as one frozen array per revision. Callers must re-read it
    *  after a mutation; a held array is the previous revision's answer. */
   get layerIds(): readonly string[] {
-    return (this.idsView ??= Object.freeze(this.#items.map(l => l.id)));
+    return (this.idsView ??= Object.freeze(this.list.map(l => l.id)));
   }
 
   at(i: number) {
-    return this.#items[i];
+    return this.list[i];
   }
 
   get(id: string) {
@@ -418,7 +424,7 @@ class LayerRegistry {
   }
 
   indexOf(layerInfo: LayerRecord) {
-    return this.#items.indexOf(layerInfo);
+    return this.list.indexOf(layerInfo);
   }
 
   /** Live array position of an id, or -1. Identity still belongs to `at()`:
@@ -432,7 +438,7 @@ class LayerRegistry {
    *  empty and starts at the end, so the only legal base insertion is an
    *  append — never in front of the overlay role. */
   private baseBlockStart(): number {
-    return this.baseIndex === -1 ? this.#items.length : this.baseIndex;
+    return this.baseIndex === -1 ? this.list.length : this.baseIndex;
   }
 
   /** Reject an id that is already registered. `prepend` / `insertAt` are
@@ -463,7 +469,7 @@ class LayerRegistry {
 
   /** Iterate in order (keeps `for...of` and spread working). */
   [Symbol.iterator]() {
-    return this.#items[Symbol.iterator]();
+    return this.list[Symbol.iterator]();
   }
 
   /** Insert or update in place — never reorders an existing layer, and
@@ -482,7 +488,7 @@ class LayerRegistry {
       // the placement gate and the commit.
       this.insertAt(
         layerInfo,
-        layerInfo.role === ROLE.BASE ? this.#items.length : this.baseBlockStart(),
+        layerInfo.role === ROLE.BASE ? this.list.length : this.baseBlockStart(),
       );
       return layerInfo;
     }
@@ -493,28 +499,28 @@ class LayerRegistry {
         ),
       );
     }
-    const idx = this.#items.indexOf(existing);
+    const idx = this.list.indexOf(existing);
     if (idx === -1) {
       // The id and the list disagree (a lost delete, a bad replace). The list
       // is the truth: rebuild the derived state from it first, then re-apply
       // this upsert against the rebuilt registry, never against the ghost.
-      this.commitItems(this.#items);
+      this.commitItems(this.list);
       const owner = this.byId.get(layerInfo.id);
       if (!owner) {
         this.insertAt(
           layerInfo,
-          layerInfo.role === ROLE.BASE ? this.#items.length : this.baseBlockStart(),
+          layerInfo.role === ROLE.BASE ? this.list.length : this.baseBlockStart(),
         );
         return layerInfo;
       }
-      const next = this.#items.slice();
-      next[this.#items.indexOf(owner)] = layerInfo;
+      const next = this.list.slice();
+      next[this.list.indexOf(owner)] = layerInfo;
       this.commitItems(next);
       return layerInfo;
     }
     // An in-place swap keeps the slot and cannot change the role (the gate
     // above), so the commit re-derives the same order and boundary.
-    const next = this.#items.slice();
+    const next = this.list.slice();
     next[idx] = layerInfo;
     this.commitItems(next);
     return layerInfo;
@@ -532,7 +538,7 @@ class LayerRegistry {
         ),
       );
     }
-    this.commitItems([layerInfo, ...this.#items]);
+    this.commitItems([layerInfo, ...this.list]);
     return layerInfo;
   }
 
@@ -542,9 +548,9 @@ class LayerRegistry {
    *  already in the registry is refused — updates belong to `upsert`. */
   insertAt(layerInfo: LayerRecord, idx: number): LayerRecord {
     this.assertNewId("insertAt", layerInfo.id);
-    assertIndex("insertAt", idx, this.#items.length);
+    assertIndex("insertAt", idx, this.list.length);
     this.assertPlacement("insertAt", layerInfo, idx);
-    const next = this.#items.slice();
+    const next = this.list.slice();
     next.splice(idx, 0, layerInfo);
     this.commitItems(next);
     return layerInfo;
@@ -553,13 +559,13 @@ class LayerRegistry {
   remove(id: string): LayerRecord | null {
     const layerInfo = this.byId.get(id);
     if (!layerInfo) return null;
-    const idx = this.#items.indexOf(layerInfo);
+    const idx = this.list.indexOf(layerInfo);
     if (idx === -1) {
       // Index-only entry: the list is the truth, so one commit drops it.
-      this.commitItems(this.#items);
+      this.commitItems(this.list);
       return layerInfo;
     }
-    const next = this.#items.slice();
+    const next = this.list.slice();
     next.splice(idx, 1);
     this.commitItems(next);
     return layerInfo;
@@ -571,7 +577,7 @@ class LayerRegistry {
   moveToFront(id: string): LayerRecord | null {
     const layerInfo = this.byId.get(id);
     if (!layerInfo) return null;
-    const idx = this.#items.indexOf(layerInfo);
+    const idx = this.list.indexOf(layerInfo);
     if (idx <= 0) return layerInfo;
     if (layerInfo.role === ROLE.BASE) {
       throw new Error(
@@ -580,7 +586,7 @@ class LayerRegistry {
         ),
       );
     }
-    const next = this.#items.slice();
+    const next = this.list.slice();
     const [moved] = next.splice(idx, 1);
     next.unshift(moved);
     // The moved overlay may have sat after the base role (registration order),
@@ -614,7 +620,7 @@ class LayerRegistry {
     const display = ordered
       .map(id => this.byId.get(id))
       .filter((info): info is LayerRecord => info !== undefined)
-      .concat(this.#items.filter(info => !orderSet.has(info.id)));
+      .concat(this.list.filter(info => !orderSet.has(info.id)));
     // `z` is the role ladder (resolve builds it role by role), so the tail may
     // only add a layer the doc does not name yet; keeping the tail inside its
     // role block keeps the partition instead of stranding an overlay after the
@@ -632,9 +638,9 @@ class LayerRegistry {
   canReorderBetween(fromIdx: number, toIdx: number): boolean {
     if (fromIdx == null || toIdx == null) return false;
     if (fromIdx < 0 || toIdx < 0) return false;
-    if (fromIdx >= this.#items.length || toIdx >= this.#items.length) return false;
-    const from = this.#items[fromIdx];
-    const to = this.#items[toIdx];
+    if (fromIdx >= this.list.length || toIdx >= this.list.length) return false;
+    const from = this.list[fromIdx];
+    const to = this.list[toIdx];
     if (!from || !to) return false;
     if (from.role !== to.role) return false;
 
@@ -642,7 +648,7 @@ class LayerRegistry {
     const hasBase = firstBaseIdx !== -1;
 
     if (from.role !== ROLE.BASE) {
-      const overlayEnd = hasBase ? firstBaseIdx - 1 : this.#items.length - 1;
+      const overlayEnd = hasBase ? firstBaseIdx - 1 : this.list.length - 1;
       return fromIdx <= overlayEnd && toIdx <= overlayEnd;
     }
     return hasBase && fromIdx >= firstBaseIdx && toIdx >= firstBaseIdx;
