@@ -54,11 +54,11 @@ describe("order-doc depth clamp diagnostics", () => {
     };
     sanitizeOrderDoc(doc);
     // The prefix comes from createLogger, not a hand-written literal.
-    expect(loggerNames).toContain("layer-order");
+    expect(loggerNames).toContain("OrderDoc");
     expect(warn).toHaveBeenCalledTimes(1);
     const message = String(warn.mock.calls[0][0]);
-    expect(message).toMatch(/^\[layer-order\] clamped 1 node\(s\) deeper than 3 /);
-    expect(message.match(/\[layer-order\]/g)).toHaveLength(1);
+    expect(message).toMatch(/^\[OrderDoc\] clamped 1 node\(s\) deeper than 3 /);
+    expect(message.match(/\[OrderDoc\]/g)).toHaveLength(1);
     warn.mockRestore();
   });
 });

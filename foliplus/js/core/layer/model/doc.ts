@@ -25,7 +25,7 @@ import { isNonEmptyString } from "./util.js";
 import { createLogger } from "#platform/log.js";
 
 /** Module diagnostics prefix for every message this module logs. */
-const log = createLogger("layer-order");
+const log = createLogger("OrderDoc");
 
 /** One node of the order document. `name` is only set on folder/group nodes. */
 interface OrderNode {

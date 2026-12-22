@@ -12,8 +12,6 @@ import {
 } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("HeatmapControl");
-
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
 /** Register the shared host under a source's (layerId, name) key. A
@@ -28,6 +26,9 @@ const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
   // those ids would silently read and write the built-in persisted slot.
   // Refuse loudly instead of sharing it.
   if (isBuiltinFilterSource(sourceId)) {
+    // The component's own CONFIG owns the diagnostic name; the manager's
+    // narrowed config is the per-instance source of it.
+    const log = createLogger(m.config.name);
     throw new Error(
       log.msg(
         `filter source "${sourceId}" is reserved (built-in slots: ${Object.values(FILTER_SOURCE).join(", ")})`,

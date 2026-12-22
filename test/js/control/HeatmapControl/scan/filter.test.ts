@@ -1161,12 +1161,23 @@ describe("HeatmapManager — reserved filter source ids", () => {
     const manager = seedable({ ...RANGE });
     // Built-in slots own the bare names; a heatmap source with one of those
     // ids would silently share their persisted namespace.
-    expect(() => manager.ensureFilterHost("measure")).toThrow(
-      /^\[HeatmapControl\] filter source "measure" is reserved \(built-in slots: /,
-    );
-    expect(() => manager.ensureFilterHost("generic")).toThrow(
-      /^\[HeatmapControl\] filter source "generic" is reserved/,
-    );
+    const refusal = (sourceId: string): string => {
+      try {
+        manager.ensureFilterHost(sourceId);
+      } catch (error) {
+        return (error as Error).message;
+      }
+      throw new Error(`expected "${sourceId}" to be refused`);
+    };
+    for (const sourceId of ["measure", "generic"]) {
+      const message = refusal(sourceId);
+      // The prefix follows the manager's CONFIG name (the setup-time global is
+      // a different control), exactly once.
+      expect(message).toMatch(/^\[HeatmapControl\] filter source /);
+      expect(message.match(/\[HeatmapControl\]/g)).toHaveLength(1);
+      expect(message).not.toContain("[foliplus]");
+      expect(message).toContain(`"${sourceId}" is reserved`);
+    }
     // An ordinary layer id still registers.
     manager.ensureFilterHost("pts");
     expect(fsSources(manager, manager.layerId)).toContain("pts");
