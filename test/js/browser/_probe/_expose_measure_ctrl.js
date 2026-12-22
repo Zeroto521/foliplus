@@ -12,7 +12,9 @@
   // owner namespace's last segment (componentIdentity derives both from one
   // stem), and scopedStorageKey is the published platform helper. Deriving the
   // two live values avoids copying the key literal out of the bundle.
-  const stem = String(ctrl.constructor.ownerNamespace || "").split(".").pop();
+  const stem = String(ctrl.constructor.ownerNamespace || "")
+    .split(".")
+    .pop();
   if (stem) {
     window.__measureStorageKey = window.foliplus.platform.storage.scopedStorageKey(
       ctrl._map,
