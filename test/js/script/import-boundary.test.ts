@@ -252,10 +252,22 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "own test of the core filter-change notification; the public LayerAPI has no direct handle to this internal entry, so it uses the same reviewed exception as filterRuntime.test.ts",
   },
   {
+    file: "core/layer/runtime/filterRuntime.persistence.test.ts",
+    spec: "#core/layer/runtime/filterRuntime.js",
+    reason:
+      "per-map persistence and adapter-binding aspect of the filter runtime; the public LayerAPI has no direct handle to the binding entry, so it uses the same reviewed exception as filterRuntime.test.ts",
+  },
+  {
     file: "core/layer/runtime/filterStore.test.ts",
     spec: "#core/layer/runtime/filterStore.js",
     reason:
       "unit test of the internal store implementation; the store is deliberately absent from the public barrel after v7",
+  },
+  {
+    file: "core/layer/model/filterParse.test.ts",
+    spec: "#core/layer/model/filterParse.js",
+    reason:
+      "own test of the shared filter schema gate; normalizeFilterInput stays off the public barrel because its only production consumer imports it relatively, so a barrel re-export would be dead",
   },
   {
     file: "filter-store.fixture.ts",
