@@ -225,7 +225,7 @@ describe("BaseControl", () => {
       }
       const after = new AfterCtrl();
       after._map = map;
-      expect(() => after.onAdd()).not.toThrow();
+      expect(after.onAdd()).toBeInstanceOf(HTMLElement);
       after.onRemove();
     } finally {
       holder.onRemove();

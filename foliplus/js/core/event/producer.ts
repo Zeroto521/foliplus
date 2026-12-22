@@ -12,7 +12,7 @@ import type {
 } from "../controlIdentity.js";
 import {
   EVENTS,
-  EVENT_POLICY,
+  type EVENT_POLICY,
   EVENT_POLICY_KIND,
   type EventPolicy,
   ORIGIN_KIND,
