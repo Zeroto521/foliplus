@@ -170,7 +170,7 @@ describe("cli-entry guard: accepted shapes", () => {
 
   it("does not mistake a quote inside a regex for a string", () => {
     // A naive masker flips parity here and stops seeing the real entry line.
-    const src = "const Q = /[\"']/;\n" + V1;
+    const src = `const Q = /["']/;\n${V1}`;
     expect(checkSource(src)).toHaveLength(1);
   });
 });
