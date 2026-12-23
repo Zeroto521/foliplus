@@ -132,30 +132,7 @@
     border-color var(--foliplus-transition-fast);
 }
 
-.foliplus-scheme-picker-item[aria-disabled="true"] {
-  color: var(--foliplus-text-muted);
-  /* A disabled entry is not a hover target: the not-allowed cursor says the
-     row exists but cannot be picked, and the accent hover would suggest it can. */
-  cursor: not-allowed;
-}
-
-.foliplus-scheme-picker-item:not([aria-disabled="true"]):hover {
-  background: var(--foliplus-menu-row-hover-bg);
-  color: var(--foliplus-menu-row-hover-ink);
-}
-
-.foliplus-scheme-picker-item:not([aria-disabled="true"]):active {
-  background: var(--foliplus-accent-soft-bg);
-}
-
-.foliplus-scheme-picker-item.foliplus-is-active {
-  /* Persistent "selected scheme" state: the same soft wash + 3px inset bar
-     as the shared dropdown row, so a selected item reads the same on every
-     surface. box-shadow keeps the bar inside the row (no layout shift). */
-  background: var(--foliplus-menu-row-selected-bg);
-  box-shadow: inset var(--foliplus-menu-row-bar-width) 0 0
-    var(--foliplus-menu-row-selected-bar);
-}
+/* The selected-scheme state shares the dropdown row's recipe in menu.css. */
 
 .foliplus-scheme-picker-item:focus-visible {
   outline: none;

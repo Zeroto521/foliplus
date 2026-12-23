@@ -85,20 +85,17 @@ interface HostEntry {
   dispose?: () => void;
 }
 
-/** The in-memory seam: a standalone control's persistence until a
- *  LayerControl binds its layer document, and what a released adapter falls
- *  back to. Never writes storage. */
-const transientAdapters = new WeakSet<FilterStoreAdapter>();
+/** A plain in-memory adapter. The store is created with one, but it only seeds
+ *  the standalone session: from then on the session owns the record and this
+ *  adapter is neither read nor written. Never writes storage. */
 const memoryAdapter = (): FilterStoreAdapter => {
   let record: FilterRecord | undefined;
-  const adapter: FilterStoreAdapter = {
+  return {
     read: () => record,
     write: next => {
       record = next;
     },
   };
-  transientAdapters.add(adapter);
-  return adapter;
 };
 
 /** Overlay the records of a transient in-memory stand-in onto the adapter a
@@ -116,17 +113,23 @@ const mergeRecords = (
   return merged;
 };
 
-/** The standalone phase's difference from the next bound document: the slots
- *  it touched (a slot absent from the record is a delete), the layers it
- *  cleared whole, and whether it is a released controller's complete snapshot
- *  rather than a delta. One object, so a reader sees one overlay truth. */
+/** The standalone working record plus its difference from the next bound
+ *  document: the slots it touched (a slot absent from the record is a delete),
+ *  the layers it cleared whole, and whether it is a released controller's
+ *  complete snapshot rather than a delta. One object, so a reader sees one
+ *  truth and one overlay.
+ *
+ *  While a controller is bound this record is `undefined` and the controller's
+ *  document is the working copy; binding clears it and releasing refills it. */
 interface Session {
+  record: FilterRecord | undefined;
   touched: Array<{ layerId: string; source: string; namespace: FilterNamespace }>;
   wholeCleared: string[];
   authoritative: boolean;
 }
 
-const newSession = (): Session => ({
+const newSession = (record?: FilterRecord): Session => ({
+  record,
   touched: [],
   wholeCleared: [],
   authoritative: false,
@@ -210,19 +213,18 @@ const createFilterStore = (
   const hosts = new Map<string, Map<string, HostEntry>>();
   /** layerId -> source -> declaration. In-memory only (see setDeclaration). */
   const declarations = new Map<string, Map<string, LayerFilter>>();
-  /** Controller adapters in binding order. The last one is current; releasing
-   *  it falls back to the one below, never straight to memory, so a second
-   *  controller on the same map cannot cut the first one's persistence. Index
-   *  0 is the adapter the store was created with: it is the standalone session
-   *  itself, so it is the permanent floor and can never be released. */
-  const adapterStack: FilterStoreAdapter[] = [adapter];
-  /** Standalone-session differences accumulated before the next controller
-   *  binds. The record itself lives in the current adapter (the floor while
-   *  standalone); this is only what the record cannot say on its own. */
-  const session: Session = newSession();
+  /** Controller adapters in binding order, empty while standalone. The last
+   *  one is current; releasing it falls back to the one below, never straight
+   *  to memory, so a second controller on the same map cannot cut the first
+   *  one's persistence. */
+  const adapterStack: FilterStoreAdapter[] = [];
+  /** The standalone record and its overlay. A bound controller's document is
+   *  the working copy while bound; this is the working copy while standalone. */
+  const session: Session = newSession(adapter.read());
 
-  const currentAdapter = (): FilterStoreAdapter =>
+  const currentAdapter = (): FilterStoreAdapter | undefined =>
     adapterStack[adapterStack.length - 1];
+  const isStandalone = (): boolean => adapterStack.length === 0;
 
   /** The only writer of the binding stack: push on bind, splice on release.
    *  Keeping both here is what makes the stack's shape one auditable place. */
@@ -231,13 +233,22 @@ const createFilterStore = (
       | { kind: "bind"; adapter: FilterStoreAdapter }
       | { kind: "release"; index: number },
   ): void => {
-    // The stack cannot empty: a bind pushes, and releaseAdapter only reaches a
-    // splice with index in 1..length-1 (it rejects index 0), so the floor stays.
     if (op.kind === "bind") adapterStack.push(op.adapter);
     else adapterStack.splice(op.index, 1);
   };
 
-  const readFilters = (): FilterRecord | undefined => currentAdapter().read();
+  const readFilters = (): FilterRecord | undefined => {
+    const bound = currentAdapter();
+    return bound ? bound.read() : session.record;
+  };
+
+  /** The one way to write the working record: the bound controller document,
+   *  or the standalone session when nothing is bound. */
+  const writeFilters = (next: FilterRecord | undefined, layerId: string): void => {
+    const bound = currentAdapter();
+    if (bound) bound.write(next, layerId);
+    else session.record = next;
+  };
   const namespaceOf = (name: string): FilterNamespace => filterNamespaceOf(name);
 
   const hostEntry = (layerId: string, source: string): HostEntry | undefined =>
@@ -255,22 +266,22 @@ const createFilterStore = (
   };
 
   const touchSource = (layerId: string, source: string): void => {
-    if (transientAdapters.has(currentAdapter())) {
-      session.touched.push({
-        layerId,
-        source,
-        namespace: namespaceOf(source),
-      });
-    }
+    if (!isStandalone()) return;
+    session.touched.push({
+      layerId,
+      source,
+      namespace: namespaceOf(source),
+    });
   };
   const touchWholeLayer = (layerId: string): void => {
-    if (transientAdapters.has(currentAdapter())) session.wholeCleared.push(layerId);
+    if (isStandalone()) session.wholeCleared.push(layerId);
   };
   const resetOverlay = (): void => {
     session.touched.length = 0;
     session.wholeCleared.length = 0;
   };
   const clearSession = (): void => {
+    session.record = undefined;
     resetOverlay();
     session.authoritative = false;
   };
@@ -286,10 +297,7 @@ const createFilterStore = (
   const commit = (layerId: string, name: string, next: LayerFilter): void => {
     const frozen = deepFreezeFilter(next);
     touchSource(layerId, name);
-    currentAdapter().write(
-      writeFilterCondition(readFilters(), layerId, name, frozen),
-      layerId,
-    );
+    writeFilters(writeFilterCondition(readFilters(), layerId, name, frozen), layerId);
   };
 
   /** Remove one source's persisted value from the record (no apply, no
@@ -299,7 +307,7 @@ const createFilterStore = (
     const filters = readFilters();
     if (!isFilterConditionOwned(filters, layerId, source)) return false;
     touchSource(layerId, source);
-    currentAdapter().write(clearFilterCondition(filters, layerId, source), layerId);
+    writeFilters(clearFilterCondition(filters, layerId, source), layerId);
     return true;
   };
 
@@ -342,11 +350,11 @@ const createFilterStore = (
       // A controller binding over a standalone in-memory session inherits that
       // session's pending writes; a second controller binding over another
       // controller keeps its own document (no cross-controller carry-over).
-      if (!transientAdapters.has(currentAdapter())) {
+      if (!isStandalone()) {
         commitBinding({ kind: "bind", adapter: next });
         return;
       }
-      const carried = readFilters();
+      const carried = session.record;
       // Decide and write before the stack changes: a throwing adapter read or
       // write leaves the store on its previous binding instead of half-bound.
       const decision = reconcileRecords(next.read(), carried, session);
@@ -359,20 +367,18 @@ const createFilterStore = (
       // restore the one below it. A stale release (a controller tearing down
       // after another rebound the store) leaves the current adapter alone.
       const index = adapterStack.lastIndexOf(released);
-      // The creation adapter is the standalone session and the permanent
-      // fallback; only bindings above it are releasable.
-      if (index <= 0) return;
+      if (index < 0) return;
       const wasCurrent = index === adapterStack.length - 1;
       const currentRecord = wasCurrent ? readFilters() : undefined;
       commitBinding({ kind: "release", index });
       // Returning from a controller to the transient in-memory seam keeps the
       // latest writes available to standalone controls on the same map. A
       // lower controller adapter keeps its own document untouched.
-      if (wasCurrent && transientAdapters.has(currentAdapter())) {
+      if (wasCurrent && isStandalone()) {
         // The released controller's document is the latest truth for the
         // standalone fallback: copy it as-is (including a cleared record, so
         // a previous transient value cannot resurrect over a Reset/Clear).
-        currentAdapter().write(currentRecord, "");
+        writeFilters(currentRecord, "");
         session.authoritative = true;
         resetOverlay();
       }
@@ -505,7 +511,7 @@ const createFilterStore = (
         declarations.delete(layerId);
         if (!filters?.[layerId]) return hadState;
         touchWholeLayer(layerId);
-        currentAdapter().write(clearFilterConditions(filters, layerId), layerId);
+        writeFilters(clearFilterConditions(filters, layerId), layerId);
         return true;
       }
       if (!isFilterConditionOwned(filters, layerId, source)) return false;
@@ -532,7 +538,7 @@ const createFilterStore = (
       // no longer exists. No apply, no publish (the caller owns the repaint).
       if (isFilterConditionOwned(filters, layerId, source)) {
         touchSource(layerId, source);
-        currentAdapter().write(clearFilterCondition(filters, layerId, source), layerId);
+        writeFilters(clearFilterCondition(filters, layerId, source), layerId);
       }
       declarations.get(layerId)?.delete(source);
       // Same teardown contract as a whole-layer reset: the entry leaves the

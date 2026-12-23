@@ -1282,6 +1282,9 @@ describe("dropdown: remaining branches", () => {
 });
 
 const css = readFileSync(repoPath("foliplus/css/common/dropdown.css"), "utf8");
+// The shared item state (hover/press/disabled/selected) lives in the menu
+// owner; dropdown.css keeps the dropdown's own base and focus recipes.
+const menuCss = readFileSync(repoPath("foliplus/css/common/menu.css"), "utf8");
 
 describe("dropdown placeholder ink", () => {
   it("paints the placeholder with a compound selector on the trigger", () => {
@@ -1310,8 +1313,22 @@ describe("disabled option affordance", () => {
   it("gives a disabled option a not-allowed cursor", () => {
     // The disabled affordance is a stylesheet contract, not a JS behaviour: a
     // disabled option must read as "exists but cannot be picked".
-    expect(css).toMatch(
-      /\.foliplus-dropdown-option\[disabled\]\s*\{[^}]*cursor:\s*not-allowed/,
+    expect(menuCss).toMatch(
+      /\.foliplus-dropdown-option\[disabled\][^}]*cursor:\s*not-allowed/,
     );
+  });
+});
+
+describe("focused selected option", () => {
+  it("keeps the focus ring after the shared selected recipe", () => {
+    // Both rules are (0,2,0), so the ring only wins while it comes later in the
+    // bundle. The selected block lives in menu.css (loaded after dropdown.css),
+    // so the focus rule must live there too: putting it back in dropdown.css
+    // silently drops the ring on a focused selected option.
+    expect(css).not.toContain(".foliplus-dropdown-option:focus-visible");
+    const selected = menuCss.indexOf('.foliplus-dropdown-option[aria-selected="true"]');
+    const focus = menuCss.indexOf(".foliplus-dropdown-option:focus-visible");
+    expect(selected).toBeGreaterThanOrEqual(0);
+    expect(focus).toBeGreaterThan(selected);
   });
 });

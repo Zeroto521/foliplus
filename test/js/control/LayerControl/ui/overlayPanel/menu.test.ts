@@ -793,7 +793,7 @@ describe("more-menu button styles", () => {
   it("lets the shared hover wash answer on the native buttons", () => {
     const hover = blockOf(
       sharedMenuCss,
-      '.foliplus-layer-more-menu button:not([aria-disabled="true"]):hover {',
+      '.foliplus-layer-more-menu button:not([aria-disabled="true"]):hover',
     );
     expect(hover).toContain("background: var(--foliplus-menu-row-hover-bg)");
     expect(hover).toContain("color: var(--foliplus-menu-row-hover-ink)");
@@ -818,10 +818,13 @@ it("keeps the menu from stealing touch scroll (overscroll + touch-action)", () =
 describe("disabled menu entries", () => {
   it("gives a disabled menu item a not-allowed cursor", () => {
     // The more-menu entries are native buttons, so their disabled state is
-    // aria-disabled rather than a bare li[disabled].
-    expect(sharedMenuCss).toMatch(
-      /\.foliplus-layer-more-menu button\[aria-disabled="true"\]\s*\{[^}]*cursor:\s*not-allowed/,
+    // aria-disabled rather than a bare li[disabled]. The shared state block
+    // groups the selector, so the block is read from the selector onwards.
+    const disabled = blockOf(
+      sharedMenuCss,
+      '.foliplus-layer-more-menu button[aria-disabled="true"]',
     );
+    expect(disabled).toContain("cursor: not-allowed");
   });
 
   it("excludes disabled menu items from the shared hover", () => {

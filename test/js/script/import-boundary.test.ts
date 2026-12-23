@@ -1679,6 +1679,7 @@ const PLATFORM_DEEP_ALLOWED: ReadonlySet<string> = new Set([
   "#platform/log.js",
   "#platform/object.js",
   "#platform/portalRoot.js",
+  "#platform/protoSafe.js",
   "#platform/rafLoop.js",
   "#platform/storage.js",
   "#platform/throttle.js",

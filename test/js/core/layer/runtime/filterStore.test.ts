@@ -41,6 +41,14 @@ const createMemoryStore = () => {
     seed: (next: FilterRecord | undefined) => {
       filters = next;
     },
+    /** The working copy as the next controller would persist it: bind a
+     *  recording adapter and read what the standalone session hands it.
+     *  Consumes the session, so use it at the end of a test. */
+    persist: () => {
+      const next = adapterWith();
+      store.setAdapter(next.adapter);
+      return next.record();
+    },
   };
 };
 
@@ -119,7 +127,7 @@ describe("filterStore — write funnel", () => {
   });
 
   it("a user write takes the slot: normalized value applied, doc written, ownership set", () => {
-    const { store, snapshot, writes } = createMemoryStore();
+    const { store, persist } = createMemoryStore();
     const host = makeEnumHost(["marker", "distance"]);
     store.registerHost("L1", FILTER_SOURCE.GENERIC, host);
     const changed = store.setFilter(
@@ -132,11 +140,10 @@ describe("filterStore — write funnel", () => {
     expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(true);
     expect(host.apply).toHaveBeenCalledWith(enumFilter("marker"));
     expect(host.publish).not.toHaveBeenCalled();
-    expect(snapshot()).toEqual({
+    // The working copy is what the next controller persists (a whole-record write).
+    expect(persist()).toEqual({
       L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: enumFilter("marker") } },
     });
-    expect(writes).toHaveLength(1);
-    expect(writes[0].layerId).toBe("L1");
   });
 
   it("invalidates the leaf-set cache inside the commit, before apply", () => {
@@ -192,13 +199,21 @@ describe("filterStore — write funnel", () => {
   it("propagates a non-host failure from the invalidate walk instead of isolating it", () => {
     // The walk isolates host callbacks only: a persistence read failure is a
     // real error the caller must see, not a reportable host failure.
-    const store = createFilterStore(fakeMap("invalidate-read-boom") as never, {
+    const store = createFilterStore(
+      fakeMap("invalidate-read-boom") as never,
+      memoryAdapter(),
+    );
+    store.registerHost("L1", "heatmap", makeEnumHost(["marker"]));
+    // The bind reads once; the walk's own read is the one that fails.
+    let reads = 0;
+    store.setAdapter({
       read: () => {
-        throw new Error("read boom");
+        reads += 1;
+        if (reads === 2) throw new Error("read boom");
+        return undefined;
       },
       write: () => undefined,
     });
-    store.registerHost("L1", "heatmap", makeEnumHost(["marker"]));
     expect(() => store.invalidateLayer("L1")).toThrow("read boom");
   });
 
@@ -216,7 +231,7 @@ describe("filterStore — write funnel", () => {
   });
 
   it("reset(layerId) drops the whole layer's intents (a layer delete)", () => {
-    const { store, snapshot } = createMemoryStore();
+    const { store, persist } = createMemoryStore();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
     store.registerHost(
       "L2",
@@ -227,7 +242,7 @@ describe("filterStore — write funnel", () => {
     store.setFilter("L2", FILTER_SOURCE.GENERIC, enumFilter("distance"));
     store.reset("L1");
     expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(false);
-    expect(snapshot()).toEqual({
+    expect(persist()).toEqual({
       L2: { [FILTER_SOURCE.GENERIC]: { touched: true, value: enumFilter("distance") } },
     });
   });
@@ -250,7 +265,9 @@ describe("filterStore — write funnel", () => {
   });
 
   it("never calls a host publish side effect (core owns the event)", () => {
-    const { store, writes } = createMemoryStore();
+    const { store } = createMemoryStore();
+    const controller = adapterWith();
+    store.setAdapter(controller.adapter);
     const rogueHost: FilterSourceHost = {
       ...makeEnumHost(["marker"]),
       publish: () => {
@@ -261,7 +278,7 @@ describe("filterStore — write funnel", () => {
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
     store.reset("L1", FILTER_SOURCE.GENERIC);
     expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
-    expect(writes.length).toBe(2);
+    expect(controller.writes.length).toBe(2);
     expect(window.localStorage.getItem("foliplus_measure_filter_L1")).toBeNull();
   });
 });
@@ -286,23 +303,25 @@ describe("filterStore — invariants", () => {
   });
 
   it("re-affirming an owned slot writes nothing new", () => {
-    const { store, writes } = createMemoryStore();
+    const { store } = createMemoryStore();
+    const controller = adapterWith();
+    store.setAdapter(controller.adapter);
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
     expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toBe(
       false,
     );
-    expect(writes).toHaveLength(1);
+    expect(controller.writes).toHaveLength(1);
   });
 
   it("a tombstone reads as no filter while ownership stays true", () => {
-    const { store, snapshot } = createMemoryStore();
+    const { store, persist } = createMemoryStore();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
     store.setFilter("L1", FILTER_SOURCE.GENERIC, undefined);
     expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(true);
     expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
-    expect(snapshot()?.L1[FILTER_SOURCE.GENERIC].value).toBeNull();
+    expect(persist()?.L1[FILTER_SOURCE.GENERIC].value).toBeNull();
   });
 
   it("clearing an empty un-owned slot is a no-op so the declaration can seed", () => {
@@ -392,14 +411,15 @@ describe("filterStore — invariants", () => {
   });
 
   it("a declaration is never written to the doc by an unrelated save", () => {
-    const { store, snapshot } = createMemoryStore();
+    const { store, persist } = createMemoryStore();
     store.registerHost("L1", "measure", makeEnumHost(["distance", "time"]));
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
     store.setDeclaration("L1", "measure", enumFilter("distance"));
     expect(store.getFilter("L1", "measure")).toEqual(enumFilter("distance"));
-    expect(snapshot()).toBeUndefined();
+    expect(store.isOwned("L1", "measure")).toBe(false);
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
-    expect(snapshot()).toEqual({
+    // Only the owned write is in the working copy: the declaration never is.
+    expect(persist()).toEqual({
       L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: enumFilter("marker") } },
     });
   });
@@ -451,12 +471,12 @@ describe("filterStore — invariants", () => {
   });
 
   it("a dynamic source is namespaced in the doc but reads back as its raw name", () => {
-    const { store, snapshot } = createMemoryStore();
+    const { store, persist } = createMemoryStore();
     store.registerHost("L1", "points", makeEnumHost(["marker"]));
     store.setFilter("L1", "points", enumFilter("marker"));
-    expect(Object.keys(snapshot()?.L1 ?? {})).toEqual(["dynamic:points"]);
     expect(store.sources("L1")).toEqual(["points"]);
     expect(store.getFilter("L1", "points")).toEqual(enumFilter("marker"));
+    expect(Object.keys(persist()?.L1 ?? {})).toEqual(["dynamic:points"]);
   });
 
   it("re-registering the same (layerId, name) is idempotent and keeps the value", () => {
@@ -556,12 +576,11 @@ describe("filterStore — invariants", () => {
     expect(writes).toEqual([]);
   });
 
-  it("reset(source) does not write when the record loses ownership between its two reads", () => {
-    // The public reset checks ownership before calling the shared dropSource,
-    // which re-reads the record before writing. An adapter whose second read
-    // observes an already-cleared record models another writer clearing the
-    // same source in between: dropSource must not write a second time, while
-    // the host still returns to its declaration (the reset contract).
+  it("reset(source) does not write a second time when the record is cleared between its reads", () => {
+    // While a controller is bound the working copy is its document, which can
+    // change between reset's ownership check and the shared dropSource read.
+    // dropSource must not write a second time, while the host still returns to
+    // its declaration (the reset contract).
     const markerValue = enumFilter("marker") as FilterValue;
     const owned: FilterRecord = {
       L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: markerValue } },
@@ -569,17 +588,21 @@ describe("filterStore — invariants", () => {
     let reads = 0;
     const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
     const host = makeEnumHost(["marker"]);
-    const store = createFilterStore(fakeMap() as never, {
-      read: () => (reads++ === 0 ? owned : {}),
+    const store = createFilterStore(fakeMap() as never, memoryAdapter());
+    store.setAdapter({
+      // 0 = the bind's base read; 1 = reset's check; 2 = dropSource's re-read.
+      read: () => {
+        const n = reads++;
+        return n <= 1 ? owned : {};
+      },
       write: (filters, layerId) => writes.push({ filters, layerId }),
     });
     store.registerHost("L1", FILTER_SOURCE.GENERIC, host);
     store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
-    expect(reads).toBe(0);
 
     store.reset("L1", FILTER_SOURCE.GENERIC);
 
-    expect(reads).toBe(2);
+    expect(reads).toBe(3);
     expect(writes).toEqual([]);
     expect(host.apply).toHaveBeenCalledWith(enumFilter("marker"));
     expect(host.publish).not.toHaveBeenCalled();
@@ -637,7 +660,7 @@ describe("filterStore — invariants", () => {
   });
 
   it("whole-layer reset keeps sibling layers", () => {
-    const { store, snapshot } = createMemoryStore();
+    const { store, persist } = createMemoryStore();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
     store.registerHost(
       "L2",
@@ -651,7 +674,7 @@ describe("filterStore — invariants", () => {
     expect(store.getFilter("L2", FILTER_SOURCE.GENERIC)).toEqual(
       enumFilter("distance"),
     );
-    expect(Object.keys(snapshot() ?? {})).toEqual(["L2"]);
+    expect(Object.keys(persist() ?? {})).toEqual(["L2"]);
   });
 
   it("unregisterHost removes only the host, keeping the doc intent", () => {
@@ -703,7 +726,10 @@ describe("filterStore — invariants", () => {
         b.writes.push({ filters, layerId });
       },
     });
-    expect(a.store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    // The standalone record is carried into the first controller document.
+    expect(a.store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("marker"),
+    );
     expect(a.store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"))).toBe(
       true,
     );
@@ -747,7 +773,7 @@ describe("filterStore — invariants", () => {
     );
   });
 
-  it("releaseAdapter removes by identity and keeps the memory fallback stable", () => {
+  it("releaseAdapter removes by identity and hands the document to the session", () => {
     const { store } = createMemoryStore();
     store.registerHost(
       "L1",
@@ -762,9 +788,11 @@ describe("filterStore — invariants", () => {
         writes.push(`A:${layerId}`);
       },
     };
+    let bRecord: FilterRecord | undefined;
     const adapterB = {
-      read: () => undefined,
-      write: (_filters: FilterRecord | undefined, layerId: string) => {
+      read: () => bRecord,
+      write: (filters: FilterRecord | undefined, layerId: string) => {
+        bRecord = filters;
         writes.push(`B:${layerId}`);
       },
     };
@@ -774,11 +802,21 @@ describe("filterStore — invariants", () => {
     store.releaseAdapter(adapterA);
     store.releaseAdapter({ read: () => undefined, write: () => undefined });
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
-    expect(writes).toEqual(["B:L1"]);
-    // The last release returns to the SAME memory seam: the earlier record is
-    // still there (a fresh memory adapter would have lost it).
+    // Binding A carried the standalone record into A's document; the stale
+    // release of A and the unknown release leave the current B alone.
+    expect(writes).toEqual(["A:", "B:L1"]);
+    // The last release hands B's document to the standalone session: it is the
+    // latest truth, not the pre-binding record.
     store.releaseAdapter(adapterB);
-    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(enumFilter("marker"));
+    expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
+      enumFilter("distance"),
+    );
+    // ...and the next binding receives it as an authoritative replacement.
+    const next = adapterWith();
+    store.setAdapter(next.adapter);
+    expect(next.record()).toEqual({
+      L1: { [FILTER_SOURCE.GENERIC]: { touched: true, value: enumFilter("distance") } },
+    });
   });
 
   it("generic and measure sources on the same layer never cross-affect", () => {
@@ -935,25 +973,27 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     expect(next.writes).toEqual([undefined]);
   });
 
-  it("the creation adapter is the permanent floor and is never released", () => {
-    const first = memoryAdapter();
-    const firstWrite = vi.spyOn(first, "write");
-    const store = createFilterStore(fakeMap("seam") as never, first);
-    const controller = adapterWith();
-    store.setAdapter(controller.adapter);
+  it("the creation adapter only seeds the session and is never written", () => {
+    const seed = memoryAdapter();
+    seed.write(
+      {
+        SEED: {
+          generic: { touched: true, value: enumFilter("marker") as FilterValue },
+        },
+      },
+      "",
+    );
+    const seedWrite = vi.spyOn(seed, "write");
+    const store = createFilterStore(fakeMap("seed") as never, seed);
+    // The creation adapter's record is the session's first working copy.
+    expect(store.getFilter("SEED", "generic")).toEqual(enumFilter("marker"));
     store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
     store.setFilter("L1", "p", enumFilter("marker"));
-    const controllerWrites = controller.writes.length;
-    store.releaseAdapter(controller.adapter);
-    // Releasing the creation adapter is a no-op: it is the standalone session
-    // itself, not a binding above it, so there is no seam behind it.
-    store.releaseAdapter(first);
+    // Writes go to the session, never back to the adapter that seeded it.
+    expect(seedWrite).not.toHaveBeenCalled();
+    // It is not a binding either: releasing it is a no-op.
+    store.releaseAdapter(seed);
     expect(store.getFilter("L1", "p")).toEqual(enumFilter("marker"));
-    const writesBefore = firstWrite.mock.calls.length;
-    expect(store.setFilter("L1", "p", enumFilter("marker", "park"))).toBe(true);
-    // The standalone write lands on that same adapter, not on a hidden seam.
-    expect(firstWrite.mock.calls.length).toBe(writesBefore + 1);
-    expect(controller.writes.length).toBe(controllerWrites);
   });
 });
 
@@ -1015,7 +1055,7 @@ describe("filterStore — session convergence", () => {
       write: vi.fn(),
     };
     expect(() => store.setAdapter(bad)).toThrow("read boom");
-    // The failed binding is not on the stack: reads and writes still use the floor.
+    // The failed binding is not on the stack: reads and writes still use the session.
     expect(store.getFilter("L1", "p")).toEqual(marker);
     expect(store.setFilter("L1", "p", park)).toBe(true);
     expect(bad.write).not.toHaveBeenCalled();
@@ -1052,5 +1092,40 @@ describe("filterStore — session convergence", () => {
     const third = adapterWith({ KEEP: { generic: slot(marker) } });
     store.setAdapter(third.adapter);
     expect(third.record()).toEqual({ KEEP: { generic: slot(marker) } });
+  });
+
+  it("binding with an empty session writes nothing", () => {
+    const store = createFilterStore(fakeMap("cold-bind") as never, memoryAdapter());
+    const next = adapterWith();
+    store.setAdapter(next.adapter);
+    expect(next.writes).toEqual([]);
+  });
+
+  it("binding writes the carried record once, as a whole-record write", () => {
+    const store = createFilterStore(fakeMap("one-write") as never, memoryAdapter());
+    store.registerHost("L1", "p", makeEnumHost(["marker"]));
+    store.setFilter("L1", "p", marker);
+    const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
+    store.setAdapter({
+      read: () => undefined,
+      write: (filters, layerId) => writes.push({ filters, layerId }),
+    });
+    expect(writes).toEqual([
+      { filters: { L1: { "dynamic:p": slot(marker) } }, layerId: "" },
+    ]);
+  });
+
+  it("an authoritative empty session clears the next controller's stale document", () => {
+    const store = createFilterStore(
+      fakeMap("authoritative-empty-b") as never,
+      memoryAdapter(),
+    );
+    const first = adapterWith();
+    store.setAdapter(first.adapter);
+    store.releaseAdapter(first.adapter);
+    // The released document is empty and authoritative: it replaces, not merges.
+    const second = adapterWith({ EXTRA: { generic: slot(marker) } });
+    store.setAdapter(second.adapter);
+    expect(second.record()).toBeUndefined();
   });
 });

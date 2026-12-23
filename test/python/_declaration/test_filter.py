@@ -241,3 +241,32 @@ def test_normalise_layer_filter_extra_shape_branches():
 
 # marker_color normalisation: shape here; the preset vocabulary is the JS
 # reader's, so an out-of-vocabulary name deliberately survives this layer.
+
+
+class TestDeclaredFieldTrim:
+    """One trim for the check and the stored name (shared whitespace set)."""
+
+    def test_a_padded_field_is_stored_trimmed(self) -> None:
+        atom = normalise_layer_filter(
+            {"field": "  pop  ", "min": 0, "max": 1}, owner="T"
+        )
+        assert atom == {
+            "kind": "atom",
+            "field": "pop",
+            "op": "between",
+            "range": [0, 1],
+        }
+
+    def test_padded_enum_values_are_stored_trimmed(self) -> None:
+        atom = normalise_layer_filter(
+            {"field": "cat", "values": ["  A  ", "B"]}, owner="T"
+        )
+        assert atom == {"kind": "enum", "field": "cat", "values": ["A", "B"]}
+
+    def test_a_control_enum_value_is_trimmed_too(self) -> None:
+        atom = enum_atom(["  distance  "], "T", MEASURE_TYPE_FIELD)
+        assert atom == {
+            "kind": "enum",
+            "field": "type",
+            "values": ["distance"],
+        }

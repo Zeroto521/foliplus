@@ -241,6 +241,7 @@
   "platform/log",
   "platform/object",
   "platform/portalRoot",
+  "platform/protoSafe",
   "platform/rafLoop",
   "platform/storage",
   "platform/throttle",

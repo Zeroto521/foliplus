@@ -25,7 +25,7 @@ import math
 import numbers
 
 from .key import ICON_KEY, MARKER_KEY, OPACITY_KEY
-from .warning import warn_foliplus
+from .reader import make_rejector
 
 
 def normalise_opacity(
@@ -54,15 +54,7 @@ def normalise_opacity(
     if raw is None:
         return None
 
-    where = f"{owner}: {subject}" if subject else owner
-    declared = source or f"foliplus[{OPACITY_KEY!r}]"
-
-    def reject(reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:opacity:{reason}"
-        warn_foliplus(
-            note,
-            f"{where} declares {declared} {reason} - ignored",
-        )
+    reject = make_rejector(owner, subject, kind=OPACITY_KEY, source=source)
 
     if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
         reject(f"as {type(raw).__name__}; expected a number from 0 to 1")
@@ -100,15 +92,13 @@ def normalise_color_opacity(
     if raw is None:
         return None
 
-    where = f"{owner}: {subject}" if subject else owner
-    declared = source or f"foliplus[{ICON_KEY!r}]"
-
-    def reject(reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:color_opacity:{reason}"
-        warn_foliplus(
-            note,
-            f"{where} declares {declared} {reason} - ignored",
-        )
+    reject = make_rejector(
+        owner,
+        subject,
+        kind="color_opacity",
+        source=source,
+        default_key=ICON_KEY,
+    )
 
     # An integer-valued real is accepted: 40.0 and 40 are the same number to
     # JSON and to the JS reader (Number.isInteger(40.0) is true), so rejecting
