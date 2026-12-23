@@ -9,13 +9,16 @@
 // non-null assertion.
 import type { LayerUI } from "../surface.js";
 import { getDimension } from "./dimensionRegistry.js";
+import { createLogger } from "#platform/log.js";
 import type { LayerDimension, StyleWriteContext } from "#control/LayerControl/type.js";
+
+const log = createLogger(() => CONFIG.name);
 
 /** The registered descriptor for `key`; a missing key fails with its name. */
 const registeredDimension = <D>(key: string): LayerDimension<D> => {
   const dimension = getDimension<D>(key);
   if (dimension === undefined) {
-    throw new Error(`style dimension "${key}" is not registered`);
+    throw new Error(log.msg(`style dimension "${key}" is not registered`));
   }
   return dimension;
 };
@@ -32,7 +35,7 @@ const writeDimension = <D>(
 ): void => {
   const dimension = registeredDimension<D>(key);
   if (dimension.write === undefined) {
-    throw new Error(`style dimension "${key}" has no write`);
+    throw new Error(log.msg(`style dimension "${key}" has no write`));
   }
   if (context === undefined) dimension.write(ui, layerId, value);
   else dimension.write(ui, layerId, value, context);
@@ -46,7 +49,7 @@ const resetDimension = (
 ): ReturnType<NonNullable<LayerDimension["reset"]>> => {
   const dimension = registeredDimension(key);
   if (dimension.reset === undefined) {
-    throw new Error(`style dimension "${key}" has no reset`);
+    throw new Error(log.msg(`style dimension "${key}" has no reset`));
   }
   return dimension.reset(ui, layerId);
 };

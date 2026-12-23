@@ -986,7 +986,10 @@ class LayerSurface implements LayerSurfaceContract {
       // the write that would have lied) before logging the violation.
       this.capabilities.opacity = CAP_TIER.NONE;
       this.capabilities.relocatable = false;
-      log.error(error instanceof Error ? error.message : String(error));
+      // Keep the original error as detail: its message may already carry a
+      // logger prefix of its own, and embedding it in this prefix would print
+      // `[LayerSurface] [carrier] ...` - two attributions for one failure.
+      log.error("carrier audit failed:", error);
     }
   }
 }

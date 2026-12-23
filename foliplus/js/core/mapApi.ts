@@ -9,6 +9,9 @@
 // TS2722. This module is where the one necessary lie lives, and it is a leaf:
 // nothing else in core imports it, so all five factories can share the seed
 // without introducing a cycle.
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger("mapApi");
 
 /**
  * Seed the per-map namespace when absent and return it.
@@ -113,7 +116,7 @@ const mountMapApi = <K extends MapApiField>(
   value: MapFoliplus[K],
 ): MapFoliplus[K] => {
   if (!isMapApiField(field)) {
-    throw new Error(`unregistered map API field: ${field}`);
+    throw new Error(log.msg(`unregistered map API field: ${field}`));
   }
   Object.assign(ensureMapFoliplus(map), { [field]: value });
   return value;
@@ -126,7 +129,7 @@ const unmountMapApi = <K extends MapApiField>(
   replacement?: MapFoliplus[K],
 ): void => {
   if (!isMapApiField(field)) {
-    throw new Error(`unregistered map API field: ${field}`);
+    throw new Error(log.msg(`unregistered map API field: ${field}`));
   }
   if (replacement === undefined) Reflect.deleteProperty(ensureMapFoliplus(map), field);
   else Object.assign(ensureMapFoliplus(map), { [field]: replacement });

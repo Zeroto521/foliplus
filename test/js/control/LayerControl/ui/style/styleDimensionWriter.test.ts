@@ -61,13 +61,13 @@ describe("writeDimension", () => {
 
   it("names an unregistered key", () => {
     expect(() => writeDimension("ghost", ui, "layer-1", {})).toThrow(
-      'style dimension "ghost" is not registered',
+      /^\[[^\]]+\] style dimension "ghost" is not registered/,
     );
   });
 
   it("names a descriptor without a write slot", () => {
     expect(() => writeDimension(DIM.LABEL, ui, "layer-1", {})).toThrow(
-      `style dimension "${DIM.LABEL}" has no write`,
+      new RegExp(`^\\[[^\\]]+\\] style dimension "${DIM.LABEL}" has no write`),
     );
   });
 });
@@ -82,13 +82,13 @@ describe("resetDimension", () => {
 
   it("names an unregistered key", () => {
     expect(() => resetDimension("ghost", ui, "layer-1")).toThrow(
-      'style dimension "ghost" is not registered',
+      /^\[[^\]]+\] style dimension "ghost" is not registered/,
     );
   });
 
   it("names a descriptor without a reset slot", () => {
     expect(() => resetDimension(DIM.SIZE, ui, "layer-1")).toThrow(
-      `style dimension "${DIM.SIZE}" has no reset`,
+      new RegExp(`^\\[[^\\]]+\\] style dimension "${DIM.SIZE}" has no reset`),
     );
   });
 });

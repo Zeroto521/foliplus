@@ -85,8 +85,6 @@ const MODULE_LEVEL_FREE_READ_ALLOWLIST: Record<string, string> = {
     "translator bound once per component bundle, same as the entry's CONFIG narrow; manager owns ConfigExport on its instance",
   "ExportControl/persistence.ts":
     "translator bound once per bundle; persistence reads only CONFIG-derived text",
-  "ExportControl/renderer/util.ts":
-    "logger name from CONFIG.name is stable for the bundle lifetime; pure helper module",
   "ExportControl/session.ts":
     "translator/logger bound once per bundle; session is created by the entry's control instance",
   "ExportControl/util.ts": "translator bound once per bundle; pure helper module",

@@ -215,7 +215,9 @@ describe("PaneManager", () => {
       "tilePane",
       "mapPane",
     ]) {
-      expect(() => pm.assertOwnedPane(shared)).toThrow(/shared pane/);
+      expect(() => pm.assertOwnedPane(shared)).toThrow(
+        /^\[PaneManager\] refusing a layer-style write on shared pane/,
+      );
     }
   });
 

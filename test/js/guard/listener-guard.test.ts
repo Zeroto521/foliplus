@@ -151,8 +151,8 @@ const FILE_WHITELIST: readonly {
   // Controls: each entry names the listener that the component owns.
   {
     file: "foliplus/js/control/LayerControl/ui/panelController.ts",
-    line: 253,
-    lines: [253],
+    line: 256,
+    lines: [256],
     reason: "press dismissal is owned by this panel controller",
   },
   {

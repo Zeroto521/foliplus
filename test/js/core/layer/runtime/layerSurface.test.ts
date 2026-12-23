@@ -222,8 +222,47 @@ describe("LayerSurface pane resolution", () => {
     try {
       expect(surface.capabilities.opacity).toBe("none");
       expect(
-        errorSpy.mock.calls.some(call => String(call[0]).includes("IMG paint outside")),
+        errorSpy.mock.calls.some(call =>
+          call
+            .slice(1)
+            .map(String)
+            .some(detail => detail.includes("IMG paint outside")),
+        ),
       ).toBe(true);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("keeps an already-prefixed carrier error out of the log prefix", () => {
+    const { host } = makeMap();
+    const surface = new LayerSurface(host, {
+      id: "escape-prefixed",
+      layer: new Group([new Marker()]) as unknown as L.Layer,
+    });
+    surface.materialize();
+
+    const assertSpy = vi
+      .spyOn(carrierModule, "assertInsideOwnedPanes")
+      .mockImplementation(() => {
+        throw new Error("[carrier] IMG paint outside the layer's own panes");
+      });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      surface.markContentDirty();
+      surface.materialize();
+    } finally {
+      assertSpy.mockRestore();
+    }
+
+    try {
+      const call = errorSpy.mock.calls.find(([first]) =>
+        String(first).includes("carrier audit failed"),
+      );
+      expect(call).toBeDefined();
+      // One attribution in the prefix; the inner prefix stays in the detail.
+      expect(String(call![0])).toBe("[LayerSurface] carrier audit failed:");
+      expect(String(call![1])).toContain("[carrier] IMG paint outside");
     } finally {
       errorSpy.mockRestore();
     }
