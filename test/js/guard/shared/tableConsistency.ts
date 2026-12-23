@@ -140,8 +140,9 @@ const tableConsistencyProblems = (
   const audited = new Set<string>();
   for (const entry of overlaps) {
     const id = `${entry.pair}|${entry.key}`;
-    if (audited.has(id))
+    if (audited.has(id)) {
       problems.push(`${entry.pair}: duplicate audit entry ${entry.key}`);
+    }
     audited.add(id);
     if (entry.reason.trim().length < MIN_REASON) {
       problems.push(`${entry.pair}: ${entry.key}: audited overlap needs a reason`);
