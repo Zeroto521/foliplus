@@ -848,9 +848,9 @@ class PaneManager {
     }
   }
 
-    /** The shared-pane rejection message, shared by the write gate and the
-     *  declaration gate so both sides report identically. The caller owns the
-     *  logger prefix. */
+  /** The shared-pane rejection message, shared by the write gate and the
+   *  declaration gate so both sides report identically. The caller owns the
+   *  logger prefix. */
   private sharedPaneRejection(paneName: string): string {
     return `refusing a layer-style write on shared pane "${paneName}": the pane does not belong to one layer. Resolve the layer's own pane (LayerSurface.panes) instead — a write here would style every layer on the map.`;
   }

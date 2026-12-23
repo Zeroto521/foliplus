@@ -9,7 +9,6 @@
 // TS2722. This module is where the one necessary lie lives, and it is a leaf:
 // nothing else in core imports it, so all five factories can share the seed
 // without introducing a cycle.
-
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("mapApi");
