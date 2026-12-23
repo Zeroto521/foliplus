@@ -121,19 +121,28 @@ const commonRules = (): Rule[] =>
     return parseCss(file, readFileSync(absolute, "utf8"));
   });
 
-/** The selectors the owner paints as shared state. Derived, never listed. */
-const sharedStateSelectors = (rules: readonly Rule[]): Set<string> => {
-  const out = new Set<string>();
+/** A rule is shared state when it paints a menu-row token or the disabled
+ *  cursor; its WHOLE declaration list and selector list are then the shared
+ *  vocabulary (ink, wash, cursor, box-shadow included - not just backgrounds). */
+const isStateRule = (rule: Rule): boolean =>
+  rule.declarations.some(
+    declaration =>
+      declaration === DISABLED_MARKER ||
+      STATE_TOKENS.some(token => declaration.includes(token)),
+  );
+
+/** The owner's shared state, derived from the owner itself. */
+const sharedStateOf = (
+  rules: readonly Rule[],
+): { selectors: Set<string>; declarations: Set<string> } => {
+  const selectors = new Set<string>();
+  const declarations = new Set<string>();
   for (const rule of rules) {
-    if (rule.file !== OWNER) continue;
-    const isState = rule.declarations.some(
-      declaration =>
-        declaration === DISABLED_MARKER ||
-        STATE_TOKENS.some(token => declaration.includes(token)),
-    );
-    if (isState) out.add(rule.selector);
+    if (rule.file !== OWNER || !isStateRule(rule)) continue;
+    selectors.add(rule.selector);
+    for (const declaration of rule.declarations) declarations.add(declaration);
   }
-  return out;
+  return { selectors, declarations };
 };
 
 /** A deliberate exception: an exact `file:selector:declaration` with its why. */
@@ -144,8 +153,42 @@ type Allowance = {
   readonly reason: string;
 };
 
-/** Empty today: the shared state has no legitimate second declaration. */
-const ALLOWLIST: readonly Allowance[] = [];
+/** Generic vocabulary the menu state happens to share with other widgets:
+ *  muted placeholder ink and a disabled slider's cursor are local affordances,
+ *  not copies of a menu row. Each entry is exact (file + selector + declaration)
+ *  and stale-checked, so a copy under a new selector is still a violation. */
+const ALLOWLIST: readonly Allowance[] = [
+  {
+    file: "dropdown.css",
+    selector: ".foliplus-dropdown-trigger.foliplus-dropdown-placeholder",
+    declaration: "color: var(--foliplus-text-muted)",
+    reason: "placeholder ink is the shared muted convention, not a menu row",
+  },
+  {
+    file: "form.css",
+    selector: ".foliplus-form-number-suffix",
+    declaration: "color: var(--foliplus-text-muted)",
+    reason: "a read-only unit suffix is muted for its own reason",
+  },
+  {
+    file: "input.css",
+    selector: ".foliplus-input::placeholder",
+    declaration: "color: var(--foliplus-text-muted)",
+    reason: "input placeholder ink is a form convention",
+  },
+  {
+    file: "slider.css",
+    selector: ".foliplus-slider.is-disabled .foliplus-slider-track",
+    declaration: "cursor: not-allowed",
+    reason: "a disabled slider track owns its own cursor affordance",
+  },
+  {
+    file: "slider.css",
+    selector: ".foliplus-slider.is-disabled .foliplus-slider-thumb",
+    declaration: "cursor: not-allowed",
+    reason: "a disabled slider thumb owns its own cursor affordance",
+  },
+];
 
 type Problem = {
   readonly file: string;
@@ -163,17 +206,12 @@ const keyOf = (problem: {
 /** Every rule that redeclares a shared state body or one of its selectors
  *  outside the owner. Pure: the teeth below feed it injected rules. */
 const rawProblems = (rules: readonly Rule[]): Problem[] => {
-  const shared = sharedStateSelectors(rules);
+  const shared = sharedStateOf(rules);
   const problems: Problem[] = [];
   for (const rule of rules) {
     if (rule.file === OWNER) continue;
     for (const declaration of rule.declarations) {
-      // A `background` USING the token is a state body; the custom-property
-      // definition in token.css (`--x: ...`) is not.
-      const paintsState =
-        declaration.startsWith("background") &&
-        STATE_TOKENS.some(token => declaration.includes(`var(${token})`));
-      if (!paintsState) continue;
+      if (!shared.declarations.has(declaration)) continue;
       problems.push({
         file: rule.file,
         selector: rule.selector,
@@ -181,7 +219,7 @@ const rawProblems = (rules: readonly Rule[]): Problem[] => {
         text: `${rule.file}: ${rule.selector} { ${declaration} }`,
       });
     }
-    if (shared.has(rule.selector)) {
+    if (shared.selectors.has(rule.selector)) {
       problems.push({
         file: rule.file,
         selector: rule.selector,
@@ -208,13 +246,17 @@ const staleAllowlist = (
 describe("shared menu state CSS", () => {
   it("scans the common stylesheets and finds the shared state in the owner", () => {
     const rules = commonRules();
-    expect(rules.length).toBeGreaterThan(100);
-    // Anti-vacuous: a dismantled state block must not silently pass.
-    expect(sharedStateSelectors(rules).size).toBeGreaterThanOrEqual(13);
+    // Anti-vacuous without pinning today's counts: the walk must reach the
+    // known tree, and the owner must still yield BOTH halves of the shared
+    // vocabulary. A dismantled block fails here instead of passing empty.
+    expect(rules.some(rule => rule.file === "token.css")).toBe(true);
+    const shared = sharedStateOf(rules);
+    expect(shared.selectors.size).toBeGreaterThan(0);
+    expect(shared.declarations.size).toBeGreaterThan(0);
   });
 
   it("keeps every shared state body and selector in menu.css", () => {
-    expect(rawProblems(commonRules())).toEqual([]);
+    expect(unallowed(rawProblems(commonRules()))).toEqual([]);
   });
 
   it("the allowlist is live: no stale entry, every reason non-empty", () => {
@@ -238,7 +280,14 @@ describe("shared menu state CSS", () => {
         "  background: var(--foliplus-menu-row-hover-bg);",
         "}",
         '.foliplus-scheme-picker-item[aria-disabled="true"] {',
+        "  border-color: pink;",
+        "}",
+        ".foliplus-probe:hover {",
+        "  color: var(--foliplus-menu-row-hover-ink);",
+        "}",
+        '.foliplus-probe[aria-disabled="true"] {',
         "  color: var(--foliplus-text-muted);",
+        "  cursor: not-allowed;",
         "}",
       ].join("\n"),
     );
@@ -246,6 +295,9 @@ describe("shared menu state CSS", () => {
     expect(problems.map(problem => problem.text)).toEqual([
       "dropdown.css: .foliplus-dropdown-option:hover { background: var(--foliplus-menu-row-hover-bg) }",
       'dropdown.css: .foliplus-scheme-picker-item[aria-disabled="true"] redeclares a shared state selector',
+      "dropdown.css: .foliplus-probe:hover { color: var(--foliplus-menu-row-hover-ink) }",
+      'dropdown.css: .foliplus-probe[aria-disabled="true"] { color: var(--foliplus-text-muted) }',
+      'dropdown.css: .foliplus-probe[aria-disabled="true"] { cursor: not-allowed }',
     ]);
   });
 
