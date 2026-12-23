@@ -742,6 +742,29 @@ describe("main", () => {
   );
 
   it(
+    "reports a missing --json input and exits 1",
+    async () => {
+      withTmp();
+      const missing = join(dirname(outPath), "missing-schema.json");
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
+        throw new Error("exit:1");
+      });
+      try {
+        await expect(main({ json: missing, out: outPath } as any)).rejects.toThrow(
+          "exit:1",
+        );
+        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(errorSpy.mock.calls.join("\n")).toContain(`cannot read ${missing}`);
+      } finally {
+        errorSpy.mockRestore();
+        exitSpy.mockRestore();
+      }
+    },
+    SLOW,
+  );
+
+  it(
     "verify reports a stale embedded SCHEMA_FINGERPRINT and exits 1",
     async () => {
       withTmp();

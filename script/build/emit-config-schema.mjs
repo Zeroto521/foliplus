@@ -495,7 +495,13 @@ const schemaFingerprint = jsonText =>
 const main = async (o = opts) => {
   let jsonText;
   if (o.json) {
-    jsonText = readFileSync(resolve(o.json), "utf-8");
+    jsonText = readTextOr(resolve(o.json));
+    if (jsonText === null) {
+      console.error(
+        `cannot read ${o.json}. Dump the schema first with: python -m foliplus._config_schema --out ${o.json}`,
+      );
+      process.exit(1);
+    }
   } else {
     /* v8 ignore next -- stdin fallback; the build always passes --json */
     jsonText = readFileSync(0, "utf-8");
