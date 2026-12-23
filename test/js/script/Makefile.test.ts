@@ -1,4 +1,4 @@
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 
@@ -113,5 +113,121 @@ describe("test targets build before asserting on dist/", () => {
     ).filter((name): name is string => name !== undefined && !name.startsWith("."));
     const dupes = names.filter((name, index) => names.indexOf(name) !== index);
     expect(dupes).toEqual([]);
+  });
+});
+
+// The Makefile is the local entry point for CI's jobs, and package.json's
+// `lint` chain is the guard list. Both used to be copied into prose (the
+// README table named five of sixteen guards, the Makefile comment said "ten"),
+// so a stale copy could only be found by reading. These tests derive the real
+// lists and assert the copies agree - or, where a copy was removed, that it
+// cannot come back as a second pytest command line.
+const PKG = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf-8")) as {
+  scripts: Record<string, string>;
+};
+const TEST_YAML = readFileSync(
+  resolve(ROOT, ".github", "workflows", "test.yaml"),
+  "utf-8",
+);
+
+/** `node script/check/<name>.mjs <flags>` invocations in a lint chain. */
+const lintGuards = (lint: string): string[] =>
+  [...lint.matchAll(/node (script\/check\/[\w.-]+\.mjs)([^&]*)/g)].map(m =>
+    `${m[1]}${m[2]}`.trim(),
+  );
+
+/** Mirror test for one guard invocation (`check/x.mjs --flag` -> x.test.ts). */
+const mirrorPath = (invocation: string): string => {
+  const stem = invocation
+    .split(/\s+/)[0]
+    .replace(/^script\/check\//, "")
+    .replace(/\.mjs$/, "");
+  return resolve(ROOT, "test", "js", "script", "check", `${stem}.test.ts`);
+};
+
+describe("local entry points mirror CI", () => {
+  it("lint-js runs the same commands as the CI jobs", () => {
+    const ciCommands = [
+      ...TEST_YAML.matchAll(/^\s*-\s+run:\s+(npm run [\w:]+)\s*$/gm),
+    ].map(m => m[1]);
+    for (const cmd of ["npm run format:check", "npm run lint", "npm run typecheck"]) {
+      expect(ciCommands, `${cmd} missing from test.yaml`).toContain(cmd);
+      expect(recipe("lint-js"), `${cmd} missing from make lint-js`).toContain(cmd);
+    }
+    // Exactly the CI trio: a local-only or CI-only gate must be added on both
+    // sides in the same commit.
+    expect(recipe("lint-js")).toEqual([
+      "npm run format:check",
+      "npm run lint",
+      "npm run typecheck",
+    ]);
+  });
+
+  it("every guard in the lint chain exists and has a mirror test", () => {
+    const invocations = lintGuards(PKG.scripts.lint);
+    expect(invocations.length).toBeGreaterThanOrEqual(5);
+    // A repeated invocation must differ by flags (style-mode runs in two modes
+    // on purpose); an exact duplicate is a copy-paste.
+    expect(new Set(invocations).size).toBe(invocations.length);
+    for (const invocation of invocations) {
+      const file = invocation.split(/\s+/)[0];
+      expect(existsSync(resolve(ROOT, file)), `${file} does not exist`).toBe(true);
+      expect(existsSync(mirrorPath(invocation)), `${file}: no mirror test`).toBe(true);
+    }
+  });
+
+  it("still rejects a guard that maps to nothing", () => {
+    // Counter-proof: without it the loop above would keep passing after the
+    // list parser stopped matching (e.g. a relaxed prefix or a wildcard).
+    expect(lintGuards("node script/check/never-exists.mjs --check")).toEqual([
+      "script/check/never-exists.mjs --check",
+    ]);
+    expect(existsSync(mirrorPath("script/check/never-exists.mjs"))).toBe(false);
+  });
+
+  it("script/README does not keep a second copy of the guard list", () => {
+    // The table named five of sixteen guards. A list in prose is a copy that
+    // drifts; if this section names guards at all, it is that copy again.
+    const readme = readFileSync(resolve(ROOT, "script", "README.md"), "utf-8");
+    const section = readme.split("## Lint-wired JS guards")[1]?.split("\n## ")[0] ?? "";
+    expect(section.length).toBeGreaterThan(0);
+    expect(section).toContain("package.json");
+    expect([...section.matchAll(/check\/[\w-]+\.mjs/g)].map(m => m[0])).toEqual([]);
+  });
+
+  it("Makefile prose carries no guard count to drift", () => {
+    // "ten repo-local guards" / "ten script/check .mjs gates" were both wrong.
+    // A count in a comment cannot be generated, so it must not exist.
+    const prose = MAKEFILE.filter(line => line.trim().startsWith("#")).join("\n");
+    expect(prose).not.toMatch(
+      /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:repo-local|script\/check)/i,
+    );
+  });
+
+  it("keeps the pytest flags in one variable, not four copies", () => {
+    const covLines = MAKEFILE.filter(line => line.includes("--cov="));
+    expect(covLines).toHaveLength(1);
+    expect(covLines[0]).toMatch(/^PYTEST_COV\s*=/);
+    for (const target of ["test", "test-python", "test-python-fast", "test-browser"]) {
+      const pytestLines = recipe(target).filter(line => /pytest/i.test(line));
+      expect(pytestLines.length, target).toBeGreaterThan(0);
+      for (const line of pytestLines) {
+        expect(line.startsWith("$(PYTEST"), `${target}: ${line}`).toBe(true);
+      }
+    }
+  });
+
+  it("declares every target phony (no target is a file)", () => {
+    const phony = new Set(
+      MAKEFILE.flatMap(line => {
+        const m = /^\.PHONY\s*:\s*(.+?)\s*$/.exec(line);
+        return m ? m[1].split(/\s+/).filter(Boolean) : [];
+      }),
+    );
+    const targets = MAKEFILE.map(
+      line => (/^([a-z][a-z0-9-]*):/.exec(line) ?? [])[1],
+    ).filter((name): name is string => name !== undefined);
+    expect(targets.length).toBeGreaterThan(10);
+    expect(targets.filter(target => !phony.has(target))).toEqual([]);
   });
 });
