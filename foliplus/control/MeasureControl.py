@@ -5,9 +5,9 @@ from typing import Annotated, Any, Literal
 from foliplus._config_schema import FieldSpec
 from foliplus._declaration import (
     MEASURE_TYPE_FIELD,
+    normalise_declared_filter,
     normalise_folder,
     normalise_zoom_range,
-    normalize_declared_filter,
 )
 from foliplus._typing import ControlPosition
 from foliplus._validate import validate
@@ -294,7 +294,7 @@ class MeasureControl(BaseControl):
         # The constructor argument is the friendly list; the exported attribute
         # is the AST the runtime reads. Two values, one name only on the public
         # surface: CONF must not grow a second filter dialect.
-        self.filter = normalize_declared_filter(
+        self.filter = normalise_declared_filter(
             filter, owner="MeasureControl", kind="enum", enum_field=MEASURE_TYPE_FIELD
         )
         self.filename = filename

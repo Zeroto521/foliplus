@@ -5,9 +5,9 @@ from __future__ import annotations
 from typing import Annotated
 
 from foliplus._declaration import (
+    normalise_declared_filter,
     normalise_folder,
     normalise_zoom_range,
-    normalize_declared_filter,
 )
 from foliplus._typing import ControlPosition, Fraction, PositiveInt
 from foliplus._validate import Bound, validate
@@ -288,7 +288,7 @@ class HeatmapControl(BaseControl):
         # list of value names (the list form, which belongs to MeasureControl)
         # raises ValueError; a data-shaped problem warns and drops the
         # declaration instead of filtering to nothing.
-        self.filter = normalize_declared_filter(
+        self.filter = normalise_declared_filter(
             filter,
             owner="HeatmapControl",
             kind="range",

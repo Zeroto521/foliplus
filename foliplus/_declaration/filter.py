@@ -144,7 +144,7 @@ def enum_atom(
     return {"kind": "enum", "field": enum_field, "values": values}
 
 
-def normalize_declared_filter(
+def normalise_declared_filter(
     raw: object,
     *,
     owner: str,

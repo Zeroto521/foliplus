@@ -31,7 +31,7 @@ FOLDER_DEFAULT_KEYS = ("name", "folded")
 
 #: The folder-default identity key. Mirrors the JS reader's normalizeFolderName
 #: (foliplus/js/core/layer/model/folderName.ts): NFC → whitespace fold → trim →
-#: casefold. Python emits the *display* name (first-seen, trimmed) while JS
+#: lowercase. Python emits the *display* name (first-seen, trimmed) while JS
 #: keys on the folded form, so the two must agree on what counts as the same
 #: folder. Whitespace is the shared host union (foliplus/_whitespace.py), not
 #: either host's `\s`, so a BOM or a C0/C1 separator cannot split one folder
@@ -60,8 +60,9 @@ def normalise_folders(
 
     v1 understands one entry shape: ``{"name": <str>, "folded": <bool>}`` with
     only ``name`` required. An unknown key rejects the whole entry (warn once).
-    A non-mapping *raw*, an unknown section, a non-string/blank/over-long name,
-    or a non-bool ``folded`` all warn once and are ignored per-item; a non-bool
+    An unknown section is ignored silently (only the two role sections are
+    read); a non-mapping *raw*, a non-string/blank/over-long name, or a
+    non-bool ``folded`` all warn once and are ignored per-item; a non-bool
     ``folded`` is treated as expanded (``False``). Same-name (NFC → ws fold →
     trim → lower) declarations merge within a section: the display name keeps
     the first spelling seen, ``folded`` is last-wins.

@@ -17,13 +17,13 @@ from foliplus._declaration import (
     enum_atom,
     json_number,
     normalise_border,
+    normalise_declared_filter,
     normalise_fill,
     normalise_folder,
     normalise_icon_size,
     normalise_layer_filter,
     normalise_marker_color,
     normalise_zoom_range,
-    normalize_declared_filter,
     range_atom,
     should_report,
     warn_foliplus,
@@ -114,12 +114,12 @@ class TestNormalizeDeclaredFilter:
     def test_absent_is_none_without_a_warning(self) -> None:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            assert normalize_declared_filter(None, owner="Owner", kind="range") is None
+            assert normalise_declared_filter(None, owner="Owner", kind="range") is None
 
         assert caught == []
 
     def test_the_range_kind_delegates_to_the_range_atom(self) -> None:
-        assert normalize_declared_filter(
+        assert normalise_declared_filter(
             {"min": 10, "max": 50},
             owner="HeatmapControl",
             kind="range",
@@ -128,7 +128,7 @@ class TestNormalizeDeclaredFilter:
 
     def test_the_range_kind_rejects_a_list_and_points_at_measurecontrol(self) -> None:
         with pytest.raises(ValueError, match="enum filters belong to MeasureControl"):
-            normalize_declared_filter(
+            normalise_declared_filter(
                 ["score"],
                 owner="HeatmapControl",
                 kind="range",
@@ -138,7 +138,7 @@ class TestNormalizeDeclaredFilter:
     def test_the_range_kind_warns_on_a_non_mapping_scalar(self) -> None:
         with pytest.warns(UserWarning, match="must be a mapping with min and max"):
             assert (
-                normalize_declared_filter(
+                normalise_declared_filter(
                     "score",
                     owner="HeatmapControl",
                     kind="range",
@@ -148,14 +148,14 @@ class TestNormalizeDeclaredFilter:
             )
 
     def test_the_list_kind_delegates_to_the_enum_atom(self) -> None:
-        assert normalize_declared_filter(
+        assert normalise_declared_filter(
             ["distance"], owner="MeasureControl", kind="enum", enum_field="type"
         ) == enum_atom(["distance"], "MeasureControl", "type")
 
     def test_the_list_kind_rejects_a_non_sequence(self) -> None:
         with pytest.warns(UserWarning, match="must be a list of value names"):
             assert (
-                normalize_declared_filter(
+                normalise_declared_filter(
                     {"field": "type"},
                     owner="MeasureControl",
                     kind="enum",
@@ -166,7 +166,7 @@ class TestNormalizeDeclaredFilter:
 
     def test_the_list_kind_requires_an_enum_field(self) -> None:
         with pytest.raises(ValueError, match="requires enum_field"):
-            normalize_declared_filter(["distance"], owner="MeasureControl", kind="enum")
+            normalise_declared_filter(["distance"], owner="MeasureControl", kind="enum")
 
 
 # ── Folder declaration ───────────────────────────────────────────────────
