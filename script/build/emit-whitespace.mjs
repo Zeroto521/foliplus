@@ -17,6 +17,7 @@
  */
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
+import { readTextOr } from "./read-input.mjs";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 
@@ -93,10 +94,6 @@ const defaultEnv = () => ({
   error: message => console.error(message),
 });
 
-/** Read text with LF line endings: the committed file may be checked out CRLF
- *  on Windows, and the table's content is line-ending independent. */
-const readText = (read, path) => read(path).replace(/\r\n/g, "\n");
-
 /** Run the CLI against an injectable environment; returns the exit code.
  *  Overrides merge over the process defaults, so a test names only what it
  *  replaces and the default wiring is still exercised. */
@@ -111,11 +108,23 @@ const main = (overrides = {}) => {
     env.error(raw.errors.join("\n"));
     return 1;
   }
-  const codepoints = parseCodepoints(readText(env.read, resolve(env.root, SOURCE)));
+  const sourceText = readTextOr(resolve(env.root, SOURCE), env.read);
+  if (sourceText === null) {
+    env.error(`${SOURCE} is missing or unreadable under ${env.root}`);
+    return 1;
+  }
+  const codepoints = parseCodepoints(sourceText.replace(/\r\n/g, "\n"));
   const rendered = renderWhitespaceTable(codepoints);
   const target = resolve(env.root, TARGET);
   if (raw.check) {
-    if (readText(env.read, target) !== rendered) {
+    const committed = readTextOr(target, env.read);
+    if (committed === null) {
+      env.error(
+        `${TARGET} is missing or unreadable - run: node script/build/emit-whitespace.mjs`,
+      );
+      return 1;
+    }
+    if (committed.replace(/\r\n/g, "\n") !== rendered) {
       env.error(`${TARGET} is stale - run: node script/build/emit-whitespace.mjs`);
       return 1;
     }

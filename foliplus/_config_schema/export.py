@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import deque
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
@@ -15,6 +16,42 @@ if TYPE_CHECKING:
     from ..BaseControl import BaseControl
 
 
+def all_subclasses(base: type) -> list[type]:
+    """Every subclass of ``base``, recursively, once each, in discovery order.
+
+    ``type.__subclasses__`` lists only *direct* children, so a control that
+    specializes another control (``class FancyScale(ScaleControl)``) is
+    invisible to a one-level walk even though ``BaseControl.__init_subclass__``
+    already built its schema. The walk is breadth-first over
+    ``__subclasses__`` order, which keeps the result deterministic; ``seen``
+    makes a diamond (``Leaf(Left, Right)`` with both under ``Root``) yield
+    ``Leaf`` once.
+
+    Parameters
+    ----------
+    base : type
+        Root of the walk. It is not included in the result.
+
+    Returns
+    -------
+    list of type
+        Reachable subclasses, ``base`` excluded, in breadth-first order.
+    """
+    found: list[type] = []
+    seen: set[type] = set()
+    pending = deque([base])
+    while pending:
+        cls = pending.popleft()
+        children: list[type] = cls.__subclasses__()
+        for sub in children:
+            if sub in seen:
+                continue
+            seen.add(sub)
+            found.append(sub)
+            pending.append(sub)
+    return found
+
+
 def derived_control_schemas(
     base: type[BaseControl],
 ) -> list[tuple[str, ControlSchema]]:
@@ -24,7 +61,7 @@ def derived_control_schemas(
         for c in sorted(
             (
                 c
-                for c in base.__subclasses__()
+                for c in all_subclasses(base)
                 if c.__module__.startswith("foliplus.")
                 and not c.__name__.startswith("_")
             ),

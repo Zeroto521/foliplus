@@ -3,6 +3,7 @@
 // invariant it protects.
 import { describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_GLYPH,
   DEFAULT_GLYPH_PREFIX,
   PICKER_GLYPHS,
   coerceGlyphPrefix,
@@ -13,6 +14,13 @@ import {
 } from "#core/leaflet/index.js";
 
 describe("glyphSource", () => {
+  it("keeps the fallback glyph in the picker grid and syntactically valid", () => {
+    // The default must be a glyph the panel can actually offer: the grid's
+    // first entry IS the default, so the two cannot drift.
+    expect(PICKER_GLYPHS[0]).toBe(DEFAULT_GLYPH);
+    expect(isGlyphSyntax(DEFAULT_GLYPH)).toBe(true);
+  });
+
   it("accepts a syntactically valid FA6 name", () => {
     expect(isGlyphSyntax("flag")).toBe(true);
     expect(isGlyphSyntax("map-pin")).toBe(true);

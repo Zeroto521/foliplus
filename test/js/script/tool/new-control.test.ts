@@ -1,4 +1,5 @@
 import { runCli, trapExit } from "../fixture.js";
+import { spawnSync } from "child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
@@ -712,6 +713,24 @@ describe("CLI entry", () => {
     expect(() => main(["FooControl", `--root=${tmpRoot}`])).toThrow("exit:1");
     expect(exit).toHaveBeenCalledWith(1);
     expect(error.mock.calls.join("\n")).toMatch(/__init__/);
+  });
+
+  it("the spawned CLI exits 1 and leaves no half-write on a missing anchor", () => {
+    // The in-process test above drives main(); this pins the real process
+    // boundary too: exit code, stderr and the rollback on disk.
+    tmpRoot = mkFixture({
+      ...FIXTURE,
+      "foliplus/__init__.py": "# package init without registries\n",
+    });
+    const r = spawnSync(process.execPath, [SCRIPT, "FooControl", `--root=${tmpRoot}`], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/__init__/);
+    expect(
+      existsSync(join(tmpRoot as string, "foliplus", "control", "FooControl.py")),
+    ).toBe(false);
   });
 
   it("runs main() only when launched directly as a script", async () => {

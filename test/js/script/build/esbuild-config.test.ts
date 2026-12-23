@@ -93,6 +93,20 @@ describe("esbuildCfgFor", () => {
     }
   });
 
+  it("throws the contract message when config-schema.ts is missing", () => {
+    // A missing generated file used to surface as an ENOENT from readFileSync
+    // before the targeted message; both cases must reach the same message.
+    const empty = mkdtempSync(join(tmpdir(), "esbuild-schema-missing-"));
+    try {
+      mkdirSync(join(empty, "foliplus", "js"), { recursive: true });
+      expect(() => esbuildCfgFor({ dev: false, root: empty })).toThrow(
+        /config-schema\.ts is missing or carries a malformed SCHEMA_FINGERPRINT/,
+      );
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  });
+
   it("ships two onLoad plugins (PostCSS for CSS, source-transform for inline SVG/HTML)", () => {
     // Both plugins are required for the bundle to be flat: PostCSS resolves
     // nested CSS, source-transform minifies the inline SVG and HTML strings
