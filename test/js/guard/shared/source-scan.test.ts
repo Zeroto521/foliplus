@@ -153,15 +153,30 @@ describe("shared production tree walk", () => {
     }
   });
 
+  /** Guards still owning a reader, each with the reason it is not migrated yet.
+   *  The list is count-exact: an entry that stops shadowing is stale. */
+  const SHADOW_EXCEPTIONS: Record<string, string> = {
+    "order-vocabulary.test.ts":
+      "kept at main's content: changing its raw-count reader needs a reviewed merge-fidelity allowlist entry, owned by the script/check domain",
+  };
+
   it("no guard shadows the shared production reader", () => {
+    const shadows = (rel: string): boolean =>
+      /(?:const|function)\s+productionSources\b/.test(
+        readFileSync(resolve(ROOT, "test/js/guard", rel), "utf8"),
+      );
     const offenders = readdirSync(resolve(ROOT, "test/js/guard"))
       .filter(file => file.endsWith(".test.ts"))
-      .filter(rel =>
-        /(?:const|function)\s+productionSources\b/.test(
-          readFileSync(resolve(ROOT, "test/js/guard", rel), "utf8"),
-        ),
-      );
+      .filter(rel => shadows(rel) && !(rel in SHADOW_EXCEPTIONS));
     expect(offenders).toEqual([]);
+    for (const [rel, reason] of Object.entries(SHADOW_EXCEPTIONS)) {
+      expect(reason.trim().length, `${rel} exception needs a reason`).toBeGreaterThan(
+        0,
+      );
+      expect(shadows(rel), `${rel} exception is stale: it no longer shadows`).toBe(
+        true,
+      );
+    }
   });
 
   it("reads the production tree once and projects it without a second walk", () => {
