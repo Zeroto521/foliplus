@@ -211,7 +211,7 @@ def test_a_non_mapping_scalar_warns():
     "declaration",
     [
         {"min": 50, "max": 10},  # warned from range_atom
-        "score",  # warned from normalise_declared_filter itself
+        "score",  # warned from normalize_declared_filter itself
     ],
 )
 def test_a_warning_points_at_the_calling_cell(declaration):
