@@ -238,15 +238,15 @@ const createFilterStore = (
   };
 
   const readFilters = (): FilterRecord | undefined => {
-    const adapter = currentAdapter();
-    return adapter ? adapter.read() : session.record;
+    const bound = currentAdapter();
+    return bound ? bound.read() : session.record;
   };
 
   /** The one way to write the working record: the bound controller document,
    *  or the standalone session when nothing is bound. */
   const writeFilters = (next: FilterRecord | undefined, layerId: string): void => {
-    const adapter = currentAdapter();
-    if (adapter) adapter.write(next, layerId);
+    const bound = currentAdapter();
+    if (bound) bound.write(next, layerId);
     else session.record = next;
   };
   const namespaceOf = (name: string): FilterNamespace => filterNamespaceOf(name);
