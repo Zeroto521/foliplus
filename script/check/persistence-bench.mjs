@@ -11,9 +11,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-/** Repo root, so the script works from any working directory. */
-const ROOT = repoRoot(import.meta.url);
-const VITEST = resolve(ROOT, "node_modules/vitest/vitest.mjs");
+/** Repo root, resolved at use: importing this module must not probe the fs. */
+const root = () => repoRoot(import.meta.url);
+const vitest = () => resolve(root(), "node_modules/vitest/vitest.mjs");
 /** The legacy whole-domain comparison and the path-write workload. */
 const BENCHES = [
   "test/js/perf/persistenceKernel.bench.test.ts",
@@ -80,8 +80,8 @@ const round = value => Number(value.toFixed(3));
 
 /** One child process; returns parsed rows or null after reporting why. */
 const runOnce = index => {
-  const result = spawnSync(process.execPath, [VITEST, "run", ...BENCHES], {
-    cwd: ROOT,
+  const result = spawnSync(process.execPath, [vitest(), "run", ...BENCHES], {
+    cwd: root(),
     encoding: "utf8",
     timeout: 15 * 60 * 1000,
   });
