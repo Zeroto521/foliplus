@@ -904,11 +904,6 @@ describe("node-record membership tests use own keys", () => {
       reason: "union discriminant on an in-process row entry",
     },
     {
-      file: "foliplus/js/core/layer/runtime/leafHiddenState.ts",
-      expr: '"leaf" in subject',
-      reason: "union discriminant for narrowing",
-    },
-    {
       file: "foliplus/js/core/layer/runtime/leafClassDiff.ts",
       expr: '"leaf" in subject',
       reason: "union discriminant for narrowing",

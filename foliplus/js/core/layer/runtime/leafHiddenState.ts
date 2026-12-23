@@ -13,6 +13,7 @@ import {
   type LeafElementCache,
   type LeafSubject,
   applyLeafClassDiff,
+  subjectLeaf,
 } from "./leafClassDiff.js";
 
 const HIDDEN_BIT = {
@@ -79,9 +80,6 @@ const emptyState = (): LayerHiddenState => ({
   revision: 0,
   elementEpoch: 0,
 });
-
-const subjectLeaf = (subject: LeafSubject): L.Layer =>
-  "leaf" in subject ? subject.leaf : subject;
 
 /** Per-map index keyed by layer id — never a global singleton (multi-map
  *  isolation). Every entry dies with its registry record via `delete()`. */
