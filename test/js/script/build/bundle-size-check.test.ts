@@ -1623,6 +1623,31 @@ describe("cli entry point", () => {
     ).toThrow("exit:2");
     expect(exit).toHaveBeenCalledWith(2);
   });
+
+  it("a malformed baseline exits 4 with the contract message via main()", () => {
+    // A baseline that exists but is not JSON used to escape as a SyntaxError
+    // stack before the "missing or unreadable" branch could run.
+    const root = mkTmp();
+    mkDist(root, { "a.min.js": BODY });
+    const baseline = join(root, "base.json");
+    writeFileSync(baseline, "{not json", "utf-8");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = vi
+      .spyOn(process, "exit")
+      .mockImplementation((code?: string | number | null | undefined) => {
+        throw new Error(`exit:${code}`);
+      });
+    try {
+      expect(() =>
+        main([`--root=${root}`, `--baseline=${baseline}`, "--enforce"]),
+      ).toThrow("exit:4");
+      expect(exit).toHaveBeenCalledWith(EXIT_NO_BASELINE);
+      expect(error.mock.calls.join("\n")).toContain("missing or unreadable");
+    } finally {
+      error.mockRestore();
+      exit.mockRestore();
+    }
+  });
 });
 
 describe("check() baseline-staleness integration", () => {
