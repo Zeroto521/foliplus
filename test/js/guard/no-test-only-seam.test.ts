@@ -136,8 +136,8 @@ describe("no test-only production seam", () => {
   });
 
   it("has no test-only production seam", () => {
-    // Expected to be RED until the persistence seams are removed: this is the
-    // assertion that says an existing seam is debt, not an exemption.
+    // No allowlist: the persistence seams this guard found when it was written
+    // were removed, not exempted, so any hit here is a new violation.
     expect(seamProblems(seams)).toEqual([]);
   });
 
