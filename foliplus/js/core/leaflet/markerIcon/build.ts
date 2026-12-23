@@ -7,6 +7,7 @@
 // / iconSize / shadow) is inherited verbatim — the marker keeps the author's
 // exact look minus the symbol.
 import {
+  DEFAULT_GLYPH,
   DEFAULT_GLYPH_PREFIX,
   glyphAvailable,
   glyphHtml,
@@ -89,7 +90,7 @@ const planIconPaint = (input: IconPaintInput): IconPaintPlan => {
   const opacity = input.markerColorOpacity ?? 100;
   const preset =
     input.markerColor === undefined ? null : presetNameOfHex(input.markerColor);
-  const name = input.glyph ?? "circle";
+  const name = input.glyph ?? DEFAULT_GLYPH;
   return {
     span: input.markerColor !== undefined && (preset === null || opacity < 100),
     glyphToken: name.startsWith("fa-") ? name : `fa-${name}`,
@@ -171,7 +172,7 @@ const buildDivIconClassIcon = (opts: {
 }): unknown => {
   const className = divIconClassNameOf(opts.shape);
   if (className === null) return opts.author;
-  const glyph = resolveGlyph(opts.glyph) ?? "circle";
+  const glyph = resolveGlyph(opts.glyph) ?? DEFAULT_GLYPH;
   const prefix = opts.prefix ?? DEFAULT_GLYPH_PREFIX;
   const paint = composeColorAlpha(opts.color ?? "#fff", opts.opacity ?? 100);
   return L.divIcon({

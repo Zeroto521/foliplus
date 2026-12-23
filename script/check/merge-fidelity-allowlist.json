@@ -461,7 +461,12 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "This PR adds core/perMap.ts, so the production-file pin is main's 475 + 1 = 476 and the comment records both additions. No main vocabulary entry is reverted - the pin is recomputed from the merged tree and the guard passes. This entry is last so its pin is the effective one for the file.",
+    "reason": "The merge keeps main's 475 and adds this branch's two production modules (platform/object.ts, ui/style/declaredFace.ts); the pin is recomputed from the guard's own walk to the measured 477. No main hunk is reverted.",
     "mainBlob": "5dbf6922efeb28cb2b473ed6358b4a15a97c2030"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "This PR adds core/perMap.ts on top of main's 477 production files, so the merged pin is 478 and the comment records it. No main vocabulary entry is reverted; the pin is recomputed from the merged tree and the guard passes. Last entry so its pin is the effective one.",
+    "mainBlob": "a831608ffc734c243f5d33b3cac52e7b63c22a51"
   }
 ]

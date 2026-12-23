@@ -856,9 +856,11 @@ describe("node-record membership tests use own keys", () => {
   // The visibility change slice replaces intentChange with the change channel
   // and adds the visibility command and policy: 471.
   // The generated component registry adds one: 472.
+  // The identity helper adds one: 473.
   // The actual-paint read adds core/layer/paint/read.ts: 474.
-  // platform/protoSafe.ts adds one: 475; core/perMap.ts: 476.
-  const PRODUCTION_FILES = 476;
+  // The shared-helper refactor adds platform/object.ts and
+  // ui/style/declaredFace.ts: 477; core/perMap.ts: 478.
+  const PRODUCTION_FILES = 478;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
@@ -902,11 +904,6 @@ describe("node-record membership tests use own keys", () => {
       file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
       expr: '"key" in row.entry',
       reason: "union discriminant on an in-process row entry",
-    },
-    {
-      file: "foliplus/js/core/layer/runtime/leafHiddenState.ts",
-      expr: '"leaf" in subject',
-      reason: "union discriminant for narrowing",
     },
     {
       file: "foliplus/js/core/layer/runtime/leafClassDiff.ts",

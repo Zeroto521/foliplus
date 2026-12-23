@@ -9,6 +9,7 @@ import {
   ROLE,
   focusLayerZ,
   isGroupLayer,
+  safeRead,
   zFor,
 } from "#core/layer/index.js";
 import type { FinalizeStep } from "#platform/finalize.js";
@@ -168,12 +169,7 @@ const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerRecord): void => 
       // container lifts every sub-layer, not just the surface's own panes.
       if (layer && isGroupLayer(layer)) {
         const covered = new Set(surface.paneNames);
-        let childPanes: string[] = [];
-        try {
-          childPanes = ui.c.layerPanesOf(layer);
-        } catch {
-          childPanes = [];
-        }
+        const childPanes = safeRead(() => ui.c.layerPanesOf(layer)) ?? [];
         for (const name of childPanes) {
           if (covered.has(name)) continue;
           if (ui.c.panes.defaultPanes.has(name)) continue;
@@ -186,12 +182,7 @@ const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerRecord): void => 
       // Best-effort — some third-party layers expose children without a pane,
       // and layerPanesOf walks options.pane, so skip the lift if discovery
       // throws (the hide + glow still work without it).
-      let names: string[] = [];
-      try {
-        names = ui.c.layerPanesOf(layer);
-      } catch {
-        names = [];
-      }
+      const names = safeRead(() => ui.c.layerPanesOf(layer)) ?? [];
       for (const name of names) {
         // Skip only the shared core panes (overlay/marker/tile/...). Per-layer
         // fallback panes are unique and safe to lift — and hideOtherLayers

@@ -23,6 +23,7 @@
 // schedule and the panel row.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import { declaredIconOf, declaredIconSizeOf } from "./declaredFace.js";
 import {
   defineDimension,
   getDimension,
@@ -56,29 +57,9 @@ import {
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
-  type DeclaredIconFace,
-  readDeclaredIcon,
-  readDeclaredIconSize,
   readDeclaredMarkerColor,
   readDeclaredMarkerColorOpacity,
 } from "#control/LayerControl/declared/index.js";
-
-/** The author-declared icon pixel size for this layer (foliplus icon_size),
- *  or undefined when the layer declares none -- the whole-icon box edge the
- *  marker construction scales to. Read off the layer so a declared size rides
- *  every re-derivation (glyph / icon-colour / chassis write) without each
- *  caller re-deriving it. */
-const declaredIconSizeOf = (layer: unknown): number | undefined =>
-  readDeclaredIconSize(layer).declared;
-
-/** The author-declared icon face (foliplus icon face), or undefined when the
- *  layer declares none. A chassis write is orthogonal to the glyph / glyph
- *  colour, but it re-derives the whole icon, so it must carry the declared
- *  defaults exactly like it carries the user's intents. */
-const declaredIconOf = (
-  layer: unknown,
-  layerId?: string,
-): DeclaredIconFace | undefined => readDeclaredIcon(layer, layerId).declared;
 
 /** The panel's FontAwesome family. A chassis write re-derives the WHOLE icon,
  *  so it must carry the same family the glyph / icon-colour dimensions paint
