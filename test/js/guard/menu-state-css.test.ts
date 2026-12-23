@@ -203,15 +203,33 @@ const keyOf = (problem: {
   declaration: string;
 }): string => `${problem.file}:${problem.selector}:${problem.declaration}`;
 
+/** The shared paint token a declaration uses, if any. A longhand
+ *  (`background-color:`) and a shorthand (`background:`) that use the same
+ *  token state the same fact, so the token - not the property spelling - is
+ *  the identity for token-bearing declarations. */
+const stateTokenOf = (declaration: string): string | null =>
+  STATE_TOKENS.find(token => declaration.includes(`var(${token})`)) ?? null;
+
 /** Every rule that redeclares a shared state body or one of its selectors
  *  outside the owner. Pure: the teeth below feed it injected rules. */
 const rawProblems = (rules: readonly Rule[]): Problem[] => {
   const shared = sharedStateOf(rules);
+  const sharedTokens = new Set(
+    [...shared.declarations]
+      .map(stateTokenOf)
+      .filter((token): token is string => token !== null),
+  );
   const problems: Problem[] = [];
   for (const rule of rules) {
     if (rule.file === OWNER) continue;
     for (const declaration of rule.declarations) {
-      if (!shared.declarations.has(declaration)) continue;
+      // A custom-property definition (`--x: ...`) is token.css's own fact,
+      // not a state declaration that happens to name a token.
+      const token = declaration.startsWith("--") ? null : stateTokenOf(declaration);
+      const copiesState =
+        shared.declarations.has(declaration) ||
+        (token !== null && sharedTokens.has(token));
+      if (!copiesState) continue;
       problems.push({
         file: rule.file,
         selector: rule.selector,
@@ -289,6 +307,12 @@ describe("shared menu state CSS", () => {
         "  color: var(--foliplus-text-muted);",
         "  cursor: not-allowed;",
         "}",
+        ".foliplus-probe:hover {",
+        "  background-color: var(--foliplus-menu-row-hover-bg);",
+        "}",
+        ".foliplus-probe:hover {",
+        "  background-color: var(--foliplus-accent-light);",
+        "}",
       ].join("\n"),
     );
     const problems = rawProblems([...owner, ...copied]);
@@ -298,6 +322,7 @@ describe("shared menu state CSS", () => {
       "dropdown.css: .foliplus-probe:hover { color: var(--foliplus-menu-row-hover-ink) }",
       'dropdown.css: .foliplus-probe[aria-disabled="true"] { color: var(--foliplus-text-muted) }',
       'dropdown.css: .foliplus-probe[aria-disabled="true"] { cursor: not-allowed }',
+      "dropdown.css: .foliplus-probe:hover { background-color: var(--foliplus-menu-row-hover-bg) }",
     ]);
   });
 
