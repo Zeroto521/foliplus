@@ -458,5 +458,10 @@
     "file": "test/js/core/layer/runtime/layerRegistry.test.ts",
     "reason": "Main #2498 rewrote the derived-invariant matrix to read the private positionById map and the registry byId field directly; this PR makes byId private, so the merged matrix reads it through one structural cast (byIdOf) instead of the raw field. Every #2498 assertion, the assertDerivedAgree helper and its mutator matrix are preserved; only the private-field access expressions differ, so the hunk-level check reports the file.",
     "mainBlob": "108d4bb8818c486c7b7bb228ad9c1c53dcd5384d"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main pins the production-file count at 475. This PR adds core/layer/runtime/filterFrame.ts, so the merged tree has 476 tracked production TS files; the pin and its provenance comment are recomputed from the on-disk count. No main guard rule or reviewed prototype-chain read is reverted.",
+    "mainBlob": "5dbf6922efeb28cb2b473ed6358b4a15a97c2030"
   }
 ]
