@@ -145,27 +145,8 @@
   box-sizing: border-box;
   transition: background-color var(--foliplus-transition-fast);
 }
-.foliplus-dropdown-option:hover:not([disabled]) {
-  background: var(--foliplus-menu-row-hover-bg);
-  color: var(--foliplus-menu-row-hover-ink);
-}
-.foliplus-dropdown-option:not([disabled]):active {
-  background: var(--foliplus-accent-soft-bg);
-}
-.foliplus-dropdown-option[disabled] {
-  color: var(--foliplus-text-muted);
-  /* Not-allowed, not default: the disabled state is deliberate, and the
-     default arrow would read the row as selectable. */
-  cursor: not-allowed;
-}
-/* Persistent selection: the soft accent wash plus the 3px inset bar, drawn
-   with box-shadow so the row keeps its full width and the bar cannot shift
-   the label. The hover rule above still answers on top of it. */
-.foliplus-dropdown-option[aria-selected="true"] {
-  background: var(--foliplus-menu-row-selected-bg);
-  box-shadow: inset var(--foliplus-menu-row-bar-width) 0 0
-    var(--foliplus-menu-row-selected-bar);
-}
+/* Persistent selection and the state rules live in menu.css (the menu owner):
+   the same row recipe is shared with the scheme picker. */
 .foliplus-dropdown-option:focus-visible {
   outline: none;
   box-shadow:

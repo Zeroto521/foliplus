@@ -540,6 +540,43 @@ describe("LabelManager — author-declared label", () => {
     });
   });
 
+  it("resolves an absent locale through the shared platform rule and saves it", () => {
+    // The label path used to keep its own `locale_code ?? "en"`. It now calls
+    // the platform resolver, which probes and writes the code back.
+    const original = navigator.language;
+    Object.defineProperty(navigator, "language", {
+      configurable: true,
+      get: () => "zh-CN",
+    });
+    try {
+      withConfig(
+        { locale_code: undefined, locale_tables: { zh: { "locale.code": "zh" } } },
+        () => {
+          const { map } = makeMap();
+          const mgr = new LabelManager({
+            config: window.CONFIG,
+            map,
+            layerFind: () =>
+              mkGroup([mkLeaf({ props: { v: 6000 }, latlng: { lat: 40, lng: -74 } })]),
+          });
+          mgr.setConfig("a", {
+            ...CONFIG,
+            show: true,
+            field: "v",
+            format: NUMBER_FORMAT.COMMA,
+          });
+          mgr.renderLabels("a");
+          expect(window.CONFIG.locale_code).toBe("zh");
+        },
+      );
+    } finally {
+      Object.defineProperty(navigator, "language", {
+        configurable: true,
+        get: () => original,
+      });
+    }
+  });
+
   it("reads the normalised declaration from CONF data", () => {
     // show: true is what Python derives from a declared field; the record is
     // the complete fact, so the reader consumes it instead of re-deriving it.
