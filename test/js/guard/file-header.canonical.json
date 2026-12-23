@@ -239,6 +239,7 @@
   "platform/inputOwnership",
   "platform/locale",
   "platform/log",
+  "platform/object",
   "platform/portalRoot",
   "platform/protoSafe",
   "platform/rafLoop",

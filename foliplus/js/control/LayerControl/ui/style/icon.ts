@@ -20,6 +20,7 @@ import {
   getIntent,
 } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import { declaredIconOf, declaredIconSizeOf } from "./declaredFace.js";
 import {
   defineDimension,
   getDimension,
@@ -56,28 +57,6 @@ import {
   nextOptionId,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import {
-  type DeclaredIconFace,
-  readDeclaredIcon,
-  readDeclaredIconSize,
-} from "#control/LayerControl/declared/index.js";
-
-/** The author-declared icon pixel size for this layer (foliplus icon_size),
- *  or undefined when the layer declares none -- the whole-icon box edge the
- *  marker construction scales to. Read off the layer so a declared size rides
- *  every re-derivation (glyph / icon-colour / chassis write) without each
- *  caller re-deriving it. */
-const declaredIconSizeOf = (layer: unknown): number | undefined =>
-  readDeclaredIconSize(layer).declared;
-
-/** The author-declared icon face (foliplus icon face), or undefined when the
- *  layer declares none. Read off the layer so the declared glyph / colour /
- *  alpha ride every re-derivation exactly like the declared icon size does;
- *  the face reader owns normalisation + warnings, so this is the only read. */
-const declaredIconOf = (
-  layer: unknown,
-  layerId?: string,
-): DeclaredIconFace | undefined => readDeclaredIcon(layer, layerId).declared;
 
 /** Grid columns for the glyph picker popup. */
 const GLYPH_GRID_COLS = 8;

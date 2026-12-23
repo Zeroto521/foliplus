@@ -22,12 +22,16 @@ import { GLYPH_CLASS } from "#ui/index.js";
 const GLYPH_NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const GLYPH_NAME_MAX = 64;
 
+/** The glyph a marker falls back to when neither the author nor the panel
+ *  names one. It is the first grid entry, so the default is always pickable. */
+const DEFAULT_GLYPH = "circle";
+
 /** The picker's 40-slot grid (8 columns x 5 rows) — a SHORTCUT collection,
  *  NOT a validity whitelist. Any syntactically valid FA6 name works through a
  *  Python declaration or persisted value; these are just the ones the panel
  *  offers for quick picking. Add a glyph here only when it joins the grid. */
 const PICKER_GLYPHS = [
-  "circle",
+  DEFAULT_GLYPH,
   "square",
   "diamond",
   "star",
@@ -219,6 +223,7 @@ const glyphHtml = (
 
 export {
   PICKER_GLYPHS,
+  DEFAULT_GLYPH,
   DEFAULT_GLYPH_PREFIX,
   coerceGlyphPrefix,
   glyphAvailable,

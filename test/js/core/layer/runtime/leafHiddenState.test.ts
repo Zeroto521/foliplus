@@ -1,4 +1,5 @@
 // test/js/core/layer/runtime/leafHiddenState — one hidden fact mask, one class projection.
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { HIDDEN_BIT, createLeafHiddenIndex } from "#core/layer/index.js";
 
@@ -15,6 +16,18 @@ const cacheOf = () => ({
 });
 
 describe("leaf hidden-state index (12 kill tests)", () => {
+  it("0. does not keep its own copy of the subject unwrap", () => {
+    // The unwrap is a leaf fact, not a hidden-state fact: it lives in
+    // leafClassDiff and is imported. A local copy would silently drift.
+    const source = readFileSync(
+      "foliplus/js/core/layer/runtime/leafHiddenState.ts",
+      "utf8",
+    ).replace(/\r\n/g, "\n");
+    expect(source).not.toContain("const subjectLeaf =");
+    expect(source).toContain("subjectLeaf");
+    expect(source).toMatch(/subjectLeaf,\n\} from "\.\/leafClassDiff\.js"/);
+  });
+
   it("1. no-op Filter apply writes zero classes", () => {
     const idx = createLeafHiddenIndex();
     const a = leafOf();

@@ -354,7 +354,8 @@ const DECLARED_CONSUMERS: Readonly<Record<string, string>> = {
   "ui/style/border.ts": "border style drawer reads the normalised border colour",
   "ui/style/fill.ts": "fill style drawer reads the normalised fill colour",
   "ui/style/fillValue.ts": "value-fill row reads the normalised fill colour",
-  "ui/style/icon.ts": "icon row reads the normalised icon face",
+  "ui/style/declaredFace.ts":
+    "one projection of the icon reads shared by the glyph, colour and chassis channels; consumes the normalised result, never the raw string",
   "ui/style/iconColor.ts": "icon colour row reads the normalised face",
   "ui/style/markerColor.ts": "marker colour row reads the normalised face",
   "domain/orchestration.ts":

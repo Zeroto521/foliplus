@@ -80,5 +80,5 @@ const buildRoleAggregates = (
   return tables;
 };
 
-export { buildRoleAggregates };
+export { buildRoleAggregates, emptyAggregates };
 export type { RoleAggregates };

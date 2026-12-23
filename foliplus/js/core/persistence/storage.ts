@@ -7,11 +7,16 @@
 import type { StoragePort } from "./type.js";
 import { loadRecord, removeRecord, saveRecord } from "#platform/storage.js";
 
+/** The record name used when a caller does not name its record. The kernel
+ *  owner (`record.ts`) still spells the same fallback; it is being edited in
+ *  another change, so this file only stops repeating it three times. */
+const DEFAULT_RECORD_NAME = "persistence";
+
 /** The production port over the platform localStorage helpers. */
 const platformStorage: StoragePort = {
-  read: (key, name) => loadRecord<unknown>(key, name ?? "persistence"),
-  write: (key, value, name) => saveRecord(key, value, name ?? "persistence"),
-  remove: (key, name) => removeRecord(key, name ?? "persistence"),
+  read: (key, name) => loadRecord<unknown>(key, name ?? DEFAULT_RECORD_NAME),
+  write: (key, value, name) => saveRecord(key, value, name ?? DEFAULT_RECORD_NAME),
+  remove: (key, name) => removeRecord(key, name ?? DEFAULT_RECORD_NAME),
 };
 
 export { platformStorage };

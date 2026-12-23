@@ -78,9 +78,9 @@ const DECLARED_READER_CONSUMERS = [
   "foliplus/js/control/LayerControl/label/index.ts",
   "foliplus/js/control/LayerControl/ui/projection.ts",
   "foliplus/js/control/LayerControl/ui/style/border.ts",
+  "foliplus/js/control/LayerControl/ui/style/declaredFace.ts",
   "foliplus/js/control/LayerControl/ui/style/fill.ts",
   "foliplus/js/control/LayerControl/ui/style/fillValue.ts",
-  "foliplus/js/control/LayerControl/ui/style/icon.ts",
   "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
   "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
 ] as const;

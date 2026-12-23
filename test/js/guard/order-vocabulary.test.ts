@@ -864,8 +864,9 @@ describe("node-record membership tests use own keys", () => {
   // The generated component registry adds one: 472.
   // The identity helper adds one: 473.
   // The actual-paint read adds core/layer/paint/read.ts: 474.
-  // The prototype-safe helpers PR adds one: 475.
-  const PRODUCTION_FILES = 475;
+  // The shared-helper refactor adds platform/object.ts and
+  // ui/style/declaredFace.ts: 477.
+  const PRODUCTION_FILES = 477;
   // The shared production scan is the same tree minus the two non-runtime
   // files (type/global.d.ts and the generated runtime/_shared-registry.ts).
   const SHARED_SCAN_FILES = PRODUCTION_FILES - 2;
@@ -912,11 +913,6 @@ describe("node-record membership tests use own keys", () => {
       file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
       expr: '"key" in row.entry',
       reason: "union discriminant on an in-process row entry",
-    },
-    {
-      file: "foliplus/js/core/layer/runtime/leafHiddenState.ts",
-      expr: '"leaf" in subject',
-      reason: "union discriminant for narrowing",
     },
     {
       file: "foliplus/js/core/layer/runtime/leafClassDiff.ts",
