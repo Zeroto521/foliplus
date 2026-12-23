@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
-from .key import FILL_KEY
+from .key import (
+    COLOR_KEY,
+    FILL_EXTRA_KEYS,
+    FILL_KEY,
+    FILL_MODES,
+    OPACITY_KEY,
+    VALUE_KEYS,
+)
 from .paint import _declared_hex, _declared_opacity
 from .reader import ModeShell, make_rejector, parse_mode_shell
 
 #: The fill declaration's vocabulary. Only the words and the per-mode extras
 #: differ from border's shell; the parse itself is shared (reader.py).
 _FILL_SHELL = ModeShell(
-    modes=("solid", "value", "original"),
-    value_keys=("field", "method", "classes", "scheme", "kind"),
-    extra_keys=("color", "opacity"),
+    modes=FILL_MODES,
+    value_keys=VALUE_KEYS,
+    extra_keys=FILL_EXTRA_KEYS,
     missing_hint=(
         "without a mode, a field, a color or an opacity; expected "
         "{'mode': 'solid', 'color': ...} or {'field': ...}"
@@ -57,12 +64,12 @@ def normalise_fill(
     if parsed is None:
         return None
     record, declared = parsed
-    color = _declared_hex(declared.get("color"), reject)
+    color = _declared_hex(declared.get(COLOR_KEY), reject)
     if color is not None:
-        record["color"] = color
-    opacity = _declared_opacity(declared.get("opacity"), reject)
+        record[COLOR_KEY] = color
+    opacity = _declared_opacity(declared.get(OPACITY_KEY), reject)
     if opacity is not None:
-        record["opacity"] = opacity
+        record[OPACITY_KEY] = opacity
     return record
 
 
