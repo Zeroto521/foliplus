@@ -7,6 +7,7 @@
 // spelled here and nowhere else, and a domain can only be registered through the
 // cached handle below, so a second parser for one slice is refused instead of
 // silently replacing the first.
+import { perMap } from "#core/perMap.js";
 import {
   type DomainCodec,
   type DomainHandle,
@@ -69,23 +70,20 @@ interface DomainRegistration {
 /** One kernel record per map: the kernel owns the in-memory authority, the
  *  ordered queue, the debounce timer and the single storage write. Domains are
  *  cached per logical writer, so each writer owns its own paths. */
-const recordsByMap = new WeakMap<object, RecordHandle>();
-const domainsByMap = new WeakMap<object, Map<LayerDocDomainName, DomainRegistration>>();
+const recordsByMap = perMap<MapLike, RecordHandle>(map =>
+  persistenceKernelOf(map).registerRecord({
+    key: layerDocKeyOf(map),
+    version: RECORD_VERSION,
+    // Diagnostic prefix only; it never reaches the key or the payload.
+    name: LAYER_DOC_LOG_NAME,
+    debounceMs: SAVE_DEBOUNCE_MS,
+  }),
+);
+const domainsByMap = perMap<MapLike, Map<LayerDocDomainName, DomainRegistration>>(
+  () => new Map(),
+);
 
-const recordOf = (map: MapLike): RecordHandle => {
-  let record = recordsByMap.get(map);
-  if (record === undefined) {
-    record = persistenceKernelOf(map).registerRecord({
-      key: layerDocKeyOf(map),
-      version: RECORD_VERSION,
-      // Diagnostic prefix only; it never reaches the key or the payload.
-      name: LAYER_DOC_LOG_NAME,
-      debounceMs: SAVE_DEBOUNCE_MS,
-    });
-    recordsByMap.set(map, record);
-  }
-  return record;
-};
+const recordOf = (map: MapLike): RecordHandle => recordsByMap.get(map);
 
 /** The stable owner handle per (map, domain, writer). Caching is what lets
  *  consecutive updates of one writer merge in the queue instead of arriving as
@@ -96,11 +94,7 @@ const registeredDomainOf = <D>(
   codec: DomainCodec<D>,
   writerTag: object,
 ): DomainHandle<D> => {
-  let byName = domainsByMap.get(map);
-  if (byName === undefined) {
-    byName = new Map();
-    domainsByMap.set(map, byName);
-  }
+  const byName = domainsByMap.get(map);
   let registration = byName.get(name);
   if (registration === undefined) {
     registration = { codec, writers: new WeakMap() };

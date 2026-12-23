@@ -19,6 +19,7 @@ import {
   ensureEvents,
   publish,
 } from "#core/event/index.js";
+import { perMap } from "#core/perMap.js";
 
 type Invalidate = (id: string) => void;
 
@@ -94,16 +95,9 @@ class ContentChangeChannel {
   }
 }
 
-const channels = new WeakMap<L.Map, ContentChangeChannel>();
+const channels = perMap((map: L.Map) => new ContentChangeChannel(map));
 
 /** The map's one content-change channel. */
-const contentChangeOf = (map: L.Map): ContentChangeChannel => {
-  let channel = channels.get(map);
-  if (channel === undefined) {
-    channel = new ContentChangeChannel(map);
-    channels.set(map, channel);
-  }
-  return channel;
-};
+const contentChangeOf = (map: L.Map): ContentChangeChannel => channels.get(map);
 
 export { contentChangeOf };

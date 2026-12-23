@@ -12,6 +12,7 @@
 //   - `OwnerId` is allocated by core at runtime (monotonic per map, never
 //     reused); it authorizes, and it is not persisted.
 import { mountMapApi } from "./mapApi.js";
+import { perMap } from "./perMap.js";
 import type L from "leaflet";
 import { createLogger } from "#platform/log.js";
 
@@ -255,32 +256,24 @@ class ControlIdentityRegistry {
 }
 
 /** One registry per map, created on first use and isolated across maps. */
-const registries = new WeakMap<L.Map, ControlIdentityRegistry>();
+const registries = perMap<L.Map, ControlIdentityRegistry>(
+  () => new ControlIdentityRegistry(),
+);
 
-const identityRegistryOf = (map: L.Map): ControlIdentityRegistry => {
-  let registry = registries.get(map);
-  if (!registry) {
-    registry = new ControlIdentityRegistry();
-    registries.set(map, registry);
-  }
-  return registry;
-};
+const identityRegistryOf = (map: L.Map): ControlIdentityRegistry => registries.get(map);
 
 /** Per-map capability factories. A domain registers its factory when its
  *  runtime initializes; the owner API stays unaware of the domain. */
-const capabilityFactories = new WeakMap<L.Map, Map<string, OwnerCapabilityFactory>>();
+const capabilityFactories = perMap<L.Map, Map<string, OwnerCapabilityFactory>>(
+  () => new Map(),
+);
 
 const provideOwnerCapability = (
   map: L.Map,
   name: string,
   factory: OwnerCapabilityFactory,
 ): void => {
-  let factories = capabilityFactories.get(map);
-  if (!factories) {
-    factories = new Map();
-    capabilityFactories.set(map, factories);
-  }
-  factories.set(name, factory);
+  capabilityFactories.get(map).set(name, factory);
 };
 
 /** Register one owner handle on a map. The registry allocates the owner id;

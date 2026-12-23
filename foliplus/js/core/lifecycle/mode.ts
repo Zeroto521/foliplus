@@ -15,6 +15,7 @@ import {
   ensureEvents,
   publish,
 } from "../event/index.js";
+import { perMap } from "../perMap.js";
 import {
   MAP_OWNING_COMPONENTS,
   assertComponentName,
@@ -165,7 +166,9 @@ class ModeManager {
 }
 
 // Per-map instance storage (WeakMap so destroyed maps are GC'd).
-const instances = new WeakMap<L.Map, ModeManager>();
+const instances = perMap((map: L.Map) => new ModeManager(ensureEvents(map), map), {
+  onUnload: manager => manager.clear(),
+});
 
 /**
  * Return the per-map ModeManager, creating it on first use. Idempotent.
@@ -178,15 +181,7 @@ const instances = new WeakMap<L.Map, ModeManager>();
  * WeakMap and controls reach the action API through this direct import.
  */
 const ensureModes = (map: L.Map): ModeManager => {
-  const existing = instances.get(map);
-  if (existing) return existing;
-  const manager = new ModeManager(ensureEvents(map), map);
-  instances.set(map, manager);
-  // On map unload, clear modes and release the interaction lock so manager
-  // state and the disabled-layers closure do not outlive the map (mirrors the
-  // per-map cleanup pattern used by core/interaction).
-  map.on("unload", () => manager.clear());
-  return manager;
+  return instances.get(map);
 };
 
 /** Read one component's active mode without creating a ModeManager (and its

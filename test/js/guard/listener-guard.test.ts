@@ -83,8 +83,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 364,
-    lines: [364, 365, 369, 384, 385, 391, 462, 467, 532],
+    line: 365,
+    lines: [365, 366, 370, 385, 386, 392, 463, 468],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
@@ -92,12 +92,6 @@ const FILE_WHITELIST: readonly {
     line: 462,
     lines: [462],
     reason: "hint Escape listener is removed through the map unload lifecycle",
-  },
-  {
-    file: "foliplus/js/core/lifecycle/mode.ts",
-    line: 188,
-    lines: [188],
-    reason: "mode manager owns map unload cleanup for its shortcuts",
   },
   {
     file: "foliplus/js/core/leaflet/zoomRange.ts",
@@ -413,7 +407,7 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
   });
 
   it("a whitelisted file is exempt only at its pinned line (self-test)", () => {
-    const file = "foliplus/js/core/lifecycle/mode.ts";
+    const file = "foliplus/js/core/overlay/overlayRegistry.ts";
     const full = resolve(REPO_ROOT, file);
     const shifted = FILE_WHITELIST.map(w =>
       w.file === file ? { ...w, line: w.line + 1, lines: w.lines.map(n => n + 1) } : w,

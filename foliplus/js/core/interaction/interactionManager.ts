@@ -4,6 +4,7 @@
 // decides which one map consumes a document event; this manager decides which
 // of its own entries matches, so both delivery paths share one matcher and one
 // one-shot rule.
+import { perMap } from "../perMap.js";
 import {
   type HubCandidate,
   acquirePageHub,
@@ -82,17 +83,15 @@ interface InteractionEntry extends InteractionDef {
   sequence: number;
 }
 
-// Per-map instance storage
-const instances = new WeakMap<L.Map, InteractionManager>();
+// Per-map instance storage; the map unload is the one teardown hook.
+const instances = perMap((map: L.Map) => new InteractionManager(map), {
+  onUnload: manager => manager.clear(),
+});
 
 /** Return the per-map InteractionManager, creating it on first use. Idempotent.
  *  It is core-owned through this WeakMap and is NOT mounted on map.foliplus. */
 const ensureInteraction = (map: L.Map): InteractionManager => {
-  const existing = instances.get(map);
-  if (existing) return existing;
-  const km = new InteractionManager(map);
-  instances.set(map, km);
-  return km;
+  return instances.get(map);
 };
 
 /**
@@ -111,8 +110,6 @@ class InteractionManager {
 
   constructor(map: L.Map) {
     this.map = map;
-    // listener-exempt: Leaflet map unload is the per-map teardown hook; clear() releases the page hub.
-    map.on("unload", () => this.clear());
   }
 
   /** Track an element for auto-cleanup when it's removed from the DOM. */
