@@ -88,9 +88,10 @@ def _load_tables(pattern: str) -> dict[str, dict[str, str]]:
     files matching ``pattern`` (the code is the filename's last segment, see
     :func:`_language_of`).
 
-    The result is injected once per map as ``window.foliplus.componentTables``
-    so the browser can pick a language table at runtime regardless of the
-    Python-side ``locale`` parameter.
+    ``common.*.json`` is read with this function to fill
+    ``window.foliplus.localeTables``; :func:`_load_component_tables` builds the
+    per-component payload. The browser picks a language at runtime regardless
+    of the Python-side ``locale`` parameter.
     """
     return _load_tables_cached(pattern, _locale_signature())
 
