@@ -2,6 +2,7 @@
 // resolution for custom providers: relative endpoints resolve against the page
 // URL, and a provider that cannot build a URL degrades through the existing
 // suggestion-failure path instead of throwing out of the debounced callback.
+import { flushMacrotask } from "#test/helpers/flush.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
 import { Cache } from "#platform/cache.js";
@@ -52,8 +53,6 @@ const attachedPanel = () => {
   return el;
 };
 
-const tick = () => new Promise(r => setTimeout(r, 0));
-
 describe("fetchSuggestions provider URL", () => {
   it("resolves a relative suggest URL against the page URL", async () => {
     globalThis.fetch = vi.fn(() =>
@@ -70,7 +69,7 @@ describe("fetchSuggestions provider URL", () => {
     });
 
     fetchSuggestions(ctrl, "abc");
-    await tick();
+    await flushMacrotask();
 
     const [url] = (globalThis.fetch as any).mock.calls[0];
     expect(url).toBe(
@@ -89,7 +88,7 @@ describe("fetchSuggestions provider URL", () => {
       });
 
       fetchSuggestions(ctrl, "abc");
-      await tick();
+      await flushMacrotask();
 
       expect(globalThis.fetch).not.toHaveBeenCalled();
       expect(ctrl.panelWrap).toBeNull();
@@ -119,7 +118,7 @@ describe("fetchSuggestions provider URL", () => {
       });
 
       fetchSuggestions(ctrl, "abc");
-      await tick();
+      await flushMacrotask();
 
       expect(globalThis.fetch).not.toHaveBeenCalled();
       expect(ctrl.panelWrap).toBeNull();
@@ -149,7 +148,7 @@ describe("fetchSuggestions provider URL", () => {
       });
 
       fetchSuggestions(ctrl, "abc");
-      await tick();
+      await flushMacrotask();
 
       expect(globalThis.fetch).not.toHaveBeenCalled();
       expect(ctrl.panelWrap).toBeNull();

@@ -1,3 +1,4 @@
+import { flushMacrotask } from "#test/helpers/flush.js";
 import { initMocks, makeEnv, makeManagerMock } from "./setup.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reverseGeocode } from "#core/geocode/index.js";
@@ -15,10 +16,6 @@ beforeEach(() => {
   vi.mocked(reverseGeocode).mockReset();
   vi.mocked(reverseGeocode).mockResolvedValue(null as any);
 });
-
-/** Flush all pending microtasks (the onEnd → geocodeAddress await chain spans
- *  several microtask hops, so a single `await Promise.resolve()` is not enough). */
-const flushAsync = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
 /** Enable pin drag the way edit-mode entry does: invoke the registered drag
  *  toggle (drag is edit-mode-gated, not popup-gated). */
@@ -238,7 +235,7 @@ describe("MarkerMode — start + click", () => {
         originalEvent: { clientX: 10, clientY: 0 },
         latlng: { lat: 32, lng: 122 },
       });
-      await flushAsync(); // flush the geocode await chain
+      await flushMacrotask(); // flush the geocode await chain
       expect(reverseGeocode).toHaveBeenCalled();
       expect(data.address).toBe("New Address");
       expect(manager.map.dragging.enable).toHaveBeenCalled();
@@ -292,7 +289,7 @@ describe("MarkerMode — start + click", () => {
         originalEvent: { clientX: 10, clientY: 0 },
         latlng: { lat: 31.123456789, lng: 121.987654321 },
       });
-      await flushAsync();
+      await flushMacrotask();
       expect(data.lng).toBe(121.987654321);
       expect(data.lat).toBe(31.123456789);
     } finally {
@@ -382,12 +379,12 @@ describe("MarkerMode — start + click", () => {
         originalEvent: { clientX: 20, clientY: 0 },
         latlng: { lat: 33, lng: 123 },
       });
-      await flushAsync();
+      await flushMacrotask();
       expect(data.address).toBe("Second Address");
 
       // stale first geocode resolves late — must NOT overwrite
       resolveFirst!("Stale Address");
-      await flushAsync();
+      await flushMacrotask();
       expect(data.address).toBe("Second Address");
     } finally {
       vi.unstubAllGlobals();
@@ -474,7 +471,7 @@ describe("MarkerMode — start + click", () => {
         originalEvent: { clientX: 10, clientY: 0 },
         latlng: { lat: 32, lng: 122 },
       });
-      await flushAsync();
+      await flushMacrotask();
       expect(pin.setPopupContent).toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();

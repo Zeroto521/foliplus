@@ -1,3 +1,4 @@
+import { flushMacrotask } from "#test/helpers/flush.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
 import { Cache } from "#platform/cache.js";
@@ -23,8 +24,6 @@ const ctx = () => ({
   },
   _map: window.map,
 });
-
-const tick = () => new Promise(r => setTimeout(r, 0));
 
 /** A control with the fields teardown and both request paths touch. */
 const makeControl = (extra: Record<string, unknown> = {}) => {
@@ -157,8 +156,8 @@ describe("destroyControl — late async results", () => {
     (map.flyTo as any).mockClear();
 
     pending[0]({ lat: 2, lng: 2, display_name: "B place" });
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
 
     expect(map.flyTo).not.toHaveBeenCalled();
     expect(ctrl.marker).toBeNull();
@@ -185,9 +184,9 @@ describe("destroyControl — late async results", () => {
     destroyControl(ctrl);
 
     inflight[0]();
-    await tick();
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
+    await flushMacrotask();
 
     expect(ctrl.panelWrap).toBeNull();
     expect(ctrl.cachedSuggestions.size).toBe(0);
@@ -254,8 +253,8 @@ describe("request gates — retired and superseded branches", () => {
     (window.map.foliplus.hint.clear as any).mockClear();
 
     pending[0].reject(new Error("late failure"));
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
 
     expect(window.map.foliplus.hint.set).not.toHaveBeenCalled();
     expect(window.map.foliplus.hint.clear).not.toHaveBeenCalled();
@@ -279,8 +278,8 @@ describe("request gates — retired and superseded branches", () => {
     ctrl.suggestSeq += 1;
 
     pending[0].reject(new Error("late failure"));
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
 
     expect(warn).not.toHaveBeenCalled();
   });
@@ -296,12 +295,12 @@ describe("request gates — retired and superseded branches", () => {
 
     // The current (second) reverse settles first.
     pending[1]("Second addr");
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
     // The superseded (first) one arrives late and must not rewrite its entry.
     pending[0]("First addr");
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
 
     const first = ctrl.searchHistory.find(
       (entry: { lng: number; lat: number }) => entry.lng === 1 && entry.lat === 1,
