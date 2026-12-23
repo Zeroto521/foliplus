@@ -66,6 +66,7 @@ export {
   LABEL_SIZE,
   numberInput,
   selectInput,
+  unitOf,
 } from "./form/form.js";
 export { computePlacement } from "./placement/index.js";
 export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
