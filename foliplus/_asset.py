@@ -14,9 +14,8 @@ from collections.abc import Iterable
 from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
-from textwrap import dedent
 
-from jinja2 import Template
+from jinja2 import Environment, Template
 from jinja2.utils import htmlsafe_json_dumps
 
 from ._config_schema import schema_fingerprint
@@ -63,25 +62,76 @@ _TEMPLATE_DIR = "template"
 # literals: JS is edited as JS, and the inline-JS guard has nothing to scan here.
 # Python owns the data (JSON, already escaped by `_safe_json`) and the slot
 # substitution; the templates own the skeleton.
-_CSS_SLOT = "@@FOLIPLUS_CSS@@"
-_JS_SLOT = "@@FOLIPLUS_JS@@"
 _LOCALE_TABLES_SLOT = "@@FOLIPLUS_LOCALE_TABLES@@"
 _COMPONENT_TABLES_SLOT = "@@FOLIPLUS_COMPONENT_TABLES@@"
 _SCHEMA_SLOT = "@@FOLIPLUS_SCHEMA_FINGERPRINT@@"
 
 
-@lru_cache(maxsize=4)
+# The component template reads the bundles as Jinja variables, so bundle text
+# is a render-time value and never part of the source Jinja parses: a `{{` or
+# `{%` inside a minified bundle stays opaque data.
+_TEMPLATE_ENV = Environment()
+_CSS_VAR = "foliplus_css"
+_JS_VAR = "foliplus_js"
+
+
+def _template_signature(name: str) -> tuple[int, int] | None:
+    """Size + mtime of one template asset, or None when the resource has no stat.
+
+    A zip-backed resource exposes no stat; the caller then reads fresh instead
+    of caching blind.
+    """
+    resource = files("foliplus").joinpath(_TEMPLATE_DIR, name)
+    stat = getattr(resource, "stat", None)
+    if stat is None:
+        return None
+    try:
+        info = stat()
+    except OSError:
+        return None
+    return (info.st_size, info.st_mtime_ns)
+
+
+def _read_template(name: str) -> str:
+    """Read one packaged template asset, normalized to LF."""
+    text = files("foliplus").joinpath(_TEMPLATE_DIR, name).read_text(encoding="utf-8")
+    # Templates are authored with LF: a CRLF checkout must not change the
+    # rendered bytes the marker/order pins compare.
+    return text.replace("\r\n", "\n")
+
+
+@lru_cache(maxsize=8)
+def _template_text_cached(name: str, signature: tuple[int, int]) -> str:
+    """Read one template asset for a file signature (cache implementation)."""
+    return _read_template(name)
+
+
 def _template_text(name: str) -> str:
-    """Read one packaged template asset.
+    """Read one packaged template asset, cached by name *and* file signature.
+
+    The signature is part of the key, so editing a template file in a long-lived
+    process is visible on the next call instead of serving stale text; a
+    resource without stat never caches.
 
     A missing asset is a broken installation (``package-data`` did not ship
     it), so the read fails loudly at the first render instead of emitting an
     empty ``<script>`` tag that dies with no clue in the browser console.
     """
-    text = files("foliplus").joinpath(_TEMPLATE_DIR, name).read_text(encoding="utf-8")
-    # Templates are authored with LF: a CRLF checkout must not change the
-    # rendered bytes the marker/order pins compare.
-    return text.replace("\r\n", "\n")
+    signature = _template_signature(name)
+    if signature is None:
+        return _read_template(name)
+    return _template_text_cached(name, signature)
+
+
+def _normalize_bundle(text: str) -> str:
+    """Drop whitespace-only lines, matching the old post-injection ``dedent``.
+
+    ``textwrap.dedent`` normalizes lines made only of spaces/tabs even when it
+    strips no margin. Bundles now enter at render time, after the template is
+    compiled, so that normalization is applied to the value explicitly - the
+    rendered bytes must stay identical.
+    """
+    return "\n".join(line if line.strip(" \t") else "" for line in text.split("\n"))
 
 
 def _fill_template(name: str, slots: dict[str, str]) -> str:
@@ -317,13 +367,14 @@ def _build_component_template_cached(
     js = _load_asset(js_artifact)
     css = _load_asset(css_artifact)
 
-    # jinja2's own stub types ``Template.__init__`` as returning Any, so the
-    # constructor call needs an explicit annotation to satisfy the typed return.
-    # `dedent` is part of the output contract, not formatting: the template keeps
-    # the historical indentation of the literal lines, and dedent (as before)
-    # normalizes whitespace-only lines inside the injected bundles.
-    template: Template = Template(
-        dedent(_fill_template("component.js.j2", {_CSS_SLOT: css, _JS_SLOT: js}))
+    # Compile the static template first; the bundles enter at render time as
+    # Jinja variables, so no bundle byte is ever parsed as template syntax.
+    template: Template = _TEMPLATE_ENV.from_string(
+        _template_text("component.js.j2"),
+        globals={
+            _CSS_VAR: _normalize_bundle(css),
+            _JS_VAR: _normalize_bundle(js),
+        },
     )
     return template
 

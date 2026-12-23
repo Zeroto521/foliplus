@@ -188,6 +188,12 @@ const findComponents = () => {
 /** Shorthand for a path under dist/. */
 const out = name => resolve(distDir, name);
 
+/** One dist filename for a component name and extension. The same rule is
+ *  implemented in Python (`_asset.control_assets`) and in the standalone
+ *  release verifier (`smoke_wheel.artifact_name`); the three stacks cannot
+ *  import each other, so the Python suites cross-check all three. */
+const artifactName = (name, ext) => `foliplus-${name}.min.${ext}`;
+
 /** Read every `*.css` module in a stylesheet directory as a sources map
  *  (filename → source text), sorted by filename for a deterministic merge. */
 const readCssDir = dir =>
@@ -237,13 +243,13 @@ const buildEntries = (components, withSonda) => {
     // The shared entry is exposed as "common" so the filename
     // foliplus-common.min.js pairs with the CSS.
     const outName = name === SHARED_ENTRY ? "common" : name;
-    artifacts.push(enable(artifact([js], out(`foliplus-${outName}.min.js`), name)));
+    artifacts.push(enable(artifact([js], out(artifactName(outName, "js")), name)));
     // A split component stylesheet (`css/{Name}/index.css`) is merged below
     // from its modules; flat `css/{Name}.css` entries feed esbuild directly.
     if (css && !css.endsWith("index.css")) {
       // CSS carries no runtime deps — `banner.js` is a JS-only concern
       // (the shared-runtime assertion runs in the browser, not on stylesheets).
-      artifacts.push(enable(artifact([css], out(`foliplus-${outName}.min.css`), name)));
+      artifacts.push(enable(artifact([css], out(artifactName(outName, "css")), name)));
     }
   }
 
