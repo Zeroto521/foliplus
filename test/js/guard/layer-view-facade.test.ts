@@ -2,9 +2,8 @@
 // applyOrder resolves once; view()/getLayer()/dispatch() must never open a second
 // row model or re-sort the facade output.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
-import { walkFiles } from "./shared/source-scan.js";
+import { sourcesUnder } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
-import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LayerAPI, LayerDetail, LayerRecord } from "#core/layer/index.js";
@@ -16,11 +15,8 @@ const SEARCH_DIR = resolve(ROOT, "foliplus", "js", "control", "SearchControl");
 /** Read one directory into a file -> source map; the rules below are pure, so
  *  a synthetic map drives the same rule without touching disk. */
 const readSources = (dir: string): Record<string, string> => {
-  const out: Record<string, string> = {};
-  for (const file of walkFiles(dir, { extensions: [".ts"] })) {
-    out[relative(ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
-  }
-  return out;
+  const rel = relative(ROOT, dir).replace(/\\/g, "/");
+  return Object.fromEntries(sourcesUnder(ROOT, rel));
 };
 
 /** The rule: files that call the needle, with the per-file count. */

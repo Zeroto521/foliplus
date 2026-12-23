@@ -5,6 +5,7 @@
 // unqualified name could silently bind to another kind
 // domain (ORDER_KIND, ROW_KIND, FILTER_KIND, ...). Other *_KIND vocabularies are
 // separate domains and deliberately untouched by this guard.
+import { productionSources } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -81,19 +82,9 @@ describe("layer kind vocabulary", () => {
   /** One comparison against any order kind, in either operand order. */
   const KIND_COMPARE = /[!=]==\s*ORDER_KIND\.\w+|ORDER_KIND\.\w+\s*[!=]==/g;
 
-  const productionSources = (): Map<string, string> => {
-    const out = new Map<string, string>();
-    for (const file of globSync({
-      cwd: ROOT,
-      patterns: ["foliplus/js/**/*.ts"],
-      absolute: false,
-    }).sort()) {
-      out.set(file, readFileSync(resolve(ROOT, file), "utf8"));
-    }
-    return out;
-  };
-
-  const kindPredicateHits = (sources: Map<string, string>): Map<string, number> => {
+  const kindPredicateHits = (
+    sources: ReadonlyMap<string, string>,
+  ): Map<string, number> => {
     const out = new Map<string, number>();
     for (const [file, src] of sources) {
       const count = [...codeOnly(src).matchAll(KIND_COMPARE)].length;
@@ -147,7 +138,7 @@ describe("layer kind vocabulary", () => {
     allowed: Record<string, { count: number; reason: string }>,
   ): string[] => Object.keys(allowed).filter(file => !hits.has(file));
 
-  const sources = productionSources();
+  const sources = productionSources(ROOT);
   const hits = kindPredicateHits(sources);
 
   it("scans the whole production tree for kind predicates", () => {

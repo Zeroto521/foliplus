@@ -1,7 +1,7 @@
 // test/js/guard/shared/source-scan — shared recursive file walk and comment
 // stripping for repo-wide guards.
-import { readdirSync } from "node:fs";
-import { basename, join } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { basename, join, relative } from "node:path";
 import { collectSources, stripComments } from "#script/check/source-scan.mjs";
 
 export type WalkOptions = {
@@ -24,6 +24,47 @@ const GENERATED_FILES = new Set(["_shared-registry.ts"]);
 export const walkProductionTs = (dir: string): string[] =>
   collectSources(dir, { suffixes: [".ts"] }).filter(
     file => !file.endsWith(".d.ts") && !GENERATED_FILES.has(basename(file)),
+  );
+
+/** Read sources by (root, directory). The production tree does not change
+ *  during a guard run, so a second walk would only re-read the same bytes;
+ *  the cache is per worker process and guard-sized. */
+const SOURCES = new Map<string, ReadonlyMap<string, string>>();
+
+/** Every production TS source under one repo-relative directory, keyed
+ *  repo-relative with forward slashes. The one read for every guard: a guard
+ *  that walked the tree twice could otherwise disagree with itself mid-run. */
+export const sourcesUnder = (
+  root: string,
+  dir: string,
+): ReadonlyMap<string, string> => {
+  const key = `${root}\u0000${dir}`;
+  const cached = SOURCES.get(key);
+  if (cached) return cached;
+  const sources = new Map<string, string>();
+  for (const absolute of walkProductionTs(join(root, dir))) {
+    sources.set(
+      relative(root, absolute).replace(/\\/g, "/"),
+      readFileSync(absolute, "utf8"),
+    );
+  }
+  SOURCES.set(key, sources);
+  return sources;
+};
+
+/** The production JS tree every repo-wide guard reads, read once per run. */
+export const productionSources = (root: string): ReadonlyMap<string, string> =>
+  sourcesUnder(root, "foliplus/js");
+
+/** The same scan keyed relative to `foliplus/js`, for guards whose allowlists
+ *  are written in module paths (`core/layer/...`). One projection, no second
+ *  walk. */
+export const jsRelativeSources = (root: string): ReadonlyMap<string, string> =>
+  new Map(
+    [...productionSources(root)].map(([file, source]) => [
+      file.replace(/^foliplus\/js\//, ""),
+      source,
+    ]),
   );
 
 /** The one comment stripper: block and line comments become spaces with every

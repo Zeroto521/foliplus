@@ -15,6 +15,7 @@ import {
   ensureEvents,
   publish,
 } from "../event/index.js";
+import { perMap } from "../perMap.js";
 import {
   MAP_OWNING_COMPONENTS,
   assertComponentName,
@@ -165,7 +166,9 @@ class ModeManager {
 }
 
 // Per-map instance storage (WeakMap so destroyed maps are GC'd).
-const instances = new WeakMap<L.Map, ModeManager>();
+const instances = perMap((map: L.Map) => new ModeManager(ensureEvents(map), map), {
+  onUnload: manager => manager.clear(),
+});
 
 /**
  * Return the per-map ModeManager, creating it on first use. Idempotent.
@@ -178,21 +181,13 @@ const instances = new WeakMap<L.Map, ModeManager>();
  * WeakMap and controls reach the action API through this direct import.
  */
 const ensureModes = (map: L.Map): ModeManager => {
-  const existing = instances.get(map);
-  if (existing) return existing;
-  const manager = new ModeManager(ensureEvents(map), map);
-  instances.set(map, manager);
-  // On map unload, clear modes and release the interaction lock so manager
-  // state and the disabled-layers closure do not outlive the map (mirrors the
-  // per-map cleanup pattern used by core/interaction).
-  map.on("unload", () => manager.clear());
-  return manager;
+  return instances.get(map);
 };
 
 /** Read one component's active mode without creating a ModeManager (and its
  *  unload listener). Core owns the per-map instances; there is no public mount. */
 const peekMode = (map: L.Map, component: string): string | null =>
-  instances.get(map)?.getMode(component) ?? null;
+  instances.peek(map)?.getMode(component) ?? null;
 
 /** Check whether a component is blocked by an active mode and show a hint.
  *  Caller provides the translated hint text (e.g. `T("blocked")`).
@@ -203,7 +198,7 @@ const guardBlocked = (
   hintFallback: string,
   candidates?: { blockedBy: string; text: string }[],
 ): boolean => {
-  const modes = instances.get(map);
+  const modes = instances.peek(map);
   if (!modes?.isBlocked(name)) return false;
   // Find the blocking component and pick a specific hint text describing
   // *why* the action is blocked (e.g. "Measurement in progress — finish

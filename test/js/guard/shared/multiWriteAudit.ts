@@ -1,7 +1,7 @@
 // test/js/guard/shared/multiWriteAudit - validates the declaration table against
 // the discovered storages: count-exact rows, an exact producer set, a real
 // funnel, a checked revision, and a reason that stays an explanation.
-import { enclosing } from "./derivedCaches.js";
+import { enclosing } from "./ast.js";
 import type { StorageDeclaration } from "./multiWriteDeclarations.js";
 import { type StorageRecord, storageKey } from "./multiWriteStorage.js";
 import ts from "typescript";

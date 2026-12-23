@@ -15,10 +15,10 @@
 import { nonVacuous } from "./shared/guardHygiene.js";
 import {
   objectLiteralAt,
+  productionSources,
   stripComments,
-  walkProductionTs,
 } from "./shared/source-scan.js";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { COMPONENTS } from "#core/lifecycle/index.js";
@@ -52,16 +52,9 @@ const DEFINE_CONTROL_FILE = `${JS_ROOT}/core/lifecycle/defineControl.ts`;
 /** The one entry module per roster control. */
 const entryFile = (name: string): string => `${JS_ROOT}/control/${name}/index.ts`;
 
-const posix = (file: string): string => file.split("\\").join("/");
-
-const productionSources = (): ProductionSources =>
-  new Map(
-    walkProductionTs(JS_ROOT).map(file => [posix(file), readFileSync(file, "utf-8")]),
-  );
-
 // Read once: every test judges the same tree, and a guard that re-walked the
 // checkout per assertion could disagree with itself mid-run.
-const PRODUCTION = productionSources();
+const PRODUCTION = productionSources(process.cwd());
 
 // `defineControl` is generic: `defineControl<M, C>({ ... })`. The import line
 // has no `(` after the name, so it never matches; the declaration in

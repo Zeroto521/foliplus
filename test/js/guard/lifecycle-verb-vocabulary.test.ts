@@ -7,14 +7,11 @@
 // change, and it pins the legacy synonyms so a sixth verb cannot appear
 // unnoticed. A name alone cannot prove intent: OWNER_REVIEW records the names
 // that still need an owner ruling instead of pretending they are convicted.
-import { walkFiles } from "./shared/source-scan.js";
+import { productionSources } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
-import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const JS_ROOT = resolve(ROOT, "foliplus", "js");
 
 /** The five verbs and their exact production names. A new name or a vanished
  *  one is RED; the reason is the lifecycle contract for that verb. */
@@ -161,14 +158,6 @@ const OWNER_REVIEW_NAMES = [
   "removeControl",
 ] as const;
 
-const productionSources = (): Map<string, string> => {
-  const out = new Map<string, string>();
-  for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
-    out.set(relative(ROOT, file).replace(/\\/g, "/"), readFileSync(file, "utf8"));
-  }
-  return out;
-};
-
 interface Scanned {
   readonly verbs: ReadonlyMap<Verb, ReadonlySet<string>>;
   readonly synonyms: ReadonlyMap<Synonym, ReadonlySet<string>>;
@@ -261,7 +250,7 @@ const structureProblems = (
 };
 
 describe("lifecycle verb vocabulary", () => {
-  const sources = productionSources();
+  const sources = productionSources(ROOT);
   const scanned = scanLifecycle(sources);
   const total = VERBS.reduce(
     (sum, verb) => sum + (scanned.verbs.get(verb)?.size ?? 0),

@@ -1,3 +1,4 @@
+import { enclosing, sourceFile } from "./shared/ast.js";
 import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/order-write-funnel — order doc writes stay in the funnel, never a registry bypass.
 import { readFileSync } from "node:fs";
@@ -12,6 +13,12 @@ const JS = resolve(ROOT, "foliplus/js");
 const DOC_FUNNELS = new Set(["applyCommand", "setOrderDoc"]);
 const REGISTRY_FUNNELS = new Set(["registerEntry"]);
 
+/** Funnel attribution: a callback in an object literal belongs to the method
+ *  that creates the literal, so `assign:` inside applyCommand is attributed to
+ *  applyCommand (the declared funnel), not to the property slot. */
+const funnelOwner = (node: ts.Node, sf: ts.SourceFile): string =>
+  enclosing(node, sf, { objectCallback: "registrar", arrowBinding: "skip" });
+
 // Known blind spots (accepted P3): this AST scan recognizes plain `=` writes
 // and the three named registry reorder calls. It does not yet model `delete`,
 // `Object.assign` or in-place `layers.splice`, so a future bypass using those
@@ -19,27 +26,6 @@ const REGISTRY_FUNNELS = new Set(["registerEntry"]);
 
 const isThis = (node: ts.Expression): boolean =>
   node.kind === ts.SyntaxKind.ThisKeyword;
-
-const sourceFile = (file: string, src: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-
-const enclosing = (node: ts.Node, sf: ts.SourceFile): string => {
-  let cur: ts.Node | undefined = node.parent;
-  while (cur) {
-    if (ts.isConstructorDeclaration(cur)) return "constructor";
-    if (
-      ts.isMethodDeclaration(cur) ||
-      ts.isFunctionDeclaration(cur) ||
-      ts.isFunctionExpression(cur) ||
-      ts.isArrowFunction(cur)
-    ) {
-      const name = cur.name?.getText(sf);
-      if (name) return name;
-    }
-    cur = cur.parent;
-  }
-  return "<top-level>";
-};
 
 const isOrderDoc = (node: ts.Expression): boolean =>
   ts.isPropertyAccessExpression(node) &&
@@ -62,7 +48,7 @@ const violations = (files: Record<string, string>): string[] => {
         ts.isBinaryExpression(node) &&
         node.operatorToken.kind === ts.SyntaxKind.EqualsToken
       ) {
-        const owner = enclosing(node, sf);
+        const owner = funnelOwner(node, sf);
         if (isOrderDoc(node.left) && !DOC_FUNNELS.has(owner)) {
           out.push(`${file}:${owner} — direct order doc assignment`);
         } else if (isNodeWriteTarget(node.left) && !DOC_FUNNELS.has(owner)) {
@@ -76,9 +62,9 @@ const violations = (files: Record<string, string>): string[] => {
           isThis(target.expression.expression) &&
           target.expression.name.text === "layerRegistry" &&
           ["insertAt", "prepend", "moveToFront"].includes(target.name.text) &&
-          !REGISTRY_FUNNELS.has(enclosing(node, sf))
+          !REGISTRY_FUNNELS.has(funnelOwner(node, sf))
         ) {
-          out.push(`${file}:${enclosing(node, sf)} — registry reorder bypass`);
+          out.push(`${file}:${funnelOwner(node, sf)} — registry reorder bypass`);
         }
       }
       ts.forEachChild(node, visit);
@@ -107,7 +93,7 @@ const orderWriteOwners = (files: Record<string, string>): Set<string> => {
         node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
         (isOrderDoc(node.left) || isNodeWriteTarget(node.left))
       ) {
-        out.add(enclosing(node, sf));
+        out.add(funnelOwner(node, sf));
       }
       ts.forEachChild(node, visit);
     };
