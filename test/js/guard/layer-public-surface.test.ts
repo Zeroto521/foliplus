@@ -13,9 +13,9 @@
 // imports prove the guard is live.
 import { type AdmissionMap, admissionEntryProblems } from "./shared/admission.js";
 import { consumerDirOf } from "./shared/layerConsumers.js";
+import { sourcesUnder } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { globSync } from "tinyglobby";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -136,19 +136,15 @@ const documentedFilterNames = (src: string): string[] => {
   return rows.sort();
 };
 
-const productionSources = (): Map<string, string> => {
-  const sources = new Map<string, string>();
-  const files = globSync({ cwd: ROOT, patterns: ["foliplus/js/control/**/*.ts"] });
-  for (const file of files) {
-    const rel = file.replaceAll("\\", "/");
-    if (rel.startsWith(OWNER_PREFIX)) continue;
-    sources.set(rel, read(rel));
-  }
-  return sources;
-};
+const consumerSources = (): ReadonlyMap<string, string> =>
+  new Map(
+    [...sourcesUnder(ROOT, "foliplus/js/control")].filter(
+      ([rel]) => !rel.startsWith(OWNER_PREFIX),
+    ),
+  );
 
 /** file → sorted exported names imported from #core/layer/* (alias resolved). */
-const coreImports = (sources: Map<string, string>): Map<string, string[]> => {
+const coreImports = (sources: ReadonlyMap<string, string>): Map<string, string[]> => {
   const imports = new Map<string, string[]>();
   for (const [rel, src] of sources) {
     const sf = parse(rel, src);
@@ -221,7 +217,7 @@ const obsoleteAdmissions = (
   );
 
 describe("layer public surface (G3)", () => {
-  const sources = productionSources();
+  const sources = consumerSources();
   const imports = coreImports(sources);
   const list = JSON.parse(read(ALLOWLIST)) as Allowlist;
   const filterExports = new Set(

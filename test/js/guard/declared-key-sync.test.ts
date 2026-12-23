@@ -117,10 +117,10 @@ const pyDeclaredKeys = (): string[] => Object.values(pyDeclaredKeyMap());
 
 /** Strip comments and docstrings with a tiny quote-aware state machine.
  *  The old regex stack blanked `#` inside string literals, so a declaration
- *  whose value contains a hash lost its quote and the reader saw a bare key
- *  (or missed one). Newlines are preserved so line numbers stay truthful.
- */
-const stripComments = (src: string): string => {
+/** Mixed-source stripper: this guard reads both TS and Python, so triple-
+ *  quoted Python strings must survive; the shared JS/TS stripper does not know
+ *  them. Named explicitly instead of a copy of the shared one. */
+const stripCommentsMixed = (src: string): string => {
   let out = "";
   let i = 0;
   let quote: string | null = null;
@@ -184,7 +184,7 @@ const stripComments = (src: string): string => {
 
 /** Pull the runtime accepted-key set from LayerControl's FOLIPLUS_KEYS. */
 const pyRuntimeKeysFrom = (src: string, declared: Record<string, string>): string[] => {
-  const body = stripComments(src).match(
+  const body = stripCommentsMixed(src).match(
     /FOLIPLUS_KEYS\s*=\s*frozenset\(\s*\{([\s\S]*?)\}\s*\)/,
   );
   if (!body) {
@@ -365,7 +365,7 @@ const bareLiteralHits = (
   keys: readonly string[],
 ): string[] => {
   const hits: string[] = [];
-  const stripped = stripComments(src);
+  const stripped = stripCommentsMixed(src);
   const lines = stripped.split("\n");
   // Only a string whose ENTIRE content is a declaration key is a bare read.
   // A key embedded in a warning sentence is prose, not a read position — a

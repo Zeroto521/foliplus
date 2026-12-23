@@ -1,6 +1,9 @@
 // test/js/guard/shared/source-scan — the one production tree walk every repo-wide guard reuses.
 import {
   childDirectoryNames,
+  jsRelativeSources,
+  productionSources,
+  sourcesUnder,
   stripComments,
   walkFiles,
   walkProductionTs,
@@ -10,6 +13,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -26,13 +30,28 @@ const ROOT = process.cwd();
  *  dropped one leaves a stale entry. Narrower guards may legitimately walk
  *  their own scope and stay off this list. */
 const SHARED_WALK_GUARDS = [
+  "test/js/guard/asbuilt-claims.test.ts",
   "test/js/guard/assignment-schema.test.ts",
+  "test/js/guard/control-logger-name.test.ts",
   "test/js/guard/dimension-registry.test.ts",
-  "test/js/guard/layerdoc-single-record.test.ts",
+  "test/js/guard/event-producer-boundary.test.ts",
+  "test/js/guard/filter-source-unique.test.ts",
+  "test/js/guard/geometry-predicate-single-source.test.ts",
+  "test/js/guard/jinja-inert.test.ts",
+  "test/js/guard/layer-children-order-param.test.ts",
+  "test/js/guard/layerapi-facts-producer.test.ts",
+  "test/js/guard/layerapi-privileged-face.test.ts",
+  "test/js/guard/locale-injection.test.ts",
+  "test/js/guard/module-strong-map.test.ts",
+  "test/js/guard/no-generic-logger-name.test.ts",
+  "test/js/guard/persisted-state-ownership.test.ts",
   "test/js/guard/query-api-facade.test.ts",
+  "test/js/guard/state-derived-event-emitter.test.ts",
   "test/js/guard/storage-key-scope.test.ts",
   "test/js/guard/storage-key-vocabulary.test.ts",
+  "test/js/guard/throw-prefix.test.ts",
   "test/js/guard/viewChangeHint.test.ts",
+  "test/js/guard/visibility-aggregate-single-call.test.ts",
 ] as const;
 
 /** Guards migrated off a hand-rolled readdir recursion / comment stripper.
@@ -113,12 +132,57 @@ describe("shared production tree walk", () => {
   });
 
   it("keeps every production-tree guard on the shared walker", () => {
+    // The list is the exact set: a guard that starts walking the tree
+    // directly is as much a drift as one that stops.
+    const direct = readdirSync(resolve(ROOT, "test/js/guard"))
+      .filter(file => file.endsWith(".test.ts"))
+      .map(file => `test/js/guard/${file}`)
+      .filter(rel =>
+        readFileSync(resolve(ROOT, rel), "utf8").includes("walkProductionTs"),
+      )
+      .sort();
+    expect(direct, "the list must be the exact set of direct walkers").toEqual(
+      [...SHARED_WALK_GUARDS].sort(),
+    );
     for (const rel of SHARED_WALK_GUARDS) {
       const src = readFileSync(resolve(ROOT, rel), "utf8");
       expect(src, `${rel} must import walkProductionTs`).toContain("walkProductionTs");
       expect(src, `${rel} must not keep a local walkTs copy`).not.toMatch(
         /(?:const|function)\s+walkTs\b/,
       );
+    }
+  });
+
+  it("no guard shadows the shared production reader", () => {
+    const offenders = readdirSync(resolve(ROOT, "test/js/guard"))
+      .filter(file => file.endsWith(".test.ts"))
+      .filter(rel =>
+        /(?:const|function)\s+productionSources\b/.test(
+          readFileSync(resolve(ROOT, "test/js/guard", rel), "utf8"),
+        ),
+      );
+    expect(offenders).toEqual([]);
+  });
+
+  it("reads the production tree once and projects it without a second walk", () => {
+    const first = productionSources(ROOT);
+    expect(first.size).toBeGreaterThan(300);
+    for (const file of first.keys()) {
+      expect(file.startsWith("foliplus/js/")).toBe(true);
+      expect(file.endsWith(".d.ts")).toBe(false);
+    }
+    // Same (root) -> same cached map, not a second read of the checkout.
+    expect(productionSources(ROOT)).toBe(first);
+    const moduleRelative = jsRelativeSources(ROOT);
+    expect(moduleRelative.size).toBe(first.size);
+    expect(moduleRelative.has("core/layer/runtime/layerRegistry.ts")).toBe(true);
+    expect([...moduleRelative.keys()].some(key => key.startsWith("foliplus/"))).toBe(
+      false,
+    );
+    const control = sourcesUnder(ROOT, "foliplus/js/control");
+    expect(control.size).toBeGreaterThan(100);
+    for (const file of control.keys()) {
+      expect(file.startsWith("foliplus/js/control/")).toBe(true);
     }
   });
 

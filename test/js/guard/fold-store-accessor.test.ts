@@ -11,15 +11,15 @@
 // raw member access outside the two owner files. Comments are stripped first
 // (prose names the fields naturally); the scan is line-based so a violation
 // reports its exact line.
-import { stripComments } from "./shared/source-scan.js";
+import { sourcesUnder, stripComments } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(".");
 const DIR = "foliplus/js/control/LayerControl";
-const FILES = globSync(`${DIR}/**/*.ts`, { cwd: ROOT }).map(p => p.replace(/\\/g, "/"));
+const SOURCES = sourcesUnder(ROOT, DIR);
+const FILES = [...SOURCES.keys()];
 
 /** The only files allowed to touch the raw maps, with the reason each owns
  *  the storage or the load/save route. */
@@ -38,12 +38,9 @@ const RAW =
 const RAW_DESTRUCTURE =
   /\{[^}]*\b(foldedRoles|foldedFolders|authorFoldedFolders|authorDefaultFoldedRoles)\b[^}]*\}\s*=\s*ui\.listPanel/;
 
-const readSources = (): Record<string, string> =>
-  Object.fromEntries(
-    FILES.map(file => [file, readFileSync(resolve(ROOT, file), "utf8")]),
-  );
+const sourceRecord = (): Record<string, string> => Object.fromEntries(SOURCES);
 
-const violations = (files: Record<string, string> = readSources()): string[] => {
+const violations = (files: Record<string, string> = sourceRecord()): string[] => {
   const out: string[] = [];
   for (const [file, source] of Object.entries(files)) {
     if (file in ALLOWED) continue;
@@ -97,7 +94,7 @@ describe("fold store accessor", () => {
 
   it("goes RED on a raw fold-map read and on its destructuring form", () => {
     const consumer = "foliplus/js/control/LayerControl/ui/listPanel/cursor.ts";
-    const files = readSources();
+    const files = sourceRecord();
     files[consumer] += "\nconst roles = ui.listPanel.foldedRoles;\n";
     expect(violations(files)).toContainEqual(expect.stringContaining(`${consumer}:`));
     files[consumer] += "\nconst { foldedFolders } = ui.listPanel;\n";
