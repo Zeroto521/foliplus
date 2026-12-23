@@ -55,6 +55,7 @@ export {
 } from "./markerColorPreset.js";
 export {
   PICKER_GLYPHS,
+  DEFAULT_GLYPH,
   DEFAULT_GLYPH_PREFIX,
   coerceGlyphPrefix,
   glyphAvailable,
