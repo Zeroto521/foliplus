@@ -36,6 +36,7 @@ export {
   applyLeafClass,
   applyLeafClassDiff,
   createLeafElementCache,
+  subjectLeaf,
 } from "./runtime/leafClassDiff.js";
 
 export { HIDDEN_BIT, createLeafHiddenIndex } from "./runtime/leafHiddenState.js";
