@@ -608,12 +608,6 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     invalidate: "per-map lifetime: keyed by the map and released with it",
   },
   {
-    cache: "foliplus/js/core/layer/runtime/filterStore.ts|transientAdapters",
-    owner: "memoryAdapter",
-    invalidate:
-      "per-adapter identity: weak membership marks the transient in-memory seam; the adapter is released with its runtime",
-  },
-  {
     // Declared as a derived cache in derivedCaches.ts (generation-funneled);
     // registering it here keeps the two tables from classifying it twice.
     cache: "foliplus/js/core/layer/runtime/pane.ts|this.discoveryCache",

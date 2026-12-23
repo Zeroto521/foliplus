@@ -367,7 +367,7 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
       kind: "funnel",
       funnels: ["commitBinding"],
       reason:
-        "commitBinding is the binding stack's only writer: a bind pushes and a release splices exactly the released adapter, and it refuses to leave the stack empty. Every read derives the current adapter from the top, so no shadow can disagree with it",
+        "commitBinding is the binding stack's only writer: a bind pushes and a release splices exactly the released adapter. Callers never pass an index outside the stack, and every read derives the current adapter from the top or falls back to the standalone session, so no shadow can disagree with it",
     },
   },
   {
