@@ -104,7 +104,8 @@ const resolveLocaleKey = (tables: LocaleTables | null): string | null => {
       .toLowerCase();
   }
 
-  return dict[lang] ? lang : dict["en"] ? "en" : null;
+  if (lang && dict[lang]) return lang;
+  return dict["en"] ? "en" : null;
 };
 
 /**
@@ -133,7 +134,7 @@ const resolveLocaleCode = (config: LocaleConfig): string => {
   const componentTablesByName = ownDict(window.foliplus.componentTables);
   const componentTables = ownDict(componentTablesByName[config.name ?? ""]);
   const tables = ownDict({ ...componentTables, ...config.locale_tables });
-  config.locale_code = resolveLocaleKey(tables) || "en";
+  config.locale_code = resolveLocaleKey(tables) ?? "en";
   return config.locale_code;
 };
 
