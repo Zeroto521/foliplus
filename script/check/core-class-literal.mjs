@@ -142,7 +142,7 @@ const main = (argv = [], root = process.cwd()) => {
  *  core-class-literal.test.ts; only the "am I the entry module and should I
  *  process.exit" branch is untestable from a test runner. */
 if (isEntry(import.meta.url, process.argv[1])) {
-  process.exit(main(process.argv.slice(2)));
+  process.exitCode = main(process.argv.slice(2));
 }
 
 export { ALLOWED, main, scan, staleAllowlist, walk };

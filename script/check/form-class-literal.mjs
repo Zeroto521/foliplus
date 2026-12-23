@@ -34,6 +34,7 @@
  * source identically.
  */
 import { isEntry } from "../args.mjs";
+import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -90,12 +91,10 @@ const findBareFormClassLiterals = (root = process.cwd()) => {
 /** CLI entry — only when executed directly, never when a test imports this. */
 const main = (root = process.cwd()) => {
   const hits = findBareFormClassLiterals(root);
-  for (const h of hits) {
-    console.log(
+  return report("form-class-literal", hits, {
+    format: h =>
       `${h.file}:${h.line}: bare class literal "${h.text}" \u2014 use FORM_CLASS`,
-    );
-  }
-  return hits.length === 0 ? 0 : 1;
+  });
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {

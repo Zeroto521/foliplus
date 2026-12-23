@@ -26,6 +26,7 @@
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
 import { isEntry } from "../args.mjs";
+import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -180,8 +181,9 @@ const findConvergenceViolations = (root = process.cwd()) => {
 
 const main = (root = process.cwd()) => {
   const hits = findConvergenceViolations(root);
-  for (const h of hits) console.log(`${h.file}:${h.line}: ${h.text}`);
-  return hits.length ? 1 : 0;
+  return report("replay-convergence", hits, {
+    format: h => `${h.file}:${h.line}: ${h.text}`,
+  });
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {

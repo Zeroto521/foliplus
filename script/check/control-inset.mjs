@@ -27,6 +27,7 @@
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
 import { isEntry } from "../args.mjs";
+import { report } from "./report.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -157,10 +158,10 @@ const findControlInsetViolations = (root = process.cwd()) => {
 /** CLI entry — only when executed directly, never when a test imports this. */
 const main = (root = process.cwd()) => {
   const hits = findControlInsetViolations(root);
-  for (const h of hits) {
-    console.log(h.line > 0 ? `${h.file}:${h.line}: ${h.text}` : `${h.file}: ${h.text}`);
-  }
-  return hits.length === 0 ? 0 : 1;
+  return report("control-inset", hits, {
+    format: h =>
+      h.line > 0 ? `${h.file}:${h.line}: ${h.text}` : `${h.file}: ${h.text}`,
+  });
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {

@@ -38,6 +38,7 @@
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
 import { isEntry } from "../args.mjs";
+import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -149,12 +150,10 @@ const findBareValueKindLiterals = (root = process.cwd()) => {
 /** CLI entry — only when executed directly, never when a test imports this. */
 const main = (root = process.cwd()) => {
   const hits = findBareValueKindLiterals(root);
-  for (const h of hits) {
-    console.log(
+  return report("value-kind-literal", hits, {
+    format: h =>
       `${h.file}:${h.line}: bare "${h.text}" kind literal — use VALUE_KIND.${h.text.toUpperCase()}`,
-    );
-  }
-  return hits.length === 0 ? 0 : 1;
+  });
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {

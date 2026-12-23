@@ -210,7 +210,7 @@ const main = (argv = [], root = process.cwd()) => {
  * main() is exported and covered by popup-placement.test.ts; only the "am I the
  * entry module and should I process.exit" branch is untestable from a runner. */
 if (isEntry(import.meta.url, process.argv[1])) {
-  process.exit(main(process.argv.slice(2)));
+  process.exitCode = main(process.argv.slice(2));
 }
 
 export { ADAPTER_FILES, KERNEL_FILES, main, scan, scanAdapters, scanSource, walkTs };

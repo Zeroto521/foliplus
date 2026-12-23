@@ -41,6 +41,7 @@
  */
 import { isEntry } from "../args.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
+import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -298,11 +299,10 @@ const main = (root = process.cwd(), allowlist = ENTRY_ALLOWLIST) => {
       `cli-entry: allowlist entry for ${rel} is stale (file gone or clean) — remove it`,
     );
   }
-  for (const v of violations) console.log(`${v.file}:${v.line}: ${v.message}`);
-  if (violations.length) {
-    console.error(`cli-entry: ${violations.length} violation(s)`);
-  }
-  return stale.length > 0 || violations.length > 0 ? 1 : 0;
+  const code = report("cli-entry", violations, {
+    format: v => `${v.file}:${v.line}: ${v.message}`,
+  });
+  return stale.length > 0 || code === 1 ? 1 : 0;
 };
 
 if (isEntry(import.meta.url, process.argv[1])) {
