@@ -165,6 +165,17 @@
     var(--foliplus-menu-row-selected-bar);
 }
 
+/* The dropdown focus ring must follow the selected recipe above: both are
+   (0,2,0), so a focused selected row keeps its ring only while this rule
+   comes later. It sat in dropdown.css before the state block moved here. */
+.foliplus-dropdown-option:focus-visible {
+  outline: none;
+  box-shadow:
+    inset var(--foliplus-menu-row-bar-width) 0 0 var(--foliplus-menu-row-selected-bar),
+    var(--foliplus-focus-ring);
+  border-radius: var(--foliplus-radius-sm);
+}
+
 /* ── Active: the layer-item "selected" language — accent light background,
      text stays text-primary (the accent left border is added per-component
      where a persistent selection exists). ── */

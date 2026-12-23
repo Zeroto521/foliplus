@@ -147,13 +147,6 @@
 }
 /* Persistent selection and the state rules live in menu.css (the menu owner):
    the same row recipe is shared with the scheme picker. */
-.foliplus-dropdown-option:focus-visible {
-  outline: none;
-  box-shadow:
-    inset var(--foliplus-menu-row-bar-width) 0 0 var(--foliplus-menu-row-selected-bar),
-    var(--foliplus-focus-ring);
-  border-radius: var(--foliplus-radius-sm);
-}
 .foliplus-dropdown-option-label {
   flex: 1 1 auto;
   min-width: 0;
