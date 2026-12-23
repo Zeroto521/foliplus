@@ -61,6 +61,15 @@ interface LayerLabel {
   priority: number;
 }
 
+/** One committed plan: the boxes the pan fast path translates, and the
+ *  mapPane position they were planned at. `origin` is absent when mapPane did
+ *  not exist at plan time, which makes the next pan re-plan instead of
+ *  translating from nowhere. */
+interface LayerPlan {
+  readonly planned: readonly PlannedLabel[];
+  readonly origin?: { readonly x: number; readonly y: number };
+}
+
 /** The normalised per-layer label declaration, the CONF fact Python ships in
  *  `data[].label`. `normalise_label` (foliplus/_declaration/label.py) owns
  *  every value judgement — the format vocabulary, the hex shape, the size
@@ -159,14 +168,14 @@ class LabelManager {
    *  paint style: re-reading six CSS variables per throttled frame is pure
    *  overhead, and the tokens only change with the theme. */
   private cachedSpec: LabelSpec | null = null;
-  /** Where mapPane sat when each layer's current plan was made — the pan
-   *  fast path translates that layer's planned boxes by the delta from its
-   *  own origin instead of re-planning. Per layer because plans are per
-   *  layer: a content-change repaint at time T re-stamps only that layer's
-   *  origin, never the origin of layers planned earlier. */
-  private readonly planOrigins = new Map<string, { x: number; y: number }>();
-  /** What the last full plan handed each canvas, kept for the pan translate. */
-  private readonly lastPlanned = new Map<string, PlannedLabel[]>();
+  /** The last committed plan per layer, with the mapPane position it was
+   *  planned at. One entry is one commit: `planned` and `origin` move
+   *  together, so no write path can update one mirror without the other. Per
+   *  layer because plans are per layer: a content-change repaint at time T
+   *  re-stamps only that layer's entry, never the entry of layers planned
+   *  earlier. The origin object is treated as immutable (a full refresh shares
+   *  one across layers). */
+  private readonly planByLayer = new Map<string, LayerPlan>();
 
   constructor(opts: {
     map: L.Map;
@@ -319,7 +328,7 @@ class LabelManager {
   setConfig(id: string, cfg: LabelConfig): void {
     this.config.set(id, cfg);
     // The config may name a different field; the next render re-resolves.
-    this.resolvedFieldCache.delete(id);
+    this.invalidateResolvedField(id);
   }
 
   /** Delete a layer's config entry — the Reset path. Removing rather than
@@ -329,7 +338,7 @@ class LabelManager {
    *  Distinct from `unloadLayer`, which must keep the config across a teardown. */
   clearConfig(id: string): void {
     this.config.delete(id);
-    this.resolvedFieldCache.delete(id);
+    this.invalidateResolvedField(id);
   }
 
   /** Whether a layer already carries a config. Distinguishes "never configured"
@@ -538,21 +547,45 @@ class LabelManager {
    *  pan plan built from them. One repaint — this layer's own canvas,
    *  painted empty.
    *
-   *  The plan maps are cleared FIRST, and unconditionally: `refreshPan`
-   *  translates a layer from `lastPlanned` + `planOrigins`, so leaving them
-   *  behind lets a pan repaint the labels this call just removed (show=false,
-   *  field gone, layer unloaded). Deleting them before the labelsByLayer
-   *  early return also heals a state where the labels map already dropped but
-   *  a plan survived.
+   *  The plan is dropped FIRST, and unconditionally: `refreshPan` translates
+   *  a layer from its committed plan, so leaving the entry behind lets a pan
+   *  repaint the labels this call just removed (show=false, field gone, layer
+   *  unloaded). Deleting it before the labelsByLayer early return also heals a
+   *  state where the labels map already dropped but a plan survived.
    *
    *  Per-layer boundary: only this id's plan and canvas are touched. Collision
    *  is per layer by design, so no other layer's boxes or origin change —
    *  clearing one layer can never re-plan or shift another. */
   clearLabels(id: string): void {
-    this.lastPlanned.delete(id);
-    this.planOrigins.delete(id);
+    this.dropPlan(id);
     if (!this.labelsByLayer.delete(id)) return;
     this.canvases.get(id)?.paint([]);
+  }
+
+  /** The one plan writer: stores a complete entry, or drops it when
+   *  `planned` is null. A commit without an origin deliberately clears a
+   *  previous one instead of leaving a stale anchor next to a newer plan. */
+  private commitPlan(
+    id: string,
+    planned: PlannedLabel[] | null,
+    origin?: { x: number; y: number },
+  ): void {
+    if (planned === null) {
+      this.planByLayer.delete(id);
+      return;
+    }
+    this.planByLayer.set(id, origin ? { planned, origin } : { planned });
+  }
+
+  /** Drop one layer's plan (labels cleared, canvas dropped, layer unloaded). */
+  private dropPlan(id: string): void {
+    this.commitPlan(id, null);
+  }
+
+  /** Drop every plan (full refresh, teardown) through the same commit, so the
+   *  multi-write guard sees exactly one producing function. */
+  private clearPlans(): void {
+    for (const id of [...this.planByLayer.keys()]) this.commitPlan(id, null);
   }
 
   /** Bake the layer's opacity slider value into this layer's label canvas
@@ -577,7 +610,7 @@ class LabelManager {
   unloadLayer(id: string): void {
     this.clearLabels(id);
     this.dropCanvas(id);
-    this.resolvedFieldCache.delete(id);
+    this.invalidateResolvedField(id);
   }
 
   /** Forget a layer entirely — rendering state AND config. `deleteLayer`
@@ -609,8 +642,7 @@ class LabelManager {
     // config for a torn-down manager readable.
     this.unsubscribe.length = 0;
     this.canvases.clear();
-    this.lastPlanned.clear();
-    this.planOrigins.clear();
+    this.clearPlans();
     this.config.clear();
     this.resolvedFieldCache.clear();
     this.layerAlphas.clear();
@@ -669,12 +701,10 @@ class LabelManager {
     // uses, so the translate matches a re-plan exactly).
     const mapPane = this.map.getPanes().mapPane;
     const origin = mapPane ? { ...L.DomUtil.getPosition(mapPane) } : null;
-    this.lastPlanned.clear();
-    this.planOrigins.clear();
+    this.clearPlans();
     for (const [id, canvas] of this.canvases) {
       const planned = this.plannedFor(id, this.layerSpec(container, id), viewport);
-      this.lastPlanned.set(id, planned);
-      if (origin) this.planOrigins.set(id, origin);
+      this.commitPlan(id, planned, origin ?? undefined);
       canvas.paint(planned, this.paintStyle(container, id));
     }
   }
@@ -696,9 +726,12 @@ class LabelManager {
       h: container.clientHeight,
     };
     const planned = this.plannedFor(id, this.layerSpec(container, id), viewport);
-    this.lastPlanned.set(id, planned);
     const mapPane = this.map.getPanes().mapPane;
-    if (mapPane) this.planOrigins.set(id, { ...L.DomUtil.getPosition(mapPane) });
+    this.commitPlan(
+      id,
+      planned,
+      mapPane ? { ...L.DomUtil.getPosition(mapPane) } : undefined,
+    );
     canvas.paint(planned, this.paintStyle(container, id));
   }
 
@@ -739,28 +772,26 @@ class LabelManager {
       h: container.clientHeight,
     };
     for (const [id, canvas] of this.canvases) {
-      const planned = this.lastPlanned.get(id);
-      const origin = planned ? this.planOrigins.get(id) : undefined;
-      if (!planned || !origin) {
+      const entry = this.planByLayer.get(id);
+      if (!entry?.origin) {
         // A canvas born after its layer's last plan (a layer enabled
         // mid-pan, or one planned without a pane origin) has nothing to
         // translate — plan it properly, stamped with the origin it planned
         // at, so the NEXT pan can translate it like everyone else.
         const fresh = this.plannedFor(id, this.layerSpec(container, id), viewport);
-        this.lastPlanned.set(id, fresh);
         // Snapshot, like every planning path: the pane position object can be
         // reused/mutated by Leaflet, and a live reference would track the
         // current pos so dx stays 0 and this layer stops translating.
-        this.planOrigins.set(id, { ...pos });
+        this.commitPlan(id, fresh, { ...pos });
         canvas.paint(fresh, this.paintStyle(container, id));
         continue;
       }
-      const dx = pos.x - origin.x;
-      const dy = pos.y - origin.y;
+      const dx = pos.x - entry.origin.x;
+      const dy = pos.y - entry.origin.y;
       if (dx === 0 && dy === 0) continue;
       canvas.paint(
         withinRect(
-          planned.map(label => ({
+          entry.planned.map(label => ({
             ...label,
             box: { ...label.box, x: label.box.x + dx, y: label.box.y + dy },
           })),
@@ -868,8 +899,7 @@ class LabelManager {
       // The plan belonged to the canvas. A same-id re-registration that draws
       // no labels must not inherit the old plan and have it translated on the
       // first pan by a fresh canvas.
-      this.lastPlanned.delete(id);
-      this.planOrigins.delete(id);
+      this.dropPlan(id);
     }
   }
 }

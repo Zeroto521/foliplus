@@ -186,22 +186,13 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   },
   {
     file: "foliplus/js/control/LayerControl/label/index.ts",
-    storage: "this.lastPlanned",
-    producers: ["refresh", "refreshLayer", "refreshPan"],
+    storage: "this.planByLayer",
+    producers: ["commitPlan"],
     disposition: {
-      kind: "exempt",
+      kind: "funnel",
+      funnels: ["commitPlan"],
       reason:
-        "refresh, refreshLayer and refreshPan rebuild the plan and its origins together; clearLabels, destroy and dropCanvas reset both. The pair is one plan mirrored in two fields with no single commit yet - convergence is pending and this exemption must be removed with it",
-    },
-  },
-  {
-    file: "foliplus/js/control/LayerControl/label/index.ts",
-    storage: "this.planOrigins",
-    producers: ["refresh", "refreshLayer", "refreshPan"],
-    disposition: {
-      kind: "exempt",
-      reason:
-        "refresh, refreshLayer and refreshPan write it next to lastPlanned in every branch; the reset paths clear both. Two Maps mirror one plan, so the pairing is the invariant - a convergence refactor is pending",
+        "commitPlan is the only writer: it stores a complete {planned, origin} entry or deletes one, so a plan and its origin can never be updated apart; refresh, refreshLayer, refreshPan, clearLabels, destroy and dropCanvas only call it",
     },
   },
   {

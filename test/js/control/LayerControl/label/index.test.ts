@@ -1274,9 +1274,9 @@ describe("LabelManager — render & plan", () => {
     mgr.renderLabels("a");
     const callsAfterFullPlan = proj.mock.calls.length;
 
-    // Defensive path: a canvas whose plan did not make it into lastPlanned
+    // Defensive path: a canvas whose plan did not make it into the plan record
     // has nothing to translate, so the pan plans it properly.
-    (mgr as unknown as { lastPlanned: Map<string, unknown> }).lastPlanned.clear();
+    (mgr as unknown as { planByLayer: Map<string, unknown> }).planByLayer.clear();
     panePos = { x: 25, y: 0 };
     const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
       call => call[0] === "move",
@@ -1739,18 +1739,15 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     const internals = mgr as unknown as {
-      lastPlanned: Map<string, unknown>;
-      planOrigins: Map<string, unknown>;
+      planByLayer: Map<string, unknown>;
     };
-    expect(internals.lastPlanned.has("a")).toBe(true);
-    expect(internals.planOrigins.has("a")).toBe(true);
+    expect(internals.planByLayer.has("a")).toBe(true);
 
     mgr.unloadLayer("a");
 
     // A same-id re-registration that draws no labels must not inherit the
     // old plan and have a fresh canvas translate it on the first pan.
-    expect(internals.lastPlanned.has("a")).toBe(false);
-    expect(internals.planOrigins.has("a")).toBe(false);
+    expect(internals.planByLayer.has("a")).toBe(false);
   });
 
   it("snapshots the fallback pan origin instead of aliasing the pane position", async () => {
@@ -1765,16 +1762,16 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     // Force the no-plan fallback: the pan must re-plan and stamp an origin.
-    (mgr as unknown as { lastPlanned: Map<string, unknown> }).lastPlanned.clear();
+    (mgr as unknown as { planByLayer: Map<string, unknown> }).planByLayer.clear();
 
     panePos = { x: 25, y: 0 };
     await pan(map);
 
     const origin = (
       mgr as unknown as {
-        planOrigins: Map<string, { x: number; y: number }>;
+        planByLayer: Map<string, { origin?: { x: number; y: number } }>;
       }
-    ).planOrigins.get("a")!;
+    ).planByLayer.get("a")!.origin!;
     expect(origin).toEqual({ x: 25, y: 0 });
     expect(origin).not.toBe(panePos);
     // Leaflet may hand back the same Point and mutate it in place — the
@@ -1829,9 +1826,9 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     // take the absent path, so the plan lands without an origin.
     updateHandler(map)();
     const internals = mgr as unknown as {
-      planOrigins: Map<string, { x: number; y: number }>;
+      planByLayer: Map<string, { origin?: { x: number; y: number } }>;
     };
-    expect(internals.planOrigins.has("a")).toBe(false);
+    expect(internals.planByLayer.get("a")?.origin).toBeUndefined();
     expect(c.paint).toHaveBeenCalledTimes(1);
 
     // mapPane appears; the pan has a plan but no origin — it must replan and
@@ -1840,7 +1837,7 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     pos = { x: 12, y: -3 };
     moveHandler(map)();
     await frame();
-    expect(internals.planOrigins.get("a")).toEqual({ x: 12, y: -3 });
+    expect(internals.planByLayer.get("a")!.origin).toEqual({ x: 12, y: -3 });
     expect(c.paint.mock.calls.at(-1)![0]).toHaveLength(1);
     mgr.destroy();
   });
@@ -1907,5 +1904,161 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     await frame();
     expect(c.paint).not.toHaveBeenCalled();
     mgr.destroy();
+  });
+});
+
+describe("LabelManager — one plan record per layer", () => {
+  type PlanEntry = {
+    planned: unknown[];
+    origin?: { x: number; y: number };
+  };
+
+  const planOf = (mgr: LabelManager): Map<string, PlanEntry> =>
+    (mgr as unknown as { planByLayer: Map<string, PlanEntry> }).planByLayer;
+
+  const canvasesOf = (mgr: LabelManager): Map<string, unknown> =>
+    (mgr as unknown as { canvases: Map<string, unknown> }).canvases;
+
+  const moveHandler = (map: L.Map): (() => void) =>
+    (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+      call => call[0] === "move",
+    )![1] as () => void;
+
+  const frame = (): Promise<null> =>
+    new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+
+  const panePos = (get: () => { x: number; y: number }): void => {
+    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+      getPosition: get,
+    };
+  };
+
+  const managerFor = (map: L.Map): LabelManager => {
+    const mgr = new LabelManager({
+      config: window.CONFIG,
+      map,
+      layerFind: () => oneLabel(),
+    });
+    mgr.setConfig("a", CONFIG);
+    return mgr;
+  };
+
+  it("commits a plan as one entry, not two mirrors", () => {
+    const { map } = makeMap();
+    const mgr = managerFor(map);
+    mgr.renderLabels("a");
+
+    const internals = mgr as unknown as {
+      planByLayer: Map<string, PlanEntry>;
+      lastPlanned?: unknown;
+      planOrigins?: unknown;
+    };
+    const entry = internals.planByLayer.get("a")!;
+    expect(entry.planned).toHaveLength(1);
+    expect(entry.origin).toEqual({ x: 0, y: 0 });
+    // The two mirrors are gone: a future write point cannot update one alone.
+    expect(internals.lastPlanned).toBeUndefined();
+    expect(internals.planOrigins).toBeUndefined();
+    mgr.destroy();
+  });
+
+  it("a commit without a mapPane clears the previous origin", async () => {
+    const { map, mapPane } = makeMap();
+    let pos = { x: 0, y: 0 };
+    panePos(() => pos);
+    let panes: { mapPane?: HTMLElement } = { mapPane };
+    (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
+    const proj = vi.spyOn(map, "latLngToContainerPoint");
+    const mgr = managerFor(map);
+    mgr.renderLabels("a");
+
+    // A content repaint while mapPane is gone commits a plan with no origin;
+    // it must not leave the old anchor behind next to the newer plan.
+    panes = {};
+    ensureEvents(map).emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "a", kind: "vector" });
+    await new Promise(r => requestAnimationFrame(() => setTimeout(() => r(null), 0)));
+    const callsAfterRepaint = proj.mock.calls.length;
+
+    // mapPane returns somewhere else. A stale origin would translate the new
+    // plan (no projection); a cleared one re-plans.
+    panes = { mapPane };
+    pos = { x: 25, y: 0 };
+    moveHandler(map)();
+    await frame();
+
+    expect(proj.mock.calls.length).toBeGreaterThan(callsAfterRepaint);
+    mgr.destroy();
+  });
+
+  it("drops the plan on clear, unload and teardown", () => {
+    const { map } = makeMap();
+    const mgr = managerFor(map);
+    mgr.renderLabels("a");
+    expect(planOf(mgr).has("a")).toBe(true);
+
+    // show=false: the canvas stays mounted and painted empty, the plan dies.
+    mgr.setConfig("a", { ...CONFIG, show: false });
+    expect(mgr.renderLabels("a")).toEqual([]);
+    expect(planOf(mgr).has("a")).toBe(false);
+
+    mgr.setConfig("a", CONFIG);
+    mgr.renderLabels("a");
+    expect(planOf(mgr).has("a")).toBe(true);
+    mgr.unloadLayer("a");
+    expect(planOf(mgr).has("a")).toBe(false);
+
+    mgr.setConfig("a", CONFIG);
+    mgr.renderLabels("a");
+    mgr.destroy();
+    expect(planOf(mgr).size).toBe(0);
+  });
+
+  it("keeps one plan entry per canvas through every mutator", async () => {
+    const { map } = makeMap();
+    let pos = { x: 0, y: 0 };
+    panePos(() => pos);
+    const mgr = managerFor(map);
+
+    const assertInvariant = (step: string): void => {
+      const plans = planOf(mgr);
+      const canvases = canvasesOf(mgr);
+      for (const id of plans.keys()) expect(canvases.has(id), step).toBe(true);
+      for (const entry of plans.values()) {
+        expect(Array.isArray(entry.planned), step).toBe(true);
+        if (entry.origin) {
+          expect(typeof entry.origin.x, step).toBe("number");
+          expect(typeof entry.origin.y, step).toBe("number");
+        }
+      }
+    };
+
+    mgr.renderLabels("a");
+    assertInvariant("render");
+
+    pos = { x: 10, y: 0 };
+    moveHandler(map)();
+    await frame();
+    assertInvariant("pan translate");
+
+    ensureEvents(map).emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "a", kind: "vector" });
+    await new Promise(r => requestAnimationFrame(() => setTimeout(() => r(null), 0)));
+    assertInvariant("membership repaint");
+
+    planOf(mgr).clear();
+    pos = { x: 20, y: 0 };
+    moveHandler(map)();
+    await frame();
+    assertInvariant("pan fallback");
+
+    mgr.setConfig("a", { ...CONFIG, show: false });
+    mgr.renderLabels("a");
+    assertInvariant("clear");
+
+    mgr.unloadLayer("a");
+    assertInvariant("unload");
+    expect(planOf(mgr).size).toBe(0);
+
+    mgr.destroy();
+    assertInvariant("destroy");
   });
 });

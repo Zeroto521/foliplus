@@ -72,9 +72,19 @@ describe("multi-write storage discovery", () => {
       expect.arrayContaining([
         "foliplus/js/core/layer/runtime/filterStore.ts|createFilterStore::persistence",
         "foliplus/js/core/layer/runtime/filterStore.ts|createFilterStore::adapterStack",
-        "foliplus/js/control/LayerControl/label/index.ts|this.planOrigins",
-        "foliplus/js/control/LayerControl/label/index.ts|this.lastPlanned",
       ]),
+    );
+  }, 60_000);
+
+  it("no longer finds the label plan mirrors as multi-write storage", () => {
+    // The convergence: both mirrors became one record with one writer, so the
+    // scanner must stop finding them. A reintroduced second writer would make
+    // this RED again (and the funnel declaration would report it).
+    expect(KEYS).not.toContain(
+      "foliplus/js/control/LayerControl/label/index.ts|this.lastPlanned",
+    );
+    expect(KEYS).not.toContain(
+      "foliplus/js/control/LayerControl/label/index.ts|this.planOrigins",
     );
   }, 60_000);
 
