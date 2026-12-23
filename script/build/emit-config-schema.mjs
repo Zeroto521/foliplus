@@ -32,6 +32,7 @@
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettierConfig.mjs";
+import { readTextOr } from "./read-input.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createHash } from "crypto";
 import { readFileSync, writeFileSync } from "fs";
@@ -510,7 +511,18 @@ const main = async (o = opts) => {
   // Windows checkouts while prettier emits LF, so a raw byte compare failed
   // locally and passed in CI.
   if (o.verify) {
-    const existing = readFileSync(o.out, "utf-8").replace(/\r\n/g, "\n");
+    const committed = readTextOr(o.out);
+    if (committed === null) {
+      console.error(`cannot read ${o.out} for --verify. Regenerate it with:`);
+      console.error(
+        "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+      );
+      console.error(
+        "  node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",
+      );
+      process.exit(1);
+    }
+    const existing = committed.replace(/\r\n/g, "\n");
     // The embedded fingerprint must match the dump hash. A hand-edited or
     // stale value (even in an otherwise unchanged file) would make the runtime
     // schema check compare the wrong build, so it fails with its own targeted
