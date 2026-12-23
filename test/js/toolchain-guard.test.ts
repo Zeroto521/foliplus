@@ -1,6 +1,16 @@
 import { GUARD_TREE_SUBJECTS } from "./guard/shared/guardTreeSubjects.js";
-import { existsSync, readFileSync, readdirSync } from "fs";
-import { resolve } from "path";
+import { spawnSync } from "child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "fs";
+import { tmpdir } from "os";
+import { dirname, join, resolve } from "path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 
@@ -539,5 +549,154 @@ describe("guard-tree layout", () => {
       misplaced,
       `has a script/check twin — belongs in script/check/: ${misplaced.join(", ")}`,
     ).toEqual([]);
+  });
+});
+
+// ── classify-diff: a PR is classified by its own diff ──
+// The action decides whether the expensive jobs run. It used
+// `git diff --name-only "$base" HEAD` (two-dot): once the base branch moved
+// past the fork point, the base's later commits were attributed to the PR and
+// a CHANGELOG-only PR ran the whole matrix. The shell below is read from the
+// action itself (not copied) and run against throwaway git repositories, so
+// the YAML and its behaviour cannot drift apart.
+const CLASSIFY_ACTION = readFileSync(
+  resolve(ROOT, ".github/actions/classify-diff/action.yaml"),
+  "utf8",
+);
+
+/** The action's inline bash, unindented from the YAML block scalar. */
+const classifyScript = (): string => {
+  const lines = CLASSIFY_ACTION.split(/\r?\n/);
+  const start = lines.findIndex(line => /^\s*run:\s*\|/.test(line));
+  expect(start, "classify-diff has no run: | block").toBeGreaterThan(-1);
+  const indent = (lines[start + 1].match(/^\s*/) ?? [""])[0].length;
+  expect(indent).toBeGreaterThan(0);
+  const body: string[] = [];
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.trim() !== "" && (line.match(/^\s*/) ?? [""])[0].length < indent) break;
+    body.push(line.slice(indent));
+  }
+  return body.join("\n");
+};
+
+/** bash is on PATH on CI; a Windows dev box has Git's bash off PATH. */
+const BASH = (() => {
+  if (process.platform !== "win32") return "bash";
+  return (
+    ["C:/Program Files/Git/bin/bash.exe", "C:/Program Files/Git/usr/bin/bash.exe"].find(
+      path => existsSync(path),
+    ) ?? null
+  );
+})();
+
+const git = (dir: string, args: string[]): string => {
+  const r = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+  expect(r.status, `git ${args.join(" ")}: ${r.stderr}`).toBe(0);
+  return r.stdout.trim();
+};
+
+type ClassifyRepo = { dir: string; fork: string; advanced: string };
+
+/** A repo shaped like the real case: `pr` forked at `fork`, `main` moved on to
+ *  `advanced` afterwards, and `origin` (a bare sibling) has both. */
+const withClassifyRepo = (
+  changedFiles: Record<string, string>,
+  fn: (repo: ClassifyRepo) => void,
+): void => {
+  const dir = mkdtempSync(join(tmpdir(), "classify-"));
+  const origin = `${dir}-origin.git`;
+  try {
+    git(dir, ["init", "-q", "-b", "main"]);
+    git(dir, ["config", "user.email", "test@example.com"]);
+    git(dir, ["config", "user.name", "test"]);
+    writeFileSync(join(dir, "base.txt"), "base\n");
+    git(dir, ["add", "."]);
+    git(dir, ["commit", "-qm", "base"]);
+    const fork = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["checkout", "-q", "-b", "pr"]);
+    for (const [rel, content] of Object.entries(changedFiles)) {
+      const target = join(dir, rel);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, content);
+    }
+    git(dir, ["add", "."]);
+    git(dir, ["commit", "-qm", "pr"]);
+    git(dir, ["checkout", "-q", "main"]);
+    writeFileSync(join(dir, "main-after-fork.ts"), "code\n");
+    git(dir, ["add", "."]);
+    git(dir, ["commit", "-qm", "main moves"]);
+    const advanced = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["checkout", "-q", "pr"]);
+    git(dir, ["init", "--bare", "-q", origin]);
+    git(dir, ["remote", "add", "origin", origin]);
+    git(dir, ["push", "-q", "origin", "main", "pr"]);
+    fn({ dir, fork, advanced });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(origin, { recursive: true, force: true });
+  }
+};
+
+/** Run the action's shell with the GitHub expressions substituted. */
+const classify = (dir: string, base: string, event = "pull_request"): string => {
+  const output = join(
+    tmpdir(),
+    `classify-out-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`,
+  );
+  writeFileSync(output, "");
+  try {
+    const script = classifyScript()
+      .replace(/\$\{\{\s*github\.event_name\s*\}\}/g, event)
+      .replace(/\$\{\{\s*github\.event\.pull_request\.base\.sha\s*\}\}/g, base);
+    const r = spawnSync(BASH as string, ["-c", script], {
+      cwd: dir,
+      encoding: "utf8",
+      env: { ...process.env, GITHUB_OUTPUT: output.replace(/\\/g, "/") },
+    });
+    expect(r.status, r.stderr).toBe(0);
+    return readFileSync(output, "utf8").trim();
+  } finally {
+    rmSync(output, { force: true });
+  }
+};
+
+describe.skipIf(!BASH)("classify-diff", () => {
+  it("a docs-only PR behind an advanced base is docs-only", () => {
+    // The real case: base.sha is main's tip (not the fork point), so a
+    // two-dot diff also reports main's later commits.
+    withClassifyRepo(
+      { "CHANGELOG.md": "docs\n", "doc/source/x.md": "docs\n" },
+      ({ dir, advanced }) => {
+        expect(classify(dir, advanced)).toBe("code=false");
+      },
+    );
+  });
+
+  it("a docs-only PR at the fork point is docs-only", () => {
+    withClassifyRepo({ "CHANGELOG.md": "docs\n" }, ({ dir, fork }) => {
+      expect(classify(dir, fork)).toBe("code=false");
+    });
+  });
+
+  it("a PR that also changes code is code", () => {
+    withClassifyRepo(
+      { "CHANGELOG.md": "docs\n", "pr.ts": "code\n" },
+      ({ dir, advanced }) => {
+        expect(classify(dir, advanced)).toBe("code=true");
+      },
+    );
+  });
+
+  it("a non-PR event is always code", () => {
+    withClassifyRepo({ "CHANGELOG.md": "docs\n" }, ({ dir, advanced }) => {
+      expect(classify(dir, advanced, "push")).toBe("code=true");
+    });
+  });
+
+  it("an unreadable base is code (fail-safe)", () => {
+    withClassifyRepo({ "CHANGELOG.md": "docs\n" }, ({ dir }) => {
+      expect(classify(dir, "0".repeat(40))).toBe("code=true");
+    });
   });
 });
