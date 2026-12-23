@@ -423,15 +423,40 @@ describe("record authority", () => {
     expect(serialized).toEqual([1]);
   });
 
-  // Documented-but-unreachable defensive branches (nothing is ignored and no
-  // `// v8 ignore` is used):
+  it("seals plain and null-prototype roots but leaves class instances alone", () => {
+    const { port } = memoryStorage();
+    const identity = {
+      parse: (raw: unknown): unknown => raw,
+      serialize: (value: unknown): unknown => value,
+    };
+    const handle = persistenceKernelOf({}, { storage: port }).registerRecord<{
+      plain: unknown;
+      bare: unknown;
+      exotic: unknown;
+    }>({ key: "probe", version: 1 });
+    const plain = handle.domain("plain", identity);
+    const bare = handle.domain("bare", identity);
+    const exotic = handle.domain("exotic", identity);
+    plain.submit(() => ({ a: 1 }));
+    bare.submit(() => Object.assign(Object.create(null) as object, { a: 1 }));
+    exotic.submit(() => new Map([["a", 1]]));
+    expect(handle.flush()).toBe(true);
+    expect(Object.isFrozen(plain.read())).toBe(true);
+    // A null-prototype root is still plain data: it is sealed too.
+    expect(Object.isFrozen(bare.read())).toBe(true);
+    // A class instance is not plain data: the kernel never freezes an owner's
+    // object (its internal state must stay writable).
+    expect(Object.isFrozen(exotic.read())).toBe(false);
+  });
+
+  // Documented-but-unreachable defensive branches. The two record.ts lookups
+  // are labeled at the source (`// type-enforced:` + `/* v8 ignore next */`);
+  // the rest stay documented here because the v8-ignore guard caps one file at
+  // three directives and the remaining branches are not from this change.
   // - record.ts:460 (`disposeDomain` early return): the only caller is a
   //   domain handle's own dispose (kernel.ts:220), which guards a second call
   //   with its `disposed` flag, and a handle always registered its domain, so
   //   neither `domain === undefined` nor `owners === 0` can happen.
-  // - record.ts:958 (`restoreDomain` early return): a transaction only ever
-  //   snapshots domains that exist or that stage() just ensured, and the domain
-  //   map never shrinks, so the entry always resolves.
   // - record.ts:901 (`writeRecordState` empty-dirty early return): its only
   //   production caller is queue.ts:142, which checks `dirty.size` first.
 });
