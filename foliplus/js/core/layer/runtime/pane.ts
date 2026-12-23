@@ -834,7 +834,7 @@ class PaneManager {
    *  layer-carrier writes — they intentionally bypass this gate. */
   assertOwnedPane(paneName: string): void {
     if (this.defaultPanes.has(paneName)) {
-      throw new Error(this.sharedPaneRejection(paneName));
+      throw new Error(log.msg(this.sharedPaneRejection(paneName)));
     }
     if (!this.paneLedger.get(paneName)) {
       // A name outside the shared list but with no claim on file is exactly
@@ -848,12 +848,11 @@ class PaneManager {
     }
   }
 
-  /** The shared-pane rejection message, shared by the write gate and the
-   *  declaration gate so both sides warn identically. */
+    /** The shared-pane rejection message, shared by the write gate and the
+     *  declaration gate so both sides report identically. The caller owns the
+     *  logger prefix. */
   private sharedPaneRejection(paneName: string): string {
-    return log.msg(
-      `refusing a layer-style write on shared pane "${paneName}": the pane does not belong to one layer. Resolve the layer's own pane (LayerSurface.panes) instead — a write here would style every layer on the map.`,
-    );
+    return `refusing a layer-style write on shared pane "${paneName}": the pane does not belong to one layer. Resolve the layer's own pane (LayerSurface.panes) instead — a write here would style every layer on the map.`;
   }
 
   /** Find the panes a layer's content names in its own tree — the panes this

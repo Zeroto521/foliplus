@@ -25,8 +25,10 @@ describe("mapApi mount helpers", () => {
   it("throws for an unregistered field even when the type is bypassed", () => {
     const map = newMap();
     expect(() => mountMapApi(map, "rogue" as never, 1 as never)).toThrow(
-      /unregistered/,
+      /^\[mapApi\] unregistered map API field: rogue/,
     );
-    expect(() => unmountMapApi(map, "rogue" as never)).toThrow(/unregistered/);
+    expect(() => unmountMapApi(map, "rogue" as never)).toThrow(
+      /^\[mapApi\] unregistered map API field: rogue/,
+    );
   });
 });
