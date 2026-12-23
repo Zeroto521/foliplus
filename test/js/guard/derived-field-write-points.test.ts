@@ -19,6 +19,7 @@
 // Allowed funnels:
 //   type - domain/count.ts getLayerType (lazy cache) and invalidateType (snapshot refresh)
 import { APPLY_DOMAINS } from "./shared/applyDomainRegistry.js";
+import { enclosing, sourceFile } from "./shared/ast.js";
 import { walkFiles } from "./shared/source-scan.js";
 import {
   mkdirSync,
@@ -47,34 +48,6 @@ const ALLOWED: Record<Mirror, Funnels[]> = {
   ],
 };
 
-const sourceFile = (src: string, file: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-
-/** The named function/method/constructor that lexically contains a node. */
-const enclosing = (node: ts.Node, sf: ts.SourceFile): string => {
-  let current: ts.Node | undefined = node.parent;
-  while (current) {
-    if (ts.isConstructorDeclaration(current)) return "constructor";
-    if (
-      ts.isFunctionDeclaration(current) ||
-      ts.isMethodDeclaration(current) ||
-      ts.isFunctionExpression(current) ||
-      ts.isArrowFunction(current)
-    ) {
-      const named = current.name?.getText(sf);
-      if (named !== undefined) return named;
-      // A const-arrow helper carries its name on the variable declaration.
-      const parent = current.parent;
-      if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
-        return parent.name.text;
-      }
-      return "(anonymous)";
-    }
-    current = current.parent;
-  }
-  return "(top-level)";
-};
-
 interface Site {
   file: string;
   line: number;
@@ -97,7 +70,7 @@ const collect = (
   const hits: Site[] = [];
   for (const file of walkFiles(join(root, dir), { extensions: [".ts"] })) {
     const rel = relative(root, file).replace(/\\/g, "/");
-    const sf = sourceFile(readFileSync(file, "utf8"), rel);
+    const sf = sourceFile(rel, readFileSync(file, "utf8"));
     // Track local aliases of a LayerRecord-shaped value (e.g. `const li =
     // layerInfo`) so a write through the alias is still attributed to the
     // mirror rather than silently skipped.
@@ -213,7 +186,7 @@ describe("derived type write funnels", () => {
 
 /** LayerRecord's declared member names, parsed from the one model file. */
 const layerInfoMembers = (source: string): string[] => {
-  const sf = sourceFile(source, MODEL_LAYER);
+  const sf = sourceFile(MODEL_LAYER, source);
   const names: string[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerRecord") {
@@ -410,7 +383,7 @@ const scanIntentCalls = (root: string, dir = "foliplus/js"): IntentScan => {
   for (const file of walkFiles(join(root, dir), { extensions: [".ts"] })) {
     files += 1;
     const rel = relative(root, file).replace(/\\/g, "/");
-    const sf = sourceFile(readFileSync(file, "utf8"), rel);
+    const sf = sourceFile(rel, readFileSync(file, "utf8"));
     const aliases = new Set(["intentStore"]);
     const visit = (node: ts.Node): void => {
       if (
@@ -525,7 +498,7 @@ const scanUiSchedules = (
   const hits: { file: string; line: number; enclosing: string }[] = [];
   for (const file of walkFiles(join(root, "foliplus/js"), { extensions: [".ts"] })) {
     const rel = relative(root, file).replace(/\\/g, "/");
-    const sf = sourceFile(readFileSync(file, "utf8"), rel);
+    const sf = sourceFile(rel, readFileSync(file, "utf8"));
     const visit = (node: ts.Node): void => {
       if (
         ts.isCallExpression(node) &&

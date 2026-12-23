@@ -28,10 +28,8 @@
 //     owner (the enclosing helper attributes it to that method).
 // The hit count is therefore a lower bound, and a declaration is an explicit
 // audit of every hit - not a proof that no other mirror exists.
-import { enclosing } from "./derivedCaches.js";
-import { walkProductionTs } from "./source-scan.js";
-import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { enclosing } from "./ast.js";
+import { productionSources } from "./source-scan.js";
 import ts from "typescript";
 
 /** The production tree this guard speaks for: the audit's scan surface. Root
@@ -400,10 +398,9 @@ const multiWriteHits = (records: readonly StorageRecord[]): MultiWriteHit[] =>
 /** Production sources under the scanned directories, keyed repo-relative. */
 const scannedSources = (root: string): Record<string, string> => {
   const sources: Record<string, string> = {};
-  for (const absolute of walkProductionTs(join(root, "foliplus/js"))) {
-    const rel = relative(root, absolute).replace(/\\/g, "/");
+  for (const [rel, source] of productionSources(root)) {
     if (!SCANNED_DIRS.some(prefix => rel.startsWith(prefix))) continue;
-    sources[rel] = readFileSync(absolute, "utf8");
+    sources[rel] = source;
   }
   return sources;
 };

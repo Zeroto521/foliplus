@@ -32,14 +32,17 @@ const vocabulary = () => {
   };
 };
 
-/** Strip comments before scanning: design notes may quote a retired selector. */
-const stripComments = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, "");
+/** Strip CSS comments before scanning: design notes may quote a retired
+ *  selector. CSS has no line comments, so the shared JS/TS stripper (which
+ *  blanks `//`) would corrupt unquoted `url(http://...)` - this stays CSS-only
+ *  on purpose. */
+const stripCssComments = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** Pair each selector with its own declaration block, including nested rules.
  *  A line-based scan misses a multi-line selector whose paint sits on the next
  *  line — exactly the second-path drift this guard exists to stop. */
 const ruleBlocks = (rawCss: string): { selector: string; body: string }[] => {
-  const css = stripComments(rawCss);
+  const css = stripCssComments(rawCss);
   const blocks: { selector: string; body: string }[] = [];
   let depth = 0;
   let selectorStart = 0;
@@ -64,7 +67,7 @@ const ruleBlocks = (rawCss: string): { selector: string; body: string }[] => {
 };
 
 const violations = (rawCss: string): string[] => {
-  const css = stripComments(rawCss);
+  const css = stripCssComments(rawCss);
   const { attributes, allowedValues } = vocabulary();
   const found: string[] = [];
   for (const m of css.matchAll(/data-foliplus-[a-z-]+(?:="([^"]*)")?/g)) {

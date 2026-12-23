@@ -563,11 +563,6 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     invalidate: "the single revision funnel (bump/drop/clear)",
   },
   {
-    cache: "foliplus/js/core/layer/runtime/contentChange.ts|channels",
-    owner: "contentChangeOf",
-    invalidate: "one channel per map in a WeakMap; dropping the map drops the entry",
-  },
-  {
     cache: "foliplus/js/core/layer/runtime/contentChange.ts|this.queued",
     owner: "ContentChangeChannel",
     invalidate: "the drain deletes each id after it is processed",
@@ -603,11 +598,6 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     invalidate: "immutable per frozen View object",
   },
   {
-    cache: "foliplus/js/core/layer/runtime/filterRuntime.ts|runtimes",
-    owner: "ensureFilterRuntime",
-    invalidate: "per-map lifetime: keyed by the map and released with it",
-  },
-  {
     // Declared as a derived cache in derivedCaches.ts (generation-funneled);
     // registering it here keeps the two tables from classifying it twice.
     cache: "foliplus/js/core/layer/runtime/pane.ts|this.discoveryCache",
@@ -630,11 +620,6 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     cache: "foliplus/js/core/layer/api.ts|stubApis",
     owner: "ensureLayerAPI",
     invalidate: "minted stub identities: entries die with the API object",
-  },
-  {
-    cache: "foliplus/js/core/layer/runtime/filterRuntime.ts|filterFaces",
-    owner: "layerFilterFaceOf",
-    invalidate: "per-map lifetime: keyed by the map and released with it",
   },
 ];
 

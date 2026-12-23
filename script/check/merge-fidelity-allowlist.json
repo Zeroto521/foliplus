@@ -468,5 +468,10 @@
     "file": "foliplus/js/core/persistence/storage.ts",
     "reason": "Main #2525 introduced DEFAULT_RECORD_NAME here and left record.ts spelling the literal, noting the record side was being edited in another change. This PR completes that: the file keeps main's constant and comment text verbatim and only adds the name to the existing export list, while record.ts imports it. The difference from main is that one export line - an intentional completion, not a revert of main's hunk.",
     "mainBlob": "5511f1962be3927edead467849dab23ace183a52"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "This PR adds core/perMap.ts on top of main's 478 production files, so the merged pin is 479 and the comment records it. No main vocabulary entry is reverted; the pin is recomputed from the merged tree and the guard passes. Last entry so its pin is the effective one.",
+    "mainBlob": "c8e72ba8b498e0991a9620e818a4aecafc4419b7"
   }
 ]

@@ -43,6 +43,7 @@ import {
   ensureEvents,
   publish,
 } from "#core/event/index.js";
+import { perMap } from "#core/perMap.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("filterRuntime");
@@ -406,17 +407,11 @@ const createRuntime = (map: L.Map): FilterRuntime => {
   return runtime;
 };
 
-const runtimes = new WeakMap<L.Map, FilterRuntime>();
-const filterFaces = new WeakMap<L.Map, LayerFilterFace>();
+const runtimes = perMap((map: L.Map) => createRuntime(map));
+const filterFaces = perMap((map: L.Map) => createFilterFace(runtimes.get(map)));
 
 /** The map's single filter runtime; created on first use (in-memory seam). */
-const ensureFilterRuntime = (map: L.Map): FilterRuntime => {
-  const existing = runtimes.get(map);
-  if (existing) return existing;
-  const runtime = createRuntime(map);
-  runtimes.set(map, runtime);
-  return runtime;
-};
+const ensureFilterRuntime = (map: L.Map): FilterRuntime => runtimes.get(map);
 
 /** Bind one persistence adapter (the LayerDoc filter segment) and return the
  *  runtime. Core-internal: `core/layer/api` binds it when a real LayerControl
@@ -470,12 +465,6 @@ const createFilterFace = (runtime: FilterRuntime): LayerFilterFace => ({
 /** The map's filter slot implementation: the one filter face the mounted
  *  LayerAPI owner delegates to. Created with the runtime, so it is available
  *  before the control registers. */
-const layerFilterFaceOf = (map: L.Map): LayerFilterFace => {
-  const existing = filterFaces.get(map);
-  if (existing) return existing;
-  const face = createFilterFace(ensureFilterRuntime(map));
-  filterFaces.set(map, face);
-  return face;
-};
+const layerFilterFaceOf = (map: L.Map): LayerFilterFace => filterFaces.get(map);
 
 export { bindFilterPersistence, ensureFilterRuntime, layerFilterFaceOf };

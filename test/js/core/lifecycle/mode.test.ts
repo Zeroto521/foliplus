@@ -262,6 +262,14 @@ describe("ensureModes", () => {
     expect(peekMode(map, "ExportControl")).toBeNull();
   });
 
+  it("peekMode and guardBlocked never create a manager", () => {
+    const map = { on: vi.fn() } as any;
+    expect(peekMode(map, "ExportControl")).toBeNull();
+    expect(guardBlocked(map, "SearchControl", "hint")).toBe(false);
+    // No instance was created, so no per-map unload hook was installed.
+    expect(map.on).not.toHaveBeenCalled();
+  });
+
   it("is per-map — separate maps get separate managers", () => {
     const mapA = { on: vi.fn() } as any;
     const mapB = { on: vi.fn() } as any;

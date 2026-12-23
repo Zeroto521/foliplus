@@ -24,6 +24,7 @@ import { type ClaimOutcome, type ClaimOwner, createProducer } from "./producer.j
 import type { EventMeta, EventOrigin, EventPayloadMap } from "./type.js";
 import { ensureOwnerApi, provideOwnerCapability } from "#core/controlIdentity.js";
 import { mountMapApi } from "#core/mapApi.js";
+import { perMap } from "#core/perMap.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("EventBus");
@@ -666,9 +667,10 @@ const publish = <K extends string>(
 
 // ── Per-map instance ─────────────────────────────────────────────────────
 
-// Per-map instance storage (WeakMap so destroyed maps are GC'd) — mirrors the
-// per-map hint-management pattern.
-const instances = new WeakMap<L.Map, EventBus>();
+// Per-map instance storage (WeakMap so destroyed maps are GC'd).
+const instances = perMap((map: L.Map) => new EventBus(map), {
+  onUnload: bus => bus.clear(),
+});
 
 /** Build the frozen public read-only façade over the internal bus. */
 const subscriptionFaceOf = (bus: EventBus): EventSubscriptionAPI => {
@@ -692,10 +694,9 @@ const subscriptionFaceOf = (bus: EventBus): EventSubscriptionAPI => {
 
 /** Ensure `map.foliplus.events` has a per-map EventBus. Idempotent. */
 const ensureEvents = (map: L.Map): EventBus => {
-  const existing = instances.get(map);
+  const existing = instances.peek(map);
   if (existing) return existing;
-  const bus = new EventBus(map);
-  instances.set(map, bus);
+  const bus = instances.get(map);
   ensureOwnerApi(map);
   mountMapApi(map, "events", subscriptionFaceOf(bus));
   provideOwnerCapability(map, "events", context =>
@@ -712,15 +713,6 @@ const ensureEvents = (map: L.Map): EventBus => {
       context,
     ),
   );
-  // A removed map cannot keep feeding deliveries: drop listeners and tokens on
-  // unload, and release the closures the destroyed controls held. This is the
-  // production path that makes the generation/clear teardown real instead of
-  // test-only. Bare stub maps (tests, light embeds) may not expose `on`.
-  if (typeof map.on === "function") {
-    // listener-exempt: the bus teardown is the map's own unload hook — it lives
-    // exactly as long as the map and is dropped with it.
-    map.on("unload", () => bus.clear());
-  }
   return bus;
 };
 

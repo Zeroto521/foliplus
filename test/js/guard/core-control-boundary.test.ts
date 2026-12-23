@@ -12,22 +12,12 @@ import {
   missingReadSeamPaths,
   ruleViolations,
 } from "./shared/coreControlBoundary.js";
-import { walkProductionTs } from "./shared/source-scan.js";
-import { existsSync, readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { productionSources } from "./shared/source-scan.js";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(".");
-const JS = resolve(ROOT, "foliplus/js");
-
-const productionSources = (): Record<string, string> =>
-  Object.fromEntries(
-    walkProductionTs(JS).map(file => [
-      relative(ROOT, file).replace(/\\/g, "/"),
-      readFileSync(file, "utf8"),
-    ]),
-  );
-
 const ruleOf = (id: string) => {
   const found = BOUNDARY_RULES.find(candidate => candidate.id === id);
   if (found === undefined) throw new Error(`missing rule ${id}`);
@@ -148,7 +138,7 @@ describe("core/control boundary manifest", () => {
 });
 
 describe("core/control boundary scans", () => {
-  const sources = productionSources();
+  const sources = Object.fromEntries(productionSources(ROOT));
 
   it("scans the real production tree, not an empty walk", () => {
     const files = Object.keys(sources);
