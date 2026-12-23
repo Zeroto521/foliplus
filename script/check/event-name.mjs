@@ -36,7 +36,8 @@
  *   exits 1 when any are found.
  */
 import { isEntry } from "../args.mjs";
-import { collectSources, stripComments } from "./source-scan.mjs";
+import { maskNonCode } from "./lexical-mask.mjs";
+import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -69,88 +70,6 @@ const EVENTS_ENTRIES_FLOOR = 10;
  *  colon-separated segments; an empty segment (e.g. `foliplus:layer:`) fails. */
 const LAYER_PREFIX = "foliplus:layer:";
 const NAME_RE = /^foliplus:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*)$/;
-
-/** Blank the content of string and template literals, keeping every newline so
- *  line numbers survive. `${...}` inside a template is code and stays. Comments
- *  are already spaces (`stripComments`), so only quotes need tracking. */
-const maskStrings = source => {
-  let out = "";
-  let i = 0;
-  const stack = [{ kind: "code" }];
-  while (i < source.length) {
-    const ch = source[i];
-    const next = source[i + 1];
-    const frame = stack[stack.length - 1];
-    if (frame.kind === "string") {
-      if (ch === "\\") {
-        out += "  ";
-        i += 2;
-        continue;
-      }
-      if (ch === frame.quote) {
-        stack.pop();
-        out += ch;
-        i += 1;
-        continue;
-      }
-      out += ch === "\n" || ch === "\r" ? ch : " ";
-      i += 1;
-      continue;
-    }
-    if (frame.kind === "template") {
-      if (ch === "\\") {
-        out += "  ";
-        i += 2;
-        continue;
-      }
-      if (ch === "`") {
-        stack.pop();
-        out += ch;
-        i += 1;
-        continue;
-      }
-      if (ch === "$" && next === "{") {
-        out += "${";
-        stack.push({ kind: "expr", depth: 1 });
-        i += 2;
-        continue;
-      }
-      out += ch === "\n" || ch === "\r" ? ch : " ";
-      i += 1;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      stack.push({ kind: "string", quote: ch });
-      out += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === "`") {
-      stack.push({ kind: "template" });
-      out += ch;
-      i += 1;
-      continue;
-    }
-    if (frame.kind === "expr") {
-      if (ch === "{") frame.depth += 1;
-      else if (ch === "}") {
-        frame.depth -= 1;
-        if (frame.depth === 0) {
-          stack.pop();
-          out += ch;
-          i += 1;
-          continue;
-        }
-      }
-    }
-    out += ch;
-    i += 1;
-  }
-  return out;
-};
-
-/** Code-only text: comments and string content blanked, line numbers kept. */
-const maskNonCode = source => maskStrings(stripComments(source));
 
 /** `EVENTS.<KEY>` in code, never in a comment or a string. */
 const EVENT_REFERENCE_RE = /\bEVENTS\.([A-Z_0-9]+)\b/g;

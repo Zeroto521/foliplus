@@ -46,6 +46,7 @@
  * it exits 1 on any violation.
  */
 import { isEntry } from "../args.mjs";
+import { stripComments } from "./lexical-mask.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -84,13 +85,6 @@ const RULES = [
   },
 ];
 
-/** Blank out block comments but keep newlines, so line numbers stay stable. */
-const blankBlockComments = source =>
-  source.replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, " "));
-
-/** Strip a trailing `//` comment. The `[^:]` guard keeps `https://` intact. */
-const stripLineComment = line => line.replace(/(^|[^:])\/\/.*$/, "$1");
-
 /** Reuses the one shared walker; the name stays for the test surface. */
 const walkTs = (dir, acc = []) => collectSources(dir, { suffixes: [".ts"], out: acc });
 
@@ -109,13 +103,13 @@ const exemptionAt = (rawLines, index) => {
  *  mentions a write does not count; the raw line is kept for the exemption. */
 const scanSource = (rel, source) => {
   const rawLines = source.split(/\r?\n/);
-  const codeLines = blankBlockComments(source).split(/\r?\n/);
+  // One shared lexical pass masks every comment; the line structure is kept.
+  const codeLines = stripComments(source).split(/\r?\n/);
   const findings = [];
   const exemptions = [];
 
   for (let index = 0; index < codeLines.length; index++) {
-    const code = stripLineComment(codeLines[index]);
-    const rule = RULES.find(candidate => candidate.re.test(code));
+    const rule = RULES.find(candidate => candidate.re.test(codeLines[index]));
     if (!rule) continue;
 
     const exempt = exemptionAt(rawLines, index);
@@ -160,8 +154,7 @@ const scanAdapters = root => {
     if (KERNEL_FILES.has(rel)) continue;
     const absolute = path.join(root, ...rel.split("/"));
     if (!fs.existsSync(absolute)) continue;
-    const source = blankBlockComments(fs.readFileSync(absolute, "utf8"));
-    const code = source.split(/\r?\n/).map(stripLineComment).join("\n");
+    const code = stripComments(fs.readFileSync(absolute, "utf8"));
     if (!/\bcomputePlacement\b/.test(code)) {
       findings.push({
         file: rel,
@@ -220,13 +213,4 @@ if (isEntry(import.meta.url, process.argv[1])) {
   process.exit(main(process.argv.slice(2)));
 }
 
-export {
-  ADAPTER_FILES,
-  KERNEL_FILES,
-  main,
-  scan,
-  scanAdapters,
-  scanSource,
-  stripLineComment,
-  walkTs,
-};
+export { ADAPTER_FILES, KERNEL_FILES, main, scan, scanAdapters, scanSource, walkTs };
