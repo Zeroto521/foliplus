@@ -304,9 +304,13 @@ export function resetState(): void {
   window.localStorage.clear();
   // Each test is a fresh page mount for the per-map persistence kernel: a new
   // map identity gives the next test a new kernel, so no in-memory authority
-  // or owner capability crosses the boundary. Suites that install their own
-  // map in beforeAll keep their local reference and their own kernel.
-  window.map = { ...window.map };
+  // or owner capability crosses the boundary. The prototype is kept so a
+  // suite's own map class (installed in beforeAll) still answers its methods
+  // through the global.
+  window.map = Object.assign(
+    Object.create(Object.getPrototypeOf(window.map)),
+    window.map,
+  );
   vi.clearAllMocks();
 }
 
