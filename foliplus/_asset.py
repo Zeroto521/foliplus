@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable
 from functools import lru_cache
+from importlib.resources import files
 from pathlib import Path
 from textwrap import dedent
 
@@ -53,6 +54,50 @@ def _safe_json(value: object) -> str:
     text = str(htmlsafe_json_dumps(value, ensure_ascii=False))
     for raw, escape in _LINE_TERMINATORS.items():
         text = text.replace(raw, escape)
+    return text
+
+
+_TEMPLATE_DIR = "template"
+
+# The JS code shape lives in packaged template assets, not in Python string
+# literals: JS is edited as JS, and the inline-JS guard has nothing to scan here.
+# Python owns the data (JSON, already escaped by `_safe_json`) and the slot
+# substitution; the templates own the skeleton.
+_CSS_SLOT = "@@FOLIPLUS_CSS@@"
+_JS_SLOT = "@@FOLIPLUS_JS@@"
+_LOCALE_TABLES_SLOT = "@@FOLIPLUS_LOCALE_TABLES@@"
+_COMPONENT_TABLES_SLOT = "@@FOLIPLUS_COMPONENT_TABLES@@"
+_SCHEMA_SLOT = "@@FOLIPLUS_SCHEMA_FINGERPRINT@@"
+
+
+@lru_cache(maxsize=4)
+def _template_text(name: str) -> str:
+    """Read one packaged template asset.
+
+    A missing asset is a broken installation (``package-data`` did not ship
+    it), so the read fails loudly at the first render instead of emitting an
+    empty ``<script>`` tag that dies with no clue in the browser console.
+    """
+    text = files("foliplus").joinpath(_TEMPLATE_DIR, name).read_text(encoding="utf-8")
+    # Templates are authored with LF: a CRLF checkout must not change the
+    # rendered bytes the marker/order pins compare.
+    return text.replace("\r\n", "\n")
+
+
+def _fill_template(name: str, slots: dict[str, str]) -> str:
+    """Substitute every slot exactly once.
+
+    The assertions keep a marker from silently replacing content it happens to
+    appear in (a bundle or a locale string containing the marker text), and keep
+    a template edit from dropping a slot unnoticed.
+    """
+    text = _template_text(name)
+    for slot, value in slots.items():
+        if text.count(slot) != 1:
+            raise RuntimeError(f"template {name} must contain {slot} exactly once")
+        if slot in value:
+            raise RuntimeError(f"template slot {slot} collides with its value")
+        text = text.replace(slot, value)
     return text
 
 
@@ -156,15 +201,22 @@ def _build_shared_header_cached(
     # Keep both tables in the same pre-bundle script — they are page data too,
     # and a future consumer must not have to guess which stamps come first.
     # test/python/script/build/test_asset.py pins this order for every marker.
+    bootstrap = _fill_template(
+        "bootstrap.js",
+        {
+            _LOCALE_TABLES_SLOT: _safe_json(_load_tables("common.*.json")),
+            _COMPONENT_TABLES_SLOT: _safe_json(
+                _component_tables_for(components, locale_code)
+            ),
+            _SCHEMA_SLOT: _safe_json(schema_fingerprint()),
+        },
+    )
     return (
         "<style>\n"
         f"{css}\n"
         "</style>\n"
         "<script>\n"
-        "window.foliplus = window.foliplus || {};\n"
-        f"window.foliplus.localeTables = {_safe_json(_load_tables('common.*.json'))};\n"
-        f"window.foliplus.componentTables = {_safe_json(_component_tables_for(components, locale_code))};\n"
-        f"window.foliplus.schema_fingerprint = {_safe_json(schema_fingerprint())};\n"
+        f"{bootstrap}"
         "</script>\n"
         "<script>\n"
         f"{js}\n"
@@ -267,21 +319,11 @@ def _build_component_template_cached(
 
     # jinja2's own stub types ``Template.__init__`` as returning Any, so the
     # constructor call needs an explicit annotation to satisfy the typed return.
+    # `dedent` is part of the output contract, not formatting: the template keeps
+    # the historical indentation of the literal lines, and dedent (as before)
+    # normalizes whitespace-only lines inside the injected bundles.
     template: Template = Template(
-        dedent(f"""\
-    {{% macro html(this, kwargs) %}}
-    <style>
-    {css}
-    </style>
-    {{% endmacro %}}
-
-    {{% macro script(this, kwargs) %}}
-    (() => {{
-    const map = {{{{ this._parent.get_name() }}}};
-    const CONFIG = {{{{ this._config_block | safe }}}};
-    {js}
-    }})();
-    {{% endmacro %}}""")
+        dedent(_fill_template("component.js.j2", {_CSS_SLOT: css, _JS_SLOT: js}))
     )
     return template
 

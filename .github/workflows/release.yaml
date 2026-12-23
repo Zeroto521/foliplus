@@ -55,6 +55,16 @@ jobs:
 
       - run: pip install dist/*.whl
 
+      - name: Check the built distributions carry the packaged templates
+        # `test_asset.py` globs dist/*.whl and dist/*.tar.gz, so its archive
+        # membership assertions only mean something in this job: the Python
+        # matrix has no built distributions and skips them. `pytest` is not a
+        # runtime dependency of the wheel, so install it for this check only.
+        run: |
+          pip install pytest
+          python -m pytest test/python/script/build/test_asset.py \
+            -k "distributions or contains_all_artifacts" -o addopts=""
+
       - name: Smoke-test the built wheel
         # Render every control against the distribution under test. Install
         # into an isolated target and point PYTHONPATH there so the import
