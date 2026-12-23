@@ -36,12 +36,7 @@ import type {
 
 const registry: Map<string, LayerDimension<any>> = new Map();
 
-/** Report one registry contract failure through the component prefix.
- *  The logger is created per failure, never on the success path:
- *  dimensionRegistration registers the whole table at import time. */
-const fail = (message: string): never => {
-  throw new Error(createLogger(CONFIG.name).msg(message));
-};
+const log = createLogger(() => CONFIG.name);
 
 /** Normalise one descriptor without registering it: intent keys are a domain
  *  fact of the core table, never a descriptor literal (a hand-written list
@@ -79,14 +74,18 @@ const defineDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
  *  no longer round-trips. */
 const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
   if (registry.has(d.key)) {
-    fail(`dimension "${d.key}" already registered`);
+    throw new Error(log.msg(`dimension "${d.key}" already registered`));
   }
   // Intent keys are a domain fact of the core table, never a descriptor
   // literal: a hand-written list that disagrees is a second source and fails
   // loudly instead of drifting.
   const intentKeys = intentKeysOf(d.key);
   if (d.intentKeys && [...d.intentKeys].join() !== intentKeys.join()) {
-    fail(`dimension "${d.key}" intentKeys must be derived from DIMENSION_REGISTRY`);
+    throw new Error(
+      log.msg(
+        `dimension "${d.key}" intentKeys must be derived from DIMENSION_REGISTRY`,
+      ),
+    );
   }
   registry.set(d.key, d);
   return d;

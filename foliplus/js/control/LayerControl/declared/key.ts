@@ -20,6 +20,8 @@
 // are cacheable — a reader never re-parses the same layer object.
 import { createLogger } from "#platform/log.js";
 
+const log = createLogger(() => CONFIG.name);
+
 /** The foliplus-owned slice of a layer's options. */
 type FoliplusOptions = { foliplus?: Record<string, unknown> };
 
@@ -122,16 +124,14 @@ const readDeclaredKey = <R, I>(
     warned.set(layer, warnedOnLayer);
   }
   const layerWarnings = warnedOnLayer;
-  // Built on the first rejected key, then reused for the rest of the read: a
-  // successful read or a cache hit allocates no logger, and a caller-supplied
-  // sink skips the construction entirely.
-  let warnSink: ((message: string) => void) | undefined;
   const reject: RejectFn = (scope, message) => {
     const fullScope = `${declaredKey}:${scope}`;
     if (layerWarnings.has(fullScope)) return;
     layerWarnings.add(fullScope);
-    warnSink ??= warn ?? createLogger(CONFIG.name).warn;
-    warnSink(message);
+    // A caller-supplied sink never touches the logger; the default one
+    // resolves CONFIG.name only when this message is actually emitted.
+    const sink = warn ?? log.warn;
+    sink(message);
   };
   const result = parse(
     rawOf ? rawOf(layer) : rawDeclaredKeyOf(layer, declaredKey),

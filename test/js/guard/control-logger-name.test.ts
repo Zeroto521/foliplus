@@ -29,10 +29,13 @@ const SENTINEL = "SentinelControl";
 
 type LoggerLiteral = { file: string; line: number; literal: string };
 
-/** The first-argument string literals of every createLogger(...) in source. */
+/** The first-argument string literals of every createLogger(...) in source,
+ *  including a no-arg thunk that only returns a literal (`() => "Name"` or
+ *  `() => { return "Name"; }`). */
 const literalLoggerArgs = (source: string): { index: number; literal: string }[] => {
   const found: { index: number; literal: string }[] = [];
-  const re = /createLogger\(\s*(["'`])([^"'`]*)\1/g;
+  const re =
+    /createLogger\(\s*(?:\(\s*\)\s*=>\s*(?:\{\s*return\s+)?)?(["'`])([^"'`]*)\1/g;
   let match: RegExpExecArray | null;
   while ((match = re.exec(source)) !== null) {
     // An interpolated template is a dynamic name, not a hardcoded one.
@@ -112,15 +115,29 @@ describe("control logger names", () => {
         'const log = createLogger("foliplus");',
       ],
       [
+        "foliplus/js/control/DemoControl/ui/thunk.ts",
+        'const log = createLogger(() => "ThunkControl");',
+      ],
+      [
+        "foliplus/js/control/DemoControl/ui/block.ts",
+        'const log = createLogger(() => { return "BlockControl"; });',
+      ],
+      [
         "foliplus/js/control/DemoControl/ui/ok.ts",
         "const log = createLogger(CONFIG.name);",
+      ],
+      [
+        "foliplus/js/control/DemoControl/ui/lazy.ts",
+        "const log = createLogger(() => CONFIG.name);",
       ],
     ]);
     expect(literalLoggers(injected).map(v => v.literal)).toEqual([
       "DemoControl",
       "foliplus",
+      "ThunkControl",
+      "BlockControl",
     ]);
-    expect(unallowed(literalLoggers(injected))).toHaveLength(2);
+    expect(unallowed(literalLoggers(injected))).toHaveLength(4);
   });
 
   it("teeth: an allowlisted literal is filtered, a stale entry is reported", () => {
@@ -164,7 +181,7 @@ const withSentinelConfig = async <T>(run: () => Promise<T>): Promise<T> => {
 };
 
 describe("control logger names at read time", () => {
-  it("the no-op envs name their logger from CONFIG.name", async () => {
+  it("the no-op envs name their logger from the live CONFIG.name", async () => {
     await withSentinelConfig(async () => {
       const heatmap = await import("#control/HeatmapControl/manager/env.js");
       const heatmapLog = heatmap.NO_OP_ENV.log;
@@ -174,12 +191,12 @@ describe("control logger names at read time", () => {
       const layerLog = layer.NO_OP_ENV.log;
       expect(layer.NO_OP_ENV.log).toBe(layerLog);
       expect(layerLog.msg("probe")).toBe(`[${SENTINEL}] probe`);
-      // A different runtime name must not be served by the cached instance.
+      // One instance serves every name; the prefix resolves at output time.
       window.CONFIG.name = "OtherControl";
-      expect(heatmap.NO_OP_ENV.log).not.toBe(heatmapLog);
-      expect(heatmap.NO_OP_ENV.log.msg("probe")).toBe("[OtherControl] probe");
-      expect(layer.NO_OP_ENV.log).not.toBe(layerLog);
-      expect(layer.NO_OP_ENV.log.msg("probe")).toBe("[OtherControl] probe");
+      expect(heatmap.NO_OP_ENV.log).toBe(heatmapLog);
+      expect(heatmapLog.msg("probe")).toBe("[OtherControl] probe");
+      expect(layer.NO_OP_ENV.log).toBe(layerLog);
+      expect(layerLog.msg("probe")).toBe("[OtherControl] probe");
     });
   });
 

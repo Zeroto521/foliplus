@@ -61,7 +61,8 @@ import {
   withDependencyFallback,
 } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
-import type { Logger } from "#platform/type.js";
+
+const log = createLogger(() => CONFIG.name);
 
 /** One collected leaf: the node plus its finite drive value, if any. */
 type CollectedLeaf = {
@@ -174,10 +175,6 @@ const paintByValue = (
    *  or the author's declared value fill when the user has not chosen one. */
   liveValue: () => ValueConfig | undefined = () => decl.readValueConfig(ui, layerId),
 ): void => {
-  // Built on the first diagnostic, then shared by the ramp fallback and the
-  // outer catch: a successful paint allocates no logger.
-  let log: Logger | undefined;
-  const logOf = (): Logger => (log ??= createLogger(CONFIG.name));
   const layerInfo = ui.c.layerRegistry.get(layerId);
   // Snapshot-then-resolve: the registry's own `layer` reference is fast and
   // stable once populated, so it wins; the controller's `findLayer`
@@ -242,7 +239,7 @@ const paintByValue = (
         value.method,
         m => buildRamp(values, { ...value, method: m }),
         err => {
-          logOf().warn(decl.logLabel, err);
+          log.warn(decl.logLabel, err);
           // Dedup by layer: the degradation is reported once per layer per
           // page, so a re-render of the same layer must not re-pop the hint.
           const hinted = degradedHintedLayers.get(ui.c.map) ?? new Set<string>();
@@ -260,7 +257,7 @@ const paintByValue = (
       );
     }
   } catch (err) {
-    logOf().warn(decl.logLabel, err);
+    log.warn(decl.logLabel, err);
   }
 
   // `buildRamp` / `buildCategoryRamp` return no colors when the sample

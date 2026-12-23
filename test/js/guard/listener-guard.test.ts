@@ -243,8 +243,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/util.ts",
-    line: 169,
-    lines: [169, 173],
+    line: 167,
+    lines: [167, 171],
     reason: "measure util owns the animationend cleanup helper",
   },
   {

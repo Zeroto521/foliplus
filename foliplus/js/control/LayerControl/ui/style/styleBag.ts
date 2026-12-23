@@ -459,6 +459,8 @@ const commitStyleDimMerged = (
 // fresh IIFE today), but ownership does not depend on that bundling
 // detail — a shared module must still partition by owner.
 
+const log = createLogger(() => CONFIG.name);
+
 /** Diagnostic pseudo-event for applies scheduled by a panel write — the
  *  failure reporter's event key when no real event sourced the schedule. */
 const STYLE_APPLY_SOURCE = "foliplus:style:apply";
@@ -585,7 +587,7 @@ const runBox = (
     box.run();
     announceStyleChange(owner, box);
   } catch (error) {
-    createLogger(CONFIG.name).warn(
+    log.warn(
       `scheduled ${box.face} apply for "${box.layerId}" (${box.source}) failed — recorded, not raised:`,
       error,
     );
