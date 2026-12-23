@@ -295,6 +295,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "LayerRole is the single word for the overlay/base grouping, with no middle-layer vocabulary",
   "not-to-throw-ban":
     "not.toThrow alone is not a coverage claim: new occurrences are banned, exemptions need a reason and a real assertion, and the always-true resolves/rejects form is forbidden",
+  "throw-prefix":
+    "every production Error throw carries its module's [name] prefix via log.msg or an already-prefixed message; pure model/resolve invariants are an exact, stale-checked allowlist",
 };
 
 export { GUARD_TREE_SUBJECTS };

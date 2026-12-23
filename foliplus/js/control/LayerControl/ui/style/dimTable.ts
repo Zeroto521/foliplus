@@ -16,6 +16,9 @@ import {
   DIMENSION_REGISTRY,
   type LayerCapabilities,
 } from "#core/layer/index.js";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger(() => CONFIG.name);
 
 /** One style dimension's structural facts, in one table entry.
  *
@@ -62,7 +65,7 @@ const capSlotOf = (
   // row's core row declares a capability (the dimension-registry guard pins it).
   /* v8 ignore next 3 */
   if (slot === null || slot === undefined) {
-    throw new Error(`dimension ${key} declares no capability`);
+    throw new Error(log.msg(`dimension ${key} declares no capability`));
   }
   return slot;
 };
