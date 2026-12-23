@@ -75,16 +75,11 @@ unless you have a concrete reason not to.
 
 ## Lint-wired JS guards
 
-These `.mjs` guards run in the `lint` chain of `package.json` (and therefore
-in the CI lint job). Each has a CLI that exits 1 on a violation:
-
-| Guard                              | What it checks                                                                    |
-| ---------------------------------- | --------------------------------------------------------------------------------- |
-| `check/control-inset.mjs`          | the control horizontal inset has one source (`--foliplus-ctrl-inset-x`)           |
-| `check/dropdown-overlay-guard.mjs` | `createDropdown` overlay is required and supplied, so no second Escape dispatcher |
-| `check/event-origin.mjs`           | every semantic event publish carries an origin or an `origin-exempt:` reason      |
-| `check/filter-source-key.mjs`      | filter source keys come from `FILTER_SOURCE`, never a drifting literal            |
-| `check/value-kind-literal.mjs`     | persisted value-kind literals come from `VALUE_KIND`                              |
+The `.mjs` guards run in the `lint` chain of `package.json` (and therefore in
+the CI lint job). **The chain is the list** — this page deliberately does not
+repeat it, because a copied list drifts (it once named five of sixteen). Each
+guard has a CLI that exits 1 on a violation and a 1:1 mirror test under
+`test/js/script/check/` (enforced by the `toolchain-guard` suite).
 
 ## Size and coverage gates
 
