@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from .key import ZOOM_RANGE_KEY
-from .warning import caller_stacklevel, warn_foliplus
+from .reader import make_rejector
 
 
 def zoom_level(raw: object) -> int | None:
@@ -49,15 +49,7 @@ def normalise_zoom_range(
     if raw is None:
         return None
 
-    where = f"{owner}: {subject}" if subject else owner
-    declared = source or f"foliplus[{ZOOM_RANGE_KEY!r}]"
-
-    def reject(reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:zoom_range:{reason}"
-        warn_foliplus(
-            note,
-            f"{where} declares {declared} {reason} - ignored",
-        )
+    reject = make_rejector(owner, subject, kind=ZOOM_RANGE_KEY, source=source)
 
     if not isinstance(raw, Mapping):
         reject(f"as {type(raw).__name__}; expected a mapping")

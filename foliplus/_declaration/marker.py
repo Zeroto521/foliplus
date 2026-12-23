@@ -7,7 +7,7 @@ from typing import Any
 
 from .key import ICON_SIZE_KEY, MARKER_COLOR_KEY
 from .paint import _HEX_COLOR_RE, trim_declared_string
-from .warning import warn_foliplus
+from .reader import make_rejector
 
 
 def normalise_marker_color(
@@ -48,15 +48,7 @@ def normalise_marker_color(
     if raw is None:
         return None
 
-    where = f"{owner}: {subject}" if subject else owner
-    declared = source or f"foliplus[{MARKER_COLOR_KEY!r}]"
-
-    def reject(reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:marker_color:{reason}"
-        warn_foliplus(
-            note,
-            f"{where} declares {declared} {reason} - ignored",
-        )
+    reject = make_rejector(owner, subject, kind=MARKER_COLOR_KEY, source=source)
 
     if not isinstance(raw, str):
         reject(f"as {type(raw).__name__}; expected a non-empty string")
@@ -110,15 +102,7 @@ def normalise_icon_size(
     if raw is None:
         return None
 
-    where = f"{owner}: {subject}" if subject else owner
-    declared = source or f"foliplus[{ICON_SIZE_KEY!r}]"
-
-    def reject(reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:icon_size:{reason}"
-        warn_foliplus(
-            note,
-            f"{where} declares {declared} {reason} - ignored",
-        )
+    reject = make_rejector(owner, subject, kind=ICON_SIZE_KEY, source=source)
 
     if isinstance(raw, bool) or not isinstance(raw, numbers.Integral):
         reject(f"as {type(raw).__name__}; expected a positive whole number of pixels")

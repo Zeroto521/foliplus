@@ -1,18 +1,18 @@
-// script/check/source-scan — one shared source scanner for the class/literal guards: comment stripping, source walking and const object-literal parsing.
+// script/check/source-scan — one shared source scanner for the class/literal guards: source walking and const object-literal parsing.
 //
-// Every guard used to carry its own copy of "walk the tree + strip comments"
-// (and several spell the object-map parser differently), so a drift in one
-// guard's reading of the source could hide a violation another guard caught.
-// This module owns the three primitives the guards share:
+// Every guard used to carry its own copy of "walk the tree" (and several spell
+// the object-map parser differently), so a drift in one guard's reading of the
+// source could hide a violation another guard caught. This module owns the tree
+// and object-literal primitives the guards share:
 //
-//   - stripComments(src): block + line comments → spaces, newlines preserved,
-//     so a reported line number still points at the real code line and a doc
-//     comment naming a class never counts as a spelling of it;
 //   - collectSources(dir, opts): recursive walk returning source files,
 //     honouring a suffix allow-list and a skip-dir set;
 //   - parseClassDefs(src): parse every `const NAME = { ... }` owner map
 //     (single-line, multi-line and nested) plus every file-level
 //     `const NAME = "..."` named const, into {token, key, owner, line} sites.
+//
+// `stripComments` is re-exported from lexical-mask.mjs for existing callers;
+// the lexical state machine itself has one owner there.
 //
 // The object-literal parser is deliberately tolerant: it brace-matches the
 // declaration and collects every `KEY: "value"` string entry inside it at any
@@ -22,6 +22,7 @@
 // never accidentally claims one of its parts. Like the predecessor, only a
 // column-0 `const` / `export const` declaration is an owner site, so a
 // function-local map is not misread as a class vocabulary.
+import { stripComments } from "./lexical-mask.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -38,110 +39,6 @@ const SKIP_DIR = new Set([
 ]);
 
 const TOKEN_RE = /^foliplus-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-/**
- * Strip block + line comments, preserving newlines so line numbers survive.
- *
- * String- and template-aware: a `//` or `/*` inside a quoted string, a
- * template literal or a `${...}` interpolation is content, not a comment —
- * blanking it would corrupt the source and could hide a token that follows on
- * the same line (the classic ``const u = `http://x`; const y = CONFIG.k ?? 1``
- * false negative). Only comments outside strings/templates are replaced (by
- * spaces, so the source length and every line number stay identical).
- */
-const stripComments = src => {
-  let out = "";
-  let i = 0;
-  let quote = null; // '"' or "'" while inside a quoted string
-  const stack = [{ kind: "code" }]; // code | template | expr
-
-  while (i < src.length) {
-    const ch = src[i];
-    const next = src[i + 1];
-    const frame = stack[stack.length - 1];
-
-    if (quote) {
-      out += ch;
-      if (ch === "\\") {
-        out += next ?? "";
-        i += 2;
-        continue;
-      }
-      if (ch === quote) quote = null;
-      i += 1;
-      continue;
-    }
-
-    if (frame.kind === "template") {
-      out += ch;
-      if (ch === "\\") {
-        out += next ?? "";
-        i += 2;
-        continue;
-      }
-      if (ch === "`") {
-        stack.pop();
-        i += 1;
-        continue;
-      }
-      if (ch === "$" && next === "{") {
-        out += "${";
-        stack.push({ kind: "expr", depth: 1 });
-        i += 2;
-        continue;
-      }
-      i += 1;
-      continue;
-    }
-
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      out += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === "`") {
-      out += ch;
-      stack.push({ kind: "template" });
-      i += 1;
-      continue;
-    }
-    if (ch === "/" && next === "/") {
-      while (i < src.length && src[i] !== "\n") {
-        out += " ";
-        i += 1;
-      }
-      continue;
-    }
-    if (ch === "/" && next === "*") {
-      out += " ";
-      i += 1;
-      while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
-        out += src[i] === "\n" || src[i] === "\r" ? src[i] : " ";
-        i += 1;
-      }
-      if (i < src.length) {
-        out += " ";
-        i += 1;
-      }
-      if (i < src.length) {
-        out += " ";
-        i += 1;
-      }
-      continue;
-    }
-    if (frame.kind === "expr") {
-      if (ch === "{") frame.depth += 1;
-      else if (ch === "}") {
-        frame.depth -= 1;
-        if (frame.depth === 0) stack.pop();
-      }
-    }
-    out += ch;
-    i += 1;
-  }
-  return out;
-};
 
 /** Recursively collect source files under `dir`, skipping `skipDirs`. */
 const collectSources = (

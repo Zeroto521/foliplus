@@ -9,14 +9,14 @@ build-artifact knowledge lives next to it as `_asset`.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterable
 from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
-from textwrap import dedent
 
-from jinja2 import Template
+from jinja2 import Environment, Template
 from jinja2.utils import htmlsafe_json_dumps
 
 from ._config_schema import schema_fingerprint
@@ -63,33 +63,80 @@ _TEMPLATE_DIR = "template"
 # literals: JS is edited as JS, and the inline-JS guard has nothing to scan here.
 # Python owns the data (JSON, already escaped by `_safe_json`) and the slot
 # substitution; the templates own the skeleton.
-_CSS_SLOT = "@@FOLIPLUS_CSS@@"
-_JS_SLOT = "@@FOLIPLUS_JS@@"
 _LOCALE_TABLES_SLOT = "@@FOLIPLUS_LOCALE_TABLES@@"
 _COMPONENT_TABLES_SLOT = "@@FOLIPLUS_COMPONENT_TABLES@@"
 _SCHEMA_SLOT = "@@FOLIPLUS_SCHEMA_FINGERPRINT@@"
 
 
-@lru_cache(maxsize=4)
-def _template_text(name: str) -> str:
-    """Read one packaged template asset.
+# The component template reads the bundles as Jinja variables, so bundle text
+# is a render-time value and never part of the source Jinja parses: a `{{` or
+# `{%` inside a minified bundle stays opaque data.
+_TEMPLATE_ENV = Environment()
+_CSS_VAR = "foliplus_css"
+_JS_VAR = "foliplus_js"
 
-    A missing asset is a broken installation (``package-data`` did not ship
-    it), so the read fails loudly at the first render instead of emitting an
-    empty ``<script>`` tag that dies with no clue in the browser console.
+
+def _template_signature(name: str) -> tuple[int, int] | None:
+    """Size + mtime of one template asset, or None when the resource has no stat.
+
+    A zip-backed resource exposes no stat; the caller then reads fresh instead
+    of caching blind.
     """
+    resource = files("foliplus").joinpath(_TEMPLATE_DIR, name)
+    stat = getattr(resource, "stat", None)
+    if stat is None:
+        return None
+    try:
+        info = stat()
+    except OSError:
+        return None
+    return (info.st_size, info.st_mtime_ns)
+
+
+def _read_template(name: str) -> str:
+    """Read one packaged template asset, normalized to LF."""
     text = files("foliplus").joinpath(_TEMPLATE_DIR, name).read_text(encoding="utf-8")
     # Templates are authored with LF: a CRLF checkout must not change the
     # rendered bytes the marker/order pins compare.
     return text.replace("\r\n", "\n")
 
 
+@lru_cache(maxsize=8)
+def _template_text_cached(name: str, signature: tuple[int, int]) -> str:
+    """Read one template asset for a file signature (cache implementation)."""
+    return _read_template(name)
+
+
+def _template_text(name: str) -> str:
+    """Read one packaged template asset, cached by name *and* file signature.
+
+    Editing a template is visible on the next call; a resource without stat is
+    read fresh. A missing asset fails loudly at the first render instead of
+    emitting an empty ``<script>`` tag with no clue in the console.
+    """
+    signature = _template_signature(name)
+    if signature is None:
+        return _read_template(name)
+    return _template_text_cached(name, signature)
+
+
+def _template_key(name: str) -> str:
+    """Template content digest for the outer cache keys (see the cache comment)."""
+    return hashlib.sha256(_template_text(name).encode("utf-8")).hexdigest()
+
+
+def _normalize_bundle(text: str) -> str:
+    """Drop whitespace-only lines, matching the old post-injection ``dedent``.
+
+    Bundles now enter after compilation, so the normalization is explicit.
+    """
+    return "\n".join(line if line.strip(" \t") else "" for line in text.split("\n"))
+
+
 def _fill_template(name: str, slots: dict[str, str]) -> str:
     """Substitute every slot exactly once.
 
-    The assertions keep a marker from silently replacing content it happens to
-    appear in (a bundle or a locale string containing the marker text), and keep
-    a template edit from dropping a slot unnoticed.
+    The assertions reject a missing slot and a marker colliding with its value.
     """
     text = _template_text(name)
     for slot, value in slots.items():
@@ -153,11 +200,11 @@ def _dist_signature(name: str | None = None) -> _DistSignature:
     )
 
 
-# Keyed by (dist signature, locale signature, component set). maxsize=8 bounds
-# the retained bundles: more than 8 distinct control sets in one process can
-# evict an entry and rebuild it, which costs time only - the key is complete,
-# so a rebuilt entry is never stale. The component set stays in the key so a
-# one-control page and a full page never share locale tables.
+# Keyed by (dist signature, locale signature, component set, template digest).
+# maxsize=8 bounds the retained bundles: more than 8 distinct control sets in
+# one process can evict an entry and rebuild it, which costs time only - the key
+# is complete, so a rebuilt entry is never stale. The component set stays in
+# the key so a one-control page and a full page never share locale tables.
 # maxsize=8 is a memory bound, not a correctness bound: an evicted entry is
 # rebuilt from the same signature. The shared header has one entry per
 # dist/locale signature, so a normal page fits; raise it only with a measured
@@ -168,6 +215,7 @@ def _build_shared_header_cached(
     locale_signature: object,
     components: tuple[str, ...] | None,
     locale_code: str | None,
+    _bootstrap_key: str,
 ) -> str:
     """Build the shared asset bundle (cache implementation).
 
@@ -249,12 +297,17 @@ def _build_shared_header(
     locale_code: str | None = None,
 ) -> str:
     """Build the shared header, cached by dist freshness, locale bytes, the
-    figure's control set and the explicit locale code (so a one-control page,
-    a full page and an explicit-language page differ).
+    figure's control set, the explicit locale code (so a one-control page, a
+    full page and an explicit-language page differ) and the bootstrap template
+    digest.
     """
     key = None if components is None else tuple(sorted(set(components)))
     return _build_shared_header_cached(
-        _dist_signature(), _locale_signature(), key, locale_code
+        _dist_signature(),
+        _locale_signature(),
+        key,
+        locale_code,
+        _template_key("bootstrap.js"),
     )
 
 
@@ -305,32 +358,37 @@ def expected_artifacts() -> list[str]:
 # template, never changes its output.
 @lru_cache(maxsize=8)
 def _build_component_template_cached(
-    name: str, dist_signature: _DistSignature
+    name: str, dist_signature: _DistSignature, _component_key: str
 ) -> Template:
     """Compile a component template (cache implementation).
 
     The template is identical for every instance of a component; the caller
-    supplies the current dist fingerprint, so a rebuilt artifact invalidates
-    the entry without any manual cache_clear().
+    supplies the current dist fingerprint and template digest, so a rebuilt
+    artifact or an edited template invalidates the entry without any manual
+    cache_clear().
     """
     js_artifact, css_artifact = control_assets(name)
     js = _load_asset(js_artifact)
     css = _load_asset(css_artifact)
 
-    # jinja2's own stub types ``Template.__init__`` as returning Any, so the
-    # constructor call needs an explicit annotation to satisfy the typed return.
-    # `dedent` is part of the output contract, not formatting: the template keeps
-    # the historical indentation of the literal lines, and dedent (as before)
-    # normalizes whitespace-only lines inside the injected bundles.
-    template: Template = Template(
-        dedent(_fill_template("component.js.j2", {_CSS_SLOT: css, _JS_SLOT: js}))
+    # Compile the static template first; the bundles enter at render time as
+    # Jinja variables, so no bundle byte is ever parsed as template syntax.
+    template: Template = _TEMPLATE_ENV.from_string(
+        _template_text("component.js.j2"),
+        globals={
+            _CSS_VAR: _normalize_bundle(css),
+            _JS_VAR: _normalize_bundle(js),
+        },
     )
     return template
 
 
 def _build_component_template(name: str) -> Template:
-    """Return this component's template, cached by name and dist freshness."""
-    return _build_component_template_cached(name, _dist_signature(name))
+    """Return this component's template, cached by name, dist freshness and the
+    template digest."""
+    return _build_component_template_cached(
+        name, _dist_signature(name), _template_key("component.js.j2")
+    )
 
 
 class MissingAssetsError(RuntimeError):

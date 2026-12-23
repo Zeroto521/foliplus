@@ -90,10 +90,21 @@ def _pairs(names: list[str]) -> list[str]:
 # ── artifact_name ──────────────────────────────────────────────────
 
 
-def test_artifact_name_builds_both_halves(smoke):
-    """The naming scheme matches what `BaseControl.control_assets()` emits."""
-    assert smoke.artifact_name("ScaleControl", "js") == "foliplus-ScaleControl.min.js"
-    assert smoke.artifact_name("ScaleControl", "css") == "foliplus-ScaleControl.min.css"
+def test_artifact_name_matches_the_built_dist(smoke):
+    """The naming scheme matches the build's manifest and its dist/ output.
+
+    `test_asset.py` cross-checks it against `BaseControl.control_assets()`; this
+    side stays free of the folium import and checks the produced files instead.
+    """
+    dist = REPO_ROOT / "foliplus" / "dist"
+    manifest = dist / "manifest.json"
+    if not manifest.is_file():
+        pytest.skip("dist/ not built")
+    listed = json.loads(manifest.read_text(encoding="utf-8"))["artifacts"]
+    assert listed
+    for name in listed:
+        for ext in ("js", "css"):
+            assert (dist / smoke.artifact_name(name, ext)).is_file()
 
 
 def test_docstring_names_the_ci_only_smoke_coverage(smoke):

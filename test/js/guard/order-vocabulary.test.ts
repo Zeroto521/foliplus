@@ -244,7 +244,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 255,
+    nearLine: 257,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     reason:
@@ -252,7 +252,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/composition.ts",
-    nearLine: 82,
+    nearLine: 83,
     lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
     contextAnchor:
       'invalidateEffectiveField: () => extractMethods.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => extractMethods.warnDeclaration(host, kind, name),',
@@ -861,11 +861,14 @@ describe("node-record membership tests use own keys", () => {
   // The LayerDoc layout split adds record.ts and type.ts: 469.
   // The visibility change slice replaces intentChange with the change channel
   // and adds the visibility command and policy: 471.
-  // The shared production scan excludes the two non-runtime files
-  // (type/global.d.ts and the generated runtime/_shared-registry.ts): 474 - 2.
-  // Its history: the generated component registry adds one, the identity
-  // helper adds one, the actual-paint read adds core/layer/paint/read.ts.
-  const PRODUCTION_FILES = 472;
+  // The generated component registry adds one: 472.
+  // The identity helper adds one: 473.
+  // The actual-paint read adds core/layer/paint/read.ts: 474.
+  // The prototype-safe helpers PR adds one: 475.
+  const PRODUCTION_FILES = 475;
+  // The shared production scan is the same tree minus the two non-runtime
+  // files (type/global.d.ts and the generated runtime/_shared-registry.ts).
+  const SHARED_SCAN_FILES = PRODUCTION_FILES - 2;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
@@ -1050,7 +1053,7 @@ describe("node-record membership tests use own keys", () => {
   };
   it("allows only the reviewed prototype-chain reads", () => {
     const sources = productionTree(process.cwd());
-    expect(sources.size).toBe(PRODUCTION_FILES);
+    expect(sources.size).toBe(SHARED_SCAN_FILES);
     const hits = [...sources].flatMap(([file, src]) => membershipTests(file, src));
     expect(membershipProblems(hits)).toEqual([]);
     // Non-empty on purpose: a list emptied by a refactor would make every stale

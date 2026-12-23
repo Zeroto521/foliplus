@@ -162,6 +162,32 @@ describe("fetchSuggestions request URL", () => {
     expect(urlFor(ctrl, "test")).toContain("accept-language=en");
   });
 
+  it("resolves an absent locale through the shared platform rule", () => {
+    // The local `?? "en"` fallback is gone: the platform rule probes the
+    // browser language, persists it on the config, and the provider reads it.
+    const original = navigator.language;
+    Object.defineProperty(navigator, "language", {
+      configurable: true,
+      get: () => "zh-CN",
+    });
+    try {
+      const ctrl = makeFixture({
+        config: {
+          ...ctx().config,
+          locale_code: undefined,
+          locale_tables: { zh: { "locale.code": "zh" } },
+        },
+      });
+      expect(urlFor(ctrl, "test")).toContain("accept-language=zh");
+      expect(ctrl.config.locale_code).toBe("zh");
+    } finally {
+      Object.defineProperty(navigator, "language", {
+        configurable: true,
+        get: () => original,
+      });
+    }
+  });
+
   it("falls back to Nominatim when the configured provider id is unknown", () => {
     const ctrl = makeFixture({ config: { ...ctx().config, provider: "bogus" } });
     expect(urlFor(ctrl, "Paris")).toContain("nominatim.openstreetmap.org/search");

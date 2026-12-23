@@ -1,6 +1,6 @@
     {% macro html(this, kwargs) %}
     <style>
-    @@FOLIPLUS_CSS@@
+    {{ foliplus_css | safe }}
     </style>
     {% endmacro %}
 
@@ -8,6 +8,6 @@
     (() => {
     const map = {{ this._parent.get_name() }};
     const CONFIG = {{ this._config_block | safe }};
-    @@FOLIPLUS_JS@@
+    {{ foliplus_js | safe }}
     })();
     {% endmacro %}
