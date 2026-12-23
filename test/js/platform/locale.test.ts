@@ -39,11 +39,13 @@ describe("createTranslator", () => {
       en: { ok: "OK", greeting: "Hello", "locale.code": "en" },
       zh: { ok: "确定", greeting: "你好", "locale.code": "zh" },
     };
-    // Component tables injected once per map.
+    // Component tables injected once per map. A component table carries no
+    // locale.code: its language is the key it is injected under, and the
+    // header is declared once in the common tables.
     window.foliplus.componentTables = {
       HeatmapControl: {
-        en: { "HeatmapControl.title": "Hexbin", "locale.code": "en" },
-        zh: { "HeatmapControl.title": "网格聚合", "locale.code": "zh" },
+        en: { "HeatmapControl.title": "Hexbin" },
+        zh: { "HeatmapControl.title": "网格聚合" },
       },
     };
   });
@@ -435,6 +437,15 @@ describe("createTranslator", () => {
         get: () => original,
       });
     }
+  });
+
+  it("defaults to en when no tables are injected at all", () => {
+    // Nothing to detect a language in: the resolver settles on en rather than
+    // leaving the code empty (the null branch of the key resolution).
+    delete window.foliplus.componentTables;
+    const config: any = {};
+    createTranslator(config);
+    expect(config.locale_code).toBe("en");
   });
 
   it("custom strings override component built-in tables", () => {

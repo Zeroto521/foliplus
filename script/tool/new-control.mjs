@@ -329,17 +329,13 @@ new ${name}({ position: CONFIG.position }).addTo(map);
 `,
   );
 
-  for (const [code, label, title] of [
-    ["en", "English", description],
-    ["zh", "中文", description],
-  ]) {
+  // The language header (locale.name / locale.code) lives only in the common
+  // tables; a component table carries its own keys and takes its language from
+  // the filename (foliplus/locale/__init__._language_of).
+  for (const code of ["en", "zh"]) {
     files.set(
       `foliplus/locale/${name}.${code}.json`,
-      `${JSON.stringify(
-        { "locale.name": label, "locale.code": code, [localeKey]: title },
-        null,
-        2,
-      )}\n`,
+      `${JSON.stringify({ [localeKey]: description }, null, 2)}\n`,
     );
   }
 

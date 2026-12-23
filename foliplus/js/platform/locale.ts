@@ -32,22 +32,21 @@ const ownDict = <T>(source?: Record<string, T> | null): Record<string, T> =>
   Object.assign(Object.create(null) as Record<string, T>, source);
 
 /**
- * Resolve the active locale table by checking (in order):
- * explicit code, parent iframe path, referrer URL, document URL path,
- * HTML lang attribute, and browser language. Defaults to `tables['en']`.
+ * Resolve the active language key by checking (in order): parent iframe path,
+ * referrer URL, document URL path, HTML lang attribute, and browser language.
+ * Defaults to `en` when no table matches.
+ *
+ * Returns the key, not the table: a built-in component table no longer repeats
+ * the `locale.code` header (it lives in the common tables), so the language is
+ * the key the table was injected under. An explicit CONFIG code is handled by
+ * `resolveLocaleCode` before detection runs.
  */
-const resolveLocale = (
-  code: string,
-  tables: LocaleTables | null,
-): Record<string, string> | null => {
+const resolveLocaleKey = (tables: LocaleTables | null): string | null => {
   if (!tables) return null;
   const dict = ownDict(tables);
   let lang = "";
 
-  // 1. Explicit code from Python (Highest priority if provided)
-  if (code && dict[code]) lang = code;
-
-  // 2. Detect from parent context if inside an iframe
+  // 1. Detect from parent context if inside an iframe
   if (!lang) {
     try {
       const parentWin = window.parent;
@@ -69,20 +68,20 @@ const resolveLocale = (
     }
   }
 
-  // 3. Detect from embedding referrer URL
+  // 2. Detect from embedding referrer URL
   if (!lang && typeof document !== "undefined" && document.referrer) {
     const m = document.referrer.match(PATH_LANG_RE);
     if (m && dict[m[1].toLowerCase()]) lang = m[1].toLowerCase();
   }
 
-  // 4. Detect from current window URL path
+  // 3. Detect from current window URL path
   if (!lang) {
     const path = window.location.pathname;
     const m = path.match(PATH_LANG_RE);
     if (m && dict[m[1].toLowerCase()]) lang = m[1].toLowerCase();
   }
 
-  // 5. HTML lang attribute
+  // 4. HTML lang attribute
   if (!lang || !dict[lang]) {
     let htmlLang = document.documentElement.lang || "";
     if (htmlLang) {
@@ -91,7 +90,7 @@ const resolveLocale = (
     }
   }
 
-  // 6. Browser language
+  // 5. Browser language
   if (!lang || !dict[lang]) {
     lang = (
       typeof navigator !== "undefined"
@@ -105,7 +104,7 @@ const resolveLocale = (
       .toLowerCase();
   }
 
-  return dict[lang] ?? dict["en"] ?? null;
+  return dict[lang] ? lang : dict["en"] ? "en" : null;
 };
 
 /**
@@ -134,8 +133,7 @@ const resolveLocaleCode = (config: LocaleConfig): string => {
   const componentTablesByName = ownDict(window.foliplus.componentTables);
   const componentTables = ownDict(componentTablesByName[config.name ?? ""]);
   const tables = ownDict({ ...componentTables, ...config.locale_tables });
-  const table = resolveLocale("", tables);
-  config.locale_code = table?.["locale.code"] ?? "en";
+  config.locale_code = resolveLocaleKey(tables) || "en";
   return config.locale_code;
 };
 

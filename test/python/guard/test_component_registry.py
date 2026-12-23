@@ -233,15 +233,26 @@ class TestPythonPackage:
         _assert_two_way(rows, controls, source="foliplus/locale/*.json")
 
     def test_locale_tables_have_code_and_name(self, controls: set[str]):
-        """Each table must declare its language so resolve_locale can pick it up."""
+        """The language identity is declared once, in the common tables.
+
+        A component table takes its language from its filename, so it no longer
+        repeats locale.code/locale.name; test/python/guard/test_locale.py owns the
+        header single-source assertion. Here: common declares each language, and
+        every control still has both tables so resolve_locale can pick one.
+        """
         bad = []
+        for code in ("en", "zh"):
+            common = json.loads(
+                (PKG / "locale" / f"common.{code}.json").read_text(encoding="utf-8")
+            )
+            if common.get("locale.code") != code or not common.get("locale.name"):
+                bad.append(f"common.{code}.json")
         for name in sorted(controls):
             for code in ("en", "zh"):
                 path = PKG / "locale" / f"{name}.{code}.json"
-                table = json.loads(path.read_text(encoding="utf-8"))
-                if table.get("locale.code") != code or not table.get("locale.name"):
+                if not path.is_file():
                     bad.append(str(path.relative_to(ROOT)))
-        assert not bad, f"locale tables missing locale.code/locale.name: {bad}"
+        assert not bad, f"locale language identity missing: {bad}"
 
 
 class TestJsRegistries:
