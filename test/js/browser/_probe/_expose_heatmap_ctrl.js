@@ -1,7 +1,7 @@
 (() => {
-  // Resolve the mounted HeatmapControl from the controls captured by
-  // _capture_controls.js. The bundle variable is minified, so the instance is
-  // found by CONFIG.name instead of splicing an assignment into the source.
+  // HeatmapControl mounts after LayerControl; resolve the live instance from
+  // the controls captured at mount time instead of splicing an assignment
+  // into the rendered bundle.
   const ctrl = (window.__allCtrls || []).find(
     c => c && c.config && c.config.name === "HeatmapControl",
   );

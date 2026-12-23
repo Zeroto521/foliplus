@@ -47,43 +47,15 @@ REGEX_METHODS = {"sub", "subn"}
 JS_HOST_NAME = re.compile(r"(?i)(?:^|_)(?:html|prelude|stub|script|js)$")
 SNIPPET_HELPERS = {"_js", "snippet", "snippet_fn"}
 
-# Burn-down policy: every remaining entry belongs to a later batch (LayerControl
-# family) or the product template (foliplus/_asset.py). Batch 1 leaves exactly
-# these; each batch that migrates a file deletes its entry.
-_LAYER_BATCH = (
-    "Batch 2 pending: LayerControl browser probes still splice JS into the "
-    "rendered page; migrated by its own batch"
-)
-
+# Burn-down policy: only the product template remains. Batches 1 and 2 migrated
+# the test-side sites (Batch 2's LayerControl family landed in #2504); Batch 3
+# deletes this last entry and pins the table empty.
 LEGACY_ALLOWLIST: dict[str, tuple[int, str]] = {
     "foliplus/_asset.py": (
         2,
         "Batch 3 pending: product template JS (shared-header bootstrap and the "
         "component IIFE wrapper); needs the template-asset decision",
     ),
-    "test/python/control/LayerControl/focus/test_focus.py": (1, _LAYER_BATCH),
-    "test/python/control/LayerControl/helper.py": (2, _LAYER_BATCH),
-    "test/python/control/LayerControl/helper_browser.py": (1, _LAYER_BATCH),
-    "test/python/control/LayerControl/listPanel/test_row_style.py": (2, _LAYER_BATCH),
-    "test/python/control/LayerControl/overlayPanel/test_dropdown.py": (1, _LAYER_BATCH),
-    "test/python/control/LayerControl/overlayPanel/test_filter.py": (1, _LAYER_BATCH),
-    "test/python/control/LayerControl/shell/test_no_basemap_honesty.py": (
-        1,
-        _LAYER_BATCH,
-    ),
-    "test/python/control/LayerControl/shell/test_pane_register.py": (1, _LAYER_BATCH),
-    "test/python/control/LayerControl/shell/test_panel.py": (1, _LAYER_BATCH),
-    "test/python/control/LayerControl/shell/test_panel_browser.py": (3, _LAYER_BATCH),
-    "test/python/control/LayerControl/shell/test_quickstart_browser.py": (
-        4,
-        _LAYER_BATCH,
-    ),
-    "test/python/control/LayerControl/shell/test_zoom.py": (1, _LAYER_BATCH),
-    "test/python/control/LayerControl/style/test_border_value.py": (1, _LAYER_BATCH),
-    "test/python/control/LayerControl/style/test_marker.py": (1, _LAYER_BATCH),
-    "test/python/control/LayerControl/style/test_scheme_close.py": (2, _LAYER_BATCH),
-    "test/python/control/LayerControl/style/test_scheme_picker.py": (4, _LAYER_BATCH),
-    "test/python/control/LayerControl/style/test_value.py": (1, _LAYER_BATCH),
 }
 
 
@@ -256,11 +228,11 @@ def test_no_new_inline_js_in_python():
 
 
 def test_allowlist_is_scoped_and_reasoned():
-    """Only the pending LayerControl family and the product template may remain."""
+    """Only the product template may remain; Batch 3 pins the table empty."""
     for file, (count, reason) in LEGACY_ALLOWLIST.items():
         assert count > 0, file
         assert len(reason) >= 10, file
-        assert file == "foliplus/_asset.py" or "LayerControl" in file, file
+    assert set(LEGACY_ALLOWLIST) == {"foliplus/_asset.py"}
 
 
 def test_red_regex_injection():
