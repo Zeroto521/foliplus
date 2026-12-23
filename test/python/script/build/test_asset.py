@@ -392,6 +392,21 @@ def test_missing_template_asset_fails_loudly():
         AssetsModule._template_text("no-such-template.js")
 
 
+def test_template_slot_must_exist_exactly_once():
+    """A template edit that drops a slot fails loudly instead of silently."""
+    with pytest.raises(RuntimeError, match="must contain"):
+        AssetsModule._fill_template("bootstrap.js", {"@@FOLIPLUS_NO_SUCH_SLOT@@": "x"})
+
+
+def test_template_slot_cannot_collide_with_its_value():
+    """Data that happens to contain a slot marker must not be replaced twice."""
+    colliding = "x @@FOLIPLUS_LOCALE_TABLES@@ y"
+    with pytest.raises(RuntimeError, match="collides"):
+        AssetsModule._fill_template(
+            "bootstrap.js", {"@@FOLIPLUS_LOCALE_TABLES@@": colliding}
+        )
+
+
 def test_dist_directory_is_complete():
     """The source tree holds every artifact the build recorded emitting."""
     missing = [n for n in EXPECTED if not (dist_dir / n).is_file()]
