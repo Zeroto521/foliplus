@@ -124,16 +124,17 @@ const IMPORTS = [
 
 /** Shape leaf names → their TS type. Mirrors TS_PRIMITIVES on the Python
  *  side minus "any", which the shape validator never accepts: the names in
- *  TS_PRIMITIVE_NAMES. Only "bool" and "array_string" need a mapping, since TS
- *  spells those types `boolean` and `string[]`. "array_string" is a leaf
- *  because an all-string list renders as a union: `["string"]` is the literal
- *  `"string"`, so a string array needs its own name. */
+ *  TS_PRIMITIVE_NAMES. Only "bool", "array_string" and "array_number" need a
+ *  mapping, since TS spells those types `boolean`, `string[]` and `number[]`.
+ *  The array leaves exist because an all-string list renders as a union:
+ *  `["string"]` is the literal `"string"`, so an array needs its own name. */
 const SHAPE_PRIMITIVES = {
   string: "string",
   number: "number",
   bool: "boolean",
   null: "null",
   array_string: "string[]",
+  array_number: "number[]",
   object_unknown: "Record<string, unknown>",
   // A named TS type imported from IMPORTS rather than an inline construct.
   NormalizerSpec: "NormalizerSpec",
@@ -175,6 +176,7 @@ const parenthesize = t => (isTopLevelUnion(t) ? `(${t})` : t);
  * Shape grammar (validated by validate_shape on the Python side):
  *   - "string" / "number" / "bool" / "null" → TS primitive (bool → boolean)
  *   - "array_string" → TS string[] (the general list-of-strings leaf)
+ *   - "array_number" → TS number[] (the list-of-numbers leaf)
  *   - null → TS null
  *   - ["string", "number"] (every element a primitive name, ≥2 of them) →
  *     primitive union, unquoted

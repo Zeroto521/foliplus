@@ -219,6 +219,12 @@ describe("renderShape", () => {
     expect(renderShape("array_string")).toBe("string[]");
   });
 
+  it("renders the array_number leaf as a number array", () => {
+    // Same reason as array_string: ["number"] renders as the literal
+    // "number", so LayerData's numeric class breaks need their own leaf.
+    expect(renderShape("array_number")).toBe("number[]");
+  });
+
   it("renders the object_unknown leaf as an open value bag", () => {
     // LayerData[].filter carries the normalised filter AST, whose inner shape is
     // arbitrary: Record<string, unknown> is the honest type and is a leaf
@@ -337,7 +343,7 @@ describe("renderShape", () => {
     // Mirrors validate_shape's message on the Python side, which sorts the
     // accepted names.
     expect(() => renderShape("integer", "T.count")).toThrow(
-      `Unknown shape primitive "integer" at T.count — expected one of NormalizerSpec, array_string, bool, null, number, object_unknown, string`,
+      `Unknown shape primitive "integer" at T.count — expected one of NormalizerSpec, array_number, array_string, bool, null, number, object_unknown, string`,
     );
     // A prototype-chain name must take this path too, not resolve to Object's
     // constructor and be returned as if it were a TS primitive.

@@ -44,6 +44,14 @@ LAYER_DATA_FIELDS = {
                                     "vmin": ("number", "?"),
                                     "vmax": ("number", "?"),
                                     "levels": ("number", "?"),
+                                    # The author's real class edges (stepped
+                                    # scales) and the discovery-order marker of
+                                    # a continuous fallback whose stops are not
+                                    # domain order. Both are emitted by
+                                    # _fill_author.payload, so the shape must
+                                    # declare them.
+                                    "breaks": ("array_number", "?"),
+                                    "ordered": ("bool", "?"),
                                     "method": (("equal", "null"), "?"),
                                 },
                                 "?",
