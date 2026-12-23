@@ -8,24 +8,59 @@ prove the scan that finds equal-but-separate copies really goes RED.
 
 from __future__ import annotations
 
-import json
+from dataclasses import fields, replace
 from typing import Annotated, Any, get_args, get_origin, get_type_hints
 
 import foliplus
 from foliplus import HeatmapControl, MeasureControl
-from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG, FieldSpec
+from foliplus._config_schema import FOLDER_ARG, UNSET, ZOOM_RANGE_ARG, FieldSpec
 from foliplus.BaseControl import BaseControl
 
 
-def _controls() -> list[type[BaseControl]]:
-    """Every shipped control class, from the package's own public surface."""
-    return [
+def _discovered_controls() -> set[type[BaseControl]]:
+    """Every shipped control, by the same rule the schema dump uses.
+
+    Recursive subclasses, not ``foliplus.__all__``: a control missing from the
+    public surface must still be scanned. Classes a test defines are excluded
+    by module and name, exactly like ``derived_control_schemas``.
+    """
+    found: set[type[BaseControl]] = set()
+    pending = [BaseControl]
+    seen: set[type[BaseControl]] = set()
+    while pending:
+        for child in pending.pop().__subclasses__():
+            if child in seen:
+                continue
+            seen.add(child)
+            if child.__module__.startswith(
+                "foliplus."
+            ) and not child.__name__.startswith("_"):
+                found.add(child)
+            pending.append(child)
+    return found
+
+
+def _exported_controls() -> set[type[BaseControl]]:
+    """The control classes the package's public surface exports."""
+    return {
         obj
         for name in foliplus.__all__
         if isinstance(obj := getattr(foliplus, name), type)
         and issubclass(obj, BaseControl)
         and obj is not BaseControl
-    ]
+    }
+
+
+def _universe_problems(
+    discovered: set[type[BaseControl]], exported: set[type[BaseControl]]
+) -> list[str]:
+    """Controls one side has and the other does not, sorted by name."""
+    return sorted(control.__name__ for control in discovered ^ exported)
+
+
+def _controls() -> list[type[BaseControl]]:
+    """The scan universe: every discovered control, sorted by name."""
+    return sorted(_discovered_controls(), key=lambda control: control.__name__)
 
 
 def _field_spec(annotation: object) -> FieldSpec | None:
@@ -49,9 +84,38 @@ def _is_distinctive(spec: FieldSpec) -> bool:
     )
 
 
-def _distinctive(spec: FieldSpec) -> tuple[object, ...]:
-    """The metadata two controls must share through one object."""
-    return (spec.ts, spec.name, json.dumps(spec.shape, sort_keys=True), spec.config_key)
+#: The FieldSpec fields that decide an argument's CONFIG contract. ``note`` is
+#: excluded on purpose: it is prose, and two copies of one fact may word it
+#: differently (the folder / ZoomRange drift) - unifying the text is the fix,
+#: not a reason to stop reporting the copy. Derived from the dataclass, so a new
+#: FieldSpec field participates without an edit here.
+_KEY_FIELDS = tuple(field.name for field in fields(FieldSpec) if field.name != "note")
+
+
+def _freeze(value: object) -> object:
+    """A hashable, order-insensitive form of one FieldSpec field value."""
+    if isinstance(value, dict):
+        return tuple(sorted((str(key), _freeze(item)) for key, item in value.items()))
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(item) for item in value)
+    return value
+
+
+def _spec_identity(annotation: object) -> tuple[object, ...] | None:
+    """Full identity of one Annotated FieldSpec annotation, or None.
+
+    Every FieldSpec field except ``note`` counts, and so does the base type the
+    ``Annotated`` wraps: a copy that differs in ``optional``, ``nullable``,
+    ``values`` or ``item`` is a different argument, not a duplicate, and
+    sharing it would silently change required/optional.
+    """
+    if get_origin(annotation) is not Annotated:
+        return None
+    args = get_args(annotation)
+    spec = next((meta for meta in args[1:] if isinstance(meta, FieldSpec)), None)
+    if spec is None:
+        return None
+    return (repr(args[0]), *(_freeze(getattr(spec, name)) for name in _KEY_FIELDS))
 
 
 def _alias_entries() -> list[tuple[str, str, object]]:
@@ -67,12 +131,12 @@ def _alias_entries() -> list[tuple[str, str, object]]:
 
 
 def _duplicate_aliases(entries: list[tuple[str, str, object]]) -> list[str]:
-    """Controls declaring equal FieldSpec metadata through different objects."""
+    """Controls declaring equal FieldSpec facts through different objects."""
     groups: dict[tuple[object, ...], list[tuple[str, str, object]]] = {}
     for control, param, annotation in entries:
-        spec = _field_spec(annotation)
-        assert spec is not None
-        groups.setdefault(_distinctive(spec), []).append((control, param, annotation))
+        identity = _spec_identity(annotation)
+        assert identity is not None
+        groups.setdefault(identity, []).append((control, param, annotation))
     problems: list[str] = []
     for key, group in groups.items():
         first_control, first_param, first_annotation = group[0]
@@ -104,6 +168,22 @@ class TestSharedArgumentAliases:
             assert hints["zoom_range"] is ZOOM_RANGE_ARG
             assert hints["folder"] is FOLDER_ARG
 
+    def test_the_alias_base_types_and_flags_are_pinned(self):
+        # The base type is what a caller sees; a nullable -> non-nullable edit
+        # inside shared_arg.py must not stay green.
+        assert get_args(ZOOM_RANGE_ARG)[0] == dict[str, Any] | None
+        assert get_args(FOLDER_ARG)[0] == str | None
+        for alias in (ZOOM_RANGE_ARG, FOLDER_ARG):
+            spec = _field_spec(alias)
+            assert spec is not None
+            assert (spec.optional, spec.nullable, spec.values, spec.item) == (
+                False,
+                False,
+                None,
+                None,
+            )
+            assert (spec.dynamic, spec.default) == (False, UNSET)
+
     def test_the_alias_carries_the_schema_facts(self):
         zoom = _field_spec(ZOOM_RANGE_ARG)
         assert zoom is not None
@@ -118,6 +198,61 @@ class TestSharedArgumentAliases:
         assert folder is not None
         assert (folder.ts, folder.name, folder.shape) == ("string", None, None)
         assert folder.note.strip()
+
+    def test_the_identity_is_derived_from_every_field(self):
+        # No hand-kept list: every dataclass field but the prose note counts.
+        assert set(_KEY_FIELDS) == {field.name for field in fields(FieldSpec)} - {
+            "note"
+        }
+
+    def test_a_copy_differing_in_a_contract_field_is_not_a_duplicate(self):
+        """A copy that changes required/optional or the type is not a duplicate."""
+        spec = _field_spec(ZOOM_RANGE_ARG)
+        assert spec is not None
+        base = get_args(ZOOM_RANGE_ARG)[0]
+        for changed in (
+            replace(spec, optional=True),
+            replace(spec, nullable=True),
+            replace(spec, values=("probe",)),
+            replace(spec, item="string"),
+            replace(spec, dynamic=True),
+            replace(spec, default="probe"),
+        ):
+            copy = Annotated[base, changed]
+            assert (
+                _duplicate_aliases(
+                    [("A", "zoom_range", ZOOM_RANGE_ARG), ("B", "zoom_range", copy)]
+                )
+                == []
+            ), changed
+
+    def test_a_copy_differing_only_in_note_is_still_a_duplicate(self):
+        """The note is prose: the same facts worded differently are one fact."""
+        spec = _field_spec(ZOOM_RANGE_ARG)
+        assert spec is not None
+        copy = Annotated[get_args(ZOOM_RANGE_ARG)[0], replace(spec, note="other words")]
+        assert _duplicate_aliases(
+            [("A", "zoom_range", ZOOM_RANGE_ARG), ("B", "zoom_range", copy)]
+        )
+
+    def test_the_universe_is_the_whole_control_tree(self):
+        discovered = _discovered_controls()
+        exported = _exported_controls()
+        # Never an empty scan, and the public surface and the tree agree.
+        assert discovered
+        assert _universe_problems(discovered, exported) == []
+
+    def test_the_universe_check_turns_red_on_a_missing_control(self):
+        """Counter-proof: a control only one side knows is reported."""
+        assert _universe_problems(
+            {HeatmapControl}, {HeatmapControl, MeasureControl}
+        ) == ["MeasureControl"]
+        assert (
+            _universe_problems(
+                {HeatmapControl, MeasureControl}, {HeatmapControl, MeasureControl}
+            )
+            == []
+        )
 
     def test_the_scan_turns_red_on_a_copy(self):
         """Counter-proof: an equal-but-separate annotation is reported."""
