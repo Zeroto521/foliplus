@@ -451,8 +451,8 @@
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "This merge appends reviewed pin provenance for the BaseControl resolution, its listener-guard pin and this self entry; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
-    "mainBlob": "068788544b03a5365782e27564a5ab6b06508265"
+    "reason": "This merge appends reviewed pin provenance for the BaseControl resolution, its listener-guard pin and this self entry, and re-pins the order-vocabulary production count after this branch added the filter-frame module; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
+    "mainBlob": "0c50a3c582b902d017941b0cd3fff20fd2eba9ad"
   },
   {
     "file": "test/js/core/layer/runtime/layerRegistry.test.ts",
