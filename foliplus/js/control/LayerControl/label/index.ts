@@ -41,6 +41,7 @@ import { leafProperties } from "#core/value/index.js";
 import type { ConfigLayer, LayerData, NumberStyle } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { formatLabelNumber } from "#platform/format.js";
+import { resolveLocaleCode } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";
 import {
@@ -510,7 +511,7 @@ class LabelManager {
     if (!field) return clearAnd();
     const layer = this.layerFind(id);
     if (!layer) return clearAnd();
-    const locale = this.configRef.locale_code ?? "en";
+    const locale = resolveLocaleCode(this.configRef);
     const labels: LayerLabel[] = [];
 
     walkLeaf(layer, (leaf: L.Layer) => {

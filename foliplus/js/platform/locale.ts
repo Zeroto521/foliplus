@@ -171,5 +171,5 @@ const createScopedTranslator = (
   return (k: string): string => base(`${name}.${k}`);
 };
 
-export { createTranslator, createScopedTranslator, intlLocale };
+export { createTranslator, createScopedTranslator, intlLocale, resolveLocaleCode };
 export type { LocaleTables };
