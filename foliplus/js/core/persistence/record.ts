@@ -91,13 +91,50 @@ const pathKey = (path: readonly string[]): string => JSON.stringify(path);
 const isCanonicalPath = (path: readonly string[]): boolean =>
   path.length > 0 && path.every(segment => segment !== "" && isSafeKey(segment));
 
+/** The ownership index folded from its only source. Pure over `ownerPaths`:
+ *  every claimed path creates its nodes, adds its owner to each subtree set on
+ *  the way and marks the leaf owner. */
+const buildOwnership = (
+  ownerPaths: ReadonlyMap<number, ReadonlySet<string>>,
+): OwnerNode => {
+  const root = createOwnerNode();
+  for (const [owner, keys] of ownerPaths) {
+    for (const key of keys) {
+      let node = root;
+      node.subtreeOwners.add(owner);
+      for (const segment of JSON.parse(key) as string[]) {
+        let child = node.children.get(segment);
+        if (child === undefined) {
+          child = createOwnerNode();
+          node.children.set(segment, child);
+        }
+        child.subtreeOwners.add(owner);
+        node = child;
+      }
+      node.owner = owner;
+    }
+  }
+  return root;
+};
+
+/** The ownership index, rebuilt on the first read after a mutation. The trie
+ *  is never edited in place: `ownerPaths` is the authority and this is its
+ *  projection. */
+const ensureOwnership = (state: RecordState): OwnerNode => {
+  if (state.ownershipDirty) {
+    state.ownership = buildOwnership(state.ownerPaths);
+    state.ownershipDirty = false;
+  }
+  return state.ownership;
+};
+
 /** True when any node at or below `path` is owned by a different owner. */
 const ownershipConflict = (
-  root: OwnerNode,
+  state: RecordState,
   path: readonly string[],
   owner: number,
 ): boolean => {
-  let node = root;
+  let node = ensureOwnership(state);
   for (const segment of path) {
     if (node.owner !== undefined && node.owner !== owner) return true;
     const child = node.children.get(segment);
@@ -106,63 +143,6 @@ const ownershipConflict = (
   }
   for (const other of node.subtreeOwners) if (other !== owner) return true;
   return false;
-};
-
-/** Claim one path for `owner` (the caller has already checked the conflict). */
-const ownershipAcquire = (
-  root: OwnerNode,
-  path: readonly string[],
-  owner: number,
-): void => {
-  let node = root;
-  node.subtreeOwners.add(owner);
-  for (const segment of path) {
-    let child = node.children.get(segment);
-    if (child === undefined) {
-      child = createOwnerNode();
-      node.children.set(segment, child);
-    }
-    child.subtreeOwners.add(owner);
-    node = child;
-  }
-  node.owner = owner;
-};
-
-/** Release one path and prune the branch it leaves empty. */
-const ownershipRelease = (
-  root: OwnerNode,
-  path: readonly string[],
-  owner: number,
-): void => {
-  const trail: Array<{ parent: OwnerNode; segment: string; node: OwnerNode }> = [];
-  let node = root;
-  for (const segment of path) {
-    const child = node.children.get(segment);
-    if (child === undefined) return;
-    trail.push({ parent: node, segment, node: child });
-    node = child;
-  }
-  if (node.owner === owner) node.owner = undefined;
-  for (let i = trail.length - 1; i >= 0; i -= 1) {
-    const { parent, segment, node: current } = trail[i]!;
-    const owners = new Set<number>();
-    if (current.owner !== undefined) owners.add(current.owner);
-    for (const child of current.children.values()) {
-      for (const id of child.subtreeOwners) owners.add(id);
-    }
-    current.subtreeOwners.clear();
-    for (const id of owners) current.subtreeOwners.add(id);
-    if (current.owner === undefined && current.children.size === 0) {
-      parent.children.delete(segment);
-    }
-    const parentOwners = new Set<number>();
-    if (parent.owner !== undefined) parentOwners.add(parent.owner);
-    for (const child of parent.children.values()) {
-      for (const id of child.subtreeOwners) parentOwners.add(id);
-    }
-    parent.subtreeOwners.clear();
-    for (const id of parentOwners) parent.subtreeOwners.add(id);
-  }
 };
 
 /** The mutable counters behind the read-only stats snapshot. */
@@ -191,8 +171,12 @@ interface RecordState {
   readonly timers: Timers;
   readonly domains: Map<string, DomainState>;
   readonly dirty: Set<string>;
-  readonly ownership: OwnerNode;
-  /** Reverse index of the ownership trie: owner -> claimed path keys. */
+  /** Derived ownership index: a pure projection of `ownerPaths`, rebuilt on
+   *  the first read after a mutation. Never edited in place. */
+  ownership: OwnerNode;
+  /** True when `ownership` no longer matches `ownerPaths`. */
+  ownershipDirty: boolean;
+  /** The authority: owner -> claimed path keys. The only mutable source. */
   readonly ownerPaths: Map<number, Set<string>>;
   /** Logical writer -> kernel owner id. An index of `owners`: one owner may
    *  hold several handles, and it keeps its id across a drop while any lives.
@@ -255,6 +239,7 @@ const createRecordState = (
     domains: new Map(),
     dirty: new Set(),
     ownership: createOwnerNode(),
+    ownershipDirty: false,
     ownerPaths: new Map(),
     writerOwners: new WeakMap(),
     owners: new Map(),
@@ -653,15 +638,11 @@ const pruneEmptyAncestors = (context: MergeContext, path: readonly string[]): vo
   }
 };
 
-/** Release every path one owner claimed. */
+/** Release every path one owner claimed: dropping the source entry is the
+ *  whole release, the index is invalidated rather than edited. */
 const disposeOwnerPaths = (state: RecordState, owner: number): void => {
-  const paths = state.ownerPaths.get(owner);
-  if (paths === undefined) return;
-  for (const key of paths) {
-    const path = JSON.parse(key) as string[];
-    ownershipRelease(state.ownership, path, owner);
-  }
-  state.ownerPaths.delete(owner);
+  if (!state.ownerPaths.delete(owner)) return;
+  state.ownershipDirty = true;
 };
 
 /** One handle of `owner` is going away. An owner retires only when no handle is
@@ -684,9 +665,8 @@ const conflictingPath = (
   owner: number,
   paths: readonly (readonly string[])[],
 ): readonly string[] | null =>
-  paths.find(
-    path => !isCanonicalPath(path) || ownershipConflict(state.ownership, path, owner),
-  ) ?? null;
+  paths.find(path => !isCanonicalPath(path) || ownershipConflict(state, path, owner)) ??
+  null;
 
 /** A restorable copy of every claimed path. */
 const snapshotOwnership = (state: RecordState): Array<[number, string[]]> =>
@@ -697,18 +677,9 @@ const restoreOwnership = (
   state: RecordState,
   snapshot: Array<[number, string[]]>,
 ): void => {
-  state.ownership.owner = undefined;
-  state.ownership.children.clear();
-  state.ownership.subtreeOwners.clear();
   state.ownerPaths.clear();
-  for (const [owner, keys] of snapshot) {
-    for (const key of keys) {
-      ownershipAcquire(state.ownership, JSON.parse(key) as string[], owner);
-      const paths = state.ownerPaths.get(owner);
-      if (paths === undefined) state.ownerPaths.set(owner, new Set([key]));
-      else paths.add(key);
-    }
-  }
+  for (const [owner, keys] of snapshot) state.ownerPaths.set(owner, new Set(keys));
+  state.ownershipDirty = true;
 };
 
 /** The result of one merge-back: the new authority, or a rejection that must
@@ -754,9 +725,9 @@ const mergeDeclared = (
   for (const key of changed) {
     const existing = state.ownerPaths.get(owner);
     if (existing?.has(key) === true) continue;
-    ownershipAcquire(state.ownership, JSON.parse(key) as string[], owner);
     if (existing === undefined) state.ownerPaths.set(owner, new Set([key]));
     else existing.add(key);
+    state.ownershipDirty = true;
   }
   return { ok: true, value: context.root };
 };
@@ -996,10 +967,8 @@ const resetRecordState = (state: RecordState): void => {
  *  one. Production never calls it: a real map's kernel dies with the map. */
 const revokeRecordState = (state: RecordState): void => {
   resetRecordState(state);
-  state.ownership.owner = undefined;
-  state.ownership.children.clear();
-  state.ownership.subtreeOwners.clear();
   state.ownerPaths.clear();
+  state.ownershipDirty = true;
   state.writerOwners = new WeakMap();
   state.owners.clear();
 };
@@ -1015,101 +984,9 @@ const dropRecordState = (state: RecordState): boolean => {
   return state.storage.remove(state.key, state.name) || hadState;
 };
 
-/** Every way the ownership trie can disagree with the owner index, folded from
- *  `ownerPaths` (the source) and compared node by node:
- *
- *  - `ownerPaths` is one set of claimed path keys per owner, so the expected
- *    trie is its fold: a node exists iff some claimed path runs through it, its
- *    `owner` is the single owner that claimed exactly that path, and its
- *    `subtreeOwners` is the union of the owners at or below it.
- *  - The real trie is a hand-maintained index: `ownershipAcquire` adds and
- *    `ownershipRelease` rebuilds ancestors bottom-up, so a missed add or a
- *    wrong rebuild shows up here as an extra / missing owner, child or path.
- *
- *  Returns one line per disagreement (empty = consistent), so a caller can
- *  report all of them instead of stopping at the first. */
-const ownershipProblems = (state: RecordState): string[] => {
-  const expected = createOwnerNode();
-  const problems: string[] = [];
-  for (const [owner, keys] of state.ownerPaths) {
-    for (const key of keys) {
-      let path: string[];
-      try {
-        path = JSON.parse(key) as string[];
-      } catch {
-        problems.push(`owner ${owner} has a non-JSON path key ${JSON.stringify(key)}`);
-        continue;
-      }
-      if (!Array.isArray(path) || path.some(segment => typeof segment !== "string")) {
-        problems.push(`owner ${owner} has a malformed path key ${JSON.stringify(key)}`);
-        continue;
-      }
-      let node = expected;
-      node.subtreeOwners.add(owner);
-      for (const segment of path) {
-        let child = node.children.get(segment);
-        if (child === undefined) {
-          child = createOwnerNode();
-          node.children.set(segment, child);
-        }
-        child.subtreeOwners.add(owner);
-        node = child;
-      }
-      if (node.owner !== undefined && node.owner !== owner) {
-        problems.push(`path ${key} is claimed by owners ${node.owner} and ${owner}`);
-        continue;
-      }
-      node.owner = owner;
-    }
-  }
-  const sameOwners = (want: Set<number>, got: Set<number>): boolean =>
-    want.size === got.size && [...want].every(id => got.has(id));
-  const compare = (want: OwnerNode, got: OwnerNode, where: string): string[] => {
-    const at = where === "" ? "<root>" : where;
-    const found: string[] = [];
-    if (want.owner !== got.owner) {
-      found.push(`${at}: owner ${String(got.owner)} != ${String(want.owner)}`);
-    }
-    if (!sameOwners(want.subtreeOwners, got.subtreeOwners)) {
-      const gotIds = [...got.subtreeOwners].sort().join(",");
-      const wantIds = [...want.subtreeOwners].sort().join(",");
-      found.push(`${at}: subtreeOwners [${gotIds}] != [${wantIds}]`);
-    }
-    for (const [segment, child] of want.children) {
-      const actual = got.children.get(segment);
-      const childAt = where === "" ? segment : `${where}.${segment}`;
-      if (actual === undefined) found.push(`${at}: missing child ${childAt}`);
-      else found.push(...compare(child, actual, childAt));
-    }
-    for (const segment of got.children.keys()) {
-      if (!want.children.has(segment)) {
-        const childAt = where === "" ? segment : `${where}.${segment}`;
-        found.push(`${at}: extra child ${childAt}`);
-      }
-    }
-    return found;
-  };
-  problems.push(...compare(expected, state.ownership, ""));
-  return problems;
-};
-
-/** Assert the ownership trie is exactly the fold of `ownerPaths`. Test seam:
- *  the kernel exposes it through its TEST-ONLY `checkOwnershipInvariant`, so a
- *  property test can call it after every acquire / release / rollback without
- *  a second production reader of the trie. */
-const assertOwnershipConsistent = (state: RecordState): void => {
-  const problems = ownershipProblems(state);
-  if (problems.length > 0) {
-    throw new Error(
-      log.msg(`ownership trie diverged from ownerPaths: ${problems.join("; ")}`),
-    );
-  }
-};
-
 export type { DomainSnapshot, RecordState };
 export {
   applyPendingOp,
-  assertOwnershipConsistent,
   createRecordState,
   dropRecordState,
   ensureDomain,
