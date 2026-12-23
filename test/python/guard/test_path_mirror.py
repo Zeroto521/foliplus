@@ -461,6 +461,7 @@ def test_m1_teeth_entry_point_module_is_exempt() -> None:
     assert "__main__" not in _private_package_inner_modules()["_config_schema"]
     assert _private_package_inner_modules()["_declaration"] == {
         "face",
+        "reader",
         "key",
         "warning",
         "zoom_range",

@@ -30,7 +30,8 @@ from collections.abc import Mapping
 from .key import ICON_KEY, MARKER_KEY
 from .opacity import normalise_color_opacity
 from .paint import _declared_hex, trim_declared_string
-from .warning import expected_one_of, warn_foliplus
+from .reader import make_rejector, warn_declaration
+from .warning import expected_one_of
 
 #: The icon face sub-dimensions: canonical camelCase key -> accepted spellings
 #: (canonical first). A multi-word key accepts the snake_case spelling because
@@ -46,10 +47,6 @@ _ICON_FACE_KEYS: dict[str, tuple[str, ...]] = {
 _MARKER_FACE_KEYS: dict[str, tuple[str, ...]] = {
     "colorOpacity": ("colorOpacity", "color_opacity"),
 }
-
-
-def _where(owner: str, subject: str | None) -> str:
-    return f"{owner}: {subject}" if subject else owner
 
 
 def normalise_face_keys(
@@ -80,11 +77,13 @@ def normalise_face_keys(
     if not isinstance(raw, Mapping):
         # This reader owns its face's value shape: a non-mapping face is
         # reported here, once, and read as "not declared".
-        warn_foliplus(
-            f"{owner}:{subject or '-'}:{name}:shape",
-            f"{_where(owner, subject)} declares "
-            f"{source or f'foliplus[{name!r}]'} as {type(raw).__name__}; "
-            "expected a mapping - ignored",
+        warn_declaration(
+            owner,
+            subject,
+            kind=name,
+            reason="shape",
+            message=f"as {type(raw).__name__}; expected a mapping",
+            target=source or f"foliplus[{name!r}]",
         )
         return None
 
@@ -94,14 +93,16 @@ def normalise_face_keys(
         for spelling in accepted
     }
     canonical_names = list(keys)
-    where = _where(owner, subject)
     declared = source or f"foliplus[{name!r}]"
 
     def reject_key(key: object, reason: str) -> None:
-        warn_foliplus(
-            f"{owner}:{subject or '-'}:{name}:{key}:{reason}",
-            f"{where} declares {declared}[{key!r}] {reason} - ignored",
+        reject = make_rejector(
+            owner,
+            subject,
+            kind=f"{name}:{key}",
+            target=f"{declared}[{key!r}]",
         )
+        reject(reason)
 
     normalised: dict[str, object] = {}
     seen: set[str] = set()
@@ -158,14 +159,16 @@ def normalise_icon_face(
     if face is None:
         return None
 
-    where = _where(owner, subject)
     declared = source or f"foliplus[{ICON_KEY!r}]"
 
     def reject(key: str, reason: str) -> None:
-        warn_foliplus(
-            f"{owner}:{subject or '-'}:{ICON_KEY}:{key}:{reason}",
-            f"{where} declares {declared}[{key!r}] {reason} - ignored",
+        rejector = make_rejector(
+            owner,
+            subject,
+            kind=f"{ICON_KEY}:{key}",
+            target=f"{declared}[{key!r}]",
         )
+        rejector(reason)
 
     normalised: dict[str, object] = {}
     if "glyph" in face:
@@ -232,7 +235,6 @@ def normalise_marker_face(
     if face is None:
         return None
 
-    where = _where(owner, subject)
     declared = source or f"foliplus[{MARKER_KEY!r}]"
     normalised: dict[str, object] = {}
     if "colorOpacity" in face:
@@ -240,10 +242,13 @@ def normalise_marker_face(
         if opacity is None:
             # Declared but unusable, not absent - the JS reader warns too.
             reason = "as None; expected a whole number from 0 to 100"
-            warn_foliplus(
-                f"{owner}:{subject or '-'}:{MARKER_KEY}:colorOpacity:{reason}",
-                f"{where} declares {declared}['colorOpacity'] {reason} - ignored",
+            reject = make_rejector(
+                owner,
+                subject,
+                kind=f"{MARKER_KEY}:colorOpacity",
+                target=f"{declared}['colorOpacity']",
             )
+            reject(reason)
         else:
             normalised_opacity = normalise_color_opacity(
                 opacity,
