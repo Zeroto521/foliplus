@@ -9,7 +9,14 @@ from collections.abc import Callable
 from typing import Any, Literal
 
 from .._whitespace import trim_shared_whitespace
-from .key import BORDER_KEY
+from .key import (
+    BORDER_EXTRA_KEYS,
+    BORDER_KEY,
+    BORDER_MODES,
+    COLOR_KEY,
+    VALUE_KEYS,
+    WEIGHT_KEY,
+)
 from .reader import ModeShell, make_rejector, parse_mode_shell
 
 #: The CSS hex shapes a declared marker chassis colour may take (#rgb or
@@ -26,9 +33,9 @@ _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
 #: The border declaration's vocabulary. Only the words and the per-mode extras
 #: differ from fill's shell; the parse itself is shared (reader.py).
 _BORDER_SHELL = ModeShell(
-    modes=("follow_fill", "value", "solid", "original"),
-    value_keys=("field", "method", "classes", "scheme", "kind"),
-    extra_keys=("color", "weight"),
+    modes=BORDER_MODES,
+    value_keys=VALUE_KEYS,
+    extra_keys=BORDER_EXTRA_KEYS,
     missing_hint=(
         "without a mode or a field; expected {'mode': 'follow_fill'}, "
         "{'field': ...} or {'color': ...}"
@@ -180,12 +187,12 @@ def normalise_border(
     if parsed is None:
         return None
     record, declared = parsed
-    color = _declared_hex(declared.get("color"), reject)
+    color = _declared_hex(declared.get(COLOR_KEY), reject)
     if color is not None:
-        record["color"] = color
-    weight = _declared_weight(declared.get("weight"), reject)
+        record[COLOR_KEY] = color
+    weight = _declared_weight(declared.get(WEIGHT_KEY), reject)
     if weight is not None:
-        record["weight"] = weight
+        record[WEIGHT_KEY] = weight
     return record
 
 

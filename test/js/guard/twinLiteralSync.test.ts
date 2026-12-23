@@ -38,6 +38,8 @@ const JS_FORMAT = "foliplus/js/platform/format.ts";
 const TS_SCHEMA = "foliplus/js/config-schema.ts";
 const PY_FACE = "foliplus/_declaration/face.py";
 const JS_FACE = "foliplus/js/control/LayerControl/declared/face.ts";
+const JS_DECLARED_PARSE = "foliplus/js/control/LayerControl/declared/parse.ts";
+const JS_DECLARED_FILL = "foliplus/js/control/LayerControl/declared/fill.ts";
 const PY_FILTER = "foliplus/_declaration/filter.py";
 const JS_FILTER_AST = "foliplus/js/core/layer/model/filterAst.ts";
 const PY_HEATMAP_SPEC = "foliplus/control/HeatmapControl/_spec.py";
@@ -750,6 +752,81 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         },
       },
     ],
+  },
+  {
+    name: "declaration shell keys",
+    reason:
+      "the Python mode-shell key tuple and the JS border reader's KNOWN_KEYS accept one word set",
+    py: { file: PY_KEY, locator: /SHELL_KEYS = \(([\s\S]*?)\)/ },
+    js: {
+      file: JS_DECLARED_PARSE,
+      locator: /KNOWN_KEYS: ReadonlySet<string> = new Set\(\[([\s\S]*?)\]\)/,
+    },
+    compare: (py, js) => {
+      // The Python tuple is the source and the JS set mirrors it; both are
+      // unordered, so compare sorted words - a missing or extra key fails.
+      assertCrossLangLiteral(
+        JSON.stringify(pyLiteralWords(py).sort()),
+        JSON.stringify(pyLiteralWords(js).sort()),
+        "declaration shell keys",
+      );
+    },
+  },
+  {
+    name: "declaration mode: follow_fill",
+    reason: "the Python border mode word and the JS border reader accept one spelling",
+    py: { file: PY_KEY, locator: /MODE_FOLLOW_FILL = "(\w+)"/ },
+    js: {
+      file: JS_DECLARED_PARSE,
+      locator: /DECLARED_BORDER_MODE_FOLLOW_FILL = "(\w+)"/,
+    },
+  },
+  {
+    name: "declaration mode: value",
+    reason: "the Python value mode word and the JS border reader accept one spelling",
+    py: { file: PY_KEY, locator: /MODE_VALUE = "(\w+)"/ },
+    js: {
+      file: JS_DECLARED_PARSE,
+      locator: /DECLARED_BORDER_MODE_VALUE = "(\w+)"/,
+    },
+  },
+  {
+    name: "declaration mode: solid",
+    reason: "the Python solid mode word and the JS border reader accept one spelling",
+    py: { file: PY_KEY, locator: /MODE_SOLID = "(\w+)"/ },
+    js: {
+      file: JS_DECLARED_PARSE,
+      locator: /DECLARED_BORDER_MODE_SOLID = "(\w+)"/,
+    },
+  },
+  {
+    name: "declaration mode: original",
+    reason:
+      "the Python original mode word and the JS border reader accept one spelling",
+    py: { file: PY_KEY, locator: /MODE_ORIGINAL = "(\w+)"/ },
+    js: {
+      file: JS_DECLARED_PARSE,
+      locator: /DECLARED_BORDER_MODE_ORIGINAL = "(\w+)"/,
+    },
+  },
+  {
+    name: "fill shell opacity key",
+    reason:
+      "the Python fill paint extra and the JS fill reader name the opacity sub-key the same",
+    py: { file: PY_KEY, locator: /^OPACITY_KEY = "(\w+)"/m },
+    js: {
+      file: JS_DECLARED_FILL,
+      locator: /KNOWN_KEYS: ReadonlySet<string> = new Set\(\[([\s\S]*?)\]\)/,
+    },
+    compare: (py, js) => {
+      // `opacity` is both a top-level declaration key and the fill sub-key, so
+      // declared-key-sync exempts it in the fill modules; this pins that the JS
+      // fill reader still accepts the Python sub-key word.
+      expect(
+        pyLiteralWords(js),
+        "JS fill KNOWN_KEYS accepts the Python opacity sub-key",
+      ).toContain(py);
+    },
   },
 ];
 
