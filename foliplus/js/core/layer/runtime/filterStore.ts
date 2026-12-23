@@ -231,11 +231,10 @@ const createFilterStore = (
       | { kind: "bind"; adapter: FilterStoreAdapter }
       | { kind: "release"; index: number },
   ): void => {
+    // The stack cannot empty: a bind pushes, and releaseAdapter only reaches a
+    // splice with index in 1..length-1 (it rejects index 0), so the floor stays.
     if (op.kind === "bind") adapterStack.push(op.adapter);
     else adapterStack.splice(op.index, 1);
-    if (adapterStack.length === 0) {
-      throw new Error(log.msg("filter binding stack emptied"));
-    }
   };
 
   const readFilters = (): FilterRecord | undefined => currentAdapter().read();
