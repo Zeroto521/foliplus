@@ -59,9 +59,10 @@ const createHeatmapCanvas = (host: HeatmapManager) => ({
     ctx: CanvasRenderingContext2D,
     feat: HexFeature,
     style: CanvasLabelStyle,
-  ) => canvasMethods.drawHexLabel(host, ctx, feat, style),
-  drawHexagon: (ctx: CanvasRenderingContext2D, feat: HexFeature) =>
-    canvasMethods.drawHexagon(host, ctx, feat),
+    view: string,
+  ) => canvasMethods.drawHexLabel(host, ctx, feat, style, view),
+  drawHexagon: (ctx: CanvasRenderingContext2D, feat: HexFeature, view: string) =>
+    canvasMethods.drawHexagon(host, ctx, feat, view),
   buildFeatures: (agg: AggregatedData) => canvasMethods.buildFeatures(host, agg),
 });
 

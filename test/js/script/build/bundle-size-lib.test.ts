@@ -189,6 +189,12 @@ describe("readSizes", () => {
     expect(rSizes(root)).toEqual({});
   });
 
+  it("returns an empty object when dist/ does not exist", () => {
+    // The gates print "No bundles found … run the build first" for an empty
+    // result; an ENOENT from readdir would preempt that message.
+    expect(rSizes(mkTmp())).toEqual({});
+  });
+
   it("reads the brotli size of every *.min.{js,css} and sorts by name", () => {
     const root = mkTmp();
     mkDist(root, {
