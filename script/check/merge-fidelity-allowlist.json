@@ -458,5 +458,10 @@
     "file": "test/js/core/layer/runtime/layerRegistry.test.ts",
     "reason": "Main #2498 rewrote the derived-invariant matrix to read the private positionById map and the registry byId field directly; this PR makes byId private, so the merged matrix reads it through one structural cast (byIdOf) instead of the raw field. Every #2498 assertion, the assertDerivedAgree helper and its mutator matrix are preserved; only the private-field access expressions differ, so the hunk-level check reports the file.",
     "mainBlob": "108d4bb8818c486c7b7bb228ad9c1c53dcd5384d"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "This PR adds core/perMap.ts, so the production-file pin is main's 475 + 1 = 476 and the comment records both additions. No main vocabulary entry is reverted - the pin is recomputed from the merged tree and the guard passes. This entry is last so its pin is the effective one for the file.",
+    "mainBlob": "5dbf6922efeb28cb2b473ed6358b4a15a97c2030"
   }
 ]
