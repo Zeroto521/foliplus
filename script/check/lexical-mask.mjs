@@ -122,7 +122,6 @@ const maskSource = (source, { strings = false, regex = false } = {}) => {
   let i = 0;
   const stack = [{ kind: "code" }];
   let regexClass = false;
-  let regexClassStart = false;
 
   while (i < source.length) {
     const ch = source[i];
@@ -167,15 +166,9 @@ const maskSource = (source, { strings = false, regex = false } = {}) => {
         i += 1;
         continue;
       }
-      if (ch === "[" && !regexClass) {
-        regexClass = true;
-        regexClassStart = true;
-      } else if (regexClass) {
-        if (ch === "]" && !regexClassStart) regexClass = false;
-        else if (ch === "]" || (regexClassStart && ch !== "^")) {
-          regexClassStart = false;
-        }
-      } else if (ch === "/") {
+      if (ch === "[" && !regexClass) regexClass = true;
+      else if (ch === "]" && regexClass) regexClass = false;
+      else if (ch === "/" && !regexClass) {
         stack.pop();
         out += ch;
         i += 1;
@@ -272,7 +265,6 @@ const maskSource = (source, { strings = false, regex = false } = {}) => {
     if (ch === "/" && startsRegex(out)) {
       stack.push({ kind: "regex" });
       regexClass = false;
-      regexClassStart = false;
       out += ch;
       i += 1;
       continue;

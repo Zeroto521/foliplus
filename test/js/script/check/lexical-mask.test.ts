@@ -35,6 +35,21 @@ const CORPUS: [string, string][] = [
 const MASKER_OWNER = "lexical-mask.mjs";
 const LOCAL_MASKER_ALLOWED: Record<string, number> = {};
 
+/** Every .mjs under `script/check`, keyed by its path relative to that dir. */
+const collectCheckSources = (
+  dir: string,
+  prefix = "",
+  out: Record<string, string> = {},
+): Record<string, string> => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const full = resolve(dir, entry.name);
+    if (entry.isDirectory()) collectCheckSources(full, rel, out);
+    else if (entry.name.endsWith(".mjs")) out[rel] = readFileSync(full, "utf8");
+  }
+  return out;
+};
+
 /** Every check script that still declares its own masker, or an allowance
  *  that no longer matches the file it was written for. */
 const localMaskerProblems = (
@@ -43,7 +58,7 @@ const localMaskerProblems = (
 ): string[] => {
   const problems: string[] = [];
   const definition =
-    /^\s*const (stripComments|maskStrings|maskCode|maskNonCode|maskSource|stripLineComment|blankBlockComments)\b/m;
+    /^\s*(?:export\s+)?(?:(?:const|let|var)\s+|(?:async\s+)?function(?:\s*\*\s*|\s+))(stripComments|maskStrings|maskCode|maskNonCode|maskSource|stripLineComment|blankBlockComments)\b/m;
   for (const [name, src] of Object.entries(sources)) {
     if (name === MASKER_OWNER) continue;
     const match = definition.exec(src);
@@ -91,7 +106,7 @@ describe("stripComments", () => {
     expect(stripComments(src)).toBe(src);
   });
 
-  it("keeps code after an unterminated block comment's newline visible", () => {
+  it("hides code inside an unterminated block comment", () => {
     const src = "const a = 1; /* open\nconst b = 2;\n";
     const out = stripComments(src);
     expect(out).toContain("const a = 1;");
@@ -102,12 +117,7 @@ describe("stripComments", () => {
 
 describe("one masker definition", () => {
   it("keeps every check script on the shared implementation", () => {
-    const dir = resolve("script/check");
-    const sources = Object.fromEntries(
-      readdirSync(dir)
-        .filter(name => name.endsWith(".mjs"))
-        .map(name => [name, readFileSync(resolve(dir, name), "utf8")]),
-    );
+    const sources = collectCheckSources(resolve("script/check"));
     expect(Object.keys(sources).length).toBeGreaterThan(10);
     expect(localMaskerProblems(sources)).toEqual([]);
   });
@@ -116,6 +126,20 @@ describe("one masker definition", () => {
     expect(localMaskerProblems({ "probe.mjs": "const maskStrings = s => s;" })).toEqual(
       ["probe.mjs: local masker at line 1"],
     );
+    expect(
+      localMaskerProblems({ "nested/probe.mjs": "let maskCode = s => s;" }),
+    ).toEqual(["nested/probe.mjs: local masker at line 1"]);
+    expect(
+      localMaskerProblems({ "probe.mjs": "function maskNonCode(s) { return s; }" }),
+    ).toEqual(["probe.mjs: local masker at line 1"]);
+    expect(
+      localMaskerProblems({
+        "probe.mjs": "async function maskSource(s) { return s; }",
+      }),
+    ).toEqual(["probe.mjs: local masker at line 1"]);
+    expect(
+      localMaskerProblems({ "probe.mjs": "function maskUser(s) { return s; }" }),
+    ).toEqual([]);
     expect(
       localMaskerProblems({ "probe.mjs": "// no masker" }, { "probe.mjs": 4 }),
     ).toEqual(["probe.mjs: stale masker allowance"]);
@@ -159,9 +183,11 @@ describe("maskNonCode", () => {
     expect(out).toContain("const x = 1;");
   });
 
-  it("handles a leading ] inside a character class", () => {
-    const out = maskNonCode("const r = /[^]]/; const x = 1;\n");
-    expect(out).toContain("const x = 1;");
+  it("closes a JS character class at the first ] (including [] and [^])", () => {
+    for (const literal of ["/[^]/", "/[]/", "/[^]a]/", "/[]/g", "/[]a]/"]) {
+      const out = maskNonCode(`const r = ${literal}; const x = 1;\n`);
+      expect(out, literal).toContain("const x = 1;");
+    }
   });
 
   it("handles an escaped slash inside a regex", () => {
