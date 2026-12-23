@@ -23,6 +23,7 @@ from conftest import (
     _FIXTURE_ADDRESS,
     _external_reply,
     _is_tile_url,
+    _js,
     _make_route_handler,
     _route_reply,
     make_browser_page,
@@ -234,11 +235,7 @@ class TestGeocodeBrowser:
         with use_page(
             make_browser_page, browser, tmp_path, html, "offline-geocode"
         ) as (page, errors):
-            result = page.evaluate(
-                "async (url) => { const r = await fetch(url);"
-                " return {status: r.status, body: await r.json()}; }",
-                _NOMINATIM_REVERSE,
-            )
+            result = page.evaluate(_js("_probe/_fetch_json"), _NOMINATIM_REVERSE)
         assert result["status"] == 200
         assert result["body"]["display_name"] == _FIXTURE_ADDRESS
         assert errors == []

@@ -133,9 +133,7 @@ class TestSearchPanelTouchBrowser:
             page.evaluate(snippet("SearchControl/seed_search_history"))
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector(".foliplus-search", state="attached", timeout=10000)
-            page.evaluate(
-                "document.querySelector('.foliplus-search .foliplus-toggle-btn')?.click()"
-            )
+            page.evaluate(_js("SearchControl/click_toggle_btn_if_present"))
             page.wait_for_selector(
                 ".foliplus-search.foliplus-is-expanded", state="attached", timeout=5000
             )

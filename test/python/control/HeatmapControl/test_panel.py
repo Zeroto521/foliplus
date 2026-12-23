@@ -526,14 +526,7 @@ class TestClassesRowGeometryBrowser:
             # The wrappers only get a non-zero box once the panel settles;
             # wait for the method wrapper to be laid out before measuring, so
             # the probe reads a visible element rather than a 0-width stub.
-            page.wait_for_function(
-                """() => {
-                    const method = document.querySelector(
-                        ".foliplus-heatmap-ctrl .foliplus-dropdown.foliplus-heatmap-method",
-                    );
-                    return !!method && method.offsetWidth > 0 && method.offsetHeight > 0;
-                }"""
-            )
+            page.wait_for_function(_js("HeatmapControl/wait_method_row_laid_out"))
             data = page.evaluate(_js("HeatmapControl/read_classes_row_geometry"))
             assert data["ok"], data
             # The probe must have measured laid-out wrappers; a 0-width
@@ -557,9 +550,7 @@ class TestHeatmapPanelTouchBrowser:
             page,
             errors,
         ):
-            page.evaluate(
-                "document.querySelector('.foliplus-heatmap-ctrl .foliplus-toggle-btn')?.click()"
-            )
+            page.evaluate(_js("HeatmapControl/click_toggle_button_if_present"))
             page.wait_for_selector(
                 ".foliplus-heatmap-ctrl.foliplus-is-expanded",
                 state="attached",
