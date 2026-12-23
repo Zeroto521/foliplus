@@ -8,13 +8,13 @@ the geometry marching-ants marquee, and the overlay renderer lifecycle.
 from __future__ import annotations
 
 import json
-import re
 import time
 from pathlib import Path
 
 import folium
 import pytest
 from conftest import (
+    _inject_layer_ctrl,
     _js,
     assert_map_unchanged,
     feature_collection,
@@ -264,13 +264,8 @@ class TestPanelBrowser(LayerControlBrowserBase):
         LayerControl().add_to(m)
         fg.add_to(m)
         html = m.get_root().render()
-        html, n = re.subn(
-            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-            r"window.__layerCtrl = \1",
-            html,
-            count=1,
-        )
-        assert n == 1, "LayerControl instantiation not found in rendered HTML"
+        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        html = _inject_layer_ctrl(html)
         with use_page(
             make_browser_page, browser, tmp_path, html, "focus_mask_ghost"
         ) as (page, _):

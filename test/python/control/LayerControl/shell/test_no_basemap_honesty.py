@@ -14,8 +14,6 @@ the real UI.
 
 from __future__ import annotations
 
-import re
-
 import folium
 import pytest
 from conftest import (
@@ -118,15 +116,12 @@ def _build_html_pair_plain(tmp_path, name: str) -> str:
 
 
 def _load_with_ctrl(browser, tmp_path, html_path: str, name: str):
-    """Load the HTML with ``window.__layerCtrl`` exposed for the probe."""
+    """Load the HTML with ``window.__layerCtrl`` exposed for the probe.
+
+    ``_write_html`` already injects the capture and expose tags into the raw
+    page, so this only hands the file to the browser harness.
+    """
     html = open(html_path, encoding="utf-8").read()
-    html, n = re.subn(
-        r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-        r"window.__layerCtrl = \1",
-        html,
-        count=1,
-    )
-    assert n == 1, "LayerControl instantiation not found in rendered HTML"
     return make_browser_page(browser, tmp_path, html, f"{name}_ctrl")
 
 

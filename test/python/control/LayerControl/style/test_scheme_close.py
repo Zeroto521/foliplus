@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import json
-import re
 
 import folium
 import pytest
 from conftest import (
+    _capture_controls,
     _CdnBrowserProxy,
     _js,
     _prefetch_cdn_cache,
@@ -43,18 +43,16 @@ def _points_group() -> folium.FeatureGroup:
 def _expose_heatmap(html: str) -> str:
     """Expose the HeatmapControl instance as `window.__heatmapCtrl`.
 
-    The minified control variable is unknown, so the last `<expr>.addTo(map);`
-    (HeatmapControl mounts after LayerControl) is instrumented.
+    The instance resolves itself from the mount capture by ``CONFIG.name``
+    (``test/js/browser/_probe/_expose_heatmap_ctrl.js``); Python only appends
+    the tag after the page's own scripts. Pages served raw (not through
+    ``make_browser_page``) need the capture prelude placed here.
     """
-    matches = list(re.finditer(r"([a-zA-Z0-9_$]+)\.addTo\(map\);", html))
-    if matches:
-        m = matches[-1]
-        html = (
-            html[: m.start()]
-            + f"window.__heatmapCtrl = {m.group(1)};"
-            + html[m.start() :]
-        )
-    return html
+    html = _capture_controls(html)
+    return html.replace(
+        "</html>",
+        f"<script>{_js('_probe/_expose_heatmap_ctrl')}</script></html>",
+    )
 
 
 HEATMAP_TRIGGER = ".foliplus-heatmap-scheme-bar"
@@ -63,13 +61,7 @@ LAYER_TRIGGER = ".foliplus-layer-style-panel .foliplus-scheme-picker-trigger"
 FITTING_SCHEMES = ["Reds", "Blues", "Greens", "Purples"]
 
 # Capture console.warn during page setup to detect duplicate overlay ids.
-_WARN_PRELUDE = """
-  (() => {
-    const _w = console.warn;
-    window.__setupWarns = [];
-    console.warn = (...a) => { window.__setupWarns.push(String(a[0])); _w(...a); };
-  })();
-"""
+_WARN_PRELUDE = _js("_probe/capture_console_warn")
 
 
 def _make_close_page(browser, tmp_path):
