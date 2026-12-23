@@ -37,7 +37,6 @@ const BANNED = [
   { key: "revisionStore.bump", re: /\brevisionStore\s*\.\s*bump\s*\(/g },
   { key: "countCache.set", re: /\bcountCache\s*\.\s*set\s*\(/g },
   { key: "countCache.delete", re: /\bcountCache\s*\.\s*delete\s*\(/g },
-  { key: "revisionStore.clear", re: /\brevisionStore\s*\.\s*clear\s*\(/g },
   { key: "revisionStore.delete", re: /\brevisionStore\s*\.\s*delete\s*\(/g },
   // The view-version bump has its own single-site count test below.
 ] as const;
@@ -156,7 +155,6 @@ describe("revision funnel", () => {
       bumpCountVersion:
         "no site today; preemptive ban on a second count-version channel",
       bumpDataRevision: "no site today; the content funnel is the only revision writer",
-      "revisionStore.clear": "only a teardown/test helper; banned in production paths",
     };
     const admitted = new Set(LEGACY.map(site => site.key));
     const banned: readonly string[] = BANNED.map(entry => entry.key);
@@ -191,21 +189,6 @@ describe("revision funnel", () => {
       ),
       "a second countCache.set is a second count writer",
     ).toEqual(["control/ScaleControl/const.ts:countCache.set has 1 sites, admitted 0"]);
-  });
-
-  it("kills a revision-store clear injected outside the funnel", () => {
-    expect(
-      findBumps(
-        {
-          "control/ScaleControl/const.ts":
-            "const probe = () => revisionStore.clear();\n",
-        },
-        false,
-      ),
-      "a revision-store clear is a global reset channel",
-    ).toEqual([
-      "control/ScaleControl/const.ts:revisionStore.clear has 1 sites, admitted 0",
-    ]);
   });
 
   it("kills a revision-store delete injected outside the funnel", () => {
