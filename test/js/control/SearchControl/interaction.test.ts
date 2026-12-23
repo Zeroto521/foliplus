@@ -1,3 +1,4 @@
+import { flushMacrotask } from "#test/helper/flush.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
@@ -235,7 +236,7 @@ describe("bindEvents", () => {
     bindEvents(ctrl);
     // A class change while expanded must not trigger removePanel.
     ctrl.ctrl.classList.add("some-other-class");
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
     expect(ctrl.panelWrap).not.toBeNull();
   });
 

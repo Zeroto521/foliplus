@@ -1,3 +1,4 @@
+import { flushMacrotask } from "#test/helper/flush.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lastRequestAt, markRequest, resolveProvider } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
@@ -40,8 +41,6 @@ const createDeferredFetch = () => {
   const fetches = { calls, inflight };
   return fetches;
 };
-
-const tick = () => new Promise(r => setTimeout(r, 0));
 
 // Control context properties that logic functions read via ctrl.config/ctrl.T/etc.
 const ctx = () => ({
@@ -248,8 +247,8 @@ describe("searchCoord", () => {
     };
     searchCoord(ctrl, "121.47,31.23");
     expect(map.flyTo).toHaveBeenCalledWith([31.23, 121.47], 16);
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toHaveLength(1);
   });
 });
@@ -279,8 +278,8 @@ describe("searchAddress", () => {
       marker: null,
     };
     searchAddress(ctrl, "X");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(window.foliplus.geocode).toHaveBeenCalledWith(
       map,
       "X",
@@ -309,8 +308,8 @@ describe("searchAddress", () => {
       marker: null,
     };
     searchAddress(ctrl, "X");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(window.foliplus.geocode).toHaveBeenCalledWith(
       map,
       "X",
@@ -329,8 +328,8 @@ describe("searchAddress", () => {
       inp: { value: "abc" },
     };
     searchAddress(ctrl, "nowhere");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(window.map.foliplus.hint.set).toHaveBeenLastCalledWith(
       "SearchControl",
       "",
@@ -356,8 +355,8 @@ describe("searchAddress", () => {
       searchHistory: [],
     };
     searchAddress(ctrl, "X");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(window.map.foliplus.hint.clear).toHaveBeenCalledWith("SearchControl");
     expect(map.flyTo).toHaveBeenCalledWith([30.2, 120.5], expect.any(Number));
     expect(ctrl.marker).not.toBeNull();
@@ -381,8 +380,8 @@ describe("searchAddress", () => {
       searchHistory: [],
     };
     searchAddress(ctrl, "fallback-query");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].addrDisplay).toBe("fallback-query");
     expect(ctrl.searchHistory[0].query).toBe("fallback-query");
@@ -397,8 +396,8 @@ describe("searchAddress", () => {
       inp: { value: "nowhere" },
     };
     searchAddress(ctrl, "nowhere");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     // Hint text is rendered as a TextNode, so an inline SVG would appear as
     // source code instead of an icon; withLoadingIcon renders the built-in
     // spinner in the hint's icon slot instead.
@@ -526,8 +525,8 @@ describe("fetchSuggestions", () => {
       inp: { value: "abc" },
     };
     fetchSuggestions(ctrl, "abc");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(globalThis.fetch).toHaveBeenCalled();
     expect(ctrl.cachedSuggestions.get("abc")).toHaveLength(1);
     expect(ctrl.panelWrap).not.toBeNull();
@@ -704,8 +703,8 @@ describe("searchAddress error paths", () => {
       inp: { value: "X" },
     };
     searchAddress(ctrl, "X");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(window.map.foliplus.hint.clear).toHaveBeenCalledWith("SearchControl");
     expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "SearchControl",
@@ -729,8 +728,8 @@ describe("searchAddress error paths", () => {
       inp: { value: "X" },
     };
     searchAddress(ctrl, "X");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(window.foliplus.geocode).not.toHaveBeenCalled();
     ensureModes(window.map).setMode("MeasureControl", null);
   });
@@ -873,7 +872,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     // the keystrokes, so no second request and no seq bump.
     ctrl.inp.value = "def";
     fetches.inflight[0]();
-    await tick();
+    await flushMacrotask();
     // The stale response must not have opened a panel...
     expect(ctrl.panelWrap).toBeNull();
     // ...nor seeded the cache for a query the input no longer reads —
@@ -895,7 +894,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     });
     fetchSuggestions(ctrl, "abc");
     fetches.inflight[0]();
-    await tick();
+    await flushMacrotask();
     expect(ctrl.panelWrap).not.toBeNull();
     expect(ctrl.cachedSuggestions.get("abc")).toBeDefined();
     // User clears the input: no request, no seq bump.
@@ -1065,7 +1064,7 @@ describe("fetchSuggestions: render behavior", () => {
       inp: { value: "abc" },
     };
     fetchSuggestions(ctrl, "abc");
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
     expect(ctrl.panelWrap.querySelectorAll("[data-index='0']")).toHaveLength(1);
     expect(ctrl.panelWrap.querySelectorAll("[data-index='1']")).toHaveLength(1);
   });
@@ -1248,7 +1247,7 @@ describe("fetchSuggestions: render behavior", () => {
       searchHistory: [],
     };
     fetchSuggestions(ctrl, "abc");
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
     const item = ctrl.panelWrap.querySelector("[data-index='0']");
     expect(item).not.toBeNull();
     const evt = { stopPropagation: vi.fn(), preventDefault: vi.fn() };
@@ -1382,7 +1381,7 @@ describe("fetchSuggestions: render behavior", () => {
       inp: { value: "abc" },
     };
     fetchSuggestions(ctrl, "abc");
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
     expect(ctrl.panelWrap).toBeNull();
   });
 
@@ -1415,7 +1414,7 @@ describe("fetchSuggestions: render behavior", () => {
       inp: { value: "abc" },
     };
     fetchSuggestions(ctrl, "abc");
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
     expect(ctrl.panelWrap).not.toBeNull();
     const evt = new MouseEvent("click", { bubbles: true });
     const stopSpy = vi.spyOn(evt, "stopPropagation");
@@ -1458,7 +1457,7 @@ describe("mode-lock guard: suggestion click when a mode is held", () => {
     };
     // Render the panel first without a held mode.
     fetchSuggestions(ctrl, "abc");
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
     const item = ctrl.panelWrap.querySelector("[data-index='0']");
     expect(item).not.toBeNull();
 
@@ -1628,8 +1627,8 @@ describe("searchAddress request lifecycle", () => {
 
     // B (the newest request) settles first and paints the map.
     pending[1]({ lat: 2, lng: 2, display_name: "B place" });
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
     expect(map.flyTo).toHaveBeenLastCalledWith([2, 2], expect.any(Number));
     const markerB = ctrl.marker;
     expect(markerB).not.toBeNull();
@@ -1638,8 +1637,8 @@ describe("searchAddress request lifecycle", () => {
     // A arrives after its query was superseded — it must not fly back, replace
     // B's pin, or clear the loading hint for a search nobody is running.
     pending[0]({ lat: 1, lng: 1, display_name: "A place" });
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
     expect(map.flyTo).not.toHaveBeenCalled();
     expect(ctrl.marker).toBe(markerB);
     expect(window.map.foliplus.hint.clear).toHaveBeenCalledTimes(1);

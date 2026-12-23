@@ -1,3 +1,4 @@
+import { flushMacrotask } from "#test/helper/flush.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setPseudoFullscreen } from "#platform/fullscreen.js";
 import { SLIDER_CLASS, Slider, type SliderOptions, sliderOf } from "#ui/index.js";
@@ -1144,7 +1145,7 @@ describe("Slider primitive", () => {
     for (let i = 0; i < 5; i += 1) {
       track.dispatchEvent(pointer("pointermove", 20));
     }
-    await new Promise(resolve => window.setTimeout(resolve, 0));
+    await flushMacrotask();
     observer.disconnect();
     expect(mutations).toBe(0);
     track.dispatchEvent(pointer("pointerup", 20));
