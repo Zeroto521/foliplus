@@ -4,7 +4,7 @@
 import type { RenderCtx, TileLoadStats } from "../type.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger(CONFIG.name);
+const log = createLogger(() => CONFIG.name);
 
 /** True when a layer's tiles predominantly failed to load — most often a tile
  *  source that rejects CORS requests (the map renders fine as opaque images,
