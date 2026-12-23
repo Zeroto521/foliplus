@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/controller.surface — surfaces, panes and label wiring.
 import {
+  TestGroup,
   TileLayer,
   createController,
   createLayerControllerFixture,
@@ -276,6 +277,32 @@ describe("LayerController", () => {
     expect(manager.getLayerType("poly2")).toBe(GEOM_TYPE.POLYGON);
     expect(manager.getLayerType("poly2")).toBe(GEOM_TYPE.POLYGON);
     expect(manager.layerRegistry.get("poly2")!.type).toBe(GEOM_TYPE.POLYGON);
+  });
+
+  it("re-probes geometry when a third-party leaf moves through layeradd/layerremove", () => {
+    // End-to-end over the real attribution part: a leaf added straight to a
+    // registered group fires layeradd, attribution marks the owning surface,
+    // and the mark must drop the cached geometry type too - otherwise
+    // getLayerType keeps answering the family the tree had before the change.
+    manager.map.hasLayer.mockReturnValue(true);
+    const group = new TestGroup([new window.L.Polygon()]);
+    manager.registerLayer({
+      id: "geom-live",
+      name: "Geom",
+      layer: group as unknown as L.Layer,
+    });
+    expect(manager.getLayerType("geom-live")).toBe(GEOM_TYPE.POLYGON);
+
+    const line = new window.L.Polyline();
+    group.addLayer(line);
+    manager.onLayerAdd({ layer: line } as never);
+    expect(manager.getLayerType("geom-live")).toBe(GEOM_TYPE.UNKNOWN);
+
+    // Leaflet fires layerremove while the group still holds the child: the
+    // attribution confirms ownership against that pre-removal tree.
+    manager.onLayerRemove({ layer: line } as never);
+    group.removeLayer(line);
+    expect(manager.getLayerType("geom-live")).toBe(GEOM_TYPE.POLYGON);
   });
 
   // ── surface container guard ──
