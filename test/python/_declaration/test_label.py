@@ -48,6 +48,12 @@ class TestNormaliseLabel:
         record = normalise_label({"field": "  name  "}, owner="Owner")
         assert record == {"field": "name", "show": True}
 
+    def test_a_field_is_trimmed_with_the_shared_whitespace_set(self) -> None:
+        # U+FEFF is whitespace to JS but not to str.strip(): only the shared
+        # set keeps the emptiness check and the stored value on one spelling.
+        record = normalise_label({"field": "\ufeffname\ufeff"}, owner="Owner")
+        assert record == {"field": "name", "show": True}
+
     def test_an_explicit_show_false_survives_a_declared_field(self) -> None:
         record = normalise_label({"field": "name", "show": False}, owner="Owner")
         assert record == {"field": "name", "show": False}

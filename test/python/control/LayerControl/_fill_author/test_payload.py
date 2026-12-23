@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+from typing import get_args
 
 import branca.colormap as branca_cm
 import folium
@@ -19,6 +20,8 @@ from conftest import (
 )
 
 from foliplus import LayerControl
+from foliplus._config_schema import FieldSpec
+from foliplus.control.LayerControl._spec import LAYER_DATA_FIELDS
 
 _SCORES = [10.0, 11.0, 12.0, 13.0, 14.0, 15.0]
 
@@ -294,3 +297,33 @@ def test_a_missing_value_in_the_first_feature_does_not_drop_the_scale():
     assert meta["scale"]["kind"] == "continuous"
     assert meta["scale"]["column"] == "score"
     assert len(meta["stops"]) == 64
+
+
+def _declared_scale_keys() -> set[str]:
+    """The ``fill_author.scale`` keys ``LAYER_DATA_FIELDS`` declares."""
+    field_spec = get_args(LAYER_DATA_FIELDS["data"])[1]
+    assert isinstance(field_spec, FieldSpec)
+    scale_shape = field_spec.shape[0]["fill_author"][0]["scale"][0]
+    return set(scale_shape)
+
+
+def test_stepped_scale_payload_keys_are_all_declared():
+    """Every key the stepped scale emits is declared in the LayerData shape."""
+    scale = _stepped()
+    values = (10.0, 30.0, 60.0, 90.0)
+    colors = [str(scale(value))[:7] for value in values]
+    meta = _meta(_geo(colors, values=list(values)), scale)
+
+    assert meta["scale"]["kind"] == "stepped"
+    assert "breaks" in meta["scale"]
+    assert set(meta["scale"]) <= _declared_scale_keys()
+
+
+def test_continuous_fallback_payload_keys_are_all_declared():
+    """The discovery-order fallback emits ``ordered``, declared in the shape."""
+    colors = [f"#{index:02x}0000" for index in range(10)]
+    meta = _meta(_geo(colors))
+
+    assert meta["scale"] == {"kind": "continuous", "ordered": False}
+    assert {"ordered", "breaks"} <= _declared_scale_keys()
+    assert set(meta["scale"]) <= _declared_scale_keys()

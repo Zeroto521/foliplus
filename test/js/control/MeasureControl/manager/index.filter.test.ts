@@ -728,6 +728,21 @@ describe("MeasureManager — type filter", () => {
     const key = filterStorageKey(manager);
     expect(window.localStorage.getItem(key)).toBeNull();
   });
+
+  it("a panel clear deletes the owned intent instead of writing a tombstone", () => {
+    const { manager, map } = makeManager();
+    addMeasurements(manager);
+    const opts = createLayersOpts(map);
+    opts.filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
+    expect((manager as any).filtersTouched).toBe(true);
+
+    opts.filterSetter(undefined);
+
+    // FILTER_RESET removes the intent; a tombstone would keep the slot owned
+    // and block the declaration from seeding.
+    expect((manager as any).filtersTouched).toBe(false);
+    expect((manager as any).measureFilter).toBeUndefined();
+  });
 });
 describe("MeasureManager destroy — filter host teardown", () => {
   it("unregisters its host but keeps stored filter state", () => {

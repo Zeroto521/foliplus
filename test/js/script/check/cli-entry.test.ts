@@ -14,9 +14,9 @@ import {
   SCANNED_FILES_FLOOR,
   checkSource,
   main,
-  maskCode,
   scanCliEntry,
 } from "#script/check/cli-entry.mjs";
+import { maskNonCode as maskCode } from "#script/check/lexical-mask.mjs";
 
 const REPO_ROOT = process.cwd();
 const SELF = resolve("script/check/cli-entry.mjs");

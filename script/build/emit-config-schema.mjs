@@ -32,6 +32,7 @@
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettierConfig.mjs";
+import { readTextOr } from "./read-input.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createHash } from "crypto";
 import { readFileSync, writeFileSync } from "fs";
@@ -124,16 +125,17 @@ const IMPORTS = [
 
 /** Shape leaf names → their TS type. Mirrors TS_PRIMITIVES on the Python
  *  side minus "any", which the shape validator never accepts: the names in
- *  TS_PRIMITIVE_NAMES. Only "bool" and "array_string" need a mapping, since TS
- *  spells those types `boolean` and `string[]`. "array_string" is a leaf
- *  because an all-string list renders as a union: `["string"]` is the literal
- *  `"string"`, so a string array needs its own name. */
+ *  TS_PRIMITIVE_NAMES. Only "bool", "array_string" and "array_number" need a
+ *  mapping, since TS spells those types `boolean`, `string[]` and `number[]`.
+ *  The array leaves exist because an all-string list renders as a union:
+ *  `["string"]` is the literal `"string"`, so an array needs its own name. */
 const SHAPE_PRIMITIVES = {
   string: "string",
   number: "number",
   bool: "boolean",
   null: "null",
   array_string: "string[]",
+  array_number: "number[]",
   object_unknown: "Record<string, unknown>",
   // A named TS type imported from IMPORTS rather than an inline construct.
   NormalizerSpec: "NormalizerSpec",
@@ -175,6 +177,7 @@ const parenthesize = t => (isTopLevelUnion(t) ? `(${t})` : t);
  * Shape grammar (validated by validate_shape on the Python side):
  *   - "string" / "number" / "bool" / "null" → TS primitive (bool → boolean)
  *   - "array_string" → TS string[] (the general list-of-strings leaf)
+ *   - "array_number" → TS number[] (the list-of-numbers leaf)
  *   - null → TS null
  *   - ["string", "number"] (every element a primitive name, ≥2 of them) →
  *     primitive union, unquoted
@@ -494,7 +497,13 @@ const schemaFingerprint = jsonText =>
 const main = async (o = opts) => {
   let jsonText;
   if (o.json) {
-    jsonText = readFileSync(resolve(o.json), "utf-8");
+    jsonText = readTextOr(resolve(o.json));
+    if (jsonText === null) {
+      console.error(
+        `cannot read ${o.json}. Dump the schema first with: python -m foliplus._config_schema --out ${o.json}`,
+      );
+      process.exit(1);
+    }
   } else {
     /* v8 ignore next -- stdin fallback; the build always passes --json */
     jsonText = readFileSync(0, "utf-8");
@@ -510,7 +519,18 @@ const main = async (o = opts) => {
   // Windows checkouts while prettier emits LF, so a raw byte compare failed
   // locally and passed in CI.
   if (o.verify) {
-    const existing = readFileSync(o.out, "utf-8").replace(/\r\n/g, "\n");
+    const committed = readTextOr(o.out);
+    if (committed === null) {
+      console.error(`cannot read ${o.out} for --verify. Regenerate it with:`);
+      console.error(
+        "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+      );
+      console.error(
+        "  node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",
+      );
+      process.exit(1);
+    }
+    const existing = committed.replace(/\r\n/g, "\n");
     // The embedded fingerprint must match the dump hash. A hand-edited or
     // stale value (even in an otherwise unchanged file) would make the runtime
     // schema check compare the wrong build, so it fails with its own targeted

@@ -231,7 +231,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 255,
+    nearLine: 257,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     reason:
@@ -239,7 +239,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/composition.ts",
-    nearLine: 82,
+    nearLine: 83,
     lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
     contextAnchor:
       'invalidateEffectiveField: () => extractMethods.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => extractMethods.warnDeclaration(host, kind, name),',
@@ -858,7 +858,11 @@ describe("node-record membership tests use own keys", () => {
   // The generated component registry adds one: 472.
   // The identity helper adds one: 473.
   // The actual-paint read adds core/layer/paint/read.ts: 474.
-  const PRODUCTION_FILES = 474;
+  // The prototype-safe helper adds platform/protoSafe.ts: 475.
+  // The shared-helper refactor adds platform/object.ts and
+  // ui/style/declaredFace.ts: 477.
+  // The shared filter-frame protocol adds core/layer/runtime/filterFrame.ts: 478.
+  const PRODUCTION_FILES = 478;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
@@ -902,11 +906,6 @@ describe("node-record membership tests use own keys", () => {
       file: "foliplus/js/control/LayerControl/ui/listPanel/list.ts",
       expr: '"key" in row.entry',
       reason: "union discriminant on an in-process row entry",
-    },
-    {
-      file: "foliplus/js/core/layer/runtime/leafHiddenState.ts",
-      expr: '"leaf" in subject',
-      reason: "union discriminant for narrowing",
     },
     {
       file: "foliplus/js/core/layer/runtime/leafClassDiff.ts",

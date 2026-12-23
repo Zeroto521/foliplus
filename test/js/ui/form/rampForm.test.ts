@@ -331,6 +331,8 @@ describe("compact class-count select (stylesheet contract)", () => {
 
 describe("shared scheme-picker trigger (stylesheet contract)", () => {
   const scheme = css("foliplus/css/common/scheme-picker.css");
+  // The item states (hover/press/disabled/selected) are shared from menu.css.
+  const menu = css("foliplus/css/common/menu.css");
 
   it("applies the shared trigger class from the builder", () => {
     // The name is owned by ui/scheme/schemePickerClassName.js (one SCHEME_PICKER_CLASS
@@ -366,7 +368,7 @@ describe("shared scheme-picker trigger (stylesheet contract)", () => {
     expect(item).toContain("var(--foliplus-scrollbar-lane)");
     expect(item).not.toContain("border-left");
     // The selected row draws the same 3px bar as the shared dropdown row.
-    const active = blockOf(scheme, ".foliplus-scheme-picker-item.foliplus-is-active {");
+    const active = blockOf(menu, ".foliplus-scheme-picker-item.foliplus-is-active");
     expect(active).toContain("var(--foliplus-menu-row-bar-width) 0 0");
   });
 

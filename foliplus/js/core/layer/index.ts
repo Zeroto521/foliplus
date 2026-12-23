@@ -36,6 +36,7 @@ export {
   applyLeafClass,
   applyLeafClassDiff,
   createLeafElementCache,
+  subjectLeaf,
 } from "./runtime/leafClassDiff.js";
 
 export { HIDDEN_BIT, createLeafHiddenIndex } from "./runtime/leafHiddenState.js";
@@ -110,7 +111,7 @@ export {
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { revisionStore } from "./runtime/revisionStore.js";
 export { contentChangeOf } from "./runtime/contentChange.js";
-export { buildRoleAggregates } from "./resolve/aggregate.js";
+export { buildRoleAggregates, emptyAggregates } from "./resolve/aggregate.js";
 export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
@@ -247,6 +248,12 @@ export {
   selectIndices,
 } from "./resolve/filterEval.js";
 export { parsePersistedFilter } from "./model/filterParse.js";
+export {
+  commitFilterFrame,
+  disposeFilterFrame,
+  flushFilterFrame,
+  queueFilterFrame,
+} from "./runtime/filterFrame.js";
 export {
   STYLE_MODE,
   ICON_KIND,

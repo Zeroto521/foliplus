@@ -73,10 +73,10 @@ describe("heatmap redraw benchmark @5k", () => {
 
     // Warm-up (JIT) then measure the hot loop.
     for (let i = 0; i < 100; i++) {
-      drawHexagon(ctx, feats[i], map, 2, "#000", 0.7, 0.9);
+      drawHexagon(ctx, feats[i], map, "v1", 2, "#000", 0.7, 0.9);
     }
     const t0 = performance.now();
-    for (const f of feats) drawHexagon(ctx, f, map, 2, "#000", 0.7, 0.9);
+    for (const f of feats) drawHexagon(ctx, f, map, "v1", 2, "#000", 0.7, 0.9);
     const ms = performance.now() - t0;
 
     // Soft budget: stub ctx is a lower bound and CI parallel load inflates
@@ -107,7 +107,7 @@ describe("heatmap redraw benchmark @5k", () => {
 
     // Bake path: full redraw per commit (what opacityBake:"commit" would do).
     const bakeT0 = performance.now();
-    for (const f of feats) drawHexagon(ctx, f, map, 2, "#000", 0.7, 0.9);
+    for (const f of feats) drawHexagon(ctx, f, map, "v1", 2, "#000", 0.7, 0.9);
     const bakeMs = performance.now() - bakeT0;
 
     console.log(

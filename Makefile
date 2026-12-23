@@ -1,8 +1,8 @@
 .PHONY : help
 .PHONY: lint lint-py lint-js html info env
 .PHONY: dist build-js build-js-dev build-python
-.PHONY: test test-browser test-python test-python-fast test-js config-schema-verify declaration-keys-verify
-.PHONY: bundle-size-check
+.PHONY: test test-browser test-browser-probe test-python test-python-fast test-js config-schema-verify declaration-keys-verify
+.PHONY: bundle-size-check bundle-gates
 .PHONY: clean clean-build clean-pyc clean-cov clean-html clean-bundle-treemap
 
 help:
@@ -59,13 +59,12 @@ clean: clean-build clean-pyc clean-cov clean-html clean-bundle-treemap
 # Local aggregate of the required CI quality gates (format / lint /
 # typecheck in .github/workflows/test.yaml, plus the pre-commit hooks CI only
 # reaches through pre-commit.ci). One command, same verdicts as CI:
-#   lint-py — pre-commit run -a: ruff, ruff-format, mypy, codespell and the ten
-#             repo-local guards (style_check, dead_barrel_export,
-#             module_size_check, python_test_layout, config_key_style,
-#             docstring_check, mojibake_check, bare_reload, changelog_order,
-#             test_size). They are already hooks, so one run covers them.
-#   lint-js — prettier, eslint (with the ten script/check .mjs gates) and tsc,
-#             in CI's job order; the cheapest signal fails first.
+#   lint-py — pre-commit run -a: ruff, ruff-format, mypy, codespell and the
+#             repo-local guards (.pre-commit-config.yaml is the list). They are
+#             already hooks, so one run covers them.
+#   lint-js — prettier, eslint (with the script/check .mjs gates) and tsc,
+#             in CI's job order; the cheapest signal fails first. The guard
+#             list is package.json's `lint` chain; do not restate it here.
 lint: lint-py lint-js
 
 lint-py:
@@ -113,24 +112,32 @@ build-python:
 # Parallel test workers. Use CPU count by default, override with JOBS=N.
 JOBS ?= auto
 
+# One pytest invocation for every Python target. The browser marker split and
+# the browser junit name are the only per-target differences; the coverage
+# flags live here once so a new target cannot silently drop one.
+PYTEST = pytest -v -r a --color=yes -n $(JOBS)
+PYTEST_COV = --cov=foliplus --cov=script --cov-append --cov-report=term-missing --cov-report=xml
+PYTEST_JUNIT = -o junit_family=legacy --junitxml=junit.xml
+PYTEST_PY = $(PYTEST) $(PYTEST_COV) $(PYTEST_JUNIT) test/python
+
 test: build-js-dev test-js
 	npm run build:verify
-	pytest -v -r a --color=yes -n $(JOBS) --cov=foliplus --cov=script --cov-append --cov-report=term-missing --cov-report=xml --junitxml=junit.xml -o junit_family=legacy test/python
+	$(PYTEST_PY)
 
 # Full Python suite (unit + browser). This is the honest name for the Python
 # half of `test`; the browser marker is not filtered here.
 test-python: build-js-dev
 	npm run build:verify
-	pytest -v -r a --color=yes -n $(JOBS) --cov=foliplus --cov=script --cov-append --cov-report=term-missing --cov-report=xml --junitxml=junit.xml -o junit_family=legacy test/python
+	$(PYTEST_PY)
 
 # Local quick pass: everything except browser tests (no Playwright needed).
 test-python-fast: build-js-dev
 	npm run build:verify
-	pytest -v -r a --color=yes -n $(JOBS) -m "not browser" --cov=foliplus --cov=script --cov-append --cov-report=term-missing --cov-report=xml --junitxml=junit.xml -o junit_family=legacy test/python
+	$(PYTEST) -m "not browser" $(PYTEST_COV) $(PYTEST_JUNIT) test/python
 
 test-browser: build-js-dev
 	npm run build:verify
-	pytest -v -r a --color=yes -n $(JOBS) -m "browser" --cov=foliplus --cov=script --cov-append --cov-report=term-missing --cov-report=xml --junitxml=test-browser.junit.xml -o junit_family=legacy test/python
+	$(PYTEST) -m "browser" $(PYTEST_COV) -o junit_family=legacy --junitxml=test-browser.junit.xml test/python
 
 # The browser probe corpus (test/js/browser) has its own inventory + headless
 # smoke so a broken probe is visible without the full browser suite.

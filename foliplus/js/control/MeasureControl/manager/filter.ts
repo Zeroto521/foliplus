@@ -8,8 +8,12 @@ import {
   LAYER_COMMAND,
   type LayerFilter,
   type LayerFilterModel,
+  commitFilterFrame,
+  disposeFilterFrame,
+  flushFilterFrame,
   matchesValues,
   parsePersistedFilter,
+  queueFilterFrame,
 } from "#core/layer/index.js";
 
 const TYPE_LABELS: ReadonlyArray<readonly [string, string]> = [
@@ -90,19 +94,7 @@ const setFilter = (host: MeasureHost, filter: LayerFilter): void => {
 
 /** The committed half — the store is the single write funnel. */
 const commitFilter = (host: MeasureHost, filter: LayerFilter): void => {
-  const result =
-    filter === undefined
-      ? host.layerApi.dispatch({
-          kind: LAYER_COMMAND.FILTER_RESET,
-          id: host.layerId,
-          source: FILTER_SOURCE.MEASURE,
-        })
-      : host.layerApi.dispatch({
-          kind: LAYER_COMMAND.FILTER,
-          id: host.layerId,
-          source: FILTER_SOURCE.MEASURE,
-          value: filter,
-        });
+  const result = commitFilterFrame(host, FILTER_SOURCE.MEASURE, filter);
   if (!result.ok) return;
   if (filter === undefined) {
     // Panel Reset deletes the intent; the declaration seeds again.
@@ -115,15 +107,7 @@ const commitFilter = (host: MeasureHost, filter: LayerFilter): void => {
 /** Panel-originated writes are coalesced: one store write per frame.
  *  The public setFilter stays synchronous and flushes pending first. */
 const queueFilter = (host: MeasureHost, filter: LayerFilter): void => {
-  host.filterFrame.add(FILTER_SOURCE.MEASURE, filter);
-};
-
-const flushFilterFrame = (host: MeasureHost): void => {
-  host.filterFrame.flushNow();
-};
-
-const disposeFilterFrame = (host: MeasureHost): void => {
-  host.filterFrame.dispose();
+  queueFilterFrame(host, FILTER_SOURCE.MEASURE, filter);
 };
 
 const registerItemLayers = (
