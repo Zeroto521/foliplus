@@ -6,13 +6,13 @@ import base64
 import copy
 import json
 import pathlib
-import re
 import time
 from pathlib import Path
 
 import folium
 import pytest
 from conftest import (
+    _inject_layer_ctrl,
     _js,
     feature_collection,
     heatmap_ready,
@@ -339,13 +339,8 @@ class TestBorderValueFirstFrameBrowser:
     def _write(m, tmp_path, slug):
         html_path = pathlib.Path(tmp_path) / f"{slug}.html"
         html = m.get_root().render()
-        html, n = re.subn(
-            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-            r"window.__layerCtrl = \1",
-            html,
-            count=1,
-        )
-        assert n == 1, "LayerControl instantiation not found in rendered HTML"
+        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        html = _inject_layer_ctrl(html)
         html_path.write_text(html, encoding="utf-8")
         return html_path
 

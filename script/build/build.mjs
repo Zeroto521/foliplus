@@ -17,7 +17,7 @@
  *   node script/build/build.mjs --sonda      # build + generate one combined sonda report (HTML treemap)
  *   node script/build/build.mjs --verify     # don't build; assert the dist/ tree is complete
  */
-import { help, parseArgs } from "../args.mjs";
+import { help, isEntry, parseArgs } from "../args.mjs";
 import { childExitCode } from "./build-exit.mjs";
 import { resolveJsRoot } from "./build-path.mjs";
 import {
@@ -44,7 +44,6 @@ import {
   writeFileSync,
 } from "fs";
 import { basename, resolve } from "path";
-import { pathToFileURL } from "url";
 
 // Sonda is only loaded when --sonda is passed (lazy dynamic import).
 // Returns the API used to merge per-build metafiles into one combined report.
@@ -492,7 +491,7 @@ const main = async () => {
 
 // CLI entry point: `node script/build/build.mjs [--dev|--verify|--sonda]`.
 // Guarded so importing this module has no side effects.
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta.url, process.argv[1])) {
   main().then(
     code => {
       process.exitCode = code;

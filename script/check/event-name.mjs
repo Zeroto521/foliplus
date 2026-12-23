@@ -35,10 +35,11 @@
  *   Prints each violation as `file:line: text` with a suggested fix and
  *   exits 1 when any are found.
  */
+import { isEntry } from "../args.mjs";
 import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const CONST_REL = path.join("foliplus", "js", "core", "event", "const.ts");
 const DOC_REL = path.join("doc", "source", "guide", "event-bus.md");
@@ -554,7 +555,7 @@ const main = (root = process.cwd()) => {
  *  the entry module. `runCli` is exported so a test can drive it in-process
  *  (a spawned subprocess is invisible to the parent's coverage collector). */
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  const invoked = entry !== undefined && path.resolve(entry) === selfUrl;
+  const invoked = isEntry(pathToFileURL(selfUrl).href, entry);
   if (!invoked) return;
   process.exitCode = main(argv[0] ? path.resolve(argv[0]) : process.cwd());
 };

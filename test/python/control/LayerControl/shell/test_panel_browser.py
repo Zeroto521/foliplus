@@ -22,12 +22,6 @@ TOGGLE = PANEL + " .foliplus-toggle-btn"
 # The collapsed toggle expands; once expanded the shared header is the collapse
 # affordance (the fold toggle button is CSS-hidden then).
 HEADER = PANEL + " .foliplus-panel-header"
-CONTROL_STATE_READY_JS = (
-    "() => {"
-    "  const c = window.__layerCtrl;"
-    "  return !!c && !!c.mgr && !!c.mgr.controlState;"
-    "}"
-)
 
 # Installed before the page's own scripts on every navigation (add_init_script),
 # so a reload restarts both counters. It answers the two P2 questions a class
@@ -46,59 +40,16 @@ FIRST_FRAME_WAIT_MS = 10000
 # budgets are intentionally different (collection vs test-side wait), so a dead
 # prelude fails fast instead of waiting the full 10 s. Change both together.
 
-MOUNT_PRELUDE = """
-(() => {
-  window.__controlStateWrites = [];
-  window.__firstFrame = null;
-  window.__framesBeforeMount = 0;
-  const original = Storage.prototype.setItem;
-  Storage.prototype.setItem = function (key, value) {
-    if (
-      typeof key === "string" &&
-      key.indexOf("foliplus_layer_doc_") === 0
-    ) {
-      window.__controlStateWrites.push(key);
-    }
-    return original.call(this, key, value);
-  };
-  const deadline = performance.now() + __WAIT_MS__;
-  const record = () => {
-    const panel = document.querySelector(".foliplus-layer-ctrl");
-    if (panel) {
-      window.__firstFrame = {
-        open: panel.classList.contains("foliplus-is-expanded"),
-        collapsed: panel.classList.contains("foliplus-is-collapsed"),
-      };
-      return;
-    }
-    window.__framesBeforeMount += 1;
-    if (performance.now() < deadline) requestAnimationFrame(record);
-  };
-  requestAnimationFrame(record);
-})();
-""".replace("__WAIT_MS__", str(FIRST_FRAME_WAIT_MS))
+MOUNT_PRELUDE = _js("LayerControl/panel_mount_prelude").replace(
+    "__WAIT_MS__", str(FIRST_FRAME_WAIT_MS)
+)
 
 # A mount that lands after the document's early frames is legal (script order and
 # hydration are not fixed); the probe must wait for the panel instead of
 # recording "no panel" as the first frame. The delay below reproduces that path:
 # it holds the panel out of the DOM for several frames so the mount is provably
 # later than the first animation frame.
-DELAY_PANEL_MOUNT_JS = """
-(() => {
-  const appendChild = Node.prototype.appendChild;
-  Node.prototype.appendChild = function (node) {
-    if (
-      node instanceof Element &&
-      node.classList.contains("foliplus-layer-ctrl")
-    ) {
-      const parent = this;
-      setTimeout(() => appendChild.call(parent, node), 200);
-      return node;
-    }
-    return appendChild.call(this, node);
-  };
-})();
-"""
+DELAY_PANEL_MOUNT_JS = _js("LayerControl/delay_panel_mount")
 DELAY_MOUNT_PRELUDE = MOUNT_PRELUDE + DELAY_PANEL_MOUNT_JS
 
 # Long enough for the layer_doc debounce (SAVE_DEBOUNCE_MS = 100) to fire:
@@ -126,7 +77,7 @@ class LayerControlPanelOpenBase(LayerControlBrowserBase):
         page, errors = LayerControlPanelOpenBase._make_page(
             browser, tmp_path, slug=slug
         )
-        page.wait_for_function(CONTROL_STATE_READY_JS, timeout=15000)
+        page.wait_for_function(_js("LayerControl/control_state_ready"), timeout=15000)
         return page, errors
 
     @staticmethod
@@ -134,7 +85,7 @@ class LayerControlPanelOpenBase(LayerControlBrowserBase):
         page, errors = LayerControlPanelOpenBase._make_page(
             browser, tmp_path, slug=slug, prelude=DELAY_MOUNT_PRELUDE
         )
-        page.wait_for_function(CONTROL_STATE_READY_JS, timeout=15000)
+        page.wait_for_function(_js("LayerControl/control_state_ready"), timeout=15000)
         return page, errors
 
     @staticmethod
@@ -142,7 +93,7 @@ class LayerControlPanelOpenBase(LayerControlBrowserBase):
         """Reload and wait for the control again, then read the first frame."""
         page.reload(wait_until="load")
         page.wait_for_selector(PANEL, state="attached", timeout=15000)
-        page.wait_for_function(CONTROL_STATE_READY_JS, timeout=15000)
+        page.wait_for_function(_js("LayerControl/control_state_ready"), timeout=15000)
         return page.evaluate(_js("LayerControl/panel_open_restore"))
 
     @staticmethod
@@ -196,11 +147,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             # The corner re-price runs in a microtask after mount; a restored
             # panel must stack in the control band on the first readable frame.
             # Read the token so the expected offsets stay single-sourced.
-            base = page.evaluate(
-                "() => parseInt("
-                "getComputedStyle(document.documentElement)"
-                ".getPropertyValue('--foliplus-z-index-floating'), 10) || 9990"
-            )
+            base = page.evaluate(_js("LayerControl/read_floating_z_index_base"))
             assert restore["cornerZ"] == str(base + 9), (
                 "restored corner z not re-priced: {} (expected {})".format(
                     restore["cornerZ"], base + 9

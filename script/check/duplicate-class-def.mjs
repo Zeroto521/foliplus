@@ -47,10 +47,11 @@
  * absent from the list, or a *new* site for a listed name, fails `--check`.
  * The list is now empty; `EXEMPTIONS` below is the only allowed repeat.
  */
+import { isEntry } from "../args.mjs";
 import { collectSources, parseClassDefs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** Production source root, relative to the repo root. Tests are out of scope:
  *  a test may spell a class name to assert on the DOM it builds. */
@@ -178,8 +179,7 @@ const main = (argv = [], root = process.cwd()) => {
 /** Wire `main` to `process.exitCode` only when this file is the entry module,
  *  so importing it from a test cannot exit the collector process. */
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  const isEntry = entry !== undefined && path.resolve(entry) === selfUrl;
-  if (!isEntry) return;
+  if (!isEntry(pathToFileURL(selfUrl).href, entry)) return;
   process.exitCode = main(argv);
 };
 

@@ -931,6 +931,9 @@ const snapshotDomain = (
   name: string,
 ): DomainSnapshot | undefined => {
   const domain = state.domains.get(name);
+  // type-enforced: both callers hand in a name that exists - stage() looked it
+  // up or just got it from ensureDomain - and a domain is never removed.
+  /* v8 ignore next */
   if (domain === undefined) return undefined;
   return { codec: domain.codec, value: domain.value, raw: domain.raw };
 };
@@ -954,6 +957,9 @@ const restoreDomain = (
   snapshot: DomainSnapshot,
 ): void => {
   const domain = state.domains.get(name);
+  // type-enforced: every snapshot key was staged from an existing domain (or
+  // one ensureDomain just created) and the domain map never shrinks.
+  /* v8 ignore next */
   if (domain === undefined) return;
   if (snapshot.codec === null && domain.codec !== null && hasDomainOwner(state, name)) {
     domain.raw = snapshot.raw;

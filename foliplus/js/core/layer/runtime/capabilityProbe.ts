@@ -78,10 +78,11 @@ const hasSetIcon = (node: unknown): boolean =>
   safeRead(() => typeof (node as { setIcon?: unknown }).setIcon) === "function";
 
 /** A per-icon cache for the glyph-color probe: createIcon can be expensive
- *  (it builds a DOM node), so the same icon instance is probed once. Keyed
- *  by the icon object, not the leaf, because every marker leaf owns its own
- *  icon instance and the probe result is a property of the icon type, not of
- *  the leaf. */
+ *  (it builds a DOM node), so a completed probe is cached for the icon
+ *  instance. A probe that failed mid-read is not an answer and is not cached
+ *  - the next query retries it. Keyed by the icon object, not the leaf,
+ *  because every marker leaf owns its own icon instance and the probe result
+ *  is a property of the icon type, not of the leaf. */
 const glyphCapableIcon = new WeakMap<object, boolean>();
 
 /** Whether one icon instance can carry a glyph node — the honest carrier
@@ -109,9 +110,12 @@ const canPaintGlyphOnIcon = (icon: unknown): boolean => {
       !(output instanceof HTMLImageElement)
     );
   });
-  const decided = result === true;
-  glyphCapableIcon.set(icon, decided);
-  return decided;
+  // `undefined` is the guard's "the read itself failed" (a throwing getter or
+  // createIcon call), not an answer. Caching it as false would permanently
+  // judge a transient failure incapable; retry on the next query instead.
+  if (result === undefined) return false;
+  glyphCapableIcon.set(icon, result);
+  return result;
 };
 
 /** Whether the leaf is a glyph-color carrier: a runtime `setIcon` whose

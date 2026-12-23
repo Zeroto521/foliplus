@@ -3,6 +3,7 @@
 // comment. The pure checker findOriginDrift pins the rule over a source
 // string, so each case drives the checker directly against a synthetic
 // snippet (the real call sites are covered by the script's own CLI run).
+import { runCli as runScript, trapExit } from "../../fixture.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -683,5 +684,24 @@ describe("event-origin: emission funnel", () => {
       ),
     ]);
     expect(v).toEqual([]);
+  });
+});
+
+describe("CLI entry", () => {
+  it("exits with runCli's verdict when argv[1] is this module", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "event-origin-"));
+    trapExit();
+    try {
+      await expect(
+        runScript("#script/check/event-origin.mjs", [
+          "node",
+          path.resolve(process.cwd(), "script/check/event-origin.mjs"),
+          dir,
+        ]),
+      ).rejects.toThrow("exit:0");
+    } finally {
+      vi.restoreAllMocks();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

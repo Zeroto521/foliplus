@@ -21,12 +21,14 @@ type ChassisSprite = { url: string; position: string; size: string };
 /** One source's natural icon geometry: the box and the anchor it scales about. */
 type SpriteBase = { width: number; height: number; anchorX: number; anchorY: number };
 
-/** The chassis sprite per preset name, read once from the live stylesheet
- *  (never hardcoded — the CDN URL is read, not written) or from an author
- *  div's inline style. Null-cached means "not readable here" (jsdom without a
- *  stylesheet and without an inline-styled fixture) — the caller falls back
- *  to the library class, which is always correct for a preset at alpha 100. */
-const chassisSpriteCache = new Map<string, ChassisSprite | null>();
+/** The chassis sprite per preset name, read from the live stylesheet (never
+ *  hardcoded — the CDN URL is read, not written) or from an author div's
+ *  inline style. Only a found sprite is cached: a miss means "not readable
+ *  here yet" (jsdom without a stylesheet, a stylesheet that has not been
+ *  applied) and the caller falls back to the library class, which is always
+ *  correct for a preset at alpha 100. A later call retries the miss so a
+ *  late stylesheet or inline style can still win; a hit stays one lookup. */
+const chassisSpriteCache = new Map<string, ChassisSprite>();
 
 /** Read the sprite (URL + preset offset) for a preset name. Tries, in order:
  *  1. an author div's inline backgroundImage/backgroundPosition (jsdom
@@ -64,12 +66,16 @@ const readChassisSprite = (
       url = computed.backgroundImage;
       position = computed.backgroundPosition || "0 0";
       size = computed.backgroundSize || "";
+    } catch {
+      // A hostile or broken CSS environment reads as "not available here".
+      // The miss is not cached, so a later call with a working stylesheet can
+      // still succeed; the probe is removed by the finally below.
     } finally {
       probe.remove();
     }
   }
   const sprite = /^url\(/.test(url) ? { url, position, size } : null;
-  chassisSpriteCache.set(presetName, sprite);
+  if (sprite) chassisSpriteCache.set(presetName, sprite);
   return sprite;
 };
 
