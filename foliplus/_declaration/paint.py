@@ -18,9 +18,9 @@ from .reader import ModeShell, make_rejector, parse_mode_shell
 #: normalise_marker_color) so both channels carry the same string.
 #: KEEP IN STEP with isHexColor / normalizeHexColor in
 #: foliplus/js/platform/color.ts - this regex is a hand-copied twin of
-#: the JS one (follow-up guard card pending); if one side widens the
-#: shape the other must widen too or a hex one side paints the other
-#: rejects.
+#: the JS one (pinned by the twinLiteralSync hex-shape subject); if one
+#: side widens the shape the other must widen too or a hex one side
+#: paints the other rejects.
 _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
 
 #: The border declaration's vocabulary. Only the words and the per-mode extras

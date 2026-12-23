@@ -9,7 +9,7 @@
 // once with one codec, and nothing outside the registry reaches storage
 // directly. Every rule is fed an injected tree that must turn it RED, so a
 // relaxation cannot stay silently green.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { jsRelativeSources } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -29,21 +29,6 @@ const SUFFIX = "layer_doc";
 
 /** Read one production module by its foliplus/js-relative path. */
 const readJs = (rel: string): string => readFileSync(resolve(JS_ROOT, rel), "utf8");
-const relative = (file: string): string =>
-  file
-    .slice(JS_ROOT.length)
-    .replace(/^[\\/]/, "")
-    .split(/[\\/]/)
-    .join("/");
-
-const productionSources = (): Map<string, string> => {
-  const out = new Map<string, string>();
-  for (const file of walkProductionTs(JS_ROOT)) {
-    out.set(relative(file), readFileSync(file, "utf8"));
-  }
-  return out;
-};
-
 /** Every `const STORAGE_SUFFIX = "..." as const` declaration. */
 const suffixDeclarations = (
   sources: Map<string, string>,
@@ -383,7 +368,7 @@ const localStorageSites = (sources: Map<string, string>): string[] =>
     .map(([file]) => file);
 
 describe("LayerDoc stays one record", () => {
-  const sources = productionSources();
+  const sources = new Map(jsRelativeSources(ROOT));
 
   it("scans the real production tree, not an empty walk", () => {
     expect(sources.size).toBeGreaterThan(300);
@@ -461,7 +446,7 @@ describe("LayerDoc stays one record", () => {
 });
 
 describe("LayerDoc layout and ownership", () => {
-  const sources = productionSources();
+  const sources = new Map(jsRelativeSources(ROOT));
 
   it("keeps the core/layer root to the reviewed file set and no *Doc.ts", () => {
     const allowed = ROOT_ALLOWLIST.map(entry => entry.file).sort();

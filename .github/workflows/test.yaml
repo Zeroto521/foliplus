@@ -39,6 +39,11 @@ jobs:
       code: ${{ steps.diff.outputs.code }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Full history so the classifier can diff against the merge base of
+          # the PR head and its base; a shallow checkout may not contain it.
+          # This job installs nothing, so the checkout is its only cost.
+          fetch-depth: 0
       - uses: ./.github/actions/classify-diff
         id: diff
 

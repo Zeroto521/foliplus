@@ -73,9 +73,9 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
         # parameter they did not intend to export.
         if not has_default:
             raise ValueError(
-                f"{cls.__name__}.{name} has no default — a CONFIG field without a "
-                "default cannot be a CONFIG field at all, and JS cannot declare it, "
-                "cannot be declared in a signature"
+                f"{cls.__name__}.{name} has no default — every CONFIG field needs "
+                "one: JS declares the field from the schema, and the vitest "
+                "fixture is generated from the default"
             )
 
         tag, values, nullable, meta = resolve_tag(hint, None)

@@ -12,8 +12,8 @@ import {
   derivedCacheProblems,
   eventChannelProblems,
   invalidationSiteProblems,
-  productionSources,
 } from "./shared/derivedCaches.js";
+import { productionSources } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -49,7 +49,9 @@ describe("derived cache registry", () => {
   }, 60_000);
 
   it("keeps every declared event channel registered with a consumer", () => {
-    expect(eventChannelProblems(productionSources(ROOT), read(EVENT))).toEqual([]);
+    expect(
+      eventChannelProblems(Object.fromEntries(productionSources(ROOT)), read(EVENT)),
+    ).toEqual([]);
     expect(DERIVED_EVENT_CHANNELS.length).toBeGreaterThan(0);
   }, 60_000);
 });

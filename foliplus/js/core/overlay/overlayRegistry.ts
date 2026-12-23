@@ -21,6 +21,7 @@
 // ESC_PRIORITY (higher rank = closer to the top), used to pick the owning
 // entry and as the deterministic fallback when two open entries contain the
 // same target. Registration order is never the order surfaces are consulted.
+import { perMap } from "../perMap.js";
 import { rankForId } from "./panelRank.js";
 import { isInsideOverlay } from "./pressInside.js";
 import { isNativeEditor } from "#platform/inputOwnership.js";
@@ -522,15 +523,15 @@ class OverlayRegistryImpl implements OverlayRegistry {
 
 /** Per-map singleton: components share one dispatcher per map, so a second
  *  owner (Export) can register without re-installing listeners. */
-const instances = new WeakMap<L.Map, OverlayRegistryImpl>();
+const instances = perMap<L.Map, OverlayRegistryImpl>(() => new OverlayRegistryImpl(), {
+  onUnload: registry => registry.destroy(),
+});
 
 const ensureOverlayRegistry = (map: L.Map): OverlayRegistry => {
-  const existing = instances.get(map);
+  const existing = instances.peek(map);
   if (existing && !existing.isDestroyed()) return existing;
-  const registry = new OverlayRegistryImpl();
-  instances.set(map, registry);
-  map.on("unload", () => registry.destroy());
-  return registry;
+  instances.delete(map);
+  return instances.get(map);
 };
 
 export { ESC_PRIORITY, OVERLAY_IDS, ensureOverlayRegistry };

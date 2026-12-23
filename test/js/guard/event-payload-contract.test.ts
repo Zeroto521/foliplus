@@ -10,6 +10,7 @@
 // its payload type. This guard parses the real sources with the TypeScript AST
 // and the injected controls below prove a mismatch is actually reported.
 import { walkFiles } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -255,10 +256,6 @@ describe("event payload contract", () => {
     expect(violations("", "")).not.toEqual([]);
   });
 });
-
-/** Strip comments so a formula quoted in prose cannot satisfy the pin. */
-const codeOnly = (source: string): string =>
-  source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/.*$/gm, " ");
 
 /** Both closure assertions are still applied in the dictionary module:
  *  the teeth test proves the formula, this proves the formula is used. */
