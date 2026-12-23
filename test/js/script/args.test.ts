@@ -1,5 +1,7 @@
+import { join, relative, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { help, parseArgs } from "#script/args.mjs";
+import { help, isEntry, parseArgs } from "#script/args.mjs";
 
 const SPEC = {
   dev: { type: "bool", short: "d" },
@@ -200,5 +202,55 @@ describe("help", () => {
   it("includes descriptions", () => {
     const spec2 = { verbose: { type: "bool", desc: "Verbose output" } };
     expect(help(spec2)).toContain("# Verbose output");
+  });
+});
+
+// The one primitive every script uses to decide "am I the CLI entry?".
+// Each case is a shape that was hand-rolled somewhere in script/ before this
+// existed, so the matrix is the list of behaviours the migration must keep.
+describe("isEntry", () => {
+  const self = resolve("script/args.mjs");
+  const selfUrl = pathToFileURL(self).href;
+
+  it("is false when argv1 is undefined (node -e / REPL)", () => {
+    expect(isEntry(selfUrl, undefined)).toBe(false);
+  });
+
+  it("is false for null and the empty string", () => {
+    // The old `pathToFileURL(process.argv[1] ?? "")` shape resolved "" to the
+    // cwd, which could only ever compare false by accident.
+    expect(isEntry(selfUrl, null as unknown as string)).toBe(false);
+    expect(isEntry(selfUrl, "")).toBe(false);
+  });
+
+  it("is true for the same file as an absolute path", () => {
+    expect(isEntry(selfUrl, self)).toBe(true);
+  });
+
+  it("is true for the same file as a relative path", () => {
+    const rel = relative(process.cwd(), self);
+    expect(rel).not.toBe(self);
+    expect(isEntry(selfUrl, rel)).toBe(true);
+  });
+
+  it("is false for a same-named file in another directory", () => {
+    // The weakness of the basename/endsWith shapes: they accept a copy.
+    const other = resolve("elsewhere", "args.mjs");
+    expect(isEntry(selfUrl, other)).toBe(false);
+  });
+
+  it("survives spaces, #, ?, backslashes and Unicode in the path", () => {
+    const tricky = join(process.cwd(), "a b", "c#d", "e?f", "sub\\dir", "ü.mjs");
+    expect(isEntry(pathToFileURL(tricky).href, tricky)).toBe(true);
+  });
+
+  it("is why a hand-built file:// URL is not equivalent", () => {
+    // V3 built `file://${path.replace(/\\/g, "/")}`: the URL parser reads
+    // `#`/`?` as fragment/query and leaves spaces unescaped, so the comparison
+    // silently fails exactly on the paths above.
+    const tricky = join(process.cwd(), "a b", "c#d", "e?f", "ü.mjs");
+    const naive = new URL(`file://${tricky.replace(/\\/g, "/")}`).href;
+    expect(naive).not.toBe(pathToFileURL(tricky).href);
+    expect(isEntry(naive, tricky)).toBe(false);
   });
 });

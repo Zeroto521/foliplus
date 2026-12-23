@@ -44,11 +44,11 @@
  *
  * Exit code: 0 normally; 1 in --check mode when the assertion fails.
  */
-import { parseArgs as parseCliArgs } from "../args.mjs";
+import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const walk = (dir, out = []) =>
   collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
@@ -348,7 +348,7 @@ const main = (argv = process.argv.slice(2)) => {
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (entry !== undefined && path.resolve(entry) === selfUrl) {
+  if (isEntry(pathToFileURL(selfUrl).href, entry)) {
     process.exitCode = main(argv);
   }
 };

@@ -20,10 +20,10 @@
  * Usage: `node script/check/filter-source-key.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
+import { isEntry } from "../args.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 const walk = (dir, out = []) =>
   collectSources(dir, { suffixes: [...SOURCE_EXT], skipDirs: SKIP_DIR, out });
@@ -127,7 +127,7 @@ const main = (root = process.cwd()) => {
 };
 
 const runCli = (argv, entry) => {
-  if (entry !== undefined && path.resolve(entry) === fileURLToPath(import.meta.url)) {
+  if (isEntry(import.meta.url, entry)) {
     process.exitCode = main(argv[0]);
   }
 };

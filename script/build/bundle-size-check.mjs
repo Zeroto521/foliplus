@@ -33,7 +33,7 @@
  *
  * When GITHUB_STEP_SUMMARY is set, also writes a Markdown summary.
  */
-import { help } from "../args.mjs";
+import { help, isEntry } from "../args.mjs";
 import {
   EXIT_FUSE,
   EXIT_NO_BASELINE,
@@ -49,7 +49,6 @@ import { baselineStaleProblems } from "./bundle-stale.mjs";
 import { FAIL, OK, STATUS, WARN } from "./glyph.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
-import { pathToFileURL } from "url";
 
 // A threshold breach is a policy decision, not a broken check. The report —
 // the table and the tree of who exceeded — is the thing that must reach the
@@ -591,6 +590,6 @@ const main = (argv = process.argv.slice(2), deps = {}) => {
 
 // CLI entry point: `node script/build/bundle-size-check.mjs [--emit=<path>] [--baseline=<path>]`.
 // Guarded so importing this module (for tests) has no side effects.
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta.url, process.argv[1])) {
   main();
 }

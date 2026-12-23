@@ -40,7 +40,7 @@
  * (devDistMessage in bundle-size-lib.mjs) and refuses to measure rather than
  * reporting breaches that do not exist in what ships.
  */
-import { help } from "../args.mjs";
+import { help, isEntry } from "../args.mjs";
 import {
   EXIT_FUSE,
   EXIT_OK,
@@ -54,7 +54,6 @@ import {
 } from "./bundle-size-lib.mjs";
 import { FAIL, OK, STATUS, WARN } from "./glyph.mjs";
 import { resolve } from "path";
-import { pathToFileURL } from "url";
 
 // Absolute brotli-byte ceiling per artifact. Each value is `2 * measured`
 // at the commit that set it (50d0723d), rounded up to the nearest 5 KB.
@@ -240,6 +239,6 @@ const main = (argv = process.argv.slice(2), deps = {}) => {
 
 // CLI entry point: `node script/build/bundle-fuse.mjs [--root=<path>]`.
 // Guarded so importing this module has no side effects.
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta.url, process.argv[1])) {
   main();
 }
