@@ -51,17 +51,21 @@ class TestBaseControlRendering:
         assert sc._config["mode"] == "addr"
         assert fc._config["hide_self"] is False
 
-    def test_includes_runtime_js(self, base_map: folium.Map):
+    def test_injects_the_common_locale_tables(self, base_map: folium.Map):
         html = render_control(SearchControl())
-        # Locale tables are bundled once per map into window.foliplus.localeTables
-        assert '"locale.name": "English"' in html
-        assert '"locale.name": "中文"' in html
+        # Locale tables are bundled once per map into window.foliplus.localeTables.
+        # A shared key in both languages proves each table is present; the
+        # language is the table key, not a header inside it.
+        assert '"foliplus.close_label": "Close"' in html
+        assert '"foliplus.close_label": "关闭"' in html
 
-    def test_all_locale_tables_injected(self, base_map: folium.Map):
-        """All locale tables are injected into HTML by BaseControl.py."""
+    def test_all_languages_of_the_common_tables_are_injected(
+        self, base_map: folium.Map
+    ):
+        """Both language tables are injected into HTML by BaseControl.py."""
         html = render_control(SearchControl())
-        assert '"locale.code":"en"' in html or '"locale.code": "en"' in html
-        assert '"locale.code":"zh"' in html or '"locale.code": "zh"' in html
+        blob = html.split("window.foliplus.localeTables = ", 1)[1].split(";", 1)[0]
+        assert set(json.loads(blob)) == {"en", "zh"}
 
     def test_component_tables_injected(self, base_map: folium.Map):
         """Per-component locale tables are injected in the shared header."""

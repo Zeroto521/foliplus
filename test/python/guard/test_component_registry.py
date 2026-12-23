@@ -232,27 +232,20 @@ class TestPythonPackage:
         rows = _locale_table_rows(p.stem for p in (PKG / "locale").glob("*.json"))
         _assert_two_way(rows, controls, source="foliplus/locale/*.json")
 
-    def test_locale_tables_have_code_and_name(self, controls: set[str]):
-        """The language identity is declared once, in the common tables.
+    def test_locale_tables_exist_for_both_languages(self, controls: set[str]):
+        """Every control ships an en and a zh table so resolve_locale can pick one.
 
-        A component table takes its language from its filename, so it no longer
-        repeats locale.code/locale.name; test/python/guard/test_locale.py owns the
-        header single-source assertion. Here: common declares each language, and
-        every control still has both tables so resolve_locale can pick one.
+        A table's language is its filename and no table declares a language
+        header; test/python/guard/test_locale.py owns that rule. This test only
+        keeps the per-control registration complete.
         """
-        bad = []
-        for code in ("en", "zh"):
-            common = json.loads(
-                (PKG / "locale" / f"common.{code}.json").read_text(encoding="utf-8")
-            )
-            if common.get("locale.code") != code or not common.get("locale.name"):
-                bad.append(f"common.{code}.json")
-        for name in sorted(controls):
-            for code in ("en", "zh"):
-                path = PKG / "locale" / f"{name}.{code}.json"
-                if not path.is_file():
-                    bad.append(str(path.relative_to(ROOT)))
-        assert not bad, f"locale language identity missing: {bad}"
+        missing = [
+            str((PKG / "locale" / f"{name}.{code}.json").relative_to(ROOT))
+            for name in sorted(controls)
+            for code in ("en", "zh")
+            if not (PKG / "locale" / f"{name}.{code}.json").is_file()
+        ]
+        assert not missing, f"locale tables missing: {missing}"
 
 
 class TestJsRegistries:

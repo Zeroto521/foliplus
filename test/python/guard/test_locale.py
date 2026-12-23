@@ -132,7 +132,7 @@ def _load_merged_tables() -> dict[str, dict[str, str]]:
     Iterates over files directly (not via _load_tables) since _load_tables
     only keeps the last entry when multiple files share the same code. The
     language is the filename's last segment - the one source for a built-in
-    table (the language header lives only in common, see
+    table (no table carries a language header; see
     ``foliplus.locale._language_of``).
     """
     merged: dict[str, dict[str, str]] = {}
@@ -211,23 +211,21 @@ def _single_control_problems(
     return problems
 
 
-#: The language identity keys. Every component shares the identity, so it is
-#: declared once in ``common.<lang>.json``; a component table's language is its
-#: filename segment (``foliplus.locale._language_of``), never a repeated header.
+#: The language identity keys. No built-in table declares them: a table's
+#: language is its filename segment (``foliplus.locale._language_of``), and the
+#: JS runtime stamps ``locale.code`` onto the merged table it builds. Custom
+#: tables from ``LocaleConfig.from_json`` are external data and keep
+#: ``locale.code`` - they are not scanned here.
 _LANGUAGE_HEADER_KEYS = ("locale.name", "locale.code")
 
-#: The one language identity, per language. Pinned: a reworded or recoded
-#: common header is a user-visible drift, and a new language must state its
-#: identity here instead of shipping an untested one.
-_LANGUAGE_HEADERS = {
-    "en": {"locale.name": "English", "locale.code": "en"},
-    "zh": {"locale.name": "中文", "locale.code": "zh"},
-}
+#: The built-in languages. A new language adds its tables and this entry, so
+#: the scan cannot silently pass on a half-shipped language.
+_LANGUAGES = ("en", "zh")
 
-#: Component tables allowed to repeat a language header, with the reason. Empty:
-#: no component overrides the shared identity today. An entry keeps the explicit
-#: override mechanism (the runtime merge still lets a component table win) while
-#: making it a reviewed decision instead of a silent copy.
+#: Tables allowed to declare a language header, with the reason. Empty: no
+#: built-in table carries one. An entry keeps the explicit override mechanism
+#: (the runtime merge still lets a component table win) while making it a
+#: reviewed decision instead of a silent copy.
 _LANGUAGE_HEADER_OVERRIDES: dict[str, str] = {}
 
 
@@ -235,14 +233,13 @@ def _language_header_problems(
     tables: dict[str, dict[str, str]],
     overrides: dict[str, str] | None = None,
 ) -> list[str]:
-    """Problems with the language header: one source (common) and no drift.
+    """Problems with the language header: no built-in table declares one.
 
-    ``locale.name`` / ``locale.code`` identify the language and every component
-    shares that identity, so they are declared once in ``common.<lang>.json``.
-    A component table takes its language from its filename; repeating the header
-    there is a second source that can drift. A repeat is allowed only for a
-    filename in *overrides* (the explicit override mechanism), and the real
-    allowlist is checked for liveness separately.
+    A built-in table's language is its filename segment, and the JS runtime
+    derives ``locale.code`` from the resolved language key, so a header in any
+    table (common or component) is a second source that can drift. A header is
+    allowed only for a filename in *overrides* (the explicit override
+    mechanism), and the real allowlist is checked for liveness separately.
     """
     allowed = _LANGUAGE_HEADER_OVERRIDES if overrides is None else overrides
     problems: list[str] = []
@@ -250,26 +247,13 @@ def _language_header_problems(
         stem = Path(filename).stem
         if "." not in stem:
             continue
-        component = stem.split(".")[0]
-        lang = stem.rsplit(".", 1)[-1]
         present = [key for key in _LANGUAGE_HEADER_KEYS if key in table]
-        if component == "common":
-            expected = _LANGUAGE_HEADERS.get(lang)
-            if expected is None:
-                problems.append(f"{filename}: no pinned language identity")
-                continue
-            for key, value in expected.items():
-                if table.get(key) != value:
-                    problems.append(
-                        f"{filename}: {key} {table.get(key)!r} != {value!r}"
-                    )
-            continue
         if not present:
             continue
         if not allowed.get(filename, "").strip():
             problems.append(
-                f"{filename}: duplicates the language header {present}; it "
-                f"belongs to common.{lang}.json"
+                f"{filename}: declares the language header {present}; the "
+                "filename is the language"
             )
     return problems
 
@@ -425,8 +409,6 @@ class TestLocaleConfig:
     def test_no_unused_keys_in_tables(self):
         """Every locale key must be referenced in JS files (no dead keys)."""
         locale_keys = set(_TABLES["en"].keys())
-        # Remove internal keys
-        locale_keys -= set(_LANGUAGE_HEADER_KEYS)
         unused = locale_keys - _JS_USED_KEYS
         assert not unused, (
             f"Unused locale keys (not in _JS_USED_KEYS): {unused}\n"
@@ -497,58 +479,48 @@ class TestLocaleConfig:
 
 
 class TestLanguageHeaderSingleSource:
-    """B3: the language identity is declared once, in the common tables."""
+    """The language identity has one source: the filename (and the JS runtime)."""
 
-    def test_language_header_lives_only_in_common(self):
-        """Real scan of every shipped table: common owns the header, no copy."""
+    def test_no_builtin_table_declares_a_language_header(self):
+        """Real scan of every shipped table: common has no header either."""
         tables = _tables_by_file()
         # Non-empty pin: the scan cannot pass by scanning nothing.
         assert {"common.en.json", "common.zh.json"} <= set(tables)
         assert _language_header_problems(tables) == []
 
-    def test_every_component_table_is_in_a_pinned_language(self):
-        """A component file's language is its filename segment; all are pinned."""
+    def test_every_table_is_in_a_pinned_language(self):
+        """A table's language is its filename segment; all are pinned."""
         tables = _tables_by_file()
-        component_files = [name for name in tables if not name.startswith("common.")]
-        assert component_files
-        assert {Path(name).stem.rsplit(".", 1)[-1] for name in component_files} == set(
-            _LANGUAGE_HEADERS
+        assert tables
+        assert {Path(name).stem.rsplit(".", 1)[-1] for name in tables} == set(
+            _LANGUAGES
         )
 
-    def test_merged_runtime_table_keeps_the_old_header(self):
-        """The JS merge (common -> component) resolves the header each table
-        used to carry, with the same value, for every component."""
-        for lang, expected in _LANGUAGE_HEADERS.items():
-            common = json.loads(
-                (_LOCALE_DIR / f"common.{lang}.json").read_text(encoding="utf-8")
-            )
-            for component, langs in _load_component_tables().items():
-                merged = {**common, **langs.get(lang, {})}
-                for key, value in expected.items():
-                    assert merged.get(key) == value, f"{component}.{lang}: {key}"
+    def test_the_loaders_group_by_filename(self):
+        """Neither loader needs a header to group the tables."""
+        common = _load_tables("common.*.json")
+        assert set(common) == set(_LANGUAGES)
+        assert all("locale.code" not in table for table in common.values())
+        component = _load_component_tables()
+        assert component
+        for langs in component.values():
+            assert set(langs) <= set(_LANGUAGES)
+            assert all("locale.code" not in table for table in langs.values())
 
-    def test_duplicated_header_in_a_component_is_red(self):
+    def test_a_component_header_is_red(self):
         """Counter-proof: a component copy is reported as a second source."""
         tables = _tables_by_file()
         tables["ScaleControl.en.json"]["locale.code"] = "en"
         tables["ScaleControl.en.json"]["locale.name"] = "English"
         problems = _language_header_problems(tables)
-        assert any(
-            p.startswith("ScaleControl.en.json: duplicates") for p in problems
-        ), problems
+        assert any(p.startswith("ScaleControl.en.json:") for p in problems), problems
 
-    def test_drifted_common_header_is_red(self):
-        """Counter-proof: a changed common identity is reported, not ignored."""
+    def test_a_common_header_is_red(self):
+        """Counter-proof: a header in common is reported too."""
         tables = _tables_by_file()
-        tables["common.zh.json"]["locale.code"] = "en"
+        tables["common.zh.json"]["locale.name"] = "中文"
         problems = _language_header_problems(tables)
         assert any(p.startswith("common.zh.json:") for p in problems), problems
-
-    def test_missing_common_header_is_red(self):
-        """Counter-proof: dropping the header from common cannot pass."""
-        tables = _tables_by_file()
-        del tables["common.en.json"]["locale.name"]
-        assert _language_header_problems(tables)
 
     def test_override_is_the_explicit_mechanism(self):
         """A component header is allowed only through a reasoned allowlist."""
@@ -575,7 +547,7 @@ class TestLanguageHeaderSingleSource:
             assert any(
                 problem.startswith(f"{filename}:")
                 for problem in reported_without_overrides
-            ), f"stale override: {filename} suppresses no reported duplicate"
+            ), f"stale override: {filename} suppresses no reported header"
         assert _language_header_problems(tables) == []
 
 
@@ -756,8 +728,8 @@ class TestLoadBuiltinTables:
     def test_load_component_tables_skips_edge_cases(self, locale_dir: Path):
         """A no-dot file, an empty language segment, and common.* are skipped.
 
-        A header is no longer required: the filename names the language, and the
-        header lives in common (see foliplus.locale._language_of).
+        A header is not required: the filename names the language (see
+        foliplus.locale._language_of).
         """
         (locale_dir / "README.json").write_text('{"hello": "world"}', encoding="utf-8")
         (locale_dir / "HeatmapControl.xx.json").write_text(

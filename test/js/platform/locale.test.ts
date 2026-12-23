@@ -115,10 +115,11 @@ describe("resolveLocaleCode", () => {
 
 describe("createTranslator", () => {
   beforeEach(() => {
-    // Common tables injected into the runtime global.
+    // Common tables injected into the runtime global. No locale.code: the
+    // language is the table key, and createTranslator stamps the code.
     window.foliplus.localeTables = {
-      en: { ok: "OK", greeting: "Hello", "locale.code": "en" },
-      zh: { ok: "确定", greeting: "你好", "locale.code": "zh" },
+      en: { ok: "OK", greeting: "Hello" },
+      zh: { ok: "确定", greeting: "你好" },
     };
     // Component tables injected once per map. A component table carries no
     // locale.code: its language is the key it is injected under, and the

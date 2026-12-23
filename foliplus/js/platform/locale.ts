@@ -25,10 +25,9 @@ type LocaleConfig = {
  * referrer URL, document URL path, HTML lang attribute, and browser language.
  * Defaults to `en` when no table matches.
  *
- * Returns the key, not the table: a built-in component table no longer repeats
- * the `locale.code` header (it lives in the common tables), so the language is
- * the key the table was injected under. An explicit CONFIG code is handled by
- * `resolveLocaleCode` before detection runs.
+ * Returns the key, not the table: no built-in table carries a `locale.code`
+ * header, so the language is the key the table was injected under. An explicit
+ * CONFIG code is handled by `resolveLocaleCode` before detection runs.
  */
 const resolveLocaleKey = (tables: LocaleTables | null): string | null => {
   if (!tables) return null;

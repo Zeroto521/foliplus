@@ -329,9 +329,9 @@ new ${name}({ position: CONFIG.position }).addTo(map);
 `,
   );
 
-  // The language header (locale.name / locale.code) lives only in the common
-  // tables; a component table carries its own keys and takes its language from
-  // the filename (foliplus/locale/__init__._language_of).
+  // No language header: a table takes its language from the filename
+  // (foliplus/locale/__init__._language_of), and locale.name / locale.code are
+  // not written into the built-in tables at all.
   for (const code of ["en", "zh"]) {
     files.set(
       `foliplus/locale/${name}.${code}.json`,

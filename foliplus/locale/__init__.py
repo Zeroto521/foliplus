@@ -40,12 +40,11 @@ def _language_of(path: Path) -> str:
     """The language a built-in table declares: the last filename segment.
 
     ``common.en.json`` -> ``en``, ``HeatmapControl.zh.json`` -> ``zh``. The
-    filename is the one source of a built-in table's language: the
-    ``locale.name`` / ``locale.code`` header lives only in the common tables
-    (it is the language identity shared by every component), so no component
-    table repeats it. A custom table from :meth:`LocaleConfig.from_json` is
-    different - it is external data with no filename convention, so it keeps
-    carrying ``locale.code``.
+    filename is the one source of a built-in table's language: no built-in
+    table carries a ``locale.name`` / ``locale.code`` header (the JS runtime
+    stamps ``locale.code`` onto the merged table it builds). A custom table
+    from :meth:`LocaleConfig.from_json` is different - it is external data
+    with no filename convention, so it keeps carrying ``locale.code``.
     """
     return path.stem.rsplit(".", 1)[-1]
 
@@ -185,9 +184,9 @@ def resolve_locale(locale: str | LocaleConfig | None, component: str) -> LocaleC
                 f"unsupported locale {locale!r} for {component}; "
                 f"available: {list(tables)}"
             )
-        # The table carries no locale.code header (only common does), so the
-        # requested language is the config's language: `.code` then answers the
-        # language even though the component table does not repeat it.
+        # No built-in table carries a locale.code header, so the requested
+        # language is the config's language: `.code` then answers the language
+        # even though the table does not declare it.
         obj = LocaleConfig(language=locale)
         obj._strings = dict(tables[locale])
         return obj
