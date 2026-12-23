@@ -174,6 +174,9 @@ function makeManager(
     }),
     getBounds: vi.fn(),
     getZoom: vi.fn(),
+    getSize: vi.fn(() => ({ x: 800, y: 600 })),
+    getPixelOrigin: vi.fn(() => ({ x: 0, y: 0 })),
+    containerPointToLayerPoint: vi.fn(() => ({ x: 0, y: 0 })),
     on: vi.fn(),
     off: vi.fn(),
   };
