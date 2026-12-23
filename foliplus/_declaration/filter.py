@@ -8,7 +8,9 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal
 
 from .key import FILTER_KEY, MEASURE_TYPE_FIELD
-from .warning import warn_filter, warn_foliplus
+from .paint import trim_declared_string
+from .reader import warn_declaration
+from .warning import warn_filter
 
 #: The filter's kind discriminator (a declared filter is a range or an enum).
 FilterKind = Literal["range", "enum"]
@@ -120,15 +122,19 @@ def enum_atom(
     report = report or (lambda message, _reason: warn_filter(message))
     values: list[str] = []
     for item in raw:
-        if not isinstance(item, str) or not item.strip():
+        value = trim_declared_string(item) if isinstance(item, str) else ""
+        if not value:
             report(
                 f"{owner}: filter= list entries must be non-empty strings; "
                 f"got {item!r}; ignored",
                 f"non-string-entry:{item!r}",
             )
             return None
-        if item not in values:
-            values.append(item)
+        # Store the trimmed name the emptiness check judged: a padded entry
+        # would otherwise reach the runtime and fail its closed vocabulary
+        # while looking valid here.
+        if value not in values:
+            values.append(value)
     if not values:
         report(
             f"{owner}: filter= is an empty list, which would mean no filter; ignored",
@@ -232,20 +238,29 @@ def normalise_layer_filter(
     if raw is None:
         return None
 
-    where = f"{owner}: {subject}" if subject else owner
     declared = source or f"foliplus[{FILTER_KEY!r}]"
 
     def reject(message: str, reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:filter:{reason}"
-        warn_foliplus(note, f"{where} declares {declared} {message} - ignored")
+        warn_declaration(
+            owner,
+            subject,
+            kind=FILTER_KEY,
+            reason=reason,
+            message=message,
+            target=declared,
+        )
 
     if not isinstance(raw, Mapping):
         reject(f"as {type(raw).__name__}; expected a mapping", "shape")
         return None
-    field = raw.get("field")
-    if not isinstance(field, str) or not field.strip():
+    raw_field = raw.get("field")
+    if not isinstance(raw_field, str) or not trim_declared_string(raw_field):
         reject("without a non-empty 'field' string", "field")
         return None
+    # One trim for the check and the AST: the runtime matches the field name
+    # exactly, so storing a padded spelling would carry whitespace the check
+    # already treated as absent.
+    field = trim_declared_string(raw_field)
     extra = sorted(
         (key for key in raw if key not in {"field", "min", "max", "values"}),
         key=repr,

@@ -6,10 +6,10 @@ per-layer label block. The verdict rule
 is shared: a malformed declaration is reported once and then treated exactly
 like "not declared", never as a reason to hide data or take the page down.
 
-Each declaration family lives in its own module (key, warning, zoom_range,
-filter, paint/fill, folder, label, marker, opacity, face); this package
-re-exports the whole public surface, so foliplus._declaration.<name> keeps
-working for every consumer.
+Each declaration family lives in its own module (key, warning, reader,
+zoom_range, filter, paint/fill, folder, label, marker, opacity, face); this
+package re-exports the whole public surface, so foliplus._declaration.<name>
+keeps working for every consumer.
 """
 
 from __future__ import annotations

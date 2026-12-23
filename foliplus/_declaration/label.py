@@ -31,7 +31,8 @@ from collections.abc import Mapping
 from typing import Literal, get_args
 
 from .key import LABEL_KEY
-from .paint import _declared_hex
+from .paint import _declared_hex, trim_declared_string
+from .reader import declaration_site, make_rejector
 from .warning import warn_foliplus
 
 #: The number formats a declared format may name: the one Python declaration of
@@ -94,15 +95,7 @@ def normalise_label(
     if raw is None:
         return None
 
-    where = f"{owner}: {subject}" if subject else owner
-    declared = source or f"foliplus[{LABEL_KEY!r}]"
-
-    def reject(reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:label:{reason}"
-        warn_foliplus(
-            note,
-            f"{where} declares {declared} {reason} - ignored",
-        )
+    reject = make_rejector(owner, subject, kind=LABEL_KEY, source=source)
 
     if not isinstance(raw, Mapping):
         reject(f"as {type(raw).__name__}; expected a mapping")
@@ -120,12 +113,15 @@ def normalise_label(
         field = raw["field"]
         if not isinstance(field, str):
             reject(f"with a field {field!r}; expected a non-empty string")
-        elif not field.strip():
+        elif not trim_declared_string(field):
             reject(
                 "with an empty or whitespace-only field; expected a non-empty string"
             )
         else:
-            record["field"] = field.strip()
+            # One trim for the emptiness check and the stored value: the JS
+            # reader receives the same string the check judged, and the shared
+            # set (not host str.strip) is what both stacks trim.
+            record["field"] = trim_declared_string(field)
 
     if "format" in raw:
         fmt = raw["format"]
@@ -165,7 +161,9 @@ def normalise_label(
                     note = f"{owner}:{subject or '-'}:label:size:{value}"
                     warn_foliplus(
                         note,
-                        f"{where} declares {declared} with a size {value}; "
+                        f"{declaration_site(owner, subject)} declares "
+                        f"{source or f'foliplus[{LABEL_KEY!r}]'} "
+                        f"with a size {value}; "
                         f"expected {LABEL_SIZE_MIN} to {LABEL_SIZE_MAX} - "
                         f"clamped to {clamped:g}",
                     )

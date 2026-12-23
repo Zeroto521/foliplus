@@ -5,12 +5,12 @@ from __future__ import annotations
 import math
 import numbers
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from typing import Any, Literal
 
 from .._whitespace import trim_shared_whitespace
 from .key import BORDER_KEY
-from .warning import caller_stacklevel, warn_foliplus
+from .reader import ModeShell, make_rejector, parse_mode_shell
 
 #: The CSS hex shapes a declared marker chassis colour may take (#rgb or
 #: #rrggbb). The shape is validated here so a malformed hex warns at
@@ -22,6 +22,18 @@ from .warning import caller_stacklevel, warn_foliplus
 #: shape the other must widen too or a hex one side paints the other
 #: rejects.
 _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
+
+#: The border declaration's vocabulary. Only the words and the per-mode extras
+#: differ from fill's shell; the parse itself is shared (reader.py).
+_BORDER_SHELL = ModeShell(
+    modes=("follow_fill", "value", "solid", "original"),
+    value_keys=("field", "method", "classes", "scheme", "kind"),
+    extra_keys=("color", "weight"),
+    missing_hint=(
+        "without a mode or a field; expected {'mode': 'follow_fill'}, "
+        "{'field': ...} or {'color': ...}"
+    ),
+)
 
 
 def _expand_hex(name: str) -> str:
@@ -163,78 +175,15 @@ def normalise_border(
     fill's fields), so Python can never be stricter or looser than JS on what
     an author may write.
     """
-    if raw is None:
+    reject = make_rejector(owner, subject, kind=BORDER_KEY, source=source)
+    parsed = parse_mode_shell(raw, _BORDER_SHELL, reject)
+    if parsed is None:
         return None
-
-    where = f"{owner}: {subject}" if subject else owner
-    declared = source or f"foliplus[{BORDER_KEY!r}]"
-
-    def reject(reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:border:{reason}"
-        warn_foliplus(
-            note,
-            f"{where} declares {declared} {reason} - ignored",
-        )
-
-    if not isinstance(raw, Mapping):
-        reject(f"as {type(raw).__name__}; expected a mapping")
-        return None
-
-    VALUE_KEYS = ("field", "method", "classes", "scheme", "kind")
-    MODE_LITERALS = ("follow_fill", "value", "solid", "original")
-    allowed = {"mode", "color", "weight", *VALUE_KEYS}
-    for key in sorted((key for key in raw if key not in allowed), key=repr):
-        reject(
-            f"with unknown key {key!r}; expected only "
-            f"{', '.join(sorted(allowed, key=repr))}"
-        )
-
-    has_field = "field" in raw
-    mode = raw.get("mode")
-
-    if mode is None:
-        if has_field:
-            mode = "value"
-        elif "color" in raw or "weight" in raw:
-            # The panel's solid row is colour + width; a declaration naming
-            # either (or both) is the solid read-time default.
-            mode = "solid"
-        else:
-            reject(
-                "without a mode or a field; expected {'mode': 'follow_fill'}, "
-                "{'field': ...} or {'color': ...}"
-            )
-            return None
-    elif mode not in MODE_LITERALS:
-        reject(
-            f"with a mode {mode!r}; expected 'follow_fill', 'value', "
-            "'solid' or 'original'"
-        )
-        return None
-
-    if mode != "value":
-        if has_field:
-            reject(f"with a field; {mode!r} contradicts a value-mode field")
-            return None
-        extra = [key for key in VALUE_KEYS if key != "field" and key in raw]
-        if extra:
-            reject(f"with {', '.join(extra)}; {mode!r} does not classify by value")
-            return None
-    elif not has_field:
-        reject("with a mode 'value' but no field; value mode requires a field")
-        return None
-
-    if mode != "solid" and "color" in raw:
-        reject(f"with a color; {mode!r} contradicts a solid colour")
-        return None
-
-    record: dict[str, object] = {"mode": mode}
-    if mode == "value":
-        record["field"] = raw["field"]
-    color = _declared_hex(raw.get("color"), reject)
+    record, declared = parsed
+    color = _declared_hex(declared.get("color"), reject)
     if color is not None:
         record["color"] = color
-    weight = _declared_weight(raw.get("weight"), reject)
+    weight = _declared_weight(declared.get("weight"), reject)
     if weight is not None:
         record["weight"] = weight
     return record
