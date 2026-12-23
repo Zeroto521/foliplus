@@ -55,3 +55,50 @@ ICON_KEY = "icon"
 #: sub-dimension (colorOpacity) rides one nested mapping. The chassis COLOUR is
 #: the top-level marker_color declaration, not a face sub-key.
 MARKER_KEY = "marker"
+
+# ── Mode-shell vocabulary ─────────────────────────────────────────────────
+# fill and border share one shell shape (reader.ModeShell): a mode switch, a
+# flat value form and per-mode paint extras. These are the author-facing words
+# of that shape. The JS readers list the same words in
+# control/LayerControl/declared/{parse,fill}.ts; twinLiteralSync pins the twins.
+
+#: The mode-shell keys, in the JS border reader's KNOWN_KEYS order: the mode
+#: switch, the flat value form, the value-mode schema keys, the solid colour
+#: and the border weight. One tuple is the source; the names below alias it so
+#: no reader spells a shell key by hand.
+SHELL_KEYS = (
+    "mode",
+    "field",
+    "method",
+    "classes",
+    "scheme",
+    "kind",
+    "color",
+    "weight",
+)
+(
+    MODE_KEY,
+    FIELD_KEY,
+    METHOD_KEY,
+    CLASSES_KEY,
+    SCHEME_KEY,
+    KIND_KEY,
+    COLOR_KEY,
+    WEIGHT_KEY,
+) = SHELL_KEYS
+
+#: The mode words a shell may name: fill takes solid/value/original, border
+#: additionally takes follow_fill (its paint follows the fill's).
+MODE_VALUE = "value"
+MODE_SOLID = "solid"
+MODE_ORIGINAL = "original"
+MODE_FOLLOW_FILL = "follow_fill"
+
+#: The value-mode schema keys, in the JS reader's order.
+VALUE_KEYS = (FIELD_KEY, METHOD_KEY, CLASSES_KEY, SCHEME_KEY, KIND_KEY)
+#: The fill shell's modes and its paint extras (colour + opacity).
+FILL_MODES = (MODE_SOLID, MODE_VALUE, MODE_ORIGINAL)
+FILL_EXTRA_KEYS = (COLOR_KEY, OPACITY_KEY)
+#: The border shell's modes and its paint extras (colour + stroke width).
+BORDER_MODES = (MODE_FOLLOW_FILL, MODE_VALUE, MODE_SOLID, MODE_ORIGINAL)
+BORDER_EXTRA_KEYS = (COLOR_KEY, WEIGHT_KEY)
