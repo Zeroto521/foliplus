@@ -57,7 +57,7 @@
     "pako": "^3.0.2",
     "postcss": "^8.5.26",
     "postcss-nesting": "^14.0.1",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "sonda": "^0.14.0",
     "svgo": "^4.0.2",
     "tinyglobby": "^0.2.17",
