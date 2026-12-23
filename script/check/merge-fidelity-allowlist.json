@@ -462,6 +462,6 @@
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "The merge keeps main's 475 and adds this branch's two production modules (platform/object.ts, ui/style/declaredFace.ts); the pin is recomputed from the guard's own walk to the measured 477. No main hunk is reverted.",
-    "mainBlob": "dd11d38b20f9aef1b0243a3aa1e65b30a9f60f89"
+    "mainBlob": "5dbf6922efeb28cb2b473ed6358b4a15a97c2030"
   }
 ]
