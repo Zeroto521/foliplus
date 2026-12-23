@@ -1,5 +1,6 @@
 // test/js/guard/control-logger-name — every control logger takes its prefix
-// from the runtime CONFIG.name, never from a hardcoded control name.
+// from the runtime CONFIG.name, never from a hardcoded control name, and no
+// shared ui logger claims a component's name.
 //
 // platform/log.ts states the contract: components pass CONFIG.name; only
 // shared modules that take a caller name keep a parameterised one. A literal
@@ -9,14 +10,18 @@
 // follow. The static scan catches new literals; the read-time probes prove the
 // current sites name their logger from the injected/ambient CONFIG.name when
 // the diagnostic fires (a sentinel name no control has is installed first).
+// The ui tree is shared by every component, so a component name there is
+// always wrong; it is checked against the same generated roster.
 //
 // Allowlist: exact `file:literal` entries with the reason the hardcoded name
 // is correct there. An entry that no longer matches a violation is stale and
 // fails, so the list cannot outlive its bug.
+import { type LoggerLiteral, literalLoggers } from "./shared/loggerScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
 import { describe, expect, it, vi } from "vitest";
+import { COMPONENTS } from "#core/lifecycle/index.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
 
 const ROOT = resolve(".");
@@ -26,36 +31,7 @@ const CONTROL_ROOT = "foliplus/js/control";
 const SENTINEL = "SentinelControl";
 
 // ── Static scan ─────────────────────────────────────────────────────────────
-
-type LoggerLiteral = { file: string; line: number; literal: string };
-
-/** The first-argument string literals of every createLogger(...) in source,
- *  including a no-arg thunk that only returns a literal (`() => "Name"` or
- *  `() => { return "Name"; }`). */
-const literalLoggerArgs = (source: string): { index: number; literal: string }[] => {
-  const found: { index: number; literal: string }[] = [];
-  const re =
-    /createLogger\(\s*(?:\(\s*\)\s*=>\s*(?:\{\s*return\s+)?)?(["'`])([^"'`]*)\1/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(source)) !== null) {
-    // An interpolated template is a dynamic name, not a hardcoded one.
-    if (match[1] === "`" && match[2].includes("${")) continue;
-    found.push({ index: match.index, literal: match[2] });
-  }
-  return found;
-};
-
-const lineOf = (source: string, index: number): number =>
-  source.slice(0, index).split("\n").length;
-
-const literalLoggers = (sources: ReadonlyMap<string, string>): LoggerLiteral[] =>
-  [...sources].flatMap(([file, source]) =>
-    literalLoggerArgs(source).map(({ index, literal }) => ({
-      file,
-      line: lineOf(source, index),
-      literal,
-    })),
-  );
+// The literal reader is shared with no-generic-logger-name (shared/loggerScan).
 
 /** Exact `file:literal` exemptions, each with the reason a hardcoded name is
  *  correct there. Empty today: every control logger is CONFIG.name-derived. */
@@ -161,6 +137,98 @@ describe("control logger names", () => {
         "foliplus/js/control/DemoControl/ui/gone.ts:DemoControl": "removed module",
       }),
     ).toEqual(["foliplus/js/control/DemoControl/ui/gone.ts:DemoControl"]);
+  });
+});
+
+// ── UI tree ────────────────────────────────────────────────────────────────
+// The ui engine is shared by every component, so a component name in a ui
+// logger is always wrong: the message would name one consumer of a primitive
+// that serves all of them (the slider once logged as [LayerControl]).
+
+const UI_ROOT = "foliplus/js/ui";
+
+/** The shipped component roster: the one list of names a logger must not
+ *  claim. Derived from the generated registry, never a second hand-kept list. */
+const COMPONENT_NAMES: ReadonlySet<string> = new Set(Object.keys(COMPONENTS));
+
+/** Exact `file:literal` exemptions for the component-name rule. Empty: no
+ *  shared module logs under a component's name. */
+const COMPONENT_ALLOWLIST: Readonly<Record<string, string>> = {};
+
+const componentNamed = (violations: LoggerLiteral[]): LoggerLiteral[] =>
+  violations.filter(violation => COMPONENT_NAMES.has(violation.literal));
+
+const unallowedComponent = (
+  violations: LoggerLiteral[],
+  allow: Readonly<Record<string, string>> = COMPONENT_ALLOWLIST,
+): LoggerLiteral[] =>
+  componentNamed(violations).filter(violation => !(keyOf(violation) in allow));
+
+const staleComponentAllowlist = (
+  violations: LoggerLiteral[],
+  allow: Readonly<Record<string, string>> = COMPONENT_ALLOWLIST,
+): string[] =>
+  Object.keys(allow).filter(
+    key => !componentNamed(violations).some(violation => keyOf(violation) === key),
+  );
+
+const UI_FILES = globSync({ cwd: ROOT, patterns: [`${UI_ROOT}/**/*.ts`] })
+  .map(rel => rel.split("\\").join("/"))
+  .sort();
+
+const UI_SOURCES = new Map(
+  UI_FILES.map(rel => [rel, readFileSync(resolve(ROOT, rel), "utf8")]),
+);
+
+const SHARED_SOURCES = new Map([...CONTROL_SOURCES, ...UI_SOURCES]);
+
+describe("ui logger names", () => {
+  it("scans the ui tree", () => {
+    expect(UI_FILES.length).toBeGreaterThan(30);
+  });
+
+  it("no ui or control module names a logger after a component", () => {
+    expect(unallowedComponent(literalLoggers(SHARED_SOURCES))).toEqual([]);
+  });
+
+  it("the component allowlist is live: no stale entry, every reason non-empty", () => {
+    const violations = literalLoggers(SHARED_SOURCES);
+    expect(staleComponentAllowlist(violations)).toEqual([]);
+    for (const [key, reason] of Object.entries(COMPONENT_ALLOWLIST)) {
+      expect(reason.trim().length, `${key} needs a reason`).toBeGreaterThan(0);
+    }
+  });
+
+  it("teeth: a component name is a violation direct or in a thunk; module and dynamic names are not", () => {
+    const injected = new Map([
+      ["foliplus/js/ui/probe/direct.ts", 'const log = createLogger("LayerControl");'],
+      [
+        "foliplus/js/ui/probe/thunk.ts",
+        'const log = createLogger(() => "HeatmapControl");',
+      ],
+      ["foliplus/js/ui/probe/module.ts", 'const log = createLogger("slider");'],
+      ["foliplus/js/ui/probe/lazy.ts", "const log = createLogger(() => CONFIG.name);"],
+      ["foliplus/js/ui/probe/injected.ts", "const log = this.env.log;"],
+      [
+        "foliplus/js/control/DemoControl/ui/panel.ts",
+        'const log = createLogger("MeasureControl");',
+      ],
+    ]);
+    expect(componentNamed(literalLoggers(injected)).map(v => v.literal)).toEqual([
+      "LayerControl",
+      "HeatmapControl",
+      "MeasureControl",
+    ]);
+    const allow = {
+      "foliplus/js/ui/probe/direct.ts:LayerControl": "probe needs a fixed name",
+    };
+    expect(unallowedComponent(literalLoggers(injected), allow)).toHaveLength(2);
+    expect(
+      staleComponentAllowlist(literalLoggers(injected), {
+        ...allow,
+        "foliplus/js/ui/probe/gone.ts:LayerControl": "removed probe",
+      }),
+    ).toEqual(["foliplus/js/ui/probe/gone.ts:LayerControl"]);
   });
 });
 

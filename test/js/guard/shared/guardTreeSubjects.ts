@@ -9,7 +9,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "component-identity-stem":
     "each control declares one identity stem; the derived namespace, id prefix and storage suffix stay one set and no override goes stale",
   "control-logger-name":
-    "control loggers take their prefix from CONFIG.name; no hardcoded control name or generic foliplus literal, with a live allowlist",
+    "control loggers take their prefix from CONFIG.name and shared ui loggers never claim a component name; no hardcoded control name or generic foliplus literal, with a live allowlist",
   "control-multiplicity":
     "one first-party control instance per map: every defineControl caller is a roster entry inheriting one owner policy, multi is an exact empty allowlist, and the first-party default stays single while public registerOwner stays multi",
   "event-producer-boundary":
@@ -297,6 +297,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "not.toThrow alone is not a coverage claim: new occurrences are banned, exemptions need a reason and a real assertion, and the always-true resolves/rejects form is forbidden",
   "throw-prefix":
     "every production Error throw carries its module's [name] prefix via log.msg or an already-prefixed message; pure model/resolve invariants are an exact, stale-checked allowlist",
+  "no-direct-console":
+    "console output exists only in platform/log.ts; every other production module reports through a Logger",
+  "no-generic-logger-name":
+    "a logger names its producer: the library-wide foliplus name is allowed only by an exact, stale-checked cross-stack allowlist",
 };
 
 export { GUARD_TREE_SUBJECTS };
