@@ -925,7 +925,7 @@ class LayerController implements LayerAPI {
    *  so the layer-stamp reverse edge is updated in the same step; mutating
    *  this view directly would desynchronise the pair. */
   get surfaces(): ReadonlyMap<string, LayerSurface> {
-    return this.surfaceIndex.byId;
+    return this.surfaceIndex.surfaces;
   }
 
   /** Ordered layers (read-only view; always reflects the registry). */

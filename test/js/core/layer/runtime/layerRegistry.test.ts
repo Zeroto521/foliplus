@@ -11,6 +11,13 @@ import {
   normalizeFolderName,
 } from "#core/layer/index.js";
 
+/** Test-only handle on the private index: `commitItems` owns it, and both the
+ *  repair backstop and the derived-invariant matrix check the map itself rather
+ *  than only its public getters. A production seam for this would be a second
+ *  writer outside `commitItems` (which the multi-write guard rejects). */
+const byIdOf = (reg: LayerRegistry): Map<string, LayerRecord> =>
+  (reg as unknown as { byId: Map<string, LayerRecord> }).byId;
+
 describe("LayerRegistry", () => {
   let registry: LayerRegistry;
 
@@ -369,7 +376,7 @@ describe("LayerRegistry", () => {
       // and the upsert is re-applied against the rebuilt state.
       registry.replace([]);
       const ghost = { id: "overlay1", role: "overlay" } as unknown as LayerRecord;
-      registry.byId.set("overlay1", ghost);
+      byIdOf(registry).set("overlay1", ghost);
       const recovered = registry.createLayerInfo({ id: "overlay1", name: "Recovered" });
       registry.upsert(recovered);
 
@@ -389,7 +396,7 @@ describe("LayerRegistry", () => {
       // instead of appending a second entry with the same id.
       const stale = registry.get("overlay1")!;
       registry.replace([registry.createLayerInfo({ id: "overlay1", name: "Live" })]);
-      registry.byId.set("overlay1", stale);
+      byIdOf(registry).set("overlay1", stale);
       const updated = registry.createLayerInfo({ id: "overlay1", name: "Updated" });
       registry.upsert(updated);
 
@@ -528,7 +535,7 @@ describe("LayerRegistry", () => {
       // The list is the truth: an id that only the index knows is returned to
       // the caller and committed away, never left as a ghost.
       const ghost = { id: "ghost", role: "overlay" } as unknown as LayerRecord;
-      registry.byId.set("ghost", ghost);
+      byIdOf(registry).set("ghost", ghost);
       expect(registry.remove("ghost")).toBe(ghost);
       expect(registry.get("ghost")).toBeUndefined();
       expect(registry.size).toBe(3);
@@ -754,6 +761,22 @@ describe("LayerRegistry", () => {
       ).toThrow(/partition/);
       expect(registry.size).toBe(3);
     });
+
+    it("refuses to replace before the role ladder is known", () => {
+      // Registration order (base first) is not doc order: until
+      // normalizeGroups establishes the ladder, a full replacement cannot
+      // prove it keeps the partition.
+      const r = new LayerRegistry([
+        { id: "base1", role: "base" },
+        { id: "overlay1", role: "overlay" },
+      ] as unknown as LayerRecord[]);
+      expect(() => r.replace([r.get("overlay1")!])).toThrow(/partition/);
+
+      r.normalizeGroups(["overlay1", "base1"]);
+      expect(r.firstBaseIdx).toBe(1);
+      r.replace([r.get("overlay1")!, r.get("base1")!]);
+      expect(r.size).toBe(2);
+    });
   });
 
   describe("indexOf", () => {
@@ -929,7 +952,7 @@ describe("LayerRegistry layerIds", () => {
       () => {
         const reg = new LayerRegistry([info("a")]);
         reg.replace([]);
-        reg.byId.set("a", info("a"));
+        byIdOf(reg).set("a", info("a"));
         return reg;
       },
       reg => void reg.upsert(info("a")),
@@ -969,7 +992,7 @@ describe("LayerRegistry derived invariants", () => {
 
   const snapshotOf = (reg: LayerRegistry): DerivedIndexSnapshot<LayerRecord> => ({
     list: reg.items,
-    byId: reg.byId,
+    byId: byIdOf(reg),
     idsView: reg.layerIds,
     positionById: positionsOf(reg),
     firstBaseIdx: reg.firstBaseIdx,
@@ -1031,7 +1054,7 @@ describe("LayerRegistry derived invariants", () => {
   it("detects an index-only ghost and agrees again after the repair", () => {
     const reg = new LayerRegistry([info("a")]);
     reg.replace([]);
-    reg.byId.set("a", info("a"));
+    byIdOf(reg).set("a", info("a"));
 
     // The injected ghost is exactly the defect the repair branch exists for:
     // one id in the index with no list row. The helper must see it.
@@ -1047,7 +1070,7 @@ describe("LayerRegistry derived invariants", () => {
     const reg = new LayerRegistry([info("a")]);
     const stale = reg.get("a")!;
     reg.replace([reg.createLayerInfo({ id: "a", name: "live" })]);
-    reg.byId.set("a", stale);
+    byIdOf(reg).set("a", stale);
 
     expect(() => agree(reg, "stale owner")).toThrow(/not list\[0\]/);
 

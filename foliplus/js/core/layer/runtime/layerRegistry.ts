@@ -126,7 +126,7 @@ const carrierFor = (
  * **Internal (Manager only, not for external use):**
  *   `createLayerInfo` / `upsert` / `prepend` / `insertAt` / `remove`
  *   `moveToFront` / `replace` / `clear` / `normalizeGroups`
- *   `canReorderBetween` / `byId` / `view`
+ *   `canReorderBetween` / `view`
  *
  * External callers must use the Manager API for mutations:
  *   `api.registerLayer({...})`   — insert/update
@@ -147,17 +147,20 @@ class LayerRegistry {
    *  the codebase Jinja-inert means nobody has to know which bundle a module
    *  ends up in. */
   private list: LayerRecord[];
-  /** id → entry. Rebuilt from the list by every commit; never a second source. */
-  byId: Map<string, LayerRecord>;
+  /** id → entry. Rebuilt from the list by every commit; never a second source,
+   *  and private so no caller can write it behind the commit. Reads go through
+   *  `get` / `has` / `touch` / `indexOfId`. */
+  private byId: Map<string, LayerRecord>;
   /** id → live array position. Rebuilt by every commit so the drag hot path
    *  resolves a row without an O(N) scan per event. */
   private positionById: Map<string, number>;
   private baseIndex: number;
-  /** Whether the committed list is partitioned (every entry at/after the
-   *  first base is a base). Constructor input is registration order, not doc
-   *  order, so the first commit records the state instead of asserting it;
-   *  every later write must preserve it. */
-  private partitioned = false;
+  /** Partition state of the committed list (every entry at/after the first
+   *  base is a base). Constructor input is registration order, not doc order,
+   *  so the first commit records `"unknown"` instead of asserting; a write may
+   *  move it to `"partitioned"` but never back, and `replace` refuses to run
+   *  while it is `"unknown"` (a full replacement cannot prove the ladder). */
+  private partition: "unknown" | "partitioned" = "unknown";
   /** Frozen id projection, dropped by every commit: one identity per
    *  revision, so a repeat read does not allocate a second array. */
   private idsView: readonly string[] | null = null;
@@ -330,12 +333,12 @@ class LayerRegistry {
       }
     }
     // The partition is this class's own invariant: from the first base down,
-    // every entry is a base. A partitioned list may not lose that; the
-    // constructor is the one exception (registration order, not doc order).
+    // every entry is a base. Once known, it may not be lost; the constructor is
+    // the one exception (registration order, not doc order).
     const partitioned =
       baseIndex === -1 ||
       next.every((info, i) => i < baseIndex || info.role === ROLE.BASE);
-    if (this.partitioned && !partitioned) {
+    if (this.partition === "partitioned" && !partitioned) {
       throw new Error(
         log.msg("overlay/base partition broken: an overlay would follow a base layer"),
       );
@@ -350,7 +353,7 @@ class LayerRegistry {
     this.list.length = next.length;
     this.byId = byId;
     this.baseIndex = baseIndex;
-    this.partitioned = partitioned;
+    this.partition = partitioned ? "partitioned" : "unknown";
     this.idsView = null;
   }
 
@@ -596,10 +599,19 @@ class LayerRegistry {
     return layerInfo;
   }
 
-  /** Rebuild both list and index from a new ordered array. The list is
-   *  validated by the commit: a duplicate id or a broken overlay/base
-   *  partition is rejected before anything is written. */
+  /** Rebuild both list and index from a new ordered array. Only a registry
+   *  whose role ladder is already known may be replaced: a full replacement
+   *  cannot prove the overlay/base partition, and `normalizeGroups` is the
+   *  write that establishes it. The list is still validated by the commit
+   *  (duplicate ids, partition). */
   replace(newList: LayerRecord[]) {
+    if (this.partition !== "partitioned") {
+      throw new Error(
+        log.msg(
+          "replace: the overlay/base partition is not established - normalizeGroups first",
+        ),
+      );
+    }
     this.commitItems([...newList]);
   }
 
