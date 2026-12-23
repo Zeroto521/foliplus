@@ -167,15 +167,8 @@ const cadenceEvidence = (cadence: number): RunEvidence => {
   let firstOrder: unknown;
   let untouchedUiShared = true;
   let untouchedOrderShared = true;
-  persistenceKernelOf(kernelMap, {
-    beforeWrite: (_key, value) => {
-      const envelope = value as Record<string, unknown>;
-      if (firstUi === undefined) firstUi = envelope.ui;
-      else if (envelope.ui !== firstUi) untouchedUiShared = false;
-      if (firstOrder === undefined) firstOrder = envelope.order;
-      else if (envelope.order !== firstOrder) untouchedOrderShared = false;
-    },
-  });
+  const kernelSave = vi.spyOn(Storage, "saveRecord");
+  persistenceKernelOf(kernelMap);
   for (let i = 0; i < PATCHES; i += 1) {
     current
       .layerIntentDomainOf(kernelMap, WRITER)
@@ -184,6 +177,14 @@ const cadenceEvidence = (cadence: number): RunEvidence => {
       );
     if ((i + 1) % cadence === 0) current.flushLayerDoc(kernelMap);
   }
+  for (const [, value] of kernelSave.mock.calls) {
+    const envelope = value as Record<string, unknown>;
+    if (firstUi === undefined) firstUi = envelope.ui;
+    else if (envelope.ui !== firstUi) untouchedUiShared = false;
+    if (firstOrder === undefined) firstOrder = envelope.order;
+    else if (envelope.order !== firstOrder) untouchedOrderShared = false;
+  }
+  kernelSave.mockRestore();
   const handle = persistenceKernelOf(kernelMap).registerRecord({
     key: legacy.layerDocKeyOf(kernelMap),
     version: legacy.RECORD_VERSION,
