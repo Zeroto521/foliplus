@@ -122,8 +122,14 @@ const resolveLocaleCode = (config: LocaleConfig): string => {
   if (config.locale_code) return config.locale_code;
   const componentTablesByName = ownDict(window.foliplus.componentTables);
   const componentTables = ownDict(componentTablesByName[config.name ?? ""]);
-  const tables = ownDict({ ...componentTables, ...config.locale_tables });
-  config.locale_code = resolveLocaleKey(tables) ?? "en";
+  const custom = ownDict(config.locale_tables);
+  const tables = ownDict({ ...componentTables, ...custom });
+  const key = resolveLocaleKey(tables);
+  // A built-in component table carries no header, so its injected key is the
+  // language. A custom table is external data with no filename convention:
+  // its own locale.code stays its identity, and it wins for the probed key.
+  const customCode = key === null ? undefined : ownDict(custom[key])["locale.code"];
+  config.locale_code = customCode ?? key ?? "en";
   return config.locale_code;
 };
 
