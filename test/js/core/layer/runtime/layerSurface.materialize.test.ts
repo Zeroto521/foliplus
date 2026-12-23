@@ -4,6 +4,7 @@ import {
   Marker,
   Path,
   Polygon,
+  Polyline,
   TileLayer,
   makeMap,
   resetSurfaceMocks,
@@ -474,6 +475,28 @@ describe("LayerSurface.geometryType / invalidate", () => {
     expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.POLYGON);
     group.children = [];
     expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.POLYGON);
+  });
+
+  it("markContentDirty drops the cached geometry so an attributed content change re-probes", () => {
+    // The manager marks a surface dirty on every `layeradd` attribution
+    // (control/LayerControl/domain/attribution). A third party can add or
+    // remove a leaf of another geometry family on a registered group without
+    // going through createLayers, so the mark is a content change: the cached
+    // geometry must be dropped together with the cached carrier probe.
+    const { host } = makeMap();
+    const group = new Group([new Polygon()]);
+    const surface = new LayerSurface(host, {
+      id: "marked",
+      layer: group as unknown as L.Layer,
+    });
+    expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.POLYGON);
+    group.addLayer(new Polyline());
+    expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.POLYGON); // still cached
+    surface.markContentDirty();
+    expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.UNKNOWN); // mixed now
+    group.children = [new Polyline()];
+    surface.markContentDirty();
+    expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.LINE);
   });
 
   it("invalidate drops the cache so the next read re-probes the current layer", () => {

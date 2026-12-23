@@ -1,3 +1,7 @@
+import {
+  type DerivedIndexSnapshot,
+  assertDerivedAgree,
+} from "./derivedInvariants.fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FOLDER_NAME_MAX,
@@ -953,40 +957,118 @@ describe("LayerRegistry layerIds", () => {
   });
 });
 
-describe("LayerRegistry committed invariants", () => {
+describe("LayerRegistry derived invariants", () => {
   const info = (id: string, role: LayerRecord["role"] = ROLE.OVERLAY) =>
     ({ id, name: id, role }) as unknown as LayerRecord;
 
-  // One check for the whole derived set: the index, the position map and the
-  // id projection must agree with the list after every write.
-  const expectConsistent = (reg: LayerRegistry) => {
-    expect(reg.byId.size).toBe(reg.size);
-    expect([...reg.byId.keys()]).toEqual(reg.layers.map(l => l.id));
-    expect(reg.layerIds).toEqual(reg.layers.map(l => l.id));
-    reg.layers.forEach((layerInfo, i) => expect(reg.indexOfId(layerInfo.id)).toBe(i));
-    expect(reg.firstBaseIdx).toBe(reg.layers.findIndex(l => l.role === ROLE.BASE));
-  };
+  // `positionById` is private by design (commitItems owns it). This matrix is
+  // about the derived map itself, not only its public getter, so it reads the
+  // field through one structural cast instead of asserting half the invariant.
+  const positionsOf = (reg: LayerRegistry): ReadonlyMap<string, number> =>
+    (reg as unknown as { positionById: ReadonlyMap<string, number> }).positionById;
 
-  it("holds after every structural mutator", () => {
+  const snapshotOf = (reg: LayerRegistry): DerivedIndexSnapshot<LayerRecord> => ({
+    list: reg.items,
+    byId: reg.byId,
+    idsView: reg.layerIds,
+    positionById: positionsOf(reg),
+    firstBaseIdx: reg.firstBaseIdx,
+  });
+
+  // Every projection must equal both the list and a fresh registry built from
+  // the same list: the rebuild is the reference implementation, so a mutator
+  // that forgets one projection fails here even if its own getter looks right.
+  const agree = (reg: LayerRegistry, label: string): void =>
+    assertDerivedAgree(snapshotOf(reg), {
+      label,
+      isBase: entry => entry.role === ROLE.BASE,
+      rebuild: list => snapshotOf(new LayerRegistry([...list])),
+    });
+
+  it("agrees with a full rebuild after every structural mutator", () => {
     const reg = new LayerRegistry([info("o1"), info("b1", ROLE.BASE), info("o2")]);
-    expectConsistent(reg);
+    agree(reg, "constructor: unsorted registration order");
+
     reg.moveToFront("o2");
-    expectConsistent(reg);
+    agree(reg, "moveToFront: overlay behind a base");
+    reg.moveToFront("o2");
+    agree(reg, "moveToFront: already at the front");
+
     reg.upsert(info("o3"));
-    expectConsistent(reg);
-    reg.upsert(info("o2"));
-    expectConsistent(reg);
+    agree(reg, "upsert: new overlay");
+    reg.upsert(info("b2", ROLE.BASE));
+    agree(reg, "upsert: new base");
+    reg.upsert(reg.createLayerInfo({ id: "o2", name: "renamed" }));
+    agree(reg, "upsert: in-place re-register");
+
+    reg.touch("o1");
+    agree(reg, "touch: metadata only");
+
     reg.remove("o3");
-    expectConsistent(reg);
+    agree(reg, "remove");
+
     reg.normalizeGroups(["b1"]);
-    expectConsistent(reg);
+    agree(reg, "normalizeGroups: partial order");
+    reg.normalizeGroups(["b2", "b2", "o2", "missing"]);
+    agree(reg, "normalizeGroups: duplicate and unknown ids");
+
     reg.prepend(info("o4"));
-    expectConsistent(reg);
-    reg.insertAt(info("b2", ROLE.BASE), reg.size);
-    expectConsistent(reg);
-    reg.replace([info("o5")]);
-    expectConsistent(reg);
+    agree(reg, "prepend");
+    reg.insertAt(info("o5"), reg.firstBaseIdx);
+    agree(reg, "insertAt: overlay at the boundary");
+    reg.insertAt(info("b3", ROLE.BASE), reg.size);
+    agree(reg, "insertAt: base append");
+
+    reg.replace([info("o6"), info("b4", ROLE.BASE)]);
+    agree(reg, "replace");
     reg.clear();
-    expectConsistent(reg);
+    agree(reg, "clear");
+
+    agree(new LayerRegistry(), "empty registry");
+    agree(new LayerRegistry([info("a"), info("b")]), "base-free registry");
+  });
+
+  it("detects an index-only ghost and agrees again after the repair", () => {
+    const reg = new LayerRegistry([info("a")]);
+    reg.replace([]);
+    reg.byId.set("a", info("a"));
+
+    // The injected ghost is exactly the defect the repair branch exists for:
+    // one id in the index with no list row. The helper must see it.
+    expect(() => agree(reg, "ghost before repair")).toThrow(
+      /byId has 1 rows for 0 list entries/,
+    );
+
+    reg.upsert(info("a"));
+    agree(reg, "upsert: repair from an index-only ghost");
+  });
+
+  it("repairs a stale index owner and agrees after re-applying the upsert", () => {
+    const reg = new LayerRegistry([info("a")]);
+    const stale = reg.get("a")!;
+    reg.replace([reg.createLayerInfo({ id: "a", name: "live" })]);
+    reg.byId.set("a", stale);
+
+    expect(() => agree(reg, "stale owner")).toThrow(/not list\[0\]/);
+
+    reg.upsert(reg.createLayerInfo({ id: "a", name: "updated" }));
+    agree(reg, "upsert: repair resolves the list owner");
+  });
+
+  it("stays consistent after every rejected write", () => {
+    const reg = new LayerRegistry([info("o1"), info("b1", ROLE.BASE)]);
+    const rejected: Array<() => unknown> = [
+      () => reg.prepend(info("b2", ROLE.BASE)),
+      () => reg.insertAt(info("o2"), reg.size),
+      () => reg.insertAt(info("o3"), -1),
+      () => reg.replace([info("b2", ROLE.BASE), info("o2")]),
+      () => reg.replace([info("dup"), info("dup")]),
+      () => reg.upsert({ ...info("b1"), role: ROLE.OVERLAY } as LayerRecord),
+      () => reg.moveToFront("b1"),
+    ];
+    for (const [i, attempt] of rejected.entries()) {
+      expect(attempt, `rejected write ${i}`).toThrow();
+      agree(reg, `after rejected write ${i}`);
+    }
   });
 });
