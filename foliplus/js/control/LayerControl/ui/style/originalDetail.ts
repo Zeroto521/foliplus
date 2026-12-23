@@ -17,7 +17,7 @@ import { FACE, authorFaceOf } from "./styleBag.js";
 import { METHOD } from "#core/value/index.js";
 import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";
-import { FORM_CLASS, PANEL_CLASS, formRow, inlineControls } from "#ui/index.js";
+import { FORM_CLASS, PANEL_CLASS, formRow, inlineControls, unitOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /** What the author's strip is, in the author's own terms.
@@ -96,12 +96,12 @@ const readOnlyOpacity = (ui: LayerUI, pct: number): HTMLElement => {
     dom.el(
       "span",
       { class: FORM_CLASS.NUMBER_SUFFIX, "aria-hidden": "true" },
-      ui._("foliplus.unit_pct"),
+      unitOf(ui._, "pct"),
     ),
   );
   box.setAttribute(
     "aria-label",
-    withUnit(ui.T("style_fill_opacity"), ui._("foliplus.unit_pct")),
+    withUnit(ui.T("style_fill_opacity"), unitOf(ui._, "pct")),
   );
   return box;
 };
