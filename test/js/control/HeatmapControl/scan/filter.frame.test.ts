@@ -109,4 +109,19 @@ describe("heatmap filter frame batch", () => {
     expect(spy).not.toHaveBeenCalled();
     expect((manager as any).filterFrame.pending()).toBe(0);
   });
+
+  it("clearing a committed source deletes its intent instead of writing a tombstone", () => {
+    const { scheduler } = manualFrame();
+    const manager = setupManager(scheduler);
+    manager.setFilter(RANGE);
+    expect((manager as any).layerApi.getFilterSlot(manager.layerId, "pts")?.owned).toBe(
+      true,
+    );
+    manager.setFilter(undefined);
+    // A clear is FILTER_RESET: the slot returns to the declaration (none here),
+    // so ownership is gone. A tombstone would keep it owned.
+    expect((manager as any).layerApi.getFilterSlot(manager.layerId, "pts")?.owned).toBe(
+      false,
+    );
+  });
 });
