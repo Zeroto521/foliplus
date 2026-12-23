@@ -565,12 +565,18 @@ class TestLanguageHeaderSingleSource:
     def test_every_override_is_live_and_reasoned(self):
         """The allowlist can only drain: an entry must still suppress a copy."""
         tables = _tables_by_file()
+        # Without any override every repeated header is reported, so an entry
+        # that suppresses nothing is stale. The call is real even when the
+        # allowlist is empty (the target state), so this test never passes as an
+        # empty loop.
+        reported_without_overrides = _language_header_problems(tables, overrides={})
         for filename, reason in _LANGUAGE_HEADER_OVERRIDES.items():
             assert reason.strip(), filename
-            assert filename in tables, f"stale override for a missing table: {filename}"
-            assert any(key in tables[filename] for key in _LANGUAGE_HEADER_KEYS), (
-                f"stale override: {filename} repeats no language header"
-            )
+            assert any(
+                problem.startswith(f"{filename}:")
+                for problem in reported_without_overrides
+            ), f"stale override: {filename} suppresses no reported duplicate"
+        assert _language_header_problems(tables) == []
 
 
 class TestFillClassificationVocabulary:
