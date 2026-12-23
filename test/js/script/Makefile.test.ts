@@ -187,12 +187,13 @@ describe("local entry points mirror CI", () => {
 
   it("script/README does not keep a second copy of the guard list", () => {
     // The table named five of sixteen guards. A list in prose is a copy that
-    // drifts; if this section names guards at all, it is that copy again.
+    // drifts; if this block names guards at all, it is that copy again.
     const readme = readFileSync(resolve(ROOT, "script", "README.md"), "utf-8");
-    const section = readme.split("## Lint-wired JS guards")[1]?.split("\n## ")[0] ?? "";
-    expect(section.length).toBeGreaterThan(0);
-    expect(section).toContain("package.json");
-    expect([...section.matchAll(/check\/[\w-]+\.mjs/g)].map(m => m[0])).toEqual([]);
+    const guardDocs =
+      readme.split("## Lint-wired JS guards")[1]?.split("\n## ")[0] ?? "";
+    expect(guardDocs.length).toBeGreaterThan(0);
+    expect(guardDocs).toContain("package.json");
+    expect([...guardDocs.matchAll(/check\/[\w-]+\.mjs/g)].map(m => m[0])).toEqual([]);
   });
 
   it("Makefile prose carries no guard count to drift", () => {
