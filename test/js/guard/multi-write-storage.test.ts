@@ -73,9 +73,20 @@ describe("multi-write storage discovery", () => {
         // FilterStore is no longer multi-write: the persistence shadow is gone
         // and commitBinding is the binding stack's only writer. Its funnel pin
         // is still enforced by the declaration test below.
-        "foliplus/js/control/LayerControl/label/index.ts|this.planOrigins",
-        "foliplus/js/control/LayerControl/label/index.ts|this.lastPlanned",
+        "foliplus/js/core/layer/runtime/layerSurface.ts|this.capabilities",
       ]),
+    );
+  }, 60_000);
+
+  it("no longer finds the label plan mirrors as multi-write storage", () => {
+    // The convergence: both mirrors became one record with one writer, so the
+    // scanner must stop finding them. A reintroduced second writer would make
+    // this RED again (and the funnel declaration would report it).
+    expect(KEYS).not.toContain(
+      "foliplus/js/control/LayerControl/label/index.ts|this.lastPlanned",
+    );
+    expect(KEYS).not.toContain(
+      "foliplus/js/control/LayerControl/label/index.ts|this.planOrigins",
     );
   }, 60_000);
 

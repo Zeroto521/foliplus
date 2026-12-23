@@ -58,15 +58,11 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
     reason: "label renderer bookkeeping (canvas, plan and alpha state)",
   },
   {
-    cache: "foliplus/js/control/LayerControl/label/index.ts|this.lastPlanned",
-    reason: "label renderer bookkeeping (canvas, plan and alpha state)",
-  },
-  {
     cache: "foliplus/js/control/LayerControl/label/index.ts|this.layerAlphas",
     reason: "label renderer bookkeeping (canvas, plan and alpha state)",
   },
   {
-    cache: "foliplus/js/control/LayerControl/label/index.ts|this.planOrigins",
+    cache: "foliplus/js/control/LayerControl/label/index.ts|this.planByLayer",
     reason: "label renderer bookkeeping (canvas, plan and alpha state)",
   },
   {
