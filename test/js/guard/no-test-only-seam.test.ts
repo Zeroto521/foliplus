@@ -34,9 +34,13 @@ const declaredName = (node: ts.Node): string | null => {
     ts.isMethodDeclaration(node) ||
     ts.isMethodSignature(node) ||
     ts.isFunctionDeclaration(node) ||
+    ts.isFunctionExpression(node) ||
     ts.isPropertyDeclaration(node) ||
     ts.isPropertySignature(node) ||
     ts.isPropertyAssignment(node) ||
+    ts.isShorthandPropertyAssignment(node) ||
+    ts.isParameter(node) ||
+    ts.isEnumMember(node) ||
     ts.isGetAccessorDeclaration(node) ||
     ts.isSetAccessorDeclaration(node) ||
     ts.isClassDeclaration(node) ||
@@ -63,6 +67,9 @@ const commentText = (doc: ts.JSDoc, sf: ts.SourceFile): string =>
 const isMarker = (doc: ts.JSDoc, sf: ts.SourceFile): boolean =>
   MARKER_PATTERN.test(commentText(doc, sf));
 
+/** A `// TEST-ONLY` (or tag) line comment; lowercase prose is documentation. */
+const LINE_MARKER = /^\/\/\s*(?:TEST-ONLY|@test(?:-?only)?)\b/;
+
 /** Every named declaration that is test-only by name or by JSDoc marker. */
 const seamsInSource = (file: string, source: string): Seam[] => {
   const sf = sourceFile(file, source);
@@ -74,13 +81,28 @@ const seamsInSource = (file: string, source: string): Seam[] => {
       : [];
   };
   const out: Seam[] = [];
+  const seenComments = new Set<number>();
   const visit = (node: ts.Node): void => {
+    for (const range of ts.getLeadingCommentRanges(source, node.getFullStart()) ?? []) {
+      if (
+        range.kind === ts.SyntaxKind.SingleLineCommentTrivia &&
+        !seenComments.has(range.pos) &&
+        LINE_MARKER.test(source.slice(range.pos, range.end))
+      ) {
+        seenComments.add(range.pos);
+        const { line } = sf.getLineAndCharacterOfPosition(range.pos);
+        out.push({ file, symbol: "(line comment)", line: line + 1, reason: "marker" });
+      }
+    }
     const name = declaredName(node);
     if (name !== null) {
       const byName = NAME_PATTERN.test(name);
       const byMarker = docsOf(node).some(doc => isMarker(doc, sf));
       if (byName || byMarker) {
-        const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+        // The declaration's own line, not a decorator's.
+        const at =
+          (node as ts.NamedDeclaration).name?.getStart(sf) ?? node.getStart(sf);
+        const { line } = sf.getLineAndCharacterOfPosition(at);
         out.push({
           file,
           symbol: name,
@@ -141,6 +163,65 @@ describe("no test-only production seam", () => {
     expect(seamsInSource("kernel.ts", source)).toEqual([
       { file: "kernel.ts", symbol: "resetForTests", line: 3, reason: "name+marker" },
     ]);
+  });
+
+  it("reports the declaration line, not its decorator", () => {
+    const source = [
+      "class Host {",
+      "  @sealed",
+      "  recordStateForTests(): void {}",
+      "}",
+    ].join("\n");
+    expect(seamsInSource("x.ts", source)).toEqual([
+      { file: "x.ts", symbol: "recordStateForTests", line: 3, reason: "name" },
+    ]);
+  });
+
+  it("flags a constructor parameter property", () => {
+    const source =
+      "class Host { constructor(private readonly resetForTests: () => void) {} }";
+    expect(seamsInSource("x.ts", source)).toEqual([
+      { file: "x.ts", symbol: "resetForTests", line: 1, reason: "name" },
+    ]);
+  });
+
+  it("flags a shorthand property", () => {
+    expect(seamsInSource("x.ts", "const o = { resetForTests };")).toEqual([
+      { file: "x.ts", symbol: "resetForTests", line: 1, reason: "name" },
+    ]);
+  });
+
+  it("flags a named function expression", () => {
+    expect(
+      seamsInSource("x.ts", "const f = function resetForTests(): void {};"),
+    ).toEqual([{ file: "x.ts", symbol: "resetForTests", line: 1, reason: "name" }]);
+  });
+
+  it("flags an enum member", () => {
+    expect(seamsInSource("x.ts", "enum Mode { resetForTests = 1 }")).toEqual([
+      { file: "x.ts", symbol: "resetForTests", line: 1, reason: "name" },
+    ]);
+  });
+
+  it("flags a TEST-ONLY line comment", () => {
+    const source = [
+      "class Host {",
+      "  // TEST-ONLY: injected line marker.",
+      "  seed(): void {}",
+      "}",
+    ].join("\n");
+    expect(seamsInSource("x.ts", source)).toEqual([
+      { file: "x.ts", symbol: "(line comment)", line: 2, reason: "marker" },
+    ]);
+  });
+
+  it("does not flag lowercase prose or a marker inside a string", () => {
+    const source = [
+      'const message = "// TEST-ONLY: not a comment";',
+      "// clear() is a test-only reset; production never calls it.",
+      "const clear = (): void => {};",
+    ].join("\n");
+    expect(seamsInSource("x.ts", source)).toEqual([]);
   });
 
   it("flags an injected TEST-ONLY JSDoc marker by file:line", () => {
