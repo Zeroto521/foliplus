@@ -1564,22 +1564,25 @@ const schemePickerCss = readFileSync(
   repoPath("foliplus/css/common/scheme-picker.css"),
   "utf8",
 );
+// The item states (hover/press/disabled/selected) are shared from the menu
+// owner; scheme-picker.css keeps the picker's own base and focus recipes.
+const sharedMenuCss = readFileSync(repoPath("foliplus/css/common/menu.css"), "utf8");
 
 describe("disabled scheme-picker affordance", () => {
   it("gives a disabled item a not-allowed cursor and muted ink", () => {
-    expect(schemePickerCss).toMatch(
-      /\.foliplus-scheme-picker-item\[aria-disabled="true"\]\s*\{[^}]*cursor:\s*not-allowed/,
+    expect(sharedMenuCss).toMatch(
+      /\.foliplus-scheme-picker-item\[aria-disabled="true"\][^}]*cursor:\s*not-allowed/,
     );
-    expect(schemePickerCss).toMatch(
-      /\.foliplus-scheme-picker-item\[aria-disabled="true"\]\s*\{[^}]*color:\s*var\(--foliplus-text-muted\)/,
+    expect(sharedMenuCss).toMatch(
+      /\.foliplus-scheme-picker-item\[aria-disabled="true"\][^}]*color:\s*var\(--foliplus-text-muted\)/,
     );
   });
 
   it("excludes disabled items from hover and press", () => {
-    expect(schemePickerCss).toMatch(
+    expect(sharedMenuCss).toMatch(
       /\.foliplus-scheme-picker-item:not\(\[aria-disabled="true"\]\):hover/,
     );
-    expect(schemePickerCss).toMatch(
+    expect(sharedMenuCss).toMatch(
       /\.foliplus-scheme-picker-item:not\(\[aria-disabled="true"\]\):active/,
     );
   });
