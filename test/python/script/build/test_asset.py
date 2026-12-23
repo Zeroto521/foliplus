@@ -345,7 +345,7 @@ def _dist_artifacts(path: str) -> set[str]:
     return out
 
 
-TEMPLATE_ASSETS = ("_templates/bootstrap.js", "_templates/component.js.j2")
+TEMPLATE_ASSETS = ("template/bootstrap.js", "template/component.js.j2")
 
 
 def _package_members(path: str, subdir: str) -> set[str]:
@@ -373,7 +373,7 @@ def test_distributions_contain_template_assets(pattern):
     if not archives:
         pytest.skip(f"no {pattern} built - run `make build-python` first")
     for archive in archives:
-        missing = sorted(set(TEMPLATE_ASSETS) - _package_members(archive, "_templates"))
+        missing = sorted(set(TEMPLATE_ASSETS) - _package_members(archive, "template"))
         assert not missing, f"{archive} is missing: {missing}"
 
 
@@ -384,7 +384,7 @@ def test_template_assets_are_readable_resources():
     assert "@@FOLIPLUS_JS@@" in component
     assert "@@FOLIPLUS_CSS@@" in component
     assert "window.foliplus" in bootstrap
-    assert files("foliplus").joinpath("_templates", "bootstrap.js").is_file()
+    assert files("foliplus").joinpath("template", "bootstrap.js").is_file()
 
 
 def test_missing_template_asset_fails_loudly():

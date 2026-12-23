@@ -57,7 +57,7 @@ def _safe_json(value: object) -> str:
     return text
 
 
-_TEMPLATE_DIR = "_templates"
+_TEMPLATE_DIR = "template"
 
 # The JS code shape lives in packaged template assets, not in Python string
 # literals: JS is edited as JS, and the inline-JS guard has nothing to scan here.
