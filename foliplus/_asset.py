@@ -9,6 +9,7 @@ build-artifact knowledge lives next to it as `_asset`.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterable
 from functools import lru_cache
@@ -109,13 +110,9 @@ def _template_text_cached(name: str, signature: tuple[int, int]) -> str:
 def _template_text(name: str) -> str:
     """Read one packaged template asset, cached by name *and* file signature.
 
-    The signature is part of the key, so editing a template file in a long-lived
-    process is visible on the next call instead of serving stale text; a
-    resource without stat never caches.
-
-    A missing asset is a broken installation (``package-data`` did not ship
-    it), so the read fails loudly at the first render instead of emitting an
-    empty ``<script>`` tag that dies with no clue in the browser console.
+    Editing a template is visible on the next call; a resource without stat is
+    read fresh. A missing asset fails loudly at the first render instead of
+    emitting an empty ``<script>`` tag with no clue in the console.
     """
     signature = _template_signature(name)
     if signature is None:
@@ -123,13 +120,15 @@ def _template_text(name: str) -> str:
     return _template_text_cached(name, signature)
 
 
+def _template_key(name: str) -> str:
+    """Template content digest for the outer cache keys (see the cache comment)."""
+    return hashlib.sha256(_template_text(name).encode("utf-8")).hexdigest()
+
+
 def _normalize_bundle(text: str) -> str:
     """Drop whitespace-only lines, matching the old post-injection ``dedent``.
 
-    ``textwrap.dedent`` normalizes lines made only of spaces/tabs even when it
-    strips no margin. Bundles now enter at render time, after the template is
-    compiled, so that normalization is applied to the value explicitly - the
-    rendered bytes must stay identical.
+    Bundles now enter after compilation, so the normalization is explicit.
     """
     return "\n".join(line if line.strip(" \t") else "" for line in text.split("\n"))
 
@@ -137,9 +136,7 @@ def _normalize_bundle(text: str) -> str:
 def _fill_template(name: str, slots: dict[str, str]) -> str:
     """Substitute every slot exactly once.
 
-    The assertions keep a marker from silently replacing content it happens to
-    appear in (a bundle or a locale string containing the marker text), and keep
-    a template edit from dropping a slot unnoticed.
+    The assertions reject a missing slot and a marker colliding with its value.
     """
     text = _template_text(name)
     for slot, value in slots.items():
@@ -203,11 +200,11 @@ def _dist_signature(name: str | None = None) -> _DistSignature:
     )
 
 
-# Keyed by (dist signature, locale signature, component set). maxsize=8 bounds
-# the retained bundles: more than 8 distinct control sets in one process can
-# evict an entry and rebuild it, which costs time only - the key is complete,
-# so a rebuilt entry is never stale. The component set stays in the key so a
-# one-control page and a full page never share locale tables.
+# Keyed by (dist signature, locale signature, component set, template digest).
+# maxsize=8 bounds the retained bundles: more than 8 distinct control sets in
+# one process can evict an entry and rebuild it, which costs time only - the key
+# is complete, so a rebuilt entry is never stale. The component set stays in
+# the key so a one-control page and a full page never share locale tables.
 # maxsize=8 is a memory bound, not a correctness bound: an evicted entry is
 # rebuilt from the same signature. The shared header has one entry per
 # dist/locale signature, so a normal page fits; raise it only with a measured
@@ -218,6 +215,7 @@ def _build_shared_header_cached(
     locale_signature: object,
     components: tuple[str, ...] | None,
     locale_code: str | None,
+    _bootstrap_key: str,
 ) -> str:
     """Build the shared asset bundle (cache implementation).
 
@@ -299,12 +297,17 @@ def _build_shared_header(
     locale_code: str | None = None,
 ) -> str:
     """Build the shared header, cached by dist freshness, locale bytes, the
-    figure's control set and the explicit locale code (so a one-control page,
-    a full page and an explicit-language page differ).
+    figure's control set, the explicit locale code (so a one-control page, a
+    full page and an explicit-language page differ) and the bootstrap template
+    digest.
     """
     key = None if components is None else tuple(sorted(set(components)))
     return _build_shared_header_cached(
-        _dist_signature(), _locale_signature(), key, locale_code
+        _dist_signature(),
+        _locale_signature(),
+        key,
+        locale_code,
+        _template_key("bootstrap.js"),
     )
 
 
@@ -355,13 +358,14 @@ def expected_artifacts() -> list[str]:
 # template, never changes its output.
 @lru_cache(maxsize=8)
 def _build_component_template_cached(
-    name: str, dist_signature: _DistSignature
+    name: str, dist_signature: _DistSignature, _component_key: str
 ) -> Template:
     """Compile a component template (cache implementation).
 
     The template is identical for every instance of a component; the caller
-    supplies the current dist fingerprint, so a rebuilt artifact invalidates
-    the entry without any manual cache_clear().
+    supplies the current dist fingerprint and template digest, so a rebuilt
+    artifact or an edited template invalidates the entry without any manual
+    cache_clear().
     """
     js_artifact, css_artifact = control_assets(name)
     js = _load_asset(js_artifact)
@@ -380,8 +384,11 @@ def _build_component_template_cached(
 
 
 def _build_component_template(name: str) -> Template:
-    """Return this component's template, cached by name and dist freshness."""
-    return _build_component_template_cached(name, _dist_signature(name))
+    """Return this component's template, cached by name, dist freshness and the
+    template digest."""
+    return _build_component_template_cached(
+        name, _dist_signature(name), _template_key("component.js.j2")
+    )
 
 
 class MissingAssetsError(RuntimeError):

@@ -463,7 +463,7 @@ def test_bundle_text_is_never_parsed_as_jinja(monkeypatch):
         ),
     )
     template = AssetsModule._build_component_template_cached(
-        "SearchControl", ("hostile", "hostile", ())
+        "SearchControl", ("hostile", "hostile", ()), "hostile-key"
     )
     rendered_script = template.module.script(_RenderThis(), {})
     rendered_html = template.module.html(_RenderThis(), {})
@@ -512,6 +512,56 @@ def test_template_reads_are_fresh_without_stat(monkeypatch, tmp_path):
     assert AssetsModule._template_text("bootstrap.js") == "one"
     template.write_text("two", encoding="utf-8")
     assert AssetsModule._template_text("bootstrap.js") == "two"
+
+
+def test_component_cache_follows_a_template_change(monkeypatch, tmp_path):
+    """The production entry must not serve a Template compiled from old text."""
+    template_dir = tmp_path / "template"
+    template_dir.mkdir()
+    source = AssetsModule._template_text("component.js.j2")
+    template = template_dir / "component.js.j2"
+    template.write_text(source, encoding="utf-8")
+    monkeypatch.setattr(AssetsModule, "files", lambda package: tmp_path)
+    AssetsModule._template_text_cached.cache_clear()
+    AssetsModule._build_component_template_cached.cache_clear()
+    try:
+        before = AssetsModule._build_component_template("SearchControl")
+        assert "/*cache-probe*/" not in before.module.script(_RenderThis(), {})
+
+        template.write_text(
+            source.replace("})();", "/*cache-probe*/\n})();"), encoding="utf-8"
+        )
+        after = AssetsModule._build_component_template("SearchControl")
+        assert "/*cache-probe*/" in after.module.script(_RenderThis(), {})
+    finally:
+        template.write_text(source, encoding="utf-8")
+        AssetsModule._template_text_cached.cache_clear()
+        AssetsModule._build_component_template_cached.cache_clear()
+    assert template.read_text(encoding="utf-8") == source
+
+
+def test_shared_header_cache_follows_a_template_change(monkeypatch, tmp_path):
+    """The shared-header entry is keyed by the bootstrap template too."""
+    template_dir = tmp_path / "template"
+    template_dir.mkdir()
+    source = AssetsModule._template_text("bootstrap.js")
+    template = template_dir / "bootstrap.js"
+    template.write_text(source, encoding="utf-8")
+    monkeypatch.setattr(AssetsModule, "files", lambda package: tmp_path)
+    AssetsModule._template_text_cached.cache_clear()
+    AssetsModule._build_shared_header_cached.cache_clear()
+    try:
+        before = AssetsModule._build_shared_header(["SearchControl"])
+        assert "// cache-probe" not in before
+
+        template.write_text(source + "// cache-probe\n", encoding="utf-8")
+        after = AssetsModule._build_shared_header(["SearchControl"])
+        assert "// cache-probe" in after
+    finally:
+        template.write_text(source, encoding="utf-8")
+        AssetsModule._template_text_cached.cache_clear()
+        AssetsModule._build_shared_header_cached.cache_clear()
+    assert template.read_text(encoding="utf-8") == source
 
 
 def test_dist_directory_is_complete():
