@@ -4,8 +4,7 @@
 // same path (or an ancestor/descendant) is isolated and reported. Ownership is
 // released with the handle, and a no-op patch never dirties the record.
 import { describe, expect, it } from "vitest";
-import type { DomainHandle } from "#core/persistence/index.js";
-import { persistenceKernelOf } from "#core/persistence/index.js";
+import { type DomainHandle, persistenceKernelOf } from "#core/persistence/index.js";
 
 type Tree = Record<string, unknown>;
 
@@ -772,7 +771,7 @@ describe("persistence ownership invariant", () => {
     };
   };
 
-  /** Copy-on-write write of one path, the reducer shape a path patch uses. */
+  /** Copy-on-write update of one path, the reducer shape a path patch uses. */
   const setPath = (
     doc: Tree | undefined,
     path: readonly string[],
