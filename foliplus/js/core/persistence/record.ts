@@ -15,7 +15,7 @@ import type {
   StoragePort,
 } from "./type.js";
 import { createLogger } from "#platform/log.js";
-import { isSafeKey } from "#platform/protoSafe.js";
+import { isSafeKey, ownDict } from "#platform/protoSafe.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 
@@ -315,7 +315,7 @@ const setEnvelopeField = (
  *  "__proto__" (or any other accessor key) is an ordinary member instead of a
  *  write to the object's prototype. */
 const createEnvelope = (state: RecordState): Record<string, unknown> => {
-  const out: Record<string, unknown> = Object.create(null);
+  const out: Record<string, unknown> = ownDict();
   setEnvelopeField(out, VERSION_FIELD, state.version);
   return out;
 };
