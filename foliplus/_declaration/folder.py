@@ -6,7 +6,7 @@ import unicodedata
 
 from .._whitespace import fold_shared_whitespace, trim_shared_whitespace
 from .key import FOLDER_KEY, FOLDER_NAME_MAX
-from .warning import warn_foliplus
+from .reader import make_rejector
 
 
 def normalise_folder(
@@ -35,15 +35,7 @@ def normalise_folder(
     if raw is None:
         return None
 
-    where = f"{owner}: {subject}" if subject else owner
-    declared = source or f"foliplus[{FOLDER_KEY!r}]"
-
-    def reject(reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:folder:{reason}"
-        warn_foliplus(
-            note,
-            f"{where} declares {declared} {reason} - ignored",
-        )
+    reject = make_rejector(owner, subject, kind=FOLDER_KEY, source=source)
 
     if not isinstance(raw, str):
         reject(f"as {type(raw).__name__}; expected a non-empty string")

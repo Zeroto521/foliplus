@@ -3,6 +3,7 @@ import {
   createScopedTranslator,
   createTranslator,
   intlLocale,
+  resolveLocaleCode,
 } from "#platform/locale.js";
 
 describe("intlLocale", () => {
@@ -29,6 +30,86 @@ describe("intlLocale", () => {
       expect(mapped, code).toBe(code);
       expect(typeof mapped, code).toBe("string");
     }
+  });
+});
+
+describe("resolveLocaleCode", () => {
+  /** Run fn with navigator.language pinned, restoring the real accessor. */
+  const withLanguage = (language: string, fn: () => void) => {
+    const original = navigator.language;
+    Object.defineProperty(navigator, "language", {
+      configurable: true,
+      get: () => language,
+    });
+    try {
+      fn();
+    } finally {
+      Object.defineProperty(navigator, "language", {
+        configurable: true,
+        get: () => original,
+      });
+    }
+  };
+
+  it("returns an explicit code without probing", () => {
+    withLanguage("zh-CN", () => {
+      expect(resolveLocaleCode({ locale_code: "fr" })).toBe("fr");
+    });
+  });
+
+  it("probes an empty code and writes the resolved code back", () => {
+    withLanguage("zh-CN", () => {
+      const config = {
+        locale_code: "",
+        locale_tables: { zh: { "locale.code": "zh" } },
+      };
+      expect(resolveLocaleCode(config)).toBe("zh");
+      expect(config.locale_code).toBe("zh");
+    });
+  });
+
+  it("probes an absent code", () => {
+    withLanguage("zh-CN", () => {
+      const config = { locale_tables: { zh: { "locale.code": "zh" } } };
+      expect(resolveLocaleCode(config)).toBe("zh");
+    });
+  });
+
+  it("treats a runtime null code like an absent one", () => {
+    // The generated schema types locale_code as optional string, but a CONF
+    // round-trip can carry null; the shared rule reads it as "not resolved".
+    withLanguage("zh-CN", () => {
+      const config = {
+        locale_code: null as unknown as string,
+        locale_tables: { zh: { "locale.code": "zh" } },
+      };
+      expect(resolveLocaleCode(config)).toBe("zh");
+    });
+  });
+
+  it("falls back to en when the probed language has no table", () => {
+    withLanguage("fr-FR", () => {
+      expect(resolveLocaleCode({ locale_code: "" })).toBe("en");
+    });
+  });
+
+  it("prefers config locale_tables over the component table for the probed language", () => {
+    withLanguage("zh-CN", () => {
+      const saved = window.foliplus.componentTables;
+      window.foliplus.componentTables = {
+        Probe: { zh: { "locale.code": "zh" } },
+      };
+      try {
+        const config = {
+          name: "Probe",
+          locale_code: "",
+          locale_tables: { zh: { "locale.code": "custom" } },
+        };
+        expect(resolveLocaleCode(config)).toBe("custom");
+      } finally {
+        window.foliplus.componentTables = saved;
+      }
+    });
   });
 });
 

@@ -19,6 +19,7 @@
 // time instead of silently normalizing to a constant. String literals remain
 // legal inside an expression tree.
 import { createLogger } from "#platform/log.js";
+import { isSafeKey } from "#platform/protoSafe.js";
 
 const log = createLogger("foliplus");
 
@@ -83,14 +84,6 @@ interface CompiledNormalizer {
 const MAX_NODES = 256;
 const MAX_DEPTH = 32;
 const MAX_PATH_LENGTH = 512;
-
-/** Names that would turn a data read into a prototype write. Rejected as path
- *  segments and as `$object` keys. */
-const FORBIDDEN_KEYS: ReadonlySet<string> = new Set([
-  "__proto__",
-  "constructor",
-  "prototype",
-]);
 
 /** One parsed `$get` path segment: a property name or an array index. */
 type Segment = string | number;
@@ -169,7 +162,7 @@ const parsePath = (
       }
       const key = source.slice(i + 1, end);
       if (key === "") fail(at, "empty path segment", providerId);
-      if (FORBIDDEN_KEYS.has(key)) {
+      if (!isSafeKey(key)) {
         fail(at, `forbidden path segment "${key}"`, providerId);
       }
       segments.push(key);
@@ -260,7 +253,7 @@ const compileExpr = (
   }
   const record = expr as Record<string, unknown>;
   for (const key of Object.keys(record)) {
-    if (FORBIDDEN_KEYS.has(key)) {
+    if (!isSafeKey(key)) {
       fail(at, `forbidden key "${key}"`, providerId);
     }
   }
@@ -384,7 +377,7 @@ const compileExpr = (
       }
       const fields = Object.entries(arg as Record<string, unknown>).map(
         ([key, value]) => {
-          if (FORBIDDEN_KEYS.has(key)) {
+          if (!isSafeKey(key)) {
             fail(at, `forbidden key "${key}"`, providerId);
           }
           return [key, child(value, undefined)] as const;
@@ -438,7 +431,7 @@ const compileNormalizer = (
   }
   const record = spec as Record<string, unknown>;
   for (const key of Object.keys(record)) {
-    if (FORBIDDEN_KEYS.has(key)) {
+    if (!isSafeKey(key)) {
       fail(["normalize", key], `forbidden key "${key}"`, providerId);
     }
     if (key !== "suggest" && key !== "search" && key !== "reverse") {

@@ -1,4 +1,5 @@
 // platform/locale — Locale resolution for the foliplus runtime.
+import { ownDict } from "./protoSafe.js";
 import type { LocaleTables } from "./type.js";
 
 // Locale resolution for the foliplus runtime.
@@ -18,18 +19,6 @@ type LocaleConfig = {
   locale_tables?: LocaleTables;
   locale_code?: string;
 };
-
-/** An own-key dictionary: a null-prototype copy of `source`.
- *
- *  Every table read in this module is keyed by a string that came from
- *  outside it (browser language, CONFIG code, an injected component table, a
- *  translation key), and a plain object answers inherited names such as
- *  "constructor" with an Object.prototype member. Copying at the boundary
- *  makes every read an own-key read, and merging through the same helper
- *  keeps object spread from reintroducing a plain prototype. Object.assign
- *  copies own enumerable keys only, so an inherited member reads as absent. */
-const ownDict = <T>(source?: Record<string, T> | null): Record<string, T> =>
-  Object.assign(Object.create(null) as Record<string, T>, source);
 
 /**
  * Resolve the active locale table by checking (in order):
@@ -182,5 +171,5 @@ const createScopedTranslator = (
   return (k: string): string => base(`${name}.${k}`);
 };
 
-export { createTranslator, createScopedTranslator, intlLocale };
+export { createTranslator, createScopedTranslator, intlLocale, resolveLocaleCode };
 export type { LocaleTables };

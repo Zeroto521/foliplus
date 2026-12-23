@@ -49,6 +49,7 @@ import {
   isFiniteNumber,
   isInternalProperty,
 } from "#core/value/index.js";
+import { ownDict } from "#platform/protoSafe.js";
 
 /** One feature leaf's normalised attribute bag. number + string + boolean
  *  (boolean is stored raw — never stringified, so bool true and string
@@ -105,13 +106,6 @@ const isFilterableValue = (raw: unknown): boolean =>
   isFiniteNumber(raw) ||
   (typeof raw === "string" && raw.length > 0) ||
   typeof raw === "boolean";
-
-/** An own-key dictionary. GeoJSON property names are external, and a plain
- *  object would answer inherited names ("constructor", "toString") from
- *  Object.prototype on read, silently drop a "__proto__" write, or
- *  re-prototype the dictionary on assignment. A null prototype makes every
- *  read and write below an own-key operation. */
-const ownDict = <T>(): Record<string, T> => Object.create(null) as Record<string, T>;
 
 /** One pass over the layer's leaves produces the feature snapshot. Walk order
  *  is preserved, L.stamp dedupes, isLabel leaves are skipped, and only

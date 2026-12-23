@@ -241,6 +241,7 @@
   "platform/locale",
   "platform/log",
   "platform/portalRoot",
+  "platform/protoSafe",
   "platform/rafLoop",
   "platform/storage",
   "platform/throttle",

@@ -17,6 +17,7 @@
 //   R6 delete a guard's RED self-test  -> "carries a RED marker for every guarded row"
 //                                        (shared/redMarkers.ts, with its own negative cases)
 import { CACHE_EXEMPTIONS } from "./shared/cacheExemptions.js";
+import { DERIVED_CACHES } from "./shared/derivedCaches.js";
 import {
   GLOSSARY,
   type GlossaryEntry,
@@ -39,6 +40,7 @@ import {
   validateInvariantRegistry,
   validateStageInvariantRefs,
 } from "./shared/invariantRegistry.js";
+import { STORAGE_DECLARATIONS } from "./shared/multiWriteDeclarations.js";
 import { redMarkerProblems, redMarkersOf } from "./shared/redMarkers.js";
 import {
   STAGE_REGISTRY,
@@ -46,6 +48,11 @@ import {
   UNSTAGED_INVARIANTS,
   validateStageRegistry,
 } from "./shared/stageRegistry.js";
+import {
+  AUDITED_OVERLAPS,
+  type TableKeys,
+  tableConsistencyProblems,
+} from "./shared/tableConsistency.js";
 import {
   TEST_STRATEGY_IDS,
   TEST_STRATEGY_REGISTRY,
@@ -523,6 +530,93 @@ describe("cache registry completeness", () => {
     for (const entry of CACHE_REGISTRY) {
       expect(CACHE_EXEMPTIONS.some(exempt => exempt.cache === entry.cache)).toBe(false);
     }
+  });
+});
+
+describe("cross-table consistency", () => {
+  // The four tables answer different questions about the same storage; this is
+  // the one place that compares them. Exact `file|storage` keys, no counts: a
+  // row may be added or retired without weakening the relation.
+  const derivedKeys = DERIVED_CACHES.flatMap(decl =>
+    decl.writes.map(write => `${write.file}|${write.storage}`),
+  );
+  const storageKeys = STORAGE_DECLARATIONS.map(
+    declaration => `${declaration.file}|${declaration.storage}`,
+  );
+  const realTables = (): TableKeys => ({
+    registry: CACHE_REGISTRY.map(entry => entry.cache),
+    exemptions: CACHE_EXEMPTIONS.map(entry => entry.cache),
+    derived: derivedKeys,
+    storage: storageKeys,
+  });
+
+  it("classifies every overlap of the real declaration tables", () => {
+    expect(tableConsistencyProblems(realTables())).toEqual([]);
+    // A vacuous empty audit would pass the line above; the real audit is not empty.
+    expect(AUDITED_OVERLAPS.length).toBeGreaterThan(0);
+  });
+
+  it("turns RED on an exemption that is also a derived cache", () => {
+    // The historical defect: pane.discoveryCache was exempted as "not a derived
+    // cache" while derivedCaches.ts declared it (fixed by hand in #2496).
+    const tables = realTables();
+    const key = derivedKeys.find(
+      candidate =>
+        !tables.exemptions.includes(candidate) && !tables.storage.includes(candidate),
+    )!;
+    expect(
+      tableConsistencyProblems({
+        ...tables,
+        exemptions: [...tables.exemptions, key],
+      }),
+    ).toContainEqual(expect.stringContaining("exempted but declared a derived cache"));
+  });
+
+  it("turns RED on an overlap nobody classified", () => {
+    const tables = realTables();
+    expect(
+      tableConsistencyProblems({
+        ...tables,
+        storage: [...tables.storage, tables.registry[0]],
+      }),
+    ).toContainEqual(expect.stringContaining("registry∩storage: unclassified overlap"));
+  });
+
+  it("turns RED when an audited overlap disappears", () => {
+    const [gone] = AUDITED_OVERLAPS;
+    const tables = realTables();
+    const without = (keys: readonly string[]): string[] =>
+      keys.filter(key => key !== gone.key);
+    expect(
+      tableConsistencyProblems({
+        registry: without(tables.registry),
+        exemptions: without(tables.exemptions),
+        derived: without(tables.derived),
+        storage: without(tables.storage),
+      }),
+    ).toContainEqual(expect.stringContaining(`stale audit entry ${gone.key}`));
+  });
+
+  it("turns RED on a duplicate derived write key", () => {
+    const tables = realTables();
+    expect(
+      tableConsistencyProblems({
+        ...tables,
+        derived: [...tables.derived, tables.derived[0]],
+      }),
+    ).toContainEqual(expect.stringContaining("derived: duplicate write key"));
+  });
+
+  it("turns RED on an audited overlap without a reason", () => {
+    const [first] = AUDITED_OVERLAPS;
+    expect(
+      tableConsistencyProblems(
+        realTables(),
+        AUDITED_OVERLAPS.map(entry =>
+          entry === first ? { ...entry, reason: " " } : entry,
+        ),
+      ),
+    ).toContainEqual(expect.stringContaining("audited overlap needs a reason"));
   });
 });
 
