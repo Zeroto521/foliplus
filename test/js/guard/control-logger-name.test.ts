@@ -17,9 +17,9 @@
 // is correct there. An entry that no longer matches a violation is stale and
 // fails, so the list cannot outlive its bug.
 import { type LoggerLiteral, literalLoggers } from "./shared/loggerScan.js";
+import { walkProductionTs } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { globSync } from "tinyglobby";
+import { relative, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { COMPONENTS } from "#core/lifecycle/index.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
@@ -51,13 +51,18 @@ const staleAllowlist = (
 ): string[] =>
   Object.keys(allow).filter(key => !violations.some(v => keyOf(v) === key));
 
-const CONTROL_FILES = globSync({ cwd: ROOT, patterns: [`${CONTROL_ROOT}/**/*.ts`] })
-  .map(rel => rel.split("\\").join("/"))
-  .sort();
+/** The production TS files under one root, repo-relative: the same walker the
+ *  other guards use, so "which files count" has one definition. */
+const productionFiles = (root: string): string[] =>
+  walkProductionTs(resolve(ROOT, root))
+    .map(absolute => relative(ROOT, absolute).replace(/\\/g, "/"))
+    .sort();
 
-const CONTROL_SOURCES = new Map(
-  CONTROL_FILES.map(rel => [rel, readFileSync(resolve(ROOT, rel), "utf8")]),
-);
+const sourcesOf = (files: readonly string[]): Map<string, string> =>
+  new Map(files.map(rel => [rel, readFileSync(resolve(ROOT, rel), "utf8")]));
+
+const CONTROL_FILES = productionFiles(CONTROL_ROOT);
+const CONTROL_SOURCES = sourcesOf(CONTROL_FILES);
 
 describe("control logger names", () => {
   it("scans the control tree", () => {
@@ -172,13 +177,8 @@ const staleComponentAllowlist = (
     key => !componentNamed(violations).some(violation => keyOf(violation) === key),
   );
 
-const UI_FILES = globSync({ cwd: ROOT, patterns: [`${UI_ROOT}/**/*.ts`] })
-  .map(rel => rel.split("\\").join("/"))
-  .sort();
-
-const UI_SOURCES = new Map(
-  UI_FILES.map(rel => [rel, readFileSync(resolve(ROOT, rel), "utf8")]),
-);
+const UI_FILES = productionFiles(UI_ROOT);
+const UI_SOURCES = sourcesOf(UI_FILES);
 
 const SHARED_SOURCES = new Map([...CONTROL_SOURCES, ...UI_SOURCES]);
 
