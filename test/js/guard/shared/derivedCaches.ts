@@ -8,9 +8,10 @@
 // grows a second invalidation source, is a silent divergence between a derived
 // value and the fact it mirrors; this table is the one place that says who may
 // write each cache and what invalidates it.
-import { walkProductionTs } from "./source-scan.js";
+import { enclosing } from "./ast.js";
+import { productionSources } from "./source-scan.js";
 import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import ts from "typescript";
 
 const COUNT = "foliplus/js/control/LayerControl/domain/count.ts";
@@ -176,36 +177,6 @@ export interface CacheWriteSite {
   readonly kind: "set" | "delete" | "clear" | "assign";
 }
 
-/** The named function/method that lexically contains a node. */
-const enclosing = (node: ts.Node, sf: ts.SourceFile): string => {
-  let current: ts.Node | undefined = node.parent;
-  while (current) {
-    if (ts.isConstructorDeclaration(current)) return "constructor";
-    if (
-      ts.isFunctionDeclaration(current) ||
-      ts.isMethodDeclaration(current) ||
-      ts.isGetAccessorDeclaration(current) ||
-      ts.isSetAccessorDeclaration(current) ||
-      ts.isFunctionExpression(current) ||
-      ts.isArrowFunction(current)
-    ) {
-      if (current.name) return current.name.getText(sf);
-      // A const-assigned function has no own name; its binding is the funnel
-      // owner the table names (setLayerAlpha, canPaintGlyphOnIcon, ...).
-      const parent = current.parent;
-      if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
-        return parent.name.text;
-      }
-      if (ts.isPropertyAssignment(parent)) return parent.name.getText(sf);
-      // An inline callback belongs to the named method that registers it
-      // (the content funnel's subscriber lives inside listen()). Keep climbing
-      // instead of attributing the write to "(anonymous)".
-    }
-    current = current.parent;
-  }
-  return "(top-level)";
-};
-
 const WRITE_METHODS = { set: "set", delete: "delete", clear: "clear" } as const;
 
 /** Collect every write to a declared storage in one source text. */
@@ -259,16 +230,6 @@ export const cacheWriteSites = (
   return hits;
 };
 
-/** Every production TS source, keyed by repo-relative path. One walk for
- *  every scanner in this file and in the guard. */
-export const productionSources = (root: string): Record<string, string> => {
-  const sources: Record<string, string> = {};
-  for (const abs of walkProductionTs(join(root, "foliplus/js"))) {
-    sources[relative(root, abs).replace(/\\/g, "/")] = readFileSync(abs, "utf8");
-  }
-  return sources;
-};
-
 /** Every declared-storage write in the production tree. */
 export const collectCacheWrites = (
   root: string,
@@ -283,7 +244,7 @@ export const collectCacheWrites = (
     }
   }
   const sites: CacheWriteSite[] = [];
-  for (const [file, src] of Object.entries(productionSources(root))) {
+  for (const [file, src] of productionSources(root)) {
     const storages = byFile.get(file);
     if (!storages) continue;
     sites.push(...cacheWriteSites(file, src, storages));
@@ -502,4 +463,4 @@ export const eventChannelProblems = (
   return problems;
 };
 
-export { EVENT, enclosing };
+export { EVENT };

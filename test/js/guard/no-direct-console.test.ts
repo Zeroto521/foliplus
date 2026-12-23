@@ -6,14 +6,11 @@
 // The rule is the invariant; the owner file is exempt by identity, not through
 // an allowlist entry, and the exemption is asserted non-vacuous (the file must
 // really touch console).
-import { walkProductionTs } from "./shared/source-scan.js";
-import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { productionSources } from "./shared/source-scan.js";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
-const JS_ROOT = resolve(ROOT, "foliplus/js");
 /** The one module allowed to touch the console: it IS the console wrapper. */
 const CONSOLE_OWNER = "foliplus/js/platform/log.ts";
 
@@ -63,20 +60,12 @@ const staleAllowlist = (
   allow: Readonly<Record<string, string>> = ALLOWLIST,
 ): string[] => Object.keys(allow).filter(file => !uses.some(use => use.file === file));
 
-const productionSources = (): Map<string, string> =>
-  new Map(
-    walkProductionTs(JS_ROOT).map(absolute => {
-      const file = relative(ROOT, absolute).replace(/\\/g, "/");
-      return [file, readFileSync(absolute, "utf8")];
-    }),
-  );
-
 const productionUses = (): ConsoleUse[] =>
-  [...productionSources()].flatMap(([file, source]) => consoleUses(file, source));
+  [...productionSources(ROOT)].flatMap(([file, source]) => consoleUses(file, source));
 
 describe("no direct console", () => {
   it("scans a non-trivial production tree", () => {
-    expect(productionSources().size).toBeGreaterThan(400);
+    expect(productionSources(ROOT).size).toBeGreaterThan(400);
   });
 
   it("keeps every production console reference in platform/log", () => {

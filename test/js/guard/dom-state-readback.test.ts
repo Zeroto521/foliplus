@@ -17,13 +17,10 @@
 //   faces (data-layer-id, data-action, opts.className), not the derived-state
 //   read the invariant bans; widening them would bury the signal in an
 //   allowlist of every attribute read in the tree.
-import { stripComments, walkProductionTs } from "./shared/source-scan.js";
+import { jsRelativeSources, stripComments } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
-import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const JS_ROOT = join(process.cwd(), "foliplus/js");
 const DOMAIN = "control/LayerControl/domain/";
 
 /** file -> the class/attribute expressions it may read and why. Exact rows:
@@ -152,7 +149,7 @@ const ALLOWED: Record<string, { reads: readonly string[]; reason: string }> = {
  *  Every spelling a future author could reach for is a read: the dotted call
  *  with an identifier or a string literal, the bracket form, and className.
  *  The attribute face is only collected in the domain subtree (see header). */
-const readbackSites = (sources: Map<string, string>): Map<string, string[]> => {
+const readbackSites = (sources: ReadonlyMap<string, string>): Map<string, string[]> => {
   const out = new Map<string, string[]>();
   for (const [file, src] of sources) {
     const code = codeOnly(src);
@@ -189,14 +186,6 @@ const readbackSites = (sources: Map<string, string>): Map<string, string[]> => {
   return out;
 };
 
-const productionSources = (): Map<string, string> => {
-  const out = new Map<string, string>();
-  for (const file of walkProductionTs(JS_ROOT)) {
-    out.set(relative(JS_ROOT, file).split("\\").join("/"), readFileSync(file, "utf8"));
-  }
-  return out;
-};
-
 /** Reads outside their allowlisted class set. */
 const unallowedReads = (
   sites: Map<string, string[]>,
@@ -222,7 +211,7 @@ const staleEntries = (
   Object.keys(allowed).filter(file => (sites.get(file) ?? []).length === 0);
 
 describe("DOM state readback stays at physical facts", () => {
-  const sources = productionSources();
+  const sources = jsRelativeSources(process.cwd());
   const sites = readbackSites(sources);
 
   it("scans the real JS tree, both faces", () => {

@@ -1,3 +1,4 @@
+import { sourceFile } from "./shared/ast.js";
 import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/state-class-vocabulary — state class tokens are single-sourced.
 //
@@ -48,15 +49,6 @@ const TOKEN_PATTERN = new Map<Token, RegExp>(
  *  `foliplus-dropdown-open` is not the bare `open` state. */
 const mentionsToken = (text: string, token: Token): boolean =>
   TOKEN_PATTERN.get(token)!.test(text);
-
-const sourceFile = (src: string, file: string): ts.SourceFile =>
-  ts.createSourceFile(
-    file,
-    src,
-    ts.ScriptTarget.Latest,
-    true,
-    file.endsWith(".js") ? ts.ScriptKind.JS : ts.ScriptKind.TS,
-  );
 
 const nodeText = (expr: ts.Expression | undefined): string | undefined => {
   if (!expr) return undefined;
@@ -116,7 +108,7 @@ const collect = (
     const rel = relative(root, file).replace(/\\/g, "/");
     if (excludeOwners && ownerPaths.has(rel)) continue;
     if (!suffix.test(file)) continue;
-    const sf = sourceFile(readFileSync(file, "utf8"), rel);
+    const sf = sourceFile(rel, readFileSync(file, "utf8"));
     const aliases = new Map<string, string>();
     const visit = (node: ts.Node): void => {
       if (
@@ -198,8 +190,8 @@ describe("state-class vocabulary", () => {
   it("has exactly one structural owner per token", () => {
     for (const token of TOKENS) {
       const sf = sourceFile(
-        readFileSync(join(REPO, OWNERS[token]), "utf8"),
         OWNERS[token],
+        readFileSync(join(REPO, OWNERS[token]), "utf8"),
       );
       const sites: string[] = [];
       const visit = (node: ts.Node): void => {

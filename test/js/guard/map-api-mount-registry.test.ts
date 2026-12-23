@@ -11,19 +11,17 @@
 //     reached through map.foliplus from any production module (AST + aliases).
 // R5: every registered public field really mounts through mountMapApi.
 // R6: direct writes to a registered field only exist behind the helper.
-import { walkFiles } from "./shared/source-scan.js";
+import { productionSources as productionTree } from "./shared/source-scan.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { join, posix, relative, resolve, sep } from "node:path";
+import { join, posix } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = process.cwd();
-const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 const MAP_API_REL = "foliplus/js/core/mapApi.ts";
 const GLOBAL_TYPES = "foliplus/js/type/global.d.ts";
 const GLOBAL_REGISTRY = "script/build/scan-registry.mjs";
 
-const relOf = (file: string) => relative(REPO_ROOT, file).split(sep).join("/");
 const read = (rel: string) => readFileSync(join(REPO_ROOT, rel), "utf8");
 
 type Entry = {
@@ -518,11 +516,12 @@ const unregisteredIn = (src: string, fields: Set<string>): string[] =>
 const callsIn = (src: string, field: string): number =>
   [...src.matchAll(HELPER_CALL)].filter(m => m[1] === field).length;
 
-const productionSources = (): Map<string, string> => {
-  const out = new Map<string, string>();
-  for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
-    out.set(relOf(file), readFileSync(file, "utf8"));
-  }
+/** The shared production scan plus the ambient declaration it legally omits:
+ *  this guard checks the public type surface, so global.d.ts is an input. The
+ *  generated registry stub is not. */
+const typeSurfaceSources = (): Map<string, string> => {
+  const out = new Map(productionTree(REPO_ROOT));
+  out.set(GLOBAL_TYPES, read(GLOBAL_TYPES));
   return out;
 };
 
@@ -561,7 +560,7 @@ describe("mapApi mount registry", () => {
   });
 
   it("keeps every PUBLIC_READ declaration free of mutating or void members (R2)", () => {
-    const sources = productionSources();
+    const sources = typeSurfaceSources();
     const resolver = typeResolver(sources);
     const globalSf = resolver.sourceOf(GLOBAL_TYPES);
     let mapFoliplus: ts.InterfaceDeclaration | undefined;
@@ -642,7 +641,7 @@ describe("mapApi mount registry", () => {
   });
 
   it("keeps modes/interaction off map.foliplus, MapFoliplus and all production code (R4)", () => {
-    const sources = productionSources();
+    const sources = typeSurfaceSources();
     expect(sources.size, "the production scan must not be empty").toBeGreaterThan(100);
     const sourceRecord = Object.fromEntries(sources);
     const globalSrc = read(GLOBAL_TYPES);
@@ -739,10 +738,8 @@ describe("mapApi mount registry", () => {
 
   it("routes every production write through a registered helper (R6)", () => {
     const violations: string[] = [];
-    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
-      const rel = relOf(file);
+    for (const [rel, src] of typeSurfaceSources()) {
       if (rel === MAP_API_REL) continue;
-      const src = readFileSync(file, "utf8");
       const direct = [...src.matchAll(DIRECT_WRITE)].map(m => m[1]);
       expect(direct, `${rel} writes map.foliplus fields directly`).toEqual([]);
       for (const field of unregisteredIn(src, fields)) {

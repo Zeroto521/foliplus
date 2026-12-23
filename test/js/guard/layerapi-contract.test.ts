@@ -18,9 +18,9 @@
 // of the whitelist: it closes the contract over the interface and records the
 // deferred slots. It is the only machine copy, and this guard reads nothing
 // outside the repository.
+import { productionSources } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { globSync } from "tinyglobby";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { LAYER_API_CAPABILITIES, LAYER_REASON } from "#core/layer/index.js";
@@ -49,16 +49,6 @@ const OWNER_FILES: readonly string[] = [PUBLIC, BARREL, QTYPE, API, CONTROLLER].
 const IMPLEMENTED: ReadonlyArray<readonly [string, string]> = [];
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
-
-const productionSources = (): Map<string, string> => {
-  const out = new Map<string, string>();
-  const files = globSync({ cwd: ROOT, patterns: ["foliplus/js/**/*.ts"] });
-  for (const file of files) {
-    const rel = file.replaceAll("\\", "/");
-    out.set(rel, read(rel));
-  }
-  return out;
-};
 
 const parse = (file: string, src: string): ts.SourceFile =>
   ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
@@ -104,7 +94,7 @@ const mutableMembers = (
 
 /** Files that reference the binding as an identifier (comments and strings are
  *  invisible to the parser), i.e. the real ownership set. */
-const referencingFiles = (sources: Map<string, string>): string[] => {
+const referencingFiles = (sources: ReadonlyMap<string, string>): string[] => {
   const hits: string[] = [];
   for (const [file, src] of sources) {
     let found = false;
@@ -125,7 +115,7 @@ const referencingFiles = (sources: Map<string, string>): string[] => {
 /** Files that declare the table. AST, not text: a declaration is unique and
  *  this check is about count, so a comment or string spelling the same words
  *  must not count as a second owner. */
-const declarationFiles = (sources: Map<string, string>): string[] => {
+const declarationFiles = (sources: ReadonlyMap<string, string>): string[] => {
   const hits: string[] = [];
   for (const [file, src] of sources) {
     let found = false;
@@ -451,7 +441,7 @@ const readonlyProblems = (file: string, src: string): string[] => {
 };
 
 describe("LayerAPI capability contract", () => {
-  const sources = productionSources();
+  const sources = productionSources(ROOT);
   const surface = readSurface();
 
   it("publishes one frozen table whose advertised bits are implemented", () => {

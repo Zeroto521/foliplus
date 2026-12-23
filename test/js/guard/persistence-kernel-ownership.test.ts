@@ -7,28 +7,11 @@
 // from another component. The ownership matrix and the independence scan are
 // the structural form of that rule, and both have an injected-RED counterexample
 // so a renamed file cannot make them silently vacuous.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { jsRelativeSources } from "./shared/source-scan.js";
 import { codeOnly } from "./shared/vocabulary-scan.js";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const JS_ROOT = resolve("foliplus/js");
 const KERNEL = "core/persistence";
-
-/** Every production module, keyed by its foliplus/js-relative path. */
-const productionSources = (): Map<string, string> => {
-  const out = new Map<string, string>();
-  for (const file of walkProductionTs(JS_ROOT)) {
-    const rel = file
-      .slice(JS_ROOT.length)
-      .replace(/^[\\/]/, "")
-      .split(/[\\/]/)
-      .join("/");
-    out.set(rel, readFileSync(file, "utf8"));
-  }
-  return out;
-};
 
 /** The kernel's complete module set: five mechanism modules plus the barrel. */
 const KERNEL_FILES = [
@@ -68,7 +51,7 @@ const importSpecifiers = (code: string): string[] =>
  * Kernel violations: domain vocabulary, a record key literal, or an import
  * outside the generic platform tier. Relative imports stay inside the kernel.
  */
-const kernelViolations = (sources: Map<string, string>): string[] => {
+const kernelViolations = (sources: ReadonlyMap<string, string>): string[] => {
   const out: string[] = [];
   for (const [file, src] of sources) {
     if (!file.startsWith(`${KERNEL}/`)) continue;
@@ -89,7 +72,7 @@ const kernelViolations = (sources: Map<string, string>): string[] => {
 
 /** One `registerRecord` call site per owner module; the kernel's own method
  *  definition is not a call. */
-const registrationSites = (sources: Map<string, string>): string[] => {
+const registrationSites = (sources: ReadonlyMap<string, string>): string[] => {
   const out: string[] = [];
   for (const [file, src] of sources) {
     const calls =
@@ -134,7 +117,7 @@ const importedComponentOf = (file: string, specifier: string): string | null => 
  * Component independence: no control module imports another control's code, so
  * loading one component can never register another component's record/codec.
  */
-const crossComponentImports = (sources: Map<string, string>): string[] => {
+const crossComponentImports = (sources: ReadonlyMap<string, string>): string[] => {
   const out: string[] = [];
   for (const [file, src] of sources) {
     const own = componentOf(file);
@@ -151,7 +134,7 @@ const crossComponentImports = (sources: Map<string, string>): string[] => {
 
 /** `new Error(...)` sites whose argument is not a `log.msg(...)` attribution,
  *  plus any direct console write in the persistence-kernel modules. */
-const unattributedErrors = (sources: Map<string, string>): string[] =>
+const unattributedErrors = (sources: ReadonlyMap<string, string>): string[] =>
   ATTRIBUTED_ERROR_FILES.flatMap(file => {
     const code = codeOnly(sources.get(file) ?? "");
     const out: string[] = [];
@@ -169,7 +152,7 @@ const unattributedErrors = (sources: Map<string, string>): string[] =>
 
 /** Allowlist entries that no longer match a violation (a silent exemption). */
 const staleErrorAllows = (
-  sources: Map<string, string>,
+  sources: ReadonlyMap<string, string>,
   allowed: readonly { file: string; snippet: string }[],
 ): string[] =>
   allowed
@@ -192,7 +175,7 @@ const ADAPTER_FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
 
 /** Adapter-role violations, judged on code with comments stripped (the class
  *  doc is allowed to name what the kernel owns). */
-const adapterViolations = (sources: Map<string, string>): string[] => {
+const adapterViolations = (sources: ReadonlyMap<string, string>): string[] => {
   const code = codeOnly(sources.get(INTENT_ADAPTER) ?? "");
   return ADAPTER_FORBIDDEN.flatMap(([label, pattern]) =>
     pattern.test(code) ? [`${INTENT_ADAPTER}: ${label}`] : [],
@@ -200,7 +183,7 @@ const adapterViolations = (sources: Map<string, string>): string[] => {
 };
 
 describe("persistence kernel ownership", () => {
-  const sources = productionSources();
+  const sources = jsRelativeSources(process.cwd());
 
   it("scans the real production tree and the whole kernel", () => {
     expect(sources.size).toBeGreaterThan(300);
