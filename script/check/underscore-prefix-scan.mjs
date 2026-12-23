@@ -1,6 +1,7 @@
 // script/check/underscore-prefix-scan — guard against old own-code underscore spellings.
 // It walks one root's foliplus/js tree, reporting old spellings of identifiers
 // that were renamed to semantic names. The CLI exits 1 when any hit remains.
+import { isEntry } from "../args.mjs";
 import { collectSources } from "./source-scan.mjs";
 import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -35,6 +36,6 @@ const main = (root = process.cwd()) => {
 };
 
 export { main, scan };
-if (process.argv[1] && process.argv[1].endsWith("underscore-prefix-scan.mjs")) {
+if (isEntry(import.meta.url, process.argv[1])) {
   process.exitCode = main();
 }

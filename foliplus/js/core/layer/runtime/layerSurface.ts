@@ -530,14 +530,14 @@ class LayerSurface implements LayerSurfaceContract {
   }
 
   /** Mark the layer's tree as having changed since the last reconcile.
-   *  The cached probe describes the tree that just changed, so it is dropped
-   *  here — the next reconcile walks once, and every read until then reuses
-   *  that fresh answer. A retired surface ignores the mark: teardown can fire
-   *  late `layeradd`/`layerremove` events after its leases are gone. */
+   *  Delegates to `invalidate`: a tree change is exactly what makes both the
+   *  cached carrier probe and the cached geometry type stale, so the two drops
+   *  are one funnel instead of two entries that every caller must remember to
+   *  pair. A retired surface ignores the mark: teardown can fire late
+   *  `layeradd`/`layerremove` events after its leases are gone. */
   markContentDirty(): void {
     if (this.destroyed) return;
-    this.contentDirty = true;
-    this.carrierAudit = null;
+    this.invalidate();
   }
 
   /** The position-based base z the ordering pass last wrote for this surface. */
@@ -631,13 +631,22 @@ class LayerSurface implements LayerSurfaceContract {
     return this.cachedGeometryType;
   }
 
-  /** Drop the cached geometry type *and* the carrier probe. This is the
-   *  content-change hook (`createLayers` add/remove/clear); a DOM-only change
-   *  that never reaches it is re-enumerated by the next audit anyway, because
-   *  `auditCarrier` never reuses a previous visible-DOM snapshot. */
+  /** Drop the cached geometry type *and* the carrier probe, and mark the
+   *  surface content-dirty. The single invalidation funnel: every
+   *  content-change signal (`createLayers` add/remove/clear through
+   *  `invalidateType`, runtime `layeradd`/`layerremove` attribution through
+   *  `markContentDirty`) goes through here, so no caller can drop one derived
+   *  answer without the other. A DOM-only change that never reaches it is
+   *  re-enumerated by the next audit anyway, because `auditCarrier` never
+   *  reuses a previous visible-DOM snapshot.
+   *
+   *  A retired surface still drops every derived answer (they describe a tree
+   *  the surface no longer owns, and late audits can rewrite the probe), but
+   *  it takes no new content mark: there is nothing left to reconcile. */
   invalidate(): void {
     this.geometryTypeCached = false;
-    this.markContentDirty();
+    this.carrierAudit = null;
+    if (!this.destroyed) this.contentDirty = true;
   }
 
   /** Release every pane this surface holds, then neutralise its own state so a
@@ -690,9 +699,10 @@ class LayerSurface implements LayerSurfaceContract {
     this.zBefore = undefined;
     this.shadowPaneName = null;
     this.pinTarget = null;
-    // The audit describes a tree this surface no longer owns; drop it so a
-    // retired surface cannot answer with a stale projection.
-    this.carrierAudit = null;
+    // The audit and the geometry cache describe a tree this surface no longer
+    // owns; `invalidate` is the one funnel that drops every derived answer,
+    // and retirement takes no new content mark.
+    this.invalidate();
   }
 
   /** The pane names this surface paints into, base first. */

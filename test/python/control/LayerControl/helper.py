@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import re
-
 import folium
-from conftest import load_geojson
+from conftest import _inject_layer_ctrl, _inject_window_map, _js, load_geojson
 from folium import Element
 
 _geo_mixed = load_geojson("LayerControl", "mixed")
@@ -21,35 +19,27 @@ _tiny_png = (
 
 
 def _write_html(m: folium.Map, path) -> None:
-    """Render *m* to *path*, exposing the map as ``window.map``.
+    """Render *m* to *path*, exposing ``window.map`` and ``window.__layerCtrl``.
 
     Snippets run in ``page.evaluate`` and reach per-map state through
-    ``window.map.foliplus``. ``use_raw_page`` does not apply this (only
-    ``make_browser_page`` does), and the tag order matters: the map variable
-    is declared by a script at the end of ``</body>``, so the assignment has
-    to come after it -- appending to ``m.get_root().html`` lands inside
-    ``</head>``, which is too early.
+    ``window.map.foliplus``. ``use_raw_page`` does not apply the probe
+    injection (only ``make_browser_page`` does), so both tags are placed here;
+    the JS itself lives in ``test/js/browser/_probe`` and Python only wraps it
+    in a tag. The map variable is declared by a script at the end of
+    ``</body>``, so the assignment has to come after it -- appending to
+    ``m.get_root().html`` lands inside ``</head>``, which is too early.
     """
     html = m.get_root().render()
-    match = re.search(r"var (map_[0-9a-f]+) = L\.map", html)
-    if match:
-        html = html.replace(
-            "</html>",
-            f"<script>window.map = {match.group(1)};</script></html>",
-        )
+    if "data-foliplus-map-var" not in html:
+        html = _inject_window_map(html)
     # Browser probes that need controller-internal test support read
     # window.__layerCtrl; the public map.foliplus.LayerAPI is a narrow facade.
     # Unlike make_browser_page this helper renders raw pages, so the injection
     # has to happen here too - and it asserts instead of silently no-oping when
     # the page does instantiate LayerControl.
-    if "window.__layerCtrl" not in html and "new LayerControl(" in html:
-        html, injected = re.subn(
-            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-            r"window.__layerCtrl = \1",
-            html,
-            count=1,
-        )
-        assert injected == 1, "LayerControl instantiation not found for injection"
+    if "new LayerControl(" in html:
+        html = _inject_layer_ctrl(html)
+        assert "window.__layerCtrl" in html, "LayerControl injection failed"
     path.write_text(html, encoding="utf-8")
 
 
@@ -62,11 +52,5 @@ def _expand_panel(m: folium.Map) -> None:
     interaction left in the test to expand it, and the rows are not rendered
     until the panel opens.
     """
-    m.get_root().html.add_child(
-        Element(
-            '<script>document.addEventListener("DOMContentLoaded", function () {'
-            "  var c = document.querySelector('.foliplus-layer-ctrl');"
-            "  if (c) c.querySelector('.foliplus-toggle-btn').click();"
-            "});</script>"
-        )
-    )
+    script = _js("LayerControl/expand_panel_on_load")
+    m.get_root().html.add_child(Element(f"<script>{script}</script>"))

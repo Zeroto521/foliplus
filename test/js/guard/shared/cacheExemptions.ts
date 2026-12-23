@@ -213,10 +213,6 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
     reason: "layer-scope mutable state owned by its module; not a derived cache",
   },
   {
-    cache: "foliplus/js/core/layer/runtime/pane.ts|this.discoveryCache",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
-  },
-  {
     cache: "foliplus/js/core/layer/runtime/pane.ts|this.paneSpecs",
     reason: "layer-scope mutable state owned by its module; not a derived cache",
   },

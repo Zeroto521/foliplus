@@ -29,7 +29,7 @@
  * build (with --verify, which never writes); also runnable standalone for
  * local iteration.
  */
-import { help, parseArgs } from "../args.mjs";
+import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettierConfig.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
@@ -37,7 +37,6 @@ import { createHash } from "crypto";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { format } from "prettier";
-import { pathToFileURL } from "url";
 
 const SPEC = {
   json: {
@@ -567,6 +566,6 @@ export {
   OBJECTS,
 };
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta.url, process.argv[1])) {
   await main();
 }

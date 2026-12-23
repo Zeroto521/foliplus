@@ -22,13 +22,12 @@
  *
  * Auth: `CODECOV_TOKEN` env (same GHA secret the coverage uploads use).
  */
-import { help, parseArgs } from "../args.mjs";
+import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { buildCodecovPayload, payloadToJson } from "./codecov-bundle-report.mjs";
 import { OK, WARN } from "./glyph.mjs";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
-import { pathToFileURL } from "url";
 
 const ROOT = repoRoot(import.meta.url);
 
@@ -311,6 +310,6 @@ export {
 
 // CLI entry point: `node script/codecov-bundle-upload.mjs [options]`.
 // Guarded so importing this module (e.g. for tests) has no side effects.
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta.url, process.argv[1])) {
   await main();
 }

@@ -23,7 +23,6 @@ from conftest import (
     point_feature,
     render,
     snippet,
-    snippet_fn,
     touch_drag,
     use_page,
     use_raw_page,
@@ -353,9 +352,7 @@ class TestStylePanelTouchBrowser:
             page.wait_for_selector(
                 ".foliplus-layer-ctrl", state="attached", timeout=10000
             )
-            page.evaluate(
-                "document.querySelector('.foliplus-layer-ctrl .foliplus-toggle-btn')?.click()"
-            )
+            page.evaluate(_js("LayerControl/click_toggle_button"))
             page.wait_for_selector(
                 ".foliplus-layer-ctrl.foliplus-is-expanded",
                 state="attached",
@@ -368,8 +365,8 @@ class TestStylePanelTouchBrowser:
                 ".foliplus-layer-style-panel", state="visible", timeout=5000
             )
             rect = page.evaluate(
-                f"({snippet_fn('common/element_rect')})"
-                "('.foliplus-layer-style-panel .foliplus-panel-content')"
+                snippet("common/element_rect"),
+                ".foliplus-layer-style-panel .foliplus-panel-content",
             )
             before = map_center_zoom(page)
             touch_drag(

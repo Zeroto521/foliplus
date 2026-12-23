@@ -34,6 +34,7 @@
  * Usage: `node script/check/event-origin.mjs [root]`
  *   Prints each violation as `file:line: message` and exits 1 on any.
  */
+import { isEntry } from "../args.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -579,9 +580,6 @@ const runCli = (argv = process.argv.slice(2)) => {
 
 export { findOriginDrift, scan, scanCommandSeam, scanEmissionBypass, runCli };
 
-if (
-  process.argv[1] &&
-  path.basename(import.meta.url) === path.basename(process.argv[1])
-) {
+if (isEntry(import.meta.url, process.argv[1])) {
   process.exit(runCli());
 }

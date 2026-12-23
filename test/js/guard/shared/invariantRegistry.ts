@@ -614,6 +614,14 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
       "per-adapter identity: weak membership marks the transient in-memory seam; the adapter is released with its runtime",
   },
   {
+    // Declared as a derived cache in derivedCaches.ts (generation-funneled);
+    // registering it here keeps the two tables from classifying it twice.
+    cache: "foliplus/js/core/layer/runtime/pane.ts|this.discoveryCache",
+    owner: "discoveryCache",
+    invalidate:
+      "invalidateDiscovery (generation bump; every entry carries its generation)",
+  },
+  {
     cache: "foliplus/js/core/layer/model/filterAst.ts|deeplyFrozenFilters",
     owner: "deepFreezeFilter",
     invalidate:

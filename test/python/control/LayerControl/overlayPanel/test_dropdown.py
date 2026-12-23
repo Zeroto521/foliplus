@@ -24,7 +24,6 @@ from conftest import (
     point_feature,
     render,
     snippet,
-    snippet_fn,
     touch_drag,
     use_page,
     use_raw_page,
@@ -525,9 +524,7 @@ class TestDropdownListTouchBrowser:
             page.wait_for_selector(
                 ".foliplus-layer-ctrl", state="attached", timeout=10000
             )
-            page.evaluate(
-                "document.querySelector('.foliplus-layer-ctrl .foliplus-toggle-btn')?.click()"
-            )
+            page.evaluate(_js("LayerControl/click_toggle_button"))
             page.wait_for_selector(
                 ".foliplus-layer-ctrl.foliplus-is-expanded",
                 state="attached",
@@ -538,13 +535,9 @@ class TestDropdownListTouchBrowser:
             page.wait_for_selector(
                 ".foliplus-dropdown-list", state="visible", timeout=5000
             )
-            rect = page.evaluate(
-                f"({snippet_fn('common/element_rect')})('.foliplus-dropdown-list')"
-            )
-            scrolled = (
-                f"({snippet_fn('common/read_scroll_top')})('.foliplus-dropdown-list')"
-            )
-            st0 = page.evaluate(scrolled)
+            list_sel = ".foliplus-dropdown-list"
+            rect = page.evaluate(snippet("common/element_rect"), list_sel)
+            st0 = page.evaluate(snippet("common/read_scroll_top"), list_sel)
             before = map_center_zoom(page)
             touch_drag(
                 page,
@@ -555,5 +548,5 @@ class TestDropdownListTouchBrowser:
             page.wait_for_timeout(300)
             assert_map_unchanged(before, map_center_zoom(page))
             # The list itself scrolls: 12 options overflow the capped height.
-            assert page.evaluate(scrolled) != st0
+            assert page.evaluate(snippet("common/read_scroll_top"), list_sel) != st0
             assert not errors, f"JS errors: {errors}"

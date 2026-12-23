@@ -30,6 +30,7 @@
  * Types: "bool", "string" (default), "number", "array". A non-numeric value
  * for a "number" flag is an error, not a silent coercion failure.
  */
+import { pathToFileURL } from "node:url";
 
 /**
  * Parse argv into a result object. Never exits — caller handles help/errors.
@@ -177,4 +178,26 @@ const help = spec => {
   return lines.join("\n");
 };
 
-export { help, parseArgs };
+/**
+ * Whether this module is the process's CLI entry.
+ *
+ * The one primitive every `script/**` executable uses instead of comparing
+ * `process.argv[1]` by hand. Both sides are compared as file URLs, so a path
+ * carrying spaces, `#`, `?`, backslashes or non-ASCII characters survives:
+ * a hand-built `file://${path}` URL does not, and `basename`/`endsWith`
+ * comparisons accept a same-named copy in another directory.
+ *
+ * `argv1` is `undefined` under `node -e` / the REPL, where there is no entry
+ * file. Relative paths resolve against `process.cwd()`. Symlinks are not
+ * resolved: a script reached through a symlink compares as a different path.
+ *
+ * @param {string} importMetaUrl the caller's own `import.meta.url`
+ * @param {string | null | undefined} argv1 node's `process.argv[1]`
+ * @returns {boolean}
+ */
+const isEntry = (importMetaUrl, argv1) => {
+  if (argv1 === undefined || argv1 === null || argv1 === "") return false;
+  return importMetaUrl === pathToFileURL(argv1).href;
+};
+
+export { help, isEntry, parseArgs };

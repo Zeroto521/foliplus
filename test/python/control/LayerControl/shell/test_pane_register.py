@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import base64
 import json
-import re
 from pathlib import Path
 
 import folium
 import pytest
 from conftest import (
+    _inject_layer_ctrl,
     _js,
     assert_config_value,
     assert_locale,
@@ -70,13 +70,8 @@ class TestLayerPaneRegisterBrowser:
         for layer in layers:
             layer.add_to(m)
         html = m.get_root().render()
-        html, n = re.subn(
-            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-            r"window.__layerCtrl = \1",
-            html,
-            count=1,
-        )
-        assert n == 1
+        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)
         return page, errors

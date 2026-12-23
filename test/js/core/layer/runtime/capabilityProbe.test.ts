@@ -460,6 +460,49 @@ describe("LayerSurface capabilities.iconColor (glyph-color probe)", () => {
     expect(probeLayerCarrier(marker).iconColor).toBe("native");
   });
 
+  it("retries a transiently failing glyph probe instead of caching false", () => {
+    let calls = 0;
+    const icon = {
+      createIcon() {
+        calls += 1;
+        if (calls === 1) throw new Error("transient createIcon failure");
+        return document.createElement("div");
+      },
+    };
+    const marker = {
+      options: { icon },
+      setIcon() {
+        return this;
+      },
+    };
+    // The first read fails: this query answers "nothing said".
+    expect(probeLayerCarrier(marker).iconColor).toBe("none");
+    // But the failure is not remembered as a negative answer: the retry sees
+    // the icon's real capability.
+    expect(probeLayerCarrier(marker).iconColor).toBe("native");
+    expect(calls).toBe(2);
+  });
+
+  it("caches a determined negative glyph answer", () => {
+    let calls = 0;
+    const icon = {
+      createIcon() {
+        calls += 1;
+        return document.createElement("img");
+      },
+    };
+    const marker = {
+      options: { icon },
+      setIcon() {
+        return this;
+      },
+    };
+    expect(probeLayerCarrier(marker).iconColor).toBe("none");
+    expect(probeLayerCarrier(marker).iconColor).toBe("none");
+    // A completed probe is a property of the icon type: one read, two answers.
+    expect(calls).toBe(1);
+  });
+
   it("is none for an icon object whose createIcon is not a function", () => {
     class OddIconMarker {
       options = { icon: { createIcon: "not-a-function" } };

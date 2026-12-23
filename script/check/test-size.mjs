@@ -26,6 +26,7 @@
  * Without --list, exit 1 lists every stale entry and every unlisted offender;
  * exit 0 otherwise.
  */
+import { isEntry } from "../args.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -310,7 +311,7 @@ const main = (
 // unreachable: the CLI entry runs only when Node executes this file directly;
 // every branch inside main() is already driven through its injectable args.
 /* v8 ignore next 2 */
-if (process.argv[1] && process.argv[1].endsWith("test-size.mjs")) {
+if (isEntry(import.meta.url, process.argv[1])) {
   process.exit(main());
 }
 

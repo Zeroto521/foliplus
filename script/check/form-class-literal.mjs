@@ -33,10 +33,11 @@
  * script/check/source-scan.mjs, so this guard and its siblings read the
  * source identically.
  */
+import { isEntry } from "../args.mjs";
 import { SKIP_DIR, collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** The two shared form-input tokens that belong to FORM_CLASS. */
 const FORM_CLASS_TOKENS = new Set(["foliplus-input-skin", "foliplus-form-select"]);
@@ -98,9 +99,10 @@ const main = (root = process.cwd()) => {
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (entry !== undefined && path.resolve(entry) === selfUrl) {
+  if (isEntry(pathToFileURL(selfUrl).href, entry)) {
     process.exitCode = main(argv[0] || process.cwd());
   }
 };
+runCli(process.argv.slice(2), process.argv[1]);
 
 export { findBareFormClassLiterals, hasBareToken, main, runCli };

@@ -25,12 +25,11 @@
  * argv is parsed only inside main(), so build.mjs can import
  * componentUsedExports without this module consuming the build's own flags.
  */
-import { help, parseArgs } from "../args.mjs";
+import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot, resolveJsRoot } from "./build-path.mjs";
 import { canonicalSpec, scanSharedImports } from "./import-scan.mjs";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
-import { pathToFileURL } from "url";
 
 const SCAN_SPEC = {
   root: {
@@ -776,6 +775,6 @@ export {
 
 // CLI entry point: `node script/build/scan-registry.mjs [--root <path>] [--silent]`.
 // Guarded so importing this module (e.g. for tests) has no side effects.
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta.url, process.argv[1])) {
   main();
 }

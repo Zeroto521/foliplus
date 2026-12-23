@@ -4,6 +4,7 @@
 // contract; a hand-spelled literal in production can drift from the
 // vocabulary. This test pins the checker against the real tree (zero hits)
 // and drives a synthetic red case to prove the guard can fail.
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -127,6 +128,26 @@ describe("FORM_CLASS literals use the shared vocabulary", () => {
     );
     expect(process.exitCode).toBe(42);
     process.exitCode = prev;
+  });
+
+  it("the CLI really runs: a spawned violating tree exits 1", () => {
+    // The guard once defined runCli and never called it, so its step in the
+    // lint chain was a permanent exit 0. Spawning the real entry is the only
+    // assertion that proves the call exists.
+    const dir = mkdtempSync(join(tmpdir(), "form-class-"));
+    mkdirSync(join(dir, "foliplus", "js", "ui"), { recursive: true });
+    writeFileSync(
+      join(dir, "foliplus", "js", "ui", "bad.ts"),
+      'const x = { class: "foliplus-input-skin" };\n',
+    );
+    const r = spawnSync(
+      process.execPath,
+      [resolve("script/check/form-class-literal.mjs"), dir],
+      { cwd: REPO_ROOT, encoding: "utf8" },
+    );
+    rmSync(dir, { recursive: true, force: true });
+    expect(r.stdout).toContain("foliplus/js/ui/bad.ts:1");
+    expect(r.status).toBe(1);
   });
 
   it("tolerates a missing scan root", () => {

@@ -8,6 +8,7 @@
 // layer-api.md (reverse-domain/package prefix) and enforced at registration by
 // the one-host-per-source rule.
 import { walkProductionTs } from "./shared/source-scan.js";
+import { codeOnly } from "./shared/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -29,20 +30,26 @@ const SOURCE_ALLOWED: Record<string, string> = {
     "the measure slot is core-reserved and owned by MeasureControl",
 };
 
-/** The balanced object argument of every `registerFilterHost({ ... })` call. */
+/** The opening of every registration call. A first-party owner of a reserved
+ *  slot wraps the object in the ownership-mark helper, so the marker skips it
+ *  instead of demanding the literal `({` that only a third-party call has. */
+const REGISTRATION_START =
+  /registerFilterHost\(\s*(?:builtinFilterHostRegistration\(\s*)?\{/g;
+
+/** The balanced object argument of every registration call. */
 const registrationArgs = (src: string): string[] => {
+  // Comments between the call and its object are prose, not shape.
+  const code = codeOnly(src);
   const out: string[] = [];
-  const marker = "registerFilterHost({";
-  let from = 0;
-  while ((from = src.indexOf(marker, from)) >= 0) {
+  for (const match of code.matchAll(REGISTRATION_START)) {
+    const from = match.index ?? 0;
     let depth = 1;
-    let i = from + marker.length;
-    for (; i < src.length && depth > 0; i += 1) {
-      if (src[i] === "{") depth += 1;
-      else if (src[i] === "}") depth -= 1;
+    let i = from + match[0].length;
+    for (; i < code.length && depth > 0; i += 1) {
+      if (code[i] === "{") depth += 1;
+      else if (code[i] === "}") depth -= 1;
     }
-    out.push(src.slice(from + marker.length, i - 1));
-    from = i;
+    out.push(code.slice(from + match[0].length, i - 1));
   }
   return out;
 };
