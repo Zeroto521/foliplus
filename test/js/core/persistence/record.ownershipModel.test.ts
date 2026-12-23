@@ -78,7 +78,7 @@ const totalClaims = (model: Model): number => {
   return total;
 };
 
-/** Copy-on-write write of one path; every leaf value is an object so a later
+/** Copy-on-write update of one path; every leaf value is an object so a later
  *  descendant write never meets a scalar parent. */
 const setPath = (
   doc: Tree | undefined,

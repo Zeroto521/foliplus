@@ -30,7 +30,6 @@ import {
   restoreDomain,
   restoreOwnership,
   retireOwner,
-  revokeRecordState,
   sealAuthority,
   snapshotDomain,
   snapshotOwnership,
@@ -106,19 +105,6 @@ class PersistenceKernel {
     loadRecordState(state);
     this.records.set(spec.key, state);
     return this.recordHandle<Domains>(state);
-  }
-
-  /** TEST-ONLY: forget every record's content and cancel its timers, as if the
-   *  page had just loaded. Registry entries stay, but every cached owner
-   *  capability is detached with the content: a handle left undisposed by the
-   *  previous test must not count as an owner of the next one. Production code
-   *  never calls it: a real map's kernel dies with the map, and the name says
-   *  so. */
-  resetForTests(): void {
-    for (const state of this.records.values()) {
-      cancel(state);
-      revokeRecordState(state);
-    }
   }
 
   private recordHandle<Domains extends DomainMap>(

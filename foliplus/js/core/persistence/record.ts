@@ -961,18 +961,6 @@ const resetRecordState = (state: RecordState): void => {
   state.writeError = undefined;
 };
 
-/** TEST-ONLY: the fixture's page-load simulation. Unlike `resetRecordState`
- *  this also detaches every cached owner capability, so a handle left
- *  undisposed by the previous test is never counted as an owner of the next
- *  one. Production never calls it: a real map's kernel dies with the map. */
-const revokeRecordState = (state: RecordState): void => {
-  resetRecordState(state);
-  state.ownerPaths.clear();
-  state.ownershipDirty = true;
-  state.writerOwners = new WeakMap();
-  state.owners.clear();
-};
-
 /** Drop the record's content from the authority and from storage. */
 const dropRecordState = (state: RecordState): boolean => {
   let hadState = state.present || state.pending.length > 0;
@@ -1005,7 +993,6 @@ export {
   disposeDomain,
   retireOwner,
   reportFailure,
-  revokeRecordState,
   writerOwnerOf,
   writeRecordState,
 };
