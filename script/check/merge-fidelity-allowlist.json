@@ -463,5 +463,10 @@
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "Main keeps the production-file count pin in this guard (now 477 after the shared-helper refactor). This branch adds core/layer/runtime/filterFrame.ts, so the merged tree has 478 tracked production TS files; the pin and its provenance comment are recomputed from the on-disk count. No main guard rule or reviewed prototype-chain read is reverted.",
     "mainBlob": "a831608ffc734c243f5d33b3cac52e7b63c22a51"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "This PR adds core/perMap.ts on top of main's 478 production files, so the merged pin is 479 and the comment records it. No main vocabulary entry is reverted; the pin is recomputed from the merged tree and the guard passes. Last entry so its pin is the effective one.",
+    "mainBlob": "c8e72ba8b498e0991a9620e818a4aecafc4419b7"
   }
 ]
