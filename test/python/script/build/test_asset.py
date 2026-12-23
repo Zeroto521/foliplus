@@ -372,8 +372,9 @@ def test_distributions_contain_template_assets(pattern):
     archives = glob.glob(str(Path.cwd() / "dist" / pattern))
     if not archives:
         pytest.skip(f"no {pattern} built - run `make build-python` first")
-    missing = sorted(set(TEMPLATE_ASSETS) - _package_members(archives[0], "_templates"))
-    assert not missing, f"{archives[0]} is missing: {missing}"
+    for archive in archives:
+        missing = sorted(set(TEMPLATE_ASSETS) - _package_members(archive, "_templates"))
+        assert not missing, f"{archive} is missing: {missing}"
 
 
 def test_template_assets_are_readable_resources():
