@@ -1,7 +1,4 @@
-import {
-  productionSources as productionTree,
-  walkFiles,
-} from "./shared/source-scan.js";
+import { walkFiles } from "./shared/source-scan.js";
 // test/js/guard/order-vocabulary - the order-domain vocabulary is single-sourced
 // in core/layer/model/kind.ts (ORDER_KIND, NODE_KEY_PREFIX) and core/layer/const.ts
 // (ROLE). A bare "layer"/"folder"/"group"/"overlay"/"base" literal or a
@@ -16,7 +13,7 @@ import {
 // single source, HeatmapControl T("layer") / warnDeclaration("layer")) are
 // registered in ALLOW_ENTRIES with a reason, so a NEW bare literal still fails.
 import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -26,16 +23,6 @@ import {
   ORDER_KIND_DESCRIPTOR,
   resolveView,
 } from "#core/layer/index.js";
-
-// The shared stripComments duplicates the `$` of every `${...}` template splice
-// (`$${...}`), which breaks this guard's context anchors. It stays local with an
-// explicit name until the lexer in script/check/source-scan.mjs is fixed - that
-// file is outside this PR's write domain (reported, not silently worked around).
-const stripCommentsKeepingTemplateSplices = (src: string): string =>
-  src.replace(
-    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,
-    (m, quoted) => (quoted ? quoted : m.replace(/[^\r\n]/g, " ")),
-  );
 
 const ROOTS = [
   {
@@ -276,6 +263,12 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
 ];
 
+const stripComments = (src: string): string =>
+  src.replace(
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,
+    (m, quoted) => (quoted ? quoted : m.replace(/[^\r\n]/g, " ")),
+  );
+
 const VOCAB = ["layer", "folder", "group", "overlay", "base"];
 const PREFIXES = Object.values(NODE_KEY_PREFIX);
 
@@ -358,7 +351,7 @@ describe("order-vocabulary guard", () => {
         const rel = relative(root.base, file).replace(/\\/g, "/");
         const keyBase = root.name === "layer" ? `layer/${rel}` : `${root.name}/${rel}`;
         if (ALLOW_FILES.has(keyBase)) continue;
-        const src = stripCommentsKeepingTemplateSplices(readFileSync(file, "utf8"));
+        const src = stripComments(readFileSync(file, "utf8"));
         const lines = src.split("\n");
         lines.forEach((line, i) => {
           const lineNo = i + 1;
@@ -412,7 +405,7 @@ describe("order-vocabulary guard", () => {
     const owner = sources.find(s => s.rel === PREFIX_OWNER);
     expect(owner).toBeDefined();
     for (const prefix of PREFIXES) {
-      const spells = stripCommentsKeepingTemplateSplices(owner?.src ?? "")
+      const spells = stripComments(owner?.src ?? "")
         .split("\n")
         .filter(line => spellsPrefix(line, prefix));
       expect(spells, `owner must spell ${prefix} exactly once`).toHaveLength(1);
@@ -715,7 +708,7 @@ describe("kind descriptor owns the kind faces", () => {
     const violations: string[] = [];
     for (const { rel, src } of sources) {
       if (rel === "model/kind.ts") continue;
-      stripCommentsKeepingTemplateSplices(src)
+      stripComments(src)
         .split("\n")
         .forEach((line, i) => {
           if (line.includes("ORDER_KIND.GROUP")) violations.push(`${rel}:${i + 1}`);
@@ -752,7 +745,7 @@ describe("kind descriptor owns the kind faces", () => {
   ): string[] => {
     const violations: string[] = [];
     for (const { rel, src } of sources) {
-      stripCommentsKeepingTemplateSplices(src)
+      stripComments(src)
         .split("\n")
         .forEach((line, i) => {
           if (rel === "resolve/tree.ts" && line.includes("ORDER_KIND.")) {
@@ -849,6 +842,7 @@ describe("descriptor faces agree with the resolve projection", () => {
 });
 
 describe("node-record membership tests use own keys", () => {
+  const JS_ROOT = join(process.cwd(), "foliplus/js");
   /** Exact production module count at the pin: a silently dropped directory is
    *  a reviewed change, not a smaller floor. Update when a module is added. */
   // 463 on the merged tree = main's 453 (view-change channel, presence
@@ -867,9 +861,6 @@ describe("node-record membership tests use own keys", () => {
   // The shared-helper refactor adds platform/object.ts and
   // ui/style/declaredFace.ts: 477.
   const PRODUCTION_FILES = 477;
-  // The shared production scan is the same tree minus the two non-runtime
-  // files (type/global.d.ts and the generated runtime/_shared-registry.ts).
-  const SHARED_SCAN_FILES = PRODUCTION_FILES - 2;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
@@ -1047,10 +1038,23 @@ describe("node-record membership tests use own keys", () => {
     }
     return problems;
   };
+  const productionSources = (): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
+      out[relative(process.cwd(), file).split(sep).join("/")] = readFileSync(
+        file,
+        "utf8",
+      );
+    }
+    return out;
+  };
+
   it("allows only the reviewed prototype-chain reads", () => {
-    const sources = productionTree(process.cwd());
-    expect(sources.size).toBe(SHARED_SCAN_FILES);
-    const hits = [...sources].flatMap(([file, src]) => membershipTests(file, src));
+    const sources = productionSources();
+    expect(Object.keys(sources).length).toBe(PRODUCTION_FILES);
+    const hits = Object.entries(sources).flatMap(([file, src]) =>
+      membershipTests(file, src),
+    );
     expect(membershipProblems(hits)).toEqual([]);
     // Non-empty on purpose: a list emptied by a refactor would make every stale
     // check below vacuous.
