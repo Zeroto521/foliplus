@@ -202,6 +202,30 @@ describe("normalizeFilterInput", () => {
       }),
     ).toEqual({ ok: true, value: child });
     expect(
+      normalizeFilterInput({
+        kind: "atom",
+        field: "c",
+        op: "between",
+        range: [1.5, 2],
+        extra: true,
+      }),
+    ).toEqual({
+      ok: true,
+      value: { kind: "atom", field: "c", op: "between", range: [1.5, 2] },
+    });
+    expect(
+      normalizeFilterInput({
+        kind: "atom",
+        field: "c",
+        op: "in",
+        values: [1, 2],
+        extra: true,
+      }),
+    ).toEqual({
+      ok: true,
+      value: { kind: "atom", field: "c", op: "in", values: [1, 2] },
+    });
+    expect(
       normalizeFilterInput({ kind: "enum", field: "t", values: ["a"], extra: true }),
     ).toEqual({ ok: true, value: { kind: "enum", field: "t", values: ["a"] } });
     expect(
