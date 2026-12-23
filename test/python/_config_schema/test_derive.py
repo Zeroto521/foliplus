@@ -33,6 +33,7 @@ from foliplus._config_schema import (
     schema_to_json,
     validate_shape,
 )
+from foliplus._config_schema.export import all_subclasses
 
 from .helper import (
     CONTROL_CLASSES,
@@ -64,7 +65,7 @@ class TestSchemaCoverage:
         # CONTROL_CLASSES would be a stale entry.
         shipped = {
             c.__name__
-            for c in BaseControl.__subclasses__()
+            for c in all_subclasses(BaseControl)
             if c.__module__.startswith("foliplus.") and not c.__name__.startswith("_")
         }
         orphans = set(CONTROL_CLASSES) - shipped
