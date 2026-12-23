@@ -44,6 +44,24 @@ const createMemoryStore = () => {
   };
 };
 
+/** A plain adapter that records every write, so a carry is observable as the
+ *  exact record the next controller would receive. */
+const adapterWith = (initial?: FilterRecord) => {
+  let record = initial;
+  const writes: (FilterRecord | undefined)[] = [];
+  return {
+    adapter: {
+      read: () => record,
+      write: (next: FilterRecord | undefined) => {
+        record = next;
+        writes.push(next);
+      },
+    },
+    record: () => record,
+    writes,
+  };
+};
+
 const makeEnumHost = (domain: readonly string[]): FilterSourceHost => {
   const allowed = new Set(domain);
   return {
@@ -838,24 +856,6 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     values,
   });
 
-  /** A plain adapter that records every write, so a carry is observable as the
-   *  exact record the next controller would receive. */
-  const adapterWith = (initial?: FilterRecord) => {
-    let record = initial;
-    const writes: (FilterRecord | undefined)[] = [];
-    return {
-      adapter: {
-        read: () => record,
-        write: (next: FilterRecord | undefined) => {
-          record = next;
-          writes.push(next);
-        },
-      },
-      record: () => record,
-      writes,
-    };
-  };
-
   it("hasLayerState ignores another layer's host before the matching one", () => {
     const { store } = createMemoryStore();
     store.registerHost("other", "p", makeEnumHost(["marker"]));
@@ -954,5 +954,103 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     // The standalone write lands on that same adapter, not on a hidden seam.
     expect(firstWrite.mock.calls.length).toBe(writesBefore + 1);
     expect(controller.writes.length).toBe(controllerWrites);
+  });
+});
+
+describe("filterStore — session convergence", () => {
+  const enumValue = (...values: string[]): NonNullable<LayerFilter> => ({
+    kind: "enum",
+    field: "type",
+    values,
+  });
+  const marker = enumValue("marker");
+  const park = enumValue("park");
+  const slot = (value: NonNullable<LayerFilter>) => ({ touched: true as const, value });
+
+  it("writes an empty carried record verbatim when the session is authoritative", () => {
+    const floor = memoryAdapter();
+    const store = createFilterStore(fakeMap("authoritative-empty") as never, floor);
+    const first = adapterWith({});
+    store.setAdapter(first.adapter);
+    store.releaseAdapter(first.adapter);
+    // The released document is `{}`, not "nothing": authoritative writes it as-is.
+    const second = adapterWith();
+    store.setAdapter(second.adapter);
+    expect(second.writes).toEqual([{}]);
+  });
+
+  it("deletes a whole-cleared layer and keeps the other layers", () => {
+    const store = createFilterStore(fakeMap("whole-clear") as never, memoryAdapter());
+    store.registerHost("L1", "p", makeEnumHost(["marker"]));
+    store.setFilter("L1", "p", marker);
+    store.reset("L1");
+    const next = adapterWith({
+      L1: { measure: slot(marker) },
+      OTHER: { generic: slot(marker) },
+    });
+    store.setAdapter(next.adapter);
+    expect(next.record()).toEqual({ OTHER: { generic: slot(marker) } });
+  });
+
+  it("leaves the document alone when a touched source is not in it", () => {
+    const store = createFilterStore(fakeMap("source-absent") as never, memoryAdapter());
+    store.registerHost("L1", "p", makeEnumHost(["marker"]));
+    store.setFilter("L1", "p", marker);
+    store.reset("L1", "p");
+    const seeded = { L1: { "dynamic:q": slot(park) } };
+    const next = adapterWith(seeded);
+    store.setAdapter(next.adapter);
+    expect(next.writes).toEqual([seeded]);
+  });
+
+  it("stays on the previous binding when the next adapter read throws", () => {
+    const floor = memoryAdapter();
+    const store = createFilterStore(fakeMap("atomic-read") as never, floor);
+    store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
+    store.setFilter("L1", "p", marker);
+    const bad = {
+      read: () => {
+        throw new Error("read boom");
+      },
+      write: vi.fn(),
+    };
+    expect(() => store.setAdapter(bad)).toThrow("read boom");
+    // The failed binding is not on the stack: reads and writes still use the floor.
+    expect(store.getFilter("L1", "p")).toEqual(marker);
+    expect(store.setFilter("L1", "p", park)).toBe(true);
+    expect(bad.write).not.toHaveBeenCalled();
+  });
+
+  it("stays on the previous binding when the next adapter write throws", () => {
+    const floor = memoryAdapter();
+    const store = createFilterStore(fakeMap("atomic-write") as never, floor);
+    store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
+    store.setFilter("L1", "p", marker);
+    const bad = {
+      read: () => ({}),
+      write: () => {
+        throw new Error("write boom");
+      },
+    };
+    expect(() => store.setAdapter(bad)).toThrow("write boom");
+    expect(store.getFilter("L1", "p")).toEqual(marker);
+  });
+
+  it("does not carry a consumed session into a second controller", () => {
+    const store = createFilterStore(
+      fakeMap("no-cross-carry") as never,
+      memoryAdapter(),
+    );
+    const first = adapterWith({ L1: { "dynamic:p": slot(marker) } });
+    store.setAdapter(first.adapter);
+    store.releaseAdapter(first.adapter);
+    // Binding consumes the released snapshot and empties the session.
+    const second = adapterWith();
+    store.setAdapter(second.adapter);
+    expect(second.record()).toEqual(first.record());
+    // A second controller bound above it must keep its own document.
+    const third = adapterWith({ KEEP: { generic: slot(marker) } });
+    store.setAdapter(third.adapter);
+    expect(third.record()).toEqual({ KEEP: { generic: slot(marker) } });
   });
 });

@@ -362,21 +362,12 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/layer/runtime/filterStore.ts",
     storage: "createFilterStore::adapterStack",
-    producers: ["setAdapter", "releaseAdapter"],
+    producers: ["commitBinding"],
     disposition: {
-      kind: "exempt",
+      kind: "funnel",
+      funnels: ["commitBinding"],
       reason:
-        "adapterStack is the binding stack: setAdapter pushes and releaseAdapter splices exactly the released adapter. Both are one single-threaded bind protocol and every read uses the top or memorySeam",
-    },
-  },
-  {
-    file: "foliplus/js/core/layer/runtime/filterStore.ts",
-    storage: "createFilterStore::persistence",
-    producers: ["setAdapter", "releaseAdapter"],
-    disposition: {
-      kind: "exempt",
-      reason:
-        "persistence is the shadow of adapterStack's top ?? memorySeam; setAdapter and releaseAdapter are its only writers and both recompute it after every stack change, resetting the transient tracking before they return. A single working-copy refactor is the pending convergence",
+        "commitBinding is the binding stack's only writer: a bind pushes and a release splices exactly the released adapter, and it refuses to leave the stack empty. Every read derives the current adapter from the top, so no shadow can disagree with it",
     },
   },
   {

@@ -70,8 +70,9 @@ describe("multi-write storage discovery", () => {
   it("finds the A-level storages the root-cause audit named", () => {
     expect(KEYS).toEqual(
       expect.arrayContaining([
-        "foliplus/js/core/layer/runtime/filterStore.ts|createFilterStore::persistence",
-        "foliplus/js/core/layer/runtime/filterStore.ts|createFilterStore::adapterStack",
+        // FilterStore is no longer multi-write: the persistence shadow is gone
+        // and commitBinding is the binding stack's only writer. Its funnel pin
+        // is still enforced by the declaration test below.
         "foliplus/js/control/LayerControl/label/index.ts|this.planOrigins",
         "foliplus/js/control/LayerControl/label/index.ts|this.lastPlanned",
       ]),
