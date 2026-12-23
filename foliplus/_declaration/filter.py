@@ -244,7 +244,7 @@ def normalise_layer_filter(
         warn_declaration(
             owner,
             subject,
-            kind="filter",
+            kind=FILTER_KEY,
             reason=reason,
             message=message,
             target=declared,
