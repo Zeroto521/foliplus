@@ -263,7 +263,6 @@ describe("renderLabelControls — shared vocabulary", () => {
     // lives in the common table, resolved through an unscoped translator.
     window.foliplus.localeTables = {
       en: {
-        "locale.code": "en",
         "foliplus.label": "Labels!",
         "foliplus.label_style": "Appearance",
         "foliplus.label_format": "Format",

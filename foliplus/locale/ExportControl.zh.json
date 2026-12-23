@@ -1,6 +1,4 @@
 {
-  "locale.name": "中文",
-  "locale.code": "zh",
   "ExportControl.btn_title": "地图导出",
   "ExportControl.btn_confirm": "确定区域",
   "ExportControl.btn_export": "导出地图",

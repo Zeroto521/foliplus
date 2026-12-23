@@ -1,6 +1,4 @@
 {
-  "locale.name": "English",
-  "locale.code": "en",
   "LocateControl.locating": "Locating…",
   "LocateControl.geo_error": "Unable to get your location — check browser permission",
   "LocateControl.popup_title_geo": "📍 My Location",
