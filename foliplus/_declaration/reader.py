@@ -20,6 +20,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from .key import COLOR_KEY, FIELD_KEY, MODE_KEY, MODE_SOLID, MODE_VALUE
 from .warning import warn_foliplus
 
 #: Reports one rejected declaration value; the message is already complete.
@@ -125,23 +126,23 @@ def parse_mode_shell(
         reject(f"as {type(raw).__name__}; expected a mapping")
         return None
 
-    allowed = {"mode", *shell.extra_keys, *shell.value_keys}
+    allowed = {MODE_KEY, *shell.extra_keys, *shell.value_keys}
     for key in sorted((key for key in raw if key not in allowed), key=repr):
         reject(
             f"with unknown key {key!r}; expected only "
             f"{', '.join(sorted(allowed, key=repr))}"
         )
 
-    has_field = "field" in raw
-    mode = raw.get("mode")
+    has_field = FIELD_KEY in raw
+    mode = raw.get(MODE_KEY)
     if mode is None:
         if has_field:
-            mode = "value"
+            mode = MODE_VALUE
         elif any(key in raw for key in shell.extra_keys):
             # The panel's solid row is the extra pair (colour + opacity for
             # fill, colour + width for border): naming either one is the
             # solid read-time default.
-            mode = "solid"
+            mode = MODE_SOLID
         else:
             reject(shell.missing_hint)
             return None
@@ -150,11 +151,11 @@ def parse_mode_shell(
         reject(f"with a mode {mode!r}; expected {expected} or {shell.modes[-1]!r}")
         return None
 
-    if mode != "value":
+    if mode != MODE_VALUE:
         if has_field:
             reject(f"with a field; {mode!r} contradicts a value-mode field")
             return None
-        extra = [key for key in shell.value_keys if key != "field" and key in raw]
+        extra = [key for key in shell.value_keys if key != FIELD_KEY and key in raw]
         if extra:
             reject(f"with {', '.join(extra)}; {mode!r} does not classify by value")
             return None
@@ -162,11 +163,11 @@ def parse_mode_shell(
         reject("with a mode 'value' but no field; value mode requires a field")
         return None
 
-    if mode != "solid" and "color" in raw:
+    if mode != MODE_SOLID and COLOR_KEY in raw:
         reject(f"with a color; {mode!r} contradicts a solid colour")
         return None
 
-    record: dict[str, object] = {"mode": mode}
-    if mode == "value":
-        record["field"] = raw["field"]
+    record: dict[str, object] = {MODE_KEY: mode}
+    if mode == MODE_VALUE:
+        record[FIELD_KEY] = raw[FIELD_KEY]
     return record, raw

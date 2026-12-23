@@ -329,17 +329,13 @@ new ${name}({ position: CONFIG.position }).addTo(map);
 `,
   );
 
-  for (const [code, label, title] of [
-    ["en", "English", description],
-    ["zh", "中文", description],
-  ]) {
+  // No language header: a table takes its language from the filename
+  // (foliplus/locale/__init__._language_of), and locale.name / locale.code are
+  // not written into the built-in tables at all.
+  for (const code of ["en", "zh"]) {
     files.set(
       `foliplus/locale/${name}.${code}.json`,
-      `${JSON.stringify(
-        { "locale.name": label, "locale.code": code, [localeKey]: title },
-        null,
-        2,
-      )}\n`,
+      `${JSON.stringify({ [localeKey]: description }, null, 2)}\n`,
     );
   }
 

@@ -4,7 +4,7 @@
 // same path (or an ancestor/descendant) is isolated and reported. Ownership is
 // released with the handle, and a no-op patch never dirties the record.
 import { describe, expect, it } from "vitest";
-import { persistenceKernelOf } from "#core/persistence/index.js";
+import { type DomainHandle, persistenceKernelOf } from "#core/persistence/index.js";
 
 type Tree = Record<string, unknown>;
 
@@ -743,21 +743,220 @@ describe("path merge rejection and pruning through the public capability", () =>
   });
 });
 
+describe("record ownership model", () => {
+  // The ownership answer is checked against an independent model of the same
+  // rule: two writers conflict when one claimed path is a prefix of the other.
+  // The model also counts live handles, because an owner's claims go away only
+  // with its last handle.
+  interface Model {
+    handles: Map<object, number>;
+    claims: Map<object, Set<string>>;
+  }
+
+  const PATHS: readonly (readonly string[])[] = [
+    ["a"],
+    ["a", "b"],
+    ["a", "b", "c"],
+    ["a", "c"],
+    ["b"],
+    ["b", "a"],
+    ["c", "d"],
+  ];
+
+  /** Deterministic PRNG (mulberry32), so a failing seed is reproducible. */
+  const randomOf = (seed: number): (() => number) => {
+    let value = seed >>> 0;
+    return () => {
+      value = (value + 0x6d2b79f5) >>> 0;
+      let t = value;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  /** Copy-on-write update of one path; every leaf value is an object, so a
+   *  later descendant write never meets a scalar parent. */
+  const setPath = (
+    doc: Tree | undefined,
+    path: readonly string[],
+    value: unknown,
+  ): Tree => {
+    const root: Tree = { ...(doc ?? {}) };
+    let node = root;
+    for (const segment of path.slice(0, -1)) {
+      const child = node[segment];
+      const copy: Tree =
+        child !== null && typeof child === "object" && !Array.isArray(child)
+          ? { ...(child as Tree) }
+          : {};
+      node[segment] = copy;
+      node = copy;
+    }
+    node[path[path.length - 1]!] = value;
+    return root;
+  };
+
+  const readAt = (doc: Tree | undefined, path: readonly string[]): unknown => {
+    let node: unknown = doc;
+    for (const segment of path) {
+      if (node === null || typeof node !== "object") return undefined;
+      node = (node as Tree)[segment];
+    }
+    return node;
+  };
+
+  const cloneModel = (model: Model): Model => ({
+    handles: new Map(model.handles),
+    claims: new Map([...model.claims].map(([tag, keys]) => [tag, new Set(keys)])),
+  });
+
+  const isPrefix = (a: readonly string[], b: readonly string[]): boolean =>
+    a.length <= b.length && a.every((segment, i) => segment === b[i]);
+
+  const modelConflict = (
+    model: Model,
+    tag: object,
+    path: readonly string[],
+  ): boolean => {
+    for (const [other, keys] of model.claims) {
+      if (other === tag) continue;
+      for (const key of keys) {
+        const claimed = JSON.parse(key) as string[];
+        if (isPrefix(claimed, path) || isPrefix(path, claimed)) return true;
+      }
+    }
+    return false;
+  };
+
+  const totalClaims = (model: Model): number => {
+    let total = 0;
+    for (const keys of model.claims.values()) total += keys.size;
+    return total;
+  };
+
+  it("matches the reference model after every acquire / release / rollback", () => {
+    for (const seed of [1, 2, 3, 7, 11]) {
+      const { record } = open();
+      const random = randomOf(seed);
+      const pick = <T>(items: readonly T[]): T =>
+        items[Math.floor(random() * items.length)]!;
+      const tags = [{}, {}, {}];
+      const handles = new Map<object, DomainHandle<Tree>>();
+      const model: Model = { handles: new Map(), claims: new Map() };
+      let value = 1;
+      for (let step = 0; step < 40; step += 1) {
+        try {
+          const roll = random();
+          if (roll < 0.6 || handles.size === 0) {
+            const tag = pick(tags);
+            let handle = handles.get(tag);
+            if (handle === undefined) {
+              handle = record.domain("intent", treeCodec, tag);
+              handles.set(tag, handle);
+              model.handles.set(tag, (model.handles.get(tag) ?? 0) + 1);
+              if (!model.claims.has(tag)) model.claims.set(tag, new Set());
+            }
+            const path = pick(PATHS);
+            const predicted = modelConflict(model, tag, path);
+            const written = value++;
+            handle.patch([path], doc =>
+              setPath(doc as Tree | undefined, path, { v: written }),
+            );
+            record.flush();
+            const accepted =
+              (readAt(record.read()?.intent, path) as { v?: number } | undefined)?.v ===
+              written;
+            expect(accepted, `seed ${seed} step ${step} path ${path.join(".")}`).toBe(
+              !predicted,
+            );
+            if (!predicted) model.claims.get(tag)!.add(JSON.stringify(path));
+          } else if (roll < 0.75) {
+            const tag = pick([...handles.keys()]);
+            handles.get(tag)!.dispose();
+            const count = model.handles.get(tag)! - 1;
+            if (count === 0) {
+              handles.delete(tag);
+              model.handles.delete(tag);
+              model.claims.delete(tag);
+            } else {
+              model.handles.set(tag, count);
+            }
+          } else if (roll < 0.85) {
+            // A second handle for the same writer: the owner survives the first
+            // dispose, so this is a non-last release.
+            const tag = pick([...handles.keys()]);
+            const extra = record.domain("intent", treeCodec, tag);
+            model.handles.set(tag, model.handles.get(tag)! + 1);
+            const path = pick(PATHS);
+            const predicted = modelConflict(model, tag, path);
+            const written = value++;
+            extra.patch([path], doc =>
+              setPath(doc as Tree | undefined, path, { v: written }),
+            );
+            record.flush();
+            if (!predicted) model.claims.get(tag)!.add(JSON.stringify(path));
+            extra.dispose();
+            model.handles.set(tag, model.handles.get(tag)! - 1);
+          } else {
+            // A transaction that stages writes and rolls back: the authority
+            // and the reference model must both return to the start.
+            const tag = pick([...handles.keys()]);
+            const beforeDoc = record.read()?.intent;
+            const beforeModel = cloneModel(model);
+            const committed = record.transaction(tx => {
+              const domain = tx.domain("intent", treeCodec, tag);
+              const path = pick(PATHS);
+              domain.patch([path], doc =>
+                setPath(doc as Tree | undefined, path, value++),
+              );
+              throw new Error("rollback");
+            });
+            expect(committed).toBe(false);
+            expect(record.read()?.intent).toEqual(beforeDoc);
+            model.handles = beforeModel.handles;
+            model.claims = beforeModel.claims;
+          }
+          expect(record.stats().ownedPaths, `seed ${seed} step ${step}`).toBe(
+            totalClaims(model),
+          );
+        } catch (error) {
+          // The seed and step make a random failure reproducible.
+          throw new Error(
+            `seed ${seed} step ${step}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+            { cause: error },
+          );
+        }
+      }
+      // Final probe: a fresh writer is refused exactly where the model says a
+      // claim overlaps, and accepted everywhere else.
+      for (const path of PATHS) {
+        const tag = {};
+        const probe = record.domain("intent", treeCodec, tag);
+        const predicted = modelConflict(model, tag, path);
+        probe.patch([path], doc => setPath(doc as Tree | undefined, path, { v: -1 }));
+        record.flush();
+        const accepted =
+          (readAt(record.read()?.intent, path) as { v?: number } | undefined)?.v === -1;
+        expect(accepted, `probe ${path.join(".")}`).toBe(!predicted);
+        probe.dispose();
+      }
+    }
+  });
+});
+
 // Branches no public capability can reach (defensive guards kept in
-// production, documented here instead of ignored):
-// - record.ts:136 (ownershipRelease's missing-segment return): the trie only
-//   prunes nodes with no owner and no children, and every released key was
-//   acquired from the same trie before it was stored in ownerPaths.
-// - record.ts:140 (leaf owner mismatch): a key is released only by the owner
-//   that claimed it, and ownership conflicts keep another owner off the same
-//   exact path.
-// - record.ts:381 and :675 (`domain === undefined`): a record's domain map is
-//   never cleared or deleted.
-// - record.ts:486 (post-loop return): every canonical path is non-empty, so
-//   each iteration returns (the last segment returns at :482).
-// - record.ts:498 (clone-cache hit): every ancestor is reached through its own
-//   clone, so the same object is never cloned twice in one merge.
-// - record.ts:531/:540 (non-container source): a path that is present in the
+// production, documented here instead of ignored). Named anchors, not line
+// numbers: the pins drifted once already, and the branch names survive a move.
+// - `ensureDomain` / `restoreDomain` (`domain === undefined`): a record's
+//   domain map is never cleared or deleted.
+// - `writableCandidateChain`'s post-loop return: every canonical path is
+//   non-empty, so each iteration returns.
+// - `cloneOnce`'s cache hit: every ancestor is reached through its own clone,
+//   so the same object is never cloned twice in one merge.
+// - `writePath`'s non-container source: a path that is present in the
 //   candidate implies every intermediate candidate node is an object.
-// - record.ts:795 (empty-dirty early return): queue.ts checks the dirty set
-//   before calling writeRecordState, its only caller.
+// - `writeRecordState`'s empty-dirty early return: queue.ts checks the dirty
+//   set before calling it, its only caller.

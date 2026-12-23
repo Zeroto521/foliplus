@@ -19,4 +19,4 @@ const platformStorage: StoragePort = {
   remove: (key, name) => removeRecord(key, name ?? DEFAULT_RECORD_NAME),
 };
 
-export { platformStorage };
+export { DEFAULT_RECORD_NAME, platformStorage };

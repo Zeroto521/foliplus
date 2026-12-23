@@ -1,6 +1,4 @@
 {
-  "locale.name": "English",
-  "locale.code": "en",
   "HeatmapControl.title": "Hexbin Aggregation",
   "HeatmapControl.layer": "Layer",
   "HeatmapControl.layer_placeholder": "Select a layer with point features",

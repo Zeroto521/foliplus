@@ -1,3 +1,4 @@
+import { flushMacrotask } from "#test/helper/flush.js";
 import { makeManager } from "./fixture.js";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
@@ -243,7 +244,7 @@ describe("sessionMethods — export events", () => {
     };
     const hideEls = document.querySelectorAll("div");
     manager.onRenderSuccess(document.createElement("canvas"), hideEls);
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
     HTMLCanvasElement.prototype.toBlob = origToBlob;
     expect(events.publish).toHaveBeenCalledWith(
       "foliplus:export:finished",
@@ -298,7 +299,7 @@ describe("sessionMethods — download paths", () => {
     };
     try {
       manager.onRenderSuccess(document.createElement("canvas"), []);
-      await new Promise(r => setTimeout(r, 0));
+      await flushMacrotask();
       expect(manager.showGlobalHint).toHaveBeenCalledWith(
         expect.any(String),
         expect.any(Number),
@@ -326,7 +327,7 @@ describe("sessionMethods — download paths", () => {
     const spy = vi.spyOn(manager, "downloadGeoTiff");
     try {
       manager.onRenderSuccess(document.createElement("canvas"), []);
-      await new Promise(r => setTimeout(r, 0));
+      await flushMacrotask();
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(
         expect.any(HTMLCanvasElement),
@@ -360,7 +361,7 @@ describe("sessionMethods — download paths", () => {
 
       try {
         manager.onRenderSuccess(document.createElement("canvas"), []);
-        await new Promise(r => setTimeout(r, 0));
+        await flushMacrotask();
         expect(toBlobCalls.length).toBe(1);
         expect(toBlobCalls[0][1]).toBe(mime);
         expect(downloadSpy).toHaveBeenCalledTimes(1);
@@ -694,7 +695,7 @@ describe("sessionMethods — download paths", () => {
 
     try {
       manager.onRenderSuccess(document.createElement("canvas"), []);
-      await new Promise(r => setTimeout(r, 0));
+      await flushMacrotask();
 
       expect(toDataURL).not.toHaveBeenCalled();
       expect(img.src).not.toBe("");

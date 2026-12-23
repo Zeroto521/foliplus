@@ -459,13 +459,17 @@ describe("buildSkeleton", () => {
     for (const t of tokens) expect(allowed.has(t)).toBe(true);
   });
 
-  it("writes matching en/zh locale tables with locale.code", () => {
+  it("writes matching en/zh locale tables without a language header", () => {
     const en = JSON.parse(skeleton.files.get("foliplus/locale/FooControl.en.json"));
     const zh = JSON.parse(skeleton.files.get("foliplus/locale/FooControl.zh.json"));
-    expect(en["locale.code"]).toBe("en");
-    expect(zh["locale.code"]).toBe("zh");
     expect(en["FooControl.title"]).toBe("Foo the map.");
     expect(Object.keys(en).sort()).toEqual(Object.keys(zh).sort());
+    // The header is single-sourced in common; a scaffolded table must not
+    // reintroduce the per-control copy.
+    for (const table of [en, zh]) {
+      expect(table["locale.code"]).toBeUndefined();
+      expect(table["locale.name"]).toBeUndefined();
+    }
   });
 
   it("accepts only known Leaflet positions", () => {

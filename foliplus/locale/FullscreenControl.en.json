@@ -1,6 +1,4 @@
 {
-  "locale.name": "English",
-  "locale.code": "en",
   "FullscreenControl.enter": "Entered fullscreen — press Esc to exit",
   "FullscreenControl.exit": "Exited fullscreen",
   "FullscreenControl.fallback": "Native fullscreen isn't available here — maximized within the page instead",

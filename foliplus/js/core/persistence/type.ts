@@ -45,14 +45,12 @@ interface PersistenceFailure {
   readonly attempts: number;
 }
 
-/** Per-map kernel options. `beforeWrite` is a test-only observation seam: it
- *  sees the exact envelope immediately before the one storage write. */
+/** Per-map kernel options. */
 interface KernelOptions {
   readonly storage?: StoragePort;
   readonly debounceMs?: number;
   readonly retryDelaysMs?: readonly number[];
   readonly onFailure?: (failure: PersistenceFailure) => void;
-  readonly beforeWrite?: (key: string, value: unknown) => void;
 }
 
 /** One record's identity: the storage key, the one envelope version gate and

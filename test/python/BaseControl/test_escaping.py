@@ -249,11 +249,11 @@ class TestSharedHeaderEscaping:
         with tempfile.TemporaryDirectory() as tmp:
             staged = Path(tmp)
             (staged / "common.en.json").write_text(
-                json.dumps({"locale.code": "en", "locale.name": PAYLOAD}),
+                json.dumps({"foliplus.close_label": PAYLOAD}),
                 encoding="utf-8",
             )
             (staged / "common.zh.json").write_text(
-                json.dumps({"locale.code": "zh", "locale.name": "中文"}),
+                json.dumps({"foliplus.close_label": "关闭"}),
                 encoding="utf-8",
             )
             with _staged_locale_dir(staged):
@@ -271,14 +271,14 @@ class TestSharedHeaderEscaping:
         header = self._header_with_payload()
 
         blob = header.split("window.foliplus.localeTables = ", 1)[1].split(";", 1)[0]
-        assert json.loads(blob)["en"]["locale.name"] == PAYLOAD
+        assert json.loads(blob)["en"]["foliplus.close_label"] == PAYLOAD
 
     def test_tables_terminators_escaped(self):
         """The localeTables line takes the U+2028 pass too — same choke point as CONFIG."""
         with tempfile.TemporaryDirectory() as tmp:
             staged = Path(tmp)
             (staged / "common.en.json").write_text(
-                json.dumps({"locale.code": "en", "locale.name": LINE_TERMINATORS}),
+                json.dumps({"foliplus.close_label": LINE_TERMINATORS}),
                 encoding="utf-8",
             )
             with _staged_locale_dir(staged):
@@ -286,7 +286,7 @@ class TestSharedHeaderEscaping:
 
         assert LS not in header and PS not in header
         blob = header.split("window.foliplus.localeTables = ", 1)[1].split(";", 1)[0]
-        assert json.loads(blob)["en"]["locale.name"] == LINE_TERMINATORS
+        assert json.loads(blob)["en"]["foliplus.close_label"] == LINE_TERMINATORS
 
 
 class TestLocaleCacheLeak:

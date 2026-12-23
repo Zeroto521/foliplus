@@ -108,8 +108,8 @@ const FILE_WHITELIST: readonly {
 
   {
     file: "foliplus/js/ui/labelControl.ts",
-    line: 258,
-    lines: [258],
+    line: 259,
+    lines: [259],
     reason: "label control refresh listener is bound to its own element",
   },
   {
@@ -120,8 +120,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/form/form.ts",
-    line: 92,
-    lines: [92, 93, 183, 187, 202],
+    line: 105,
+    lines: [105, 106, 196, 200, 215],
     reason: "input focus/blur listeners belong to shared form fields",
   },
   {
@@ -201,8 +201,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-    line: 281,
-    lines: [281],
+    line: 282,
+    lines: [282],
     reason: "icon-color input listener is owned by its style row",
   },
   {
@@ -213,8 +213,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 315,
-    lines: [315],
+    line: 316,
+    lines: [316],
     reason: "marker-color input listener is owned by its style row",
   },
   {

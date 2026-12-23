@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/list.sync — incremental reorder.
+import { flushMacrotask } from "#test/helper/flush.js";
 import { attachedPanel, initFixture } from "../fixture.js";
 import {
   benchData,
@@ -188,7 +189,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
 
     manager.moveLayerUp("overlay_3");
     manager.moveLayerDown("overlay_3");
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await flushMacrotask();
 
     // The flag never came down mid-move: no record shows a removal. The
     // current value is read off the target — MutationRecord.newValue is not
