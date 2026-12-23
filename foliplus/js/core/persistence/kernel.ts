@@ -16,6 +16,7 @@ import {
 import {
   type DomainSnapshot,
   type RecordState,
+  assertOwnershipConsistent,
   conflictingPath,
   createRecordState,
   disposeDomain,
@@ -119,6 +120,19 @@ class PersistenceKernel {
       cancel(state);
       revokeRecordState(state);
     }
+  }
+
+  /** TEST-ONLY: assert one registered record's path-ownership trie is exactly
+   *  the fold of its owner index. The trie is a hand-maintained index over
+   *  `ownerPaths`, so a property test drives the ordinary acquire / release /
+   *  rollback paths and calls this after each one; production has no second
+   *  reader of the trie and pays nothing for it. */
+  checkOwnershipInvariant(key: string): void {
+    const state = this.records.get(key);
+    if (state === undefined) {
+      throw new Error(log.msg(`no record "${key}" to check ownership for`));
+    }
+    assertOwnershipConsistent(state);
   }
 
   private recordHandle<Domains extends DomainMap>(

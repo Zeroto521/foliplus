@@ -1020,9 +1020,97 @@ const dropRecordState = (state: RecordState): boolean => {
   return state.storage.remove(state.key, state.name) || hadState;
 };
 
+/** Every way the ownership trie can disagree with the owner index, folded from
+ *  `ownerPaths` (the source) and compared node by node:
+ *
+ *  - `ownerPaths` is one set of claimed path keys per owner, so the expected
+ *    trie is its fold: a node exists iff some claimed path runs through it, its
+ *    `owner` is the single owner that claimed exactly that path, and its
+ *    `subtreeOwners` is the union of the owners at or below it.
+ *  - The real trie is a hand-maintained index: `ownershipAcquire` adds and
+ *    `ownershipRelease` rebuilds ancestors bottom-up, so a missed add or a
+ *    wrong rebuild shows up here as an extra / missing owner, child or path.
+ *
+ *  Returns one line per disagreement (empty = consistent), so a caller can
+ *  report all of them instead of stopping at the first. */
+const ownershipProblems = (state: RecordState): string[] => {
+  const expected = createOwnerNode();
+  const problems: string[] = [];
+  for (const [owner, keys] of state.ownerPaths) {
+    for (const key of keys) {
+      let path: string[];
+      try {
+        path = JSON.parse(key) as string[];
+      } catch {
+        problems.push(`owner ${owner} has a non-JSON path key ${JSON.stringify(key)}`);
+        continue;
+      }
+      let node = expected;
+      node.subtreeOwners.add(owner);
+      for (const segment of path) {
+        let child = node.children.get(segment);
+        if (child === undefined) {
+          child = createOwnerNode();
+          node.children.set(segment, child);
+        }
+        child.subtreeOwners.add(owner);
+        node = child;
+      }
+      if (node.owner !== undefined && node.owner !== owner) {
+        problems.push(`path ${key} is claimed by owners ${node.owner} and ${owner}`);
+        continue;
+      }
+      node.owner = owner;
+    }
+  }
+  const sameOwners = (want: Set<number>, got: Set<number>): boolean =>
+    want.size === got.size && [...want].every(id => got.has(id));
+  const compare = (want: OwnerNode, got: OwnerNode, where: string): string[] => {
+    const at = where === "" ? "<root>" : where;
+    const found: string[] = [];
+    if (want.owner !== got.owner) {
+      found.push(`${at}: owner ${String(got.owner)} != ${String(want.owner)}`);
+    }
+    if (!sameOwners(want.subtreeOwners, got.subtreeOwners)) {
+      const gotIds = [...got.subtreeOwners].sort().join(",");
+      const wantIds = [...want.subtreeOwners].sort().join(",");
+      found.push(`${at}: subtreeOwners [${gotIds}] != [${wantIds}]`);
+    }
+    for (const [segment, child] of want.children) {
+      const actual = got.children.get(segment);
+      const childAt = where === "" ? segment : `${where}.${segment}`;
+      if (actual === undefined) found.push(`${at}: missing child ${childAt}`);
+      else found.push(...compare(child, actual, childAt));
+    }
+    for (const segment of got.children.keys()) {
+      if (!want.children.has(segment)) {
+        const childAt = where === "" ? segment : `${where}.${segment}`;
+        found.push(`${at}: extra child ${childAt}`);
+      }
+    }
+    return found;
+  };
+  problems.push(...compare(expected, state.ownership, ""));
+  return problems;
+};
+
+/** Assert the ownership trie is exactly the fold of `ownerPaths`. Test seam:
+ *  the kernel exposes it through its TEST-ONLY `checkOwnershipInvariant`, so a
+ *  property test can call it after every acquire / release / rollback without
+ *  a second production reader of the trie. */
+const assertOwnershipConsistent = (state: RecordState): void => {
+  const problems = ownershipProblems(state);
+  if (problems.length > 0) {
+    throw new Error(
+      log.msg(`ownership trie diverged from ownerPaths: ${problems.join("; ")}`),
+    );
+  }
+};
+
 export type { DomainSnapshot, RecordState };
 export {
   applyPendingOp,
+  assertOwnershipConsistent,
   createRecordState,
   dropRecordState,
   ensureDomain,

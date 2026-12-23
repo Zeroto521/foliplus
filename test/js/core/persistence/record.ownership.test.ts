@@ -4,6 +4,7 @@
 // same path (or an ancestor/descendant) is isolated and reported. Ownership is
 // released with the handle, and a no-op patch never dirties the record.
 import { describe, expect, it } from "vitest";
+import type { DomainHandle } from "#core/persistence/index.js";
 import { persistenceKernelOf } from "#core/persistence/index.js";
 
 type Tree = Record<string, unknown>;
@@ -33,7 +34,7 @@ const memoryStorage = () => {
 
 const open = (onFailure?: (error: Error) => void) => {
   const { port, store } = memoryStorage();
-  const record = persistenceKernelOf(
+  const kernel = persistenceKernelOf(
     {},
     {
       storage: port,
@@ -41,11 +42,12 @@ const open = (onFailure?: (error: Error) => void) => {
         ? {}
         : { onFailure: (failure: { error: Error }) => onFailure(failure.error) }),
     },
-  ).registerRecord<{
+  );
+  const record = kernel.registerRecord<{
     intent: Tree;
     other: Tree;
   }>({ key: "tree", version: 1 });
-  return { record, store };
+  return { record, store, kernel };
 };
 
 describe("persistence path ownership", () => {
@@ -740,6 +742,136 @@ describe("path merge rejection and pruning through the public capability", () =>
     next.patch([["p", "q", "r"]], () => ({ p: { q: { r: 2 } } }));
     expect(record.flush()).toBe(true);
     expect(record.read()?.intent).toEqual({ p: { q: { r: 2 }, mark: 1 } });
+  });
+});
+
+describe("persistence ownership invariant", () => {
+  // ownerPaths is the source (one claimed-path set per owner) and the trie is a
+  // hand-maintained index over it. The kernel's TEST-ONLY
+  // checkOwnershipInvariant folds the source and compares it node by node with
+  // the trie, so every sequence below asserts the two representations agree.
+  const PATHS: readonly (readonly string[])[] = [
+    ["a"],
+    ["a", "b"],
+    ["a", "b", "c"],
+    ["a", "c"],
+    ["b"],
+    ["b", "a"],
+    ["c", "d"],
+  ];
+
+  /** Deterministic PRNG (mulberry32), so a failing seed is reproducible. */
+  const randomOf = (seed: number): (() => number) => {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
+  /** Copy-on-write write of one path, the reducer shape a path patch uses. */
+  const setPath = (
+    doc: Tree | undefined,
+    path: readonly string[],
+    value: unknown,
+  ): Tree => {
+    const root: Tree = { ...(doc ?? {}) };
+    let node = root;
+    for (const segment of path.slice(0, -1)) {
+      const child = node[segment];
+      const copy: Tree =
+        child !== null && typeof child === "object" && !Array.isArray(child)
+          ? { ...(child as Tree) }
+          : {};
+      node[segment] = copy;
+      node = copy;
+    }
+    node[path[path.length - 1]!] = value;
+    return root;
+  };
+
+  it("holds after every acquire / release / rollback of a seeded sequence", () => {
+    for (const seed of [1, 2, 3, 7, 11]) {
+      const { record, kernel } = open();
+      const random = randomOf(seed);
+      const pick = <T>(items: readonly T[]): T =>
+        items[Math.floor(random() * items.length)]!;
+      const tags = [{}, {}, {}];
+      const live = new Map<object, DomainHandle<Tree>>();
+      let value = 1;
+      const handleOf = (tag: object): DomainHandle<Tree> => {
+        const handle = live.get(tag) ?? record.domain("intent", treeCodec, tag);
+        live.set(tag, handle);
+        return handle;
+      };
+      for (let step = 0; step < 60; step += 1) {
+        const roll = random();
+        if (roll < 0.55) {
+          const tag = pick(tags);
+          const path = pick(PATHS);
+          handleOf(tag).patch([path], doc =>
+            setPath(doc as Tree | undefined, path, value++),
+          );
+        } else if (roll < 0.75 && live.size > 0) {
+          const tag = pick([...live.keys()]);
+          live.get(tag)!.dispose();
+          live.delete(tag);
+        } else if (roll < 0.85 && live.size > 0) {
+          // A second handle for the same writer: the owner survives the first
+          // dispose, so the release is a non-last-owner release.
+          const tag = pick([...live.keys()]);
+          const extra = record.domain("intent", treeCodec, tag);
+          const path = pick(PATHS);
+          extra.patch([path], doc => setPath(doc as Tree | undefined, path, value++));
+          extra.dispose();
+        } else {
+          // A transaction: half commit, half roll back (snapshot + restore).
+          const tag = live.size > 0 ? pick([...live.keys()]) : pick(tags);
+          record.transaction(tx => {
+            const path = pick(PATHS);
+            tx.domain("intent", treeCodec, tag).patch([path], doc =>
+              setPath(doc as Tree | undefined, path, value++),
+            );
+            if (random() < 0.5) throw new Error("rollback");
+          });
+        }
+        record.flush();
+        kernel.checkOwnershipInvariant("tree");
+      }
+      // The test-only page reload clears the source and the index together.
+      kernel.resetForTests();
+      kernel.checkOwnershipInvariant("tree");
+    }
+  });
+
+  it("rebuilds an ancestor after one of two sibling owners releases", () => {
+    const { record, kernel } = open();
+    const first = record.domain("intent", treeCodec, {});
+    const second = record.domain("intent", treeCodec, {});
+    first.patch([["a", "b"]], () => ({ a: { b: 1 } }));
+    second.patch([["a", "c"]], doc => ({ ...doc, a: { ...(doc?.a as object), c: 2 } }));
+    expect(record.flush()).toBe(true);
+    kernel.checkOwnershipInvariant("tree");
+    // Releasing one sibling must remove its owner from the shared parent too.
+    first.dispose();
+    kernel.checkOwnershipInvariant("tree");
+  });
+
+  it("holds across a rolled-back transaction that staged overlapping paths", () => {
+    const { record, kernel } = open();
+    const tag = {};
+    expect(
+      record.transaction(tx => {
+        const domain = tx.domain("intent", treeCodec, tag);
+        domain.patch([["a", "b"]], () => ({ a: { b: 1 } }));
+        domain.patch([["a"]], () => ({ a: { b: 1 } }));
+        throw new Error("rollback");
+      }),
+    ).toBe(false);
+    kernel.checkOwnershipInvariant("tree");
   });
 });
 
