@@ -47,7 +47,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { vi } from "vitest";
 import type { ControlEnv } from "#core/lifecycle/index.js";
-import { persistenceKernelOf } from "#core/persistence/index.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 // Direct import, not the domain barrel: fixture.ts loads during vitest setup,
@@ -303,11 +302,15 @@ export function installWindowLExtensions(): void {
  */
 export function resetState(): void {
   window.localStorage.clear();
-  // Each test is a fresh page mount for the per-map persistence kernel: drop
-  // its in-memory authority and timers in place. The map identity is left
-  // alone on purpose - suites that install their own map in beforeAll keep one
-  // coherent object.
-  persistenceKernelOf(window.map).resetForTests();
+  // Each test is a fresh page mount for the per-map persistence kernel: a new
+  // map identity gives the next test a new kernel, so no in-memory authority
+  // or owner capability crosses the boundary. The prototype is kept so a
+  // suite's own map class (installed in beforeAll) still answers its methods
+  // through the global.
+  window.map = Object.assign(
+    Object.create(Object.getPrototypeOf(window.map)),
+    window.map,
+  );
   vi.clearAllMocks();
 }
 

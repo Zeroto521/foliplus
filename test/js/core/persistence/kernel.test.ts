@@ -105,10 +105,14 @@ describe("persistence kernel", () => {
       probe: { version: 2, ui: { foldedRoles: { overlay: true } }, intent: { n: 1 } },
     });
     const seen: unknown[] = [];
-    const kernel = persistenceKernelOf(
-      {},
-      { storage: port, beforeWrite: (_key, value) => seen.push(value) },
-    );
+    const capture = {
+      ...port,
+      write: (key: string, value: unknown) => {
+        seen.push(value);
+        return port.write(key, value);
+      },
+    };
+    const kernel = persistenceKernelOf({}, { storage: capture });
     const handle = kernel.registerRecord<{ intent: unknown; ui: unknown }>({
       key: "probe",
       version: 2,
@@ -703,7 +707,7 @@ describe("persistence kernel", () => {
   });
 
   it("R8: nothing interleaves between the one serialize and the one write", () => {
-    // The beforeWrite seam sees the exact envelope immediately before the one
+    // The storage wrapper sees the exact envelope immediately before the one
     // storage write. An owner reacting there can only enqueue after it: the
     // second write happens on the next flush, never inside the first.
     const map = {};
@@ -716,13 +720,17 @@ describe("persistence kernel", () => {
       handle.submit(doc => (doc ?? 0) + 1);
     }
 
-    const record = persistenceKernelOf(map, {
-      storage: port,
-      beforeWrite: (_key, value) => {
+    const capture = {
+      ...port,
+      write: (key: string, value: unknown) => {
         seen.push(value);
         reactToWrite();
+        return port.write(key, value);
       },
-    }).registerRecord<{ value: number }>({ key: "r8", version: 1 });
+    };
+    const record = persistenceKernelOf(map, { storage: capture }).registerRecord<{
+      value: number;
+    }>({ key: "r8", version: 1 });
     const handle = record.domain("value", numberCodec);
     handle.submit(() => 100);
     expect(record.flush()).toBe(true);
@@ -770,46 +778,49 @@ describe("persistence kernel", () => {
     record.dispose();
   });
 
-  it("resetForTests cancels the pending write and starts a fresh envelope", () => {
-    vi.useFakeTimers();
-    try {
-      const { port, store } = memoryStorage();
-      const map = {};
-      const handle = persistenceKernelOf(map, {
-        storage: port,
-        debounceMs: 10,
-      }).registerRecord<{ value: number }>({ key: "probe", version: 1 });
-      const domain = handle.domain("value", numberCodec);
-      domain.submit(() => 1);
-      persistenceKernelOf(map).resetForTests();
-      vi.advanceTimersByTime(10);
-      // The debounced flush was cancelled: nothing reached storage.
-      expect(store.has("probe")).toBe(false);
-      expect(handle.read()).toBeNull();
-      expect(handle.stats().pending).toBe(0);
-      // The registration survives: the same handle writes again.
-      domain.submit(() => 2);
-      expect(handle.flush()).toBe(true);
-      expect(store.get("probe")).toEqual({ version: 1, value: 2 });
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("resetForTests detaches cached owner capabilities", () => {
+  it("a fresh map identity starts a fresh kernel with no pending write", () => {
+    const { port, store } = memoryStorage();
     const map = {};
-    const { port } = memoryStorage();
-    const handle = persistenceKernelOf(map, { storage: port }).registerRecord<{
+    const handle = persistenceKernelOf(map, {
+      storage: port,
+      debounceMs: 10,
+    }).registerRecord<{ value: number }>({ key: "probe", version: 1 });
+    const domain = handle.domain("value", numberCodec);
+    domain.submit(() => 1);
+    // The fixture isolates tests with a new map identity, not a production
+    // reset hook: the next test gets a new kernel with no in-memory authority.
+    const next = { ...map };
+    const fresh = persistenceKernelOf(next, { storage: port }).registerRecord<{
       value: number;
     }>({ key: "probe", version: 1 });
-    const stale = handle.domain("value", numberCodec);
-    persistenceKernelOf(map).resetForTests();
-    // The fixture simulates a page load: a handle the previous test left
-    // behind must not count as a second owner of this one.
-    const fresh = handle.domain("value", numberCodec);
+    expect(fresh.read()).toBeNull();
+    expect(fresh.stats().pending).toBe(0);
+    // Public teardown of the old registration flushes and cancels its timer.
+    handle.dispose();
+    expect(store.get("probe")).toEqual({ version: 1, value: 1 });
+    fresh.domain("value", numberCodec).submit(() => 2);
+    expect(fresh.flush()).toBe(true);
+    expect(store.get("probe")).toEqual({ version: 1, value: 2 });
+  });
+
+  it("owner capabilities do not cross a map identity", () => {
+    const map = {};
+    const { port } = memoryStorage();
+    const oldHandle = persistenceKernelOf(map, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    const stale = oldHandle.domain("value", numberCodec);
+    const next = { ...map };
+    const freshHandle = persistenceKernelOf(next, { storage: port }).registerRecord<{
+      value: number;
+    }>({ key: "probe", version: 1 });
+    // A handle the previous test left behind is not a second owner here.
+    const fresh = freshHandle.domain("value", numberCodec);
     expect(fresh.submitSync(() => 1)).toBe(true);
     stale.dispose();
     fresh.dispose();
+    oldHandle.dispose();
+    freshHandle.dispose();
   });
 
   it("reports a non-Error transaction throw and tolerates a throwing hook", () => {
