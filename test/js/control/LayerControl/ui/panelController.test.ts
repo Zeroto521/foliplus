@@ -283,7 +283,9 @@ describe("PanelController", () => {
     const first = createPanel(makeFixture().spec);
     attachPanel(map, first);
     const second = createPanel(makeFixture().spec);
-    expect(() => attachPanel(map, second)).toThrow(/duplicate overlay: layer\.style/);
+    expect(() => attachPanel(map, second)).toThrow(
+      /^\[[^\]]+\] duplicate overlay: layer\.style/,
+    );
   });
 
   it("coexists across owners with the same localId, ranks honored (#820)", () => {
@@ -602,7 +604,7 @@ describe("PanelController", () => {
     // A second attach of the SAME (destroyed) controller must throw, not
     // silently register a dead entry.
     expect(() => attachPanel(map, controller)).toThrow(
-      /cannot attach a destroyed panel/,
+      /^\[[^\]]+\] cannot attach a destroyed panel/,
     );
   });
 

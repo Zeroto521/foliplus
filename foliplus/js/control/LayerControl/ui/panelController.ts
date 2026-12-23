@@ -21,6 +21,9 @@ import {
   ensureOverlayRegistry,
   rankForPanel,
 } from "#core/overlay/index.js";
+import { createLogger } from "#platform/log.js";
+
+const log = createLogger(() => CONFIG.name);
 
 /** What dismisses the surface, decided by the registry's dispatcher. */
 type Dismiss = {
@@ -262,14 +265,16 @@ const attachPanel = (map: L.Map, controller: PanelController): (() => void) => {
   const impl = controller as PanelControllerImpl;
   if (destroyedControllers.has(impl)) {
     throw new Error(
-      `cannot attach a destroyed panel: ${controller.owner}.${controller.localId}`,
+      log.msg(
+        `cannot attach a destroyed panel: ${controller.owner}.${controller.localId}`,
+      ),
     );
   }
   const config = internals.get(impl);
   const id = `${controller.owner}.${controller.localId}`;
   const ids = attached.get(map) ?? new Set<string>();
   if (ids.has(id)) {
-    throw new Error(`duplicate overlay: ${id}`);
+    throw new Error(log.msg(`duplicate overlay: ${id}`));
   }
 
   const outsidePress = controller.dismiss.outsidePress;
