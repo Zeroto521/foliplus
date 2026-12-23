@@ -5,6 +5,7 @@
 // and writes, kernel.ts mints the typed handles. Structural sharing is the
 // rule: a reducer replaces one domain value by reference and every untouched
 // domain keeps its identity.
+import { DEFAULT_RECORD_NAME } from "./storage.js";
 import type {
   DomainCodec,
   DomainReducer,
@@ -249,7 +250,7 @@ const createRecordState = (
   return {
     key: spec.key,
     version: spec.version,
-    name: spec.name ?? "persistence",
+    name: spec.name ?? DEFAULT_RECORD_NAME,
     debounceMs: spec.debounceMs ?? debounceMs,
     failureEvent: spec.failureEvent,
     storage,
