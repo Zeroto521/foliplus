@@ -816,7 +816,7 @@ class TestAssetCacheFreshness:
         before = _build_shared_header()
         assert "CACHE-LOCALE-V1" not in before
         (staged / "common.en.json").write_text(
-            json.dumps({"locale.code": "en", "locale.name": "CACHE-LOCALE-V1"}),
+            json.dumps({"foliplus.close_label": "CACHE-LOCALE-V1"}),
             encoding="utf-8",
         )
         after = _build_shared_header()

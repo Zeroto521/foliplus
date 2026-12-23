@@ -2,6 +2,7 @@
 // Every UI function reads its config from the injected ctrl.config / ctrl.T
 // (set by the fixture), never from the ambient window.CONFIG — these tests
 // therefore prove both the behavior and the per-instance CONFIG injection.
+import { flushMacrotask } from "#test/helper/flush.js";
 import { repoPath } from "#test/path.js";
 import { makeConfig, makeCtrl, makeManager, stubFeatures } from "../fixture.js";
 import { readFileSync } from "node:fs";
@@ -721,7 +722,7 @@ describe("bindControls — scheme dropdown", () => {
     // The header and the close button collapse through the fold writer, whose
     // collapse hook removes the portalled list (it is not inside the panel).
     onPanelCollapse(ctrl);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await flushMacrotask();
 
     expect(openDropdown(ctrl)).toBeNull();
     expect(document.querySelector(".foliplus-scheme-picker-portal")).toBeNull();
@@ -742,7 +743,7 @@ describe("bindControls — scheme dropdown", () => {
       ctrl.schemeBar.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       expect(openDropdown(ctrl)).not.toBeNull();
       onPanelCollapse(ctrl);
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await flushMacrotask();
       expect(openDropdown(ctrl)).toBeNull();
     }
 

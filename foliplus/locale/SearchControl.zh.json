@@ -1,6 +1,4 @@
 {
-  "locale.name": "中文",
-  "locale.code": "zh",
   "SearchControl.coord_placeholder": "请输入：经度,纬度",
   "SearchControl.addr_placeholder": "请输入地址关键词",
   "SearchControl.coord_error": "格式错误，请输入：经度,纬度",

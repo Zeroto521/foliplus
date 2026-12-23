@@ -1,5 +1,6 @@
 // test/js/control/SearchControl/logic/history.record.test.ts
 // Aspect tests for history.ts: recording a search into the history (searchCoord / searchAddress / addHistoryEntry / recordHistorySearch).
+import { flushMacrotask } from "#test/helper/flush.js";
 import { ctx, resetRequestClock } from "./history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HISTORY, RECORD_VERSION } from "#control/SearchControl/const.js";
@@ -18,8 +19,8 @@ describe("searchCoord — history recording", () => {
       searchHistory: [],
     };
     searchCoord(ctrl, "121.47,31.23");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].query).toBe("121.47,31.23");
     expect(ctrl.searchHistory[0].type).toBe("coord");
@@ -30,19 +31,18 @@ describe("searchCoord — history recording", () => {
   });
 
   it("dedupes coordinate variants that parse to the same location", async () => {
-    const tick = () => new Promise(r => setTimeout(r, 0));
     // "120,32" and its whitespace / full-width-comma variants resolve to the
     // same lng/lat, so they must collapse into one entry instead of two.
     const ctrl: any = { ...ctx(), inp: { value: "" }, marker: null, searchHistory: [] };
     searchCoord(ctrl, "120,32");
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
     searchCoord(ctrl, "120, 32");
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
     searchCoord(ctrl, "120，32");
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].query).toBe("120,32");
     expect(ctrl.searchHistory[0].count).toBe(3);
@@ -51,11 +51,10 @@ describe("searchCoord — history recording", () => {
   });
 
   it("stores a canonical coord key, not the raw input", async () => {
-    const tick = () => new Promise(r => setTimeout(r, 0));
     const ctrl: any = { ...ctx(), inp: { value: "" }, marker: null, searchHistory: [] };
     searchCoord(ctrl, " 120 , 32 ");
-    await tick();
-    await tick();
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].query).toBe("120,32");
     expect(ctrl.searchHistory[0].coordDisplay).toBe("120.000000, 32.000000");
@@ -77,9 +76,9 @@ describe("searchCoord — history recording", () => {
       searchHistory: [],
     };
     searchCoord(ctrl, "121.47,31.23");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].addrDisplay).toBe("Shanghai, China");
     // Key invariant: reverse-geocode update must NOT increment count
@@ -109,9 +108,9 @@ describe("searchCoord — history recording", () => {
       searchHistory: [],
     };
     searchCoord(ctrl, "121.47,31.23");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].addrDisplay).toBe("");
     expect(ctrl.searchHistory[0].count).toBe(1);
@@ -126,9 +125,9 @@ describe("searchCoord — history recording", () => {
       searchHistory: [],
     };
     searchCoord(ctrl, "121.47,31.23");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].addrDisplay).toBe("");
     expect(ctrl.searchHistory[0].count).toBe(1);
@@ -145,9 +144,9 @@ describe("searchCoord — history recording", () => {
     // Clear history after searchCoord saves the entry so the lookup fails
     searchCoord(ctrl, "121.47,31.23");
     ctrl.searchHistory = [];
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
+    await flushMacrotask();
     // The entry was removed before reverse-geocode resolved, so it stays empty
     expect(ctrl.searchHistory).toEqual([]);
     // No unhandled rejection — this promise resolves cleanly
@@ -179,8 +178,8 @@ describe("searchAddress — history recording", () => {
       searchHistory: [],
     };
     searchAddress(ctrl, "Paris");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toHaveLength(1);
     expect(ctrl.searchHistory[0].query).toBe("Paris");
     expect(ctrl.searchHistory[0].type).toBe("addr");
@@ -198,8 +197,8 @@ describe("searchAddress — history recording", () => {
       searchHistory: [],
     };
     searchAddress(ctrl, "nowhere");
-    await new Promise(r => setTimeout(r, 0));
-    await new Promise(r => setTimeout(r, 0));
+    await flushMacrotask();
+    await flushMacrotask();
     expect(ctrl.searchHistory).toEqual([]);
   });
 });

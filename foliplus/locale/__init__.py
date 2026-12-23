@@ -36,6 +36,19 @@ _LOCALE_DIR = Path(__file__).parent
 # ===========================================================================
 # Locale table loading
 # ===========================================================================
+def _language_of(path: Path) -> str:
+    """The language a built-in table declares: the last filename segment.
+
+    ``common.en.json`` -> ``en``, ``HeatmapControl.zh.json`` -> ``zh``. The
+    filename is the one source of a built-in table's language: no built-in
+    table carries a ``locale.name`` / ``locale.code`` header (the JS runtime
+    stamps ``locale.code`` onto the merged table it builds). A custom table
+    from :meth:`LocaleConfig.from_json` is different - it is external data
+    with no filename convention, so it keeps carrying ``locale.code``.
+    """
+    return path.stem.rsplit(".", 1)[-1]
+
+
 def _locale_signature() -> tuple[str, tuple[tuple[str, int, int], ...]]:
     """Cheap fingerprint of the locale directory for process-wide caches.
 
@@ -61,8 +74,7 @@ def _load_tables_cached(
     tables: dict[str, dict[str, str]] = {}
     for path in sorted(_LOCALE_DIR.glob(pattern)):
         table: dict[str, str] = loads(path.read_text(encoding="utf-8"))
-        code = table.get("locale.code", path.stem)
-        tables[code] = table
+        tables[_language_of(path)] = table
     return tables
 
 
@@ -71,12 +83,14 @@ def _load_tables(pattern: str) -> dict[str, dict[str, str]]:
 
     ``pattern`` is unchanged in the public surface; the locale fingerprint is
     an internal key argument so an in-process locale edit is visible on the
-    next call. Returns a dict mapping component name to a dict of language code
-    → string table. Skips ``common.*.json`` (handled by ``localeTables``).
+    next call. Returns a dict mapping language code → string table for the
+    files matching ``pattern`` (the code is the filename's last segment, see
+    :func:`_language_of`).
 
-    The result is injected once per map as ``window.foliplus.componentTables``
-    so the browser can pick a language table at runtime regardless of the
-    Python-side ``locale`` parameter.
+    ``common.*.json`` is read with this function to fill
+    ``window.foliplus.localeTables``; :func:`_load_component_tables` builds the
+    per-component payload. The browser picks a language at runtime regardless
+    of the Python-side ``locale`` parameter.
     """
     return _load_tables_cached(pattern, _locale_signature())
 
@@ -94,10 +108,11 @@ def _load_component_tables_cached(
         comp = stem.split(".")[0]
         if comp == "common":
             continue
+        code = _language_of(path)
+        if not code:
+            continue
         table: dict[str, str] = loads(path.read_text(encoding="utf-8"))
-        code = table.get("locale.code", "")
-        if code:
-            result.setdefault(comp, {})[code] = table
+        result.setdefault(comp, {})[code] = table
     return result
 
 
@@ -169,7 +184,10 @@ def resolve_locale(locale: str | LocaleConfig | None, component: str) -> LocaleC
                 f"unsupported locale {locale!r} for {component}; "
                 f"available: {list(tables)}"
             )
-        obj = LocaleConfig(language="")
+        # No built-in table carries a locale.code header, so the requested
+        # language is the config's language: `.code` then answers the language
+        # even though the table does not declare it.
+        obj = LocaleConfig(language=locale)
         obj._strings = dict(tables[locale])
         return obj
 

@@ -3,6 +3,7 @@
 // exactly once, and the history record always stores WGS84. Runs the real
 // WGS84 <-> GCJ02 <-> BD09 math (the algorithm gcoord uses) so a second
 // conversion is measurably wrong instead of merely an extra call.
+import { flushMacrotask } from "#test/helper/flush.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fromWgs84, toWgs84 } from "#core/geo/index.js";
 import { type SuggestItem, markRequest, resolveProvider } from "#core/geocode/index.js";
@@ -152,8 +153,6 @@ const makeCtrl = (extra: Record<string, unknown> = {}): any => ({
   ...extra,
 });
 
-const tick = (): Promise<void> => new Promise(r => setTimeout(r, 0));
-
 const mockSuggestFetch = ([lng, lat]: readonly [number, number]): void => {
   globalThis.fetch = vi.fn(() =>
     Promise.resolve({
@@ -178,7 +177,7 @@ const lastFlyTo = (): [number, number] => {
 /** Fetch one suggestion, then activate its panel row like a mouse pick. */
 const pickSuggestion = async (ctrl: any, query = "shanghai"): Promise<void> => {
   fetchSuggestions(ctrl, query);
-  await tick();
+  await flushMacrotask();
   const row = ctrl.panelWrap.querySelector("[data-index='0']");
   expect(row).not.toBeNull();
   row.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
@@ -253,7 +252,7 @@ describe("SearchControl CRS boundary", () => {
       });
 
       searchCoord(ctrl, "121.47,31.23");
-      await tick();
+      await flushMacrotask();
 
       // The input is map CRS: the map flies to it as typed.
       expect(lastFlyTo()[1]).toBeCloseTo(SHANGHAI[0], 6);

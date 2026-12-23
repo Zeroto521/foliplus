@@ -232,16 +232,20 @@ class TestPythonPackage:
         rows = _locale_table_rows(p.stem for p in (PKG / "locale").glob("*.json"))
         _assert_two_way(rows, controls, source="foliplus/locale/*.json")
 
-    def test_locale_tables_have_code_and_name(self, controls: set[str]):
-        """Each table must declare its language so resolve_locale can pick it up."""
-        bad = []
-        for name in sorted(controls):
-            for code in ("en", "zh"):
-                path = PKG / "locale" / f"{name}.{code}.json"
-                table = json.loads(path.read_text(encoding="utf-8"))
-                if table.get("locale.code") != code or not table.get("locale.name"):
-                    bad.append(str(path.relative_to(ROOT)))
-        assert not bad, f"locale tables missing locale.code/locale.name: {bad}"
+    def test_locale_tables_exist_for_both_languages(self, controls: set[str]):
+        """Every control ships an en and a zh table so resolve_locale can pick one.
+
+        A table's language is its filename and no table declares a language
+        header; test/python/guard/test_locale.py owns that rule. This test only
+        keeps the per-control registration complete.
+        """
+        missing = [
+            str((PKG / "locale" / f"{name}.{code}.json").relative_to(ROOT))
+            for name in sorted(controls)
+            for code in ("en", "zh")
+            if not (PKG / "locale" / f"{name}.{code}.json").is_file()
+        ]
+        assert not missing, f"locale tables missing: {missing}"
 
 
 class TestJsRegistries:
