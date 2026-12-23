@@ -135,6 +135,14 @@ class PersistenceKernel {
     assertOwnershipConsistent(state);
   }
 
+  /** TEST-ONLY: the mutable state behind one registered record, so a guard
+   *  test can corrupt one representation on purpose and watch the invariant
+   *  report it. Production code never asks for it: the handle's capability is
+   *  the only production door to a record. */
+  recordStateForTests(key: string): RecordState | undefined {
+    return this.records.get(key);
+  }
+
   private recordHandle<Domains extends DomainMap>(
     state: RecordState,
   ): RecordHandle<Domains> {

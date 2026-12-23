@@ -1046,6 +1046,10 @@ const ownershipProblems = (state: RecordState): string[] => {
         problems.push(`owner ${owner} has a non-JSON path key ${JSON.stringify(key)}`);
         continue;
       }
+      if (!Array.isArray(path) || path.some(segment => typeof segment !== "string")) {
+        problems.push(`owner ${owner} has a malformed path key ${JSON.stringify(key)}`);
+        continue;
+      }
       let node = expected;
       node.subtreeOwners.add(owner);
       for (const segment of path) {
