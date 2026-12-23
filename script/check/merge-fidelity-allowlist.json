@@ -453,5 +453,10 @@
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "This merge appends reviewed pin provenance for the BaseControl resolution, its listener-guard pin and this self entry; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
     "mainBlob": "068788544b03a5365782e27564a5ab6b06508265"
+  },
+  {
+    "file": "test/js/core/layer/runtime/layerRegistry.test.ts",
+    "reason": "Main #2498 rewrote the derived-invariant matrix to read the private positionById map and the registry byId field directly; this PR makes byId private, so the merged matrix reads it through one structural cast (byIdOf) instead of the raw field. Every #2498 assertion, the assertDerivedAgree helper and its mutator matrix are preserved; only the private-field access expressions differ, so the hunk-level check reports the file.",
+    "mainBlob": "108d4bb8818c486c7b7bb228ad9c1c53dcd5384d"
   }
 ]
