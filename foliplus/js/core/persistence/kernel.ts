@@ -62,7 +62,6 @@ type ResolvedOptions = {
   readonly debounceMs: number;
   readonly retryDelaysMs: readonly number[];
   readonly onFailure: KernelOptions["onFailure"];
-  readonly beforeWrite: KernelOptions["beforeWrite"];
 };
 
 const resolveOptions = (options: KernelOptions): ResolvedOptions => ({
@@ -70,7 +69,6 @@ const resolveOptions = (options: KernelOptions): ResolvedOptions => ({
   debounceMs: options.debounceMs ?? DEFAULT_DEBOUNCE_MS,
   retryDelaysMs: options.retryDelaysMs ?? RETRY_DELAYS_MS,
   onFailure: options.onFailure,
-  beforeWrite: options.beforeWrite,
 });
 
 /** The kernel facade. It is intentionally not exported: `persistenceKernelOf`

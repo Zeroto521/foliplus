@@ -105,10 +105,14 @@ describe("persistence kernel", () => {
       probe: { version: 2, ui: { foldedRoles: { overlay: true } }, intent: { n: 1 } },
     });
     const seen: unknown[] = [];
-    const kernel = persistenceKernelOf(
-      {},
-      { storage: port, beforeWrite: (_key, value) => seen.push(value) },
-    );
+    const capture = {
+      ...port,
+      write: (key: string, value: unknown) => {
+        seen.push(value);
+        return port.write(key, value);
+      },
+    };
+    const kernel = persistenceKernelOf({}, { storage: capture });
     const handle = kernel.registerRecord<{ intent: unknown; ui: unknown }>({
       key: "probe",
       version: 2,
@@ -703,7 +707,7 @@ describe("persistence kernel", () => {
   });
 
   it("R8: nothing interleaves between the one serialize and the one write", () => {
-    // The beforeWrite seam sees the exact envelope immediately before the one
+    // The storage wrapper sees the exact envelope immediately before the one
     // storage write. An owner reacting there can only enqueue after it: the
     // second write happens on the next flush, never inside the first.
     const map = {};
@@ -716,13 +720,17 @@ describe("persistence kernel", () => {
       handle.submit(doc => (doc ?? 0) + 1);
     }
 
-    const record = persistenceKernelOf(map, {
-      storage: port,
-      beforeWrite: (_key, value) => {
+    const capture = {
+      ...port,
+      write: (key: string, value: unknown) => {
         seen.push(value);
         reactToWrite();
+        return port.write(key, value);
       },
-    }).registerRecord<{ value: number }>({ key: "r8", version: 1 });
+    };
+    const record = persistenceKernelOf(map, { storage: capture }).registerRecord<{
+      value: number;
+    }>({ key: "r8", version: 1 });
     const handle = record.domain("value", numberCodec);
     handle.submit(() => 100);
     expect(record.flush()).toBe(true);

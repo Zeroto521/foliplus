@@ -166,7 +166,6 @@ interface RecordState {
   readonly failureEvent: string | undefined;
   readonly storage: StoragePort;
   readonly onFailure: KernelOptions["onFailure"];
-  readonly beforeWrite: KernelOptions["beforeWrite"];
   readonly retryDelaysMs: readonly number[];
   readonly timers: Timers;
   readonly domains: Map<string, DomainState>;
@@ -210,13 +209,11 @@ const createRecordState = (
     debounceMs,
     retryDelaysMs,
     onFailure,
-    beforeWrite,
   }: {
     storage: StoragePort;
     debounceMs: number;
     retryDelaysMs: readonly number[];
     onFailure?: KernelOptions["onFailure"];
-    beforeWrite?: KernelOptions["beforeWrite"];
   },
 ): RecordState => {
   if (spec.key === "") {
@@ -233,7 +230,6 @@ const createRecordState = (
     failureEvent: spec.failureEvent,
     storage,
     onFailure,
-    beforeWrite,
     retryDelaysMs,
     timers: createTimers(),
     domains: new Map(),
@@ -860,9 +856,8 @@ const reportFailure = (
 };
 
 /** One storage write of the current authority. A codec that refuses its own
- *  value (or a throwing observation hook) is one failed write: the cause is
- *  kept and the queue's retry/terminal path owns it, so no exception escapes a
- *  timer callback. */
+ *  value is one failed write: the cause is kept and the queue's
+ *  retry/terminal path owns it, so no exception escapes a timer callback. */
 const writeRecordState = (state: RecordState): boolean => {
   if (state.dirty.size === 0) return true;
   state.writeError = undefined;
@@ -870,7 +865,6 @@ const writeRecordState = (state: RecordState): boolean => {
   try {
     payload = serializeRecordState(state);
     state.stats.serializes += 1;
-    state.beforeWrite?.(state.key, payload);
   } catch (error) {
     state.writeError = error;
     return false;
