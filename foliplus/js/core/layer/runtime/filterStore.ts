@@ -116,6 +116,86 @@ const mergeRecords = (
   return merged;
 };
 
+/** The standalone phase's difference from the next bound document: the slots
+ *  it touched (a slot absent from the record is a delete), the layers it
+ *  cleared whole, and whether it is a released controller's complete snapshot
+ *  rather than a delta. One object, so a reader sees one overlay truth. */
+interface Session {
+  touched: Array<{ layerId: string; source: string; namespace: FilterNamespace }>;
+  wholeCleared: string[];
+  authoritative: boolean;
+}
+
+const newSession = (): Session => ({
+  touched: [],
+  wholeCleared: [],
+  authoritative: false,
+});
+
+/** What binding a controller must do with the standalone session: the record
+ *  to store and whether storing it is necessary at all. */
+interface Reconciliation {
+  readonly record: FilterRecord | undefined;
+  readonly write: boolean;
+}
+
+/** Fold a standalone session into the document of the controller about to be
+ *  bound. Pure: no adapter, no store state. `carried` is the standalone
+ *  record; `session` says which of its slots are deliberate (a write or a
+ *  clear) and whether it replaces the document wholesale. */
+const reconcileRecords = (
+  base: FilterRecord | undefined,
+  carried: FilterRecord | undefined,
+  session: Session,
+): Reconciliation => {
+  const hasCarried = carried !== undefined && Object.keys(carried).length > 0;
+  const overlay = hasCarried ? carried : undefined;
+  if (session.authoritative) {
+    // A released controller's complete document is the latest truth.
+    return { record: carried, write: true };
+  }
+  if (
+    overlay === undefined &&
+    session.touched.length === 0 &&
+    session.wholeCleared.length === 0
+  ) {
+    // Nothing changed while standalone: the controller document is already it.
+    return { record: base, write: false };
+  }
+  let merged: FilterRecord | undefined =
+    overlay !== undefined
+      ? mergeRecords(base, overlay)
+      : base
+        ? { ...base }
+        : undefined;
+  // Whole-layer clears drop every old LayerDoc slot for that layer; a later
+  // standalone write to the same layer (present in `overlay`) replaces the old
+  // layer instead of merging with it.
+  for (const layerId of session.wholeCleared) {
+    const layerSlots = overlay?.[layerId];
+    if (layerSlots !== undefined && Object.keys(layerSlots).length > 0) {
+      // `merged` is an object here: layerSlots implies overlay, which set
+      // merged to mergeRecords(...) above, and an earlier clear only deletes
+      // its own layer, never the overlay's. `?? {}` is a defensive fallback,
+      // not a reachable branch (s21 review).
+      merged = { ...(merged ?? {}), [layerId]: { ...layerSlots } };
+    } else {
+      const cleared = clearFilterConditions(merged ?? {}, layerId);
+      merged = Object.keys(cleared).length > 0 ? cleared : undefined;
+    }
+  }
+  // Source-level clears remove exactly the touched namespace when the
+  // standalone record no longer owns it; other layers/sources already
+  // persisted in the controller's LayerDoc stay untouched.
+  for (const { layerId, source, namespace } of session.touched) {
+    if (overlay?.[layerId]?.[namespace] !== undefined) continue;
+    if (!merged?.[layerId]?.[namespace]) continue;
+    const cleared = clearFilterCondition(merged, layerId, source);
+    merged = Object.keys(cleared).length > 0 ? cleared : undefined;
+  }
+  return { record: merged, write: true };
+};
+
 const createFilterStore = (
   map: { getContainer: () => { id: string } },
   adapter: FilterStoreAdapter,
@@ -136,20 +216,29 @@ const createFilterStore = (
    *  0 is the adapter the store was created with: it is the standalone session
    *  itself, so it is the permanent floor and can never be released. */
   const adapterStack: FilterStoreAdapter[] = [adapter];
-  let persistence = adapter;
-  /** Standalone-session differences accumulated on the transient memory seam
-   *  before the next controller binds: source namespaces touched (including
-   *  clears), layers cleared as a whole, or a released controller's complete
-   *  snapshot now stored as the memory seam's latest truth. */
-  const transientTouched: Array<{
-    layerId: string;
-    source: string;
-    namespace: FilterNamespace;
-  }> = [];
-  const transientWholeCleared: string[] = [];
-  let transientAuthoritative = false;
+  /** Standalone-session differences accumulated before the next controller
+   *  binds. The record itself lives in the current adapter (the floor while
+   *  standalone); this is only what the record cannot say on its own. */
+  const session: Session = newSession();
 
-  const readFilters = (): FilterRecord | undefined => persistence.read();
+  const currentAdapter = (): FilterStoreAdapter =>
+    adapterStack[adapterStack.length - 1];
+
+  /** The only writer of the binding stack: push on bind, splice on release.
+   *  Keeping both here is what makes the stack's shape one auditable place. */
+  const commitBinding = (
+    op:
+      | { kind: "bind"; adapter: FilterStoreAdapter }
+      | { kind: "release"; index: number },
+  ): void => {
+    if (op.kind === "bind") adapterStack.push(op.adapter);
+    else adapterStack.splice(op.index, 1);
+    if (adapterStack.length === 0) {
+      throw new Error(log.msg("filter binding stack emptied"));
+    }
+  };
+
+  const readFilters = (): FilterRecord | undefined => currentAdapter().read();
   const namespaceOf = (name: string): FilterNamespace => filterNamespaceOf(name);
 
   const hostEntry = (layerId: string, source: string): HostEntry | undefined =>
@@ -167,8 +256,8 @@ const createFilterStore = (
   };
 
   const touchSource = (layerId: string, source: string): void => {
-    if (transientAdapters.has(persistence)) {
-      transientTouched.push({
+    if (transientAdapters.has(currentAdapter())) {
+      session.touched.push({
         layerId,
         source,
         namespace: namespaceOf(source),
@@ -176,11 +265,15 @@ const createFilterStore = (
     }
   };
   const touchWholeLayer = (layerId: string): void => {
-    if (transientAdapters.has(persistence)) transientWholeCleared.push(layerId);
+    if (transientAdapters.has(currentAdapter())) session.wholeCleared.push(layerId);
   };
-  const resetTransientTracking = (): void => {
-    transientTouched.length = 0;
-    transientWholeCleared.length = 0;
+  const resetOverlay = (): void => {
+    session.touched.length = 0;
+    session.wholeCleared.length = 0;
+  };
+  const clearSession = (): void => {
+    resetOverlay();
+    session.authoritative = false;
   };
 
   /** Coerce a tombstone to the carrier's "no filter" value. Ownership stays
@@ -194,7 +287,7 @@ const createFilterStore = (
   const commit = (layerId: string, name: string, next: LayerFilter): void => {
     const frozen = deepFreezeFilter(next);
     touchSource(layerId, name);
-    persistence.write(
+    currentAdapter().write(
       writeFilterCondition(readFilters(), layerId, name, frozen),
       layerId,
     );
@@ -207,7 +300,7 @@ const createFilterStore = (
     const filters = readFilters();
     if (!isFilterConditionOwned(filters, layerId, source)) return false;
     touchSource(layerId, source);
-    persistence.write(clearFilterCondition(filters, layerId, source), layerId);
+    currentAdapter().write(clearFilterCondition(filters, layerId, source), layerId);
     return true;
   };
 
@@ -250,58 +343,17 @@ const createFilterStore = (
       // A controller binding over a standalone in-memory session inherits that
       // session's pending writes; a second controller binding over another
       // controller keeps its own document (no cross-controller carry-over).
-      const fromTransient = transientAdapters.has(persistence);
-      const carried = fromTransient ? readFilters() : undefined;
-      adapterStack.push(next);
-      persistence = next;
-      if (fromTransient) {
-        const base = next.read();
-        const hasCarried = carried !== undefined && Object.keys(carried).length > 0;
-        const overlay = hasCarried ? carried : undefined;
-        if (transientAuthoritative) {
-          // A released controller's complete document is the latest truth.
-          next.write(carried, "");
-        } else if (
-          overlay !== undefined ||
-          transientTouched.length > 0 ||
-          transientWholeCleared.length > 0
-        ) {
-          let merged: FilterRecord | undefined =
-            overlay !== undefined
-              ? mergeRecords(base, overlay)
-              : base
-                ? { ...base }
-                : undefined;
-          // Whole-layer clears drop every old LayerDoc slot for that layer; a
-          // later standalone write to the same layer (present in `overlay`)
-          // replaces the old layer instead of merging with it.
-          for (const layerId of transientWholeCleared) {
-            const layerSlots = overlay?.[layerId];
-            if (layerSlots !== undefined && Object.keys(layerSlots).length > 0) {
-              // `merged` is an object here: layerSlots implies overlay, which
-              // set merged to mergeRecords(...) above, and an earlier clear
-              // only deletes its own layer, never the overlay's. `?? {}` is a
-              // defensive fallback, not a reachable branch (s21 review).
-              merged = { ...(merged ?? {}), [layerId]: { ...layerSlots } };
-            } else {
-              const cleared = clearFilterConditions(merged ?? {}, layerId);
-              merged = Object.keys(cleared).length > 0 ? cleared : undefined;
-            }
-          }
-          // Source-level clears remove exactly the touched namespace when the
-          // standalone record no longer owns it; other layers/sources already
-          // persisted in the controller's LayerDoc stay untouched.
-          for (const { layerId, source, namespace } of transientTouched) {
-            if (overlay?.[layerId]?.[namespace] !== undefined) continue;
-            if (!merged?.[layerId]?.[namespace]) continue;
-            const cleared = clearFilterCondition(merged, layerId, source);
-            merged = Object.keys(cleared).length > 0 ? cleared : undefined;
-          }
-          next.write(merged, "");
-        }
-        resetTransientTracking();
-        transientAuthoritative = false;
+      if (!transientAdapters.has(currentAdapter())) {
+        commitBinding({ kind: "bind", adapter: next });
+        return;
       }
+      const carried = readFilters();
+      // Decide and write before the stack changes: a throwing adapter read or
+      // write leaves the store on its previous binding instead of half-bound.
+      const decision = reconcileRecords(next.read(), carried, session);
+      if (decision.write) next.write(decision.record, "");
+      commitBinding({ kind: "bind", adapter: next });
+      clearSession();
     },
     releaseAdapter(released) {
       // Identity, not a boolean flag: remove exactly the released binding and
@@ -313,18 +365,17 @@ const createFilterStore = (
       if (index <= 0) return;
       const wasCurrent = index === adapterStack.length - 1;
       const currentRecord = wasCurrent ? readFilters() : undefined;
-      adapterStack.splice(index, 1);
-      persistence = adapterStack[adapterStack.length - 1];
+      commitBinding({ kind: "release", index });
       // Returning from a controller to the transient in-memory seam keeps the
       // latest writes available to standalone controls on the same map. A
       // lower controller adapter keeps its own document untouched.
-      if (wasCurrent && transientAdapters.has(persistence)) {
+      if (wasCurrent && transientAdapters.has(currentAdapter())) {
         // The released controller's document is the latest truth for the
         // standalone fallback: copy it as-is (including a cleared record, so
         // a previous transient value cannot resurrect over a Reset/Clear).
-        persistence.write(currentRecord, "");
-        transientAuthoritative = true;
-        resetTransientTracking();
+        currentAdapter().write(currentRecord, "");
+        session.authoritative = true;
+        resetOverlay();
       }
     },
     registerHost(layerId, name, host, dispose) {
@@ -455,7 +506,7 @@ const createFilterStore = (
         declarations.delete(layerId);
         if (!filters?.[layerId]) return hadState;
         touchWholeLayer(layerId);
-        persistence.write(clearFilterConditions(filters, layerId), layerId);
+        currentAdapter().write(clearFilterConditions(filters, layerId), layerId);
         return true;
       }
       if (!isFilterConditionOwned(filters, layerId, source)) return false;
@@ -482,7 +533,7 @@ const createFilterStore = (
       // no longer exists. No apply, no publish (the caller owns the repaint).
       if (isFilterConditionOwned(filters, layerId, source)) {
         touchSource(layerId, source);
-        persistence.write(clearFilterCondition(filters, layerId, source), layerId);
+        currentAdapter().write(clearFilterCondition(filters, layerId, source), layerId);
       }
       declarations.get(layerId)?.delete(source);
       // Same teardown contract as a whole-layer reset: the entry leaves the
