@@ -248,6 +248,12 @@ export {
 } from "./resolve/filterEval.js";
 export { parsePersistedFilter } from "./model/filterParse.js";
 export {
+  commitFilterFrame,
+  disposeFilterFrame,
+  flushFilterFrame,
+  queueFilterFrame,
+} from "./runtime/filterFrame.js";
+export {
   STYLE_MODE,
   ICON_KIND,
   INTENT,

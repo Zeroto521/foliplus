@@ -98,7 +98,7 @@ describe("filter source is one layer-level channel", () => {
     );
     expect(heat).toMatch(/isBuiltinFilterSource\(sourceId\)/);
     expect(heat).toMatch(
-      /const queueFilter[\s\S]*?const sourceId = m\.selectedLayerId;[\s\S]*?filterFrame\.add\(sourceId, filter\)/,
+      /const queueFilter[\s\S]*?const sourceId = m\.selectedLayerId;[\s\S]*?queueFilterFrame\(m, sourceId, filter\)/,
     );
     expect(heat).toMatch(
       /if \(m\.selectedLayerId\) commitFilter\(m, m\.selectedLayerId, filter\)/,

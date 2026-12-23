@@ -6,9 +6,13 @@ import {
   FILTER_SOURCE,
   LAYER_COMMAND,
   type LayerFilter,
+  commitFilterFrame,
+  disposeFilterFrame,
+  flushFilterFrame,
   isBuiltinFilterSource,
   normalizeFilter,
   pickFilterField,
+  queueFilterFrame,
 } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 
@@ -133,21 +137,10 @@ const commitFilter = (
   // flag tells whether the write was applied; this helper returns void and
   // callers read the committed state through getFilterValue/getFilterSlot.
   m.ensureFilterHost(sourceId);
-  if (filter === undefined) {
-    // Panel Reset deletes the source's intent; the declaration seeds again.
-    m.layerApi.dispatch({
-      kind: LAYER_COMMAND.FILTER_RESET,
-      id: m.layerId,
-      source: sourceId,
-    });
-  } else {
-    m.layerApi.dispatch({
-      kind: LAYER_COMMAND.FILTER,
-      id: m.layerId,
-      source: sourceId,
-      value: filter,
-    });
-  }
+  // Panel Reset deletes the source's intent (the declaration seeds again);
+  // a value takes the slot. The store's apply tail owns render + notification,
+  // so this control reads nothing back from the dispatch answer.
+  commitFilterFrame(m, sourceId, filter);
 };
 
 /** Queue a panel-originated write. The key is the source at WRITE time: a
@@ -156,17 +149,7 @@ const commitFilter = (
 const queueFilter = (m: HeatmapManager, filter: LayerFilter | undefined) => {
   const sourceId = m.selectedLayerId;
   if (!sourceId) return;
-  m.filterFrame.add(sourceId, filter);
-};
-
-/** Apply every pending source, one store write per source, last value wins. */
-const flushFilterFrame = (m: HeatmapManager) => {
-  m.filterFrame.flushNow();
-};
-
-/** Drop pending writes when the control is going away. */
-const disposeFilterFrame = (m: HeatmapManager) => {
-  m.filterFrame.dispose();
+  queueFilterFrame(m, sourceId, filter);
 };
 
 /** One warning per declared-filter problem: the seed runs again on every
