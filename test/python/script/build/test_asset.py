@@ -15,11 +15,13 @@ from __future__ import annotations
 import glob
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tarfile
+import tomllib
 import types
 import zipfile
 from importlib.resources import files
@@ -348,8 +350,8 @@ def _dist_artifacts(path: str) -> set[str]:
 TEMPLATE_ASSETS = ("template/bootstrap.js", "template/component.js.j2")
 
 
-def _package_members(path: str, subdir: str) -> set[str]:
-    """``foliplus/<subdir>/`` members of a distribution archive, relative to it.
+def _package_files(path: str) -> set[str]:
+    """Every file under the package root of a distribution archive, relative to it.
 
     Same archive shapes as :func:`_dist_artifacts`: a wheel keeps the package at
     the root, an sdist nests it under ``<distname>/``; directories are dropped.
@@ -357,12 +359,13 @@ def _package_members(path: str, subdir: str) -> set[str]:
     out = set()
     for name in _member_names(path):
         parts = name.split("/")
-        if subdir not in parts:
+        if "foliplus" not in parts:
             continue
-        i = parts.index(subdir)
-        if i == 0 or parts[i - 1] != "foliplus" or len(parts) < i + 2:
+        i = parts.index("foliplus")
+        tail = parts[i + 1 :]
+        if not tail or tail[-1] == "":
             continue
-        out.add("/".join(parts[i:]))
+        out.add("/".join(tail))
     return out
 
 
@@ -373,7 +376,33 @@ def test_distributions_contain_template_assets(pattern):
     if not archives:
         pytest.skip(f"no {pattern} built - run `make build-python` first")
     for archive in archives:
-        missing = sorted(set(TEMPLATE_ASSETS) - _package_members(archive, "template"))
+        missing = sorted(set(TEMPLATE_ASSETS) - _package_files(archive))
+        assert not missing, f"{archive} is missing: {missing}"
+
+
+def _package_data_files() -> set[str]:
+    """Expand every declared package-data glob against the source package."""
+    data = tomllib.loads((Path.cwd() / "pyproject.toml").read_text(encoding="utf-8"))
+    patterns = data["tool"]["setuptools"]["package-data"]["foliplus"]
+    root = REPO_ROOT / "foliplus"
+    out = set()
+    for pattern in patterns:
+        out.update(
+            p.relative_to(root).as_posix() for p in root.glob(pattern) if p.is_file()
+        )
+    return out
+
+
+@pytest.mark.parametrize("pattern", ["*.whl", "*.tar.gz"])
+def test_distributions_contain_all_package_data(pattern):
+    """Every file pyproject ships is a member of every built distribution."""
+    archives = glob.glob(str(Path.cwd() / "dist" / pattern))
+    if not archives:
+        pytest.skip(f"no {pattern} built - run `make build-python` first")
+    required = _package_data_files()
+    assert required, "package-data expanded to nothing"
+    for archive in archives:
+        missing = sorted(required - _package_files(archive))
         assert not missing, f"{archive} is missing: {missing}"
 
 
@@ -381,8 +410,8 @@ def test_template_assets_are_readable_resources():
     """The templates are package resources, read through importlib.resources."""
     component = AssetsModule._template_text("component.js.j2")
     bootstrap = AssetsModule._template_text("bootstrap.js")
-    assert "@@FOLIPLUS_JS@@" in component
-    assert "@@FOLIPLUS_CSS@@" in component
+    assert "{{ foliplus_js | safe }}" in component
+    assert "{{ foliplus_css | safe }}" in component
     assert "window.foliplus" in bootstrap
     assert files("foliplus").joinpath("template", "bootstrap.js").is_file()
 
@@ -406,6 +435,133 @@ def test_template_slot_cannot_collide_with_its_value():
         AssetsModule._fill_template(
             "bootstrap.js", {"@@FOLIPLUS_LOCALE_TABLES@@": colliding}
         )
+
+
+HOSTILE_BUNDLE_JS = "const t = '{{ not_a_var }}'; // {% if x %} {# note #} }} %}"
+HOSTILE_BUNDLE_CSS = "body { content: '{{ css }} {% raw %} {# x #} }} %}'; }"
+
+
+class _RenderThis:
+    """The two render-time fields the component template reads."""
+
+    class _Parent:
+        @staticmethod
+        def get_name() -> str:
+            return "map_probe"
+
+    _parent = _Parent()
+    _config_block = '{"name":"Probe","nested":{"k":"v"}}'
+
+
+def test_bundle_text_is_never_parsed_as_jinja(monkeypatch):
+    """A `{{`/`{%` inside a bundle is opaque data, not template syntax."""
+    monkeypatch.setattr(
+        AssetsModule,
+        "_load_asset",
+        lambda artifact: (
+            HOSTILE_BUNDLE_JS if str(artifact).endswith(".js") else HOSTILE_BUNDLE_CSS
+        ),
+    )
+    template = AssetsModule._build_component_template_cached(
+        "SearchControl", ("hostile", "hostile", ()), "hostile-key"
+    )
+    rendered_script = template.module.script(_RenderThis(), {})
+    rendered_html = template.module.html(_RenderThis(), {})
+    assert HOSTILE_BUNDLE_JS in rendered_script
+    assert HOSTILE_BUNDLE_CSS in rendered_html
+
+
+class _NoStatResource:
+    """Zip-like resource: read_text only, no stat()."""
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+
+    def joinpath(self, *parts: str) -> _NoStatResource:
+        return _NoStatResource(self._root.joinpath(*parts))
+
+    def read_text(self, encoding: str = "utf-8") -> str:
+        return self._root.read_text(encoding=encoding)
+
+
+def test_template_reads_follow_a_file_change(monkeypatch, tmp_path):
+    """The cache key is the file signature, not just the template name."""
+    template_dir = tmp_path / "template"
+    template_dir.mkdir()
+    template = template_dir / "bootstrap.js"
+    template.write_text("one", encoding="utf-8")
+    monkeypatch.setattr(AssetsModule, "files", lambda package: tmp_path)
+    AssetsModule._template_text_cached.cache_clear()
+    assert AssetsModule._template_text("bootstrap.js") == "one"
+
+    template.write_text("two!", encoding="utf-8")
+    stat = template.stat()
+    os.utime(template, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000))
+    assert AssetsModule._template_text("bootstrap.js") == "two!"
+
+
+def test_template_reads_are_fresh_without_stat(monkeypatch, tmp_path):
+    """A resource with no stat is read fresh instead of cached blind."""
+    template_dir = tmp_path / "template"
+    template_dir.mkdir()
+    template = template_dir / "bootstrap.js"
+    template.write_text("one", encoding="utf-8")
+    monkeypatch.setattr(
+        AssetsModule, "files", lambda package: _NoStatResource(tmp_path)
+    )
+    assert AssetsModule._template_text("bootstrap.js") == "one"
+    template.write_text("two", encoding="utf-8")
+    assert AssetsModule._template_text("bootstrap.js") == "two"
+
+
+def test_component_cache_follows_a_template_change(monkeypatch, tmp_path):
+    """The production entry must not serve a Template compiled from old text."""
+    template_dir = tmp_path / "template"
+    template_dir.mkdir()
+    source = AssetsModule._template_text("component.js.j2")
+    template = template_dir / "component.js.j2"
+    template.write_text(source, encoding="utf-8")
+    monkeypatch.setattr(AssetsModule, "files", lambda package: tmp_path)
+    AssetsModule._template_text_cached.cache_clear()
+    AssetsModule._build_component_template_cached.cache_clear()
+    try:
+        before = AssetsModule._build_component_template("SearchControl")
+        assert "/*cache-probe*/" not in before.module.script(_RenderThis(), {})
+
+        template.write_text(
+            source.replace("})();", "/*cache-probe*/\n})();"), encoding="utf-8"
+        )
+        after = AssetsModule._build_component_template("SearchControl")
+        assert "/*cache-probe*/" in after.module.script(_RenderThis(), {})
+    finally:
+        template.write_text(source, encoding="utf-8")
+        AssetsModule._template_text_cached.cache_clear()
+        AssetsModule._build_component_template_cached.cache_clear()
+    assert template.read_text(encoding="utf-8") == source
+
+
+def test_shared_header_cache_follows_a_template_change(monkeypatch, tmp_path):
+    """The shared-header entry is keyed by the bootstrap template too."""
+    template_dir = tmp_path / "template"
+    template_dir.mkdir()
+    source = AssetsModule._template_text("bootstrap.js")
+    template = template_dir / "bootstrap.js"
+    template.write_text(source, encoding="utf-8")
+    monkeypatch.setattr(AssetsModule, "files", lambda package: tmp_path)
+    AssetsModule._template_text_cached.cache_clear()
+    AssetsModule._build_shared_header_cached.cache_clear()
+    try:
+        before = AssetsModule._build_shared_header(["SearchControl"])
+        assert "// cache-probe" not in before
+
+        template.write_text(source + "// cache-probe\n", encoding="utf-8")
+        after = AssetsModule._build_shared_header(["SearchControl"])
+        assert "// cache-probe" in after
+    finally:
+        template.write_text(source, encoding="utf-8")
+        AssetsModule._template_text_cached.cache_clear()
+        AssetsModule._build_shared_header_cached.cache_clear()
+    assert template.read_text(encoding="utf-8") == source
 
 
 def test_dist_directory_is_complete():

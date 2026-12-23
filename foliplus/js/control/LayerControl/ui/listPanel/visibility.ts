@@ -13,6 +13,7 @@ import {
   type LayerRecord,
   ROLE,
   type RoleAggregates,
+  emptyAggregates,
   folderOf,
 } from "#core/layer/index.js";
 import { setCheckboxState, triStateOf } from "#ui/index.js";
@@ -316,8 +317,6 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
 /** RoleAggregates is owned by the resolved View. The resolve module fills the
  *  table (withAggregates) at every panelVersion bump; this reader touches no
  *  cache and computes nothing. */
-const emptyAggregates = (): RoleAggregates => ({ total: 0, on: 0, folders: new Map() });
-
 const roleAggregates = (ui: LayerUI, role: string): RoleAggregates =>
   ui.c?.orderView?.()?.aggregates?.get(role) ?? emptyAggregates();
 

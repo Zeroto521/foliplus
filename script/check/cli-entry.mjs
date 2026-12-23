@@ -40,6 +40,7 @@
  *   Prints each violation as file:line: message and exits 1 on any.
  */
 import { isEntry } from "../args.mjs";
+import { maskNonCode } from "./lexical-mask.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -57,188 +58,6 @@ const SCANNED_FILES_FLOOR = 40;
 /** Files exempt from the rule. Empty by design; an entry must carry a reason
  *  and fails the guard once stale. */
 const ENTRY_ALLOWLIST = new Map();
-
-/** Chars after which a `/` starts a regex literal, not a division. */
-const REGEX_PREFIX_CHARS = new Set("(,=:[!&|?{};+-*%<>~^".split(""));
-/** Words after which a `/` starts a regex literal. */
-const REGEX_PREFIX_WORDS = new Set(
-  "return typeof instanceof in of new delete void case do else yield await".split(" "),
-);
-
-/** Does a `/` after this masked prefix open a regex literal? An
- *  operator/opening position or a prefix keyword means regex; an identifier,
- *  `)` or `]` means division. */
-const startsRegex = text => {
-  let j = text.length - 1;
-  while (j >= 0 && /\s/.test(text[j])) j -= 1;
-  if (j < 0) return true;
-  const ch = text[j];
-  if (REGEX_PREFIX_CHARS.has(ch)) return true;
-  if (!/[\w$]/.test(ch)) return false;
-  let k = j;
-  while (k >= 0 && /[\w$]/.test(text[k])) k -= 1;
-  return REGEX_PREFIX_WORDS.has(text.slice(k + 1, j + 1));
-};
-
-/** Blank comments, and the content of string, template and regex literals,
- *  keeping newlines so line numbers survive.
- *
- *  A stack keeps nested templates (`${` … `` ` `` inside a template) honest,
- *  and regexes get their own state because a quote inside one (`/["']/`)
- *  would otherwise flip the string parity and mask the rest of the file. The
- *  shared `stripComments` cannot be reused here: it has no regex state, so an
- *  apostrophe inside a regex makes it read the following code as a string. */
-const maskCode = source => {
-  let out = "";
-  let i = 0;
-  const stack = [{ kind: "code" }];
-  let regexClass = false;
-  while (i < source.length) {
-    const ch = source[i];
-    const next = source[i + 1];
-    const frame = stack[stack.length - 1];
-
-    if (frame.kind === "line-comment") {
-      if (ch === "\n" || ch === "\r") {
-        stack.pop();
-        out += ch;
-      } else {
-        out += " ";
-      }
-      i += 1;
-      continue;
-    }
-
-    if (frame.kind === "block-comment") {
-      if (ch === "*" && next === "/") {
-        stack.pop();
-        out += "  ";
-        i += 2;
-        continue;
-      }
-      out += ch === "\n" || ch === "\r" ? ch : " ";
-      i += 1;
-      continue;
-    }
-
-    if (frame.kind === "regex") {
-      if (ch === "\\") {
-        out += "  ";
-        i += 2;
-        continue;
-      }
-      if (ch === "\n" || ch === "\r") {
-        // An unterminated regex would otherwise mask the whole file.
-        stack.pop();
-        out += ch;
-        i += 1;
-        continue;
-      }
-      if (ch === "[") regexClass = true;
-      else if (ch === "]") regexClass = false;
-      else if (ch === "/" && !regexClass) {
-        stack.pop();
-        out += ch;
-        i += 1;
-        continue;
-      }
-      out += " ";
-      i += 1;
-      continue;
-    }
-
-    if (frame.kind === "string") {
-      if (ch === "\\") {
-        out += "  ";
-        i += 2;
-        continue;
-      }
-      if (ch === frame.quote) {
-        stack.pop();
-        out += ch;
-        i += 1;
-        continue;
-      }
-      if (ch === "\n" || ch === "\r") {
-        // A quoted string cannot span lines: recover instead of masking the
-        // rest of an unterminated one.
-        stack.pop();
-        out += ch;
-        i += 1;
-        continue;
-      }
-      out += " ";
-      i += 1;
-      continue;
-    }
-
-    if (frame.kind === "template") {
-      if (ch === "\\") {
-        out += "  ";
-        i += 2;
-        continue;
-      }
-      if (ch === "`") {
-        stack.pop();
-        out += ch;
-        i += 1;
-        continue;
-      }
-      if (ch === "$" && next === "{") {
-        out += "${";
-        stack.push({ kind: "expr", depth: 1 });
-        i += 2;
-        continue;
-      }
-      out += ch === "\n" || ch === "\r" ? ch : " ";
-      i += 1;
-      continue;
-    }
-
-    // code, or a template interpolation
-    if (ch === "/" && next === "/") {
-      stack.push({ kind: "line-comment" });
-      out += "  ";
-      i += 2;
-      continue;
-    }
-    if (ch === "/" && next === "*") {
-      stack.push({ kind: "block-comment" });
-      out += "  ";
-      i += 2;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      stack.push({ kind: "string", quote: ch });
-      out += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === "`") {
-      stack.push({ kind: "template" });
-      out += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === "/" && startsRegex(out)) {
-      stack.push({ kind: "regex" });
-      regexClass = false;
-      out += ch;
-      i += 1;
-      continue;
-    }
-    if (frame.kind === "expr") {
-      if (ch === "{") frame.depth += 1;
-      else if (ch === "}") {
-        frame.depth -= 1;
-        if (frame.depth === 0) stack.pop();
-      }
-    }
-    out += ch;
-    i += 1;
-  }
-  return out;
-};
 
 /** 1-based line of `index` in `text`. */
 const lineAt = (text, index) => text.slice(0, index).split("\n").length;
@@ -346,7 +165,7 @@ const checkRunCli = code => {
  * @returns {{ line: number, message: string }[]}
  */
 const checkSource = source => {
-  const code = maskCode(source);
+  const code = maskNonCode(source);
   const hits = [];
   const aliases = new Set();
 
@@ -490,11 +309,4 @@ if (isEntry(import.meta.url, process.argv[1])) {
   process.exitCode = main(process.argv[2] ?? process.cwd());
 }
 
-export {
-  ENTRY_ALLOWLIST,
-  SCANNED_FILES_FLOOR,
-  checkSource,
-  main,
-  maskCode,
-  scanCliEntry,
-};
+export { ENTRY_ALLOWLIST, SCANNED_FILES_FLOOR, checkSource, main, scanCliEntry };

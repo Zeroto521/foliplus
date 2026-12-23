@@ -4,12 +4,20 @@ import {
   applyLeafClass,
   applyLeafClassDiff,
   createLeafElementCache,
+  subjectLeaf,
 } from "#core/layer/index.js";
 
 const leafOf = (el: HTMLElement): L.Layer =>
   ({ getElement: () => el }) as unknown as L.Layer;
 
 describe("leaf class diff applier", () => {
+  it("unwraps a subject to its leaf for both accepted shapes", () => {
+    // One implementation: leafHiddenState imports this instead of copying it.
+    const leaf = leafOf(document.createElement("path"));
+    expect(subjectLeaf(leaf)).toBe(leaf);
+    expect(subjectLeaf({ leaf })).toBe(leaf);
+  });
+
   it("writes nothing when the hidden state did not change", () => {
     const cache = createLeafElementCache();
     const a = document.createElement("path");

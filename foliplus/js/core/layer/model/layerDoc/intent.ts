@@ -11,6 +11,7 @@ import { parsePersistedFilter } from "../filterParse.js";
 import { LAYER_DOC_DOMAIN, layerDocDomainDispose, layerDocDomainOf } from "./record.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
+import { asObject } from "#platform/object.js";
 import type { MapLike } from "#platform/type.js";
 
 /** The intent slice's field names. The codec, the filter adapter, the panel
@@ -20,11 +21,6 @@ const INTENT_FIELD = {
   RENAMED_NAMES: "renamedNames",
   FILTER: "filter",
 } as const;
-
-const asObject = (value: unknown): Record<string, unknown> | null =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
 
 /** Shape gate plus AST gate for one layer's stored filter slots. The model
  *  owns the slot envelope (`parseFilterState`) and resolve owns the AST schema

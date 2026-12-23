@@ -45,6 +45,7 @@ const BUILD_INPUTS = [
   "script/build/import-scan.mjs",
   "script/build/merge-css.mjs",
   "script/build/prettierConfig.mjs",
+  "script/build/read-input.mjs",
   "script/build/scan-registry.mjs",
   "script/build/schema-fingerprint.mjs",
   "script/build/source-hash.mjs",

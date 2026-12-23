@@ -10,6 +10,7 @@ import type { AggregatedData, HexFeature, SelectedPoint } from "../type.js";
 import {
   drawHexLabel as drawHexLabelFn,
   drawHexagon as drawHexagonFn,
+  projectionKey,
   resolveLabelStyle as resolveLabelStyleFn,
 } from "./draw.js";
 import {
@@ -145,6 +146,9 @@ const redrawHeatmap = (m: HeatmapManager) => {
   ctx.clearRect(0, 0, container.clientWidth, container.clientHeight);
 
   const labelCfg = m.resolveLabelStyle();
+  // One key per redraw: the transform is fixed for the whole pass, so the
+  // per-feature projection cache is consulted with the same view every time.
+  const view = projectionKey(m.map);
   const bounds = m.state.renderAll ? null : m.map.getBounds();
   const isVisible = (feat: HexFeature) => {
     if (!bounds) return true;
@@ -154,8 +158,8 @@ const redrawHeatmap = (m: HeatmapManager) => {
 
   m.cache.features.forEach(feat => {
     if (!isVisible(feat)) return;
-    m.drawHexagon(ctx, feat);
-    if (m.labelShow) m.drawHexLabel(ctx, feat, labelCfg);
+    m.drawHexagon(ctx, feat, view);
+    if (m.labelShow) m.drawHexLabel(ctx, feat, labelCfg, view);
   });
   if (preserveCss) setLayerAlpha(m.overlay.canvas, layerAlpha);
 };
@@ -246,8 +250,9 @@ const drawHexLabel = (
   ctx: CanvasRenderingContext2D,
   feat: HexFeature,
   style: CanvasLabelStyle,
+  view: string,
 ) => {
-  drawHexLabelFn(ctx, feat, style, m.map, m.labelFormat);
+  drawHexLabelFn(ctx, feat, style, m.map, view, m.labelFormat);
 };
 
 /** Draw a single hexagon polygon (fill + stroke). */
@@ -255,11 +260,13 @@ const drawHexagon = (
   m: HeatmapManager,
   ctx: CanvasRenderingContext2D,
   feat: HexFeature,
+  view: string,
 ) => {
   drawHexagonFn(
     ctx,
     feat,
     m.map,
+    view,
     m.borderWeight,
     m.borderColor,
     m.config.fill_opacity,
