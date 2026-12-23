@@ -28,6 +28,7 @@
 // collapsing these two.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
+import { declaredIconOf, declaredIconSizeOf } from "./declaredFace.js";
 import {
   defineDimension,
   getDimension,
@@ -56,28 +57,7 @@ import {
   numberInput,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import {
-  type DeclaredIconFace,
-  readDeclaredIcon,
-  readDeclaredIconColorOpacity,
-  readDeclaredIconSize,
-} from "#control/LayerControl/declared/index.js";
-
-/** The author-declared icon pixel size for this layer (foliplus icon_size),
- *  or undefined when the layer declares none -- the whole-icon box edge the
- *  marker construction scales to. Read off the layer so a declared size rides
- *  every re-derivation (glyph / icon-colour / chassis write) without each
- *  caller re-deriving it. */
-const declaredIconSizeOf = (layer: unknown): number | undefined =>
-  readDeclaredIconSize(layer).declared;
-
-/** The author-declared icon face (foliplus icon face), or undefined when the
- *  layer declares none. The face reader owns normalisation + warnings; this
- *  module only reads the colour / alpha / glyph it carries. */
-const declaredIconOf = (
-  layer: unknown,
-  layerId?: string,
-): DeclaredIconFace | undefined => readDeclaredIcon(layer, layerId).declared;
+import { readDeclaredIconColorOpacity } from "#control/LayerControl/declared/index.js";
 
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the icon-color capability (an awesome-markers carrier — a plain

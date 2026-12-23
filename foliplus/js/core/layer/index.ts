@@ -110,7 +110,7 @@ export {
 export { labelProjection, paintProjection, resolveVisibility } from "./visibility.js";
 export { revisionStore } from "./runtime/revisionStore.js";
 export { contentChangeOf } from "./runtime/contentChange.js";
-export { buildRoleAggregates } from "./resolve/aggregate.js";
+export { buildRoleAggregates, emptyAggregates } from "./resolve/aggregate.js";
 export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";

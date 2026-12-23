@@ -858,7 +858,7 @@ describe("node-record membership tests use own keys", () => {
   // The generated component registry adds one: 472.
   // The identity helper adds one: 473.
   // The actual-paint read adds core/layer/paint/read.ts: 474.
-  const PRODUCTION_FILES = 474;
+  const PRODUCTION_FILES = 476;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
