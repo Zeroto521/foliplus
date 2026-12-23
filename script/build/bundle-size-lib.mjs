@@ -75,6 +75,9 @@ const stripLeadingBlockComment = src => {
  */
 const readSizes = (root = ROOT) => {
   const dir = distDir(root);
+  // A missing dist is "no bundles yet", not an ENOENT stack: the callers
+  // already print the build-first message for an empty result.
+  if (!existsSync(dir)) return {};
   const files = readdirSync(dir)
     .filter(f => /\.min\.(js|css)$/.test(f))
     .sort();

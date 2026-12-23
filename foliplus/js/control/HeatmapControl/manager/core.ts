@@ -219,8 +219,8 @@ class HeatmapManager {
   redrawHeatmap(): void {
     return this.parts.canvas.redrawHeatmap();
   }
-  drawHexagon(ctx: CanvasRenderingContext2D, feat: HexFeature): void {
-    return this.parts.canvas.drawHexagon(ctx, feat);
+  drawHexagon(ctx: CanvasRenderingContext2D, feat: HexFeature, view: string): void {
+    return this.parts.canvas.drawHexagon(ctx, feat, view);
   }
   resolveLabelStyle(): CanvasLabelStyle {
     return this.parts.canvas.resolveLabelStyle();
@@ -229,8 +229,9 @@ class HeatmapManager {
     ctx: CanvasRenderingContext2D,
     feat: HexFeature,
     style: CanvasLabelStyle,
+    view: string,
   ): void {
-    return this.parts.canvas.drawHexLabel(ctx, feat, style);
+    return this.parts.canvas.drawHexLabel(ctx, feat, style, view);
   }
   computeBounds(): L.LatLngBounds | null {
     return this.parts.extract.computeBounds();

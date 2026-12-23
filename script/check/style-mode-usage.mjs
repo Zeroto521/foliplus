@@ -45,6 +45,7 @@
  * Exit code: 0 normally; 1 in --check mode when the assertion fails.
  */
 import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
+import { stripComments } from "./lexical-mask.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -219,52 +220,6 @@ const check = (root = process.cwd()) => {
 };
 
 /**
- * Strip comments from a line, tracking block-comment state across lines.
- * @param {string} line source line
- * @param {boolean} inBlock whether the line starts inside a block comment
- * @returns {{code: string, comment: string, inBlock: boolean}}
- */
-const stripComments = (line, inBlock) => {
-  let code = line;
-  let comment = "";
-  let inBlockNow = inBlock;
-  let i = 0;
-  while (i < code.length) {
-    if (inBlockNow) {
-      const end = code.indexOf("*/", i);
-      if (end === -1) {
-        comment += code.slice(i);
-        code = code.slice(0, i);
-        break;
-      }
-      comment += code.slice(i, end + 2);
-      code = code.slice(0, i) + code.slice(end + 2);
-      inBlockNow = false;
-      continue;
-    }
-    const block = code.indexOf("/*", i);
-    const lineC = code.indexOf("//", i);
-    if (block === -1 && lineC === -1) break;
-    if (lineC !== -1 && (block === -1 || lineC < block)) {
-      comment += code.slice(lineC);
-      code = code.slice(0, lineC);
-      break;
-    }
-    const end = code.indexOf("*/", block);
-    if (end === -1) {
-      comment += code.slice(block);
-      code = code.slice(0, block);
-      inBlockNow = true;
-      break;
-    }
-    comment += code.slice(block, end + 2);
-    code = code.slice(0, block) + code.slice(end + 2);
-    i = block;
-  }
-  return { code, comment, inBlock: inBlockNow };
-};
-
-/**
  * No-legacy-alias assertion. The pre-rename key "fillMode" is gone: the
  * persisted key and the vocabulary are both "fillStyleMode", and there is no
  * compat reader left. Any non-comment occurrence of the bare literal in
@@ -279,27 +234,21 @@ const legacyAliasCheck = (root = process.cwd()) => {
     const rel = path.relative(root, file).split(path.sep).join("/");
     const content = fs.readFileSync(file, "utf8");
     const lines = content.split("\n");
-    let inBlock = false;
+    // One shared pass masks every comment (multi-line block state included).
+    // The mask keeps each code character at its original index, so a hit whose
+    // span is blank in the mask sits in a comment.
+    const codeLines = stripComments(content).split("\n");
     lines.forEach((line, idx) => {
-      // Track block-comment state on EVERY line so a multi-line JSDoc is not
-      // mistaken for code. This must run before the fillMode filter.
-      const stripped = stripComments(line, inBlock);
-      inBlock = stripped.inBlock;
       if (!/\bfillMode\b/.test(line)) return;
-      if (/\bfillMode\b/.test(stripped.comment)) {
-        sites.push({
-          file: rel,
-          line: idx + 1,
-          text: line.trim().slice(0, 90),
-          fatal: false,
-        });
-        return;
-      }
+      const code = codeLines[idx] ?? "";
+      const inComment = [...line.matchAll(/\bfillMode\b/g)].some(
+        m => code.slice(m.index, m.index + m[0].length).trim() === "",
+      );
       sites.push({
         file: rel,
         line: idx + 1,
         text: line.trim().slice(0, 90),
-        fatal: true,
+        fatal: !inComment,
       });
     });
   }

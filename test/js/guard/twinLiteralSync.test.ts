@@ -40,6 +40,13 @@ const PY_FACE = "foliplus/_declaration/face.py";
 const JS_FACE = "foliplus/js/control/LayerControl/declared/face.ts";
 const PY_FILTER = "foliplus/_declaration/filter.py";
 const JS_FILTER_AST = "foliplus/js/core/layer/model/filterAst.ts";
+const PY_HEATMAP_SPEC = "foliplus/control/HeatmapControl/_spec.py";
+const PY_SEARCH = "foliplus/control/SearchControl.py";
+const PY_EXPORT = "foliplus/control/ExportControl.py";
+const JS_CLASSIFY = "foliplus/js/core/value/classify.ts";
+const JS_HEATMAP_CONST = "foliplus/js/control/HeatmapControl/const.ts";
+const JS_SEARCH_CONST = "foliplus/js/control/SearchControl/const.ts";
+const JS_EXPORT_CONST = "foliplus/js/control/ExportControl/const.ts";
 
 /** LABEL_SIZE_MIN / LABEL_SIZE_MAX in the Python declaration, as text. */
 const pyLabelBound = (name: "LABEL_SIZE_MIN" | "LABEL_SIZE_MAX"): RegExp =>
@@ -129,6 +136,21 @@ const HEX_SAMPLES: unknown[] = [
 
 /** Strip the quotes around a Python/TS string literal word. */
 const bareWord = (word: string): string => word.trim().replace(/^["']|["']$/g, "");
+
+/** Words out of a Python ``Literal[...]`` list, in declaration order. */
+const pyLiteralWords = (literal: string): string[] =>
+  literal.split(",").map(bareWord).filter(Boolean);
+
+/** Quoted values out of a JS const object body, in declaration order.
+ *  A non-literal entry (e.g. ``DEFAULT: CONFIG.agg``) contributes nothing. */
+const jsObjectValues = (block: string): string[] =>
+  [...block.matchAll(/:\s*["']([^"']+)["']/g)].map(m => m[1]);
+
+/** Top-level keys of a JS const object body: entries indented by exactly two
+ *  spaces, so a nested record's keys (mime/ext/...) are not mistaken for the
+ *  outer vocabulary. */
+const jsTopLevelKeys = (block: string): string[] =>
+  [...block.matchAll(/^\s{2}(\w+):\s*\{/gm)].map(m => m[1]);
 
 const PY_NUMBER_FORMATS = {
   file: PY_LABEL,
@@ -618,6 +640,117 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       locator: /BETWEEN\s*:\s*"([^"]+)"/,
     },
   },
+  {
+    name: "heatmap classification methods",
+    reason:
+      "the Python Heatmap METHOD literal and the JS classifier METHOD table list the same method words",
+    py: {
+      file: PY_HEATMAP_SPEC,
+      locator: /METHOD\s*=\s*Literal\[([^\]]+)\]/,
+    },
+    js: {
+      file: JS_CLASSIFY,
+      locator: /const METHOD = \{([^}]+)\} as const;/,
+    },
+    compare: (py, js) => {
+      assertCrossLangLiteral(
+        JSON.stringify(pyLiteralWords(py)),
+        JSON.stringify(jsObjectValues(js)),
+        "heatmap classification methods",
+      );
+    },
+    extras: [
+      {
+        name: "keeps the four methods the panels offer",
+        run: py => {
+          expect(pyLiteralWords(py)).toEqual(["jenks", "quantile", "equal", "heads"]);
+        },
+      },
+    ],
+  },
+  {
+    name: "heatmap aggregation words",
+    reason:
+      "the Python Heatmap AGG literal and the JS AGG table name the same aggregates",
+    py: {
+      file: PY_HEATMAP_SPEC,
+      locator: /AGG\s*=\s*Literal\[([^\]]+)\]/,
+    },
+    js: {
+      file: JS_HEATMAP_CONST,
+      locator: /const AGG = \{([^}]+)\};/,
+    },
+    compare: (py, js) => {
+      assertCrossLangLiteral(
+        JSON.stringify(pyLiteralWords(py)),
+        JSON.stringify(jsObjectValues(js)),
+        "heatmap aggregation words",
+      );
+    },
+    extras: [
+      {
+        name: "keeps the five aggregates the panel offers",
+        run: py => {
+          expect(pyLiteralWords(py)).toEqual(["count", "sum", "avg", "min", "max"]);
+        },
+      },
+    ],
+  },
+  {
+    name: "search mode words",
+    reason: "the Python Search MODE literal and the JS MODE table name the same modes",
+    py: {
+      file: PY_SEARCH,
+      locator: /MODE\s*=\s*Literal\[([^\]]+)\]/,
+    },
+    js: {
+      file: JS_SEARCH_CONST,
+      locator: /const MODE = \{([^}]+)\} as const;/,
+    },
+    compare: (py, js) => {
+      assertCrossLangLiteral(
+        JSON.stringify(pyLiteralWords(py)),
+        JSON.stringify(jsObjectValues(js)),
+        "search mode words",
+      );
+    },
+    extras: [
+      {
+        name: "keeps the two modes the search panel offers",
+        run: py => {
+          expect(pyLiteralWords(py)).toEqual(["coord", "addr"]);
+        },
+      },
+    ],
+  },
+  {
+    name: "export format words",
+    reason:
+      "the Python Export FORMAT literal and the JS format table name the same formats",
+    py: {
+      file: PY_EXPORT,
+      locator: /FORMAT\s*=\s*Literal\[([^\]]+)\]/,
+    },
+    js: {
+      file: JS_EXPORT_CONST,
+      locator: /const EXPORT_FORMAT_SPEC[^=]*=\s*\{([\s\S]*?)\n\};/,
+    },
+    compare: (py, js) => {
+      assertCrossLangLiteral(
+        JSON.stringify(pyLiteralWords(py)),
+        JSON.stringify(jsTopLevelKeys(js)),
+        "export format words",
+      );
+    },
+    extras: [
+      {
+        name: "keeps the four formats the export panel offers",
+        run: py => {
+          expect(pyLiteralWords(py)).toEqual(["png", "jpeg", "webp", "geotiff"]);
+        },
+      },
+    ],
+  },
 ];
 
 runTwinSubjects(TWIN_SUBJECTS);
@@ -645,5 +778,15 @@ describe("twin table hygiene", () => {
     expect(() => assertUniqueTwinSubjects([probe("x", ["e", "e"])])).toThrow(
       /twin extra name duplicated in x: e/,
     );
+  });
+
+  it("goes RED when two twin vocabularies diverge", () => {
+    expect(() =>
+      assertCrossLangLiteral(
+        JSON.stringify(["a", "b"]),
+        JSON.stringify(["a", "c"]),
+        "probe",
+      ),
+    ).toThrow(/probe: Python and JS twins diverged/);
   });
 });
