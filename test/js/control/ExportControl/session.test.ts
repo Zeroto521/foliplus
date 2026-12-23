@@ -1,4 +1,4 @@
-import { flushMacrotask } from "#test/helpers/flush.js";
+import { flushMacrotask } from "#test/helper/flush.js";
 import { makeManager } from "./fixture.js";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";

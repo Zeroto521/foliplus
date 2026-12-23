@@ -1,4 +1,4 @@
-import { flushMacrotask } from "#test/helpers/flush.js";
+import { flushMacrotask } from "#test/helper/flush.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setPseudoFullscreen } from "#platform/fullscreen.js";
 import { SLIDER_CLASS, Slider, type SliderOptions, sliderOf } from "#ui/index.js";

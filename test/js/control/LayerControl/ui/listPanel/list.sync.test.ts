@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/list.sync — incremental reorder.
-import { flushMacrotask } from "#test/helpers/flush.js";
+import { flushMacrotask } from "#test/helper/flush.js";
 import { attachedPanel, initFixture } from "../fixture.js";
 import {
   benchData,

@@ -1,6 +1,6 @@
 // test/js/control/SearchControl/logic/history.record.test.ts
 // Aspect tests for history.ts: recording a search into the history (searchCoord / searchAddress / addHistoryEntry / recordHistorySearch).
-import { flushMacrotask } from "#test/helpers/flush.js";
+import { flushMacrotask } from "#test/helper/flush.js";
 import { ctx, resetRequestClock } from "./history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HISTORY, RECORD_VERSION } from "#control/SearchControl/const.js";

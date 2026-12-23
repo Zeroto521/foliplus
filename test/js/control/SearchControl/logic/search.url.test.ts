@@ -2,7 +2,7 @@
 // resolution for custom providers: relative endpoints resolve against the page
 // URL, and a provider that cannot build a URL degrades through the existing
 // suggestion-failure path instead of throwing out of the debounced callback.
-import { flushMacrotask } from "#test/helpers/flush.js";
+import { flushMacrotask } from "#test/helper/flush.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
 import { Cache } from "#platform/cache.js";

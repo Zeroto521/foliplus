@@ -1,4 +1,4 @@
-// test/js/helpers/flush.ts — one macrotask yield for tests that wait on timer callbacks.
+// test/js/helper/flush.ts — one macrotask yield for tests that wait on timer callbacks.
 //
 // A test that awaits this yields exactly one zero-delay timer: every callback
 // queued before it (product timers, I/O continuations) runs, and the test

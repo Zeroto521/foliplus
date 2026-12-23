@@ -1,4 +1,4 @@
-import { flushMacrotask } from "#test/helpers/flush.js";
+import { flushMacrotask } from "#test/helper/flush.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lastRequestAt, markRequest, resolveProvider } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";

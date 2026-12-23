@@ -3,7 +3,7 @@
 // exactly once, and the history record always stores WGS84. Runs the real
 // WGS84 <-> GCJ02 <-> BD09 math (the algorithm gcoord uses) so a second
 // conversion is measurably wrong instead of merely an extra call.
-import { flushMacrotask } from "#test/helpers/flush.js";
+import { flushMacrotask } from "#test/helper/flush.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fromWgs84, toWgs84 } from "#core/geo/index.js";
 import { type SuggestItem, markRequest, resolveProvider } from "#core/geocode/index.js";
