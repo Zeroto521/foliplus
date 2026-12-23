@@ -71,33 +71,3 @@ DEFAULT_SCHEMES: list[str] = [
     "YlOrRd",
     "Viridis",
 ]
-
-#: The declared visibility window over the map zoom levels.
-ZOOM_RANGE_ARG = Annotated[
-    dict[str, Any] | None,
-    FieldSpec(
-        ts="ZoomRange",
-        name="ZoomRange",
-        shape={"min": "number", "max": "number"},
-        config_key="zoom_range",
-        note=(
-            "Declared zoom range: the control is visible only while the map's "
-            "zoom is inside it; a malformed or unreachable range is treated as "
-            "undeclared."
-        ),
-    ),
-]
-
-#: The declared LayerControl folder the control's layer joins.
-FOLDER_ARG = Annotated[
-    str | None,
-    FieldSpec(
-        ts="string",
-        note=(
-            "Declared folder name the control's layer joins in the LayerControl "
-            "panel: the layer registers with this folder assignment, so a new "
-            "page (no persisted layout) already places it inside the folder. "
-            "A user drag to another folder wins over this declaration."
-        ),
-    ),
-]

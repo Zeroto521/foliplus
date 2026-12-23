@@ -72,6 +72,7 @@ from .export import (
     schema_to_json,
 )
 from .resolve import resolve_tag
+from .shared_arg import FOLDER_ARG, ZOOM_RANGE_ARG
 from .spec import (
     ARRAY_TAGS,
     COMMON,
@@ -103,6 +104,8 @@ __all__ = [
     "PRIMITIVES",
     "COMMON",
     "COMMON_PARAMS",
+    "FOLDER_ARG",
+    "ZOOM_RANGE_ARG",
     "SUPPORTED_TAGS",
     "TS_OBJECTS",
     "TS_PRIMITIVES",

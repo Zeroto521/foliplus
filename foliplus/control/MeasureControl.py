@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from foliplus._config_schema import FieldSpec
+from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG, FieldSpec
 from foliplus._declaration import (
     MEASURE_TYPE_FIELD,
     normalise_folder,
@@ -252,33 +252,8 @@ class MeasureControl(BaseControl):
         filename: str = "measurements",
         export_format: ExportFormat = "geojson",
         collapse_on_outside: bool = True,
-        zoom_range: Annotated[
-            dict[str, Any] | None,
-            FieldSpec(
-                ts="ZoomRange",
-                name="ZoomRange",
-                shape={"min": "number", "max": "number"},
-                config_key="zoom_range",
-                note=(
-                    "Declared zoom range: the toolbar is visible only while the "
-                    "map's zoom is inside it; a malformed or unreachable range is "
-                    "treated as undeclared."
-                ),
-            ),
-        ] = None,
-        folder: Annotated[
-            str | None,
-            FieldSpec(
-                ts="string",
-                note=(
-                    "Declared folder name the control's measurement layer joins in "
-                    "the LayerControl panel: the layer registers with this folder "
-                    "assignment, so a new page (no persisted layout) already places "
-                    "it inside the folder. A user drag to another folder wins over "
-                    "this declaration."
-                ),
-            ),
-        ] = None,
+        zoom_range: ZOOM_RANGE_ARG = None,
+        folder: FOLDER_ARG = None,
         panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
