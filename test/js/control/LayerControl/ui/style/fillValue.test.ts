@@ -12,7 +12,7 @@ import {
   resetFillValueFixture,
   setIntentValues,
 } from "./fillValue.fixture.js";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { applyValueFill } from "#control/LayerControl/ui/style/fillValue.js";
@@ -36,6 +36,12 @@ vi.mock("#control/LayerControl/ui/style/dimensionRegistry.js", () => ({
     },
   }),
 }));
+
+beforeEach(() => {
+  // The warn prefix must come from CONFIG.name, not a hardcoded control name:
+  // use a name no control has, so a literal can never satisfy the assertion.
+  window.CONFIG.name = "SentinelControl";
+});
 
 afterEach(() => {
   resetFillValueFixture();
@@ -144,7 +150,7 @@ describe("applyValueFill", () => {
 
     // The project logger namespaces the message and takes the error as its
     // detail — the same shape every other foliplus warning uses.
-    expect(warn.mock.calls[0][0]).toBe("[foliplus] value-based fill:");
+    expect(warn.mock.calls[0][0]).toBe("[SentinelControl] value-based fill:");
     expect((warn.mock.calls[0][1] as Error).message).toContain("simple-statistics");
     // Degraded to equal: a real ramp color, not the author's.
     const call = (layer.leaves[0].setStyle as any).mock.calls.at(-1)![0];
@@ -462,7 +468,7 @@ describe("applyValueFill", () => {
       applyValueFill(makeUI(layer), "overlay1", makeRamp({ method: "bogus" as never })),
     ).not.toThrow();
 
-    expect(warn.mock.calls[0][0]).toBe("[foliplus] value-based fill:");
+    expect(warn.mock.calls[0][0]).toBe("[SentinelControl] value-based fill:");
     expect((warn.mock.calls[0][1] as Error).message).toContain(
       "unknown classification method",
     );

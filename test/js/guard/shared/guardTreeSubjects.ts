@@ -8,6 +8,8 @@
 const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "component-identity-stem":
     "each control declares one identity stem; the derived namespace, id prefix and storage suffix stay one set and no override goes stale",
+  "control-logger-name":
+    "control loggers take their prefix from CONFIG.name; no hardcoded control name or generic foliplus literal, with a live allowlist",
   "control-multiplicity":
     "one first-party control instance per map: every defineControl caller is a roster entry inheriting one owner policy, multi is an exact empty allowlist, and the first-party default stays single while public registerOwner stays multi",
   "event-producer-boundary":

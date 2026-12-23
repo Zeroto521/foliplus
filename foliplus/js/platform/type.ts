@@ -2,7 +2,11 @@
 type LogFn = (message: string, ...args: unknown[]) => void;
 
 /**
- * A logger with a fixed namespaced prefix.
+ * A logger with a namespaced prefix.
+ *
+ * The name is fixed when the logger was created from a string, or resolved on
+ * every output when it was created from a thunk (`createLogger(() => CONFIG.name)`)
+ * — the prefix always reflects the current value at delivery time.
  *
  * `warn` / `error` write to the console with `[<name>] `.
  * `msg` returns the same shape for a `throw new Error(...)` — it never calls

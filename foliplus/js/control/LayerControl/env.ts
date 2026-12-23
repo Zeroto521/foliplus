@@ -11,7 +11,7 @@ type LayerControllerEnv = {
 
 const NO_OP_ENV: LayerControllerEnv = {
   T: key => `LayerControl.${key}`,
-  log: createLogger("LayerControl"),
+  log: createLogger(() => CONFIG.name),
   // Read at construction time, not module load: tests swap window.CONFIG per case.
   get config(): ConfigLayer {
     return window.CONFIG as ConfigLayer;

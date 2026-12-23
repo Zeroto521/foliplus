@@ -11,7 +11,7 @@ import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";
 import { BUTTON_CLASS } from "#ui/index.js";
 
-const log = createLogger("MeasureControl");
+const log = createLogger(() => CONFIG.name);
 
 // Edit-specific helpers (buildEditOverlay, bindNodeDrag, drag-synthetic click
 // flag) live in edit.ts. Callers import them directly from there.

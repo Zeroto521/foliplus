@@ -27,10 +27,7 @@ import {
   unreachableZoomRange,
   unusableZoomRange,
 } from "#core/leaflet/index.js";
-import { createLogger } from "#platform/log.js";
 import { readDeclaredOpacity } from "#control/LayerControl/declared/index.js";
-
-const log = createLogger("LayerControl");
 
 /** Layer ids already warned about an unusable declared zoom range, per
  *  consequence. Warn once per layer *and* per consequence: an unusable payload
@@ -58,7 +55,7 @@ const warnZoomOnce = (
   const key = `${id}:${kind}`;
   if (warnedZoomDeclarations.has(ui, key)) return;
   warnedZoomDeclarations.mark(ui, key);
-  log.warn(`layer "${id}": ${message}`);
+  ui.log.warn(`layer "${id}": ${message}`);
 };
 
 /** Read the author's declared zoom range off the layer record, validating the

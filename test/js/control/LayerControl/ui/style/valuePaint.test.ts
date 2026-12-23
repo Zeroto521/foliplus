@@ -111,6 +111,40 @@ const demoDecl: ValueFaceDecl = {
 };
 
 describe("paintByValue", () => {
+  it("a successful paint reads no CONFIG.name, an error path reads it", () => {
+    const reads: string[] = [];
+    const saved = window.CONFIG;
+    window.CONFIG = {
+      ...saved,
+      get name() {
+        reads.push("name");
+        return "SentinelControl";
+      },
+    };
+    try {
+      installChroma(["#ff0000", "#00ff00", "#0000ff"]);
+      const layer = makeFeatureLayer([{ properties: { value: 1 } }]);
+      paintByValue(makeUI(layer), "demo1", makeRamp(), demoDecl);
+      expect(reads).toEqual([]);
+
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        paintByValue(
+          makeUI(makeFeatureLayer([{ properties: { value: 1 } }])),
+          "demo1",
+          makeRamp({ method: "bogus" as never }),
+          demoDecl,
+        );
+        expect(reads.length).toBeGreaterThan(0);
+        expect(warn.mock.calls[0][0]).toBe("[SentinelControl] value-based demo:");
+      } finally {
+        warn.mockRestore();
+      }
+    } finally {
+      window.CONFIG = saved;
+    }
+  });
+
   it("paints the declared face, not a hardcoded fill face", () => {
     installChroma(["#ff0000", "#00ff00", "#0000ff"]);
     const layer = makeFeatureLayer([

@@ -62,7 +62,7 @@ import {
 } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
-const log = createLogger("foliplus");
+const log = createLogger(() => CONFIG.name);
 
 /** One collected leaf: the node plus its finite drive value, if any. */
 type CollectedLeaf = {

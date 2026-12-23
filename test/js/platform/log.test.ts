@@ -93,3 +93,54 @@ describe("unstubbed console", () => {
     expect(warn.mock.calls[0].length).toBe(2);
   });
 });
+
+describe("thunk names", () => {
+  it("does not read the name when the logger is created", () => {
+    const name = vi.fn(() => "LateControl");
+    createLogger(name);
+    expect(name).not.toHaveBeenCalled();
+  });
+
+  it("resolves on every output, so a name switch is followed", () => {
+    let name = "FirstControl";
+    const log = createLogger(() => name);
+    expect(log.msg("one")).toBe("[FirstControl] one");
+    name = "SecondControl";
+    expect(log.msg("two")).toBe("[SecondControl] two");
+  });
+
+  it("resolves per console call and forwards the remaining args", () => {
+    const warn = vi.fn();
+    const error = vi.fn();
+    const debug = vi.fn();
+    vi.stubGlobal("console", { warn, error, debug });
+    let name = "FirstControl";
+    const log = createLogger(() => name);
+    const detail = new Error("boom");
+    log.warn("w", detail);
+    name = "SecondControl";
+    log.error("e");
+    log.debug("d");
+    expect(warn).toHaveBeenCalledWith("[FirstControl] w", detail);
+    expect(error).toHaveBeenCalledWith("[SecondControl] e");
+    expect(debug).toHaveBeenCalledWith("[SecondControl] d");
+  });
+
+  it("msg never calls the console", () => {
+    const warn = vi.fn();
+    vi.stubGlobal("console", { warn });
+    const log = createLogger(() => "ThunkControl");
+    expect(log.msg("plain")).toBe("[ThunkControl] plain");
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("a throwing name source surfaces at output time, not at creation", () => {
+    const warn = vi.fn();
+    vi.stubGlobal("console", { warn });
+    const log = createLogger(() => {
+      throw new Error("name source failed");
+    });
+    expect(() => log.warn("x")).toThrow("name source failed");
+    expect(warn).not.toHaveBeenCalled();
+  });
+});

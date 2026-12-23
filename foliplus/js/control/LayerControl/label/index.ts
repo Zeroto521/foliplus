@@ -42,18 +42,13 @@ import type { ConfigLayer, LayerData, NumberStyle } from "#foliplus/config-schem
 import { finalize } from "#platform/finalize.js";
 import { formatLabelNumber } from "#platform/format.js";
 import { createLogger } from "#platform/log.js";
+import type { Logger } from "#platform/type.js";
 import {
   type CanvasLabelStyle,
   LABEL_CLASS,
   resolveCanvasLabelStyle,
   withLabelPaint,
 } from "#ui/index.js";
-
-// The component's prefix, not the folder's: `Label` is an internal
-// subsystem name a user never sees, and every diagnostic from a mounted
-// LayerControl should grep as `[LayerControl]` — the same rule the UI modules
-// follow through `ui.log`.
-const log = createLogger("LayerControl");
 
 /** A label a layer asked for, described by its feature rather than by pixels —
  *  the plan converts the latlng on every frame, so a pan leaves no stale
@@ -136,6 +131,9 @@ class LabelManager {
    *  the free CONFIG global, so a second LayerControl on the same page cannot
    *  leak one map's declaration/defaults into another's labels. */
   private readonly configRef: ConfigLayer;
+  /** The component's runtime prefix, not the folder's: `Label` is an internal
+   *  subsystem name a user never sees. */
+  private readonly log: Logger;
   private readonly declared: Map<string, Partial<LabelConfig>>;
   /** The labels each layer wants drawn. */
   private readonly labelsByLayer = new Map<string, LayerLabel[]>();
@@ -178,6 +176,7 @@ class LabelManager {
     this.map = opts.map;
     this.layerFind = opts.layerFind;
     this.configRef = opts.config;
+    this.log = createLogger(this.configRef.name);
     this.config = new Map();
     this.resolvedFieldCache = new Map();
     this.declared = new Map();
@@ -604,7 +603,7 @@ class LabelManager {
           ([id, canvas]) => [`canvas:${id}`, () => canvas.destroy()] as const,
         ),
       ],
-      failure => log.warn(`destroy step "${failure.name}" threw`, failure.error),
+      failure => this.log.warn(`destroy step "${failure.name}" threw`, failure.error),
     );
     // Plain state resets: they cannot throw, and a failed step must not leave
     // config for a torn-down manager readable.

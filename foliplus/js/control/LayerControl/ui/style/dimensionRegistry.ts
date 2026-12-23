@@ -34,9 +34,9 @@ import type {
   LayerDimension,
 } from "#control/LayerControl/type.js";
 
-const log = createLogger("LayerControl");
-
 const registry: Map<string, LayerDimension<any>> = new Map();
+
+const log = createLogger(() => CONFIG.name);
 
 /** Normalise one descriptor without registering it: intent keys are a domain
  *  fact of the core table, never a descriptor literal (a hand-written list

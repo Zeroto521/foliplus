@@ -6,7 +6,7 @@ import { createLogger } from "#platform/log.js";
  *  translated keys and a logger only. */
 const NO_OP_ENV: HeatmapManagerEnv = {
   T: key => `HeatmapControl.${key}`,
-  log: createLogger("HeatmapControl"),
+  log: createLogger(() => CONFIG.name),
 };
 
 export { NO_OP_ENV };

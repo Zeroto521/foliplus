@@ -144,7 +144,7 @@ export {
   writeFillMode,
 };
 
-const log = createLogger("foliplus");
+const log = createLogger(() => CONFIG.name);
 
 /** The record a user write may persist: the class count is clamped to the
  *  range the persistence validator accepts, so a declared or seeded config can
