@@ -22,6 +22,7 @@ import {
 } from "./const.js";
 import type { EventOrigin, EventPayloadMap } from "./type.js";
 import { createLogger } from "#platform/log.js";
+import { isSafeKey } from "#platform/protoSafe.js";
 
 const log = createLogger("EventProducer");
 
@@ -34,12 +35,6 @@ const CHANNEL_MAX_LENGTH = 48;
 const MAX_DEPTH = 8;
 const MAX_NODES = 1000;
 const MAX_STRING_LENGTH = 100_000;
-const FORBIDDEN_KEYS: ReadonlySet<string> = new Set([
-  "__proto__",
-  "constructor",
-  "prototype",
-]);
-
 type EventValue = (typeof EVENTS)[keyof typeof EVENTS];
 /** Events with a static core policy are core-owned. Everything else in the
  *  dictionary is component-ownable by an explicit owner claim. */
@@ -196,7 +191,7 @@ const checkedPayload = (value: unknown): PayloadCheck => {
     }
     if (depth > MAX_DEPTH) return `${path}: deeper than ${MAX_DEPTH}`;
     for (const [key, child] of Object.entries(current)) {
-      if (FORBIDDEN_KEYS.has(key)) return `${path}.${key}: forbidden key`;
+      if (!isSafeKey(key)) return `${path}.${key}: forbidden key`;
       const problem = walk(child, depth + 1, `${path}.${key}`);
       if (problem) return problem;
     }

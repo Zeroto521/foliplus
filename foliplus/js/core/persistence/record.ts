@@ -15,6 +15,7 @@ import type {
   StoragePort,
 } from "./type.js";
 import { createLogger } from "#platform/log.js";
+import { isSafeKey } from "#platform/protoSafe.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 
@@ -87,14 +88,7 @@ const pathKey = (path: readonly string[]): string => JSON.stringify(path);
 /** Validate one declared path: non-empty, non-empty segments, and no segment
  *  that could reach a prototype. */
 const isCanonicalPath = (path: readonly string[]): boolean =>
-  path.length > 0 &&
-  path.every(
-    segment =>
-      segment !== "" &&
-      segment !== "__proto__" &&
-      segment !== "constructor" &&
-      segment !== "prototype",
-  );
+  path.length > 0 && path.every(segment => segment !== "" && isSafeKey(segment));
 
 /** True when any node at or below `path` is owned by a different owner. */
 const ownershipConflict = (
