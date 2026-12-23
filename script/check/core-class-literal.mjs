@@ -27,6 +27,7 @@
  *   With `--check` it exits 1 when any literal is found.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -112,12 +113,12 @@ const staleAllowlist = root => {
   return Object.keys(ALLOWED).filter(key => !seen.has(key));
 };
 
-const main = (argv = [], root = process.cwd()) => {
+const main = (argv = [], root = repoRoot(import.meta.url)) => {
   const check = argv.includes("--check");
   const rootIdx = argv.indexOf("--root");
   // When --root is passed, resolve its value; otherwise keep the default
-  // (process.cwd()) the caller supplied. Split onto two statements so
-  // v8 attributes each arm of the fallback independently.
+  // (this repo) the caller supplied. Split onto two statements so v8
+  // attributes each arm of the fallback independently.
   if (rootIdx !== -1) {
     const override = argv[rootIdx + 1];
     if (override !== undefined) root = path.resolve(override);

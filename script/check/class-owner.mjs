@@ -43,6 +43,7 @@
  * non-owner bare literal.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -329,7 +330,7 @@ const loadBaseline = root => {
     return {};
   }
 };
-const main = (argv = [], root = process.cwd()) => {
+const main = (argv = [], root = repoRoot(import.meta.url)) => {
   const check = argv.includes("--check");
   const includeCore = argv.includes("--include-core");
   const rootIdx = argv.indexOf("--root");

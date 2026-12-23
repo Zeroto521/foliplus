@@ -60,6 +60,25 @@ const repoRoot = importMetaUrl => {
 };
 
 /**
+ * Resolve a CLI's scan root: the explicit argument when given, otherwise the
+ * repo root - never the caller's cwd, which is how a guard run from a
+ * subdirectory scanned nothing and passed.
+ *
+ * Throws when the resolved path does not exist, so an empty scan is an input
+ * error with a path in it rather than a green run over zero files.
+ * @param {string | undefined} arg
+ * @param {string} importMetaUrl
+ * @returns {string}
+ */
+const resolveScanRoot = (arg, importMetaUrl) => {
+  const root = arg ? resolve(arg) : repoRoot(importMetaUrl);
+  if (!existsSync(root)) {
+    throw new Error(`resolveScanRoot: ${root} does not exist`);
+  }
+  return root;
+};
+
+/**
  * Path aliases shared by esbuild (artifact builds) and vitest (tests).
  * esbuild must NOT gain `#script` — no component imports it, and an unused
  * alias is still a second spelling of the truth.
@@ -169,6 +188,7 @@ export {
   SHARED_SPEC_REGEX_SOURCE,
   pathAliases,
   repoRoot,
+  resolveScanRoot,
   resolveJsRoot,
   testPathAliases,
 };

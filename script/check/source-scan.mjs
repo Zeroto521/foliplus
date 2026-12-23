@@ -45,21 +45,31 @@ const collectSources = (
   dir,
   {
     suffixes = [".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"],
-    skipDirs = new Set(),
+    // Every guard wants the same ignore set. A caller that really scans a tree
+    // containing dependencies/outputs (the browser-probe corpus) passes its
+    // own set explicitly instead of silently walking node_modules.
+    skipDirs = SKIP_DIR,
     out = [],
+    // A missing or unreadable directory is an input error, not an empty tree:
+    // returning [] let a guard with a wrong root pass green. An optional probe
+    // opts into the old behaviour (ENOENT only - a permission error still
+    // throws).
+    missing = "throw",
   } = {},
 ) => {
   let entries;
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return out;
+  } catch (err) {
+    if (missing === "empty" && err.code === "ENOENT") return out;
+    throw new Error(`collectSources: cannot read ${dir} (${err.code ?? err.message})`);
   }
   for (const entry of entries) {
     if (skipDirs.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) collectSources(full, { suffixes, skipDirs, out });
-    else if (suffixes.includes(path.extname(entry.name))) out.push(full);
+    if (entry.isDirectory()) {
+      collectSources(full, { suffixes, skipDirs, out, missing });
+    } else if (suffixes.includes(path.extname(entry.name))) out.push(full);
   }
   return out;
 };

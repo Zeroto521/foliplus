@@ -27,12 +27,12 @@
  * exit 0 otherwise.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const REPO_ROOT = repoRoot(import.meta.url);
 const TEST_ROOT = path.join(REPO_ROOT, "test", "js");
 
 /** The documented threshold. It does not move to fit the code. */

@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "os";
 import { resolve } from "path";
 import { pathToFileURL } from "url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ALIAS_TO_REL,
   PACKAGE_IMPORTS,
@@ -21,6 +21,7 @@ import {
   pathAliases,
   repoRoot,
   resolveJsRoot,
+  resolveScanRoot,
   testPathAliases,
 } from "#script/build/build-path.mjs";
 
@@ -212,5 +213,32 @@ describe("build-path.mjs", () => {
         `${spec} -> ${rel}: target directory missing on disk`,
       ).toBe(true);
     }
+  });
+
+  describe("resolveScanRoot", () => {
+    it("defaults to the repo root, not the caller's cwd", () => {
+      expect(resolveScanRoot(undefined, import.meta.url)).toBe(ROOT);
+    });
+
+    it("ignores process.cwd() even when it points elsewhere", () => {
+      // The old guard default was process.cwd(): run from a subdirectory, it
+      // scanned nothing and passed. RED against that implementation.
+      const cwd = vi.spyOn(process, "cwd").mockReturnValue("C:/not-the-repo");
+      try {
+        expect(resolveScanRoot(undefined, import.meta.url)).toBe(ROOT);
+      } finally {
+        cwd.mockRestore();
+      }
+    });
+
+    it("resolves an explicit relative argument", () => {
+      expect(resolveScanRoot("script", import.meta.url)).toBe(resolve("script"));
+    });
+
+    it("throws for a root that does not exist instead of scanning nothing", () => {
+      expect(() => resolveScanRoot("does-not-exist-xyz", import.meta.url)).toThrow(
+        /does not exist/,
+      );
+    });
   });
 });

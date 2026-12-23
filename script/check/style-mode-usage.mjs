@@ -23,7 +23,7 @@
  *
  * Flags:
  *   --json        emit a machine-readable array (for before/after diff)
- *   --root <path> repo root to scan (default: process.cwd())
+ *   --root <path> repo root to scan (default: this repo)
  *   --check       migration-completeness gate: exit 1 when any value or type
  *                 FILL_MODE / FillMode reference remains anywhere in
  *                 production. Comments are reported but not fatal. NOT wired
@@ -45,6 +45,7 @@
  * Exit code: 0 normally; 1 in --check mode when the assertion fails.
  */
 import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { stripComments } from "./lexical-mask.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
@@ -156,7 +157,7 @@ const faceOf = rel => {
  * @param root repo root; production is scanned under <root>/foliplus/js.
  * @returns [{file, line, kind, face, text}]
  */
-const inventory = (root = process.cwd()) => {
+const inventory = (root = repoRoot(import.meta.url)) => {
   const targets = walk(path.join(root, "foliplus", "js"));
   const hits = [];
   for (const file of targets) {
@@ -207,7 +208,7 @@ const printHuman = hits => {
  * remain but are reported.
  * @returns {failing: boolean, perFace: Record<string, {value, type}>}
  */
-const check = (root = process.cwd()) => {
+const check = (root = repoRoot(import.meta.url)) => {
   const hits = inventory(root);
   const perFace = {};
   for (const h of hits) {
@@ -227,7 +228,7 @@ const check = (root = process.cwd()) => {
  * understand again) and fails the gate. Comments are reported but not fatal.
  * @returns {{failing: boolean, sites: {file: string, line: number, text: string, fatal: boolean}[]}}
  */
-const legacyAliasCheck = (root = process.cwd()) => {
+const legacyAliasCheck = (root = repoRoot(import.meta.url)) => {
   const targets = walk(path.join(root, "foliplus", "js"));
   const sites = [];
   for (const file of targets) {
@@ -262,7 +263,11 @@ const CLI_SPEC = {
   json: { type: "bool" },
   check: { type: "bool" },
   "check-legacy-alias": { type: "bool" },
-  root: { type: "string", default: process.cwd(), desc: "Project root directory" },
+  root: {
+    type: "string",
+    default: repoRoot(import.meta.url),
+    desc: "Project root directory",
+  },
 };
 
 const parseArgs = argv => {

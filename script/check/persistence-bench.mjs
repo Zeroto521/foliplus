@@ -6,13 +6,13 @@
 // single process can never fake or block a merge on its own. Release admission
 // requires at least 8 processes: a 4-process median swings more than the bars.
 // It never invents numbers: a failed or unparsable child is reported as missing.
+import { repoRoot } from "../build/build-path.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 /** Repo root, so the script works from any working directory. */
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const ROOT = repoRoot(import.meta.url);
 const VITEST = resolve(ROOT, "node_modules/vitest/vitest.mjs");
 /** The legacy whole-domain comparison and the path-write workload. */
 const BENCHES = [
