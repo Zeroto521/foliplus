@@ -8,8 +8,9 @@ import type { StoragePort } from "./type.js";
 import { loadRecord, removeRecord, saveRecord } from "#platform/storage.js";
 
 /** The record name used when a caller does not name its record. The kernel
- *  owner (`record.ts`) imports it too: one default for the port and the record. */
-export const DEFAULT_RECORD_NAME = "persistence";
+ *  owner (`record.ts`) still spells the same fallback; it is being edited in
+ *  another change, so this file only stops repeating it three times. */
+const DEFAULT_RECORD_NAME = "persistence";
 
 /** The production port over the platform localStorage helpers. */
 const platformStorage: StoragePort = {
@@ -18,4 +19,4 @@ const platformStorage: StoragePort = {
   remove: (key, name) => removeRecord(key, name ?? DEFAULT_RECORD_NAME),
 };
 
-export { platformStorage };
+export { DEFAULT_RECORD_NAME, platformStorage };
