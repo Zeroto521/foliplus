@@ -99,6 +99,7 @@ TS_PRIMITIVE_NAMES = {
     "bool",
     "null",
     "array_string",
+    "array_number",
     "object_unknown",
     # A named TS type imported from IMPORTS rather than an inline construct.
     "NormalizerSpec",

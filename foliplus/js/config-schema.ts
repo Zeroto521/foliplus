@@ -9,7 +9,7 @@
 import type { ControlPosition } from "leaflet";
 import type { NormalizerSpec } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "88271639da74";
+const SCHEMA_FINGERPRINT = "12df6a09a128";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -34,6 +34,8 @@ type LayerData = {
       vmin?: number;
       vmax?: number;
       levels?: number;
+      breaks?: number[];
+      ordered?: boolean;
       method?: "equal" | null;
     };
   };

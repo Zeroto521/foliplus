@@ -6,6 +6,7 @@ import { SCHEME_FALLBACK_COLOR } from "#core/value/index.js";
 import {
   drawHexLabel,
   drawHexagon,
+  projectionKey,
   resolveLabelStyle,
 } from "#control/HeatmapControl/render/index.js";
 import type { HexFeature } from "#control/HeatmapControl/type.js";
@@ -39,6 +40,8 @@ const makeCtx = () => {
 const makeMap = () => ({
   latLngToContainerPoint: vi.fn(() => ({ x: 100, y: 200 })),
 });
+/** One stable view key: these tests exercise paint, not projection caching. */
+const VIEW = "v1";
 
 /** A hexagon feature in GeoJSON [lng, lat] order, loaded from its fixture. */
 const baseFeature = loadFeature("common", "hexagon_fuzhou") as unknown as HexFeature;
@@ -62,6 +65,7 @@ describe("drawHexagon", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
       makeMap() as unknown as L.Map,
+      VIEW,
       2,
       "#000000",
       0.7,
@@ -86,6 +90,7 @@ describe("drawHexagon", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
       makeMap() as unknown as L.Map,
+      VIEW,
       0,
       "#000000",
       0.7,
@@ -102,6 +107,7 @@ describe("drawHexagon", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
       makeMap() as unknown as L.Map,
+      VIEW,
       2,
       "#000000",
       0.7,
@@ -117,6 +123,7 @@ describe("drawHexagon", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat({ properties: { centroid: null, value: 42 } }),
       makeMap() as unknown as L.Map,
+      VIEW,
       0,
       "#000000",
       0.7,
@@ -141,6 +148,7 @@ describe("drawHexagon", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
       makeMap() as unknown as L.Map,
+      VIEW,
       2,
       "#000000",
       0.7,
@@ -164,6 +172,7 @@ describe("drawHexagon", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
       makeMap() as unknown as L.Map,
+      VIEW,
       0,
       "#000000",
       0.7,
@@ -187,6 +196,7 @@ describe("drawHexagon", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
       makeMap() as unknown as L.Map,
+      VIEW,
       0,
       "#000000",
       Number.NaN,
@@ -222,6 +232,7 @@ describe("drawHexLabel", () => {
       makeFeat(),
       style,
       makeMap() as unknown as L.Map,
+      VIEW,
       "auto",
     );
     expect(ctx.strokeText).toHaveBeenCalledWith("42", 100, 200);
@@ -236,6 +247,7 @@ describe("drawHexLabel", () => {
       makeFeat({ properties: { centroid: null, value: 7 } }),
       style,
       makeMap() as unknown as L.Map,
+      VIEW,
       "auto",
     );
     expect(ctx.strokeText).not.toHaveBeenCalled();
@@ -250,8 +262,212 @@ describe("drawHexLabel", () => {
       makeFeat({ properties: { centroid: [26.08, 119.3] } }),
       style,
       makeMap() as unknown as L.Map,
+      VIEW,
       "auto",
     );
     expect(ctx.strokeText).toHaveBeenCalledWith("0", 100, 200);
+  });
+});
+
+describe("projection cache", () => {
+  beforeEach(() => {
+    Object.assign(window.CONFIG, { locale_code: "en" });
+  });
+
+  /** A map stub whose projection is an affine function of mutable view state,
+   *  plus the setters that move it like a pan/zoom/resize would. */
+  const makeViewMap = () => {
+    let zoom = 5;
+    let origin = { x: 100, y: 200 };
+    let pane = { x: 0, y: 0 };
+    let size = { x: 800, y: 600 };
+    const map = {
+      latLngToContainerPoint: vi.fn((ll: { lat: number; lng: number }) => ({
+        x: ll.lng * zoom + pane.x - origin.x,
+        y: -ll.lat * zoom + pane.y - origin.y,
+      })),
+      getZoom: () => zoom,
+      getPixelOrigin: () => origin,
+      getSize: () => size,
+      containerPointToLayerPoint: () => pane,
+    };
+    return {
+      map,
+      setZoom: (next: number) => {
+        zoom = next;
+      },
+      setOrigin: (next: { x: number; y: number }) => {
+        origin = next;
+      },
+      setPane: (next: { x: number; y: number }) => {
+        pane = next;
+      },
+      setSize: (next: { x: number; y: number }) => {
+        size = next;
+      },
+    };
+  };
+
+  it("draws the projected vertices in order and reuses them for the same view", () => {
+    const { map } = makeViewMap();
+    const feat = makeFeat();
+    const ctx = makeCtx();
+    drawHexagon(
+      ctx as unknown as CanvasRenderingContext2D,
+      feat,
+      map as unknown as L.Map,
+      "v1",
+      0,
+      "#000000",
+      1,
+      1,
+    );
+    const projected = map.latLngToContainerPoint.mock.results.map(
+      result => result.value,
+    );
+    expect([ctx.moveTo.mock.calls[0], ...ctx.lineTo.mock.calls]).toEqual(
+      projected.map(point => [point.x, point.y]),
+    );
+    const cold = map.latLngToContainerPoint.mock.calls.length;
+    drawHexagon(
+      ctx as unknown as CanvasRenderingContext2D,
+      feat,
+      map as unknown as L.Map,
+      "v1",
+      0,
+      "#000000",
+      1,
+      1,
+    );
+    // A hit skips projection, not painting.
+    expect(map.latLngToContainerPoint).toHaveBeenCalledTimes(cold);
+    expect(ctx.moveTo).toHaveBeenCalledTimes(2);
+  });
+
+  it("reprojects after the view changes and never returns the old pixels", () => {
+    const { map, setZoom } = makeViewMap();
+    const feat = makeFeat();
+    const ctx = makeCtx();
+    drawHexagon(
+      ctx as unknown as CanvasRenderingContext2D,
+      feat,
+      map as unknown as L.Map,
+      "v1",
+      0,
+      "#000000",
+      1,
+      1,
+    );
+    const first = ctx.moveTo.mock.calls[0];
+    setZoom(9);
+    drawHexagon(
+      ctx as unknown as CanvasRenderingContext2D,
+      feat,
+      map as unknown as L.Map,
+      "v2",
+      0,
+      "#000000",
+      1,
+      1,
+    );
+    expect(map.latLngToContainerPoint).toHaveBeenCalledTimes(
+      feat.geometry.coordinates[0].length * 2,
+    );
+    expect(ctx.moveTo.mock.calls[1]).not.toEqual(first);
+  });
+
+  it("keys the view on zoom, size, pixel origin and pane offset", () => {
+    const { map, setZoom, setOrigin, setPane, setSize } = makeViewMap();
+    const mapArg = map as unknown as L.Map;
+    const base = projectionKey(mapArg);
+    expect(projectionKey(mapArg)).toBe(base);
+    setZoom(6);
+    expect(projectionKey(mapArg)).not.toBe(base);
+    setZoom(5);
+    setOrigin({ x: 101, y: 200 });
+    expect(projectionKey(mapArg)).not.toBe(base);
+    setOrigin({ x: 100, y: 200 });
+    setPane({ x: 1, y: 0 });
+    expect(projectionKey(mapArg)).not.toBe(base);
+    setPane({ x: 0, y: 0 });
+    setSize({ x: 801, y: 600 });
+    expect(projectionKey(mapArg)).not.toBe(base);
+    setSize({ x: 800, y: 600 });
+    expect(projectionKey(mapArg)).toBe(base);
+  });
+
+  it("reprojects a rebuilt feature object even at the same view", () => {
+    const { map } = makeViewMap();
+    const ctx = makeCtx();
+    drawHexagon(
+      ctx as unknown as CanvasRenderingContext2D,
+      makeFeat(),
+      map as unknown as L.Map,
+      "v1",
+      0,
+      "#000000",
+      1,
+      1,
+    );
+    const cold = map.latLngToContainerPoint.mock.calls.length;
+    // A data/filter change replaces the feature objects: identity is the
+    // invalidation, the view key alone must not keep the old geometry.
+    drawHexagon(
+      ctx as unknown as CanvasRenderingContext2D,
+      makeFeat(),
+      map as unknown as L.Map,
+      "v1",
+      0,
+      "#000000",
+      1,
+      1,
+    );
+    expect(map.latLngToContainerPoint).toHaveBeenCalledTimes(cold * 2);
+  });
+
+  it("reuses the label centroid per view, separately from the polygon", () => {
+    const { map, setZoom } = makeViewMap();
+    const feat = makeFeat();
+    const ctx = makeCtx();
+    const style = resolveLabelStyle(document.createElement("div"), 14, "#123456");
+    drawHexagon(
+      ctx as unknown as CanvasRenderingContext2D,
+      feat,
+      map as unknown as L.Map,
+      "v1",
+      0,
+      "#000000",
+      1,
+      1,
+    );
+    const afterHex = map.latLngToContainerPoint.mock.calls.length;
+    drawHexLabel(
+      ctx as unknown as CanvasRenderingContext2D,
+      feat,
+      style,
+      map as unknown as L.Map,
+      "v1",
+      "auto",
+    );
+    expect(map.latLngToContainerPoint.mock.calls.length).toBe(afterHex + 1);
+    drawHexLabel(
+      ctx as unknown as CanvasRenderingContext2D,
+      feat,
+      style,
+      map as unknown as L.Map,
+      "v1",
+      "auto",
+    );
+    expect(map.latLngToContainerPoint.mock.calls.length).toBe(afterHex + 1);
+    setZoom(7);
+    drawHexLabel(
+      ctx as unknown as CanvasRenderingContext2D,
+      feat,
+      style,
+      map as unknown as L.Map,
+      "v2",
+      "auto",
+    );
+    expect(map.latLngToContainerPoint.mock.calls.length).toBe(afterHex + 2);
   });
 });

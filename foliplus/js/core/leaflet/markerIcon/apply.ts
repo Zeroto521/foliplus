@@ -5,7 +5,7 @@
 // Every rebuild flows through `setLeafIcon` so the architecture guard has one
 // whitelisted direct `leaf.setIcon` call; a pure colour/opacity write paints the
 // already-mounted inner nodes instead of rebuilding the icon element.
-import { DEFAULT_GLYPH_PREFIX } from "../glyphSource.js";
+import { DEFAULT_GLYPH, DEFAULT_GLYPH_PREFIX } from "../glyphSource.js";
 import { MARKER_CLASS } from "../markerClassName.js";
 import { authorIcon, captureAuthorIcon, isIconLeaf } from "./author.js";
 import {
@@ -236,7 +236,7 @@ const applyIconColorToLeaves = (
     }
     const derived = buildMarkerIcon({
       author,
-      glyph: glyph ?? "circle",
+      glyph: glyph ?? DEFAULT_GLYPH,
       color,
       opacity,
       prefix: panelPrefix,
@@ -292,7 +292,7 @@ const applyMarkerColorToLeaves = (
     }
     const derived = buildMarkerIcon({
       author,
-      glyph: glyph ?? "circle",
+      glyph: glyph ?? DEFAULT_GLYPH,
       color,
       markerColor,
       markerColorOpacity,

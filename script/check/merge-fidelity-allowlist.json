@@ -451,12 +451,17 @@
   },
   {
     "file": "script/check/merge-fidelity-allowlist.json",
-    "reason": "This merge appends reviewed pin provenance for the BaseControl resolution, its listener-guard pin and this self entry; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
-    "mainBlob": "068788544b03a5365782e27564a5ab6b06508265"
+    "reason": "This merge appends reviewed pin provenance for the BaseControl resolution, its listener-guard pin and this self entry, and re-pins the order-vocabulary production count after this branch added the filter-frame module; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
+    "mainBlob": "0c50a3c582b902d017941b0cd3fff20fd2eba9ad"
   },
   {
     "file": "test/js/core/layer/runtime/layerRegistry.test.ts",
     "reason": "Main #2498 rewrote the derived-invariant matrix to read the private positionById map and the registry byId field directly; this PR makes byId private, so the merged matrix reads it through one structural cast (byIdOf) instead of the raw field. Every #2498 assertion, the assertDerivedAgree helper and its mutator matrix are preserved; only the private-field access expressions differ, so the hunk-level check reports the file.",
     "mainBlob": "108d4bb8818c486c7b7bb228ad9c1c53dcd5384d"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main keeps the production-file count pin in this guard (now 477 after the shared-helper refactor). This branch adds core/layer/runtime/filterFrame.ts, so the merged tree has 478 tracked production TS files; the pin and its provenance comment are recomputed from the on-disk count. No main guard rule or reviewed prototype-chain read is reverted.",
+    "mainBlob": "a831608ffc734c243f5d33b3cac52e7b63c22a51"
   }
 ]

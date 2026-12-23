@@ -1,7 +1,9 @@
 // test/js/guard/filter-write-frame — panel-originated filter writes are coalesced per source in one frame.
-// The public setFilter and teardown flush the queue; dispose drops pending writes. A capability
-// bound back to the synchronous setter, a missing flush, or a missing dispose silently restores
-// the per-slider repaint storm this guard exists to prevent.
+// The shared frame protocol owns the reset/set dispatch and the unconditional queue; the two
+// controls only supply their source and post-commit tail. The public setFilter and teardown
+// flush the queue; dispose drops pending writes. A capability bound back to the synchronous
+// setter, a reset dispatched as a set, a dropped reset write, a missing flush, or a missing
+// dispose silently restores the per-slider repaint storm this guard exists to prevent.
 import { stripComments } from "./shared/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -15,25 +17,31 @@ const HEAT_FILTER = "foliplus/js/control/HeatmapControl/scan/filter.ts";
 const HEAT_ENTRY = "foliplus/js/control/HeatmapControl/index.ts";
 const MEAS_MANAGER = "foliplus/js/control/MeasureControl/manager/index.ts";
 const MEAS_FILTER = "foliplus/js/control/MeasureControl/manager/filter.ts";
+const CORE_FRAME = "foliplus/js/core/layer/runtime/filterFrame.ts";
 
-/** The `commitFilter` declaration body, comments stripped. */
-const commitBody = (src: string): string => {
+/** One declaration body (an arrow function or a method), comments stripped.
+ *  The body ends at the first blank line: every scanned declaration is a short
+ *  standalone helper. */
+const bodyOf = (src: string, marker: string): string => {
   const code = stripComments(src);
-  const start = code.indexOf("const commitFilter");
-  const end = code.indexOf("\n};", start);
+  const start = code.indexOf(marker);
+  if (start < 0) return "";
+  const end = code.indexOf("\n\n", start);
   return start < 0 || end < 0 ? "" : code.slice(start, end);
 };
 
-/** The reset arm is the region before the first plain FILTER dispatch: both
- *  controls write it as an if/else or a ternary, so the order is the contract. */
+/** The reset arm is the region before the first plain FILTER dispatch. The
+ *  shared protocol writes it as a ternary, so the order is the contract. */
 const resetProblems = (src: string): string[] => {
-  const body = commitBody(src);
-  if (!body) return ["commitFilter not found"];
+  const body = bodyOf(src, "const commitFilterFrame");
+  if (!body) return ["commitFilterFrame not found"];
   const branch = body.indexOf("filter === undefined");
   const reset = body.indexOf("LAYER_COMMAND.FILTER_RESET");
   const set = body.search(/LAYER_COMMAND\.FILTER(?!_)/);
   const problems: string[] = [];
-  if (branch < 0) problems.push("commitFilter must branch on filter === undefined");
+  if (branch < 0) {
+    problems.push("commitFilterFrame must branch on filter === undefined");
+  }
   if (!(branch >= 0 && reset > branch && set > reset)) {
     problems.push("reset arm must dispatch FILTER_RESET before the FILTER arm");
   }
@@ -48,26 +56,24 @@ const resetProblems = (src: string): string[] => {
   return problems;
 };
 
-/** The queue must forward the raw value: undefined is a reset, not a no-op. */
+/** The shared queue must forward the raw value: undefined is a reset, not a
+ *  no-op. The controls' own queue wrappers must not add a truthiness guard. */
 const queueProblems = (src: string): string[] => {
-  const code = stripComments(src);
-  const start = code.indexOf("const queueFilter");
-  const end = code.indexOf("\n};", start);
-  const body = start < 0 || end < 0 ? "" : code.slice(start, end);
-  if (!body) return ["queueFilter not found"];
+  const body = bodyOf(src, "const queueFilterFrame");
+  if (!body) return ["queueFilterFrame not found"];
   const problems: string[] = [];
   const addLine = body.split("\n").find(line => line.includes("filterFrame.add")) ?? "";
-  if (!/^\s*(m|host)\.filterFrame\.add\(/.test(addLine)) {
-    problems.push("queueFilter must call filterFrame.add unconditionally");
+  if (!/^\s*host\.filterFrame\.add\(/.test(addLine)) {
+    problems.push("queueFilterFrame must call filterFrame.add unconditionally");
   }
   if (!/filterFrame\.add\([^)]*filter\)/.test(body)) {
-    problems.push("queueFilter must pass the filter through");
+    problems.push("queueFilterFrame must pass the filter through");
   }
   if (/if\s*\(\s*!\s*filter\s*\)/.test(body)) {
-    problems.push("queueFilter must not drop an undefined (reset) write");
+    problems.push("queueFilterFrame must not drop an undefined (reset) write");
   }
   if (/filter\s*\?\?/.test(body)) {
-    problems.push("queueFilter must not replace the filter");
+    problems.push("queueFilterFrame must not replace the filter");
   }
   return problems;
 };
@@ -137,19 +143,25 @@ describe("filter write frame", () => {
   });
 
   it("commits reset and set writes through their own command", () => {
-    for (const file of [HEAT_FILTER, MEAS_FILTER]) {
-      expect(resetProblems(read(file)), file).toEqual([]);
-    }
+    expect(resetProblems(read(CORE_FRAME)), CORE_FRAME).toEqual([]);
+    // Each control delegates with its own source; neither keeps a dispatch copy.
+    expect(read(HEAT_FILTER)).toMatch(/commitFilterFrame\(m, sourceId, filter\)/);
+    expect(read(MEAS_FILTER)).toMatch(
+      /commitFilterFrame\(host, FILTER_SOURCE\.MEASURE, filter\)/,
+    );
   });
 
   it("queues a reset like any other write (last value wins)", () => {
+    expect(queueProblems(read(CORE_FRAME)), CORE_FRAME).toEqual([]);
     for (const file of [HEAT_FILTER, MEAS_FILTER]) {
-      expect(queueProblems(read(file)), file).toEqual([]);
+      const queue = bodyOf(read(file), "const queueFilter");
+      expect(queue, file).toContain("queueFilterFrame(");
+      expect(queue, file).not.toMatch(/if\s*\(\s*!\s*filter\s*\)/);
     }
   });
 
   it("RED: a reset dispatched as a plain set is detected", () => {
-    const src = read(HEAT_FILTER);
+    const src = read(CORE_FRAME);
     const rogue = src.replace("LAYER_COMMAND.FILTER_RESET", "LAYER_COMMAND.FILTER");
     expect(rogue).not.toBe(src);
     expect(resetProblems(rogue)).not.toEqual([]);
@@ -157,10 +169,10 @@ describe("filter write frame", () => {
   });
 
   it("RED: a queue that drops reset writes is detected", () => {
-    const src = read(MEAS_FILTER);
+    const src = read(CORE_FRAME);
     const rogue = src.replace(
-      "host.filterFrame.add(FILTER_SOURCE.MEASURE, filter);",
-      "if (filter) host.filterFrame.add(FILTER_SOURCE.MEASURE, filter);",
+      "host.filterFrame.add(source, filter);",
+      "if (filter) host.filterFrame.add(source, filter);",
     );
     expect(rogue).not.toBe(src);
     expect(queueProblems(rogue)).not.toEqual([]);

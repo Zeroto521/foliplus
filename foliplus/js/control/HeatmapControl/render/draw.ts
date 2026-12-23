@@ -14,6 +14,41 @@ import {
 // and value labels. No `this` dependency: map and style values are passed
 // in explicitly.
 
+/** The projection transform one redraw runs under: zoom, container size,
+ *  pixel origin and pane offset. Any change moves every projected point, so
+ *  it is the cache key's whole content. Container points are CSS pixels, so
+ *  the device pixel ratio is deliberately absent: it changes the backing
+ *  store, not the coordinates drawn into it. */
+const projectionKey = (map: L.Map): string => {
+  const size = map.getSize();
+  const origin = map.getPixelOrigin();
+  const pane = map.containerPointToLayerPoint([0, 0]);
+  return `${map.getZoom()}|${size.x}x${size.y}|${origin.x},${origin.y}|${pane.x},${pane.y}`;
+};
+
+/** One feature's projected geometry for one view. Weak by feature: a rebuilt
+ *  feature set (data/filter change) drops its entries with the objects, and
+ *  the view key drops them when the map transform changes. Only projection
+ *  output is stored - label paint (font, color) stays per call. */
+type ContainerPoint = { readonly x: number; readonly y: number };
+type ProjectedFeature = {
+  readonly view: string;
+  points?: ContainerPoint[];
+  centroid?: ContainerPoint | null;
+};
+
+const projectedFeatures = new WeakMap<HexFeature, ProjectedFeature>();
+
+/** The entry for this feature and view, replacing a stale view's entry so the
+ *  cache never answers with coordinates from a previous transform. */
+const projectionOf = (feat: HexFeature, view: string): ProjectedFeature => {
+  const cached = projectedFeatures.get(feat);
+  if (cached?.view === view) return cached;
+  const fresh: ProjectedFeature = { view };
+  projectedFeatures.set(feat, fresh);
+  return fresh;
+};
+
 /** Draw a single hexagon polygon (fill + stroke).
  *  Declared fill/border opacity (CONFIG.fill_opacity / CONFIG.border_opacity)
  *  stacks multiplicatively with the layer alpha the opacity slider baked
@@ -22,14 +57,16 @@ const drawHexagon = (
   ctx: CanvasRenderingContext2D,
   feat: HexFeature,
   map: L.Map,
+  view: string,
   borderWeight: number,
   borderColor: string,
   fillOpacity: number,
   borderOpacity: number,
 ) => {
-  const pts = feat.geometry.coordinates[0].map(p =>
+  const projected = projectionOf(feat, view);
+  const pts = (projected.points ??= feat.geometry.coordinates[0].map(p =>
     map.latLngToContainerPoint(L.latLng(p[1], p[0])),
-  );
+  ));
   const layerAlpha = getLayerAlpha(ctx.canvas);
   // Both opacities are CONTRACT fields (see _config_fields), so the caller
   // passes the resolved numbers directly. The border branch only runs when
@@ -77,11 +114,19 @@ const drawHexLabel = (
   feat: HexFeature,
   style: CanvasLabelStyle,
   map: L.Map,
+  view: string,
   labelFormat: NumberStyle,
 ) => {
   const centroid = feat.properties.centroid;
   if (!centroid) return;
-  const pt = map.latLngToContainerPoint(L.latLng(centroid[0], centroid[1]));
+  const projected = projectionOf(feat, view);
+  const pt =
+    projected.centroid !== undefined
+      ? projected.centroid
+      : (projected.centroid = map.latLngToContainerPoint(
+          L.latLng(centroid[0], centroid[1]),
+        ));
+  if (!pt) return;
   const text = formatLabelNumber(
     feat.properties.value ?? 0,
     labelFormat,
@@ -93,4 +138,4 @@ const drawHexLabel = (
   });
 };
 
-export { drawHexagon, drawHexLabel, resolveLabelStyle };
+export { drawHexagon, drawHexLabel, projectionKey, resolveLabelStyle };

@@ -147,6 +147,18 @@ describe("main", () => {
     }
   });
 
+  it("reports a missing source instead of throwing", () => {
+    const { overrides, errors } = memoryEnv({});
+    expect(main(overrides)).toBe(1);
+    expect(errors.join("\n")).toContain(`${SOURCE} is missing or unreadable`);
+  });
+
+  it("reports a missing --check target instead of throwing", () => {
+    const { overrides, errors } = memoryEnv({ [SOURCE]: "[9, 32]" });
+    expect(main({ ...overrides, argv: ["--check"] })).toBe(1);
+    expect(errors.join("\n")).toContain(`${TARGET} is missing or unreadable`);
+  });
+
   it("runs end to end as the real CLI", () => {
     const out = execFileSync(
       process.execPath,
