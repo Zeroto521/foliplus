@@ -8,7 +8,6 @@ from unittest.mock import patch
 import folium
 import pytest
 from conftest import render
-from jinja2 import Template as JinjaTemplate
 
 from foliplus import (
     ExportControl,
@@ -47,14 +46,16 @@ class TestJinjaIntegrity:
         template copy: it would drift from the builder it claims to validate.
         """
         module = sys.modules[_build_component_template.__module__]
+        env = module._TEMPLATE_ENV
+        original = env.from_string
         for name in _CONTROLS:
             captured: list[str] = []
 
             def capture(source: str, *args, **kwargs):
                 captured.append(source)
-                return JinjaTemplate(source, *args, **kwargs)
+                return original(source, *args, **kwargs)
 
-            with patch.object(module, "Template", capture):
+            with patch.object(env, "from_string", capture):
                 module._build_component_template_cached.cache_clear()
                 _build_component_template(name)
             assert captured, f"{name}: Jinja never compiled a template source"

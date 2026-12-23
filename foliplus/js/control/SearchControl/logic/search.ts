@@ -31,6 +31,7 @@ import { debounce } from "#platform/debounce.js";
 import { fetchWithTimeout } from "#platform/fetch.js";
 import { formatLatLng } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
+import { resolveLocaleCode } from "#platform/locale.js";
 
 /** Resolve the configured geocode provider (falls back to Nominatim). */
 const getProvider = (config: ConfigSearch): GeocodeProvider => {
@@ -399,7 +400,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
           mlat,
           first.display_name || query,
           ...providerArgs(ctrl.config),
-          ctrl.config.locale_code ?? "en",
+          resolveLocaleCode(ctrl.config),
         );
       }
       renderSuggestions(ctrl, results, query);
@@ -435,7 +436,7 @@ const buildSearchUrl = (ctrl: SearchControlCtx, q: string, limit: number) => {
     q,
     limit,
     [wgs[0], wgs[1]],
-    ctrl.config.locale_code ?? "en",
+    resolveLocaleCode(ctrl.config),
   );
 };
 
