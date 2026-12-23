@@ -212,7 +212,9 @@ export {
   writeFilterCondition,
 } from "./command/filter.js";
 export {
+  BUILTIN_FILTER_HOST,
   FILTER_SOURCE,
+  builtinFilterHostRegistration,
   filterNamespaceOf,
   projectFilterSlots,
   toFilterRecord,
