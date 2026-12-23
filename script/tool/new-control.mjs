@@ -18,12 +18,11 @@
  * Auto-derived (no patch): core/lifecycle/componentRegistry.ts (from the
  * Python schema dump), test_build.py COMPONENTS, vitest index.ts glob.
  */
-import { help, parseArgs as parseArgsCore } from "../args.mjs";
+import { help, isEntry, parseArgs as parseArgsCore } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { FAIL, OK } from "../build/glyph.mjs";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { dirname, relative, resolve } from "path";
-import { pathToFileURL } from "url";
 
 const ROOT = repoRoot(import.meta.url);
 
@@ -570,6 +569,6 @@ Example:
 
 // CLI entry point: `node script/tool/new-control.mjs <NameControl> [options]`.
 // Guarded so importing this module (for tests) has no side effects.
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isEntry(import.meta.url, process.argv[1])) {
   main();
 }

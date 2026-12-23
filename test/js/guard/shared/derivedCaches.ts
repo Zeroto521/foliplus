@@ -184,6 +184,8 @@ const enclosing = (node: ts.Node, sf: ts.SourceFile): string => {
     if (
       ts.isFunctionDeclaration(current) ||
       ts.isMethodDeclaration(current) ||
+      ts.isGetAccessorDeclaration(current) ||
+      ts.isSetAccessorDeclaration(current) ||
       ts.isFunctionExpression(current) ||
       ts.isArrowFunction(current)
     ) {
@@ -500,4 +502,4 @@ export const eventChannelProblems = (
   return problems;
 };
 
-export { EVENT };
+export { EVENT, enclosing };

@@ -24,7 +24,7 @@
  * Parsers come from script/check/patch-coverage.mjs — one reader per report
  * format, so the two gates can never disagree about what a covered line is.
  */
-import { parseArgs as parseCliArgs } from "../args.mjs";
+import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
 import { DEFAULT_CONFIG, parseCodecovConfig, parsePercent } from "./codecov-config.mjs";
 import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 import fs from "node:fs";
@@ -261,7 +261,7 @@ const main = (opts = parseArgs(process.argv.slice(2)), deps = {}) => {
 // unreachable: the CLI entry runs only when Node executes this file directly;
 // every branch inside main() is already driven through its injectable args.
 /* v8 ignore next 2 */
-if (process.argv[1] && process.argv[1].endsWith("project-coverage.mjs")) {
+if (isEntry(import.meta.url, process.argv[1])) {
   process.exitCode = main();
 }
 

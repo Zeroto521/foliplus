@@ -31,12 +31,11 @@
  *   node script/check/browser-probe.mjs --strict --json browser-probe.json
  *   node script/check/browser-probe.mjs --github-summary
  */
-import { parseArgs as parseCliArgs } from "../args.mjs";
+import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
 const ROOT = repoRoot(import.meta.url);
 const LIST_LIMIT = 20;
@@ -359,7 +358,7 @@ const main = (argv, env = process.env, root = ROOT) => {
 // covered by calling it with this module's own file URL in the tests.
 const runCli = (argv, entry, target) => {
   const sink = target ?? process;
-  if (entry !== undefined && path.resolve(entry) === fileURLToPath(import.meta.url)) {
+  if (isEntry(import.meta.url, entry)) {
     sink.exitCode = main(argv);
   }
 };

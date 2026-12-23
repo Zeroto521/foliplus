@@ -17,14 +17,20 @@ reload probe) are shared so a new scenario reuses them instead of cloning them.
 
 from __future__ import annotations
 
-import re
 import time
 
 import folium
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-from conftest import _js, load_geojson, make_browser_page, snippet, use_page
+from conftest import (
+    _inject_layer_ctrl,
+    _js,
+    load_geojson,
+    make_browser_page,
+    snippet,
+    use_page,
+)
 from shapely.geometry import LineString
 
 from foliplus import (
@@ -44,15 +50,6 @@ FACILITY_GEOJSON = "test/data/LayerControl/geojson/quickstart_facility_points_6.
 DISTRICT_GEOJSON = "doc/source/data/gadm41_CHN_3_Shanghai.geojson"
 FACILITY_LAYER_NAME = "Facility Points"
 DISTRICT_LAYER_NAME = "District Landmarks"
-
-LAYER_READY_JS = (
-    "() => { const c = window.__layerCtrl; if (!c) return false;"
-    "  const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;"
-    "  if (!api) return false;"
-    "  return api.view().rows.some(r => r.name === "
-    + repr(DISTRICT_LAYER_NAME)
-    + "); }"
-)
 
 
 def _points_frame(df: pd.DataFrame) -> gpd.GeoDataFrame:
@@ -114,13 +111,8 @@ class TestQuickstartFacilityPoints:
         _expand_panel(m)
         html = m.get_root().render()
 
-        html, n = re.subn(
-            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-            r"window.__layerCtrl = \1",
-            html,
-            count=1,
-        )
-        assert n == 1, "LayerControl instantiation not found in rendered HTML"
+        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)
         # .explore defaults the layer to hidden; click its checkbox to render
@@ -295,16 +287,13 @@ class TestQuickstartReload:
     def _make_page(browser, tmp_path, slug="quickstart_reload"):
         m = TestQuickstartReload._quickstart_map()
         html = m.get_root().render()
-        html, n = re.subn(
-            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-            r"window.__layerCtrl = \1",
-            html,
-            count=1,
-        )
-        assert n == 1, "LayerControl instantiation not found in rendered HTML"
+        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=15000)
-        page.wait_for_function(LAYER_READY_JS, timeout=15000)
+        page.wait_for_function(
+            _js("LayerControl/layer_ready"), arg=DISTRICT_LAYER_NAME, timeout=15000
+        )
         return page, errors
 
     def test_quickstart_reload_keeps_filtered_subset(self, browser, tmp_path):
@@ -335,7 +324,11 @@ class TestQuickstartReload:
             page.wait_for_selector(
                 ".foliplus-layer-ctrl", state="attached", timeout=15000
             )
-            page.wait_for_function(LAYER_READY_JS, timeout=15000)
+            page.wait_for_function(
+                _js("LayerControl/layer_ready"),
+                arg=DISTRICT_LAYER_NAME,
+                timeout=15000,
+            )
             time.sleep(1.0)
 
             post = page.evaluate(_js("LayerControl/filter/filter_reload_post"))
@@ -387,16 +380,13 @@ class TestExploreReload:
             legend=False,
         )
         html = m.get_root().render()
-        html, n = re.subn(
-            r"(new LayerControl\(\{ position: CONFIG\.position \}\)\.addTo\(map\);)",
-            r"window.__layerCtrl = \1",
-            html,
-            count=1,
-        )
-        assert n == 1, "LayerControl instantiation not found in rendered HTML"
+        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)
-        page.wait_for_function(LAYER_READY_JS, timeout=10000)
+        page.wait_for_function(
+            _js("LayerControl/layer_ready"), arg=DISTRICT_LAYER_NAME, timeout=10000
+        )
         return page, errors
 
     def test_explore_reload_keeps_filtered_subset(self, browser, tmp_path):
@@ -435,7 +425,11 @@ class TestExploreReload:
             page.wait_for_selector(
                 ".foliplus-layer-ctrl", state="attached", timeout=10000
             )
-            page.wait_for_function(LAYER_READY_JS, timeout=10000)
+            page.wait_for_function(
+                _js("LayerControl/layer_ready"),
+                arg=DISTRICT_LAYER_NAME,
+                timeout=10000,
+            )
             time.sleep(1.0)
 
             post = page.evaluate(_js("LayerControl/filter/filter_reload_post"))

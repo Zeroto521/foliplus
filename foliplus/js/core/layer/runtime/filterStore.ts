@@ -77,10 +77,13 @@ const invokeHost = <T>(
   }
 };
 
-/** Composite host key: one source name ("points") can be registered against
- *  more than one layer id, and NUL cannot appear in either half, so the pair
- *  is collision-free. */
-const keyOf = (layerId: string, name: string): string => `${layerId}\u0000${name}`;
+/** One host registration: the surface's variant bits plus its teardown. The
+ *  teardown is mutable because an idempotent re-registration may be the first
+ *  one to supply it. */
+interface HostEntry {
+  readonly host: FilterSourceHost;
+  dispose?: () => void;
+}
 
 /** The in-memory seam: a standalone control's persistence until a
  *  LayerControl binds its layer document, and what a released adapter falls
@@ -120,22 +123,19 @@ const createFilterStore = (
   // The map is part of the store's narrow host contract but the carrier is
   // now the layer record, so this factory no longer reads the public id.
   void map;
-  /** (layerId, name) -> host, per registration order. One registry serves
+  /** layerId -> source -> registration. Nested maps, not a separator-joined
+   *  string: two caller-supplied ids can never collide, and walking one
+   *  layer's hosts is a lookup instead of a prefix scan. One registry serves
    *  every layer and every control; the persisted state lives in the doc. */
-  const hosts = new Map<string, FilterSourceHost>();
-  /** (layerId, name) -> the registration's teardown. The runtime creates the
-   *  disposer; the store owns it so a whole-layer reset can run it. */
-  const hostDisposers = new Map<string, () => void>();
+  const hosts = new Map<string, Map<string, HostEntry>>();
   /** layerId -> source -> declaration. In-memory only (see setDeclaration). */
   const declarations = new Map<string, Map<string, LayerFilter>>();
   /** Controller adapters in binding order. The last one is current; releasing
    *  it falls back to the one below, never straight to memory, so a second
-   *  controller on the same map cannot cut the first one's persistence. */
+   *  controller on the same map cannot cut the first one's persistence. Index
+   *  0 is the adapter the store was created with: it is the standalone session
+   *  itself, so it is the permanent floor and can never be released. */
   const adapterStack: FilterStoreAdapter[] = [adapter];
-  /** Stable seam for the case where every bound adapter (including the one the
-   *  store was created with) has been released: values written here survive a
-   *  later bind/release cycle instead of starting from a fresh adapter. */
-  const memorySeam = memoryAdapter();
   let persistence = adapter;
   /** Standalone-session differences accumulated on the transient memory seam
    *  before the next controller binds: source namespaces touched (including
@@ -151,6 +151,20 @@ const createFilterStore = (
 
   const readFilters = (): FilterRecord | undefined => persistence.read();
   const namespaceOf = (name: string): FilterNamespace => filterNamespaceOf(name);
+
+  const hostEntry = (layerId: string, source: string): HostEntry | undefined =>
+    hosts.get(layerId)?.get(source);
+
+  /** Remove one registration and prune the emptied layer row. The entry is
+   *  returned so the caller decides whether its teardown runs. */
+  const retireHostEntry = (layerId: string, source: string): HostEntry | undefined => {
+    const bySource = hosts.get(layerId);
+    const entry = bySource?.get(source);
+    if (!bySource || entry === undefined) return undefined;
+    bySource.delete(source);
+    if (bySource.size === 0) hosts.delete(layerId);
+    return entry;
+  };
 
   const touchSource = (layerId: string, source: string): void => {
     if (transientAdapters.has(persistence)) {
@@ -201,33 +215,22 @@ const createFilterStore = (
    *  BEFORE its disposer runs, so a re-entrant disposer finds nothing and a
    *  stale disposer can never remove a replacement registered afterwards. */
   const disposeHostsOf = (layerId: string): void => {
-    const prefix = `${layerId}\u0000`;
-    for (const hostKey of [...hosts.keys()]) {
-      if (!hostKey.startsWith(prefix)) continue;
-      const dispose = hostDisposers.get(hostKey);
-      hosts.delete(hostKey);
-      hostDisposers.delete(hostKey);
-      dispose?.();
-    }
+    const entries = [...(hosts.get(layerId)?.values() ?? [])];
+    hosts.delete(layerId);
+    for (const entry of entries) entry.dispose?.();
   };
 
   const store: FilterStore = {
     hasLayerState(layerId) {
-      const prefix = `${layerId}\u0000`;
-      for (const hostKey of hosts.keys()) {
-        if (hostKey.startsWith(prefix)) return true;
-      }
+      if (hosts.has(layerId)) return true;
       if ((declarations.get(layerId)?.size ?? 0) > 0) return true;
       return readFilters()?.[layerId] !== undefined;
     },
     invalidateLayer(layerId) {
-      const prefix = `${layerId}\u0000`;
       /** First host failure of this pass. Every host still runs: one broken
        *  surface must not skip the memo drop and replay of the others. */
       let firstFailure: FilterHostFailure | undefined;
-      for (const [hostKey, host] of [...hosts]) {
-        if (!hostKey.startsWith(prefix)) continue;
-        const source = hostKey.slice(prefix.length);
+      for (const [source, { host }] of [...(hosts.get(layerId) ?? [])]) {
         try {
           invokeHost(layerId, source, "invalidate", () => host.invalidate());
           const current = store.getFilter(layerId, source);
@@ -305,11 +308,13 @@ const createFilterStore = (
       // restore the one below it. A stale release (a controller tearing down
       // after another rebound the store) leaves the current adapter alone.
       const index = adapterStack.lastIndexOf(released);
-      if (index < 0) return;
+      // The creation adapter is the standalone session and the permanent
+      // fallback; only bindings above it are releasable.
+      if (index <= 0) return;
       const wasCurrent = index === adapterStack.length - 1;
       const currentRecord = wasCurrent ? readFilters() : undefined;
       adapterStack.splice(index, 1);
-      persistence = adapterStack[adapterStack.length - 1] ?? memorySeam;
+      persistence = adapterStack[adapterStack.length - 1];
       // Returning from a controller to the transient in-memory seam keeps the
       // latest writes available to standalone controls on the same map. A
       // lower controller adapter keeps its own document untouched.
@@ -323,46 +328,43 @@ const createFilterStore = (
       }
     },
     registerHost(layerId, name, host, dispose) {
-      const hostKey = keyOf(layerId, name);
-      const current = hosts.get(hostKey);
+      const current = hostEntry(layerId, name);
       if (current !== undefined) {
-        if (current !== host) {
+        if (current.host !== host) {
           // One layer-level channel, one active host. A second surface must
           // unregister the first (or use another source) instead of silently
           // replacing it; the stored value stays with the first host.
           log.warn(`refused second filter host for ${layerId}/${name}`);
           return undefined;
         }
-        // The same host registered again: idempotent, hand back the teardown
-        // the first registration already owns.
-        return hostDisposers.get(hostKey);
+        // The same host registered again: idempotent. A teardown the first
+        // registration lacked is adopted; one it already owns stays.
+        current.dispose ??= dispose;
+        return current.dispose;
       }
-      hosts.set(hostKey, host);
-      if (dispose) hostDisposers.set(hostKey, dispose);
-      else hostDisposers.delete(hostKey);
+      let bySource = hosts.get(layerId);
+      if (!bySource) {
+        bySource = new Map();
+        hosts.set(layerId, bySource);
+      }
+      bySource.set(name, { host, dispose });
       return dispose;
     },
     unregisterHost(layerId, name, host) {
       // Teardown of a control, not of the source: keep the record and the
       // declaration so a re-add re-registers against the same saved filter.
-      const hostKey = keyOf(layerId, name);
       // A replaced host's old disposer must not remove its replacement.
-      if (host !== undefined && hosts.get(hostKey) !== host) return;
-      hosts.delete(hostKey);
-      hostDisposers.delete(hostKey);
+      if (host !== undefined && hostEntry(layerId, name)?.host !== host) return;
+      retireHostEntry(layerId, name);
     },
     hasHost(layerId, name) {
-      return hosts.has(keyOf(layerId, name));
+      return hostEntry(layerId, name) !== undefined;
     },
     getDeclaration(layerId, name) {
       return declarations.get(layerId)?.get(name);
     },
     sources: layerId => {
-      const names: string[] = [];
-      const prefix = `${layerId}\u0000`;
-      for (const hostKey of hosts.keys()) {
-        if (hostKey.startsWith(prefix)) names.push(hostKey.slice(prefix.length));
-      }
+      const names: string[] = [...(hosts.get(layerId)?.keys() ?? [])];
       // A restored intent carries namespace names that were never registered
       // as hosts. Union those in so the record's sources stay visible.
       for (const source of Object.keys(projectFilterSlots(readFilters()?.[layerId]))) {
@@ -376,7 +378,7 @@ const createFilterStore = (
       return names;
     },
     setFilter(layerId, name, filter) {
-      const host = hosts.get(keyOf(layerId, name));
+      const host = hostEntry(layerId, name)?.host;
       const hasDeclaration = declarations.get(layerId)?.has(name) ?? false;
       if (!host && !hasDeclaration) return false;
       const current = store.getFilter(layerId, name);
@@ -460,7 +462,7 @@ const createFilterStore = (
       // Remove the source's intent (shared with `drop`), keeping the
       // declaration — a source reset returns to it (the reset contract).
       dropSource(layerId, source);
-      const host = hosts.get(keyOf(layerId, source));
+      const host = hostEntry(layerId, source)?.host;
       const declared = declarations.get(layerId)?.get(source);
       if (host) {
         invokeHost(layerId, source, "invalidate", () => host.invalidate(), true);
@@ -483,12 +485,14 @@ const createFilterStore = (
         persistence.write(clearFilterCondition(filters, layerId, source), layerId);
       }
       declarations.get(layerId)?.delete(source);
-      hosts.delete(keyOf(layerId, source));
-      hostDisposers.delete(keyOf(layerId, source));
+      // Same teardown contract as a whole-layer reset: the entry leaves the
+      // registry before its disposer runs, and the registration's resources
+      // (not just its map row) are released.
+      retireHostEntry(layerId, source)?.dispose?.();
       return hadValue;
     },
     filterModel(layerId, name) {
-      const host = hosts.get(keyOf(layerId, name));
+      const host = hostEntry(layerId, name)?.host;
       const filter = store.getFilter(layerId, name);
       if (!host) return { dimensions: [], filter, kept: 0, total: 0 };
       const dimensions = host.dimensions
@@ -517,7 +521,7 @@ const createFilterStore = (
       );
       // Nothing to re-validate: no committed value and no declaration.
       if (current === undefined) return false;
-      const host = hosts.get(keyOf(layerId, name));
+      const host = hostEntry(layerId, name)?.host;
       const next = deepFreezeFilter(
         transform
           ? transform(current)

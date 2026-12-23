@@ -10,6 +10,7 @@ import {
   type FilterSourceHost,
   LAYER_REASON,
   type LayerFilter,
+  builtinFilterHostRegistration,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 
@@ -49,12 +50,15 @@ const hostOf = (overrides: Partial<FilterSourceHost> = {}): FilterSourceHost => 
 });
 
 const register = (runtime: FilterRuntime, source: string, host: FilterSourceHost) =>
-  runtime.registerFilterHost({
-    layerId: "L1",
-    source,
-    host,
-    contractVersion: FILTER_HOST_CONTRACT_VERSION,
-  });
+  runtime.registerFilterHost(
+    // "generic"/"measure" are reserved slots; these fixtures model their owner.
+    builtinFilterHostRegistration({
+      layerId: "L1",
+      source,
+      host,
+      contractVersion: FILTER_HOST_CONTRACT_VERSION,
+    }),
+  );
 
 const alwaysExists = () => true;
 

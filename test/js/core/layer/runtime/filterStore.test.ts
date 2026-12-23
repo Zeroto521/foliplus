@@ -398,7 +398,7 @@ describe("filterStore — invariants", () => {
   });
 
   it("a prefix-similar layer id is not another layer's host", () => {
-    // Host keys are `layerId\0source`: "L1" must not match "L10"'s host or
+    // Hosts are nested by layer id: "L1" must not match "L10"'s host or
     // record through a bare string prefix.
     const { store } = createMemoryStore();
     const host = makeEnumHost(["marker"]);
@@ -413,6 +413,23 @@ describe("filterStore — invariants", () => {
     expect(store.hasLayerState("L1")).toBe(false);
     // The host is gone but its persisted record still owns L10's state.
     expect(store.hasLayerState("L10")).toBe(true);
+  });
+
+  it("keeps NUL-bearing layer ids and sources as distinct structured keys", () => {
+    // A joined key cannot tell ("a\0b", "c") from ("a", "b\0c"); the nested
+    // table can, and no caller-supplied id needs escaping.
+    const { store } = createMemoryStore();
+    const first = makeEnumHost(["marker"]);
+    const second = makeEnumHost(["marker"]);
+    store.registerHost("a\0b", "c", first);
+    store.registerHost("a", "b\0c", second);
+    expect(store.sources("a\0b")).toEqual(["c"]);
+    expect(store.sources("a")).toEqual(["b\0c"]);
+    expect(store.setFilter("a\0b", "c", enumFilter("marker"))).toBe(true);
+    expect(store.getFilter("a", "b\0c")).toBeUndefined();
+    store.unregisterHost("a\0b", "c", first);
+    expect(store.hasLayerState("a\0b")).toBe(true); // the persisted record stays
+    expect(store.sources("a")).toEqual(["b\0c"]);
   });
 
   it("a dynamic source is namespaced in the doc but reads back as its raw name", () => {
@@ -557,6 +574,28 @@ describe("filterStore — invariants", () => {
     store.drop("L1", FILTER_SOURCE.GENERIC);
     expect(store.sources("L1")).toEqual(["measure"]);
     expect(store.filterModel("L1", "measure").dimensions).toEqual([]);
+  });
+
+  it("drop runs the registration's teardown, as a whole-layer reset does", () => {
+    const { store } = createMemoryStore();
+    const dispose = vi.fn();
+    store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]), dispose);
+    store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
+    expect(store.drop("L1", FILTER_SOURCE.GENERIC)).toBe(true);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(store.hasHost("L1", FILTER_SOURCE.GENERIC)).toBe(false);
+  });
+
+  it("an idempotent re-registration can supply the teardown the first one lacked", () => {
+    const { store } = createMemoryStore();
+    const host = makeEnumHost(["marker"]);
+    expect(store.registerHost("L1", FILTER_SOURCE.GENERIC, host)).toBeUndefined();
+    const dispose = vi.fn();
+    expect(store.registerHost("L1", FILTER_SOURCE.GENERIC, host, dispose)).toBe(
+      dispose,
+    );
+    store.drop("L1", FILTER_SOURCE.GENERIC);
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 
   it("hasFields stays optional and the store never calls it", () => {
@@ -896,8 +935,9 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     expect(next.writes).toEqual([undefined]);
   });
 
-  it("falls back to the stable memory seam when every bound adapter is released", () => {
+  it("the creation adapter is the permanent floor and is never released", () => {
     const first = memoryAdapter();
+    const firstWrite = vi.spyOn(first, "write");
     const store = createFilterStore(fakeMap("seam") as never, first);
     const controller = adapterWith();
     store.setAdapter(controller.adapter);
@@ -905,10 +945,14 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     store.setFilter("L1", "p", enumFilter("marker"));
     const controllerWrites = controller.writes.length;
     store.releaseAdapter(controller.adapter);
+    // Releasing the creation adapter is a no-op: it is the standalone session
+    // itself, not a binding above it, so there is no seam behind it.
     store.releaseAdapter(first);
-    // The seam keeps the latest record and still serves standalone writes.
     expect(store.getFilter("L1", "p")).toEqual(enumFilter("marker"));
+    const writesBefore = firstWrite.mock.calls.length;
     expect(store.setFilter("L1", "p", enumFilter("marker", "park"))).toBe(true);
+    // The standalone write lands on that same adapter, not on a hidden seam.
+    expect(firstWrite.mock.calls.length).toBe(writesBefore + 1);
     expect(controller.writes.length).toBe(controllerWrites);
   });
 });

@@ -25,10 +25,11 @@
  * Usage: `node script/check/replay-convergence.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
+import { isEntry } from "../args.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // The per-dimension replay functions that must be called only from the replay
 // entry (replayStoredState / replayStoredStateAll) or the applyIntentState
@@ -184,7 +185,7 @@ const main = (root = process.cwd()) => {
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (entry !== undefined && path.resolve(entry) === selfUrl) {
+  if (isEntry(pathToFileURL(selfUrl).href, entry)) {
     process.exitCode = main(argv[0] || process.cwd());
   }
 };

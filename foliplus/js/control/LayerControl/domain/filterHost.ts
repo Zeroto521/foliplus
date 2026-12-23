@@ -19,6 +19,7 @@ import {
   type LayerFilterFeatures,
   type LayerRegistry,
   RECURSION,
+  builtinFilterHostRegistration,
   type createLeafElementCache,
   type createLeafHiddenIndex,
   featuresToDimensions,
@@ -228,19 +229,23 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   const hostRegistrations = new Map<string, () => void>();
   const ensureHost = (id: string): void => {
     if (hostRegistrations.has(id)) return;
-    const release = deps.layerApiOf().registerFilterHost({
-      layerId: id,
-      source: FILTER_SOURCE.GENERIC,
-      contractVersion: FILTER_HOST_CONTRACT_VERSION,
-      host: {
-        normalize: (filter: LayerFilter) => filter,
-        apply: (filter: LayerFilter) => applyClass(id, filter),
-        invalidate: () => invalidateFilterLeafSet(deps.cache.getFeatures(id)?.features),
-        dimensions: () => dimensions(id),
-        counts: () => counts(id),
-        fields: () => fields(id),
-      },
-    });
+    const release = deps.layerApiOf().registerFilterHost(
+      // This control is the first-party owner of the reserved generic slot.
+      builtinFilterHostRegistration({
+        layerId: id,
+        source: FILTER_SOURCE.GENERIC,
+        contractVersion: FILTER_HOST_CONTRACT_VERSION,
+        host: {
+          normalize: (filter: LayerFilter) => filter,
+          apply: (filter: LayerFilter) => applyClass(id, filter),
+          invalidate: () =>
+            invalidateFilterLeafSet(deps.cache.getFeatures(id)?.features),
+          dimensions: () => dimensions(id),
+          counts: () => counts(id),
+          fields: () => fields(id),
+        },
+      }),
+    );
     hostRegistrations.set(id, release);
   };
 

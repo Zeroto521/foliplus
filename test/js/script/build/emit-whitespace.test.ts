@@ -6,10 +6,11 @@
 // driven through an injected environment so its branches are exercised
 // in-process; the last case spawns the real CLI to cover the direct-execution
 // line a unit test cannot reach.
+import { runCli as runScript } from "../../fixture.js";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   main,
@@ -153,5 +154,22 @@ describe("main", () => {
       { cwd: process.cwd(), encoding: "utf8" },
     );
     expect(out).toContain("is up to date");
+  });
+});
+
+describe("CLI entry", () => {
+  it("runs main in-process when argv[1] is this module", async () => {
+    const prev = process.exitCode;
+    process.exitCode = 0;
+    try {
+      await runScript("#script/build/emit-whitespace.mjs", [
+        "node",
+        resolve("script/build/emit-whitespace.mjs"),
+        "--help",
+      ]);
+      expect(process.exitCode).toBe(0);
+    } finally {
+      process.exitCode = prev;
+    }
   });
 });

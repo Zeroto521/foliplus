@@ -129,3 +129,80 @@ describe("chassis span face geometry", () => {
     }
   });
 });
+
+describe("chassis sprite cache", () => {
+  const spriteStyle = {
+    backgroundImage: 'url("sprite.png")',
+    backgroundPosition: "-108px 0px",
+    backgroundSize: "720px 46px",
+  } as CSSStyleDeclaration;
+  const missStyle = {
+    backgroundImage: "none",
+    backgroundPosition: "",
+    backgroundSize: "",
+  } as CSSStyleDeclaration;
+
+  /** Run `run` with the computed style answering `style`; returns how many
+   *  awesome-markers probe reads it made. */
+  const withStyle = <T>(
+    style: CSSStyleDeclaration,
+    run: () => T,
+  ): { result: T; probes: number } => {
+    const spy = vi.mocked(window.getComputedStyle);
+    const original = spy.getMockImplementation()!;
+    let probes = 0;
+    spy.mockImplementation((el: Element) => {
+      if ((el as HTMLElement).className?.includes("awesome-marker-icon-")) probes += 1;
+      return style;
+    });
+    try {
+      return { result: run(), probes };
+    } finally {
+      spy.mockImplementation(original);
+    }
+  };
+
+  /** The chassis span of one built icon, or null when the sprite read missed. */
+  const chassisOf = (color: string): HTMLElement | null =>
+    (
+      buildMarkerIcon({
+        author: makeAuthorIcon({ bg: "none" }),
+        glyph: "circle",
+        markerColor: color,
+        markerColorOpacity: 50,
+      }) as any
+    )
+      .createIcon()
+      .querySelector(".foliplus-marker-chassis");
+
+  it("does not cache a stylesheet miss", () => {
+    // purple: a preset no earlier test in this file reads.
+    expect(withStyle(missStyle, () => chassisOf("#d252b9")).result).toBeNull();
+    const retried = withStyle(spriteStyle, () => chassisOf("#d252b9"));
+    expect(retried.result).not.toBeNull();
+    expect(retried.result!.style.backgroundImage).toContain("url(");
+  });
+
+  it("keeps a found sprite cached", () => {
+    // green: another fresh preset; two builds must probe once.
+    expect(withStyle(spriteStyle, () => chassisOf("#72b026")).probes).toBe(1);
+    expect(withStyle(spriteStyle, () => chassisOf("#72b026")).probes).toBe(0);
+  });
+
+  it("does not cache a throwing stylesheet read", () => {
+    const spy = vi.mocked(window.getComputedStyle);
+    const original = spy.getMockImplementation()!;
+    try {
+      spy.mockImplementation(() => {
+        throw new Error("computed style unavailable");
+      });
+      // A broken CSS environment is a miss, not a verdict...
+      expect(chassisOf("#ff91ea")).toBeNull();
+      // ...so the next call with a working stylesheet still succeeds.
+      spy.mockImplementation(() => spriteStyle);
+      expect(chassisOf("#ff91ea")).not.toBeNull();
+    } finally {
+      spy.mockImplementation(original);
+    }
+  });
+});

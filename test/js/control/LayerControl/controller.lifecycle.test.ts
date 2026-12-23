@@ -16,7 +16,12 @@ import {
 } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { FILTER_SOURCE, ROLE, layerDocKeyOf } from "#core/layer/index.js";
+import {
+  FILTER_SOURCE,
+  ROLE,
+  builtinFilterHostRegistration,
+  layerDocKeyOf,
+} from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
@@ -849,16 +854,20 @@ it("a filter write after destroy stays in memory and never rewrites the order do
   // released on destroy, or a surviving control (Measure) writes through the
   // destroyed controller into layer_doc.order.
   const { manager, map } = initFixture({});
-  manager.registerFilterHost({
-    layerId: "m1",
-    source: FILTER_SOURCE.MEASURE,
-    contractVersion: 1,
-    host: {
-      normalize: filter => filter,
-      invalidate: vi.fn(),
-      apply: () => {},
-    },
-  });
+  manager.registerFilterHost(
+    // A reserved slot needs its built-in owner mark; this test exercises the
+    // store's lifecycle after the control is gone, not the ownership gate.
+    builtinFilterHostRegistration({
+      layerId: "m1",
+      source: FILTER_SOURCE.MEASURE,
+      contractVersion: 1,
+      host: {
+        normalize: filter => filter,
+        invalidate: vi.fn(),
+        apply: () => {},
+      },
+    }),
+  );
   const filter = (v: string) => ({ kind: "enum" as const, field: "t", values: [v] });
   manager.dispatch({
     kind: "filter",

@@ -1,5 +1,6 @@
 // test/js/script/check/underscore-prefix-scan.test.ts — canonical scanner coverage.
 // Temp trees exercise both outcomes, all walk legs and the CLI entry.
+import { runCli as runScript } from "../../fixture.js";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -46,5 +47,18 @@ describe("underscore-prefix scan", () => {
 
   afterEach(() => {
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe("CLI entry", () => {
+  it("sets the exit code from main when argv[1] is this module", async () => {
+    const prev = process.exitCode;
+    process.exitCode = 0;
+    try {
+      await runScript("#script/check/underscore-prefix-scan.mjs", ["node", scanner]);
+      expect(process.exitCode).toBe(0);
+    } finally {
+      process.exitCode = prev;
+    }
   });
 });

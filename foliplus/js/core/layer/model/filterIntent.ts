@@ -17,6 +17,24 @@ const FILTER_SOURCE = {
   GENERIC: "generic",
 } as const;
 
+/** Ownership mark for the two built-in slot names. They are reserved, so the
+ *  core registration gate refuses them unless the registration carries this
+ *  module-private symbol: the first-party owners (LayerControl's generic slot
+ *  and MeasureControl's measure slot) pass it, while a third-party caller
+ *  cannot name it. A symbol, not a boolean field, so the public registration
+ *  contract cannot be spoofed by setting a property. */
+const BUILTIN_FILTER_HOST: unique symbol = Symbol("foliplus.filter.builtinHost");
+
+/** Mark one host registration as the built-in owner of a reserved slot. The
+ *  mark rides a symbol key, so the public registration type stays unchanged
+ *  and a third-party caller cannot claim it by spelling a field. */
+const builtinFilterHostRegistration = <T extends object>(
+  registration: T,
+): T & { readonly [BUILTIN_FILTER_HOST]: true } => ({
+  ...registration,
+  [BUILTIN_FILTER_HOST]: true,
+});
+
 /** Prefix for every dynamic (non-built-in) filter source in the persisted
  *  namespace. One neutral segment, not a control's name: a record may be read
  *  before that control is mounted, so decoding cannot depend on it. */
@@ -191,7 +209,9 @@ const resetFilterIntent = (
  *  the caller that crosses the read boundary instead of imported here. */
 
 export {
+  BUILTIN_FILTER_HOST,
   FILTER_SOURCE,
+  builtinFilterHostRegistration,
   filterNamespaceOf,
   isBuiltinFilterSource,
   projectFilterSlots,

@@ -15,11 +15,10 @@
  *   node script/build/emit-whitespace.mjs           # write the generated file
  *   node script/build/emit-whitespace.mjs --check   # fail if it is stale
  */
-import { help, parseArgs } from "../args.mjs";
+import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
-import { pathToFileURL } from "url";
 
 const SOURCE = "foliplus/_whitespace.json";
 const TARGET = "foliplus/js/platform/whitespaceTable.ts";
@@ -130,7 +129,7 @@ const main = (overrides = {}) => {
 
 // The one line a unit test cannot reach in-process (the CLI only runs itself
 // in a child process); its behaviour is covered end to end by the spawn test.
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (isEntry(import.meta.url, process.argv[1])) {
   process.exitCode = main();
 }
 
