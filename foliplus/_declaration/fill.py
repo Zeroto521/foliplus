@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from typing import Any, Literal
-
 from .key import FILL_KEY
 from .paint import _declared_hex, _declared_opacity
-from .warning import warn_foliplus
+from .reader import ModeShell, make_rejector, parse_mode_shell
+
+#: The fill declaration's vocabulary. Only the words and the per-mode extras
+#: differ from border's shell; the parse itself is shared (reader.py).
+_FILL_SHELL = ModeShell(
+    modes=("solid", "value", "original"),
+    value_keys=("field", "method", "classes", "scheme", "kind"),
+    extra_keys=("color", "opacity"),
+    missing_hint=(
+        "without a mode, a field, a color or an opacity; expected "
+        "{'mode': 'solid', 'color': ...} or {'field': ...}"
+    ),
+)
 
 
 def normalise_fill(
@@ -43,75 +52,15 @@ def normalise_fill(
     declared colour/opacity shape); the value-mode field TYPE validation lives
     in the JS reader, the same division border follows.
     """
-    if raw is None:
+    reject = make_rejector(owner, subject, kind=FILL_KEY, source=source)
+    parsed = parse_mode_shell(raw, _FILL_SHELL, reject)
+    if parsed is None:
         return None
-
-    where = f"{owner}: {subject}" if subject else owner
-    declared = source or f"foliplus[{FILL_KEY!r}]"
-
-    def reject(reason: str) -> None:
-        note = f"{owner}:{subject or '-'}:fill:{reason}"
-        warn_foliplus(
-            note,
-            f"{where} declares {declared} {reason} - ignored",
-        )
-
-    if not isinstance(raw, Mapping):
-        reject(f"as {type(raw).__name__}; expected a mapping")
-        return None
-
-    VALUE_KEYS = ("field", "method", "classes", "scheme", "kind")
-    MODE_LITERALS = ("solid", "value", "original")
-    allowed = {"mode", "color", "opacity", *VALUE_KEYS}
-    for key in sorted((key for key in raw if key not in allowed), key=repr):
-        reject(
-            f"with unknown key {key!r}; expected only "
-            f"{', '.join(sorted(allowed, key=repr))}"
-        )
-
-    has_field = "field" in raw
-    mode = raw.get("mode")
-
-    if mode is None:
-        if has_field:
-            mode = "value"
-        elif "color" in raw or "opacity" in raw:
-            # The panel's solid row is colour + opacity; a declaration naming
-            # either (or both) is the solid read-time default.
-            mode = "solid"
-        else:
-            reject(
-                "without a mode, a field, a color or an opacity; expected "
-                "{'mode': 'solid', 'color': ...} or {'field': ...}"
-            )
-            return None
-    elif mode not in MODE_LITERALS:
-        reject(f"with a mode {mode!r}; expected 'solid', 'value' or 'original'")
-        return None
-
-    if mode != "value":
-        if has_field:
-            reject(f"with a field; {mode!r} contradicts a value-mode field")
-            return None
-        extra = [key for key in VALUE_KEYS if key != "field" and key in raw]
-        if extra:
-            reject(f"with {', '.join(extra)}; {mode!r} does not classify by value")
-            return None
-    elif not has_field:
-        reject("with a mode 'value' but no field; value mode requires a field")
-        return None
-
-    if mode != "solid" and "color" in raw:
-        reject(f"with a color; {mode!r} contradicts a solid colour")
-        return None
-
-    record: dict[str, object] = {"mode": mode}
-    if mode == "value":
-        record["field"] = raw["field"]
-    color = _declared_hex(raw.get("color"), reject)
+    record, declared = parsed
+    color = _declared_hex(declared.get("color"), reject)
     if color is not None:
         record["color"] = color
-    opacity = _declared_opacity(raw.get("opacity"), reject)
+    opacity = _declared_opacity(declared.get("opacity"), reject)
     if opacity is not None:
         record["opacity"] = opacity
     return record
