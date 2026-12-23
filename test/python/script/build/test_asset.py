@@ -22,6 +22,7 @@ import sys
 import tarfile
 import types
 import zipfile
+from importlib.resources import files
 from pathlib import Path
 
 import folium
@@ -342,6 +343,53 @@ def _dist_artifacts(path: str) -> set[str]:
             continue
         out.add(parts[-1])
     return out
+
+
+TEMPLATE_ASSETS = ("_templates/bootstrap.js", "_templates/component.js.j2")
+
+
+def _package_members(path: str, subdir: str) -> set[str]:
+    """``foliplus/<subdir>/`` members of a distribution archive, relative to it.
+
+    Same archive shapes as :func:`_dist_artifacts`: a wheel keeps the package at
+    the root, an sdist nests it under ``<distname>/``; directories are dropped.
+    """
+    out = set()
+    for name in _member_names(path):
+        parts = name.split("/")
+        if subdir not in parts:
+            continue
+        i = parts.index(subdir)
+        if i == 0 or parts[i - 1] != "foliplus" or len(parts) < i + 2:
+            continue
+        out.add("/".join(parts[i:]))
+    return out
+
+
+@pytest.mark.parametrize("pattern", ["*.whl", "*.tar.gz"])
+def test_distributions_contain_template_assets(pattern):
+    """A package without its JS templates installs fine but renders nothing."""
+    archives = glob.glob(str(Path.cwd() / "dist" / pattern))
+    if not archives:
+        pytest.skip(f"no {pattern} built - run `make build-python` first")
+    missing = sorted(set(TEMPLATE_ASSETS) - _package_members(archives[0], "_templates"))
+    assert not missing, f"{archives[0]} is missing: {missing}"
+
+
+def test_template_assets_are_readable_resources():
+    """The templates are package resources, read through importlib.resources."""
+    component = AssetsModule._template_text("component.js.j2")
+    bootstrap = AssetsModule._template_text("bootstrap.js")
+    assert "@@FOLIPLUS_JS@@" in component
+    assert "@@FOLIPLUS_CSS@@" in component
+    assert "window.foliplus" in bootstrap
+    assert files("foliplus").joinpath("_templates", "bootstrap.js").is_file()
+
+
+def test_missing_template_asset_fails_loudly():
+    """A packaging mistake must not degrade to an empty script tag."""
+    with pytest.raises(FileNotFoundError):
+        AssetsModule._template_text("no-such-template.js")
 
 
 def test_dist_directory_is_complete():

@@ -47,16 +47,11 @@ REGEX_METHODS = {"sub", "subn"}
 JS_HOST_NAME = re.compile(r"(?i)(?:^|_)(?:html|prelude|stub|script|js)$")
 SNIPPET_HELPERS = {"_js", "snippet", "snippet_fn"}
 
-# Burn-down policy: only the product template remains. Batches 1 and 2 migrated
-# the test-side sites (Batch 2's LayerControl family landed in #2504); Batch 3
-# deletes this last entry and pins the table empty.
-LEGACY_ALLOWLIST: dict[str, tuple[int, str]] = {
-    "foliplus/_asset.py": (
-        2,
-        "Batch 3 pending: product template JS (shared-header bootstrap and the "
-        "component IIFE wrapper); needs the template-asset decision",
-    ),
-}
+# Burn-down complete: Batches 1 and 2 migrated the test-side sites (Batch 2's
+# LayerControl family landed in #2504) and Batch 3 moved the product templates
+# into packaged assets. No Python file carries inline JS; the table is pinned
+# empty so a new entry has to be a reviewed decision, not drift.
+LEGACY_ALLOWLIST: dict[str, tuple[int, str]] = {}
 
 
 def _text(node: ast.AST) -> str | None:
@@ -224,15 +219,14 @@ def _allowlist_problems(
 
 def test_no_new_inline_js_in_python():
     """The real tree: every remaining inline-JS file is an exact allowlist entry."""
-    assert _allowlist_problems(_scan_tree(), LEGACY_ALLOWLIST) == []
+    found = _scan_tree()
+    assert found == {}
+    assert _allowlist_problems(found, LEGACY_ALLOWLIST) == []
 
 
 def test_allowlist_is_scoped_and_reasoned():
-    """Only the product template may remain; Batch 3 pins the table empty."""
-    for file, (count, reason) in LEGACY_ALLOWLIST.items():
-        assert count > 0, file
-        assert len(reason) >= 10, file
-    assert set(LEGACY_ALLOWLIST) == {"foliplus/_asset.py"}
+    """Batch 3 is done: the burn-down table is pinned empty."""
+    assert LEGACY_ALLOWLIST == {}
 
 
 def test_red_regex_injection():

@@ -1,0 +1,13 @@
+    {% macro html(this, kwargs) %}
+    <style>
+    @@FOLIPLUS_CSS@@
+    </style>
+    {% endmacro %}
+
+    {% macro script(this, kwargs) %}
+    (() => {
+    const map = {{ this._parent.get_name() }};
+    const CONFIG = {{ this._config_block | safe }};
+    @@FOLIPLUS_JS@@
+    })();
+    {% endmacro %}

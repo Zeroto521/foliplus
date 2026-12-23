@@ -87,6 +87,8 @@ foliplus = [
   "dist/*.min.js",
   "dist/*.min.css",
   "dist/manifest.json",
+  "_templates/*.js",
+  "_templates/*.j2",
 ]
 
 [tool.pytest.ini_options]
