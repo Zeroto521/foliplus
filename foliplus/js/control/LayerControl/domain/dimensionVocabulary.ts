@@ -28,11 +28,7 @@ import {
 } from "#core/leaflet/index.js";
 import { VALUE_KIND, isCategoryKind, isFiniteNumber } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
-
-const asObject = (value: unknown): Record<string, unknown> | null =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+import { asObject } from "#platform/object.js";
 
 const isUnitInterval = (value: unknown): value is number =>
   isFiniteNumber(value) && value >= 0 && value <= 1;

@@ -36,6 +36,22 @@ describe("applyIconToLeaves", () => {
     expect(() => applyIconToLeaves(makeMarkerGroup(leaf), "star")).not.toThrow();
   });
 
+  it("falls back to the default glyph for an invalid name on a divIcon-class source", () => {
+    // The one divIcon-class path: resolveGlyph rejects a non-syntax name, so
+    // the shared default must paint instead of a broken class.
+    const m = makeMarker(makeAuthorIcon());
+    applyIconToLeaves(
+      makeMarkerGroup(m),
+      "not a glyph!",
+      undefined,
+      undefined,
+      undefined,
+      { kind: "divicon-class", value: "square" },
+    );
+    const icon = m.options.icon as { options: { html: string } };
+    expect(icon.options.html).toContain("fa-circle");
+  });
+
   it("applyIconColorToLeaves skips a non-icon leaf in the walk", () => {
     const leaf = { options: {} };
     expect(() =>

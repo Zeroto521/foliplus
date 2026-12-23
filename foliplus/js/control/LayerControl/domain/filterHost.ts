@@ -26,6 +26,7 @@ import {
   filterLeafSet,
   invalidateFilterLeafSet,
   isFilterableValue,
+  safeRead,
 } from "#core/layer/index.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import { leafProperties } from "#core/value/index.js";
@@ -90,17 +91,14 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     const walk = (node: L.Layer, depth: number): boolean => {
       if (depth > RECURSION.LAYER_DEPTH) return false;
       if (isGroupLike(node as Parameters<typeof isGroupLike>[0])) {
-        let kids: L.Layer[] = [];
-        try {
-          const tn = node as Parameters<typeof internalLayers>[0];
-          if (typeof tn.eachLayer === "function") {
-            tn.eachLayer(k => kids.push(k));
-          } else {
-            kids = Object.values(internalLayers(tn)!);
-          }
-        } catch {
-          kids = [];
-        }
+        const kids: L.Layer[] =
+          safeRead(() => {
+            const tn = node as Parameters<typeof internalLayers>[0];
+            const found: L.Layer[] = [];
+            if (typeof tn.eachLayer === "function") tn.eachLayer(k => found.push(k));
+            else found.push(...Object.values(internalLayers(tn)!));
+            return found;
+          }) ?? [];
         for (const kid of kids) {
           if (walk(kid, depth + 1)) return true;
           if (seen >= deps.probeK) return false;

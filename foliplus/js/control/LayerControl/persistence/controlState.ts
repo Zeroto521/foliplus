@@ -8,6 +8,7 @@ import {
   layerDocKeyOf,
 } from "#core/layer/index.js";
 import type { DomainCodec, DomainHandle, LayerPath } from "#core/persistence/index.js";
+import { asObject } from "#platform/object.js";
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
  *  dimension it touched; an omitted dimension is copied through from the record
@@ -36,11 +37,6 @@ const emptyControlStateRecord = (): ControlStateRecord => ({
   [UI_FIELD.FOLDED_ROLES]: {},
   [UI_FIELD.FOLDED_FOLDERS]: {},
 });
-
-const asObject = (value: unknown): Record<string, unknown> | null =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
 
 /** Read a boolean-only opinion map. An array (the pre-v6 foldedRoles shape) is
  *  deliberately dropped as an empty map: it encoded only folded keys and

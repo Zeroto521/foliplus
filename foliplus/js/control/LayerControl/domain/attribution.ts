@@ -12,10 +12,11 @@ import {
   VIEW_CHANGE_HINT_KIND,
   type ViewChangeHint,
 } from "#core/event/index.js";
-import type {
-  LayerCapabilities,
-  LayerSurface,
-  SurfaceIndex,
+import {
+  type LayerCapabilities,
+  type LayerSurface,
+  type SurfaceIndex,
+  safeRead,
 } from "#core/layer/index.js";
 
 /** One string that is equal exactly when two capability projections agree.
@@ -67,12 +68,8 @@ const createAttributionPart = (deps: AttributionDeps) => {
     if (surface.layer === layer) return true;
     const host = surface.layer as L.LayerGroup | null;
     if (!host || typeof host.hasLayer !== "function") return false;
-    try {
-      return host.hasLayer(layer);
-    } catch {
-      // A hostile third-party role: "cannot confirm" is the answer.
-      return false;
-    }
+    // A hostile third-party role: "cannot confirm" is the answer.
+    return safeRead(() => host.hasLayer(layer)) ?? false;
   };
 
   /** Mark every live surface whose tree owns `layer`.

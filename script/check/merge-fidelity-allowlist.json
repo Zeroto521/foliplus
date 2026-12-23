@@ -461,7 +461,7 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main pins the production-file count at 475. This PR adds core/layer/runtime/filterFrame.ts, so the merged tree has 476 tracked production TS files; the pin and its provenance comment are recomputed from the on-disk count. No main guard rule or reviewed prototype-chain read is reverted.",
-    "mainBlob": "5dbf6922efeb28cb2b473ed6358b4a15a97c2030"
+    "reason": "Main keeps the production-file count pin in this guard (now 477 after the shared-helper refactor). This branch adds core/layer/runtime/filterFrame.ts, so the merged tree has 478 tracked production TS files; the pin and its provenance comment are recomputed from the on-disk count. No main guard rule or reviewed prototype-chain read is reverted.",
+    "mainBlob": "a831608ffc734c243f5d33b3cac52e7b63c22a51"
   }
 ]
