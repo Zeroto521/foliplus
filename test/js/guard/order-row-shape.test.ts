@@ -9,6 +9,7 @@
  * pins the REAL producers: the two interfaces must declare their fields and
  * deriveRailRowStates must emit/derive them for every row.
  */
+import { sourceFile } from "./kit/ast.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -24,7 +25,7 @@ const SOURCE = readFileSync(
   resolve(process.cwd(), "foliplus/js/control/LayerControl/ui/listPanel/railState.ts"),
   "utf-8",
 );
-const file = ts.createSourceFile("railState.ts", SOURCE, ts.ScriptTarget.Latest, true);
+const file = sourceFile("railState.ts", SOURCE);
 
 /** Declared field names of one interface in railState.ts. */
 const fieldsOf = (name: string): Set<string> => {

@@ -6,6 +6,7 @@
 // invariants have no logger by design and are listed with a reason; the list is
 // exact and stale-checked so a moved or fixed throw cannot hide behind an old
 // entry.
+import { sourceFile } from "./kit/ast.js";
 import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -50,13 +51,7 @@ const isPrefixed = (message: ts.Expression | null): boolean => {
 
 /** Every Error throw in one source, with its 1-based line. */
 const throwSites = (file: string, source: string): ThrowSite[] => {
-  const sf = ts.createSourceFile(
-    file,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(file, source);
   const out: ThrowSite[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isThrowStatement(node) && errorConstructor(node) !== null) {

@@ -24,6 +24,7 @@
  * stale check so a future exemption must be justified and cannot outlive its
  * line; adding one without a real reason is a review decision, not a free pass.
  */
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -54,13 +55,7 @@ const ALLOWLIST: AllowEntry[] = [];
 /** Scan one source string for named underscore-prefixed parameters.
  *  Bare `_` and `__` are intentionally NOT hits. */
 export function scanNamedUnderscoreParams(source: string): RawHit[] {
-  const file = ts.createSourceFile(
-    "scan.ts",
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const file = sourceFile("scan.ts", source);
   const lines = source.split(/\r?\n/);
   const hits: RawHit[] = [];
   const visit = (node: ts.Node): void => {

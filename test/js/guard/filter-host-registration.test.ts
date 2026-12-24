@@ -13,6 +13,7 @@
 //
 // AST-based so aliasing (`FilterStore as S`), `import type`, namespace
 // imports, re-exports and renamed specifiers cannot slip past a text grep.
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
@@ -27,8 +28,7 @@ const GLOBAL_TYPES = "foliplus/js/type/global.d.ts";
 
 const relOf = (file: string) => relative(ROOT, file).split(sep).join("/");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
-const parse = (file: string, src: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const parse = (file: string, src: string): ts.SourceFile => sourceFile(file, src);
 
 const REMOVED_STORE_NAMES = new Set([
   "ensureFilterStore",

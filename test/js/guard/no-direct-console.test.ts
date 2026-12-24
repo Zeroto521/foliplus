@@ -6,6 +6,7 @@
 // The rule is the invariant; the owner file is exempt by identity, not through
 // an allowlist entry, and the exemption is asserted non-vacuous (the file must
 // really touch console).
+import { sourceFile } from "./kit/ast.js";
 import { productionSources } from "./kit/source-scan.js";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -20,13 +21,7 @@ type ConsoleUse = { file: string; line: number; member: string };
  *  when it is not called (`const w = console.warn`): the bypass is the
  *  reference, not the call. */
 const consoleUses = (file: string, source: string): ConsoleUse[] => {
-  const sf = ts.createSourceFile(
-    file,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(file, source);
   const out: ConsoleUse[] = [];
   const visit = (node: ts.Node): void => {
     if (

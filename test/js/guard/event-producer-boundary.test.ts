@@ -3,6 +3,7 @@
 // the owner capability. The guard scans real production sources with the
 // TypeScript AST (not a whole-file grep), keeps an exact allowlist for the
 // state-derived migration still in flight, and proves each rule can fail.
+import { sourceFile } from "./kit/ast.js";
 import { stripComments, walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
@@ -16,8 +17,7 @@ const EVENT_BUS_FILE = "foliplus/js/core/event/eventBus.ts";
 const relOf = (file: string): string => relative(REPO_ROOT, file).split(sep).join("/");
 const read = (rel: string): string => readFileSync(resolve(REPO_ROOT, rel), "utf8");
 
-const parse = (file: string, src: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const parse = (file: string, src: string): ts.SourceFile => sourceFile(file, src);
 
 /** Event member name -> wire value, read from the one EVENTS dictionary. */
 const eventValues = (): Map<string, string> => {

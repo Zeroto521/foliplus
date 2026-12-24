@@ -11,6 +11,7 @@
 //     reached through map.foliplus from any production module (AST + aliases).
 // R5: every registered public field really mounts through mountMapApi.
 // R6: direct writes to a registered field only exist behind the helper.
+import { sourceFile } from "./kit/ast.js";
 import { productionSources as productionTree } from "./kit/source-scan.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -32,8 +33,7 @@ type Entry = {
   doc?: string;
 };
 
-const parse = (file: string, src: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const parse = (file: string, src: string): ts.SourceFile => sourceFile(file, src);
 
 /** R1 parser: read MAP_API_MOUNTS structurally (layout/formatting independent). */
 const parseRegistry = (src: string): Entry[] => {

@@ -9,6 +9,7 @@
 //
 // Scope is every non-.d.ts source the build reads (production, tests, scripts,
 // config), not only foliplus/js: the style is repo-wide.
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -48,7 +49,7 @@ const repoPathOf = (file: string): string => relative(REPO, file).replaceAll("\\
  *  criterion is the plan's AST rule - not `isTypeOnly`, every named specifier
  *  is type, and no default import (a default binding may be a value). */
 const convertibleHits = (file: string, source: string): Hit[] => {
-  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const sf = sourceFile(file, source);
   const hits: Hit[] = [];
   for (const statement of sf.statements) {
     if (!ts.isImportDeclaration(statement)) continue;

@@ -1,3 +1,4 @@
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 // test/js/guard/test-write-isolation — a test may write only under a temp root, never the checkout.
 //
@@ -507,13 +508,7 @@ const violates = (cls: Classification): boolean => {
 };
 
 const violationsIn = (file: string, text: string): Finding[] => {
-  const source = ts.createSourceFile(
-    file,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const source = sourceFile(file, text);
   const definitions = collectDefinitions(source);
   const findings: Finding[] = [];
   const visit = (node: ts.Node): void => {
@@ -571,13 +566,7 @@ const scanTree = (): Scan => {
 };
 
 const countWriteCalls = (text: string): number => {
-  const source = ts.createSourceFile(
-    "count.ts",
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const source = sourceFile("count.ts", text);
   let count = 0;
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node)) {

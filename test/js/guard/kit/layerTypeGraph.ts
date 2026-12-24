@@ -4,6 +4,7 @@
 // through interfaces, aliases, imports, arrays, unions, optionals and generic
 // arguments. The graph is parsed from TypeScript AST, never from a text regex, so
 // a nested alias (`type Carrier = { nested: L.Layer }`) cannot hide.
+import { sourceFile } from "./ast.js";
 import { posix } from "node:path";
 import ts from "typescript";
 
@@ -47,8 +48,7 @@ const DATA_WRAPPERS = new Set([
 /** Names that are never pure data, whatever module they come from. */
 const FORBIDDEN_NAMES = new Set(["Element", "Node", "Canvas"]);
 
-const parse = (file: string, text: string): ts.SourceFile =>
-  ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const parse = (file: string, text: string): ts.SourceFile => sourceFile(file, text);
 
 const sourceOf = (file: string, ctx: CheckContext): ts.SourceFile | null => {
   const cached = ctx.cache.get(file);

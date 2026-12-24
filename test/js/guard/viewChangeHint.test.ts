@@ -11,6 +11,7 @@
 // or string-named property ({ ["kind"]: ..., key } or { "kind": ..., key }) is
 // not treated as a hint. Both scans are AST/text over the real tree; the
 // injected cases below keep each rule honest.
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles, walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -34,7 +35,7 @@ const hintSitesIn = (
   rel: string,
   source: string,
 ): { rel: string; line: number; kind: string; ok: boolean }[] => {
-  const file = ts.createSourceFile(rel, source, ts.ScriptTarget.Latest, true);
+  const file = sourceFile(rel, source);
   const out: { rel: string; line: number; kind: string; ok: boolean }[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isObjectLiteralExpression(node)) {

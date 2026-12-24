@@ -16,6 +16,7 @@
 //   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
 //   R6 delete a guard's RED self-test  -> "carries a RED marker for every guarded row"
 //                                        (kit/redMarkers.ts, with its own negative cases)
+import { sourceFile } from "./kit/ast.js";
 import { CACHE_EXEMPTIONS } from "./kit/cacheExemptions.js";
 import { DERIVED_CACHES } from "./kit/derivedCaches.js";
 import {
@@ -775,13 +776,7 @@ describe("glossary table registry", () => {
     if (!modulePath || !symbol) return false;
     const file = resolve(JS_DIR, modulePath);
     if (!existsSync(file)) return false;
-    const source = ts.createSourceFile(
-      file,
-      readFileSync(file, "utf8"),
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
-    );
+    const source = sourceFile(file, readFileSync(file, "utf8"));
     const names = new Set<string>();
     const isExported = (node: ts.Node): boolean =>
       ts.canHaveModifiers(node) &&

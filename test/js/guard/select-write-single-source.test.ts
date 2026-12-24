@@ -10,6 +10,7 @@
 // select write. input.value (search prompts, colour/size inputs) and
 // option.value (fresh <option> nodes) are still out of scope. The one helper
 // write is an exact, reasoned exception below.
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -86,13 +87,7 @@ const typedViolations = (text: string, rel: string): string[] => {
   // HTMLSelectElement, so a file without that literal cannot produce a typed
   // hit. Parsing every file anyway was the guard's dominant cost.
   if (!text.includes("HTMLSelectElement")) return [];
-  const sf = ts.createSourceFile(
-    rel,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(rel, text);
   const typed = typedSelectNames(sf);
   const hits: string[] = [];
   const siteOf = (node: ts.Node): string => {

@@ -28,7 +28,7 @@
 //     owner (the enclosing helper attributes it to that method).
 // The hit count is therefore a lower bound, and a declaration is an explicit
 // audit of every hit - not a proof that no other mirror exists.
-import { enclosing } from "./ast.js";
+import { enclosing, sourceFile } from "./ast.js";
 import { productionSources } from "./source-scan.js";
 import ts from "typescript";
 
@@ -206,13 +206,7 @@ const classFieldOwners = (sf: ts.SourceFile): Map<string, Set<string>> => {
 
 /** Scope-aware scan of one source file into persistent storage records. */
 const scanFile = (file: string, source: string): StorageRecord[] => {
-  const sf = ts.createSourceFile(
-    file,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(file, source);
   const fieldOwners = classFieldOwners(sf);
   const scopes: Scope[] = [{ names: new Map() }];
   const classStack: string[] = [];

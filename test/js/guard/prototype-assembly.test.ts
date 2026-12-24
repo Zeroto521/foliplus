@@ -1,3 +1,4 @@
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 // test/js/guard/prototype-assembly — prototype methods come from explicit class bodies, not Object.assign.
 //
@@ -136,13 +137,7 @@ const prototypeAssigns = (src: string, fileName = "source.ts"): number[] => {
   // Parsing every file is the dominant cost; a file without the call head
   // cannot contain the call, so the AST walk only sees a handful of files.
   if (!/Object\s*\.\s*assign/.test(src)) return [];
-  const sf = ts.createSourceFile(
-    fileName,
-    src,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(fileName, src);
   const aliases = prototypeAliases(sf);
   const hits: number[] = [];
   const visit = (node: ts.Node): void => {
@@ -179,13 +174,7 @@ const declareFields = (
   fileName = "source.ts",
 ): { line: number; name: string }[] => {
   if (!/\bdeclare\s+[A-Za-z_$][\w$]*\s*[:(]/.test(src)) return [];
-  const sf = ts.createSourceFile(
-    fileName,
-    src,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(fileName, src);
   const hits: { line: number; name: string }[] = [];
   const visit = (node: ts.Node): void => {
     if (

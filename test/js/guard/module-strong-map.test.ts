@@ -30,6 +30,7 @@
 // imported alias the scan cannot see, stays out of scope. The scan deliberately
 // stops at function boundaries for nested forms: a container created inside a
 // callback is not proven module-retained.
+import { sourceFile } from "./kit/ast.js";
 import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -205,7 +206,7 @@ const isStatic = (member: ts.ClassElement): boolean =>
  * covered forms. Pure over its input, so an injected source proves each RED.
  */
 const scanSource = (file: string, src: string): Hit[] => {
-  const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true);
+  const sf = sourceFile(file, src);
   const factories = factoriesOf(sf);
   const hits = new Map<string, Hit>();
   const record = (container: Container | null): void => {

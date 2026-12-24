@@ -1,3 +1,4 @@
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 import { codeOnly } from "./kit/vocabulary-scan.js";
 // test/js/guard/reveal-consumer — the reveal UI intent borrows existing scroll/highlight/duration primitives.
@@ -246,13 +247,7 @@ const visibilityConstructions = (
     if (!source.text.includes("visibility") && !source.text.includes("VISIBILITY")) {
       continue;
     }
-    const sf = ts.createSourceFile(
-      source.file,
-      source.text,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
-    );
+    const sf = sourceFile(source.file, source.text);
     const visit = (node: ts.Node): void => {
       if (ts.isObjectLiteralExpression(node)) {
         for (const [index, prop] of node.properties.entries()) {
