@@ -34,6 +34,7 @@
  * source identically.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
@@ -67,7 +68,7 @@ const hasBareToken = (line, token) => {
  * @param root repo root; production is scanned under <root>/foliplus/js.
  * @returns [{file, line, text}] — file is repo-relative.
  */
-const findBareFormClassLiterals = (root = process.cwd()) => {
+const findBareFormClassLiterals = (root = repoRoot(import.meta.url)) => {
   const targets = collectSources(path.join(root, "foliplus", "js"), {
     skipDirs: SKIP_DIR,
   });
@@ -89,7 +90,7 @@ const findBareFormClassLiterals = (root = process.cwd()) => {
 };
 
 /** CLI entry — only when executed directly, never when a test imports this. */
-const main = (root = process.cwd()) => {
+const main = (root = repoRoot(import.meta.url)) => {
   const hits = findBareFormClassLiterals(root);
   return report("form-class-literal", hits, {
     format: h =>
@@ -99,7 +100,7 @@ const main = (root = process.cwd()) => {
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
   if (isEntry(pathToFileURL(selfUrl).href, entry)) {
-    process.exitCode = main(argv[0] || process.cwd());
+    process.exitCode = main(resolveScanRoot(argv[0], import.meta.url));
   }
 };
 runCli(process.argv.slice(2), process.argv[1]);

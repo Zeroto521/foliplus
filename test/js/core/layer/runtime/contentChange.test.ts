@@ -1,6 +1,6 @@
 // test/js/core/layer/runtime/contentChange — one content fact, one revision,
 // one terminal event; reentrant reports queue instead of nesting.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import {
   contentChangeOf,
@@ -23,8 +23,6 @@ const makeMap = (): L.Map =>
   }) as unknown as L.Map;
 
 describe("ContentChangeChannel", () => {
-  beforeEach(() => revisionStore.clear());
-
   it("bumps once and publishes once with the core origin", () => {
     const map = makeMap();
     const bus = ensureEvents(map);

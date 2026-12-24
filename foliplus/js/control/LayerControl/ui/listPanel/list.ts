@@ -591,7 +591,7 @@ const renderInitialList = (ui: LayerUI) => {
   // Folder-aware row order: for each role with a header, emit the role row,
   // then each folder entry (folder entry + members) and the role's root layers
   // in the exact derived folder-layout sequence.
-  const emitRole = (role: string) => {
+  const emitRoleDom = (role: string) => {
     if (headerSeen.has(role) || !hasHeader(ui, role)) return;
     headerSeen.add(role);
     // One aggregate pass per role, shared by the role header and every folder
@@ -641,11 +641,11 @@ const renderInitialList = (ui: LayerUI) => {
   for (const layerInfo of ui.c.layers) {
     if (!seenRoleOrder.includes(layerInfo.role)) {
       seenRoleOrder.push(layerInfo.role);
-      emitRole(layerInfo.role);
+      emitRoleDom(layerInfo.role);
     }
   }
   for (const role of ROLE_ORDER) {
-    if (!headerSeen.has(role)) emitRole(role);
+    if (!headerSeen.has(role)) emitRoleDom(role);
   }
 
   // The rebuild drops every row (and any style panel anchored in one). A drag

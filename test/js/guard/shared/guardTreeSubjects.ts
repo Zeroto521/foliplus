@@ -301,6 +301,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "console output exists only in platform/log.ts; every other production module reports through a Logger",
   "no-generic-logger-name":
     "a logger names its producer: the library-wide foliplus name is allowed only by an exact, stale-checked cross-stack allowlist",
+  "no-test-only-seam":
+    "production code carries no test-only member or TEST-ONLY marker; zero allowlist, so an existing seam is debt to remove rather than an exemption",
 };
 
 export { GUARD_TREE_SUBJECTS };

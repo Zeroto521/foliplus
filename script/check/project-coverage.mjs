@@ -25,6 +25,7 @@
  * format, so the two gates can never disagree about what a covered line is.
  */
 import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { DEFAULT_CONFIG, parseCodecovConfig, parsePercent } from "./codecov-config.mjs";
 import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 import fs from "node:fs";
@@ -168,7 +169,7 @@ const CLI_SPEC = {
   config: { type: "string", default: DEFAULT_CONFIG, desc: "codecov.yaml" },
   js: { type: "string", desc: "JS coverage report" },
   py: { type: "string", default: DEFAULT_PY, desc: "Python coverage report" },
-  cwd: { type: "string", default: process.cwd(), desc: "Repository root" },
+  cwd: { type: "string", default: repoRoot(import.meta.url), desc: "Repository root" },
   target: { type: "string", desc: "Project target override (percent)" },
   threshold: { type: "string", desc: "Allowed drop below target (pp)" },
 };

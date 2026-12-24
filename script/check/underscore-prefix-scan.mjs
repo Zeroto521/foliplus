@@ -2,6 +2,7 @@
 // It walks one root's foliplus/js tree, reporting old spellings of identifiers
 // that were renamed to semantic names. The CLI exits 1 when any hit remains.
 import { isEntry } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import { collectSources } from "./source-scan.mjs";
 import { readFileSync } from "node:fs";
@@ -12,8 +13,8 @@ const FORBIDDEN = ["_index", "_cleanup", "_TABLES", "_COMPONENT_TABLES"];
 /** Reuses the one shared walker instead of a second hand-rolled traversal. */
 const walk = dir => collectSources(dir, { suffixes: [".ts"] });
 
-/** Scan one root containing foliplus/js; defaults to process.cwd(). */
-const scan = (root = process.cwd()) => {
+/** Scan one root containing foliplus/js; defaults to this repo. */
+const scan = (root = repoRoot(import.meta.url)) => {
   const base = resolve(root);
   const js = join(base, "foliplus", "js");
   const hits = [];
@@ -29,12 +30,14 @@ const scan = (root = process.cwd()) => {
 };
 
 /** CLI verdict: 1 when a renamed identifier returned, else 0. */
-const main = (root = process.cwd()) => {
+const main = (root = repoRoot(import.meta.url)) => {
   const hits = scan(root);
   return report("underscore-prefix-scan", hits);
 };
 
 export { main, scan };
 if (isEntry(import.meta.url, process.argv[1])) {
-  process.exitCode = main();
+  // Optional positional root, like the other guards: the default is this
+  // repo, never the caller's cwd.
+  process.exitCode = main(process.argv[2]);
 }

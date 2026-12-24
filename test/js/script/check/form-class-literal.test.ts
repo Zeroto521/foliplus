@@ -150,12 +150,11 @@ describe("FORM_CLASS literals use the shared vocabulary", () => {
     expect(r.status).toBe(1);
   });
 
-  it("tolerates a missing scan root", () => {
+  it("fails loudly on a missing scan root", () => {
     const dir = mkdtempSync(join(tmpdir(), "form-class-"));
     const missing = join(dir, "does-not-exist");
-    const hits = findBareFormClassLiterals(missing);
+    expect(() => findBareFormClassLiterals(missing)).toThrow(/cannot read/);
     rmSync(dir, { recursive: true, force: true });
-    expect(hits).toEqual([]);
   });
 
   it("skips node_modules and non-ts files during the walk", () => {

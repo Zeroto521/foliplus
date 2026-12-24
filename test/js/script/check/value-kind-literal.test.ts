@@ -241,12 +241,11 @@ describe("value-kind literals use the VALUE_KIND constant", () => {
     expect(hits[0].context).toBe("binary");
   });
 
-  it("tolerates a missing scan root", () => {
+  it("fails loudly on a missing scan root", () => {
     const dir = mkdtempSync(join(tmpdir(), "value-kind-"));
     const missing = join(dir, "does-not-exist");
-    const hits = findBareValueKindLiterals(missing);
+    expect(() => findBareValueKindLiterals(missing)).toThrow(/cannot read/);
     rmSync(dir, { recursive: true, force: true });
-    expect(hits).toEqual([]);
   });
 
   it("skips node_modules and non-ts files during the walk", () => {

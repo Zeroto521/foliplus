@@ -15,15 +15,13 @@
 // LayerController share one counter per map, one layer object mounted on two
 // maps keeps one counter per map, and map A forgetting the layer cannot reset
 // map B's counter to zero.
-//
-// clear() is a test-only reset; production never calls it.
 import { type NODE_KEY_PREFIX, layerIdOf } from "#core/layer/model/kind.js";
 
 type RevisionScope = `${typeof NODE_KEY_PREFIX.LAYER}${string}`;
 /** Per-map identity for a revision row. Opaque to this module. */
 type RevisionOwner = object;
 
-let revisions = new WeakMap<RevisionOwner, Map<RevisionScope, number>>();
+const revisions = new WeakMap<RevisionOwner, Map<RevisionScope, number>>();
 
 const checkScope = (scope: string): RevisionScope => {
   const layerId = layerIdOf(scope);
@@ -63,10 +61,6 @@ const drop = (scope: RevisionScope, owner: RevisionOwner): void => {
   if (rows.size === 0) revisions.delete(owner);
 };
 
-const clear = (): void => {
-  revisions = new WeakMap();
-};
-
-const revisionStore = { get, bump, delete: drop, clear };
+const revisionStore = { get, bump, delete: drop };
 
 export { revisionStore };

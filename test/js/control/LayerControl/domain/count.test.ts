@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/domain/count - two count instances share the page-global revision store; an external bump must miss, never hit.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type LayerRecord,
   type LayerRegistry,
@@ -26,8 +26,6 @@ const depsOf = (registry: LayerRegistry) => ({
 });
 
 describe("counts over the shared revision store", () => {
-  beforeEach(() => revisionStore.clear());
-
   it("ignores another map's bump but recomputes on its own owner's bump", () => {
     let calls = 0;
     const infos = new Map([

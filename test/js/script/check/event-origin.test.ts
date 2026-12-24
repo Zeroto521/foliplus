@@ -459,28 +459,18 @@ describe("event-origin: scan and CLI", () => {
     }
   });
 
-  it("runCli falls back to the process working directory when argv is empty", () => {
-    // The `argv[0] || process.cwd()` default: runCli() with no explicit root
-    // scans the process working directory. Vitest workers cannot chdir, so
-    // point `process.cwd` at a clean throwaway instead — the fallback arm is
-    // what runs, not a chdir.
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "evorigin-cwd-"));
+  it("runCli defaults to the repo root, not the process working directory", () => {
+    // The old fallback was `process.cwd()`, which scanned nothing (and passed)
+    // when the caller ran from a subdirectory. Repo root is resolved from this
+    // module's own URL instead.
+    const cwd = vi.spyOn(process, "cwd");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
-      fs.mkdirSync(path.join(root, "foliplus", "js"), { recursive: true });
-      fs.writeFileSync(path.join(root, "foliplus/js", "clean.ts"), CLEAN);
-      const cwd = vi.spyOn(process, "cwd").mockReturnValue(root);
-      const log = vi.spyOn(console, "log").mockImplementation(() => {});
-      try {
-        // Pass an empty argv: the default `process.argv.slice(2)` would carry
-        // vitest's own args, and a truthy argv[0] would skip the fallback.
-        expect(runCli([])).toBe(0);
-        expect(cwd).toHaveBeenCalled();
-      } finally {
-        cwd.mockRestore();
-        log.mockRestore();
-      }
+      expect(runCli([])).toBe(0);
+      expect(cwd).not.toHaveBeenCalled();
     } finally {
-      fs.rmSync(root, { recursive: true, force: true });
+      cwd.mockRestore();
+      log.mockRestore();
     }
   });
 
@@ -694,6 +684,7 @@ describe("event-origin: emission funnel", () => {
 describe("CLI entry", () => {
   it("exits with runCli's verdict when argv[1] is this module", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "event-origin-"));
+    fs.mkdirSync(path.join(dir, "foliplus", "js"), { recursive: true });
     const prev = process.exitCode;
     process.exitCode = 0;
     try {

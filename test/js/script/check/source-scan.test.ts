@@ -144,10 +144,19 @@ describe("collectSources", () => {
     }
   });
 
-  it("returns [] for a missing directory", () => {
-    expect(collectSources(path.join(os.tmpdir(), "source-scan-missing-xyz"))).toEqual(
-      [],
-    );
+  it("throws for a missing directory (an input error, not an empty tree)", () => {
+    // A silent [] here is how a guard with a wrong root passed green.
+    expect(() =>
+      collectSources(path.join(os.tmpdir(), "source-scan-missing-xyz")),
+    ).toThrow(/cannot read .*source-scan-missing-xyz/);
+  });
+
+  it("returns [] for a missing directory only on the opt-in probe path", () => {
+    expect(
+      collectSources(path.join(os.tmpdir(), "source-scan-missing-xyz"), {
+        missing: "empty",
+      }),
+    ).toEqual([]);
   });
 });
 
@@ -319,7 +328,10 @@ describe("the shared walker", () => {
     expect(
       collectSources(root, { skipDirs: new Set(["node_modules"]) }).sort(),
     ).toEqual([path.join(root, "c.ts"), path.join(root, "keep", "a.ts")].sort());
-    expect(collectSources(root).length).toBe(3);
+    // The safe default is SKIP_DIR: a caller must opt out to walk
+    // node_modules.
+    expect(collectSources(root).length).toBe(2);
+    expect(collectSources(root, { skipDirs: new Set() }).length).toBe(3);
     rmSync(root, { recursive: true, force: true });
   });
 
