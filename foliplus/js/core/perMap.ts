@@ -17,9 +17,11 @@ interface UnloadHost {
 }
 
 interface PerMapOptions<T> {
-  /** Run when the map unloads; the entry is retired afterwards, so a later
-   *  `get` builds a fresh instance instead of resurrecting a torn-down one.
-   *  Runs at most once per instance. */
+  /** Run when the map unloads. The entry is retired and its hook unbound
+   *  before this runs, so a later `get` builds a fresh instance instead of
+   *  resurrecting a torn-down one, a rebuild accumulates no inert listener,
+   *  and a throwing hook cannot leave a half-torn entry behind. Runs at most
+   *  once per instance. */
   readonly onUnload?: (value: T) => void;
 }
 
@@ -62,8 +64,11 @@ const perMap = <M extends object, T>(
         unload = (): void => {
           // A replacement may own the map by now; only this generation runs.
           if (mounts.get(map)?.value !== value) return;
+          // Retire before the hook runs: the handler that just fired is
+          // unbound, so a rebuild cannot accumulate one inert listener per
+          // generation, and the hook sees an entry that is already gone.
+          retire(map);
           options.onUnload?.(value);
-          mounts.delete(map);
         };
         // listener-exempt: the map's own unload hook; it lives as long as the map.
         host.on("unload", unload);
