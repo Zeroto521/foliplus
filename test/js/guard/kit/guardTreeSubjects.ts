@@ -297,6 +297,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "not.toThrow alone is not a coverage claim: new occurrences are banned, exemptions need a reason and a real assertion, and the always-true resolves/rejects form is forbidden",
   "throw-prefix":
     "every production Error throw carries its module's [name] prefix via log.msg or an already-prefixed message; pure model/resolve invariants are an exact, stale-checked allowlist",
+  "silent-catch-attribution":
+    "every catch in core/layer that neither rethrows, reports through the module logger nor hands the error on is a reviewed, stale-checked entry; a new silent catch is RED",
   "no-direct-console":
     "console output exists only in platform/log.ts; every other production module reports through a Logger",
   "no-generic-logger-name":
