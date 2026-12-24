@@ -10,8 +10,10 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   InputError,
+  isPlainObject,
   readJson,
   readJsonOr,
+  readStdinJson,
   readTextOr,
 } from "#script/build/read-input.mjs";
 
@@ -126,5 +128,56 @@ describe("InputError", () => {
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe("InputError");
     expect(error.message).toBe("cannot read gone.json");
+  });
+});
+
+describe("readStdinJson", () => {
+  const stdin = (text: string) => (fd: number, encoding: string) => {
+    expect(fd).toBe(0);
+    expect(encoding).toBe("utf8");
+    return text;
+  };
+
+  it("parses the piped text and keeps it for the fingerprint", () => {
+    expect(readStdinJson(stdin('{"a":1}'))).toEqual({
+      text: '{"a":1}',
+      value: { a: 1 },
+    });
+  });
+
+  it("names a malformed pipe instead of throwing", () => {
+    // The CLIs advertise "default: stdin", so a bad pipe is an input failure
+    // like any other — one sentence, never a SyntaxError.
+    expect(readStdinJson(stdin("{bad"))).toEqual({
+      error: "stdin is not valid JSON",
+    });
+  });
+
+  it("names an empty pipe instead of throwing", () => {
+    expect(readStdinJson(stdin(""))).toEqual({ error: "stdin is not valid JSON" });
+  });
+
+  it("names a pipe that cannot be read", () => {
+    const broken = () => {
+      throw new Error("EIO");
+    };
+    expect(readStdinJson(broken)).toEqual({ error: "cannot read stdin" });
+  });
+
+  it("uses the caller's label in the sentence", () => {
+    expect(readStdinJson(stdin("{bad"), "the piped dump")).toEqual({
+      error: "the piped dump is not valid JSON",
+    });
+  });
+});
+
+describe("isPlainObject", () => {
+  it("accepts an object and rejects null, arrays and primitives", () => {
+    expect(isPlainObject({})).toBe(true);
+    expect(isPlainObject({ a: 1 })).toBe(true);
+    expect(isPlainObject(null)).toBe(false);
+    expect(isPlainObject([])).toBe(false);
+    expect(isPlainObject(5)).toBe(false);
+    expect(isPlainObject("x")).toBe(false);
   });
 });

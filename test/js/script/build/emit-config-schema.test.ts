@@ -797,6 +797,38 @@ describe("main", () => {
   );
 
   it(
+    "reports a dump that is not a schema dump instead of a TypeError",
+    async () => {
+      // Parses but the wrong shape: buildConfigSchema reads `common` and
+      // `controls` unconditionally, so `{}` / `null` used to escape as a
+      // TypeError. Each shape must name itself on one line.
+      withTmp();
+      const shapes = ["{}", "null", "[]", "5", '{"common":{}}'];
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
+        throw new Error("exit:1");
+      });
+      try {
+        for (const shape of shapes) {
+          writeFileSync(jsonPath, shape, "utf-8");
+          errorSpy.mockClear();
+          await expect(main({ json: jsonPath, out: outPath } as any)).rejects.toThrow(
+            "exit:1",
+          );
+          const printed = errorSpy.mock.calls.join("\n");
+          expect(printed).toContain(`${jsonPath}: not a foliplus schema dump`);
+          expect(printed).not.toContain("TypeError");
+        }
+        expect(exitSpy).toHaveBeenCalledTimes(shapes.length);
+      } finally {
+        errorSpy.mockRestore();
+        exitSpy.mockRestore();
+      }
+    },
+    SLOW,
+  );
+
+  it(
     "verify reports a stale embedded SCHEMA_FINGERPRINT and exits 1",
     async () => {
       withTmp();
@@ -887,7 +919,8 @@ describe("main", () => {
       try {
         const mod = await import("#script/build/emit-config-schema.mjs");
         await mod.main({ out: outPath } as any);
-        expect(readFileSyncMock).toHaveBeenCalledWith(0, "utf-8");
+        // The shared stdin reader uses the same "utf8" spelling as readTextOr.
+        expect(readFileSyncMock).toHaveBeenCalledWith(0, "utf8");
         // Write mode emits only config-schema.ts — the fingerprint is embedded
         // in the file itself, so no stamp is written beside it.
         expect(writeFileSyncMock).toHaveBeenCalledTimes(1);
@@ -896,6 +929,56 @@ describe("main", () => {
         vi.doUnmock("fs");
         vi.doUnmock("prettier");
         vi.resetModules();
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+    SLOW,
+  );
+
+  it(
+    "reports malformed stdin instead of a SyntaxError",
+    async () => {
+      // The usage advertises "default: stdin", so a malformed pipe is a real
+      // input path — it must report one line, not a JSON.parse stack.
+      const tmp = mkdtempSync(join(tmpdir(), "config-schema-stdin-bad-"));
+      const outPath = join(tmp, "config-schema.ts");
+      const readFileSyncMock = vi.fn((p: number | string) =>
+        p === 0 ? "{not json" : "",
+      );
+      const writeFileSyncMock = vi.fn();
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
+        throw new Error("exit:1");
+      });
+      vi.doMock("fs", () => ({
+        default: {
+          existsSync,
+          readFileSync: readFileSyncMock,
+          writeFileSync: writeFileSyncMock,
+        },
+        existsSync,
+        readFileSync: readFileSyncMock,
+        writeFileSync: writeFileSyncMock,
+      }));
+      vi.doMock("prettier", () => ({
+        resolveConfig: vi.fn().mockResolvedValue(null),
+        format: vi.fn().mockResolvedValue("formatted"),
+      }));
+      vi.resetModules();
+      try {
+        const mod = await import("#script/build/emit-config-schema.mjs");
+        await expect(mod.main({ out: outPath } as never)).rejects.toThrow("exit:1");
+        expect(exitSpy).toHaveBeenCalledWith(1);
+        const printed = errorSpy.mock.calls.join("\n");
+        expect(printed).toContain("stdin is not valid JSON");
+        expect(printed).not.toContain("SyntaxError");
+        expect(writeFileSyncMock).not.toHaveBeenCalled();
+      } finally {
+        vi.doUnmock("fs");
+        vi.doUnmock("prettier");
+        vi.resetModules();
+        errorSpy.mockRestore();
+        exitSpy.mockRestore();
         rmSync(tmp, { recursive: true, force: true });
       }
     },

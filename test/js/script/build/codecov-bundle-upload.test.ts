@@ -323,6 +323,18 @@ describe("runUpload", () => {
     ).rejects.toThrow(/bundle-metafile\.json is not valid JSON/);
   });
 
+  it("names a metafile without outputs instead of a stack", async () => {
+    // Valid JSON, wrong shape: buildCodecovPayload requires `outputs`, and its
+    // Error used to reach the CLI's catch-all as a raw object.
+    tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-"));
+    for (const shape of ["{}", "[]"]) {
+      writeFileSync(resolve(tmp, "bundle-metafile.json"), shape);
+      await expect(
+        runUpload({ root: tmp, out: "payload.json", env: {}, event: null }),
+      ).rejects.toThrow(/metafile has no "outputs" object/);
+    }
+  });
+
   it("presigns and PUTs when a token is present", async () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-"));
     writeMetafile(tmp);
@@ -487,6 +499,20 @@ describe("CLI entry", () => {
     const printed = error.mock.calls.join("\n");
     expect(printed).toContain("bundle-metafile.json is not valid JSON");
     expect(printed).not.toContain("SyntaxError");
+  });
+
+  it("prints a metafile shape failure as one line and exits 1", async () => {
+    tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
+    writeFileSync(resolve(tmp, "bundle-metafile.json"), "{}");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(
+      main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]),
+    ).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    const printed = error.mock.calls.join("\n");
+    expect(printed).toContain('metafile has no "outputs" object');
+    expect(printed).not.toContain("    at ");
   });
 
   it("uploads and reports when a token is present", async () => {

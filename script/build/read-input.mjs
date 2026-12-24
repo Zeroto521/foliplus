@@ -53,6 +53,23 @@ const readJsonOr = (file, read = readFileSync) => {
 };
 
 /**
+ * Parse one JSON input text under the two contract sentences, named by `label`
+ * (`<file>` or `stdin`). Shared so a file input and the stdin input cannot word
+ * the same failure differently.
+ *
+ * @param {string} text
+ * @param {string} label
+ * @returns {{ text: string, value: unknown } | { error: string }}
+ */
+const parseJsonText = (text, label) => {
+  try {
+    return { text, value: JSON.parse(text) };
+  } catch {
+    return { error: `${label} is not valid JSON` };
+  }
+};
+
+/**
  * Read and JSON-parse a file without throwing, keeping the failure reason.
  *
  * Returns the text as well as the value: a caller that hashes the dump (the
@@ -68,12 +85,26 @@ const readJsonOr = (file, read = readFileSync) => {
  */
 const readJson = (file, read = readFileSync) => {
   const text = readTextOr(file, read);
-  if (text === null) return { error: `cannot read ${file}` };
+  return text === null ? { error: `cannot read ${file}` } : parseJsonText(text, file);
+};
+
+/**
+ * Read and JSON-parse the dump piped on stdin (fd 0), under the same two
+ * sentences as `readJson`. Both CLIs advertise "default: stdin", so an empty or
+ * malformed pipe is a bad input like any other — not a SyntaxError stack.
+ *
+ * @param {(fd: number, encoding: string) => string} [read] injectable for tests
+ * @param {string} [label] source name used in the failure sentence
+ * @returns {{ text: string, value: unknown } | { error: string }}
+ */
+const readStdinJson = (read = readFileSync, label = "stdin") => {
+  let text;
   try {
-    return { text, value: JSON.parse(text) };
+    text = read(0, "utf8");
   } catch {
-    return { error: `${file} is not valid JSON` };
+    return { error: `cannot read ${label}` };
   }
+  return parseJsonText(text, label);
 };
 
 /**
@@ -89,4 +120,14 @@ class InputError extends Error {
   }
 }
 
-export { InputError, readJson, readJsonOr, readTextOr };
+/**
+ * A JSON object — not null, not an array. The shared shape check for a parsed
+ * input that must be a dump/metafile object: reading succeeded but the value is
+ * not the shape the caller renders, which is a bad input, not a crash.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+const isPlainObject = value =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+export { InputError, isPlainObject, readJson, readJsonOr, readStdinJson, readTextOr };

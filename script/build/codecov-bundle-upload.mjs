@@ -26,7 +26,7 @@ import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { buildCodecovPayload, payloadToJson } from "./codecov-bundle-report.mjs";
 import { FAIL, OK, WARN } from "./glyph.mjs";
-import { InputError, readJson } from "./read-input.mjs";
+import { InputError, isPlainObject, readJson } from "./read-input.mjs";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 
@@ -229,8 +229,17 @@ const runUpload = async ({
       `${input.error}. Generate it with: npm run build:sonda (it writes bundle-metafile.json at the repo root)`,
     );
   }
+  // A metafile that parses but is not an esbuild metafile (`{}`, a list) is a
+  // bad input too: buildCodecovPayload requires `outputs`, and its Error would
+  // otherwise surface as a stack through the CLI's catch-all.
+  const parsedMetafile = input.value;
+  if (!isPlainObject(parsedMetafile) || !isPlainObject(parsedMetafile.outputs)) {
+    throw new InputError(
+      `${metafilePath}: metafile has no "outputs" object. Generate it with: npm run build:sonda (it writes bundle-metafile.json at the repo root)`,
+    );
+  }
   const payload = buildCodecovPayload({
-    metafile: input.value,
+    metafile: parsedMetafile,
     root,
     bundleName,
   });

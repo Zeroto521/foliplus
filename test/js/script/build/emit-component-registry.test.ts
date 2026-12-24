@@ -1,7 +1,7 @@
 // test/js/script/build/emit-component-registry.test.ts
 // The generated control roster: one entry per Python control, key === value,
 // and a stale committed file fails the verify mode instead of passing silently.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -203,5 +203,74 @@ describe("main", () => {
     const printed = error.mock.calls.join("\n");
     expect(printed).toContain(`${json}: schema dump has no \`controls\` object`);
     expect(printed).not.toContain("    at ");
+  });
+
+  it("reads a dump from stdin when --json is omitted", async () => {
+    // The usage advertises "default: stdin", so the stdin path is a real input
+    // path and must render the roster exactly like the file path.
+    tmp ??= mkdtempSync(join(tmpdir(), "component-registry-"));
+    const out = join(tmp, "componentRegistry.ts");
+    const readFileSyncMock = vi.fn((p: number | string) =>
+      p === 0 ? JSON.stringify(dump(["MeasureControl"])) : "",
+    );
+    const writeFileSyncMock = vi.fn();
+    vi.doMock("fs", () => ({
+      default: {
+        existsSync,
+        readFileSync: readFileSyncMock,
+        writeFileSync: writeFileSyncMock,
+      },
+      existsSync,
+      readFileSync: readFileSyncMock,
+      writeFileSync: writeFileSyncMock,
+    }));
+    vi.doMock("prettier", () => ({
+      resolveConfig: vi.fn().mockResolvedValue(null),
+      format: vi.fn().mockResolvedValue("formatted"),
+    }));
+    vi.resetModules();
+    try {
+      const mod = await import("#script/build/emit-component-registry.mjs");
+      await mod.main({ out } as never);
+      expect(readFileSyncMock).toHaveBeenCalledWith(0, "utf8");
+      expect(writeFileSyncMock).toHaveBeenCalledWith(out, "formatted", "utf-8");
+    } finally {
+      vi.doUnmock("fs");
+      vi.doUnmock("prettier");
+      vi.resetModules();
+    }
+  });
+
+  it("reports a malformed stdin dump instead of a SyntaxError", async () => {
+    tmp ??= mkdtempSync(join(tmpdir(), "component-registry-"));
+    const out = join(tmp, "componentRegistry.ts");
+    const readFileSyncMock = vi.fn((p: number | string) =>
+      p === 0 ? "{not json" : "",
+    );
+    vi.doMock("fs", () => ({
+      default: { existsSync, readFileSync: readFileSyncMock, writeFileSync: vi.fn() },
+      existsSync,
+      readFileSync: readFileSyncMock,
+      writeFileSync: vi.fn(),
+    }));
+    vi.doMock("prettier", () => ({
+      resolveConfig: vi.fn().mockResolvedValue(null),
+      format: vi.fn().mockResolvedValue("formatted"),
+    }));
+    vi.resetModules();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    try {
+      const mod = await import("#script/build/emit-component-registry.mjs");
+      await expect(mod.main({ out } as never)).rejects.toThrow("exit:1");
+      expect(exit).toHaveBeenCalledWith(1);
+      const printed = error.mock.calls.join("\n");
+      expect(printed).toContain("stdin is not valid JSON");
+      expect(printed).not.toContain("SyntaxError");
+    } finally {
+      vi.doUnmock("fs");
+      vi.doUnmock("prettier");
+      vi.resetModules();
+    }
   });
 });
