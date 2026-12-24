@@ -32,9 +32,14 @@ const ROOT_BASES = 300;
 const WAKEUP_ROUNDS = 3;
 const SAMPLE_ROUNDS = 7;
 
-/** Hang detector for the 2000-node resolve median, not a slowdown bar:
- *  measured 120 ms idle and 550 ms under load. Update when the fixture or the
- *  resolve pipeline changes. */
+/** Hang detector for the 2000-node resolve median, not a slowdown bar.
+ *  Calibration history: this call measured 120 ms idle and 550 ms under load
+ *  before the resolve stopped scanning the node map once per parent; with the
+ *  per-resolve children index it measures ~4-7 ms on this box. The ceiling stays
+ *  two orders of magnitude above both on purpose - a complexity regression is
+ *  caught by the deterministic read-count guard in
+ *  test/js/core/layer/resolve/tree.reads.test.ts, not by this wall clock.
+ *  Update when the fixture or the resolve pipeline changes. */
 const RESOLVE_2000_MEDIAN_CEILING_MS = 5000;
 
 const NODE_TOTAL =
@@ -95,9 +100,8 @@ describe("perf/view resolve @2000 nodes", () => {
       }
 
       // Pathological ceiling only: the raw numbers and the three-way comparison
-      // live in the PR body, not in a machine-speed bar.
-      // This box is shared with other agents and the same call measured 120ms
-      // idle vs 550ms under load, so the bar catches a hang, not a slowdown.
+      // live in the PR body, not in a machine-speed bar. This box is shared
+      // with other agents, so the bar catches a hang rather than a slowdown.
       expect(median).toBeLessThan(RESOLVE_2000_MEDIAN_CEILING_MS);
     },
   );
