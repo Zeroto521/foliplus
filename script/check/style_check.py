@@ -59,6 +59,7 @@ INLINE_TYPE_IN_EXPORT_RE = re.compile(r"\btype\s+[A-Za-z_$][\w$]*")
 # Rule 2: plural detection whitelist (proper nouns / abbreviations / verbs).
 # Sorted; add new entries alphabetically.
 PLURAL_WHITELIST = {
+    "arg_alias",  # singular noun phrase (argument alias), not a plural
     "args",
     "base",
     "canvas",
@@ -71,6 +72,7 @@ PLURAL_WHITELIST = {
     "index",
     "js",
     "pelias",
+    "test_arg_alias",  # mirror test for arg_alias.py, not a plural
     "ts",
 }
 

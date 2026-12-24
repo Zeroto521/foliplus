@@ -536,6 +536,7 @@ class TestCheckPluralNames:
     def test_whitelisted_names_are_allowed(self):
         for name in ["pelias.ts", "focus.ts", "canvas.ts", "index.ts"]:
             assert mod.check_plural_names(name) == []
+        assert mod.check_plural_names("aliases.ts") != []
 
     def test_abbreviation_suffixes_are_whitelisted(self):
         for name in [
@@ -567,10 +568,17 @@ class TestCheckPluralNames:
         assert mod.check_plural_names("foliplus/_declaration/warnings.py") != []
         for name in (
             "foliplus/_asset.py",
+            "foliplus/_config_schema/arg_alias.py",
             "foliplus/_config_schema/__main__.py",
+            "test/python/_config_schema/test_arg_alias.py",
             "script/check/style_check.py",
         ):
             assert mod.check_plural_names(name) == []
+        assert mod.check_plural_names("foliplus/_config_schema/arg_aliases.py") != []
+        assert (
+            mod.check_plural_names("test/python/_config_schema/test_arg_aliases.py")
+            != []
+        )
 
     def test_non_ts_extension_is_allowed(self):
         assert mod.check_plural_names("files.md") == []

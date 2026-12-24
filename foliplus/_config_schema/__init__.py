@@ -62,6 +62,7 @@ Usage (Python tooling):
     python -m foliplus._config_schema --out <path>                      # file
 """
 
+from .arg_alias import FOLDER_ARG, ZOOM_RANGE_ARG
 from .derive import config_fields, derive_schema, is_json_serializable
 from .export import (
     collect_named_types,
@@ -72,7 +73,6 @@ from .export import (
     schema_to_json,
 )
 from .resolve import resolve_tag
-from .shared_arg import FOLDER_ARG, ZOOM_RANGE_ARG
 from .spec import (
     ARRAY_TAGS,
     COMMON,

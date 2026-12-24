@@ -170,7 +170,7 @@ class TestSharedArgumentAliases:
 
     def test_the_alias_base_types_and_flags_are_pinned(self):
         # The base type is what a caller sees; a nullable -> non-nullable edit
-        # inside shared_arg.py must not stay green.
+        # inside arg_alias.py must not stay green.
         assert get_args(ZOOM_RANGE_ARG)[0] == dict[str, Any] | None
         assert get_args(FOLDER_ARG)[0] == str | None
         for alias in (ZOOM_RANGE_ARG, FOLDER_ARG):
