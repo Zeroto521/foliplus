@@ -68,7 +68,9 @@ describe("perMap", () => {
     expect(seen).toEqual([a]);
     expect(slot.peek(mapA)).toBeUndefined();
     expect(slot.peek(mapB)).toBe(b);
-    // The handler stays on the fake map; a second unload must not run it again.
+    // The hook unbinds itself as it runs, so the map carries no inert listener
+    // for the generation that already unloaded.
+    expect(mapA.handlers.get("unload")?.size ?? 0).toBe(0);
     mapA.fire("unload");
     expect(seen).toEqual([a]);
   });
@@ -85,18 +87,21 @@ describe("perMap", () => {
   it("keeps a stale unload handler from an earlier generation inert", () => {
     const map = fakeMap();
     const seen: string[] = [];
-    const first = perMap((m: FakeMap) => ({ m }), {
-      onUnload: () => seen.push("old"),
+    const slot = perMap((m: FakeMap) => ({ m }), {
+      onUnload: () => seen.push("fired"),
     });
-    first.get(map);
+    slot.get(map);
+    const stale = [...(map.handlers.get("unload") ?? [])][0]!;
+    // Retire generation 1 and let generation 2 claim the same map.
+    slot.delete(map);
+    slot.get(map);
+    // A duplicate delivery of generation 1's handler must not retire the live
+    // entry, run the hook again or unbind generation 2's hook.
+    stale();
+    expect(seen).toEqual([]);
+    expect(slot.peek(map)).toBeDefined();
+    expect(map.handlers.get("unload")?.size).toBe(1);
     map.fire("unload");
-    seen.length = 0;
-    const second = perMap((m: FakeMap) => ({ m }), {
-      onUnload: () => seen.push("new"),
-    });
-    second.get(map);
-    // Both handlers are registered now; only the live owner may act.
-    map.fire("unload");
-    expect(seen).toEqual(["new"]);
+    expect(seen).toEqual(["fired"]);
   });
 });

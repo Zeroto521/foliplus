@@ -895,7 +895,7 @@ describe("map unload teardown", () => {
     expect(map.handlers.unload ?? []).toHaveLength(0);
   });
 
-  it("ignores a stale unload handler from an earlier generation", () => {
+  it("a stale generation's unload cannot retire the current owner's mount", () => {
     const map = makeMap();
     ensureHint(map);
     const stale = map.handlers.unload![0];
@@ -904,8 +904,10 @@ describe("map unload teardown", () => {
     const live = ensureHint(map);
 
     // A duplicate delivery of the previous generation's unload must not delete
-    // the new manager from `instances` or overwrite its API with the inert face.
+    // the new manager from the per-map slot or overwrite its API with the inert
+    // face: the slot's generation gate refuses the stale handler outright.
     stale();
+    expect(ensureHint(map)).toBe(live); // the slot still owns the map
     expect(live.isDestroyed).toBe(false);
     map.foliplus!.hint.set("key", "", "still live", { duration: 0 });
     expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);

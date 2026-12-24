@@ -27,13 +27,11 @@ from __future__ import annotations
 
 import math
 import numbers
-from collections.abc import Mapping
 from typing import Literal, get_args
 
 from .key import LABEL_KEY
 from .paint import _declared_hex, trim_declared_string
-from .reader import declaration_site, make_rejector
-from .warning import warn_foliplus
+from .reader import make_rejector, require_mapping, warn_declaration
 
 #: The number formats a declared format may name: the one Python declaration of
 #: the vocabulary. HeatmapControl.LABEL_FORMAT wraps this alias, so the
@@ -97,8 +95,8 @@ def normalise_label(
 
     reject = make_rejector(owner, subject, kind=LABEL_KEY, source=source)
 
-    if not isinstance(raw, Mapping):
-        reject(f"as {type(raw).__name__}; expected a mapping")
+    raw = require_mapping(raw, reject)
+    if raw is None:
         return None
 
     # key=repr keeps a mixed-type payload ({1: ..., "field": ...}) from raising
@@ -158,14 +156,20 @@ def normalise_label(
             else:
                 clamped = min(LABEL_SIZE_MAX, max(LABEL_SIZE_MIN, value))
                 if clamped != value:
-                    note = f"{owner}:{subject or '-'}:label:size:{value}"
-                    warn_foliplus(
-                        note,
-                        f"{declaration_site(owner, subject)} declares "
-                        f"{source or f'foliplus[{LABEL_KEY!r}]'} "
-                        f"with a size {value}; "
-                        f"expected {LABEL_SIZE_MIN} to {LABEL_SIZE_MAX} - "
-                        f"clamped to {clamped:g}",
+                    # A clamped size is kept, not ignored, so the verdict after
+                    # the em dash is the family's own: same note and same
+                    # sentence shape as every other rejection, one home.
+                    warn_declaration(
+                        owner,
+                        subject,
+                        kind=LABEL_KEY,
+                        reason=f"size:{value}",
+                        message=(
+                            f"with a size {value}; expected "
+                            f"{LABEL_SIZE_MIN} to {LABEL_SIZE_MAX}"
+                        ),
+                        target=source,
+                        outcome=f"clamped to {clamped:g}",
                     )
                 whole = int(clamped)
                 record["size"] = whole if clamped == whole else clamped
