@@ -70,10 +70,10 @@ describe("convergence vocabularies", () => {
 });
 
 describe("walk", () => {
-  it("returns [] for a missing dir", () => {
+  it("fails loudly for a missing dir", () => {
     const dir = mkdtempSync(join(TMP_BASE, "replay-convergence-"));
     try {
-      expect(walk(join(dir, "nope"))).toEqual([]);
+      expect(() => walk(join(dir, "nope"))).toThrow(/cannot read/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

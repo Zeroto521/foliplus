@@ -159,7 +159,7 @@ const ALLOWLIST: readonly Allowance[] = [
   },
   {
     file: "foliplus/js/core/layer/runtime/revisionStore.ts",
-    line: 33,
+    line: 31,
     reason:
       "an unknown scope is a programming error in the pure revision store; the module has no logger",
   },

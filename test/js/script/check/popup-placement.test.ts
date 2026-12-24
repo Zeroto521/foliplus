@@ -51,9 +51,9 @@ describe("walkTs", () => {
     expect(found.sort()).toEqual(["foliplus/js/core/b.ts", "foliplus/js/ui/a.ts"]);
   });
 
-  it("returns an empty list for a directory that does not exist", () => {
+  it("fails loudly for a directory that does not exist", () => {
     const root = tempRoot({});
-    expect(walkTs(path.join(root, "does-not-exist"))).toEqual([]);
+    expect(() => walkTs(path.join(root, "does-not-exist"))).toThrow(/cannot read/);
   });
 });
 

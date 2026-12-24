@@ -46,6 +46,7 @@
  * it exits 1 on any violation.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { stripComments } from "./lexical-mask.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
@@ -167,7 +168,7 @@ const scanAdapters = root => {
   return findings;
 };
 
-const scan = (root = process.cwd()) => {
+const scan = (root = repoRoot(import.meta.url)) => {
   const files = walkTs(path.join(root, JS_ROOT_REL));
   const findings = [];
   const exemptions = [];
@@ -182,7 +183,7 @@ const scan = (root = process.cwd()) => {
   return { files: files.length, findings, exemptions };
 };
 
-const main = (argv = [], root = process.cwd()) => {
+const main = (argv = [], root = repoRoot(import.meta.url)) => {
   const check = argv.includes("--check");
   const rootIdx = argv.indexOf("--root");
   if (rootIdx !== -1) root = path.resolve(argv[rootIdx + 1] ?? root);
@@ -210,7 +211,7 @@ const main = (argv = [], root = process.cwd()) => {
  * main() is exported and covered by popup-placement.test.ts; only the "am I the
  * entry module and should I process.exit" branch is untestable from a runner. */
 if (isEntry(import.meta.url, process.argv[1])) {
-  process.exit(main(process.argv.slice(2)));
+  process.exitCode = main(process.argv.slice(2));
 }
 
 export { ADAPTER_FILES, KERNEL_FILES, main, scan, scanAdapters, scanSource, walkTs };

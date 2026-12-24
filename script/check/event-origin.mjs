@@ -35,6 +35,8 @@
  *   Prints each violation as `file:line: message` and exits 1 on any.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
+import { report } from "./report.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -544,7 +546,7 @@ const findOriginDrift = (source, fileRel) => {
 };
 
 /** Scan every production .ts under foliplus/js and report violations. */
-const scan = (root = process.cwd()) => {
+const scan = (root = repoRoot(import.meta.url)) => {
   const base = path.join(root, JS_ROOT);
   // One shared walker: this guard reads TypeScript sources only.
   const files = collectSources(base, { suffixes: [".ts"] });
@@ -563,23 +565,21 @@ const scan = (root = process.cwd()) => {
 
 /** CLI entry: scan, print, exit 1 on any violation. */
 const runCli = (argv = process.argv.slice(2)) => {
-  const root = argv[0] || process.cwd();
+  const root = resolveScanRoot(argv[0], import.meta.url);
   const violations = scan(root);
-  if (violations.length === 0) {
+  const code = report("event-origin", violations, {
+    format: v => `${v.file}:${v.line}: ${v.message}`,
+  });
+  if (code === 0) {
     console.log(
       "event-origin: OK — every publish carries an origin; command layer has one publish seam; no event-emission bypass",
     );
-    return 0;
   }
-  for (const v of violations) {
-    console.log(`${v.file}:${v.line}: ${v.message}`);
-  }
-  console.log(`event-origin: ${violations.length} violation(s)`);
-  return 1;
+  return code;
 };
 
 export { findOriginDrift, scan, scanCommandSeam, scanEmissionBypass, runCli };
 
 if (isEntry(import.meta.url, process.argv[1])) {
-  process.exit(runCli());
+  process.exitCode = runCli();
 }

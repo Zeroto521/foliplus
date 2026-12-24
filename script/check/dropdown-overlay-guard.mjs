@@ -30,6 +30,8 @@
 // The one shared comment stripper in script/check (source-scan.mjs); do not
 // grow a second copy. It is a scanner aid, never a substitute for the AST below.
 import { isEntry } from "../args.mjs";
+import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
+import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -117,7 +119,10 @@ const hasOverlayProperty = obj =>
  *   it structurally instead of timing the wall clock).
  * @returns [{file, line, text, context}]
  */
-const findOverlayContractViolations = (root = process.cwd(), stats = undefined) => {
+const findOverlayContractViolations = (
+  root = repoRoot(import.meta.url),
+  stats = undefined,
+) => {
   const targets = walk(path.join(root, "foliplus", "js"));
   const hits = [];
   for (const file of targets) {
@@ -209,17 +214,16 @@ const findOverlayContractViolations = (root = process.cwd(), stats = undefined) 
 };
 
 /** CLI entry — only when executed directly, never when a test imports this. */
-const main = (root = process.cwd()) => {
+const main = (root = repoRoot(import.meta.url)) => {
   const hits = findOverlayContractViolations(root);
-  for (const h of hits) {
-    console.log(`${h.file}:${h.line}: ${h.text}`);
-  }
-  return hits.length === 0 ? 0 : 1;
+  return report("dropdown-overlay-guard", hits, {
+    format: h => `${h.file}:${h.line}: ${h.text}`,
+  });
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
   if (isEntry(pathToFileURL(selfUrl).href, entry)) {
-    process.exitCode = main(argv[0] || process.cwd());
+    process.exitCode = main(resolveScanRoot(argv[0], import.meta.url));
   }
 };
 runCli(process.argv.slice(2), process.argv[1]);

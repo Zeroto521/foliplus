@@ -55,6 +55,7 @@ import {
   formRow,
   inlineControls,
   numberInput,
+  unitOf,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readDeclaredIconColorOpacity } from "#control/LayerControl/declared/index.js";
@@ -268,8 +269,8 @@ const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => 
     max: 100,
     step: 1,
     className: CONST.CLASSES.STYLE_ICON_COLOR_OPACITY_NUMBER,
-    ariaLabel: withUnit(ui.T("style_icon_color_opacity"), ui._("foliplus.unit_pct")),
-    unitSuffix: ui._("foliplus.unit_pct"),
+    ariaLabel: withUnit(ui.T("style_icon_color_opacity"), unitOf(ui._, "pct")),
+    unitSuffix: unitOf(ui._, "pct"),
   });
   const opacityInput = opacityGroup.querySelector("input") as HTMLInputElement;
   const row = formRow(

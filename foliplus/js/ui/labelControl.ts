@@ -17,6 +17,7 @@ import {
   colorInput as formColorInput,
   numberInput as formNumberInput,
   inlineControls,
+  unitOf,
 } from "./form/form.js";
 import { FORM_CLASS } from "./form/formClassName.js";
 import { LABEL_CLASS } from "./labelClassName.js";
@@ -120,7 +121,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
           step: LABEL_SIZE.SIZE_STEP,
           className: LABEL_CLASS.STYLE_LABEL_SIZE_INPUT,
           ariaLabel: T("foliplus.label_size"),
-          unitSuffix: T("foliplus.unit_px"),
+          unitSuffix: unitOf(T, "px"),
         })
       : null;
     // Live on input, clamp on commit — same bindLive* recipe as the

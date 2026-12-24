@@ -40,7 +40,9 @@
  *   Prints each violation as file:line: message and exits 1 on any.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
+import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -257,6 +259,9 @@ const collectScriptFiles = root =>
   collectSources(path.join(root, "script"), {
     suffixes: [".mjs"],
     skipDirs: SKIP_DIR,
+    // A root without script/ is the floor's job below: it fails loud with a
+    // count instead of a read error, and the floor is what protects the walk.
+    missing: "empty",
   }).sort();
 
 /**
@@ -265,7 +270,10 @@ const collectScriptFiles = root =>
  * @param {Map<string, string>} [allowlist] file -> reason
  * @returns {{ scanned: string[], violations: {file: string, line: number, message: string}[], stale: string[] }}
  */
-const scanCliEntry = (root = process.cwd(), allowlist = ENTRY_ALLOWLIST) => {
+const scanCliEntry = (
+  root = repoRoot(import.meta.url),
+  allowlist = ENTRY_ALLOWLIST,
+) => {
   const files = collectScriptFiles(root);
   const scanned = files.map(f => path.relative(root, f).split(path.sep).join("/"));
   const raw = [];
@@ -285,11 +293,11 @@ const scanCliEntry = (root = process.cwd(), allowlist = ENTRY_ALLOWLIST) => {
  *  @param {string} [root]
  *  @param {Map<string, string>} [allowlist] injectable for the stale-entry test
  *  @returns {number} exit code */
-const main = (root = process.cwd(), allowlist = ENTRY_ALLOWLIST) => {
+const main = (root = repoRoot(import.meta.url), allowlist = ENTRY_ALLOWLIST) => {
   const { scanned, violations, stale } = scanCliEntry(root, allowlist);
   if (scanned.length < SCANNED_FILES_FLOOR) {
     console.error(
-      `cli-entry: scanned only ${scanned.length} script file(s), floor is ${SCANNED_FILES_FLOOR} — the walk is broken`,
+      `cli-entry: scanned only ${scanned.length} script file(s) under ${root}, floor is ${SCANNED_FILES_FLOOR} — the walk is broken`,
     );
     return 1;
   }
@@ -298,15 +306,14 @@ const main = (root = process.cwd(), allowlist = ENTRY_ALLOWLIST) => {
       `cli-entry: allowlist entry for ${rel} is stale (file gone or clean) — remove it`,
     );
   }
-  for (const v of violations) console.log(`${v.file}:${v.line}: ${v.message}`);
-  if (violations.length) {
-    console.error(`cli-entry: ${violations.length} violation(s)`);
-  }
-  return stale.length > 0 || violations.length > 0 ? 1 : 0;
+  const code = report("cli-entry", violations, {
+    format: v => `${v.file}:${v.line}: ${v.message}`,
+  });
+  return stale.length > 0 || code === 1 ? 1 : 0;
 };
 
 if (isEntry(import.meta.url, process.argv[1])) {
-  process.exitCode = main(process.argv[2] ?? process.cwd());
+  process.exitCode = main(resolveScanRoot(process.argv[2], import.meta.url));
 }
 
 export { ENTRY_ALLOWLIST, SCANNED_FILES_FLOOR, checkSource, main, scanCliEntry };

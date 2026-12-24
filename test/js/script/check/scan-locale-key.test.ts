@@ -16,6 +16,35 @@ import { stripComments } from "#script/check/source-scan.mjs";
 // _JS_USED_KEYS derivation. Test the pure extractors/collectors against
 // synthetic sources so a matcher regression is caught without a full repo walk.
 
+describe("walk", () => {
+  it("skips every shared ignore dir, not a hand-copied subset", () => {
+    // The walk once passed new Set(["node_modules", "dist"]) - four entries
+    // fewer than SKIP_DIR - so a locale key under coverage/ or .agents/ was
+    // scanned. The shared default owns the ignore set.
+    const dir = mkdtempSync(join(tmpdir(), "locale-walk-"));
+    try {
+      for (const name of [
+        "node_modules",
+        "dist",
+        "coverage",
+        ".agents",
+        ".venv",
+        ".git",
+      ]) {
+        mkdirSync(join(dir, name), { recursive: true });
+        writeFileSync(join(dir, name, "x.ts"), "export {};");
+      }
+      mkdirSync(join(dir, "keep"), { recursive: true });
+      writeFileSync(join(dir, "keep", "a.ts"), "export {};");
+      expect(walk(dir).map(f => f.slice(dir.length).replace(/\\/g, "/"))).toEqual([
+        "/keep/a.ts",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("prefixFor", () => {
   it("maps control/<Name>/... to the control name", () => {
     expect(prefixFor("control/LayerControl/ui.ts")).toBe("LayerControl");

@@ -3,7 +3,7 @@
 // comment. The pure checker findOriginDrift pins the rule over a source
 // string, so each case drives the checker directly against a synthetic
 // snippet (the real call sites are covered by the script's own CLI run).
-import { runCli as runScript, trapExit } from "../../fixture.js";
+import { runCli as runScript } from "../../fixture.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -459,28 +459,18 @@ describe("event-origin: scan and CLI", () => {
     }
   });
 
-  it("runCli falls back to the process working directory when argv is empty", () => {
-    // The `argv[0] || process.cwd()` default: runCli() with no explicit root
-    // scans the process working directory. Vitest workers cannot chdir, so
-    // point `process.cwd` at a clean throwaway instead — the fallback arm is
-    // what runs, not a chdir.
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "evorigin-cwd-"));
+  it("runCli defaults to the repo root, not the process working directory", () => {
+    // The old fallback was `process.cwd()`, which scanned nothing (and passed)
+    // when the caller ran from a subdirectory. Repo root is resolved from this
+    // module's own URL instead.
+    const cwd = vi.spyOn(process, "cwd");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
-      fs.mkdirSync(path.join(root, "foliplus", "js"), { recursive: true });
-      fs.writeFileSync(path.join(root, "foliplus/js", "clean.ts"), CLEAN);
-      const cwd = vi.spyOn(process, "cwd").mockReturnValue(root);
-      const log = vi.spyOn(console, "log").mockImplementation(() => {});
-      try {
-        // Pass an empty argv: the default `process.argv.slice(2)` would carry
-        // vitest's own args, and a truthy argv[0] would skip the fallback.
-        expect(runCli([])).toBe(0);
-        expect(cwd).toHaveBeenCalled();
-      } finally {
-        cwd.mockRestore();
-        log.mockRestore();
-      }
+      expect(runCli([])).toBe(0);
+      expect(cwd).not.toHaveBeenCalled();
     } finally {
-      fs.rmSync(root, { recursive: true, force: true });
+      cwd.mockRestore();
+      log.mockRestore();
     }
   });
 
@@ -514,6 +504,7 @@ describe("event-origin: scan and CLI", () => {
       fs.mkdirSync(path.join(root, "foliplus", "js"), { recursive: true });
       fs.writeFileSync(path.join(root, "foliplus/js", "bad.ts"), BAD);
       const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
       try {
         expect(runCli([root])).toBe(1);
         const calls = log.mock.calls.map(c => c.join(" "));
@@ -522,9 +513,12 @@ describe("event-origin: scan and CLI", () => {
         expect(named[0]).toMatch(
           /^foliplus\/.+\.ts:\d+: (?:publish|emit)\(\) for EVENTS\.LAYER_SHOWN_CHANGED must pass an origin/,
         );
-        expect(calls.some(s => s.includes("violation"))).toBe(true);
+        expect(error.mock.calls.map(c => c.join(" "))).toContain(
+          "event-origin: 1 violation(s)",
+        );
       } finally {
         log.mockRestore();
+        error.mockRestore();
       }
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
@@ -690,16 +684,18 @@ describe("event-origin: emission funnel", () => {
 describe("CLI entry", () => {
   it("exits with runCli's verdict when argv[1] is this module", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "event-origin-"));
-    trapExit();
+    fs.mkdirSync(path.join(dir, "foliplus", "js"), { recursive: true });
+    const prev = process.exitCode;
+    process.exitCode = 0;
     try {
-      await expect(
-        runScript("#script/check/event-origin.mjs", [
-          "node",
-          path.resolve(process.cwd(), "script/check/event-origin.mjs"),
-          dir,
-        ]),
-      ).rejects.toThrow("exit:0");
+      await runScript("#script/check/event-origin.mjs", [
+        "node",
+        path.resolve(process.cwd(), "script/check/event-origin.mjs"),
+        dir,
+      ]);
+      expect(process.exitCode).toBe(0);
     } finally {
+      process.exitCode = prev;
       vi.restoreAllMocks();
       fs.rmSync(dir, { recursive: true, force: true });
     }

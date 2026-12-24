@@ -562,53 +562,50 @@ describe("LayerController", () => {
     });
 
     it("dataChanged is the single layer revision bump and publishes the content-change event", () => {
-      layerMod.revisionStore.clear();
       const bus = map.foliplus!.events;
       const handler = vi.fn();
       bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
-      manager.registerLayer({ id: "alpha", name: "Alpha", layer: { options: {} } });
-      manager.dataChanged("alpha");
-      expect(layerMod.revisionStore.get("layer:alpha", manager.map)).toBe(1);
+      manager.registerLayer({ id: "alpha-rev", name: "Alpha", layer: { options: {} } });
+      manager.dataChanged("alpha-rev");
+      expect(layerMod.revisionStore.get("layer:alpha-rev", manager.map)).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith(
-        { id: "alpha" },
+        { id: "alpha-rev" },
         {
           origin: { kind: "programmatic", via: "self" },
           revision: expect.any(Number),
         },
       );
-      manager.dataChanged("alpha");
-      expect(layerMod.revisionStore.get("layer:alpha", manager.map)).toBe(2);
+      manager.dataChanged("alpha-rev");
+      expect(layerMod.revisionStore.get("layer:alpha-rev", manager.map)).toBe(2);
     });
 
     it("the count cache follows the funnel revision, not a private version map", () => {
-      layerMod.revisionStore.clear();
       let count = 2;
       manager.registerLayer({
-        id: "cnt",
+        id: "cnt-rev",
         name: "Count",
         layer: { options: {} },
         featureCountProvider: () => count,
       });
-      expect(manager.getFeatureCount("cnt")).toBe(2);
+      expect(manager.getFeatureCount("cnt-rev")).toBe(2);
       count = 7;
-      expect(manager.getFeatureCount("cnt")).toBe(2); // cached at same revision
-      manager.dataChanged("cnt");
-      expect(manager.getFeatureCount("cnt")).toBe(7);
+      expect(manager.getFeatureCount("cnt-rev")).toBe(2); // cached at same revision
+      manager.dataChanged("cnt-rev");
+      expect(manager.getFeatureCount("cnt-rev")).toBe(7);
       expect((manager as any).countDataVersion).toBeUndefined();
     });
 
     it("refreshCount is one bump and one content event", () => {
-      layerMod.revisionStore.clear();
       const bus = map.foliplus!.events;
       const handler = vi.fn();
       bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
-      manager.registerLayer({ id: "once", name: "Once", layer: { options: {} } });
-      manager.refreshCount("once");
-      expect(layerMod.revisionStore.get("layer:once", manager.map)).toBe(1);
+      manager.registerLayer({ id: "once-rev", name: "Once", layer: { options: {} } });
+      manager.refreshCount("once-rev");
+      expect(layerMod.revisionStore.get("layer:once-rev", manager.map)).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith(
-        { id: "once" },
+        { id: "once-rev" },
         {
           origin: { kind: "programmatic", via: "self" },
           revision: expect.any(Number),

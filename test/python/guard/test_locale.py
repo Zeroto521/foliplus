@@ -37,6 +37,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SCANNER = _REPO_ROOT / "script" / "check" / "scan-locale-key.mjs"
 
 _DYNAMIC_SUPPLEMENT: set[str] = {
+    # ui/form/form.ts UNIT_LABEL_KEY: the scanner reads T()/_() calls, not
+    # object property values (its documented gap), so the unit words are
+    # dynamic from its point of view.
+    "foliplus.unit_px",
+    "foliplus.unit_pct",
     # core/layer/api.ts — T() is caller-provided; the scanner cannot derive
     # the component prefix for shared modules.
     "ExportControl.no_layercontrol",

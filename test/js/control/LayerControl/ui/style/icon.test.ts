@@ -214,7 +214,7 @@ describe("ICON_DIMENSION.row", () => {
   it("shows the unavailable state when the author glyph is not painted", () => {
     // A mixed group (marker + polygon): the walk must skip the polygon leaf
     // (no setIcon) and continue to the marker. The marker's author declares a
-    // name outside the set, so authorGlyphName stays null and the trigger
+    // name outside the set, so declaredAuthorGlyphName stays null and the trigger
     // shows the author-original label.
     const poly = makePoly();
     const marker = makeMarker(
@@ -255,7 +255,7 @@ describe("ICON_DIMENSION.row", () => {
   });
 
   it("shows the author glyph name when a marker declares a known glyph", () => {
-    // The marker's author icon.options.icon is a valid FA6 name: authorGlyphName
+    // The marker's author icon.options.icon is a valid FA6 name: declaredAuthorGlyphName
     // walks and returns it, so the trigger previews that glyph (not the label).
     const author = makeAuthorIcon();
     author.options = { ...author.options, icon: "star" };

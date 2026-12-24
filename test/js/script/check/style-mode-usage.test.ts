@@ -206,8 +206,8 @@ describe("style-mode-usage CLI dispatch and edge cases", () => {
     expect(kinds).toEqual([]);
   });
 
-  it("walk returns [] on a missing directory", () => {
-    expect(walk("C:/no-such-dir-xyz")).toEqual([]);
+  it("walk fails loudly on a missing directory", () => {
+    expect(() => walk("C:/no-such-dir-xyz")).toThrow(/cannot read/);
   });
 
   it("main --check-legacy-alias returns 0 on a clean tree", () => {

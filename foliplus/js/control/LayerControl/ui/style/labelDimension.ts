@@ -41,6 +41,7 @@ import {
   inlineControls,
   numberFormatOptions,
   selectInput,
+  unitOf,
   writeSelectValue,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -113,8 +114,8 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     max: LABEL_SIZE.SIZE_MAX,
     step: LABEL_SIZE.SIZE_STEP,
     className: CONST.CLASSES.STYLE_LABEL_SIZE_INPUT,
-    ariaLabel: withUnit(ui._("foliplus.label_size"), ui._("foliplus.unit_px")),
-    unitSuffix: ui._("foliplus.unit_px"),
+    ariaLabel: withUnit(ui._("foliplus.label_size"), unitOf(ui._, "px")),
+    unitSuffix: unitOf(ui._, "px"),
   }) as HTMLInputElement;
 
   const formatOpts = numberFormatOptions(fmtLabel);

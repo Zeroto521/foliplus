@@ -3,11 +3,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { revisionStore } from "#core/layer/index.js";
 
 /** Opaque per-map identity tokens: the store never inspects them. */
-const mapA = {};
-const mapB = {};
+let mapA: object;
+let mapB: object;
 
 describe("revisionStore", () => {
-  beforeEach(() => revisionStore.clear());
+  // Fresh owner tokens per test: the store is page-global, so isolation comes
+  // from a new owner, never from resetting production state.
+  beforeEach(() => {
+    mapA = {};
+    mapB = {};
+  });
 
   it("starts at zero for every layer scope", () => {
     expect(revisionStore.get("layer:a", mapA)).toBe(0);
@@ -22,14 +27,14 @@ describe("revisionStore", () => {
     expect(revisionStore.get("layer:b", mapA)).toBe(1);
   });
 
-  it("delete resets one scope and clear resets everything", () => {
+  it("delete resets one scope and leaves its siblings", () => {
     revisionStore.bump("layer:a", mapA);
     revisionStore.bump("layer:b", mapA);
     revisionStore.delete("layer:a", mapA);
     expect(revisionStore.get("layer:a", mapA)).toBe(0);
     expect(revisionStore.get("layer:b", mapA)).toBe(1);
-    revisionStore.clear();
-    expect(revisionStore.get("layer:b", mapA)).toBe(0);
+    // A fresh owner is the isolation boundary; there is no global reset.
+    expect(revisionStore.get("layer:b", {})).toBe(0);
   });
 
   it("keeps another map's revision when one map forgets a shared layer (R4)", () => {

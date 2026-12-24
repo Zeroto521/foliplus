@@ -4,6 +4,12 @@
 // leaves a stale entry (the registry validator fails), and a new container must
 // be registered or exempted with a reason. The list is data only; the scanner
 // and the rules live in invariantRegistry.ts.
+//
+// An exemption is one of three kinds, and the reason says which: an ownership
+// book (lifecycle state whose writes are paired by a protocol), an asserted
+// derived index (a source plus a mirror validated by the module's own
+// assertConsistent), or a static lookup table built once at load. "Not a
+// derived cache" alone is not a reason - it hides which of the three it is.
 
 /** A container deliberately outside the registry. Burn-down: a gone one is stale. */
 type CacheExemption = {
@@ -175,11 +181,13 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
   },
   {
     cache: "foliplus/js/core/layer/model/order.ts|digitIndex",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
+    reason:
+      "static reverse lookup of DIGITS, built once at module load and only read afterwards; not mutable layer state and not a derived cache",
   },
   {
     cache: "foliplus/js/core/layer/model/order.ts|intIndex",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
+    reason:
+      "static reverse lookup of INT_DIGITS, built once at module load and only read afterwards; not mutable layer state and not a derived cache",
   },
   {
     cache: "foliplus/js/core/layer/runtime/change.ts|channels",
@@ -198,27 +206,33 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
   },
   {
     cache: "foliplus/js/core/layer/runtime/pane.ts|this.childOwners",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
+    reason:
+      "ownership book: child layer stamp -> owning parent stamp, written by rememberChildOwnership and deleted by the matching forget paths; not a derived cache",
   },
   {
     cache: "foliplus/js/core/layer/runtime/pane.ts|this.paneSpecs",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
+    reason:
+      "ownership book: pane name -> registered spec, written by registerPaneSpecs and deleted with the pane; not a derived cache",
   },
   {
     cache: "foliplus/js/core/layer/runtime/paneLedger.ts|this.leasesByName",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
+    reason:
+      "ownership book: pane name -> live lease, written only by the ledger's acquire/release protocol; not a derived cache",
   },
   {
     cache: "foliplus/js/core/layer/runtime/paneLedger.ts|this.ownedNames",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
+    reason:
+      "ownership book: the names this ledger created, kept beside leasesByName by the same acquire/release protocol; not a derived cache",
   },
   {
     cache: "foliplus/js/core/layer/runtime/surfaceIndex.ts|this.byId",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
+    reason:
+      "asserted derived index: the authoritative id -> surface direction, with the stamp edge derived from it; both directions are checked by SurfaceIndex.assertConsistent(registryIds), not by an invalidation",
   },
   {
     cache: "foliplus/js/core/layer/runtime/surfaceIndex.ts|this.byStamp",
-    reason: "layer-scope mutable state owned by its module; not a derived cache",
+    reason:
+      "asserted derived index: L.stamp -> surface mirror written together with byId by register/delete/clear and validated by SurfaceIndex.assertConsistent(registryIds); not a cache with an invalidation",
   },
 ];
 

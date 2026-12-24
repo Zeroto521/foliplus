@@ -36,6 +36,7 @@
  *   exits 1 when any are found.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
@@ -425,7 +426,7 @@ const productionSources = root => {
 
 /** CLI entry — reads the real const.ts and feeds parseEvents into the pure
  *  checker. Only runs when executed directly, never when a test imports this. */
-const main = (root = process.cwd()) => {
+const main = (root = repoRoot(import.meta.url)) => {
   const file = path.join(root, CONST_REL);
   const docFile = path.join(root, DOC_REL);
   const rel = path.relative(root, file).split(path.sep).join("/");
@@ -476,7 +477,7 @@ const main = (root = process.cwd()) => {
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
   const invoked = isEntry(pathToFileURL(selfUrl).href, entry);
   if (!invoked) return;
-  process.exitCode = main(argv[0] ? path.resolve(argv[0]) : process.cwd());
+  process.exitCode = main(resolveScanRoot(argv[0], import.meta.url));
 };
 runCli(process.argv.slice(2), process.argv[1]);
 

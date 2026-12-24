@@ -560,7 +560,7 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
   {
     cache: "foliplus/js/core/layer/runtime/revisionStore.ts|revisions",
     owner: "revisionStore",
-    invalidate: "the single revision funnel (bump/drop/clear)",
+    invalidate: "the single revision funnel (bump/drop)",
   },
   {
     cache: "foliplus/js/core/layer/runtime/contentChange.ts|this.queued",

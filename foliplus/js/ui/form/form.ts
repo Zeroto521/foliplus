@@ -44,6 +44,19 @@ const colorInput = (opts: {
     "aria-label": opts.ariaLabel,
   });
 
+type UnitKind = "px" | "pct";
+
+/** The locale key of each unit word: the one place the key spelling lives. */
+const UNIT_LABEL_KEY = {
+  px: "foliplus.unit_px",
+  pct: "foliplus.unit_pct",
+} as const satisfies Record<UnitKind, string>;
+
+/** Translate one unit word with the caller's translator. The union is closed,
+ *  so an unknown unit is a type error rather than a runtime fallback. */
+const unitOf = (translate: (key: string) => string, unit: UnitKind): string =>
+  translate(UNIT_LABEL_KEY[unit]);
+
 /** `<input type=number>` on the shared form-number-input chrome.
  *
  *  `unitSuffix` appends a read-only unit label beside the field (e.g. "px").
@@ -215,4 +228,5 @@ export {
   LABEL_SIZE,
   numberInput,
   selectInput,
+  unitOf,
 };
