@@ -130,7 +130,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
     }
     return () => ({ kind, ...countsOf({ kind, role, key }) });
   };
-  const emitRole = (role: LayerRole): void => {
+  const emitRoleModel = (role: LayerRole): void => {
     if (seenRoles.has(role) || !rolesWithHeader(gateInput, role)) return;
     seenRoles.add(role);
     const roleFolded = effectiveRoleFolded(
@@ -228,7 +228,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
     }
     orderedRoles.push(...ROLE_ORDER);
   }
-  for (const role of orderedRoles) emitRole(role);
+  for (const role of orderedRoles) emitRoleModel(role);
   return out;
 };
 

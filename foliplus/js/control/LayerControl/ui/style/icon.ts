@@ -140,7 +140,7 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
   // the GLYPH_PREFIXES table) must come back as `fas`, not silently as the
   // coerced panel default.
   const prefix =
-    authorGlyphPrefix(ui, layerId) ?? coerceGlyphPrefix(ui.config.icon_prefix);
+    declaredAuthorGlyphPrefix(ui, layerId) ?? coerceGlyphPrefix(ui.config.icon_prefix);
   if (declared?.glyph !== undefined) {
     applyIconToLeaves(
       layer,
@@ -219,14 +219,15 @@ const currentIcon = (
   const intent = getIntent(ui, layerId, INTENT.ICON);
   return intent ? { kind: intent.kind, value: intent.value } : null;
 };
-/** The author's own glyph name when the layer's marker icon declares one
- *  (awesome-markers/Leaflet put the name in
- *  `leaf.options.icon.options.icon`). Used for the row preview only — the
- *  write semantics are unchanged: an uncovered layer keeps the author icon.
- *  Walks leaves and returns the first declared name with its syntax verdict
- *  (a valid name wins, else the first invalid declaration so a typo is never
- *  silently dropped), or null when no leaf declares a string icon name. */
-const authorGlyphName = (ui: LayerUI, layerId: string): AuthorGlyph | null => {
+/** The glyph name the row previews: the layer's foliplus icon declaration when
+ *  it has one, else the author's own marker glyph (authorGlyphNameOnLayer:
+ *  awesome-markers/Leaflet put the name in `leaf.options.icon.options.icon`).
+ *  Used for the row preview only — the write semantics are unchanged: an
+ *  uncovered layer keeps the author icon. Walks leaves and returns the first
+ *  declared name with its syntax verdict (a valid name wins, else the first
+ *  invalid declaration so a typo is never silently dropped), or null when no
+ *  leaf declares a string icon name. */
+const declaredAuthorGlyphName = (ui: LayerUI, layerId: string): AuthorGlyph | null => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
   // The declared glyph is the read-time default the row shows and Reset
@@ -238,10 +239,11 @@ const authorGlyphName = (ui: LayerUI, layerId: string): AuthorGlyph | null => {
   }
   return authorGlyphNameOnLayer(layer);
 };
-/** The author's FontAwesome family prefix for the layer (see authorGlyphPrefixOnLayer).
+/** The FontAwesome family prefix the row previews: the declared prefix when the
+ *  layer has one, else the author's marker prefix (authorGlyphPrefixOnLayer).
  *  Returns null when the layer declares no prefix — callers then fall back to
  *  the control's `icon_prefix` family (solid by default), never a hardcoded one. */
-const authorGlyphPrefix = (ui: LayerUI, layerId: string): string | null => {
+const declaredAuthorGlyphPrefix = (ui: LayerUI, layerId: string): string | null => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
   return authorGlyphPrefixOnLayer(layer);
@@ -277,8 +279,8 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     // the honest preview).
     const source = currentIcon(ui, layerId);
     const intentGlyph = source?.kind === ICON_KIND.GLYPH ? source.value : null;
-    const author = intentGlyph ? null : authorGlyphName(ui, layerId);
-    const authorPrefix = intentGlyph ? null : authorGlyphPrefix(ui, layerId);
+    const author = intentGlyph ? null : declaredAuthorGlyphName(ui, layerId);
+    const authorPrefix = intentGlyph ? null : declaredAuthorGlyphPrefix(ui, layerId);
     const value = intentGlyph ?? author?.name ?? null;
     const glyph = value ? resolveGlyph(value) : null;
     // The family a glyph renders under: a layer author's own declared prefix
@@ -530,7 +532,7 @@ const ICON_DIMENSION = defineDimension<IconIntent>({
     // actually draws. A gate-rejected surface carries no marker icon, so it
     // stays absent rather than inventing one.
     if (!getDimension(DIM.ICON)?.gate(ui, layerId)) return undefined;
-    const author = authorGlyphName(ui, layerId);
+    const author = declaredAuthorGlyphName(ui, layerId);
     return author ? { icon: { glyph: author.name } } : undefined;
   },
   row: (ui, layerId) => buildIconRow(ui, layerId) as HTMLElement,
