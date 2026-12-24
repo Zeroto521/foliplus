@@ -553,10 +553,15 @@ const extractCommentRefs = (rel: string, text: string): CommentRef[] => {
         .replace(/^`/, "")
         .replace(/`$/, "")
         .replace(/\.+$/, "");
-      if (!token || token.includes("*") || token.includes("{") || token.includes("<"))
+      if (!token || token.includes("*") || token.includes("{") || token.includes("<")) {
         continue;
-      if (token.startsWith("http")) continue;
-      if (/^\d/.test(token)) continue;
+      }
+      if (token.startsWith("http")) {
+        continue;
+      }
+      if (/^\d/.test(token)) {
+        continue;
+      }
       // Bare tier nouns (core/control, ui/style, layer/control) without a file
       // extension or further segments are prose shorthand for a tier, not a
       // file reference: only tokens carrying an extension, a ::Symbol, or a
@@ -566,8 +571,9 @@ const extractCommentRefs = (rel: string, text: string): CommentRef[] => {
         bareTier &&
         m[3] === undefined &&
         !/\.(ts|tsx|py|mjs|js|json|css|md|rst)$/.test(token)
-      )
+      ) {
         continue;
+      }
       refs.push({ file: rel, line, token, symbol: m[3] ?? null });
     }
   }
@@ -607,8 +613,9 @@ const candidateVariants = (token: string, rel: string): string[] => {
   add(`test/python/${t}`);
   add(`test/js/${t}`);
   const parts = rel.split("/");
-  for (let i = 1; i <= parts.length - 1; i++)
+  for (let i = 1; i <= parts.length - 1; i++) {
     add(`${parts.slice(0, i).join("/")}/${t}`);
+  }
   // A test/js/<chain>/ file naming tier-relative shorthand (ui/lifecycle.ts)
   // means foliplus/js/<chain>/<token>: the mirror chain, not the test chain.
   if (rel.startsWith("test/js/")) {
@@ -759,8 +766,9 @@ type SymbolCheck = (resolved: string, symbol: string) => boolean;
 const defaultResolver =
   (files: ReadonlySet<string>): Resolver =>
   (token, rel) => {
-    if (token === rel || token === rel.replace(/\.(test|gate\.test|fixture)$/, ""))
+    if (token === rel || token === rel.replace(/\.(test|gate\.test|fixture)$/, "")) {
       return rel;
+    }
     // A file header naming its own mirrored production stem (the header writes
     // test/js/.../ui/style/apply for a file at test/js/.../ui/apply.test.ts)
     // is a self-reference: same final segment as the containing file.
