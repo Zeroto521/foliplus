@@ -38,7 +38,7 @@ const isReportingCall = (call: ts.CallExpression): boolean =>
  *  no use of the caught binding (so it cannot leave through a return value or a
  *  port either). A bindingless `catch {}` that only returns a fallback is the
  *  canonical silent form this guard exists for. */
-const swallows = (clause: ts.CatchClause, sf: ts.SourceFile): boolean => {
+const swallows = (clause: ts.CatchClause): boolean => {
   const binding = clause.variableDeclaration?.name;
   const caught =
     binding !== undefined && ts.isIdentifier(binding) ? binding.text : null;
@@ -76,7 +76,7 @@ const scanSource = (
   const visit = (node: ts.Node): void => {
     if (ts.isCatchClause(node)) {
       catches += 1;
-      if (swallows(node, sf)) silent.push(siteOf(file, node, sf));
+      if (swallows(node)) silent.push(siteOf(file, node, sf));
     }
     ts.forEachChild(node, visit);
   };
