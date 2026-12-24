@@ -7,11 +7,14 @@ optional ``subject`` and ``source``) and warn once through
 de-duplicated note. This module owns that skeleton once, so the families cannot
 drift on the note format, the message shape or the warn-once family.
 
-It also owns the mode-shell parse shared by ``fill`` and ``border``. Both read
-the same two declaration shapes - a mode shell carrying a ``mode`` key, and the
-flat value form carrying a ``field`` key - and differ only in their mode words,
-their value keys and their per-mode extras. The parser keeps the exact verdicts
-and messages; each caller supplies its own vocabulary.
+It also owns the two verdicts every reader reaches before it can look at a
+value: the container gate (:func:`require_mapping` - "did the author write a
+mapping?") and the mode-shell parse shared by ``fill`` and ``border``. The
+parser reads the two declaration shapes those families share - a mode shell
+carrying a ``mode`` key, and the flat value form carrying a ``field`` key - and
+they differ only in their mode words, their value keys and their per-mode
+extras. It keeps the exact verdicts and messages; each caller supplies its own
+vocabulary.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ def warn_declaration(
     reason: str,
     message: str,
     target: str | None = None,
+    outcome: str = "ignored",
 ) -> None:
     """Report one unusable declaration value through the one warning family.
 
@@ -48,11 +52,17 @@ def warn_declaration(
     the author declared (default ``foliplus[kind]``). The two are separate
     because a reader may need a stable token while its message carries details
     (the filter reader reports ``missing-bound`` with a longer sentence).
+
+    ``outcome`` is the verdict after the em dash: ``ignored`` for a value that
+    is dropped, or the family's own consequence (the label reader reports a
+    clamped size, which is kept rather than dropped). It is a parameter so a
+    reader whose verdict is not "ignore" still spells its message here, instead
+    of hand-building a second sentence in the same shape.
     """
     warn_foliplus(
         f"{owner}:{subject or '-'}:{kind}:{reason}",
         f"{declaration_site(owner, subject)} declares "
-        f"{target or f'foliplus[{kind!r}]'} {message} - ignored",
+        f"{target or f'foliplus[{kind!r}]'} {message} - {outcome}",
     )
 
 
@@ -93,6 +103,27 @@ def make_rejector(
     return reject
 
 
+def require_mapping(raw: object, reject: Reject) -> Mapping[Any, Any] | None:
+    """Gate a declaration's container: the mapping itself, or one rejection.
+
+    Every mapping-shaped declaration answers the same first question - "did the
+    author write a mapping?" - with the same sentence, because a container of
+    the wrong type is one defect family across the package. Keeping the verdict
+    here means a reader adds a container gate by naming which mapping it wants,
+    never by re-spelling the message; a family that reports under its own
+    de-duplication token passes a reporter that supplies it.
+
+    Returns ``raw`` itself (not a copy) when it is a mapping, else ``None``
+    after exactly one rejection. An absent declaration is the CALLER's gate: a
+    reader returns early for ``None`` before it asks, so "not declared" never
+    warns.
+    """
+    if isinstance(raw, Mapping):
+        return raw
+    reject(f"as {type(raw).__name__}; expected a mapping")
+    return None
+
+
 @dataclass(frozen=True)
 class ModeShell:
     """One declaration's mode-shell vocabulary and its own two messages.
@@ -122,8 +153,8 @@ def parse_mode_shell(
     """
     if raw is None:
         return None
-    if not isinstance(raw, Mapping):
-        reject(f"as {type(raw).__name__}; expected a mapping")
+    raw = require_mapping(raw, reject)
+    if raw is None:
         return None
 
     allowed = {MODE_KEY, *shell.extra_keys, *shell.value_keys}

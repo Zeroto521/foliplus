@@ -30,7 +30,7 @@ from collections.abc import Mapping
 from .key import ICON_KEY, MARKER_KEY
 from .opacity import normalise_color_opacity
 from .paint import _declared_hex, trim_declared_string
-from .reader import make_rejector, warn_declaration
+from .reader import make_rejector, require_mapping, warn_declaration
 from .warning import expected_one_of
 
 #: The icon face sub-dimensions: canonical camelCase key -> accepted spellings
@@ -74,7 +74,10 @@ def normalise_face_keys(
     """
     if raw is None:
         return None
-    if not isinstance(raw, Mapping):
+
+    declared = source or f"foliplus[{name!r}]"
+
+    def reject_shape(message: str) -> None:
         # This reader owns its face's value shape: a non-mapping face is
         # reported here, once, and read as "not declared".
         warn_declaration(
@@ -82,9 +85,12 @@ def normalise_face_keys(
             subject,
             kind=name,
             reason="shape",
-            message=f"as {type(raw).__name__}; expected a mapping",
-            target=source or f"foliplus[{name!r}]",
+            message=message,
+            target=declared,
         )
+
+    raw = require_mapping(raw, reject_shape)
+    if raw is None:
         return None
 
     spellings = {
@@ -93,7 +99,6 @@ def normalise_face_keys(
         for spelling in accepted
     }
     canonical_names = list(keys)
-    declared = source or f"foliplus[{name!r}]"
 
     def reject_key(key: object, reason: str) -> None:
         reject = make_rejector(

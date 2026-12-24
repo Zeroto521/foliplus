@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from .key import FILTER_KEY, MEASURE_TYPE_FIELD
 from .paint import trim_declared_string
-from .reader import warn_declaration
+from .reader import require_mapping, warn_declaration
 from .warning import warn_filter
 
 #: The filter's kind discriminator (a declared filter is a range or an enum).
@@ -250,8 +250,10 @@ def normalise_layer_filter(
             target=declared,
         )
 
-    if not isinstance(raw, Mapping):
-        reject(f"as {type(raw).__name__}; expected a mapping", "shape")
+    # The shape gate reports under the filter's own "shape" token, so one
+    # container defect keeps one de-duplication note at both entry points.
+    raw = require_mapping(raw, lambda message: reject(message, "shape"))
+    if raw is None:
         return None
     raw_field = raw.get("field")
     if not isinstance(raw_field, str) or not trim_declared_string(raw_field):

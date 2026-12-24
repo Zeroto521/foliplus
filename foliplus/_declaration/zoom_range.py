@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import numbers
-from collections.abc import Mapping
 from typing import Any
 
 from .key import ZOOM_RANGE_KEY
-from .reader import make_rejector
+from .reader import make_rejector, require_mapping
 
 
 def zoom_level(raw: object) -> int | None:
@@ -51,8 +50,8 @@ def normalise_zoom_range(
 
     reject = make_rejector(owner, subject, kind=ZOOM_RANGE_KEY, source=source)
 
-    if not isinstance(raw, Mapping):
-        reject(f"as {type(raw).__name__}; expected a mapping")
+    raw = require_mapping(raw, reject)
+    if raw is None:
         return None
     # ``key=repr`` keeps a mixed-type payload (``{1: ..., "min": ...}``) from
     # raising inside ``sorted``: a malformed declaration warns, it never takes
