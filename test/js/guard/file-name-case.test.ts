@@ -1,4 +1,4 @@
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 // test/js/guard/file-name-case.test.ts — TS module filenames stay lower-camelCase; legacy PascalCase files are a burn-down allowlist.
 import { existsSync } from "node:fs";
 import { basename, relative, resolve, sep } from "node:path";

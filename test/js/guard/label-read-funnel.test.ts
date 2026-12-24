@@ -5,7 +5,7 @@
 // snapshot and the panel cannot disagree. This guard fails when a second
 // translation table (the `key: "label…"` shape the controller used to hold)
 // reappears in production code.
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

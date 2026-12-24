@@ -1,4 +1,4 @@
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 // test/js/guard/prototype-assembly — prototype methods come from explicit class bodies, not Object.assign.
 //
 // Object.assign(SomeClass.prototype, table) installs methods that the class

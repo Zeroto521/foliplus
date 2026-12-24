@@ -1,5 +1,5 @@
 // test/js/guard/row-frame-commit — panel row structure has one writer.
-import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";
+import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

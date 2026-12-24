@@ -9,8 +9,8 @@
 // without a payload arm still compiles and simply cannot be subscribed to with
 // its payload type. This guard parses the real sources with the TypeScript AST
 // and the injected controls below prove a mismatch is actually reported.
-import { walkFiles } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";

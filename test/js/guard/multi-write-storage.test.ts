@@ -2,17 +2,17 @@
 // finds written by two functions is declared with a funnel, a revision gate or
 // a precise exemption; a new second writer has to be audited instead of
 // silently becoming a second source of truth.
-import { storageDeclarationProblems } from "./shared/multiWriteAudit.js";
+import { storageDeclarationProblems } from "./kit/multiWriteAudit.js";
 import {
   STORAGE_DECLARATIONS,
   type StorageDeclaration,
-} from "./shared/multiWriteDeclarations.js";
+} from "./kit/multiWriteDeclarations.js";
 import {
   multiWriteHits,
   scanStorages,
   scannedSources,
   storageKey,
-} from "./shared/multiWriteStorage.js";
+} from "./kit/multiWriteStorage.js";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();

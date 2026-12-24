@@ -6,9 +6,9 @@
 // time, the author name silently becomes the current name and semantic queries
 // can no longer map a consumer's declaration back to its layer. This guard
 // fails on any second write site in production code.
-import { authorNameWriteSites } from "./shared/authorNameScan.js";
-import { nonVacuous } from "./shared/guardHygiene.js";
-import { walkFiles } from "./shared/source-scan.js";
+import { authorNameWriteSites } from "./kit/authorNameScan.js";
+import { nonVacuous } from "./kit/guardHygiene.js";
+import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

@@ -11,8 +11,8 @@
 // still uses a retired spelling. The retired words are legal in ordinary prose
 // (a "user action" is still a user action), so comments are stripped first and
 // only identifier/value-shaped occurrences are checked.
-import { walkFiles } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

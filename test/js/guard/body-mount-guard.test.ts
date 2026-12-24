@@ -1,4 +1,4 @@
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 // The body-mount guard: user-visible floating layers must mount on the
 // covering surface (platform/fullscreen.ts fullscreenSurface, or
 // platform/floating.ts mountFloating), never on a bare document.body.

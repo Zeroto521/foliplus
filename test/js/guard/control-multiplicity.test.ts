@@ -12,12 +12,12 @@
 // the two defaults (first-party single, public registerOwner multi) and the
 // retired LayerControl entry gate, so a silent flip is RED here rather than a
 // behaviour change discovered by a browser test.
-import { nonVacuous } from "./shared/guardHygiene.js";
+import { nonVacuous } from "./kit/guardHygiene.js";
 import {
   objectLiteralAt,
   productionSources,
   stripComments,
-} from "./shared/source-scan.js";
+} from "./kit/source-scan.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

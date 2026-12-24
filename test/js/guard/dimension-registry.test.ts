@@ -8,8 +8,8 @@
 // override order (observable in storage), the table's key set, and the fact
 // that no second hand-written table reappears elsewhere.
 import { dimensionOf } from "../control/LayerControl/ui/style/dimensionLookup.js";
-import { walkFiles, walkProductionTs } from "./shared/source-scan.js";
-import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";
+import { walkFiles, walkProductionTs } from "./kit/source-scan.js";
+import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

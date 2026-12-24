@@ -24,7 +24,7 @@
  * stale check so a future exemption must be justified and cannot outlive its
  * line; adding one without a real reason is a review decision, not a free pass.
  */
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

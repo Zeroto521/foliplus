@@ -11,7 +11,7 @@
 // or string-named property ({ ["kind"]: ..., key } or { "kind": ..., key }) is
 // not treated as a hint. Both scans are AST/text over the real tree; the
 // injected cases below keep each rule honest.
-import { walkFiles, walkProductionTs } from "./shared/source-scan.js";
+import { walkFiles, walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

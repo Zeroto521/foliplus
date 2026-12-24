@@ -18,9 +18,9 @@
 //
 // Allowed funnels:
 //   type - domain/count.ts getLayerType (lazy cache) and invalidateType (snapshot refresh)
-import { APPLY_DOMAINS } from "./shared/applyDomainRegistry.js";
-import { enclosing, sourceFile } from "./shared/ast.js";
-import { walkFiles } from "./shared/source-scan.js";
+import { APPLY_DOMAINS } from "./kit/applyDomainRegistry.js";
+import { enclosing, sourceFile } from "./kit/ast.js";
+import { walkFiles } from "./kit/source-scan.js";
 import {
   mkdirSync,
   mkdtempSync,

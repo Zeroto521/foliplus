@@ -1,7 +1,7 @@
 // test/js/guard/core-control-boundary - the tracked core/control owner table is declared and its production scans stay clean.
 //
 // Section 13.1-1 of the design note asks for one owner per concern. The table
-// lives in shared/coreControlBoundary.ts; this guard validates it and runs each
+// lives in kit/coreControlBoundary.ts; this guard validates it and runs each
 // named rule against the real foliplus/js tree. Every rule is also fed an
 // injected violation, so a scanner that stops matching cannot stay green, and
 // every allowlist entry is count-exact: a removed site is stale, not silent.
@@ -11,8 +11,8 @@ import {
   boundaryProblems,
   missingReadSeamPaths,
   ruleViolations,
-} from "./shared/coreControlBoundary.js";
-import { productionSources } from "./shared/source-scan.js";
+} from "./kit/coreControlBoundary.js";
+import { productionSources } from "./kit/source-scan.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

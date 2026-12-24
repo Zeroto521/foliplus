@@ -6,7 +6,7 @@
 // keeps every option-row consumer routed through the shared helpers and
 // fails if a bare write reappears in a consumer.
 import { repoPath } from "#test/path.js";
-import { stripComments } from "./shared/source-scan.js";
+import { stripComments } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 

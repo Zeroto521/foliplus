@@ -6,7 +6,7 @@
 // The rule is the invariant; the owner file is exempt by identity, not through
 // an allowlist entry, and the exemption is asserted non-vacuous (the file must
 // really touch console).
-import { productionSources } from "./shared/source-scan.js";
+import { productionSources } from "./kit/source-scan.js";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 

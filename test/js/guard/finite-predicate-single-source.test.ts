@@ -6,7 +6,7 @@
 // core/value/finite.ts. A second typeof-number/Number.isFinite expression, or a
 // second local isFiniteNumber binding, would let the answers drift. This guard
 // fails on either, and on a stale allowlist entry.
-import { stripComments, walkFiles } from "./shared/source-scan.js";
+import { stripComments, walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

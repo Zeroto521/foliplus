@@ -2,7 +2,7 @@
 // A new panel whose id is absent from RANK_KEY_OF_ID, a hand-filled rank at a
 // createPanel site, or a port that drops the rank all silently split the
 // Escape/press priority into a second source. This guard fails on each.
-import { stripComments, walkFiles } from "./shared/source-scan.js";
+import { stripComments, walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

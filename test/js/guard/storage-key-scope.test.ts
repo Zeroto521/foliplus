@@ -1,4 +1,4 @@
-import { walkProductionTs } from "./shared/source-scan.js";
+import { walkProductionTs } from "./kit/source-scan.js";
 import {
   mkdirSync,
   mkdtempSync,

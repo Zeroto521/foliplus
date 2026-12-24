@@ -1,5 +1,5 @@
-import { walkFiles } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 // test/js/script/check/listener-guard — static scanner that requires every
 // raw addEventListener / removeEventListener / map.on / map.once call AND
 // every property-assignment listener (`.on<event> = <handler>`) in

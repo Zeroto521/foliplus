@@ -11,7 +11,7 @@
 // public style contract (LayerAPI.setStyle) reaches it through the owner. The allowlist
 // follows the writer, not the controller; the three injected negatives prove
 // the scan can see a second call, a second writer stem and a deleted writer.
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

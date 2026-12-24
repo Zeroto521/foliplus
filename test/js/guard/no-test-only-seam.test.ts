@@ -8,8 +8,8 @@
 // non-exported class (or a module-private helper) is neither. There is no
 // allowlist on purpose: an existing seam is debt to remove, not an exception,
 // so a new one cannot be legalised by adding a row here.
-import { sourceFile } from "./shared/ast.js";
-import { productionSources } from "./shared/source-scan.js";
+import { sourceFile } from "./kit/ast.js";
+import { productionSources } from "./kit/source-scan.js";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 

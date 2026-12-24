@@ -12,8 +12,8 @@ import {
   derivedCacheProblems,
   eventChannelProblems,
   invalidationSiteProblems,
-} from "./shared/derivedCaches.js";
-import { productionSources } from "./shared/source-scan.js";
+} from "./kit/derivedCaches.js";
+import { productionSources } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

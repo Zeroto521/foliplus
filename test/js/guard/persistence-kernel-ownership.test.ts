@@ -7,8 +7,8 @@
 // from another component. The ownership matrix and the independence scan are
 // the structural form of that rule, and both have an injected-RED counterexample
 // so a renamed file cannot make them silently vacuous.
-import { jsRelativeSources } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { jsRelativeSources } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { describe, expect, it } from "vitest";
 
 const KERNEL = "core/persistence";

@@ -2,7 +2,7 @@
 //
 // A guard tree can grow while an invariant quietly loses its owner: nothing
 // compares the design note's rows with the files on disk. This meta-guard
-// validates shared/invariantRegistry.ts against the guard directory, requires
+// validates kit/invariantRegistry.ts against the guard directory, requires
 // every declared probe to report, and derives the missing #5 priority-chain
 // scan from the same table (no second guard file).
 //
@@ -11,22 +11,22 @@
 //   R1 delete one owner-guard row      -> "rejects a guarded row with no owner guard"
 //                                        + "rejects an owner guard that is not on disk"
 //   R2 a probe reports nothing        -> "declares only probes that are registered and report"
-//   R3 duplicate probe registration   -> shared/guardHygiene.test.ts "rejects a duplicate probe name"
-//   R4 mutate the returned probe list -> shared/guardHygiene.test.ts "hands out a frozen copy"
+//   R3 duplicate probe registration   -> kit/guardHygiene.test.ts "rejects a duplicate probe name"
+//   R4 mutate the returned probe list -> kit/guardHygiene.test.ts "hands out a frozen copy"
 //   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
 //   R6 delete a guard's RED self-test  -> "carries a RED marker for every guarded row"
-//                                        (shared/redMarkers.ts, with its own negative cases)
-import { CACHE_EXEMPTIONS } from "./shared/cacheExemptions.js";
-import { DERIVED_CACHES } from "./shared/derivedCaches.js";
+//                                        (kit/redMarkers.ts, with its own negative cases)
+import { CACHE_EXEMPTIONS } from "./kit/cacheExemptions.js";
+import { DERIVED_CACHES } from "./kit/derivedCaches.js";
 import {
   GLOSSARY,
   type GlossaryEntry,
   type GlossaryFamily,
   glossaryProblems,
-} from "./shared/glossaryRegistry.js";
-import { assertProbesReport, registeredGuardProbes } from "./shared/guardHygiene.js";
-import "./shared/guardProbes.js";
-import { GUARD_TREE_SUBJECTS } from "./shared/guardTreeSubjects.js";
+} from "./kit/glossaryRegistry.js";
+import { assertProbesReport, registeredGuardProbes } from "./kit/guardHygiene.js";
+import "./kit/guardProbes.js";
+import { GUARD_TREE_SUBJECTS } from "./kit/guardTreeSubjects.js";
 import {
   CACHE_REGISTRY,
   CURRENT_MILESTONE,
@@ -39,25 +39,25 @@ import {
   probeProblems,
   validateInvariantRegistry,
   validateStageInvariantRefs,
-} from "./shared/invariantRegistry.js";
-import { STORAGE_DECLARATIONS } from "./shared/multiWriteDeclarations.js";
-import { redMarkerProblems, redMarkersOf } from "./shared/redMarkers.js";
+} from "./kit/invariantRegistry.js";
+import { STORAGE_DECLARATIONS } from "./kit/multiWriteDeclarations.js";
+import { redMarkerProblems, redMarkersOf } from "./kit/redMarkers.js";
 import {
   STAGE_REGISTRY,
   type StageEntry,
   UNSTAGED_INVARIANTS,
   validateStageRegistry,
-} from "./shared/stageRegistry.js";
+} from "./kit/stageRegistry.js";
 import {
   AUDITED_OVERLAPS,
   type TableKeys,
   tableConsistencyProblems,
-} from "./shared/tableConsistency.js";
+} from "./kit/tableConsistency.js";
 import {
   TEST_STRATEGY_IDS,
   TEST_STRATEGY_REGISTRY,
   validateTestStrategyRegistry,
-} from "./shared/testStrategyRegistry.js";
+} from "./kit/testStrategyRegistry.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

@@ -1,5 +1,5 @@
-import { walkFiles } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 // test/js/guard/reveal-consumer — the reveal UI intent borrows existing scroll/highlight/duration primitives.
 //
 // The `uiIntent` words are cross-module runtime values, not a compile-time tag,

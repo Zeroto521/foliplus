@@ -7,8 +7,8 @@
 // from the parameter. A second hardcoded "fa-solid" would let a call site
 // drift from the knob and silently re-introduce the original hardcoded
 // behaviour.
-import { walkFiles } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

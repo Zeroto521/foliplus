@@ -6,7 +6,7 @@
 // invariants have no logger by design and are listed with a reason; the list is
 // exact and stale-checked so a moved or fixed throw cannot hide behind an old
 // entry.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

@@ -1,5 +1,5 @@
-import { enclosing, sourceFile } from "./shared/ast.js";
-import { walkFiles } from "./shared/source-scan.js";
+import { enclosing, sourceFile } from "./kit/ast.js";
+import { walkFiles } from "./kit/source-scan.js";
 // test/js/guard/order-write-funnel — order doc writes stay in the funnel, never a registry bypass.
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";

@@ -22,7 +22,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
-from shared.name_table import diff_name_table
+from kit.name_table import diff_name_table
 
 ROOT = Path(__file__).resolve().parents[3]
 PKG = ROOT / "foliplus"
