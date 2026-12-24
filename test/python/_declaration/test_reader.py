@@ -7,14 +7,22 @@ import warnings
 from collections.abc import Callable
 from pathlib import Path
 
+import pytest
+
 import foliplus._declaration as declaration
+from foliplus._declaration.face import normalise_icon_face
+from foliplus._declaration.fill import normalise_fill
+from foliplus._declaration.filter import normalise_layer_filter
+from foliplus._declaration.label import normalise_label
 from foliplus._declaration.reader import (
     ModeShell,
     declaration_site,
     make_rejector,
     parse_mode_shell,
+    require_mapping,
     warn_declaration,
 )
+from foliplus._declaration.zoom_range import normalise_zoom_range
 
 _SHELL = ModeShell(
     modes=("alpha", "value", "beta"),
@@ -29,6 +37,23 @@ def _warned(call: Callable[[], object]) -> list[str]:
         warnings.simplefilter("always")
         call()
     return [str(entry.message) for entry in caught]
+
+
+def _emits_the_warning(path: Path) -> bool:
+    """True when the module imports or calls ``warn_foliplus`` itself.
+
+    A docstring that merely names the channel is prose, not an emission, so the
+    check reads the AST rather than the text.
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and any(
+            alias.name == "warn_foliplus" for alias in node.names
+        ):
+            return True
+        if isinstance(node, ast.Attribute) and node.attr == "warn_foliplus":
+            return True
+    return False
 
 
 class TestRejector:
@@ -74,6 +99,97 @@ class TestRejector:
         assert messages == [
             "Owner declares foliplus['filter'] needs min and max - ignored"
         ]
+
+    def test_a_family_can_name_its_own_outcome(self) -> None:
+        messages = _warned(
+            lambda: warn_declaration(
+                "Owner",
+                "layer L",
+                kind="label",
+                reason="size:99",
+                message="with a size 99; expected 6 to 32",
+                outcome="clamped to 32",
+            )
+        )
+        # A verdict that keeps the value ("clamped to") still uses the shared
+        # sentence, so the one reader that does not ignore its value cannot
+        # grow a second message shape.
+        assert messages == [
+            "Owner: layer L declares foliplus['label'] with a size 99; "
+            "expected 6 to 32 - clamped to 32"
+        ]
+
+
+class TestMappingGate:
+    def test_a_mapping_comes_back_unchanged(self) -> None:
+        raw = {"field": "pop"}
+        assert require_mapping(raw, lambda _message: None) is raw
+
+    def test_a_container_of_the_wrong_type_is_reported_once(self) -> None:
+        rejections: list[str] = []
+        assert require_mapping("x", rejections.append) is None
+        assert rejections == ["as str; expected a mapping"]
+
+    def test_the_sentence_names_the_type_the_author_wrote(self) -> None:
+        rejections: list[str] = []
+        assert require_mapping([("min", 0)], rejections.append) is None
+        assert rejections == ["as list; expected a mapping"]
+
+    def test_absent_is_the_callers_gate_and_is_not_accepted_here(self) -> None:
+        # Readers return early for None before they ask, so "not declared" never
+        # warns; the primitive reports a None that reached it rather than
+        # pretending a missing declaration was a mapping.
+        rejections: list[str] = []
+        assert require_mapping(None, rejections.append) is None
+        assert rejections == ["as NoneType; expected a mapping"]
+
+
+class TestTheContainerVerdictIsOneSentence:
+    """Every mapping-shaped reader reports the container defect identically."""
+
+    @pytest.mark.parametrize(
+        ("read", "declared"),
+        [
+            (lambda raw: normalise_label(raw, owner="Owner"), "label"),
+            (lambda raw: normalise_zoom_range(raw, owner="Owner"), "zoom_range"),
+            (lambda raw: normalise_layer_filter(raw, owner="Owner"), "filter"),
+            (lambda raw: normalise_icon_face(raw, owner="Owner"), "icon"),
+            (lambda raw: normalise_fill(raw, owner="Owner"), "fill"),
+        ],
+    )
+    def test_each_family_says_the_same_sentence(
+        self, read: Callable[[object], object], declared: str
+    ) -> None:
+        assert _warned(lambda: read("x")) == [
+            f"Owner declares foliplus['{declared}'] as str; "
+            "expected a mapping - ignored"
+        ]
+
+
+class TestOneWarningHome:
+    def test_no_reader_emits_the_warning_itself(self) -> None:
+        """One home for the note and the sentence: reader.py, over warning.py.
+
+        A reader that reaches for ``warn_foliplus`` directly can spell its own
+        ``owner:subject:kind:reason`` note and its own "declares ... - ignored"
+        sentence, which is how eleven copies appeared before the skeleton
+        landed. The container gate and the outcome parameter exist so a reader
+        never needs to; this keeps it that way instead of trusting it.
+        """
+        package = Path(declaration.__file__).parent
+        owners = {"reader.py", "__init__.py"}
+        modules = {path.name: path for path in package.glob("*.py")}
+        # Every exemption must still be a real emitter, so an entry that stops
+        # importing the channel fails here instead of hiding nothing forever.
+        assert {
+            name for name in owners if not _emits_the_warning(modules[name])
+        } == set()
+        offenders = sorted(
+            name
+            for name, path in modules.items()
+            if name not in owners and _emits_the_warning(path)
+        )
+        assert offenders == []
 
 
 class TestModeShell:
