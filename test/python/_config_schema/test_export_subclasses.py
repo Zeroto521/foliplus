@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import gc
 from typing import Any, cast
 
-from foliplus import BaseControl
+from foliplus import BaseControl, ScaleControl
 from foliplus._config_schema import derive_schema
 from foliplus._config_schema.export import all_subclasses, derived_control_schemas
+
+from .helper import make_indirect_control
 
 
 class TestAllSubclasses:
@@ -101,3 +104,28 @@ class TestDerivedControlSchemas:
         names = [name for name, _ in derived_control_schemas(BaseControl)]
         assert names == sorted(set(names))
         assert "ScaleControl" in names
+
+
+class TestIndirectControlEndToEnd:
+    """A real control subclass reaches the dump with its own derived fields."""
+
+    def test_indirect_control_is_exported_with_its_fields(self) -> None:
+        cls = make_indirect_control(ScaleControl)
+        try:
+            # __init_subclass__ derives the tuple for indirect controls too.
+            assert cls._config_fields == ("show_zoom", "indirect_probe")
+            schemas = dict(derived_control_schemas(BaseControl))
+            assert list(schemas["IndirectProbeControl"]) == [
+                "show_zoom",
+                "indirect_probe",
+            ]
+        finally:
+            del cls
+            # A class references itself through ``__mro__``, so refcounting
+            # alone cannot free it; collect before asserting it is gone.
+            gc.collect()
+        # The probe is only weakly held by its parent's subclass list: dropping
+        # the test's reference removes it, so no later test sees a 9th control.
+        assert "IndirectProbeControl" not in {
+            c.__name__ for c in all_subclasses(BaseControl)
+        }
