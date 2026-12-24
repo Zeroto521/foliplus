@@ -314,7 +314,7 @@ const main = (
 // every branch inside main() is already driven through its injectable args.
 /* v8 ignore next 2 */
 if (isEntry(import.meta.url, process.argv[1])) {
-  process.exit(main());
+  process.exitCode = main();
 }
 
 export {

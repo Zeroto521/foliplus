@@ -3,6 +3,7 @@
 // that were renamed to semantic names. The CLI exits 1 when any hit remains.
 import { isEntry } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
+import { report } from "./report.mjs";
 import { collectSources } from "./source-scan.mjs";
 import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -31,9 +32,7 @@ const scan = (root = repoRoot(import.meta.url)) => {
 /** CLI verdict: 1 when a renamed identifier returned, else 0. */
 const main = (root = repoRoot(import.meta.url)) => {
   const hits = scan(root);
-  for (const hit of hits) console.log(hit);
-  console.log(`underscore-prefix hits=${hits.length}`);
-  return hits.length ? 1 : 0;
+  return report("underscore-prefix-scan", hits);
 };
 
 export { main, scan };

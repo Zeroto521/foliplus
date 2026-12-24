@@ -27,6 +27,7 @@
  */
 import { isEntry } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
+import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -181,8 +182,9 @@ const findConvergenceViolations = (root = repoRoot(import.meta.url)) => {
 
 const main = (root = repoRoot(import.meta.url)) => {
   const hits = findConvergenceViolations(root);
-  for (const h of hits) console.log(`${h.file}:${h.line}: ${h.text}`);
-  return hits.length ? 1 : 0;
+  return report("replay-convergence", hits, {
+    format: h => `${h.file}:${h.line}: ${h.text}`,
+  });
 };
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {

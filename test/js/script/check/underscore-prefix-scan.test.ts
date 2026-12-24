@@ -46,7 +46,7 @@ describe("underscore-prefix scan", () => {
     });
     expect(run.status).toBe(1);
     expect(run.stdout).toContain("foliplus/js/a.ts :: _index");
-    expect(run.stdout).toContain("underscore-prefix hits=1");
+    expect(run.stderr).toContain("underscore-prefix-scan: 1 violation(s)");
   });
 
   afterEach(() => {
