@@ -143,10 +143,11 @@ export const SHARED_SHAPES: readonly SharedShape[] = [
 
 /** Where a file may legitimately declare a shared shape itself.
  *
- *  `reason` is required and must say why the shared answer does not fit;
- *  `declares` is the shape's own definition still present (or `delegatesTo`
- *  names the shared primitive it calls) so an exception can never outlive the
- *  code it excuses. */
+ *  `reason` is required and must say why the shared answer does not fit. The
+ *  entry is asserted against the real source: the file must still declare the
+ *  shape (a stale entry is red), and when `delegatesTo` is set it must still
+ *  call that shared primitive, so an exception can never outlive the code it
+ *  excuses. */
 export type ShapeException = {
   readonly shape: string;
   readonly file: string;
@@ -188,7 +189,7 @@ export const SHAPE_EXCEPTIONS: readonly ShapeException[] = [
     shape: "stripComments",
     file: "test/js/guard/order-source.test.ts",
     reason:
-      "hand-written comment-only scanner; retained because the shared stripComments lives in script/check and this file's pins were computed against its own scanner (B2)",
+      "hand-written comment-only scanner; retained because its pins were computed against this scanner and the shared stripComments is a re-export of the script/check implementation",
   },
   {
     shape: "productionSources",
