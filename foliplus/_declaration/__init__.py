@@ -20,8 +20,8 @@ from .filter import (
     FilterKind,
     enum_atom,
     json_number,
+    normalise_declared_filter,
     normalise_layer_filter,
-    normalize_declared_filter,
     range_atom,
 )
 from .folder import normalise_folder
@@ -102,7 +102,7 @@ __all__ = [
     "normalise_marker_face",
     "normalise_opacity",
     "normalise_zoom_range",
-    "normalize_declared_filter",
+    "normalise_declared_filter",
     "range_atom",
     "refused_captions",
     "should_report",
