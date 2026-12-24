@@ -1,12 +1,19 @@
-// Guard test for `script/build/read-input.mjs` — the shared "read or null"
-// readers. Each case is a failure the old inline reads threw on before the
-// caller's contract message could run: missing file, directory, permission
-// error, malformed JSON. Valid input must come back byte-identical.
+// Guard test for `script/build/read-input.mjs` — the shared input readers.
+// Each case is a failure the old inline reads threw on before the caller's
+// contract message could run: missing file, directory, permission error,
+// malformed JSON. Valid input must come back byte-identical; `readJson` must
+// also name which failure happened, because a missing dump and a malformed
+// dump get different messages.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { readJsonOr, readTextOr } from "#script/build/read-input.mjs";
+import {
+  InputError,
+  readJson,
+  readJsonOr,
+  readTextOr,
+} from "#script/build/read-input.mjs";
 
 let dir = "";
 const scratch = (): string => {
@@ -68,5 +75,56 @@ describe("readJsonOr", () => {
       throw new Error("denied");
     };
     expect(readJsonOr("ignored", denied)).toBeNull();
+  });
+});
+
+describe("readJson", () => {
+  it("returns the text and the parsed value", () => {
+    const path = file("a.json", '{"b":2,"a":[1]}');
+    expect(readJson(path)).toEqual({
+      text: '{"b":2,"a":[1]}',
+      value: { b: 2, a: [1] },
+    });
+  });
+
+  it("names a missing file instead of throwing", () => {
+    const path = join(scratch(), "gone.json");
+    expect(readJson(path)).toEqual({ error: `cannot read ${path}` });
+  });
+
+  it("names a directory instead of throwing", () => {
+    expect(readJson(scratch())).toEqual({ error: `cannot read ${scratch()}` });
+  });
+
+  it("names a read that throws for any reason", () => {
+    const denied = () => {
+      throw Object.assign(new Error("permission denied"), { code: "EACCES" });
+    };
+    expect(readJson("ignored", denied)).toEqual({ error: "cannot read ignored" });
+  });
+
+  it("names malformed JSON separately from a missing file", () => {
+    // The two sentences are what lets a caller say "cannot read X" or
+    // "X is not valid JSON" without re-deriving the reason itself.
+    const path = file("bad.json", "{not json");
+    expect(readJson(path)).toEqual({ error: `${path} is not valid JSON` });
+  });
+
+  it("keeps a valid JSON null document out of the failure branch", () => {
+    // `readJsonOr` folds "valid null" and "failed" together; the reason-keeping
+    // reader must not, or a dump of `null` would be reported as malformed.
+    expect(readJson(file("null.json", "null"))).toEqual({
+      text: "null",
+      value: null,
+    });
+  });
+});
+
+describe("InputError", () => {
+  it("carries the contract sentence under a recognisable name", () => {
+    const error = new InputError("cannot read gone.json");
+    expect(error).toBeInstanceOf(Error);
+    expect(error.name).toBe("InputError");
+    expect(error.message).toBe("cannot read gone.json");
   });
 });

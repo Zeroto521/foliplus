@@ -32,7 +32,7 @@
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettierConfig.mjs";
-import { readTextOr } from "./read-input.mjs";
+import { readJson, readTextOr } from "./read-input.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createHash } from "crypto";
 import { readFileSync, writeFileSync } from "fs";
@@ -495,22 +495,27 @@ const schemaFingerprint = jsonText =>
 /** Read the schema JSON, render the TS, then write or verify `out`.
  *  `o` is injectable so tests can drive every branch against temp paths. */
 const main = async (o = opts) => {
-  let jsonText;
+  let input;
   if (o.json) {
-    jsonText = readTextOr(resolve(o.json));
-    if (jsonText === null) {
+    // A missing dump and a malformed dump get different sentences: the read
+    // helper names which one happened, so neither escapes as an
+    // ENOENT/SyntaxError stack. The text is kept because the fingerprint is a
+    // hash of exactly these bytes.
+    input = readJson(resolve(o.json));
+    if (input.error) {
       console.error(
-        `cannot read ${o.json}. Dump the schema first with: python -m foliplus._config_schema --out ${o.json}`,
+        `${input.error}. Dump the schema first with: python -m foliplus._config_schema --out ${o.json}`,
       );
       process.exit(1);
     }
   } else {
-    /* v8 ignore next -- stdin fallback; the build always passes --json */
-    jsonText = readFileSync(0, "utf-8");
+    /* v8 ignore next 2 -- stdin fallback; the build always passes --json */
+    const jsonText = readFileSync(0, "utf-8");
+    input = { text: jsonText, value: JSON.parse(jsonText) };
   }
 
-  const fp = schemaFingerprint(jsonText);
-  const text = await buildConfigSchema(JSON.parse(jsonText), fp);
+  const fp = schemaFingerprint(input.text);
+  const text = await buildConfigSchema(input.value, fp);
 
   // `--verify` is what the JS build calls: the generated content must equal the
   // committed file, or the build fails loudly instead of silently rewriting a

@@ -153,6 +153,22 @@ describe("main", () => {
     expect(errors.join("\n")).toContain(`${SOURCE} is missing or unreadable`);
   });
 
+  it("reports a malformed source instead of throwing", () => {
+    const { overrides, errors } = memoryEnv({ [SOURCE]: "{not json" });
+    expect(main(overrides)).toBe(1);
+    expect(errors.join("\n")).toContain(`${SOURCE} is not a valid whitespace table`);
+  });
+
+  it("reports an invalid table entry instead of throwing", () => {
+    // Validation rejections (not just JSON.parse) are bad inputs too: each
+    // must reach the caller's one-line message, never a stack.
+    const { overrides, errors } = memoryEnv({ [SOURCE]: "[9, true]" });
+    expect(main(overrides)).toBe(1);
+    const printed = errors.join("\n");
+    expect(printed).toContain(`${SOURCE} is not a valid whitespace table`);
+    expect(printed).toContain("is not a code point");
+  });
+
   it("reports a missing --check target instead of throwing", () => {
     const { overrides, errors } = memoryEnv({ [SOURCE]: "[9, 32]" });
     expect(main({ ...overrides, argv: ["--check"] })).toBe(1);

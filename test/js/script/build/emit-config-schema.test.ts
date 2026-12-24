@@ -771,6 +771,32 @@ describe("main", () => {
   );
 
   it(
+    "reports a malformed --json input instead of a SyntaxError",
+    async () => {
+      withTmp();
+      const malformed = join(dirname(outPath), "malformed-schema.json");
+      writeFileSync(malformed, "{not json", "utf-8");
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
+        throw new Error("exit:1");
+      });
+      try {
+        await expect(main({ json: malformed, out: outPath } as any)).rejects.toThrow(
+          "exit:1",
+        );
+        expect(exitSpy).toHaveBeenCalledWith(1);
+        const printed = errorSpy.mock.calls.join("\n");
+        expect(printed).toContain(`${malformed} is not valid JSON`);
+        expect(printed).not.toContain("SyntaxError");
+      } finally {
+        errorSpy.mockRestore();
+        exitSpy.mockRestore();
+      }
+    },
+    SLOW,
+  );
+
+  it(
     "verify reports a stale embedded SCHEMA_FINGERPRINT and exits 1",
     async () => {
       withTmp();

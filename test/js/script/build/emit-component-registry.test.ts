@@ -34,6 +34,13 @@ const tempFile = (name: string, text: string): string => {
   return path;
 };
 
+// Trapping process.exit turns the CLI's exit into a rejection instead of
+// killing the worker, so every contract branch is assertable in-process.
+const trapExit = () =>
+  vi.spyOn(process, "exit").mockImplementation(((code?: string | number | null) => {
+    throw new Error(`exit:${code}`);
+  }) as never);
+
 describe("componentNames", () => {
   it("returns the control keys sorted", () => {
     expect(componentNames(dump(["SearchControl", "ExportControl"]))).toEqual([
@@ -61,11 +68,6 @@ describe("CLI entry", () => {
     "build",
     "emit-component-registry.mjs",
   );
-
-  const trapExit = () =>
-    vi.spyOn(process, "exit").mockImplementation(((code?: string | number | null) => {
-      throw new Error(`exit:${code}`);
-    }) as never);
 
   const runCli = async (argv: string[]) => {
     const original = process.argv;
@@ -149,5 +151,57 @@ describe("main", () => {
     await expect(main({ json, out, verify: true })).rejects.toThrow("exit:1");
     expect(exit).toHaveBeenCalledWith(1);
     expect(error.mock.calls.join("\n")).toContain("out of date");
+  });
+
+  it("names a missing --json dump instead of an ENOENT stack", async () => {
+    tmp ??= mkdtempSync(join(tmpdir(), "component-registry-"));
+    const json = join(tmp, "absent.json");
+    const out = join(tmp, "componentRegistry.ts");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(main({ json, out, verify: false })).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    const printed = error.mock.calls.join("\n");
+    expect(printed).toContain(`cannot read ${json}`);
+    expect(printed).not.toContain("ENOENT");
+  });
+
+  it("names a malformed --json dump instead of a SyntaxError", async () => {
+    tmp ??= mkdtempSync(join(tmpdir(), "component-registry-"));
+    const json = tempFile("bad.json", "{not json");
+    const out = join(tmp, "componentRegistry.ts");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(main({ json, out, verify: false })).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    const printed = error.mock.calls.join("\n");
+    expect(printed).toContain(`${json} is not valid JSON`);
+    expect(printed).not.toContain("SyntaxError");
+  });
+
+  it("names a missing --verify target instead of an ENOENT stack", async () => {
+    tmp ??= mkdtempSync(join(tmpdir(), "component-registry-"));
+    const json = tempFile("dump.json", JSON.stringify(dump(["MeasureControl"])));
+    const out = join(tmp, "absent.ts");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(main({ json, out, verify: true })).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error.mock.calls.join("\n")).toContain(`cannot read ${out}`);
+  });
+
+  it("names a dump without a usable roster instead of a stack", async () => {
+    // Valid JSON, wrong shape: the generator's Error is a bad input too, so it
+    // must print one line naming the dump and the reason.
+    tmp ??= mkdtempSync(join(tmpdir(), "component-registry-"));
+    const json = tempFile("no-controls.json", JSON.stringify({ version: 1 }));
+    const out = join(tmp, "componentRegistry.ts");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(main({ json, out, verify: false })).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    const printed = error.mock.calls.join("\n");
+    expect(printed).toContain(`${json}: schema dump has no \`controls\` object`);
+    expect(printed).not.toContain("    at ");
   });
 });

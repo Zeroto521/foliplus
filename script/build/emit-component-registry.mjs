@@ -28,6 +28,7 @@
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettierConfig.mjs";
+import { readJson, readTextOr } from "./read-input.mjs";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { format } from "prettier";
@@ -120,19 +121,51 @@ const buildComponentRegistry = async schema => {
  *  @param {{ json?: string, out: string, verify?: boolean }} [o]
  */
 const main = async (o = opts) => {
-  let jsonText;
+  let input;
   if (o.json) {
-    jsonText = readFileSync(resolve(o.json), "utf-8");
+    // The read helper names the failure (missing vs not JSON), so a predictable
+    // input problem never escapes as an ENOENT/SyntaxError stack.
+    input = readJson(resolve(o.json));
+    if (input.error) {
+      console.error(
+        `${input.error}. Dump the schema first with: python -m foliplus._config_schema --out ${o.json}`,
+      );
+      process.exit(1);
+    }
   } else {
-    /* v8 ignore next -- stdin fallback; the Make target always passes --json */
-    jsonText = readFileSync(0, "utf-8");
+    /* v8 ignore next 2 -- stdin fallback; the Make target always passes --json */
+    const jsonText = readFileSync(0, "utf-8");
+    input = { value: JSON.parse(jsonText) };
   }
-  const text = await buildComponentRegistry(JSON.parse(jsonText));
+  // A dump that parses but has no usable roster (no `controls`, an empty one)
+  // is still a bad input: report the reason on one line instead of letting the
+  // generator's Error escape as a stack.
+  let text;
+  try {
+    text = await buildComponentRegistry(input.value);
+  } catch (err) {
+    console.error(`${o.json ?? "schema dump"}: ${err.message}`);
+    console.error(
+      "  Re-dump the schema with: python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+    );
+    process.exit(1);
+  }
 
   // CRLF is normalized before the comparison: git's autocrlf re-emits CRLF on
   // Windows checkouts while prettier emits LF.
   if (o.verify) {
-    const existing = readFileSync(o.out, "utf-8").replace(/\r\n/g, "\n");
+    const committed = readTextOr(o.out);
+    if (committed === null) {
+      console.error(`cannot read ${o.out} for --verify. Regenerate it with:`);
+      console.error(
+        "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+      );
+      console.error(
+        "  node script/build/emit-component-registry.mjs --json foliplus/.build/js/config-schema.json",
+      );
+      process.exit(1);
+    }
+    const existing = committed.replace(/\r\n/g, "\n");
     if (existing !== text) {
       console.error(
         "foliplus/js/core/lifecycle/componentRegistry.ts is out of date with the foliplus._config_schema dump. Regenerate with:",

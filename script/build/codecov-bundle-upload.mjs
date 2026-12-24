@@ -25,7 +25,8 @@
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { buildCodecovPayload, payloadToJson } from "./codecov-bundle-report.mjs";
-import { OK, WARN } from "./glyph.mjs";
+import { FAIL, OK, WARN } from "./glyph.mjs";
+import { InputError, readJson } from "./read-input.mjs";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 
@@ -219,9 +220,17 @@ const runUpload = async ({
   fetchImpl = fetch,
 } = {}) => {
   const metafilePath = resolve(root, metafile);
-  const parsed = JSON.parse(readFileSync(metafilePath, "utf-8"));
+  // The metafile is written by `npm run build:sonda`; a missing or malformed
+  // one is a predictable input failure, not a crash, so it is thrown as an
+  // InputError whose message the CLI prints on one line.
+  const input = readJson(metafilePath);
+  if (input.error) {
+    throw new InputError(
+      `${input.error}. Generate it with: npm run build:sonda (it writes bundle-metafile.json at the repo root)`,
+    );
+  }
   const payload = buildCodecovPayload({
-    metafile: parsed,
+    metafile: input.value,
     root,
     bundleName,
   });
@@ -288,7 +297,9 @@ const main = async (argv = process.argv.slice(2)) => {
       console.log(result.message);
     }
   } catch (err) {
-    if (String(err.message).includes("CODECOV_TOKEN")) {
+    if (err instanceof InputError) {
+      console.error(`${FAIL} ${err.message}`);
+    } else if (String(err.message).includes("CODECOV_TOKEN")) {
       console.error(`${WARN} ${err.message}`);
     } else {
       console.error(err);

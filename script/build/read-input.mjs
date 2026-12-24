@@ -1,15 +1,23 @@
 #!/usr/bin/env node
 // script/build/read-input — read a CLI input without throwing, so the caller's contract message owns the failure instead of a raw stack
 /**
- * Shared input readers for the build/check CLIs.
+ * Shared input readers for the build CLIs.
  *
  * Callers already carry the message and exit code for a missing or malformed
  * input, but used to write them *after* a `readFileSync`/`JSON.parse` that
  * threw first: the message was unreachable and the user got an
  * ENOENT/SyntaxError stack. These readers turn every read/parse failure
- * (missing file, directory, permission, bad JSON) into `null`, so the caller's
- * existing message and exit code are the ones that run. Valid input behaves
- * exactly as before.
+ * (missing file, directory, permission, bad JSON) into a value the caller
+ * branches on, so the caller's message and exit code are the ones that run.
+ *
+ * Two shapes, by what the caller has to say:
+ *
+ *   - `readTextOr`/`readJsonOr` collapse every failure to `null` — right when
+ *     one branch covers all of them ("baseline file … is missing or
+ *     unreadable" reads the same whether the file is absent or not JSON).
+ *   - `readJson` keeps the reason, because a missing dump and a malformed dump
+ *     need different sentences — `cannot read <file>` vs `<file> is not valid
+ *     JSON` — and both must stay one line instead of a stack.
  */
 import { readFileSync } from "fs";
 
@@ -44,4 +52,41 @@ const readJsonOr = (file, read = readFileSync) => {
   }
 };
 
-export { readJsonOr, readTextOr };
+/**
+ * Read and JSON-parse a file without throwing, keeping the failure reason.
+ *
+ * Returns the text as well as the value: a caller that hashes the dump (the
+ * schema fingerprint) must hash the bytes it actually read, not a re-read.
+ *
+ * @param {string} file
+ * @param {(file: string, encoding: string) => string} [read] injectable for tests
+ * @returns {{ text: string, value: unknown } | { error: string }}
+ *   `error` is one contract sentence naming the file: `cannot read <file>`
+ *   (missing, a directory, permission denied) or `<file> is not valid JSON`.
+ *   Callers print it and append the command that produces the file; nothing
+ *   is folded into a generic message and no stack escapes.
+ */
+const readJson = (file, read = readFileSync) => {
+  const text = readTextOr(file, read);
+  if (text === null) return { error: `cannot read ${file}` };
+  try {
+    return { text, value: JSON.parse(text) };
+  } catch {
+    return { error: `${file} is not valid JSON` };
+  }
+};
+
+/**
+ * A failed input read, for callers that are library functions instead of entry
+ * points: `runUpload` throws it, and its CLI catch prints `message` (the
+ * contract sentence) rather than the error object, so an expected input
+ * failure never prints a stack.
+ */
+class InputError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "InputError";
+  }
+}
+
+export { InputError, readJson, readJsonOr, readTextOr };
