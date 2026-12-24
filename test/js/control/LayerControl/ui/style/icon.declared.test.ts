@@ -7,6 +7,7 @@
 // to; a user pick always wins. This file pins that chain at the panel/DOM
 // level, next to the icon suite it extends.
 import { initFixture, makeAuthorIcon } from "../fixture.js";
+import { BASE_LAYER } from "./border.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ICON_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -69,14 +70,6 @@ const makeMarkerGroup = (...markers: any[]): any => ({
     for (const marker of markers) fn(marker);
   }),
 });
-
-const BASE_LAYER = {
-  id: "base1",
-  name: "OSM",
-  role: "base",
-  layer: { options: {}, setZIndex: vi.fn() } as never,
-  paneName: "tilePane",
-};
 
 /** A marker layer whose group carries the foliplus={...} declaration. */
 const fixtureWithDeclared = (markers: any[], foliplus: Record<string, unknown>) => {

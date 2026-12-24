@@ -4,6 +4,7 @@ import {
   makeAuthorIcon,
   makeDefaultIconAuthor,
 } from "../fixture.js";
+import { BASE_LAYER } from "./border.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
 import { DIM, ICON_KIND } from "#core/layer/index.js";
@@ -130,14 +131,6 @@ const makePoly = (): any => ({
 });
 
 const makeGrid = (): any => ({ options: {} });
-
-const BASE_LAYER = {
-  id: "base1",
-  name: "OSM",
-  role: "base",
-  layer: { options: {}, setZIndex: vi.fn() } as never,
-  paneName: "tilePane",
-};
 
 const fixtureWithMarkers = (markers: any[]) => {
   const layer = makeMarkerGroup(...markers);

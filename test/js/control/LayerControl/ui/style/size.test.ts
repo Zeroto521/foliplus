@@ -1,4 +1,5 @@
 import { findItem, initFixture } from "../fixture.js";
+import { BASE_LAYER } from "./border.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { DIM, flushLayerDoc } from "#core/layer/index.js";
@@ -84,14 +85,6 @@ const makePoly = (rings: boolean): any => ({
 });
 
 const makeGrid = (): any => ({ options: {} });
-
-const BASE_LAYER = {
-  id: "base1",
-  name: "OSM",
-  role: "base",
-  layer: { options: {}, setZIndex: vi.fn() } as never,
-  paneName: "tilePane",
-};
 
 const fixtureWithRadiusLayer = (radius = 10) => {
   const layer = makeRadiusLeaf(radius);

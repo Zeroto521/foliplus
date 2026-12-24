@@ -5,6 +5,7 @@
 // returns to; the glyph is orthogonal and a declared glyph rides every colour
 // re-derivation. This file pins that chain next to the icon-colour suite.
 import { initFixture, makeAuthorIcon } from "../fixture.js";
+import { BASE_LAYER } from "./border.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
@@ -58,14 +59,6 @@ const makeMarkerGroup = (...markers: any[]): any => ({
     for (const marker of markers) fn(marker);
   }),
 });
-
-const BASE_LAYER = {
-  id: "base1",
-  name: "OSM",
-  role: "base",
-  layer: { options: {}, setZIndex: vi.fn() } as never,
-  paneName: "tilePane",
-};
 
 const fixtureWithDeclared = (markers: any[], foliplus: Record<string, unknown>) => {
   const layer = makeMarkerGroup(...markers);

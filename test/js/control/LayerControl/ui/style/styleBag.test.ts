@@ -1,5 +1,6 @@
 import { repoPath } from "#test/path.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
+import { BASE_LAYER } from "./border.fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -824,14 +825,6 @@ const makeMarker = (icon?: unknown): any => {
     }),
   };
   return leaf;
-};
-
-const BASE_LAYER = {
-  id: "base1",
-  name: "OSM",
-  role: "base",
-  layer: { options: {}, setZIndex: vi.fn() } as never,
-  paneName: "tilePane",
 };
 
 const OVERLAY = (layer: unknown) => ({

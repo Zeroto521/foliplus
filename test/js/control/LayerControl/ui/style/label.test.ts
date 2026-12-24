@@ -6,6 +6,7 @@
 // it is flushed, and when the config gate keeps it from ever running. The
 // real walk and its cost live in the label suite and the perf test.
 import { initFixture } from "../fixture.js";
+import { BASE_LAYER } from "./border.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -13,16 +14,6 @@ import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
-
-// The base layer every fixture carries — the hub's BASE early-return must
-// not be what keeps a replay from running.
-const BASE_LAYER = {
-  id: "base1",
-  name: "OSM",
-  role: "base",
-  layer: { options: {}, setZIndex: vi.fn() } as never,
-  paneName: "tilePane",
-};
 
 describe("content-change label replay", () => {
   let manager: LayerController;
