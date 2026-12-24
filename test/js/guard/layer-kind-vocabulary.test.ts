@@ -5,8 +5,8 @@
 // unqualified name could silently bind to another kind
 // domain (ORDER_KIND, ROW_KIND, FILTER_KIND, ...). Other *_KIND vocabularies are
 // separate domains and deliberately untouched by this guard.
-import { productionSources } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { productionSources } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";

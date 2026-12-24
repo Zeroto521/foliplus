@@ -25,8 +25,8 @@
 // count = its comment-stripped occurrences and a real reason. The guard fails
 // on a missing reason, a stale entry (file gone or no occurrence left) and any
 // count above the entry.
-import { walkFiles } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

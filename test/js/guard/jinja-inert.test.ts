@@ -8,7 +8,7 @@
 // tree; the injected cases below are the RED evidence that each rule reports.
 // Import specifiers such as `#core/...` are string literals, not private
 // identifiers, so the AST rule ignores them by design.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

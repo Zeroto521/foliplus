@@ -3,7 +3,7 @@
 // the owner capability. The guard scans real production sources with the
 // TypeScript AST (not a whole-file grep), keeps an exact allowlist for the
 // state-derived migration still in flight, and proves each rule can fail.
-import { stripComments, walkProductionTs } from "./shared/source-scan.js";
+import { stripComments, walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import ts from "typescript";

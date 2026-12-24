@@ -1,4 +1,4 @@
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 // test/js/guard/revision-funnel — only declared write channels may bump a revision scope.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";

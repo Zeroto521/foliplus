@@ -23,7 +23,7 @@
 // Teeth live beside the rules: livenessGaps() and markerContinuationGated() are
 // pure over source text, and the cases below feed them an unguarded request, an
 // exempted one and an unguarded continuation.
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

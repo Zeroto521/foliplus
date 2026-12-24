@@ -18,7 +18,7 @@
 // of the whitelist: it closes the contract over the interface and records the
 // deferred slots. It is the only machine copy, and this guard reads nothing
 // outside the repository.
-import { productionSources } from "./shared/source-scan.js";
+import { productionSources } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";

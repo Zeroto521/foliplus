@@ -5,7 +5,7 @@ import {
   TRANSIENT_STATES,
   UI_LOCAL_STATES,
   type UiLocalState,
-} from "./shared/uiLocalStateRegistry.js";
+} from "./kit/uiLocalStateRegistry.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";

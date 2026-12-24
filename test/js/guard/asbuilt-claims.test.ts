@@ -16,7 +16,7 @@
 // annotation, which is a comment by nature). The scan must be non-vacuous, every
 // row needs a teeth sample proving its pattern can match, ids must be unique,
 // and a synthetic hit must be reported for every row.
-import { stripComments, walkProductionTs } from "./shared/source-scan.js";
+import { stripComments, walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

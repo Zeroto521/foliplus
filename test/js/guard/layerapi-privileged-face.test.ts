@@ -10,8 +10,8 @@
 //   3. the public type module exports only the declared contract types.
 // The old `privileged` exception section is gone: a leak is a failure, not a
 // declared privilege.
-import { CURRENT_MILESTONE, MILESTONES } from "./shared/invariantRegistry.js";
-import { namedTypeViolations } from "./shared/layerTypeGraph.js";
+import { CURRENT_MILESTONE, MILESTONES } from "./kit/invariantRegistry.js";
+import { namedTypeViolations } from "./kit/layerTypeGraph.js";
 import {
   BARREL_TYPE_EXPORTS,
   LAYER_CONTROL_CALLS,
@@ -27,9 +27,9 @@ import {
   publicTypeExportProblems,
   readFaceViolations,
   slotClassProblems,
-} from "./shared/privilegedFace.js";
-import { walkFiles, walkProductionTs } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+} from "./kit/privilegedFace.js";
+import { walkFiles, walkProductionTs } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

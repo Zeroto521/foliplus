@@ -1,6 +1,6 @@
 // test/js/guard/nested-depth-clamp — the order doc may be deeper than the panel, but the projection never is.
-import { overDepthDoc, overDepthKeys } from "./shared/depthClampCheck.js";
-import { nonVacuous } from "./shared/guardHygiene.js";
+import { overDepthDoc, overDepthKeys } from "./kit/depthClampCheck.js";
+import { nonVacuous } from "./kit/guardHygiene.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   ORDER_MAX_DEPTH,

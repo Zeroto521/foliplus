@@ -11,7 +11,7 @@
 //     reached through map.foliplus from any production module (AST + aliases).
 // R5: every registered public field really mounts through mountMapApi.
 // R6: direct writes to a registered field only exist behind the helper.
-import { productionSources as productionTree } from "./shared/source-scan.js";
+import { productionSources as productionTree } from "./kit/source-scan.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript";

@@ -7,8 +7,8 @@
 // change, and it pins the legacy synonyms so a sixth verb cannot appear
 // unnoticed. A name alone cannot prove intent: OWNER_REVIEW records the names
 // that still need an owner ruling instead of pretending they are convicted.
-import { productionSources } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { productionSources } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();

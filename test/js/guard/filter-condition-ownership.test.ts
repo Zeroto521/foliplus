@@ -1,4 +1,4 @@
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 // test/js/guard/filter-condition-ownership — one condition writer, explicit ownership.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";

@@ -22,7 +22,7 @@ import {
   STRING_MARK,
   staleLineAllowlist,
   tokenizeStrings,
-} from "./shared/vocabulary-scan.js";
+} from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";

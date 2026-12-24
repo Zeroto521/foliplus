@@ -2,8 +2,8 @@
 // on a capability or hides a deleted behaviour. The per-file baseline below is
 // the reviewed set; a new skip fails until it is justified here, and a removed
 // one fails as stale so the baseline cannot quietly stop tightening.
-import { walkFiles } from "./shared/source-scan.js";
-import { codeOnlyLiterals } from "./shared/vocabulary-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
+import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

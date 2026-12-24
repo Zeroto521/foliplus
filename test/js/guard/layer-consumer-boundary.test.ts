@@ -1,13 +1,13 @@
 import {
   type AdmissionMap,
   admissionProblems as admissionTableProblems,
-} from "./shared/admission.js";
-import { LAYER_CONSUMERS } from "./shared/layerConsumers.js";
-import { walkFiles } from "./shared/source-scan.js";
+} from "./kit/admission.js";
+import { LAYER_CONSUMERS } from "./kit/layerConsumers.js";
+import { walkFiles } from "./kit/source-scan.js";
 // Static boundary for first-party layer consumers (Search/Heatmap/Measure):
 // public LayerAPI + event symbols only, never panel DOM, core internals or a
 // second registry/DOM read of layer state.
-// The consumer list lives in shared/layerConsumers.ts; this file owns the
+// The consumer list lives in kit/layerConsumers.ts; this file owns the
 // rules and their burn-down admissions.
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";

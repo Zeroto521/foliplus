@@ -49,7 +49,7 @@ const SUPPORT_LIMIT = 600;
  *  file is gone or has fallen to/under the cap is stale and fails the gate. */
 const SUPPORT_OVERSIZED = {
   "control/LayerControl/ui/fixture.ts": "fixture-heavy support; split pending",
-  "guard/shared/invariantRegistry.ts":
+  "guard/kit/invariantRegistry.ts":
     "registry tables by aspect; split pending (owner registry added two rows)",
   "ui/listbox/listbox.fixture.ts": "fixture-heavy support; split pending",
   "control/LayerControl/ui/style/fill.fixture.ts":

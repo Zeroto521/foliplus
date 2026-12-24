@@ -14,9 +14,9 @@
 // constant without a type error - a typo stays green and the host page reads
 // a value the constant no longer declares. Comments are stripped first:
 // prose names all four words naturally and is not executable vocabulary.
-import { nonVacuous } from "./shared/guardHygiene.js";
-import { bareProvenance as bare } from "./shared/styleProvenance.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { nonVacuous } from "./kit/guardHygiene.js";
+import { bareProvenance as bare } from "./kit/styleProvenance.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

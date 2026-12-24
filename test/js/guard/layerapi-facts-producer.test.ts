@@ -6,7 +6,7 @@
 // (TypeScript AST, so comments and strings never count), with the real
 // production tree as the positive control: an empty target list fails before an
 // empty hit list can pass.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";

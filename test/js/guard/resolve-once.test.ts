@@ -7,8 +7,8 @@
 // The counting runs over the WHOLE foliplus/js tree: a second call in any tier
 // (model, query, ui, control, another core dir) is as red as one in command.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
-import { walkFiles } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
@@ -17,7 +17,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 const ROOT = process.cwd();
 const JS = resolve(ROOT, "foliplus", "js");
 
-// codeOnly comes from shared/vocabulary-scan: the stripper is string-aware,
+// codeOnly comes from kit/vocabulary-scan: the stripper is string-aware,
 // so a // inside a string never hides a call after it.
 
 /** One directory's sources keyed by repo-relative path. Keeping the counting
@@ -127,7 +127,7 @@ describe("resolve-once", () => {
   it("counts a call after a // inside a string (shared stripper)", () => {
     // The local regex stripper truncated a line at the // of a URL, so a real
     // call after it was invisible. The guard must use the shared, string-aware
-    // codeOnly from guard/shared/vocabulary-scan instead of a second copy.
+    // codeOnly from guard/kit/vocabulary-scan instead of a second copy.
     const dir = mkdtempSync(join(tmpdir(), "resolve-once-probe-"));
     try {
       writeFileSync(

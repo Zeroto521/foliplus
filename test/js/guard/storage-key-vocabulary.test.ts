@@ -1,4 +1,4 @@
-import { walkProductionTs } from "./shared/source-scan.js";
+import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

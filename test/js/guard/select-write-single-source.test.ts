@@ -10,7 +10,7 @@
 // select write. input.value (search prompts, colour/size inputs) and
 // option.value (fresh <option> nodes) are still out of scope. The one helper
 // write is an exact, reasoned exception below.
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import ts from "typescript";

@@ -16,8 +16,8 @@
 // Allowlist: exact `file:literal` entries with the reason the hardcoded name
 // is correct there. An entry that no longer matches a violation is stale and
 // fails, so the list cannot outlive its bug.
-import { type LoggerLiteral, literalLoggers } from "./shared/loggerScan.js";
-import { walkProductionTs } from "./shared/source-scan.js";
+import { type LoggerLiteral, literalLoggers } from "./kit/loggerScan.js";
+import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -31,7 +31,7 @@ const CONTROL_ROOT = "foliplus/js/control";
 const SENTINEL = "SentinelControl";
 
 // ── Static scan ─────────────────────────────────────────────────────────────
-// The literal reader is shared with no-generic-logger-name (shared/loggerScan).
+// The literal reader is shared with no-generic-logger-name (kit/loggerScan).
 
 /** Exact `file:literal` exemptions, each with the reason a hardcoded name is
  *  correct there. Empty today: every control logger is CONFIG.name-derived. */

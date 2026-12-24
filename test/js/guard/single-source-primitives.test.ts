@@ -26,7 +26,7 @@
 //   - quotes are matched in all three forms ("menu", 'menu', `menu`) and a
 //     definition accepts const/let/var/function.
 import { repoPath } from "#test/path.js";
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, sep } from "node:path";
 import ts from "typescript";

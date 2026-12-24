@@ -2,8 +2,8 @@
 // applyOrder resolves once; view()/getLayer()/dispatch() must never open a second
 // row model or re-sort the facade output.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
-import { sourcesUnder } from "./shared/source-scan.js";
-import { codeOnly } from "./shared/vocabulary-scan.js";
+import { sourcesUnder } from "./kit/source-scan.js";
+import { codeOnly } from "./kit/vocabulary-scan.js";
 import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { LayerAPI, LayerDetail, LayerRecord } from "#core/layer/index.js";

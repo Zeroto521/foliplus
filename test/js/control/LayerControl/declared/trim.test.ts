@@ -1,4 +1,4 @@
-import { walkFiles } from "#test/guard/shared/source-scan.js";
+import { walkFiles } from "#test/guard/kit/source-scan.js";
 import { readFileSync, readdirSync } from "fs";
 import { relative, resolve } from "path";
 import ts from "typescript";

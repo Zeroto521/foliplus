@@ -1,4 +1,4 @@
-import { GUARD_TREE_SUBJECTS } from "./guard/shared/guardTreeSubjects.js";
+import { GUARD_TREE_SUBJECTS } from "./guard/kit/guardTreeSubjects.js";
 import { spawnSync } from "child_process";
 import {
   existsSync,

@@ -5,7 +5,7 @@
 // content. A structural check of a string is not a security boundary, so this
 // guard scans core/geocode for the spellings and keeps no exception at all. A
 // new site and a stale allowlist entry both fail.
-import { walkFiles } from "./shared/source-scan.js";
+import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";

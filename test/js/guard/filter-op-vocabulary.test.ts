@@ -11,7 +11,7 @@
 // FILTER_OP) and is a deliberate trade: a false positive is visible and cheap
 // to allowlist with a reason, while a narrower pattern risks missing a real op
 // spelling. Narrow it only when a legitimate non-op string appears.
-import { staleLineAllowlist } from "./shared/vocabulary-scan.js";
+import { staleLineAllowlist } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";

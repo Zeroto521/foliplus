@@ -6,8 +6,8 @@
 // fixture pins the message byte-for-byte; renaming it is a separate
 // cross-stack change. The allowlist is exact `file:literal`, reason-bearing and
 // stale-checked in both directions.
-import { type LoggerLiteral, literalLoggers } from "./shared/loggerScan.js";
-import { walkProductionTs } from "./shared/source-scan.js";
+import { type LoggerLiteral, literalLoggers } from "./kit/loggerScan.js";
+import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

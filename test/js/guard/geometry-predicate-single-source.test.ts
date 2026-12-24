@@ -16,8 +16,8 @@
 // property of another object, or a helper in another module is outside it.
 // Those aliases still have to be reviewed; the shared predicates remain the
 // default and the tests pin the family behavior.
-import { GEOMETRY_CLASSES, classificationHits } from "./shared/leafletClassRefs.js";
-import { stripComments, walkProductionTs } from "./shared/source-scan.js";
+import { GEOMETRY_CLASSES, classificationHits } from "./kit/leafletClassRefs.js";
+import { stripComments, walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

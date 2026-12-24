@@ -30,7 +30,7 @@
 // imported alias the scan cannot see, stays out of scope. The scan deliberately
 // stops at function boundaries for nested forms: a container created inside a
 // callback is not proven module-retained.
-import { walkProductionTs } from "./shared/source-scan.js";
+import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";

@@ -11,9 +11,9 @@
 // second whitelist: a name that stops being imported is stale and fails here,
 // so the file cannot silently grow. A real tree scan plus injected forbidden
 // imports prove the guard is live.
-import { type AdmissionMap, admissionEntryProblems } from "./shared/admission.js";
-import { consumerDirOf } from "./shared/layerConsumers.js";
-import { sourcesUnder } from "./shared/source-scan.js";
+import { type AdmissionMap, admissionEntryProblems } from "./kit/admission.js";
+import { consumerDirOf } from "./kit/layerConsumers.js";
+import { sourcesUnder } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
