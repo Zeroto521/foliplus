@@ -1,4 +1,5 @@
 import { flushMacrotask } from "#test/helper/flush.js";
+import { ctx } from "./logic/history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
@@ -26,16 +27,7 @@ function makeCtrl(): any {
     originalAdd(event, fn, options);
   });
   return {
-    config: { name: "SearchControl", locale_code: "en", zoom: 16 },
-    T: (k: string) => `SearchControl.${k}`,
-    _: (k: string) => k,
-    log: {
-      msg: (m: string) => m,
-      warn: (...args: unknown[]) =>
-        console.warn(`[SearchControl] ${args[0]}`, ...args.slice(1)),
-      error: vi.fn(),
-    },
-    _map: window.map,
+    ...ctx(),
     ctrl: ctrlDiv,
     toggleBtn,
     clearBtn,

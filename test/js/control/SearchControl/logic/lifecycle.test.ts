@@ -1,4 +1,5 @@
 import { flushMacrotask } from "#test/helper/flush.js";
+import { ctx } from "./history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
 import { Cache } from "#platform/cache.js";
@@ -10,20 +11,6 @@ import {
   searchAddress,
   searchCoord,
 } from "#control/SearchControl/logic/search.js";
-
-// Control context properties the logic functions read via ctrl.config/ctrl.T/etc.
-const ctx = () => ({
-  config: { name: "SearchControl", locale_code: "en", zoom: 16 },
-  T: (k: string) => `SearchControl.${k}`,
-  _: (k: string) => k,
-  log: {
-    msg: (m: string) => m,
-    warn: (...args: unknown[]) =>
-      console.warn(`[SearchControl] ${args[0]}`, ...args.slice(1)),
-    error: vi.fn(),
-  },
-  _map: window.map,
-});
 
 /** A control with the fields teardown and both request paths touch. */
 const makeControl = (extra: Record<string, unknown> = {}) => {

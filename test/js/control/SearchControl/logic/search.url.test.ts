@@ -3,6 +3,7 @@
 // URL, and a provider that cannot build a URL degrades through the existing
 // suggestion-failure path instead of throwing out of the debounced callback.
 import { flushMacrotask } from "#test/helper/flush.js";
+import { ctx } from "./history.fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
 import { Cache } from "#platform/cache.js";
@@ -13,19 +14,6 @@ import { fetchSuggestions } from "#control/SearchControl/logic/search.js";
 beforeEach(() => {
   // Reset the default identity's request clock so a prior test never throttles.
   markRequest(resolveProvider().id, 0);
-});
-
-const ctx = () => ({
-  config: { name: "SearchControl", locale_code: "en", zoom: 16 },
-  T: (k: string) => `SearchControl.${k}`,
-  _: (k: string) => k,
-  log: {
-    msg: (m: string) => m,
-    warn: (...args: unknown[]) =>
-      console.warn(`[SearchControl] ${args[0]}`, ...args.slice(1)),
-    error: vi.fn(),
-  },
-  _map: window.map,
 });
 
 const makeFixture = (extra: Record<string, unknown> = {}) =>
@@ -78,86 +66,77 @@ describe("fetchSuggestions provider URL", () => {
   });
 
   it("does not fetch the current page when the suggest URL is missing", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      globalThis.fetch = vi.fn() as unknown as typeof fetch;
-      const el = attachedPanel();
-      const ctrl = makeFixture({
-        panelWrap: el,
-        config: { ...ctx().config, provider: { id: "no-suggest" } },
-      });
+    const warn = vi.fn();
+    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    const el = attachedPanel();
+    const ctrl = makeFixture({
+      panelWrap: el,
+      config: { ...ctx().config, provider: { id: "no-suggest" } },
+      log: { ...ctx().log, warn },
+    });
 
-      fetchSuggestions(ctrl, "abc");
-      await flushMacrotask();
+    fetchSuggestions(ctrl, "abc");
+    await flushMacrotask();
 
-      expect(globalThis.fetch).not.toHaveBeenCalled();
-      expect(ctrl.panelWrap).toBeNull();
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining("suggestion fetch failed"),
-        expect.anything(),
-      );
-    } finally {
-      warn.mockRestore();
-    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(ctrl.panelWrap).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("suggestion fetch failed"),
+      expect.anything(),
+    );
   });
 
   it("degrades instead of throwing when the suggest URL cannot be parsed", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      globalThis.fetch = vi.fn() as unknown as typeof fetch;
-      const el = attachedPanel();
-      const ctrl = makeFixture({
-        panelWrap: el,
-        config: {
-          ...ctx().config,
-          provider: {
-            id: "broken-suggest",
-            suggest: { url: "http://[", params: { a: "1" } },
-          },
+    const warn = vi.fn();
+    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    const el = attachedPanel();
+    const ctrl = makeFixture({
+      panelWrap: el,
+      config: {
+        ...ctx().config,
+        provider: {
+          id: "broken-suggest",
+          suggest: { url: "http://[", params: { a: "1" } },
         },
-      });
+      },
+      log: { ...ctx().log, warn },
+    });
 
-      fetchSuggestions(ctrl, "abc");
-      await flushMacrotask();
+    fetchSuggestions(ctrl, "abc");
+    await flushMacrotask();
 
-      expect(globalThis.fetch).not.toHaveBeenCalled();
-      expect(ctrl.panelWrap).toBeNull();
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining("suggestion fetch failed"),
-        expect.anything(),
-      );
-    } finally {
-      warn.mockRestore();
-    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(ctrl.panelWrap).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("suggestion fetch failed"),
+      expect.anything(),
+    );
   });
 
   it("reports a throwing provider through the suggestion-failure path", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      globalThis.fetch = vi.fn() as unknown as typeof fetch;
-      const el = attachedPanel();
-      // A built-in provider with an unparsable base_url still throws inside its
-      // URL builder; the guarded construction must hand that to the chain.
-      const ctrl = makeFixture({
-        panelWrap: el,
-        config: {
-          ...ctx().config,
-          provider: "nominatim",
-          provider_config: { base_url: "not a url" },
-        },
-      });
+    const warn = vi.fn();
+    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    const el = attachedPanel();
+    // A built-in provider with an unparsable base_url still throws inside its
+    // URL builder; the guarded construction must hand that to the chain.
+    const ctrl = makeFixture({
+      panelWrap: el,
+      config: {
+        ...ctx().config,
+        provider: "nominatim",
+        provider_config: { base_url: "not a url" },
+      },
+      log: { ...ctx().log, warn },
+    });
 
-      fetchSuggestions(ctrl, "abc");
-      await flushMacrotask();
+    fetchSuggestions(ctrl, "abc");
+    await flushMacrotask();
 
-      expect(globalThis.fetch).not.toHaveBeenCalled();
-      expect(ctrl.panelWrap).toBeNull();
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining("suggestion fetch failed"),
-        expect.anything(),
-      );
-    } finally {
-      warn.mockRestore();
-    }
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(ctrl.panelWrap).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("suggestion fetch failed"),
+      expect.anything(),
+    );
   });
 });

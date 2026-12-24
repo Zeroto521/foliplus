@@ -1,3 +1,4 @@
+import { ctx } from "./history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTimers } from "#platform/timer.js";
 import {
@@ -16,20 +17,6 @@ const announceFullscreenSurface = (): void => {
 // Direct tests of the 4 panel.ts exports; imports bypass the search.ts
 // re-export so a future rename / removal in search.ts doesn't silently
 // redirect these tests.
-
-// Control context properties that logic functions read via ctrl.config/ctrl.T/etc.
-const ctx = () => ({
-  config: { name: "SearchControl", locale_code: "en", zoom: 16 },
-  T: (k: string) => `SearchControl.${k}`,
-  _: (k: string) => k,
-  log: {
-    msg: (m: string) => m,
-    warn: (...args: unknown[]) =>
-      console.warn(`[SearchControl] ${args[0]}`, ...args.slice(1)),
-    error: vi.fn(),
-  },
-  _map: window.map,
-});
 
 // The shape panel functions need. Fields they don't touch stay at sane defaults.
 const makeFixture = (extra: Record<string, unknown> = {}) =>

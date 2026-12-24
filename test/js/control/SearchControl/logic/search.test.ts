@@ -1,4 +1,5 @@
 import { flushMacrotask } from "#test/helper/flush.js";
+import { ctx } from "./history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lastRequestAt, markRequest, resolveProvider } from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
@@ -41,20 +42,6 @@ const createDeferredFetch = () => {
   const fetches = { calls, inflight };
   return fetches;
 };
-
-// Control context properties that logic functions read via ctrl.config/ctrl.T/etc.
-const ctx = () => ({
-  config: { name: "SearchControl", locale_code: "en", zoom: 16 },
-  T: (k: string) => `SearchControl.${k}`,
-  _: (k: string) => k,
-  log: {
-    msg: (m: string) => m,
-    warn: (...args: unknown[]) =>
-      console.warn(`[SearchControl] ${args[0]}`, ...args.slice(1)),
-    error: vi.fn(),
-  },
-  _map: window.map,
-});
 
 // The shape fetchSuggestions needs. Fields the tests do not exercise stay at
 // the same defaults as the other fixtures in this file.
@@ -193,6 +180,8 @@ describe("fetchSuggestions request URL", () => {
   });
 
   it("warns once when an invalid provider is replaced by the fallback", () => {
+    // This warning comes from the geocode registry's own platform logger,
+    // not from ctrl.log, so it is asserted on the real console.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const ctrl = makeFixture({
@@ -254,10 +243,9 @@ describe("searchCoord", () => {
 });
 
 describe("searchAddress", () => {
-  beforeEach(() => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-  });
-
+  // No console-warn silencer needed: the shared ctx stub warns through
+  // a silent vi.fn(). The one platform-log warn a test asserts on
+  // keeps its explicit console spy below.
   afterEach(() => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(globalThis, "fetch");
@@ -686,10 +674,9 @@ describe("searchCoord edge cases", () => {
 });
 
 describe("searchAddress error paths", () => {
-  beforeEach(() => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-  });
-
+  // No console-warn silencer needed: the shared ctx stub warns through
+  // a silent vi.fn(). The one platform-log warn a test asserts on
+  // keeps its explicit console spy below.
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -1228,7 +1215,6 @@ describe("fetchSuggestions: render behavior", () => {
           ]),
       }),
     ) as unknown as typeof fetch;
-    vi.spyOn(console, "warn").mockImplementation(() => {});
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -1291,10 +1277,9 @@ describe("fetchSuggestions: render behavior", () => {
     // escaped as an unhandled rejection. Assert on the observable side effect of
     // the finally, not on the log, and use a rejection that lands here
     // (malformed body) — the AbortError early return never reaches the handler.
-    // buildSearchUrl reaches toWgs84 before the fetch, and ensureGcoord warns
-    // on the gcoord fallback, so the warn mock must absorb that first call and
-    // only throw on the handler's own — otherwise it trips on the URL build.
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation((message: string) => {
+    // The suggestion-failure warning is the ctrl log's own call, so the
+    // injected spy absorbs every message and only throws on that one.
+    const warnSpy = vi.fn((message: string) => {
       if (typeof message === "string" && message.includes("suggestion fetch")) {
         throw new Error("console failed");
       }
@@ -1303,7 +1288,11 @@ describe("fetchSuggestions: render behavior", () => {
       Promise.resolve({ json: () => Promise.reject(new SyntaxError("bad json")) }),
     ) as unknown as typeof fetch;
     const el = attachedPanel();
-    const ctrl = makeFixture({ panelWrap: el, inp: { value: "abc" } });
+    const ctrl = makeFixture({
+      panelWrap: el,
+      inp: { value: "abc" },
+      log: { ...ctx().log, warn: warnSpy },
+    });
     fetchSuggestions(ctrl, "abc");
     await new Promise(r => setTimeout(r, 50));
     // The panel still closed despite the log throwing, which proves the reject
@@ -1314,7 +1303,6 @@ describe("fetchSuggestions: render behavior", () => {
       expect.stringContaining("suggestion fetch failed"),
       expect.anything(),
     );
-    warnSpy.mockRestore();
   });
 
   it("treats a non-list suggestion payload as no results, not as a failure", async () => {
@@ -1325,19 +1313,21 @@ describe("fetchSuggestions: render behavior", () => {
     globalThis.fetch = vi.fn(() =>
       Promise.resolve({ json: () => Promise.resolve({ features: [] }) }),
     ) as unknown as typeof fetch;
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warnSpy = vi.fn();
     const el = attachedPanel();
-    const ctrl = makeFixture({ panelWrap: el, inp: { value: "abc" } });
+    const ctrl = makeFixture({
+      panelWrap: el,
+      inp: { value: "abc" },
+      log: { ...ctx().log, warn: warnSpy },
+    });
     fetchSuggestions(ctrl, "abc");
     await new Promise(r => setTimeout(r, 50));
-    // Only the gcoord fallback warn fires (from toWgs84 in buildSearchUrl, before
-    // the fetch); no suggestion-failure warn.
+    // No suggestion-failure warn on the success path.
     expect(warnSpy).not.toHaveBeenCalledWith(
       expect.stringContaining("suggestion fetch failed"),
       expect.anything(),
     );
     expect(ctrl.panelWrap).toBeNull();
-    warnSpy.mockRestore();
   });
 
   it("warns on a malformed suggestion payload instead of dropping it", async () => {
@@ -1346,9 +1336,13 @@ describe("fetchSuggestions: render behavior", () => {
     globalThis.fetch = vi.fn(() =>
       Promise.resolve({ json: () => Promise.reject(new SyntaxError("bad json")) }),
     ) as unknown as typeof fetch;
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warnSpy = vi.fn();
     const el = attachedPanel();
-    const ctrl = makeFixture({ panelWrap: el, inp: { value: "abc" } });
+    const ctrl = makeFixture({
+      panelWrap: el,
+      inp: { value: "abc" },
+      log: { ...ctx().log, warn: warnSpy },
+    });
     fetchSuggestions(ctrl, "abc");
     await new Promise(r => setTimeout(r, 50));
     expect(warnSpy).toHaveBeenCalledWith(
@@ -1356,7 +1350,6 @@ describe("fetchSuggestions: render behavior", () => {
       expect.anything(),
     );
     expect(ctrl.panelWrap).toBeNull();
-    warnSpy.mockRestore();
   });
 
   it("clears panelWrap when results are empty", async () => {
@@ -1437,7 +1430,6 @@ describe("mode-lock guard: suggestion click when a mode is held", () => {
           ]),
       }),
     ) as unknown as typeof fetch;
-    vi.spyOn(console, "warn").mockImplementation(() => {});
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
