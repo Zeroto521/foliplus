@@ -263,7 +263,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "select-write-single-source":
     "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",
   "single-source-primitives":
-    "the three #1407 single-source primitives keep exactly one definition and one copy of every driftable shape in foliplus/js",
+    "every registered single-source primitive (the #1407 trio plus the per-map lifecycle and the prototype-safe key vocabulary) keeps exactly one definition and one copy of every driftable shape in foliplus/js",
   "slider-inset": "the slider half-thumb offset is one token, not a repeated calc",
   "row-frame-commit":
     "panel row creation, clearing and movement go through commitRowFrame; no second structural writer",

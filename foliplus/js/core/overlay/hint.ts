@@ -4,13 +4,15 @@
 // to `window.foliplus`.
 //
 // Ownership is explicit on both axes: one Map owns the icon markup every
-// manager reads, and one per-map mount record owns the manager together with
-// the exact unload handler that retires it. A manager destroyed directly is a
-// terminal state (`set`/`clear` no-op), and an unload handler from an earlier
-// generation can no longer unmount or stub the manager that replaced it.
+// manager reads, and the shared per-map slot (core/perMap) owns the manager
+// together with the unload hook that retires it. A manager destroyed directly
+// is a terminal state (`set`/`clear` no-op), and the slot's generation gate
+// keeps an earlier generation's unload from unmounting or stubbing the manager
+// that replaced it.
 import { parseSVG } from "../sanitize.js";
 import { HINT_CLASS } from "./hintClassName.js";
 import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
+import { perMap } from "#core/perMap.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";
 import { type FinalizeStep, finalize } from "#platform/finalize.js";
@@ -122,17 +124,15 @@ const registerHintIcon = (key: string, iconSvg: string) => {
   hintIconRegistry.set(key, parseSVG(iconSvg));
 };
 
-/** One map's hint ownership: the live manager and the exact `unload` handler
- *  that retires it. The WeakMap keeps a dropped map collectable; storing the
- *  handler lets teardown unbind it (no accumulation) and lets a stale
- *  generation recognise that it no longer owns the map before touching the
+/** One map's hint ownership: the map and its live manager. The per-map slot
+ *  below (core/perMap) keeps the WeakMap, runs the factory once per map and
+ *  owns the unload hook, so a dropped map stays collectable and a stale
+ *  generation recognises that it no longer owns the map before touching the
  *  API or the manager that replaced it. */
 interface HintMount {
+  readonly map: L.Map;
   readonly mgr: HintManager;
-  readonly unload: () => void;
 }
-
-const instances = new WeakMap<L.Map, HintMount>();
 
 class HintManager {
   hintMap: Map<string, HintEntry>;
@@ -364,21 +364,6 @@ const INERT_HINT_API: HintAPI = {
   registerIcon: () => {},
 };
 
-/** Retire one generation of a map's hint ownership.
- *
- *  The exact `unload` handler is unbound first, so a rebuild cannot accumulate
- *  one listener per generation. The identity check is the ownership gate: only
- *  the mount that still names *this* manager may clear the entry and replace the
- *  map API. A stale generation (an earlier manager of the same map) is unbound
- *  and then leaves the current owner completely untouched. */
-const destroyManager = (map: L.Map, mgr: HintManager, unload: () => void): void => {
-  map.off("unload", unload);
-  if (instances.get(map)?.mgr !== mgr) return;
-  instances.delete(map);
-  mgr.destroy();
-  unmountMapApi(map, "hint", INERT_HINT_API);
-};
-
 /** The mounted hint actions: documented PUBLIC_ACTION API with argument
  *  validation. Invalid input is warned about and ignored (never thrown into a
  *  caller's render pass); `registerIcon` still sanitises the SVG through
@@ -437,30 +422,44 @@ const validatedHintApi = (mgr: HintManager): HintAPI => ({
   },
 });
 
+/** End one mount's manager generation and replace the map's hint API with the
+ *  inert face. The ownership gate lives in the per-map slot (a stale generation
+ *  never reaches this), and both steps are idempotent: `HintManager.destroy` is
+ *  terminal and unmounting the same map API twice is a no-op. */
+const destroyManager = (mount: HintMount): void => {
+  mount.mgr.destroy();
+  unmountMapApi(mount.map, "hint", INERT_HINT_API);
+};
+
+/** The one per-map hint slot: get-or-create plus the unload hook whose
+ *  generation gate refuses a stale handler before it can touch the mount that
+ *  replaced it. The slot retires itself as the hook runs, so a rebuild cannot
+ *  accumulate one inert listener per generation. */
+const hintMounts = perMap<L.Map, HintMount>(
+  map => {
+    // Scope surface resolution to this map's container. A manager built without
+    // a map (tests, standalone use) keeps the document-wide resolver.
+    const mgr = new HintManager(
+      typeof map.getContainer === "function" ? map.getContainer() : null,
+    );
+    mountMapApi(map, "hint", validatedHintApi(mgr));
+    return { map, mgr };
+  },
+  { onUnload: destroyManager },
+);
+
 /** Ensure `map.foliplus` has a per-map HintManager.  Idempotent. */
 const ensureHint = (map: L.Map): HintManager => {
-  const existing = instances.get(map);
+  const existing = hintMounts.peek(map);
   if (existing && !existing.mgr.isDestroyed) return existing.mgr;
   if (existing) {
-    // A public-class caller destroyed the manager directly. Unbind that
-    // generation before the replacement claims the map.
-    destroyManager(map, existing.mgr, existing.unload);
+    // A public-class caller destroyed the manager directly. Retire that
+    // generation (unbinding its unload hook) before the replacement claims the
+    // map; `peek` just returned it, so it is the current owner.
+    hintMounts.delete(map);
+    destroyManager(existing);
   }
-  // Scope surface resolution to this map's container. A manager built without
-  // a map (tests, standalone use) keeps the document-wide resolver.
-  const mgr = new HintManager(
-    typeof map.getContainer === "function" ? map.getContainer() : null,
-  );
-  mountMapApi(map, "hint", validatedHintApi(mgr));
-  // On map unload, tear down hints and drop the surface subscription. Without
-  // this the manager outlives its map: the WeakMap entry frees the instance,
-  // but document.body hints, the open setTimeout timers, and the surface
-  // subscription all leak. Mirrors the per-map cleanup pattern used by
-  // core/mode and core/interaction.
-  const unload = (): void => destroyManager(map, mgr, unload);
-  instances.set(map, { mgr, unload });
-  map.on("unload", unload);
-  return mgr;
+  return hintMounts.get(map).mgr;
 };
 
 export { ensureHint, HINT_DURATION, HintManager, registerHintIcon };

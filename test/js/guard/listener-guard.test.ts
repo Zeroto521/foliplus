@@ -88,12 +88,6 @@ const FILE_WHITELIST: readonly {
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
-    file: "foliplus/js/core/overlay/hint.ts",
-    line: 462,
-    lines: [462],
-    reason: "hint Escape listener is removed through the map unload lifecycle",
-  },
-  {
     file: "foliplus/js/core/leaflet/zoomRange.ts",
     line: 141,
     lines: [141],
