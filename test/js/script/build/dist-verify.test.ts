@@ -130,9 +130,7 @@ describe("pyproject ships the artifacts the build names", () => {
       .split(/\r?\n/)
       .map(line => line.trim());
     const start = lines.indexOf("[tool.setuptools.package-data]");
-    expect(start, "no [tool.setuptools.package-data] section").toBeGreaterThanOrEqual(
-      0,
-    );
+    expect(start, "no [tool.setuptools.package-data] table").toBeGreaterThanOrEqual(0);
     const rest = lines.slice(start + 1);
     const end = rest.findIndex(line => line.startsWith("["));
     const body = (end < 0 ? rest : rest.slice(0, end)).join("\n");

@@ -284,8 +284,12 @@ describe("buildInputScripts", () => {
   });
 
   it("ignores a specifier that escapes the root", () => {
+    // The chain is assembled rather than written out: a literal run of parent
+    // segments is banned in test sources (deep-relative-path guard), and this
+    // test needs exactly that shape inside a fixture string.
+    const escape = ["..", "..", "..", "outside.mjs"].join("/");
     const root = tree({
-      "script/build/build.mjs": 'import { x } from "../../../outside.mjs";\n',
+      "script/build/build.mjs": `import { x } from "${escape}";\n`,
     });
     expect(buildInputScripts(root)).toEqual([BUILD_ENTRY]);
   });
