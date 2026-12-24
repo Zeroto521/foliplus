@@ -1,9 +1,14 @@
-"""The HeatmapControl class; its ``Annotated`` FieldSpec aliases live in ``_spec``."""
+"""The HeatmapControl class.
+
+Its own ``Annotated`` FieldSpec aliases live in ``_spec``; the arguments it
+shares with another control come from ``foliplus._config_schema``.
+"""
 
 from __future__ import annotations
 
 from typing import Annotated
 
+from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG
 from foliplus._declaration import (
     normalise_folder,
     normalise_zoom_range,
@@ -19,12 +24,10 @@ from ._spec import (
     DEFAULT_SCHEMES,
     FIELD_ARG,
     FILTER_ARG,
-    FOLDER_ARG,
     LABEL_FORMAT,
     LAYER_ARG,
     METHOD,
     SCHEMES_ARG,
-    ZOOM_RANGE_ARG,
 )
 
 

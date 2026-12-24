@@ -14,12 +14,10 @@ from foliplus.control.HeatmapControl._spec import (
     DEFAULT_SCHEMES,
     FIELD_ARG,
     FILTER_ARG,
-    FOLDER_ARG,
     LABEL_FORMAT,
     LAYER_ARG,
     METHOD,
     SCHEMES_ARG,
-    ZOOM_RANGE_ARG,
 )
 
 
@@ -28,8 +26,8 @@ def _field_spec(alias: object) -> FieldSpec:
     return get_args(alias)[1]
 
 
-#: Every alias the constructor signature uses: the base type it wraps and the
-#: FieldSpec fields the generated schema reads from it. Pinning all six keeps
+#: Every alias this module owns: the base type it wraps and the
+#: FieldSpec fields the generated schema reads from it. Pinning all four keeps
 #: the split from silently dropping one alias's metadata (config-schema verify
 #: is the backstop; this is the module's own contract).
 ANNOTATED_ALIASES = [
@@ -37,12 +35,6 @@ ANNOTATED_ALIASES = [
     (FIELD_ARG, str | None, (None, "", None, None)),
     (FILTER_ARG, dict[str, Any] | None, (None, "", None, None)),
     (SCHEMES_ARG, list[str], (None, "", None, None)),
-    (
-        ZOOM_RANGE_ARG,
-        dict[str, Any] | None,
-        ("ZoomRange", "ZoomRange", "zoom_range", {"min": "number", "max": "number"}),
-    ),
-    (FOLDER_ARG, str | None, (None, "string", None, None)),
 ]
 
 
@@ -68,7 +60,7 @@ class TestHeatmapSpec:
     @pytest.mark.parametrize(
         ("alias", "base", "expected"),
         ANNOTATED_ALIASES,
-        ids=["layer", "field", "filter", "schemes", "zoom_range", "folder"],
+        ids=["layer", "field", "filter", "schemes"],
     )
     def test_every_constructor_alias_carries_its_field_spec(
         self, alias: object, base: object, expected: tuple[object, ...]
@@ -101,7 +93,5 @@ class TestHeatmapSpec:
             ("field", FIELD_ARG),
             ("filter", FILTER_ARG),
             ("schemes", SCHEMES_ARG),
-            ("zoom_range", ZOOM_RANGE_ARG),
-            ("folder", FOLDER_ARG),
         ]:
             assert hints[name] == alias

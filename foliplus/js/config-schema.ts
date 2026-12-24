@@ -9,7 +9,7 @@
 import type { ControlPosition } from "leaflet";
 import type { NormalizerSpec } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "12df6a09a128";
+const SCHEMA_FINGERPRINT = "c5416942ab63";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -136,9 +136,9 @@ interface ConfigMeasure extends ConfigCommon {
   filename: string;
   export_format: "geojson" | "csv";
   collapse_on_outside: boolean;
-  /** Declared zoom range: the toolbar is visible only while the map's zoom is inside it; a malformed or unreachable range is treated as undeclared. */
+  /** Declared zoom range: the control is visible only while the map's zoom is inside it; a malformed or unreachable range is treated as undeclared. */
   zoom_range: ZoomRange | null;
-  /** Declared folder name the control's measurement layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
+  /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder: string | null;
   panel_open: boolean;
 }
