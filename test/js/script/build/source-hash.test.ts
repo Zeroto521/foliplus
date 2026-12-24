@@ -1,6 +1,7 @@
-// test/js/script/build/source-hash — the manifest freshness hash is stable, order-independent and excludes build outputs
+// test/js/script/build/source-hash — the manifest freshness hash is stable, order-independent, excludes build outputs, and covers every build input
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -14,10 +15,14 @@ import { dirname, join, resolve } from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { repoRoot } from "#script/build/build-path.mjs";
 import {
-  BUILD_INPUTS,
+  BUILD_ENTRY,
   CONFIG_FILES,
   GATE_SCRIPTS,
+  SOURCE_TREES,
+  buildInputScripts,
+  buildInputs,
   computeSourceHash,
+  localSpecifiers,
   sourceFiles,
 } from "#script/build/source-hash.mjs";
 
@@ -127,12 +132,23 @@ describe("sourceFiles", () => {
       "foliplus/js/b.ts",
     ]);
   });
+
+  it("skips a sourcemap even when the closure names one", () => {
+    // The file-prefix half of the input list is derived, so a `.map` can only
+    // reach it through an import; the exclusion must hold for that path too.
+    const root = tree({
+      "script/build/build.mjs": 'import "./compress.mjs.map";\n',
+      "script/build/compress.mjs.map": JSON.stringify({ version: 3 }),
+    });
+    expect(buildInputScripts(root)).toContain("script/build/compress.mjs.map");
+    expect(sourceFiles(root)).not.toContain("script/build/compress.mjs.map");
+  });
 });
 
 describe("build-chain inputs", () => {
   const base = {
     "foliplus/js/a.ts": "export const a = 1;\n",
-    "script/build/build.mjs": "// build v1\n",
+    "script/build/build.mjs": 'import "./esbuild-config.mjs";\n',
     "script/build/esbuild-config.mjs": "// config v1\n",
     "package.json": '{ "browserslist": ["chrome 100"] }\n',
     "tsconfig.json": '{ "compilerOptions": {} }\n',
@@ -178,9 +194,154 @@ describe("build-chain inputs", () => {
   });
 });
 
+describe("buildInputScripts", () => {
+  it("includes the entry itself", () => {
+    expect(buildInputScripts(tree({}))).toEqual([BUILD_ENTRY]);
+  });
+
+  it("follows a cross-directory import out of script/build", () => {
+    // The drift this replaced: `script/args.mjs` is imported by the entry but
+    // sat outside the hand list, so editing it never changed sourceHash.
+    const root = tree({
+      "script/build/build.mjs": 'import { help } from "../args.mjs";\n',
+      "script/args.mjs": "export const help = 1;\n",
+    });
+    expect(buildInputScripts(root)).toContain("script/args.mjs");
+  });
+
+  it("follows every static form: named, default, star, side-effect, re-export", () => {
+    const root = tree({
+      "script/build/build.mjs": [
+        'import a from "./a.mjs";',
+        'import * as b from "./b.mjs";',
+        'import {\n  c,\n  d as e,\n} from "./c.mjs";',
+        'import "./d.mjs";',
+        'export * from "./e.mjs";',
+        'export { f } from "./f.mjs";',
+        "",
+      ].join("\n"),
+      "script/build/a.mjs": "",
+      "script/build/b.mjs": "",
+      "script/build/c.mjs": "",
+      "script/build/d.mjs": "",
+      "script/build/e.mjs": "",
+      "script/build/f.mjs": "",
+    });
+    expect(buildInputScripts(root)).toEqual(
+      [
+        "script/build/a.mjs",
+        "script/build/b.mjs",
+        "script/build/build.mjs",
+        "script/build/c.mjs",
+        "script/build/d.mjs",
+        "script/build/e.mjs",
+        "script/build/f.mjs",
+      ].sort(),
+    );
+  });
+
+  it("follows a dynamic import and a spawned build script", () => {
+    const root = tree({
+      "script/build/build.mjs": [
+        'const { x } = await import("./sonda-adapter.mjs");',
+        'spawnSync(process.execPath, [resolve(import.meta.dirname, "scan.mjs"), "--silent"]);',
+        "",
+      ].join("\n"),
+      "script/build/sonda-adapter.mjs": "",
+      "script/build/scan.mjs": "",
+    });
+    expect(buildInputScripts(root)).toEqual(
+      [
+        "script/build/build.mjs",
+        "script/build/scan.mjs",
+        "script/build/sonda-adapter.mjs",
+      ].sort(),
+    );
+  });
+
+  it("follows imports transitively", () => {
+    const root = tree({
+      "script/build/build.mjs": 'import "./middle.mjs";\n',
+      "script/build/middle.mjs": 'import { leaf } from "../lib/leaf.mjs";\n',
+      "script/lib/leaf.mjs": "export const leaf = 1;\n",
+    });
+    expect(buildInputScripts(root)).toContain("script/lib/leaf.mjs");
+  });
+
+  it("ignores bare specifiers, comment examples and missing files", () => {
+    const root = tree({
+      "script/build/build.mjs": [
+        'import { build } from "esbuild";',
+        'import { readFileSync } from "node:fs";',
+        'const { Config } = await import("sonda");',
+        '// export { A } from "./commented.mjs";',
+        'import { gone } from "./missing.mjs";',
+        "",
+      ].join("\n"),
+      "script/build/commented.mjs": "export const A = 1;\n",
+    });
+    expect(buildInputScripts(root)).toEqual([BUILD_ENTRY]);
+  });
+
+  it("ignores a specifier that escapes the root", () => {
+    const root = tree({
+      "script/build/build.mjs": 'import { x } from "../../../outside.mjs";\n',
+    });
+    expect(buildInputScripts(root)).toEqual([BUILD_ENTRY]);
+  });
+
+  it("survives an import cycle", () => {
+    const root = tree({
+      "script/build/build.mjs": 'import "./a.mjs";\n',
+      "script/build/a.mjs": 'import "./build.mjs";\n',
+    });
+    expect(buildInputScripts(root)).toEqual(
+      ["script/build/a.mjs", "script/build/build.mjs"].sort(),
+    );
+  });
+});
+
+describe("localSpecifiers", () => {
+  it("returns local specifiers in file order, skipping bare ones", () => {
+    const specs = localSpecifiers(
+      [
+        'import { a } from "./a.mjs";',
+        'import b from "esbuild";',
+        'export * from "../shared.mjs";',
+        'const m = await import("./dyn.mjs");',
+        "",
+      ].join("\n"),
+    );
+    expect(specs).toEqual(["./a.mjs", "../shared.mjs", "./dyn.mjs"]);
+  });
+
+  it("is stateless across calls (no lastIndex leak)", () => {
+    const source = 'import { a } from "./a.mjs";\n';
+    expect(localSpecifiers(source)).toEqual(localSpecifiers(source));
+  });
+});
+
 describe("root config inputs stay in step with the build scripts", () => {
   const REPO = repoRoot(import.meta.url);
   const BUILD = join(REPO, "script", "build");
+
+  /** A temp copy of the repository's hash inputs (sources, build scripts, the
+   *  cross-directory `script/args.mjs`, root configs) — everything
+   *  computeSourceHash reads, and nothing else. */
+  const repoCopy = (prefix: string): string => {
+    const root = mkdtempSync(join(tmpdir(), prefix));
+    roots.push(root);
+    for (const rel of [
+      join("foliplus", "js"),
+      join("foliplus", "css"),
+      join("script", "build"),
+      join("script", "args.mjs"),
+      ...CONFIG_FILES,
+    ]) {
+      cpSync(join(REPO, rel), join(root, rel), { recursive: true });
+    }
+    return root;
+  };
 
   it("lists every root config referenced by a build script", () => {
     const rootFiles = new Set(
@@ -206,23 +367,30 @@ describe("root config inputs stay in step with the build scripts", () => {
     "changes the repository hash when a real build script changes",
     { timeout: 30_000 },
     () => {
-      const root = mkdtempSync(join(tmpdir(), "source-hash-repo-"));
-      roots.push(root);
-      for (const [from, to] of [
-        [join(REPO, "foliplus", "js"), join(root, "foliplus", "js")],
-        [join(REPO, "foliplus", "css"), join(root, "foliplus", "css")],
-        [BUILD, join(root, "script", "build")],
-      ] as const) {
-        cpSync(from, to, { recursive: true });
-      }
-      for (const name of CONFIG_FILES) {
-        cpSync(join(REPO, name), join(root, name));
-      }
+      const root = repoCopy("source-hash-repo-");
       const before = computeSourceHash(root);
       const scriptPath = join(root, "script", "build", "build.mjs");
       writeFileSync(
         scriptPath,
         `${readFileSync(scriptPath, "utf8")}\n// batch A1 hash probe\n`,
+      );
+      expect(computeSourceHash(root)).not.toBe(before);
+    },
+  );
+
+  it(
+    "changes the repository hash when the shared argv parser changes",
+    { timeout: 30_000 },
+    () => {
+      // The regression guard: `script/args.mjs` is imported by the build entry
+      // but lived outside the old hand list, so a parser edit left sourceHash
+      // unchanged and `--verify` accepted a dist built by the old parser.
+      const root = repoCopy("source-hash-args-");
+      const before = computeSourceHash(root);
+      const argsPath = join(root, "script", "args.mjs");
+      writeFileSync(
+        argsPath,
+        `${readFileSync(argsPath, "utf8")}\n// argv parser probe\n`,
       );
       expect(computeSourceHash(root)).not.toBe(before);
     },
@@ -254,6 +422,7 @@ describe("build inputs vs gate scripts", () => {
     () => {
       const root = tree({
         "foliplus/js/a.ts": "export const a = 1;\n",
+        "script/build/build.mjs": 'import "./compress.mjs";\n',
         "script/build/compress.mjs": "// transform v1\n",
       });
       const before = computeSourceHash(root);
@@ -262,39 +431,56 @@ describe("build inputs vs gate scripts", () => {
     },
   );
 
-  it("lists every build script in exactly one manifest", () => {
-    const repo = repoRoot(import.meta.url);
-    const scripts = readdirSync(join(repo, "script", "build"))
-      .filter(name => name.endsWith(".mjs"))
-      .sort();
-    const inputs = BUILD_INPUTS.filter(path => path.startsWith("script/build/")).map(
-      path => path.split("/").pop() ?? "",
-    );
-    const gates = GATE_SCRIPTS.map(path => path.split("/").pop() ?? "");
-    const all = [...inputs, ...gates].sort();
-    expect(all).toEqual(scripts);
-    expect(new Set(all).size).toBe(all.length);
+  it("derives every build input from the entry graph on the real repository", () => {
+    const REPO = repoRoot(import.meta.url);
+    const derived = buildInputs(REPO);
+    expect(derived).toEqual(expect.arrayContaining([...SOURCE_TREES, BUILD_ENTRY]));
+    // The drift this replaced, pinned by name: the shared argv parser is
+    // imported by the entry, so it must be an input without a hand entry.
+    expect(derived).toContain("script/args.mjs");
+    expect(derived).toContain("script/build/scan-registry.mjs");
+    for (const path of derived) {
+      expect(existsSync(resolve(REPO, path)), `${path} is not on disk`).toBe(true);
+    }
   });
 
-  it("excludes gate scripts but keeps build inputs in sourceFiles", () => {
+  it("classifies every script/build module as derived or gate, disjointly", () => {
+    const REPO = repoRoot(import.meta.url);
+    const scripts = readdirSync(join(REPO, "script", "build"))
+      .filter(name => name.endsWith(".mjs"))
+      .map(name => `script/build/${name}`)
+      .sort();
+    const derived = buildInputScripts(REPO).filter(path =>
+      path.startsWith("script/build/"),
+    );
+    const gates = [...GATE_SCRIPTS].sort();
+
+    // Coverage both ways: a new script that is neither reachable nor listed
+    // fails here instead of silently escaping the hash.
+    expect([...derived, ...gates].sort()).toEqual(scripts);
+    // No script is in both lists: a gate script that becomes reachable would
+    // mean a rebuild
+    // no longer reproduces the dist, so the split has to be re-decided.
+    expect(derived.filter(path => gates.includes(path))).toEqual([]);
+  });
+
+  it("rejects a gate entry that no longer exists (stale allowlist)", () => {
+    const REPO = repoRoot(import.meta.url);
+    for (const path of GATE_SCRIPTS) {
+      expect(existsSync(resolve(REPO, path)), `${path} is listed but absent`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("excludes gate scripts but keeps derived inputs in sourceFiles", () => {
     const root = tree({
+      "script/build/build.mjs": 'import "./compress.mjs";\n',
       "script/build/compress.mjs": "// transform\n",
       "script/build/bundle-fuse.mjs": "// gate\n",
     });
     const files = sourceFiles(root);
     expect(files).toContain("script/build/compress.mjs");
     expect(files).not.toContain("script/build/bundle-fuse.mjs");
-  });
-
-  it("skips a sourcemap even when it appears in the explicit input list", () => {
-    const map = "script/build/compress.mjs.map";
-    const root = tree({ [map]: JSON.stringify({ version: 3 }) });
-    BUILD_INPUTS.push(map);
-    try {
-      expect(sourceFiles(root)).not.toContain(map);
-      expect(computeSourceHash(root)).toBe(computeSourceHash(tree({})));
-    } finally {
-      BUILD_INPUTS.splice(BUILD_INPUTS.indexOf(map), 1);
-    }
   });
 });
