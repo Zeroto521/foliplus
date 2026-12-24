@@ -505,6 +505,23 @@ describe("CLI entry", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it("prints an unexpected failure and exits 1", async () => {
+    // Only the input contract and the missing token are one-line messages;
+    // anything else is a real fault, so the error object (with its stack) is
+    // what the operator needs — the raw-object branch stays reachable.
+    tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
+    writeMetafile(tmp);
+    process.env.CODECOV_TOKEN = "tok";
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network down")));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(
+      main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]),
+    ).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error.mock.calls.join("\n")).toContain("network down");
+  });
+
   it("runs main() only when launched directly as a script", async () => {
     const exit = trapExit();
     await expect(

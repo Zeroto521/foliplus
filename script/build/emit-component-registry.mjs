@@ -122,7 +122,12 @@ const buildComponentRegistry = async schema => {
  */
 const main = async (o = opts) => {
   let input;
+  // The label names the dump in every message below. It is set in the same
+  // branch that produces `input`, so the failure paths need no `??` fallback
+  // (whose unused side would read as a half-covered branch).
+  let label;
   if (o.json) {
+    label = o.json;
     // The read helper names the failure (missing vs not JSON), so a predictable
     // input problem never escapes as an ENOENT/SyntaxError stack.
     input = readJson(resolve(o.json));
@@ -133,9 +138,11 @@ const main = async (o = opts) => {
       process.exit(1);
     }
   } else {
-    /* v8 ignore next 2 -- stdin fallback; the Make target always passes --json */
+    /* v8 ignore start -- stdin fallback; the Make target always passes --json */
     const jsonText = readFileSync(0, "utf-8");
+    label = "stdin";
     input = { value: JSON.parse(jsonText) };
+    /* v8 ignore stop */
   }
   // A dump that parses but has no usable roster (no `controls`, an empty one)
   // is still a bad input: report the reason on one line instead of letting the
@@ -144,7 +151,7 @@ const main = async (o = opts) => {
   try {
     text = await buildComponentRegistry(input.value);
   } catch (err) {
-    console.error(`${o.json ?? "schema dump"}: ${err.message}`);
+    console.error(`${label}: ${err.message}`);
     console.error(
       "  Re-dump the schema with: python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
     );
