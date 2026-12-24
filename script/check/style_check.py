@@ -10,9 +10,12 @@
 
   2. Singular file names. Applies to `foliplus/js/*.ts`, every Python module
      under (`foliplus/**/*.py`) and build-tool modules
-     (`script/**/*.{mjs,cjs,js,py}`). Whitelist: pelias, focus, canvas,
-     EventBus, base, index, args, css, compress (proper nouns,
-     abbreviations, or verbs — not plurals).
+     (`script/**/*.{mjs,cjs,js,py}`). A trailing `-s` is the plural signal,
+     so singular nouns that end in `-s` (pelias, focus, canvas, EventBus,
+     args, css, ...) need an exact `PLURAL_WHITELIST` entry. A Python mirror
+     test reuses its subject's entry: the leading `test_` names the test,
+     not the noun, so it is stripped first — `test_arg_alias.py` is judged
+     as `arg_alias` and needs no second entry.
 
   3. American spelling in identifiers and string literals (colour → color,
      normalise → normalize, ...). Comments (English prose) are exempt.
@@ -57,11 +60,14 @@ STAR_EXPORT_RE = re.compile(r"^\s*export\s+\*\s+from\b")
 INLINE_TYPE_IN_EXPORT_RE = re.compile(r"\btype\s+[A-Za-z_$][\w$]*")
 
 # Rule 2: plural detection whitelist (proper nouns / abbreviations / verbs).
-# Sorted; add new entries alphabetically.
+# Sorted; add new entries alphabetically. Every entry is load-bearing: the
+# rule only reports names ending in `-s`, so an entry without that suffix
+# can never fire and is rejected by the tests. Python mirror tests are not
+# listed here — `test_` is stripped before the check, so `test_arg_alias.py`
+# is judged as `arg_alias` and reuses that entry.
 PLURAL_WHITELIST = {
     "arg_alias",  # singular noun phrase (argument alias), not a plural
     "args",
-    "base",
     "canvas",
     "chassis",  # singular noun (marker chassis), not a plural
     "compress",  # verb (script/build/compress.mjs), not a plural noun
@@ -69,10 +75,8 @@ PLURAL_WHITELIST = {
     "dismiss",  # verb (ui/dismiss.ts), not a plural noun
     "eventbus",
     "focus",
-    "index",
     "js",
     "pelias",
-    "test_arg_alias",  # mirror test for arg_alias.py, not a plural
     "ts",
 }
 
@@ -327,22 +331,41 @@ def check_export_blocks(lines: list[str], filepath: str) -> list[tuple[int, str]
 # Extensions whose basenames are checked for plural names (rule 2).
 NAME_CHECK_EXTS = (".ts", ".mjs", ".cjs", ".js", ".py")
 
+#: Python mirror tests are named ``test_<stem>.py`` (see
+#: ``test/python/guard/test_path_mirror.py``). The prefix names the test, not
+#: the noun, so it is normalized away before the plural check; without this
+#: every whitelisted singular noun needed a second ``test_<noun>`` entry.
+TEST_NAME_PREFIX = "test_"
+
 
 def check_plural_names(filepath: str) -> list[tuple[int, str]]:
-    """Rule 2: report plural-looking file names (basename only)."""
+    """Rule 2: report plural-looking file names (basename only).
+
+    A Python mirror test is judged as its subject: the leading ``test_`` is
+    stripped before the whitelist lookup and the ``-s`` test, so
+    ``test_arg_alias.py`` passes on the ``arg_alias`` entry while
+    ``test_arg_aliases.py`` stays RED. The prefix is Python-only — JS/TS
+    tests are ``<stem>.test.ts`` — so the other extensions keep the old
+    behaviour.
+    """
     violations: list[tuple[int, str]] = []
     basename = Path(filepath).name
     base = basename
-    for ext in NAME_CHECK_EXTS:
-        if basename.lower().endswith(ext):
-            base = basename[: -len(ext)]
+    extension = ""
+    for known in NAME_CHECK_EXTS:
+        if basename.lower().endswith(known):
+            base = basename[: -len(known)]
+            extension = known
             break
     lower = base.lower()
+    if extension == ".py" and lower.startswith(TEST_NAME_PREFIX):
+        lower = lower[len(TEST_NAME_PREFIX) :]
     if lower in PLURAL_WHITELIST:
         return violations
     # Compound basenames whose last segment is an allowed abbreviation
     # (`merge-css`, `bundle-size` is not — size is not whitelisted) are
-    # not plurals: the trailing `s` belongs to the abbreviation.
+    # not plurals: the trailing `s` belongs to the abbreviation. The split
+    # runs on the normalized name, so a mirror of `merge-css` passes too.
     last = lower.rsplit("-", 1)[-1]
     if last in PLURAL_WHITELIST:
         return violations
