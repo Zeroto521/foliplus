@@ -171,6 +171,13 @@ class ViewParser {
     const rows: Record<LayerRole, OrderRow[]> = { overlay: [], base: [] };
     const entries: Record<LayerRole, ProjectedEntry[]> = { overlay: [], base: [] };
     const z: string[] = [];
+    // Key-addressed view of the SAME branch array the engine produced: the row
+    // loop below needs each row's branch, and a per-row `find` made that step
+    // O(rows x branches). One map over the one projection, so there is no
+    // second fact to keep in step.
+    const branchByKey = new Map<string, BranchRow>(
+      v.branches.map(b => [b.key, b] as const),
+    );
     const leafRole = new Map<string, LayerRole>();
     for (const r of v.rows) {
       const id = layerIdOf(r.key);
@@ -202,7 +209,7 @@ class ViewParser {
       }
       // resolveView pushes a branch row and its branch face in the same walk
       // step, so a branch row always has its BranchRow.
-      const branch = v.branches.find(b => b.key === r.key)!;
+      const branch = branchByKey.get(r.key)!;
       const members = branch.children
         .map(c => byId.get(layerIdOf(c)!))
         .filter((i): i is LayerRecord => i !== undefined);

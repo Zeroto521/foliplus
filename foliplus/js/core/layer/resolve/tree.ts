@@ -72,7 +72,12 @@ const declIndex = (doc: OrderDoc): Map<string, number> => {
 };
 
 /** Sibling rank order: rank lexicographic, tie by declaration index then key. */
-const byRank = (doc: OrderDoc, a: string, b: string, order: string[]): number => {
+const byRank = (
+  doc: OrderDoc,
+  a: string,
+  b: string,
+  order: readonly string[],
+): number => {
   // Declaration index: the caller may pass an explicit declaration order; else
   // the doc node insertion order (defaultDoc builds nodes in declaration order).
   const na = doc.nodes[a];
@@ -83,6 +88,11 @@ const byRank = (doc: OrderDoc, a: string, b: string, order: string[]): number =>
   if (ia !== ib) return ia < ib ? -1 : 1;
   return a < b ? -1 : a > b ? 1 : 0;
 };
+
+/** The declaration order the resolver itself uses: the walk asks for a parent's
+ *  children without an explicit order, so `byRank` falls back to the document's
+ *  insertion index. One shared empty array keeps the sort allocation-free. */
+const DOC_DECLARATION_ORDER: readonly string[] = Object.freeze([]);
 
 /** The ordered children of a parent (root children when parent is null). */
 const childrenOf = (
@@ -98,17 +108,46 @@ const childrenOf = (
   return out;
 };
 
+/** Every parent's ordered children, derived from one document snapshot.
+ *
+ *  `childrenOf` scans the whole node map on every call, and the walk asks it
+ *  once per parent (plus once per branch through `subtreeLeaves`): that scan,
+ *  not the sort, is what made a resolve cost O(N x parents). The index is
+ *  derived per resolve and never cached across documents - a command hands in a
+ *  new snapshot each time, so a cache would only hold the dead one - and it
+ *  sorts with the same `byRank` `childrenOf` uses, so the order is identical by
+ *  construction rather than by sample. */
+type ChildIndex = ReadonlyMap<string | null, readonly string[]>;
+
+/** The bucket every leaf parent shares: the walk only reads it. */
+const NO_CHILDREN: readonly string[] = Object.freeze([]);
+
+const buildChildIndex = (doc: OrderDoc): ChildIndex => {
+  const byParent = new Map<string | null, string[]>();
+  for (const key of Object.keys(doc.nodes)) {
+    const parent = doc.nodes[key].parent;
+    const bucket = byParent.get(parent);
+    if (bucket === undefined) byParent.set(parent, [key]);
+    else bucket.push(key);
+  }
+  for (const bucket of byParent.values()) {
+    bucket.sort((a, b) => byRank(doc, a, b, DOC_DECLARATION_ORDER));
+  }
+  return byParent;
+};
+
 /** Whether a node key is present in the registry (present set of leaf ids). */
 type Present = (key: string) => boolean;
 
-/** All leaf (layer) keys in the subtree rooted at `key` (DFS preorder). */
-const subtreeLeaves = (doc: OrderDoc, key: string): string[] => {
+/** All leaf (layer) keys in the subtree rooted at `key` (DFS preorder), read
+ *  through the parent index so a branch costs its own children, not a scan. */
+const subtreeLeaves = (doc: OrderDoc, key: string, index: ChildIndex): string[] => {
   const node = doc.nodes[key];
   if (node === undefined) return [];
   if (!isBranchKind(node.kind)) return [key];
   const out: string[] = [];
-  for (const child of childrenOf(doc, key)) {
-    out.push(...subtreeLeaves(doc, child));
+  for (const child of index.get(key) ?? NO_CHILDREN) {
+    out.push(...subtreeLeaves(doc, child, index));
   }
   return out;
 };
@@ -131,8 +170,11 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
   const rows: OrderRow[] = [];
   const leaves: string[] = [];
   const branches: BranchRow[] = [];
+  // One index for this projection: every parent query below is a map read
+  // instead of a fresh scan of `doc.nodes`.
+  const childIndex = buildChildIndex(doc);
   const walk = (parent: string | null, depth: number): void => {
-    const siblings = childrenOf(doc, parent);
+    const siblings = childIndex.get(parent) ?? NO_CHILDREN;
     for (let index = 0; index < siblings.length; index += 1) {
       const child = siblings[index];
       if (orderDepth(doc, child) > ORDER_MAX_DEPTH) continue;
@@ -145,7 +187,7 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
       // no row and no branch, exactly as before the face wiring.
       if (descriptor === undefined) continue;
       if (isBranchKind(node.kind)) {
-        const blockLeaves = subtreeLeaves(doc, child).filter(
+        const blockLeaves = subtreeLeaves(doc, child, childIndex).filter(
           k => orderDepth(doc, k) <= ORDER_MAX_DEPTH,
         );
         // A branch kind always projects a branch face: canContain > 0 is the

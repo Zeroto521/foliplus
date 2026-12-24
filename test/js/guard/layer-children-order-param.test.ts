@@ -106,10 +106,12 @@ describe("childrenOf's explicit-order argument stays dormant", () => {
       (n, src) => n + callArgs(src).length,
       0,
     );
-    // The subject's whole call surface (tree 2 + operation 8 + present 2): a
-    // new or removed call re-opens the dormant-order decision instead of
-    // silently passing.
-    expect(subjectCalls).toBe(12);
+    // The subject's whole call surface (operation 8 + present 2): a new or
+    // removed call re-opens the dormant-order decision instead of silently
+    // passing. resolve/tree itself is no longer a caller - the walk reads the
+    // per-resolve parent index instead of scanning once per parent - so its own
+    // entry is gone, and re-adding a call here must come back through this pin.
+    expect(subjectCalls).toBe(10);
     for (const [file, reason] of Object.entries(OTHER_OWNERS)) {
       expect(
         callArgs(otherSources.get(file) ?? "").length,
