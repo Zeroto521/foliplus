@@ -39,7 +39,11 @@ describe("underscore-prefix scan", () => {
 
   it("CLI exits 1 and prints the hit count for a violating root", () => {
     const root = makeRoot(true);
-    const run = spawnSync(process.execPath, [scanner], { cwd: root, encoding: "utf8" });
+    // The root is an argument, not the cwd: the default is this repo.
+    const run = spawnSync(process.execPath, [scanner, root], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
     expect(run.status).toBe(1);
     expect(run.stdout).toContain("foliplus/js/a.ts :: _index");
     expect(run.stdout).toContain("underscore-prefix hits=1");

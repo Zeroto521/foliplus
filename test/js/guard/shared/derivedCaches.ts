@@ -143,7 +143,7 @@ export const DERIVED_CACHES: readonly DerivedCacheDecl[] = [
   {
     name: "revisionStore",
     writes: [
-      { file: REVISION, storage: "revisions", funnels: ["rowsOf", "drop", "clear"] },
+      { file: REVISION, storage: "revisions", funnels: ["rowsOf", "drop"] },
       { file: REVISION, storage: "rows", funnels: ["rowsOf", "bump", "drop"] },
     ],
     invalidation: {

@@ -173,8 +173,10 @@ describe("prefilter is a superset of the AST rules", () => {
 });
 
 describe("walk and CLI paths (coverage)", () => {
-  it("walk returns empty for a missing directory", () => {
-    expect(walk(join(tmpdir(), "overlay-guard-does-not-exist"))).toEqual([]);
+  it("walk fails loudly for a missing directory", () => {
+    expect(() => walk(join(tmpdir(), "overlay-guard-does-not-exist"))).toThrow(
+      /cannot read/,
+    );
   });
 
   it("walk collects only .ts files (a non-ts sibling is skipped)", () => {

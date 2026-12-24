@@ -27,13 +27,15 @@
  * exit 0 otherwise.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const TEST_ROOT = path.join(REPO_ROOT, "test", "js");
+/** Root of the checkout, resolved at use: importing this module must not probe
+ *  the filesystem. */
+const repo = () => repoRoot(import.meta.url);
+const testRoot = () => path.join(repo(), "test", "js");
 
 /** The documented threshold. It does not move to fit the code. */
 const LIMIT = 1200;
@@ -110,8 +112,8 @@ const lineCount = file => fs.readFileSync(file, "utf8").split(/\r?\n/).length;
  *  `test/js/` is still cut at it (historical behaviour, pinned by a test),
  *  while one without the marker keeps its own key. */
 const relUnderTestJs = file => {
-  const resolved = path.resolve(REPO_ROOT, file);
-  const fromRoot = path.relative(TEST_ROOT, resolved);
+  const resolved = path.resolve(repo(), file);
+  const fromRoot = path.relative(testRoot(), resolved);
   if (fromRoot && !fromRoot.startsWith("..") && !path.isAbsolute(fromRoot)) {
     return fromRoot.split(path.sep).join("/");
   }
@@ -141,13 +143,13 @@ const checkSize = (entries, oversized = OVERSIZED) =>
 
 /** Walk test/js for every .test.ts file with its line count. */
 const listSupportFiles = () => {
-  return collectSources(TEST_ROOT, { suffixes: [".ts"] })
+  return collectSources(testRoot(), { suffixes: [".ts"] })
     .filter(file => !file.endsWith(".test.ts"))
     .map(file => ({ file, lines: lineCount(file) }));
 };
 
 const listTestFiles = () => {
-  return collectSources(TEST_ROOT, { suffixes: [".ts"] })
+  return collectSources(testRoot(), { suffixes: [".ts"] })
     .filter(file => file.endsWith(".test.ts"))
     .map(file => ({ file, lines: lineCount(file) }));
 };
@@ -171,11 +173,11 @@ const checkSupportSize = (entries, oversized = SUPPORT_OVERSIZED) =>
  *  already carry the `.test.ts` suffix, so they are joined as-is. */
 const remainingSupportAllowlist = () =>
   Object.keys(SUPPORT_OVERSIZED).filter(stem =>
-    fs.existsSync(path.join(TEST_ROOT, stem)),
+    fs.existsSync(path.join(testRoot(), stem)),
   );
 
 const remainingAllowlist = () =>
-  Object.keys(OVERSIZED).filter(stem => fs.existsSync(path.join(TEST_ROOT, stem)));
+  Object.keys(OVERSIZED).filter(stem => fs.existsSync(path.join(testRoot(), stem)));
 
 /**
  * The allowlist entries that no longer owe a split: the file is gone, or it has

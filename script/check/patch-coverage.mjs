@@ -45,6 +45,7 @@
  * stays a standalone check; run it before push.
  */
 import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import {
   DEFAULT_CONFIG,
   parseCodecovConfig,
@@ -437,7 +438,7 @@ const computePatch = (diffAdded, covByRel) => {
  *  without the file (or a config without a patch target) keeps the mirror
  *  usable through the documented fallback; CI's verdict is Codecov's, not
  *  this mirror's. */
-const readPatchTarget = (cwd = process.cwd()) => {
+const readPatchTarget = (cwd = repoRoot(import.meta.url)) => {
   const config = readCodecovConfig(
     fs.readFileSync(path.resolve(cwd, DEFAULT_CONFIG), "utf-8"),
   );
@@ -449,7 +450,7 @@ const readPatchTarget = (cwd = process.cwd()) => {
  * parseCodecovConfig (not readCodecovConfig) is enough: the ignore list does
  * not depend on the status keys readPatchTarget requires.
  */
-const readIgnoreGlobs = (cwd = process.cwd()) => {
+const readIgnoreGlobs = (cwd = repoRoot(import.meta.url)) => {
   const configPath = path.resolve(cwd, DEFAULT_CONFIG);
   if (!fs.existsSync(configPath)) {
     return [];
@@ -466,7 +467,7 @@ const CLI_SPEC = {
     default: DEFAULT_PY_COVERAGE,
     desc: "Python coverage report",
   },
-  cwd: { type: "string", default: process.cwd(), desc: "Repository root" },
+  cwd: { type: "string", default: repoRoot(import.meta.url), desc: "Repository root" },
 };
 
 /** The shared parser owns the grammar; an unknown argument stays a warning. */
@@ -498,7 +499,7 @@ const printHelp = () => {
       "                     falls back to coverage/lcov.info when absent)",
       "  --py-coverage=<path> Python coverage report (default coverage.xml;",
       "                     Cobertura XML from make test-python-fast)",
-      "  --cwd=<root>       repository root (default process.cwd())",
+      "  --cwd=<root>       repository root (default: this repo)",
       "  -h, --help         show this help",
       "",
       "The patch is the PR's committed diff against <base>. JS coverage is",

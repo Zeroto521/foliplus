@@ -385,13 +385,12 @@ describe("walk", () => {
     }
   });
 
-  it("returns an empty list for a non-existent directory", () => {
-    // The guard lets the walker be pointed at a path that is not there
-    // (e.g. a freshly created tree before the source root exists) without
-    // crashing — it yields no files and the scans are vacuously clean.
-    expect(walk(path.join(os.tmpdir(), `class-owner-missing-${Date.now()}`))).toEqual(
-      [],
-    );
+  it("fails loudly for a non-existent directory", () => {
+    // A missing root is an input error: yielding no files made the scans
+    // vacuously clean.
+    expect(() =>
+      walk(path.join(os.tmpdir(), `class-owner-missing-${Date.now()}`)),
+    ).toThrow(/cannot read/);
   });
 });
 
@@ -532,10 +531,10 @@ describe("scanPyConsumers", () => {
     }
   });
 
-  it("walkPy tolerates a missing directory", () => {
-    // Regression for the !fs.existsSync early return: a missing scan root
-    // must yield no files, not throw.
-    expect(walkPy(path.join(os.tmpdir(), "class-owner-missing-py"))).toEqual([]);
+  it("walkPy fails loudly for a missing directory", () => {
+    expect(() => walkPy(path.join(os.tmpdir(), "class-owner-missing-py"))).toThrow(
+      /cannot read/,
+    );
   });
 
   it("scanPyConsumers skips an interpolated f-string literal with a real $", () => {
@@ -819,6 +818,7 @@ describe("unowned literal baseline", () => {
 
   it("scanUnownedPyConsumers finds a no-owner token in a python string", () => {
     const root = tempRoot({
+      "foliplus/js/ui/aClassName.ts": "const A = 1;\n",
       "foliplus/control/X.py": 'CLS = "foliplus-orphan"',
     });
     try {
@@ -834,6 +834,7 @@ describe("unowned literal baseline", () => {
 
   it("scanUnownedPyConsumers skips a python literal with interpolation", () => {
     const root = tempRoot({
+      "foliplus/js/ui/aClassName.ts": "const A = 1;\n",
       "foliplus/control/X.py": 'CLS = "foliplus-orphan $n"',
     });
     try {

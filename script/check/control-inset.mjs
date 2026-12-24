@@ -27,6 +27,7 @@
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -84,7 +85,7 @@ const paddingNamesVar = (text, name) => {
 };
 
 /** Find the single-source violations in form.css. Returns [{file,line,text}]. */
-const findControlInsetViolations = (root = process.cwd()) => {
+const findControlInsetViolations = (root = repoRoot(import.meta.url)) => {
   const file = path.join(root, FORM_CSS);
   if (!fs.existsSync(file)) {
     return [{ file: FORM_CSS, line: 0, text: "form.css not found" }];
@@ -155,7 +156,7 @@ const findControlInsetViolations = (root = process.cwd()) => {
 };
 
 /** CLI entry — only when executed directly, never when a test imports this. */
-const main = (root = process.cwd()) => {
+const main = (root = repoRoot(import.meta.url)) => {
   const hits = findControlInsetViolations(root);
   for (const h of hits) {
     console.log(h.line > 0 ? `${h.file}:${h.line}: ${h.text}` : `${h.file}: ${h.text}`);
@@ -165,7 +166,7 @@ const main = (root = process.cwd()) => {
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
   if (isEntry(pathToFileURL(selfUrl).href, entry)) {
-    process.exitCode = main(argv[0] || process.cwd());
+    process.exitCode = main(resolveScanRoot(argv[0], import.meta.url));
   }
 };
 runCli(process.argv.slice(2), process.argv[1]);

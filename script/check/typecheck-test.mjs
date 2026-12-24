@@ -24,11 +24,11 @@ import { resolve } from "node:path";
 /** Resolve the target repo root from CLI args or `process.cwd()`.
  *
  *  `npm run` sets cwd to the package.json directory, so the default case
- *  is identical to the old `repoRoot(import.meta.url)` — both land on the
- *  tree that owns the script. The difference is that a caller running
- *  this script from a different tree (e.g. `node
- *  /main/checkout/script/check/typecheck-test.mjs` from a worktree) now checks
- *  the worktree, not the main checkout.
+ *  is the tree that owns the script. A caller running this script from a
+ *  different tree (e.g. `node /main/checkout/script/check/typecheck-test.mjs`
+ *  from a worktree) deliberately checks that tree instead. Unlike the scan
+ *  guards, cwd is validated here: a non-repo cwd is a loud error, not an
+ *  empty pass.
  *
  *  Pass `--root <dir>` to target a specific tree explicitly.
  *
