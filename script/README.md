@@ -61,25 +61,32 @@ unless you have a concrete reason not to.
 
 ## Guard runtime matrix
 
-| Guard                   | Runs where                                                                                |
-| ----------------------- | ----------------------------------------------------------------------------------------- |
-| `changelog_check.py`    | pre-commit.ci (sort order) + `changelog` job in `.github/workflows/test.yaml` (existence) |
-| `mojibake_check.py`     | pre-commit.ci                                                                             |
-| `style_check.py`        | pre-commit.ci                                                                             |
-| `dead_barrel_export.py` | pre-commit.ci                                                                             |
-| `bare_reload.py`        | pre-commit.ci                                                                             |
-| `docstring_check.py`    | pre-commit.ci                                                                             |
-| `module_size_check.py`  | pre-commit.ci                                                                             |
-| `config_key_style.py`   | pre-commit.ci + `make config-schema-verify` (CI python job)                               |
-| `smoke_wheel.py`        | `release` workflow (sdist + wheel jobs)                                                   |
+Every `.py` guard under `script/check/` has a row here, and the Makefile
+contract test asserts it, so a new guard cannot land without saying where it
+runs.
+
+| Guard                      | Runs where                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| `bare_reload.py`           | pre-commit.ci                                                                             |
+| `changelog_check.py`       | pre-commit.ci (sort order) + `changelog` job in `.github/workflows/test.yaml` (existence) |
+| `config_key_style.py`      | pre-commit.ci + `make config-schema-verify` (CI python job)                               |
+| `dead_barrel_export.py`    | pre-commit.ci                                                                             |
+| `declaration_key_index.py` | `make declaration-keys-verify` (CI python job)                                            |
+| `docstring_check.py`       | pre-commit.ci                                                                             |
+| `module_size_check.py`     | pre-commit.ci                                                                             |
+| `mojibake_check.py`        | pre-commit.ci                                                                             |
+| `pr_presence.py`           | `lint` job in `.github/workflows/test.yaml` (PR-only)                                     |
+| `python_test_layout.py`    | pre-commit.ci                                                                             |
+| `smoke_wheel.py`           | `release` workflow (sdist + wheel jobs)                                                   |
+| `style_check.py`           | pre-commit.ci                                                                             |
 
 ## Lint-wired JS guards
 
 The `.mjs` guards run in the `lint` chain of `package.json` (and therefore in
 the CI lint job). **The chain is the list** — this page deliberately does not
-repeat it, because a copied list drifts (it once named five of sixteen). Each
-guard has a CLI that exits 1 on a violation and a 1:1 mirror test under
-`test/js/script/check/` (enforced by the `toolchain-guard` suite).
+repeat it, because a copied list drifts. Each guard has a CLI that exits 1 on a
+violation and a 1:1 mirror test under `test/js/script/check/` (enforced by the
+`toolchain-guard` suite).
 
 ## Size and coverage gates
 
@@ -107,7 +114,7 @@ the index, not a second definition.
 
 ## Local/CI coverage boundaries
 
-Two guards are deliberately asymmetric. Local green does **not** certify the
+Some guards are deliberately asymmetric. Local green does **not** certify the
 CI-only half, and CI red in that half is not a local regression:
 
 | Guard                | Local                                                                                                            | CI                                                                                                                                                                                                                                                                                                                                                                                   |

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "fs";
+import { existsSync, readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 
@@ -117,11 +117,12 @@ describe("test targets build before asserting on dist/", () => {
 });
 
 // The Makefile is the local entry point for CI's jobs, and package.json's
-// `lint` chain is the guard list. Both used to be copied into prose (the
-// README table named five of sixteen guards, the Makefile comment said "ten"),
+// `lint` chain is the guard list. Both used to be copied into prose (the README
+// table named a handful of guards, the Makefile comment carried its own count),
 // so a stale copy could only be found by reading. These tests derive the real
-// lists and assert the copies agree - or, where a copy was removed, that it
-// cannot come back as a second pytest command line.
+// lists from the workflow and package.json and assert the copies agree - or,
+// where a copy was removed, that it cannot come back as a second pytest command
+// line or a second count.
 const PKG = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf-8")) as {
   scripts: Record<string, string>;
 };
@@ -129,6 +130,62 @@ const TEST_YAML = readFileSync(
   resolve(ROOT, ".github", "workflows", "test.yaml"),
   "utf-8",
 );
+
+/** One `jobs:` entry: its name and every single-line `run:` value under it. */
+interface CiJob {
+  name: string;
+  runs: string[];
+}
+
+/**
+ * Parse the `jobs:` map of a workflow. A job header is a two-space-indented
+ * `<name>:` line and its body ends at the next header. Multi-line `run: |` /
+ * `run: >` blocks are shell bodies, not gate commands, so only the single-line
+ * form is read.
+ */
+const ciJobs = (yaml: string): CiJob[] => {
+  // The checkout may be CRLF; `.` does not match `\r`, so normalize first.
+  const lines = yaml.split(/\r?\n/);
+  const start = lines.findIndex(line => /^jobs:\s*$/.test(line));
+  expect(start, "the workflow has no jobs: map").toBeGreaterThan(-1);
+  const jobs: CiJob[] = [];
+  for (const line of lines.slice(start + 1)) {
+    const header = /^ {2}([a-z][a-z0-9-]*):\s*$/.exec(line);
+    if (header) {
+      jobs.push({ name: header[1], runs: [] });
+      continue;
+    }
+    const run = /^\s+(?:-\s+)?run:\s+(.+)$/.exec(line);
+    if (!run || jobs.length === 0) continue;
+    const value = run[1].trim();
+    if (!/^[>|]/.test(value)) jobs[jobs.length - 1].runs.push(value);
+  }
+  return jobs;
+};
+
+/** The npm script a `run:` step invokes, or null. */
+const npmScript = (run: string): string | null => {
+  const m = /^npm run ([\w:-]+)/.exec(run);
+  return m ? `npm run ${m[1]}` : null;
+};
+
+/** Whether a `run:` step invokes a make target (`make x`, `uv run make x`). */
+const isMakeStep = (run: string): boolean => /(?:^|\s)make\s+[\w-]+/.test(run);
+
+/**
+ * The workflow jobs that are quality gates rather than test runs: they invoke
+ * npm scripts and no make target. `make lint-js` must be exactly their scripts,
+ * in file order, so an npm gate job cannot exist CI-only.
+ */
+const localGateCommands = (yaml: string): string[] =>
+  ciJobs(yaml)
+    .filter(
+      job =>
+        job.runs.some(run => npmScript(run) !== null) && !job.runs.some(isMakeStep),
+    )
+    .flatMap(job =>
+      job.runs.map(npmScript).filter((script): script is string => script !== null),
+    );
 
 /** `node script/check/<name>.mjs <flags>` invocations in a lint chain. */
 const lintGuards = (lint: string): string[] =>
@@ -146,21 +203,34 @@ const mirrorPath = (invocation: string): string => {
 };
 
 describe("local entry points mirror CI", () => {
-  it("lint-js runs the same commands as the CI jobs", () => {
-    const ciCommands = [
-      ...TEST_YAML.matchAll(/^\s*-\s+run:\s+(npm run [\w:]+)\s*$/gm),
-    ].map(m => m[1]);
-    for (const cmd of ["npm run format:check", "npm run lint", "npm run typecheck"]) {
-      expect(ciCommands, `${cmd} missing from test.yaml`).toContain(cmd);
-      expect(recipe("lint-js"), `${cmd} missing from make lint-js`).toContain(cmd);
-    }
-    // Exactly the CI trio: a local-only or CI-only gate must be added on both
-    // sides in the same commit.
-    expect(recipe("lint-js")).toEqual([
-      "npm run format:check",
-      "npm run lint",
-      "npm run typecheck",
-    ]);
+  it("lint-js is every CI job that runs npm and no make target", () => {
+    // The commands are derived from the workflow, never listed here: renaming,
+    // reordering or adding one in CI fails until `make lint-js` matches. A test
+    // job (`make test-js`, `uv run make ...`) is a run, not a gate, so its npm
+    // steps stay out.
+    const gates = localGateCommands(TEST_YAML);
+    expect(gates.length, "no npm gate job parsed from test.yaml").toBeGreaterThan(0);
+    expect(recipe("lint-js")).toEqual(gates);
+  });
+
+  it("the gate parser reads commands and skips make and folded bodies", () => {
+    // Counter-proof: without it the equality above would keep passing after the
+    // parser stopped matching (an empty or wildcard match).
+    const synthetic = [
+      "jobs:",
+      "  gates:",
+      "    steps:",
+      "      - run: npm run gate-a",
+      "  tests:",
+      "    steps:",
+      "      - run: make test-js",
+      "      - run: npm run test:watch",
+      "  probe:",
+      "    steps:",
+      "      - run: >-",
+      "          npm run folded-body",
+    ].join("\n");
+    expect(localGateCommands(synthetic)).toEqual(["npm run gate-a"]);
   });
 
   it("every guard in the lint chain exists and has a mirror test", () => {
@@ -196,13 +266,37 @@ describe("local entry points mirror CI", () => {
     expect([...guardDocs.matchAll(/check\/[\w-]+\.mjs/g)].map(m => m[0])).toEqual([]);
   });
 
-  it("Makefile prose carries no guard count to drift", () => {
-    // "ten repo-local guards" / "ten script/check .mjs gates" were both wrong.
-    // A count in a comment cannot be generated, so it must not exist.
-    const prose = MAKEFILE.filter(line => line.trim().startsWith("#")).join("\n");
+  it("prose carries no guard count to drift", () => {
+    // A count in prose cannot be generated, so it must not exist - in the
+    // Makefile comments or in the README that indexes the same guards.
+    const prose = [
+      MAKEFILE.filter(line => line.trim().startsWith("#")).join("\n"),
+      readFileSync(resolve(ROOT, "script", "README.md"), "utf-8"),
+    ].join("\n");
+    const count = String.raw`(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)`;
     expect(prose).not.toMatch(
-      /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:repo-local|script\/check)/i,
+      new RegExp(
+        String.raw`\b${count}\s+(?:of\s+${count}\s+)?(?:repo-local|script/check|guards?)\b`,
+        "i",
+      ),
     );
+  });
+
+  it("documents a runtime for every Python guard", () => {
+    // The runtime matrix is the index of where each `.py` guard runs, and a row
+    // cannot be generated, so the test keeps the index complete instead.
+    const readme = readFileSync(resolve(ROOT, "script", "README.md"), "utf-8");
+    const matrix = readme.split("## Guard runtime matrix")[1]?.split("\n## ")[0] ?? "";
+    expect(matrix.length, "script/README.md has no runtime matrix").toBeGreaterThan(0);
+    const guards = readdirSync(resolve(ROOT, "script", "check"))
+      .filter(name => name.endsWith(".py"))
+      .sort();
+    expect(guards.length, "no .py guards found").toBeGreaterThan(5);
+    const undocumented = guards.filter(guard => !matrix.includes(`\`${guard}\``));
+    expect(
+      undocumented,
+      "every script/check/*.py guard needs a row in the runtime matrix",
+    ).toEqual([]);
   });
 
   it("keeps the pytest flags in one variable, not four copies", () => {
