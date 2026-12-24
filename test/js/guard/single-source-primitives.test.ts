@@ -34,7 +34,7 @@
 // A call-site shape (one whose canonical hits live outside its owner) pins every
 // handwritten occurrence as an exception: file:line, why it is a different
 // mechanism, and a stale check, so an exception that stops matching fails the
-// guard instead of quietly widening it (AGENTS §5 guard hygiene).
+// guard instead of quietly widening it.
 //
 // Matching is deliberately unfussy about spelling, because the copy this guard
 // exists to catch is written by hand:
