@@ -243,3 +243,44 @@ def _walk_specs() -> list[tuple[str, FieldSpec]]:
         for field_name, field in _derived(name).items():
             out.append((f"{name}.{field_name}", field))
     return out
+
+
+# ── Indirect-subclass probe ──────────────────────────────────────────────
+# ``BaseControl.__init_subclass__`` derives ``_config_fields`` for any
+# foliplus-module subclass, indirect ones included, while
+# ``type.__subclasses__()`` only reports direct children. These helpers let a
+# test inject a real control's *subclass* and then drop it again, so no other
+# test (or committed-artifact parity check) ever sees it.
+
+_INDIRECT_MODULE = "foliplus._config_schema_probe"
+
+
+def indirect_probe_init(
+    self: BaseControl,
+    *,
+    show_zoom: bool = True,
+    indirect_probe: Annotated[str, FieldSpec(ts="string")] = "probe",
+) -> None:
+    """``__init__`` for the temporary indirect control; never constructed."""
+    raise AssertionError("the indirect probe is reflected, not instantiated")
+
+
+def make_indirect_control(
+    parent: type[BaseControl] = ScaleControl,
+    name: str = "IndirectProbeControl",
+) -> type[BaseControl]:
+    """Create a temporary foliplus-module subclass of ``parent``.
+
+    The fake ``__module__`` makes the class look like a shipped control, so
+    ``BaseControl.__init_subclass__`` derives its ``_config_fields`` even
+    though it is an *indirect* ``BaseControl`` subclass — the case a direct
+    ``__subclasses__()`` read misses. The class is only weakly referenced by
+    its parent's subclass list, so dropping the test's last strong reference
+    removes it again: no global registry is touched and later tests see the
+    real controls only.
+    """
+    return type(
+        name,
+        (parent,),
+        {"__module__": _INDIRECT_MODULE, "__init__": indirect_probe_init},
+    )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import re
 import subprocess
@@ -48,7 +49,22 @@ from .helper import (
     _ts_interface_fields,
     _ts_short_to_control,
     _walk_specs,
+    make_indirect_control,
 )
+
+
+def _shipped_control_names() -> set[str]:
+    """Names of the shipped controls, found by the recursive walk.
+
+    Shared by the orphan guard and the injection test below so a regression to
+    a direct ``BaseControl.__subclasses__()`` read shows up as a missing
+    indirect control instead of a silent skip.
+    """
+    return {
+        c.__name__
+        for c in all_subclasses(BaseControl)
+        if c.__module__.startswith("foliplus.") and not c.__name__.startswith("_")
+    }
 
 
 class TestSchemaCoverage:
@@ -60,14 +76,10 @@ class TestSchemaCoverage:
             assert schema, f"{name} reflected to an empty schema"
 
     def test_no_orphan_schemas(self) -> None:
-        # Every shipped control is a foliplus-module subclass; reflection
-        # covers exactly those, so a name that is neither a subclass nor in
-        # CONTROL_CLASSES would be a stale entry.
-        shipped = {
-            c.__name__
-            for c in all_subclasses(BaseControl)
-            if c.__module__.startswith("foliplus.") and not c.__name__.startswith("_")
-        }
+        # Every shipped control is a foliplus-module subclass, direct or
+        # indirect; reflection covers exactly those, so a name that is neither
+        # a subclass nor in CONTROL_CLASSES would be a stale entry.
+        shipped = _shipped_control_names()
         orphans = set(CONTROL_CLASSES) - shipped
         assert not orphans, (
             f"CONTROL_CLASSES has entries that are not foliplus-module "
@@ -100,6 +112,26 @@ class TestSchemaCoverage:
                     f"foliplus.{obj.__name__} reflected to an empty schema — "
                     f"declare its CONFIG fields as ``__init__`` parameters."
                 )
+
+
+class TestOrphanGuardSeesIndirectSubclasses:
+    """The guard's set must come from the recursive walk, not direct children.
+
+    Reverting :func:`_shipped_control_names` to ``BaseControl.__subclasses__()``
+    turns this test red: the injected control is an indirect subclass, so the
+    direct read cannot see it while the recursive walk can.
+    """
+
+    def test_indirect_control_joins_the_shipped_set(self) -> None:
+        cls = make_indirect_control(ScaleControl)
+        try:
+            assert cls.__name__ not in {
+                c.__name__ for c in BaseControl.__subclasses__()
+            }
+            assert cls.__name__ in _shipped_control_names()
+        finally:
+            del cls
+            gc.collect()
 
 
 class TestSchemaMatchesConfigFields:
