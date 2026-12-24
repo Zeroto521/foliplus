@@ -1,6 +1,6 @@
 """Guard: the Python test tree must mirror the production tree.
 
-The JS side got this rule in #1313 (test/js/script/check/test-path-mirror.test.ts):
+The JS side got this rule in #1313 (test/js/guard/test-path-mirror.test.ts):
 a test file names the module it tests, and a module without a test is visible.
 This module is the Python half, and it is deliberately NOT a blanket mirror.
 Eighty-three of the 94 files under test/python are feature tests --
@@ -67,10 +67,10 @@ NO_PRIVATE_TEST = {
         "annotation-only module: ControlPosition is a bare Literal whose "
         "__args__ is a public contract, so it has no behaviour of its own. Its "
         "semantics reach the guard through the foliplus/_config_schema package, "
-        "which is reflected into the TS schema and covered by test__config_schema.py"
+        "which is reflected into the TS schema and covered by test/python/_config_schema/test_export.py"
     ),
     "_cdn_loader": (
-        "covered by test/python/test_cdn.py, which pins the dependency list it "
+        "covered by test/python/test__cdn_loader.py, which pins the dependency list it "
         "hands to the shared header"
     ),
     "_asset": (
@@ -81,7 +81,7 @@ NO_PRIVATE_TEST = {
     ),
     "__main__": (
         "the CLI entry point of the _config_schema package: "
-        "test/python/test__config_schema.py drives main() in-process and runs "
+        "test/python/_config_schema/test_export.py drives main() in-process and runs "
         "python -m foliplus._config_schema in a subprocess"
     ),
 }

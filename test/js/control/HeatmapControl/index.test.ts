@@ -4,7 +4,7 @@
 //
 // The IIFE at the bottom of index.ts mounts the control at import time, which
 // is why every other HeatmapControl test stops at the manager. This file
-// follows test/js/ScaleControl/index.test.ts: install a minimal L.Control and
+// follows test/js/control/ScaleControl/index.test.ts: install a minimal L.Control and
 // map before importing the entry, then reach the instance through the map.
 // `addTo` records the control without running onAdd — buildDOM needs the full
 // Leaflet runtime and is covered by the browser suite; the lazy getter and

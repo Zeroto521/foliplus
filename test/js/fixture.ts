@@ -6,8 +6,8 @@
 //
 // - `installWindowLExtensions()` — called once from `setup.ts`. Extends the
 //   base `window.L` stub with the constructors/factories that individual test
-//   files were patching locally (MeasureControl/mode/setup.ts,
-//   MeasureControl/manager.test.ts, core/leafletAdapter.test.ts, ...). Uses
+//   files were patching locally (control/MeasureControl/mode/setup.ts,
+//   control/MeasureControl/manager/index.test.ts, core/leafletAdapter.test.ts, ...). Uses
 //   `Object.assign` so the `window.L` object identity stays stable —
 //   production code that captured `L` at module-import time sees the same
 //   reference the tests see.
@@ -20,7 +20,7 @@
 //   and reinstall it. `setup.ts` calls it per test file and after every test;
 //   the capture is a worker-wide `Symbol.for` slot that is never deleted.
 // - `makeLayerUIMock(extra?)` — mirror of the `LayerUI` field set (see
-//   `foliplus/js/LayerControl/ui/index.ts` constructor + declared fields).
+//   `foliplus/js/control/LayerControl/ui/index.ts` constructor + declared fields).
 //   Adding a new field to LayerUI means adding it here too; the completeness
 //   gate in `test/js/fixture.test.ts` fails loudly if the two drift apart.
 // - `makeControlEnv(config?, translators?)` — the ControlEnv shape the factory
@@ -36,7 +36,7 @@
 //   (`process.argv[1] === import.meta.url`) is only reachable this way, so
 //   the five CLI entry tests in `test/js/script/**` all go through here.
 //   Keeping the harness out of `test/js/script/` is deliberate: the naming
-//   rule in `toolchain-guard.test.ts` requires every test file under
+//   rule in `test/js/toolchain-guard.test.ts` requires every test file under
 //   `test/js/script/` to name a real module there, and a shared harness is
 //   not a test of a module.
 // - `loadGeoJSON(scope, name)` / `loadFeature(...)` / `loadGeometry(...)` —
@@ -88,7 +88,7 @@ export const configFactoryFor =
 // A base Layer-like class every L.<Shape> constructor inherits. Production
 // code touches these methods on the returned instance (addTo, remove, on,
 // off, setStyle, getElement, bringToFront, ...) — see the call sites in
-// foliplus/js/LayerControl/controller.ts and core/layer/runtime/layerFactory.ts.
+// foliplus/js/control/LayerControl/controller.ts and core/layer/runtime/layerFactory.ts.
 class LeafletBase {
   addTo = vi.fn(this as unknown as () => LeafletBase) as any;
   remove = vi.fn() as any;
@@ -352,7 +352,7 @@ export function mountFixtureRoot(): HTMLElement {
 
 /**
  * LayerUI-shaped fixture. Every field from `LayerUI`'s constructor
- * (foliplus/js/LayerControl/ui/index.ts:208-252) plus declared fields
+ * (foliplus/js/control/LayerControl/ui/index.ts:208-252) plus declared fields
  * (the `declare on*` handlers and `activeMenu` / `activeAttrsPanel`).
  * `extra` overrides defaults — pass `as unknown as Partial<LayerUI>` when
  * the override has a different shape (real Sets, real Maps, real DOM nodes).

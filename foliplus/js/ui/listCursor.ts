@@ -52,7 +52,7 @@ type ListCursorOptions = {
   /** Paint the option contract (role/aria-selected/id/tabindex) on rows.
    *  True by default for the shared roving/listbox cursor. Set false when
    *  the rows already carry the contract from a shared builder (SearchControl
-   *  uses ui/optionRow) — the cursor then only paints activeClass and
+   *  uses ui/listbox/optionRow.ts) — the cursor then only paints activeClass and
    *  aria-activedescendant, never re-writing the row's role or selection. */
   paintOptionContract?: boolean;
 };
@@ -62,7 +62,7 @@ type ListCursorOptions = {
  * The scroll semantics are deliberately "nearest": the element scrolls only
  * as far as needed to bring the active row into view (no centering), so a
  * long list does not jump the viewport on every keypress. Both focus models
- * go through this one primitive — the roving listbox engine (ui/listbox.ts
+ * go through this one primitive — the roving listbox engine (ui/listbox/listbox.ts
  * focusOption) and the active-descendant cursor (ListCursor.paint) must never
  * diverge on "what keeps the active row visible".
  */

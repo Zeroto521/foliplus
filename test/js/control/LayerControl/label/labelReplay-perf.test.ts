@@ -2,8 +2,8 @@
 // (renderLabels) a content change runs. Attribution for `test/js/perf/` (the
 // boundary is spelled out in perf/collision.test.ts): real elapsed time, vitest
 // process. The functional half (coalescing, gates, teardown, flush) lives in
-// test/js/LayerControl/ui/style/label.test.ts, and the per-face coverage in
-// test/js/LayerControl/ui/lifecycle.test.ts.
+// test/js/control/LayerControl/ui/style/label.test.ts, and the per-face coverage in
+// test/js/control/LayerControl/ui/lifecycle.test.ts.
 //
 // The gate is RELATIVE, not absolute. The old bar was a flat 20ms per rebuild,
 // and it measured the host, not the code: this rebuild takes ~4.5ms on an idle

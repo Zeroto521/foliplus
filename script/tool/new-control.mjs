@@ -14,7 +14,7 @@
  *
  * Registration points (auto-patched):
  *   foliplus/__init__.py, doc/source/api.rst, README.md,
- *   test/python/test_locale.py
+ *   test/python/guard/test_locale.py
  * Auto-derived (no patch): core/lifecycle/componentRegistry.ts (from the
  * Python schema dump), test_build.py COMPONENTS, vitest index.ts glob.
  */

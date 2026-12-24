@@ -2,8 +2,8 @@
 //
 // Every consumer that asks "can this value drive a numeric read?" goes through
 // this predicate: field inference (field.ts), ramp classification (ramp.ts),
-// filter evaluation (layer/filter.ts), feature-field discovery
-// (layer/filterFeature.ts) and snapshot normalisation (layer/snapshot.ts).
+// filter evaluation (layer/resolve/filterEval.ts), feature-field discovery
+// (layer/resolve/filterFeature.ts) and snapshot normalisation (layer/snapshot.ts).
 // A second typeof-number/Number.isFinite check would be a second answer to the
 // same question, and the two would drift.
 //

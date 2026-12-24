@@ -201,7 +201,7 @@ type LayerOverride =
  *  2. A *label-only* field (position, …) belongs on {@link LabelConfig}
  *     instead: it nests under `layers[id].label`, needs no provenance
  *     entry, and flows through the tolerant label parse untouched —
- *     only the field rule in `coerceLabelFields` (ui/style/label.ts)
+ *     only the field rule in `coerceLabelFields` (control/LayerControl/ui/style/label.ts)
  *     and the renderer consume it.
  *  3. How an *author default* is read depends on what consumes it:
  *     display-only → read live off the carrier (optionally cached per id);
@@ -273,7 +273,7 @@ type LayerIntent = {
   /** The marker color the user set in the style panel (a single hex for
    *  every marker leaf, the glyph color face).
    *  LayerControl owns the write — a self-managed dimension, see
-   *  ui/style/iconColor.ts. */
+   *  control/LayerControl/ui/style/iconColor.ts. */
   iconColor?: string;
   /** The marker glyph opacity the user set (0-100 integer). Absent = 100
    *  (opaque): a user color is painted opaque unless the user also set an
@@ -290,7 +290,7 @@ type LayerIntent = {
    *  chassis (pin background) vs the glyph (icon symbol) are two separate
    *  paints.
    *  LayerControl owns the write — a self-managed dimension, see
-   *  ui/style/markerColor.ts. */
+   *  control/LayerControl/ui/style/markerColor.ts. */
   markerColor?: string;
   /** The marker chassis opacity the user set (0-100 integer). Absent = 100
    *  (opaque). Rides the chassis span's opacity (both preset and custom),
@@ -309,7 +309,7 @@ type LayerIntent = {
 type PersistedLayerState = {
   visible?: boolean;
   /** The hex fill color the user picked in the style panel. LayerControl
-   *  owns the write (a self-managed dimension — see ui/style/fill.ts), so
+   *  owns the write (a self-managed dimension — see control/LayerControl/ui/style/fill.ts), so
    *  it lives in this record rather than on the label config. */
   fillColor?: string;
   /** Fill opacity (0-1) the user set in the style panel. */
@@ -322,7 +322,7 @@ type PersistedLayerState = {
    *  config is kept rather than cleared so a switch back restores it. */
   fillStyleMode?: StyleMode;
   /** The hex stroke color the user picked in the style panel. LayerControl
-   *  owns the write (a self-managed dimension — see ui/style/border.ts), so
+   *  owns the write (a self-managed dimension — see control/LayerControl/ui/style/border.ts), so
    *  it lives in this record rather than on the label config. */
   borderColor?: string;
   /** The stroke width the user set, in the shared border bounds. */
@@ -342,22 +342,22 @@ type PersistedLayerState = {
   zoomRange?: [number, number];
   /** The fixed pixel radius the user set in the style panel (CircleMarker
    *  only). LayerControl owns the write — a self-managed dimension, see
-   *  ui/style/size.ts. */
+   *  control/LayerControl/ui/style/size.ts. */
   size?: number;
   /** The marker-icon override the user set in the style panel (one glyph
    *  name for every marker leaf). LayerControl owns the write — a
-   *  self-managed dimension, see ui/style/icon.ts. */
+   *  self-managed dimension, see control/LayerControl/ui/style/icon.ts. */
   icon?: IconIntent;
   /** The marker color the user set in the style panel (a single hex for
    *  every marker leaf). LayerControl owns the write — a self-managed
-   *  dimension, see ui/style/iconColor.ts. */
+   *  dimension, see control/LayerControl/ui/style/iconColor.ts. */
   iconColor?: string;
   /** The marker glyph opacity the user set (0-100 integer); absent = 100. */
   iconColorOpacity?: number;
   /** The marker chassis color the user set in the style panel (a hex, e.g.
    *  "#38aadd"). A preset hex keeps the sprite class; a non-preset hex takes
    *  the flat mask. LayerControl owns the write — a self-managed dimension,
-   *  see ui/style/markerColor.ts. */
+   *  see control/LayerControl/ui/style/markerColor.ts. */
   markerColor?: string;
   /** The marker chassis opacity the user set (0-100 integer). Absent = 100. */
   markerColorOpacity?: number;
