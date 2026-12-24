@@ -9,7 +9,9 @@ Five rules are checked:
      ``export type { ... }`` block; inline ``type X`` in a value export must be
      split; re-exports are barrel-only;
   2. singular file names for TS and Python modules (``pelias``, ``focus``,
-     ``canvas`` are whitelisted);
+     ``canvas`` are whitelisted). A leading ``test_`` is the Python mirror
+     marker, not part of the noun, so it is stripped before the check —
+     ``test_arg_alias.py`` is judged as ``arg_alias``;
   3. American spelling in identifiers and string literals — comments are
      exempt because they carry English prose;
   4. CSS custom properties must carry the ``--foliplus-`` prefix (declarations,
@@ -34,6 +36,7 @@ lists directly so they do not touch the filesystem; ``check_file`` and
 
 from __future__ import annotations
 
+import re
 import runpy
 import subprocess
 import sys
@@ -63,6 +66,17 @@ class _ModuleView:
 
 
 mod = _ModuleView(runpy.run_path(str(SCRIPT)))
+
+
+def _whitelist_literal() -> str:
+    """The ``PLURAL_WHITELIST = { ... }`` source text.
+
+    ``runpy`` returns a copy of the executed globals, so the set itself cannot
+    report source order — the guards below read the literal to keep the
+    "Sorted; add new entries alphabetically" contract mechanical.
+    """
+    source = SCRIPT.read_text(encoding="utf-8")
+    return source.split("PLURAL_WHITELIST = {", 1)[1].split("}", 1)[0]
 
 
 def _run(argv: list[str], *, capsys, monkeypatch) -> int:
@@ -534,7 +548,7 @@ class TestCheckPluralNames:
             assert mod.check_plural_names(name) != []
 
     def test_whitelisted_names_are_allowed(self):
-        for name in ["pelias.ts", "focus.ts", "canvas.ts", "index.ts"]:
+        for name in ["pelias.ts", "focus.ts", "canvas.ts", "chassis.ts"]:
             assert mod.check_plural_names(name) == []
         assert mod.check_plural_names("aliases.ts") != []
 
@@ -579,6 +593,86 @@ class TestCheckPluralNames:
             mod.check_plural_names("test/python/_config_schema/test_arg_aliases.py")
             != []
         )
+
+    def test_python_mirror_test_reuses_subject_whitelist_entry(self):
+        """``test_<stem>.py`` is judged as ``<stem>`` — one entry, not two."""
+        for name in [
+            "foliplus/_config_schema/arg_alias.py",
+            "test/python/_config_schema/test_arg_alias.py",
+            "test_focus.py",
+            "test_pelias.py",
+            "test_canvas.py",
+            "test_chassis.py",
+            "test_compress.py",
+            "test_args.py",
+            "test_css.py",
+            "test_js.py",
+            "test_ts.py",
+            "test_eventbus.py",
+            "test_dismiss.py",
+        ]:
+            assert mod.check_plural_names(name) == []
+
+    def test_test_prefix_does_not_rescue_a_plural(self):
+        """Stripping ``test_`` must not turn a plural subject singular."""
+        for name in [
+            "test_axis.py",
+            "test_basis.py",
+            "test_thesis.py",
+            "test_crisis.py",
+            "test_series.py",
+            "test_cases.py",
+            "test_arg_aliases.py",
+            "test/python/_config_schema/test_arg_aliases.py",
+        ]:
+            assert mod.check_plural_names(name) != []
+
+    def test_test_prefix_is_stripped_once(self):
+        """Only one convention prefix is a marker; a second ``test_`` stays."""
+        assert mod.check_plural_names("test_test_arg_alias.py") != []
+
+    def test_test_prefix_is_python_only(self):
+        """JS/TS tests are ``<stem>.test.ts`` — the prefix is Python's marker."""
+        assert mod.check_plural_names("test_css.mjs") != []
+        assert mod.check_plural_names("test_focus.ts") != []
+
+    def test_case_insensitive_prefix_is_stripped(self):
+        """Extension and whitelist matching are case-insensitive; so is this."""
+        assert mod.check_plural_names("TEST_Focus.py") == []
+
+    def test_hyphen_rule_runs_on_the_normalized_name(self):
+        # `merge-css` passes because its last segment is whitelisted; the
+        # prefix is stripped before that split, so a mirror of it passes too.
+        assert mod.check_plural_names("test_merge-css.py") == []
+        assert mod.check_plural_names("test_css-layers.py") != []
+        assert mod.check_plural_names("test-build-paths.mjs") != []
+
+    def test_whitelist_source_order_is_sorted(self):
+        """The literal says 'Sorted' — keep that mechanically true."""
+        entries = re.findall(r'^\s*"([^"]+)",', _whitelist_literal(), re.MULTILINE)
+        assert entries == sorted(entries)
+        assert set(entries) == mod.PLURAL_WHITELIST
+
+    def test_every_whitelist_entry_ends_with_s(self):
+        """The rule only fires on ``-s``; an entry without it can never fire."""
+        for entry in mod.PLURAL_WHITELIST:
+            assert entry.endswith("s"), f"`{entry}` can never affect the -s rule"
+
+    def test_whitelist_has_no_test_prefixed_entries(self):
+        """Mirror tests reuse the subject's entry; a `test_*` entry is dead."""
+        assert not [e for e in mod.PLURAL_WHITELIST if e.startswith("test_")]
+
+    @pytest.mark.parametrize("entry", sorted(mod.PLURAL_WHITELIST))
+    def test_each_whitelist_entry_is_load_bearing(self, entry, monkeypatch):
+        """Removing an entry must make its name RED — otherwise it is dead."""
+        name = f"{entry}.py"
+        assert mod.check_plural_names(name) == []
+        monkeypatch.setitem(
+            mod.check_plural_names.__globals__,
+            "PLURAL_WHITELIST",
+            mod.PLURAL_WHITELIST - {entry},
+        )
+        assert mod.check_plural_names(name) != []
 
     def test_non_ts_extension_is_allowed(self):
         assert mod.check_plural_names("files.md") == []
