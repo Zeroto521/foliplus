@@ -18,6 +18,7 @@ import {
 } from "./crossLangLiteral.js";
 import { describe, expect, it } from "vitest";
 import { FOLDER_NAME_MAX } from "#core/layer/index.js";
+import { CLASS_COUNT } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import { foldSharedWhitespace, trimSharedWhitespace } from "#platform/whitespace.js";
@@ -30,6 +31,7 @@ const PY_LABEL = "foliplus/_declaration/label.py";
 const PY_PAINT = "foliplus/_declaration/paint.py";
 const PY_ROLE = "foliplus/control/LayerControl/_role.py";
 const PY_SPEC = "foliplus/control/LayerControl/_spec.py";
+const PY_FILL_SCALE = "foliplus/control/LayerControl/_fill_author/scale.py";
 const JS_FOLDER = "foliplus/js/core/layer/model/folderName.ts";
 const JS_FORM = "foliplus/js/ui/form/form.ts";
 const JS_COLOR = "foliplus/js/platform/color.ts";
@@ -43,6 +45,7 @@ const JS_DECLARED_FILL = "foliplus/js/control/LayerControl/declared/fill.ts";
 const PY_FILTER = "foliplus/_declaration/filter.py";
 const JS_FILTER_AST = "foliplus/js/core/layer/model/filterAst.ts";
 const PY_HEATMAP_SPEC = "foliplus/control/HeatmapControl/_spec.py";
+const PY_HEATMAP_CONTROL = "foliplus/control/HeatmapControl/control.py";
 const PY_SEARCH = "foliplus/control/SearchControl.py";
 const PY_EXPORT = "foliplus/control/ExportControl.py";
 const JS_CLASSIFY = "foliplus/js/core/value/classify.ts";
@@ -153,6 +156,20 @@ const jsObjectValues = (block: string): string[] =>
  *  outer vocabulary. */
 const jsTopLevelKeys = (block: string): string[] =>
   [...block.matchAll(/^\s{2}(\w+):\s*\{/gm)].map(m => m[1]);
+
+/** Every integer in a literal fragment, in source order. A bound, a table body
+ *  and a threshold are the same numbers written more than once, so a subject
+ *  that carries a window plus a default compares digit sequences instead of
+ *  demanding one capture group per number. */
+const intsOf = (raw: string): string[] => raw.match(/\d+/g) ?? [];
+
+/** Move the first number inside the first match of pattern up by three. A drift
+ *  probe derived from the current text, so the RED self-test keeps applying
+ *  after a legitimate value change instead of pinning today's digits. */
+const widenFirstNumber = (raw: string, pattern: RegExp): string =>
+  raw.replace(pattern, entry =>
+    entry.replace(/\d+/, digits => String(Number(digits) + 3)),
+  );
 
 const PY_NUMBER_FORMATS = {
   file: PY_LABEL,
@@ -694,6 +711,85 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         name: "keeps the five aggregates the panel offers",
         run: py => {
           expect(pyLiteralWords(py)).toEqual(["count", "sum", "avg", "min", "max"]);
+        },
+      },
+    ],
+  },
+  {
+    name: "heatmap class count window",
+    reason:
+      "the Python num_classes bound and the JS CLASS_COUNT table name one 2..9 window with one default",
+    py: {
+      file: PY_HEATMAP_CONTROL,
+      // The whole annotation fragment, not one number: the window and its
+      // default are one contract, and intsOf reads them in source order.
+      locator: /num_classes:\s*(Annotated\[int,\s*Bound\([^)]*\)\]\s*=\s*\d+)/,
+    },
+    js: {
+      file: JS_CLASSIFY,
+      // `as const` is optional: dropping it is a typing change, not a
+      // vocabulary change, and the guard pins the numbers either way.
+      locator: /const CLASS_COUNT = \{([^}]+)\}(?: as const)?;/,
+    },
+    compare: (py, js) => {
+      assertCrossLangLiteral(
+        JSON.stringify(intsOf(py)),
+        JSON.stringify(intsOf(js)),
+        "heatmap class count window",
+      );
+    },
+    extras: [
+      {
+        name: "keeps the 2..9 window and the 6 default the panels offer",
+        run: py => {
+          expect(intsOf(py)).toEqual(["2", "9", "6"]);
+        },
+      },
+      {
+        name: "exposes the same numbers at runtime as core/value/classify.ts declares",
+        run: js => {
+          // The picker, the persistence clamp and the declared-fill validator
+          // read this table; the extracted body must still be its source.
+          expect(Object.values(CLASS_COUNT).map(String)).toEqual(intsOf(js));
+        },
+      },
+      {
+        name: "pins the fill-author threshold to the same upper bound",
+        run: js => {
+          // scale.py cannot import the TS constant, so it keeps a literal with a
+          // comment pointing at classify.ts. A comment is not a guard; this is:
+          // widening CLASS_COUNT.MAX alone must fail here.
+          const threshold =
+            /^FILL_AUTHOR_CONTINUOUS_THRESHOLD\s*=\s*(\d+)/m.exec(
+              readSource(PY_FILL_SCALE),
+            )?.[1] ?? "";
+          expect(
+            threshold,
+            "scale.py must keep FILL_AUTHOR_CONTINUOUS_THRESHOLD as a literal",
+          ).not.toBe("");
+          expect(intsOf(js)).toContain(threshold);
+          expect(threshold).toBe(String(CLASS_COUNT.MAX));
+        },
+      },
+      {
+        name: "goes RED when either side widens the window",
+        run: (py, js) => {
+          const drift: readonly (readonly [string, string, string])[] = [
+            ["python", py, widenFirstNumber(py, /Bound\(\d+,\s*\d+\)/)],
+            ["js", js, widenFirstNumber(js, /MAX:\s*\d+/)],
+          ];
+          for (const [side, source, drifted] of drift) {
+            expect(drifted, `${side} mutation must apply`).not.toBe(source);
+            expect(
+              () =>
+                assertCrossLangLiteral(
+                  JSON.stringify(intsOf(source)),
+                  JSON.stringify(intsOf(drifted)),
+                  "heatmap class count window",
+                ),
+              `${side} drift must fail the twin pin`,
+            ).toThrow(/diverged/);
+          }
         },
       },
     ],
