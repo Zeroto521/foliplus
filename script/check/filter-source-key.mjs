@@ -21,6 +21,7 @@
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -87,7 +88,7 @@ const IDENTITY_STEM_ARG = /\bidentityOf\s*\(\s*"[^"]*"\s*\)/g;
  *   and `<root>/test/js`.
  * @returns [{file, line, text}] — `file` is repo-relative, `line` is 1-based.
  */
-const findBareFilterSourceKeys = (root = process.cwd()) => {
+const findBareFilterSourceKeys = (root = repoRoot(import.meta.url)) => {
   const targets = [
     ...walk(path.join(root, "foliplus", "js", "control", "MeasureControl")),
     ...walk(path.join(root, "test", "js", "control", "MeasureControl")),
@@ -116,7 +117,7 @@ const findBareFilterSourceKeys = (root = process.cwd()) => {
 };
 
 /** CLI entry — only when executed directly, never when a test imports this. */
-const main = (root = process.cwd()) => {
+const main = (root = repoRoot(import.meta.url)) => {
   const hits = findBareFilterSourceKeys(root);
   for (const h of hits) {
     console.log(

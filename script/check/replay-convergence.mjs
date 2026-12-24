@@ -26,6 +26,7 @@
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -123,7 +124,7 @@ const stripSanctionedBodies = text => {
 /** Find direct dimension-replay calls outside the sanctioned bodies.
  * @returns [{file, line, text}] repo-relative file, 1-based line.
  */
-const findConvergenceViolations = (root = process.cwd()) => {
+const findConvergenceViolations = (root = repoRoot(import.meta.url)) => {
   const targets = [
     path.join(root, "foliplus", "js", "control", "LayerControl", "controller.ts"),
     path.join(
@@ -178,7 +179,7 @@ const findConvergenceViolations = (root = process.cwd()) => {
   return violations;
 };
 
-const main = (root = process.cwd()) => {
+const main = (root = repoRoot(import.meta.url)) => {
   const hits = findConvergenceViolations(root);
   for (const h of hits) console.log(`${h.file}:${h.line}: ${h.text}`);
   return hits.length ? 1 : 0;
@@ -186,7 +187,7 @@ const main = (root = process.cwd()) => {
 
 const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
   if (isEntry(pathToFileURL(selfUrl).href, entry)) {
-    process.exitCode = main(argv[0] || process.cwd());
+    process.exitCode = main(resolveScanRoot(argv[0], import.meta.url));
   }
 };
 runCli(process.argv.slice(2), process.argv[1]);

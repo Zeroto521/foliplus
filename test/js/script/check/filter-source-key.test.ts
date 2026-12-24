@@ -66,6 +66,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
       recursive: true,
     });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
     writeFileSync(
       join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
       'const STORAGE_SUFFIX = "measure" as const;\n' +
@@ -82,6 +85,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     // the literal is the same word as the filter source but a different fact.
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-identity-"));
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
       recursive: true,
     });
     writeFileSync(
@@ -109,6 +115,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
       recursive: true,
     });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
     writeFileSync(
       join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
       'const STORAGE_SUFFIX: string = "measure";\n' +
@@ -121,6 +130,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
   it("accepts a STORAGE_SUFFIX declaration ending in satisfies", () => {
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-suffix-satisfies-"));
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
       recursive: true,
     });
     writeFileSync(
@@ -139,6 +151,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
       recursive: true,
     });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
     writeFileSync(
       join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
       'const IDENTITY = {\n  namespace: "foliplus.measure",\n  storageSuffix: "measure",\n} as const;\n',
@@ -152,6 +167,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     // wrapped call is still a storage suffix, not a filterStore source drift.
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-multiline-"));
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
       recursive: true,
     });
     writeFileSync(
@@ -178,6 +196,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
       recursive: true,
     });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
     writeFileSync(
       join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
       'const STORAGE = { KEY: scopedStorageKey(map, keyOf("measure")) };\n',
@@ -192,6 +213,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     // is still a bare source-key drift and must be reported.
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-unclosed-"));
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
       recursive: true,
     });
     writeFileSync(
@@ -212,6 +236,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
       recursive: true,
     });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
     writeFileSync(
       join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
       'const STORAGE_SUFFIX = "measure" as const;\nconst src = "measure";\n',
@@ -229,6 +256,9 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
       recursive: true,
     });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
     writeFileSync(
       join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
       'const x = "measure";\n',
@@ -242,10 +272,10 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
 });
 
 describe("walk() traversal", () => {
-  it("returns [] for a target directory that does not exist", () => {
+  it("fails loudly for a target directory that does not exist", () => {
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-walk-"));
     const missing = join(dir, "no-such-dir");
-    expect(walk(missing)).toEqual([]);
+    expect(() => walk(missing)).toThrow(/cannot read/);
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -301,6 +331,9 @@ describe("main() return codes", () => {
     mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
       recursive: true,
     });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
     writeFileSync(
       join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
       "const x = FILTER_SOURCE.MEASURE;",
@@ -317,6 +350,9 @@ describe("main() return codes", () => {
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
       recursive: true,
     });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
     writeFileSync(
       join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
       'const STORAGE = { KEY: scopedStorageKey(map, "measure") };\n' +
@@ -330,6 +366,9 @@ describe("main() return codes", () => {
   it("returns 1 and logs each hit when a bare literal is present", () => {
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-main-"));
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
       recursive: true,
     });
     mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
@@ -364,6 +403,9 @@ describe("runCli() entry gating", () => {
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
       recursive: true,
     });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
     writeFileSync(
       join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
       'const x = "measure";',
@@ -388,6 +430,9 @@ describe("runCli() entry gating", () => {
   it("does not touch exitCode when the entry differs (imported, not executed)", () => {
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-cli-"));
     mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
       recursive: true,
     });
     writeFileSync(

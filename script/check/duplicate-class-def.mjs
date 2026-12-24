@@ -48,6 +48,7 @@
  * The list is now empty; `EXEMPTIONS` below is the only allowed repeat.
  */
 import { isEntry } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { collectSources, parseClassDefs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -127,7 +128,7 @@ const isExempt = (dup, exempts = EXEMPTIONS) => {
 
 /** Scan the production tree and report every duplicate. Returns the process
  *  exit code: 1 only when a duplicate lies outside the pending list. */
-const main = (argv = [], root = process.cwd()) => {
+const main = (argv = [], root = repoRoot(import.meta.url)) => {
   const args = argv.slice();
   const check = args.includes("--check");
   const rootIdx = args.indexOf("--root");

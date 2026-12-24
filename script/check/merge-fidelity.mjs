@@ -24,6 +24,7 @@
  * in script/check/merge-fidelity-allowlist.json; --allowlist=none disables them.
  */
 import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
+import { repoRoot } from "../build/build-path.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -494,7 +495,7 @@ const allowlistAtRef = (ref, allowlistPath, repo) => {
 const CLI_SPEC = {
   base: { type: "string", desc: "Base ref (defaults to the merge-base)" },
   main: { type: "string", default: DEFAULT_MAIN, desc: "Main ref" },
-  cwd: { type: "string", default: process.cwd(), desc: "Repository root" },
+  cwd: { type: "string", default: repoRoot(import.meta.url), desc: "Repository root" },
   allowlist: { type: "string", desc: "Merge-fidelity allowlist document" },
 };
 

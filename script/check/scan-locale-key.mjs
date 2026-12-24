@@ -107,11 +107,11 @@ const collect = (rel, src) => {
   return keys;
 };
 
-/** Reuses the one shared walker; locale keys only live in TS sources. */
+/** Reuses the one shared walker (and its default ignore set); locale keys only
+ *  live in TS sources. */
 const walk = (dir, out = []) =>
   collectSources(dir, {
     suffixes: [".ts", ".tsx"],
-    skipDirs: new Set(["node_modules", "dist"]),
     out,
   });
 
