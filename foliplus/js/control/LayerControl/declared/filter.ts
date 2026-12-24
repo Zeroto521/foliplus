@@ -2,7 +2,7 @@
 // layer itself.
 //
 // The per-layer `foliplus={"filter": ...}` declaration is normalised ONCE in
-// Python (`normalise_layer_filter`) into CONF `data[].filter`, carried on the
+// Python (`normalize_layer_filter`) into CONF `data[].filter`, carried on the
 // layer record's read-only `declaredFilter` slot. The committed filter lives in
 // filterStore, which falls back to this declaration when the user has no
 // intent; this module never sees the committed value.

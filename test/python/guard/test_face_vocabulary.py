@@ -90,7 +90,7 @@ _JS_WHITESPACE = frozenset(
 )
 
 
-def _normalise_newlines(text: str) -> str:
+def _normalize_newlines(text: str) -> str:
     """The parsers index by line, so a CRLF checkout must read like an LF one:
     the guard compares literals, not the file's line-ending convention."""
     return text.replace("\r\n", "\n").replace("\r", "\n")
@@ -98,39 +98,39 @@ def _normalise_newlines(text: str) -> str:
 
 def _python_face_source(source: str | None = None) -> str:
     text = source if source is not None else PYTHON_FACE.read_text(encoding="utf-8")
-    return _normalise_newlines(text)
+    return _normalize_newlines(text)
 
 
 def _python_paint_source(source: str | None = None) -> str:
     text = source if source is not None else PYTHON_PAINT.read_text(encoding="utf-8")
-    return _normalise_newlines(text)
+    return _normalize_newlines(text)
 
 
 def _python_whitespace_source(source: str | None = None) -> str:
     text = (
         source if source is not None else PYTHON_WHITESPACE.read_text(encoding="utf-8")
     )
-    return _normalise_newlines(text)
+    return _normalize_newlines(text)
 
 
 def _python_marker_source(source: str | None = None) -> str:
     text = source if source is not None else PYTHON_MARKER.read_text(encoding="utf-8")
-    return _normalise_newlines(text)
+    return _normalize_newlines(text)
 
 
 def _js_source(source: str | None = None) -> str:
     text = source if source is not None else JS_PARSE.read_text(encoding="utf-8")
-    return _normalise_newlines(text)
+    return _normalize_newlines(text)
 
 
 def _js_trim_source(source: str | None = None) -> str:
     text = source if source is not None else JS_TRIM.read_text(encoding="utf-8")
-    return _normalise_newlines(text)
+    return _normalize_newlines(text)
 
 
 def _js_whitespace_source(source: str | None = None) -> str:
     text = source if source is not None else JS_WHITESPACE.read_text(encoding="utf-8")
-    return _normalise_newlines(text)
+    return _normalize_newlines(text)
 
 
 def python_face_tables(
@@ -253,7 +253,7 @@ def host_strip_calls(source: str) -> list[str]:
     Walked through the AST so a docstring that mentions the host strip is not a
     hit - only a real call on the declared-string path is.
     """
-    tree = ast.parse(_normalise_newlines(source))
+    tree = ast.parse(_normalize_newlines(source))
     found: list[str] = []
     for node in ast.walk(tree):
         if (
@@ -268,7 +268,7 @@ def host_strip_calls(source: str) -> list[str]:
 
 def calls_named(source: str, name: str) -> list[int]:
     """The line numbers of direct calls to a module-level function."""
-    tree = ast.parse(_normalise_newlines(source))
+    tree = ast.parse(_normalize_newlines(source))
     lines: list[int] = []
     for node in ast.walk(tree):
         if (

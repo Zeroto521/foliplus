@@ -26,7 +26,7 @@ _FILL_SHELL = ModeShell(
 )
 
 
-def normalise_fill(
+def normalize_fill(
     raw: object,
     *,
     owner: str,

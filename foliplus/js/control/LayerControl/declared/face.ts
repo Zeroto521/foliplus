@@ -117,7 +117,7 @@ const warningTarget = (layerId: string | undefined): string =>
  *  dropped without touching its siblings; a malformed value is rejected alone.
  *  Every warning names the layer id, so a console line locates the authoring
  *  layer the same way the Python warning names it. */
-const normaliseFaceKeys = (
+const normalizeFaceKeys = (
   face: Record<string, unknown>,
   spec: Readonly<Record<string, FaceKeySpec>>,
   faceName: string,
@@ -184,7 +184,7 @@ const parseIconFace = (
     reject("shape", message);
     return { invalid: [message] };
   }
-  const { values, invalid } = normaliseFaceKeys(
+  const { values, invalid } = normalizeFaceKeys(
     raw as Record<string, unknown>,
     ICON_FACE_KEYS,
     DECLARED_KEY.ICON,
@@ -209,7 +209,7 @@ const parseMarkerFace = (
     reject("shape", message);
     return { invalid: [message] };
   }
-  const { values, invalid } = normaliseFaceKeys(
+  const { values, invalid } = normalizeFaceKeys(
     raw as Record<string, unknown>,
     MARKER_FACE_KEYS,
     DECLARED_KEY.MARKER,

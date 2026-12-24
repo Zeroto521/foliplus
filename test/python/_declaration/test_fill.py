@@ -16,14 +16,14 @@ from foliplus._declaration import (
     MEASURE_TYPE_FIELD,
     enum_atom,
     json_number,
-    normalise_border,
-    normalise_declared_filter,
-    normalise_fill,
-    normalise_folder,
-    normalise_icon_size,
-    normalise_layer_filter,
-    normalise_marker_color,
-    normalise_zoom_range,
+    normalize_border,
+    normalize_declared_filter,
+    normalize_fill,
+    normalize_folder,
+    normalize_icon_size,
+    normalize_layer_filter,
+    normalize_marker_color,
+    normalize_zoom_range,
     range_atom,
     should_report,
     warn_foliplus,
@@ -31,54 +31,54 @@ from foliplus._declaration import (
 )
 
 
-class TestNormaliseFill:
+class TestNormalizeFill:
     def test_absent_is_none_without_a_warning(self) -> None:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            assert normalise_fill(None, owner="Owner") is None
+            assert normalize_fill(None, owner="Owner") is None
 
         assert caught == []
 
     def test_a_solid_fill_with_color_and_opacity_is_returned(self) -> None:
-        assert normalise_fill(
+        assert normalize_fill(
             {"mode": "solid", "color": "#FF0000", "opacity": 0.5}, owner="Owner"
         ) == {"mode": "solid", "color": "#ff0000", "opacity": 0.5}
 
     def test_a_padded_color_is_trimmed_with_the_shared_set(self) -> None:
         for raw in [" #abc ", "\ufeff#abc", "\u3000#abc"]:
-            out = normalise_fill({"color": raw}, owner="Owner")
+            out = normalize_fill({"color": raw}, owner="Owner")
             assert out["color"] == "#aabbcc"
 
     def test_a_color_implies_solid_mode(self) -> None:
-        assert normalise_fill({"color": "#abc"}, owner="Owner") == {
+        assert normalize_fill({"color": "#abc"}, owner="Owner") == {
             "mode": "solid",
             "color": "#aabbcc",
         }
 
     def test_an_opacity_implies_solid_mode(self) -> None:
-        assert normalise_fill({"opacity": 0.4}, owner="Owner") == {
+        assert normalize_fill({"opacity": 0.4}, owner="Owner") == {
             "mode": "solid",
             "opacity": 0.4,
         }
 
     def test_a_flat_field_is_an_implicit_value_mode(self) -> None:
-        assert normalise_fill({"field": "score"}, owner="Owner") == {
+        assert normalize_fill({"field": "score"}, owner="Owner") == {
             "mode": "value",
             "field": "score",
         }
 
     def test_a_value_mode_shell_is_returned(self) -> None:
-        assert normalise_fill(
+        assert normalize_fill(
             {"mode": "value", "field": "score", "scheme": "Reds"}, owner="Owner"
         ) == {"mode": "value", "field": "score"}
 
     def test_opacity_rides_value_mode(self) -> None:
-        assert normalise_fill(
+        assert normalize_fill(
             {"mode": "value", "field": "score", "opacity": 0.3}, owner="Owner"
         ) == {"mode": "value", "field": "score", "opacity": 0.3}
 
     def test_an_original_fill_keeps_the_opacity(self) -> None:
-        assert normalise_fill({"mode": "original", "opacity": 0.8}, owner="Owner") == {
+        assert normalize_fill({"mode": "original", "opacity": 0.8}, owner="Owner") == {
             "mode": "original",
             "opacity": 0.8,
         }
@@ -86,7 +86,7 @@ class TestNormaliseFill:
     def test_a_color_contradicts_value_mode(self) -> None:
         with pytest.warns(UserWarning) as record:
             assert (
-                normalise_fill(
+                normalize_fill(
                     {"mode": "value", "field": "score", "color": "#ff0000"},
                     owner="Owner",
                 )
@@ -98,7 +98,7 @@ class TestNormaliseFill:
     def test_a_color_contradicts_original_mode(self) -> None:
         with pytest.warns(UserWarning) as record:
             assert (
-                normalise_fill({"mode": "original", "color": "#ff0000"}, owner="Owner")
+                normalize_fill({"mode": "original", "color": "#ff0000"}, owner="Owner")
                 is None
             )
 
@@ -107,7 +107,7 @@ class TestNormaliseFill:
     def test_a_field_contradicts_solid_mode(self) -> None:
         with pytest.warns(UserWarning) as record:
             assert (
-                normalise_fill({"mode": "solid", "field": "score"}, owner="Owner")
+                normalize_fill({"mode": "solid", "field": "score"}, owner="Owner")
                 is None
             )
 
@@ -116,7 +116,7 @@ class TestNormaliseFill:
     def test_a_value_key_contradicts_solid_mode(self) -> None:
         with pytest.warns(UserWarning) as record:
             assert (
-                normalise_fill({"mode": "solid", "method": "equal"}, owner="Owner")
+                normalize_fill({"mode": "solid", "method": "equal"}, owner="Owner")
                 is None
             )
 
@@ -124,13 +124,13 @@ class TestNormaliseFill:
 
     def test_a_value_mode_without_a_field_warns_and_degrades(self) -> None:
         with pytest.warns(UserWarning) as record:
-            assert normalise_fill({"mode": "value"}, owner="Owner") is None
+            assert normalize_fill({"mode": "value"}, owner="Owner") is None
 
         assert "requires a field" in str(record[0].message)
 
     def test_an_empty_fill_warns_and_degrades(self) -> None:
         with pytest.warns(UserWarning) as record:
-            assert normalise_fill({}, owner="Owner") is None
+            assert normalize_fill({}, owner="Owner") is None
 
         assert "without a mode" in str(record[0].message)
 
@@ -139,7 +139,7 @@ class TestNormaliseFill:
         self, color: object
     ) -> None:
         with pytest.warns(UserWarning) as record:
-            assert normalise_fill({"mode": "solid", "color": color}, owner="Owner") == {
+            assert normalize_fill({"mode": "solid", "color": color}, owner="Owner") == {
                 "mode": "solid"
             }
 
@@ -150,7 +150,7 @@ class TestNormaliseFill:
         self, opacity: object
     ) -> None:
         with pytest.warns(UserWarning) as record:
-            assert normalise_fill(
+            assert normalize_fill(
                 {"mode": "solid", "opacity": opacity}, owner="Owner"
             ) == {"mode": "solid"}
 
@@ -158,16 +158,16 @@ class TestNormaliseFill:
 
     def test_an_unknown_key_warns_but_keeps_the_valid_mode(self) -> None:
         with pytest.warns(UserWarning) as record:
-            normalised = normalise_fill(
+            normalized = normalize_fill(
                 {"mode": "solid", "color": "#ff0000", "dash": "4 4"}, owner="Owner"
             )
 
-        assert normalised == {"mode": "solid", "color": "#ff0000"}
+        assert normalized == {"mode": "solid", "color": "#ff0000"}
         assert "with unknown key 'dash'" in str(record[0].message)
 
     def test_the_message_names_the_layer(self) -> None:
         with pytest.warns(UserWarning) as record:
-            normalise_fill({"mode": "nope"}, owner="layer 'roads'")
+            normalize_fill({"mode": "nope"}, owner="layer 'roads'")
 
         message = str(record[0].message)
         assert "layer 'roads' declares foliplus['fill']" in message
@@ -184,9 +184,9 @@ class TestNormaliseFill:
             object(),
         ]:
             try:
-                normalise_fill(raw, owner="Owner")
+                normalize_fill(raw, owner="Owner")
             except Exception as exc:  # pragma: no cover - must never raise
-                pytest.fail(f"normalise_fill({raw!r}) raised {exc!r}")
+                pytest.fail(f"normalize_fill({raw!r}) raised {exc!r}")
 
 
 # ── Module-constants placement guard ─────────────────────────────────────

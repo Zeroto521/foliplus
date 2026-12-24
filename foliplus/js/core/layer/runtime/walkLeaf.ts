@@ -72,7 +72,7 @@ const directChildren = (node: UnknownLayer): L.Layer[] => {
   }
 };
 
-const normaliseDepth = (maxDepth: number): number => {
+const normalizeDepth = (maxDepth: number): number => {
   // A positive non-finite request means "as deep as allowed" — clamp it to the
   // cap, not to zero. Negative infinity / NaN read no children.
   if (!Number.isFinite(maxDepth)) {
@@ -91,7 +91,7 @@ const normaliseDepth = (maxDepth: number): number => {
  *  removed on exit): a cyclic child registry terminates, while a legitimate
  *  repeated child under two different parents is still reported twice. */
 const childrenOf = (node: UnknownLayer, maxDepth = 1): L.Layer[] => {
-  const limit = normaliseDepth(maxDepth);
+  const limit = normalizeDepth(maxDepth);
   if (limit === 0 || node == null) return [];
   const out: L.Layer[] = [];
   const ancestors = new WeakSet<object>();

@@ -50,7 +50,7 @@ def layer_role(layer: object) -> LayerRole:
     return "overlay" if getattr(layer, "overlay", False) else "base"
 
 
-def normalise_role_defaults(
+def normalize_role_defaults(
     raw: object,
     *,
     owner: str = "LayerControl",

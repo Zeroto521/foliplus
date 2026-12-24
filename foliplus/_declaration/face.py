@@ -28,7 +28,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from .key import ICON_KEY, MARKER_KEY
-from .opacity import normalise_color_opacity
+from .opacity import normalize_color_opacity
 from .paint import _declared_hex, trim_declared_string
 from .reader import make_rejector, require_mapping, warn_declaration
 from .warning import expected_one_of
@@ -49,7 +49,7 @@ _MARKER_FACE_KEYS: dict[str, tuple[str, ...]] = {
 }
 
 
-def normalise_face_keys(
+def normalize_face_keys(
     raw: object,
     *,
     keys: Mapping[str, tuple[str, ...]],
@@ -109,7 +109,7 @@ def normalise_face_keys(
         )
         reject(reason)
 
-    normalised: dict[str, object] = {}
+    normalized: dict[str, object] = {}
     seen: set[str] = set()
     for key, value in raw.items():
         canonical = spellings.get(key) if isinstance(key, str) else None
@@ -128,11 +128,11 @@ def normalise_face_keys(
             )
             continue
         seen.add(canonical)
-        normalised[canonical] = value
-    return normalised
+        normalized[canonical] = value
+    return normalized
 
 
-def normalise_icon_face(
+def normalize_icon_face(
     raw: object,
     *,
     owner: str,
@@ -153,7 +153,7 @@ def normalise_icon_face(
     it probes), so an unknown glyph name survives this reader and is surfaced by
     the panel - the same split marker_color follows for its preset table.
     """
-    face = normalise_face_keys(
+    face = normalize_face_keys(
         raw,
         keys=_ICON_FACE_KEYS,
         name=ICON_KEY,
@@ -175,11 +175,11 @@ def normalise_icon_face(
         )
         rejector(reason)
 
-    normalised: dict[str, object] = {}
+    normalized: dict[str, object] = {}
     if "glyph" in face:
         glyph = face["glyph"]
         if isinstance(glyph, str) and trim_declared_string(glyph):
-            normalised["glyph"] = trim_declared_string(glyph)
+            normalized["glyph"] = trim_declared_string(glyph)
         else:
             reject("glyph", f"as {glyph!r}; expected a non-empty string")
     if "color" in face:
@@ -192,11 +192,11 @@ def normalise_icon_face(
         else:
             # _declared_hex trims with the shared declared-string trim; the
             # colour path must not carry a second, host-default strip().
-            normalised_color = _declared_hex(
+            normalized_color = _declared_hex(
                 color, lambda reason: reject("color", reason)
             )
-            if normalised_color is not None:
-                normalised["color"] = normalised_color
+            if normalized_color is not None:
+                normalized["color"] = normalized_color
     if "colorOpacity" in face:
         opacity = face["colorOpacity"]
         if opacity is None:
@@ -205,18 +205,18 @@ def normalise_icon_face(
                 "as None; expected a whole number from 0 to 100",
             )
         else:
-            normalised_opacity = normalise_color_opacity(
+            normalized_opacity = normalize_color_opacity(
                 opacity,
                 owner=owner,
                 subject=subject,
                 source=f"{declared}['colorOpacity']",
             )
-            if normalised_opacity is not None:
-                normalised["colorOpacity"] = normalised_opacity
-    return normalised
+            if normalized_opacity is not None:
+                normalized["colorOpacity"] = normalized_opacity
+    return normalized
 
 
-def normalise_marker_face(
+def normalize_marker_face(
     raw: object,
     *,
     owner: str,
@@ -229,7 +229,7 @@ def normalise_marker_face(
     top-level `marker_color` declaration, so a face-level `color` is a
     misspelling and warns instead of silently reading as "not declared".
     """
-    face = normalise_face_keys(
+    face = normalize_face_keys(
         raw,
         keys=_MARKER_FACE_KEYS,
         name=MARKER_KEY,
@@ -241,7 +241,7 @@ def normalise_marker_face(
         return None
 
     declared = source or f"foliplus[{MARKER_KEY!r}]"
-    normalised: dict[str, object] = {}
+    normalized: dict[str, object] = {}
     if "colorOpacity" in face:
         opacity = face["colorOpacity"]
         if opacity is None:
@@ -255,12 +255,12 @@ def normalise_marker_face(
             )
             reject(reason)
         else:
-            normalised_opacity = normalise_color_opacity(
+            normalized_opacity = normalize_color_opacity(
                 opacity,
                 owner=owner,
                 subject=subject,
                 source=f"{declared}['colorOpacity']",
             )
-            if normalised_opacity is not None:
-                normalised["colorOpacity"] = normalised_opacity
-    return normalised
+            if normalized_opacity is not None:
+                normalized["colorOpacity"] = normalized_opacity
+    return normalized

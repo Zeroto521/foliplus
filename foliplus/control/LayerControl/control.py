@@ -8,8 +8,8 @@ from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 from ._collect import collect_layer_data
-from ._folder import normalise_folders
-from ._role import normalise_role_defaults
+from ._folder import normalize_folders
+from ._role import normalize_role_defaults
 from ._spec import LAYER_DATA_FIELDS
 
 
@@ -304,12 +304,12 @@ class LayerControl(BaseControl):
         # carries the normalised {name, folded} lists under the shared
         # `folders` key. Invalid declarations warn once and stay None (every
         # folder keeps the built-in expanded default).
-        self.folders = normalise_folders(folders)
+        self.folders = normalize_folders(folders)
         # The author writes roles={"overlay": {"folded": True}, ...}; CONF
         # carries the normalised {folded} mappings under the shared `roles`
         # key. Invalid declarations warn once and stay None (every role keeps
         # the built-in expanded default).
-        self.roles = normalise_role_defaults(roles)
+        self.roles = normalize_role_defaults(roles)
 
     def _extra_config(self) -> dict[str, object]:
         """Collect layers from the parent map at render time.

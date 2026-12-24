@@ -9,7 +9,7 @@ from .key import FOLDER_KEY, FOLDER_NAME_MAX
 from .reader import make_rejector
 
 
-def normalise_folder(
+def normalize_folder(
     raw: object,
     *,
     owner: str,

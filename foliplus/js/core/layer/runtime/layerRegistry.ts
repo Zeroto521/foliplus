@@ -39,7 +39,7 @@ const MUTATING_METHODS: ReadonlySet<string> = new Set([
   "copyWithin",
 ]);
 /** Resolve one author's declared folder with the registry's validation rules.
- *  Mirrors Python's normalise_folder: a non-empty string within
+ *  Mirrors Python's normalize_folder: a non-empty string within
  *  FOLDER_NAME_MAX code points passes through, an omitted value (null/undefined)
  *  keeps the previous folder on re-registration, and an illegal value
  *  (non-string, blank or over-long) warns and is treated as undeclared — the
@@ -73,7 +73,7 @@ const declaredFolderOf = (
   }
   // The author's spelling is returned untouched: the cap above is judged on
   // the normalised length, but this reader never rewrites the string. That is
-  // an intentional asymmetry with Python: normalise_folder
+  // an intentional asymmetry with Python: normalize_folder
   // (foliplus/_declaration/folder.py) returns the NFC/fold/trim name, so a CONF
   // arriving from Python is already normalised, while a direct JS API call
   // keeps its raw spelling for both storage and display (declaredFolderNode in
@@ -220,7 +220,7 @@ class LayerRegistry {
       existingLi?.opacity ??
       (typeof authorOpts?.opacity === "number" ? authorOpts.opacity : 1);
     // Resolve the author's declared folder with the registry's validation
-    // rules (see the field comment above). Mirrors Python's normalise_folder:
+    // rules (see the field comment above). Mirrors Python's normalize_folder:
     // a non-empty string passes through, an omitted value keeps the previous
     // folder on re-registration, and an illegal value (non-string or blank)
     // warns once and is treated as undeclared.
@@ -296,7 +296,7 @@ class LayerRegistry {
       // previous declaration (`existingLi.declaredFilter`).
       declaredFilter: opts.filter ?? existingLi?.declaredFilter,
       // Declared folder (CONF `data[].folder`, or a third-party JS
-      // registerLayer call). Python's normalise_folder already validated the
+      // registerLayer call). Python's normalize_folder already validated the
       // CONF value, so this guards the direct-JS path: a non-string or blank
       // folder is an author error — warn and treat it as undeclared (the
       // layer stays at the role root) rather than hiding the layer in a

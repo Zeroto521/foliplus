@@ -91,7 +91,7 @@ describe("LayerRegistry", () => {
     });
 
     it("leaves show absent when the author declared nothing", () => {
-      // Not normalised to `true` here: the registry must not invent a value
+      // Not normalized to `true` here: the registry must not invent a value
       // the caller never gave. The seed sites apply folium's default, so a
       // reader that forgets to would be the bug, not a silent `true`.
       expect(registry.createLayerInfo({ id: "test" }).show).toBeUndefined();
@@ -281,24 +281,24 @@ describe("LayerRegistry", () => {
       expect(info.folder).toBe(name);
     });
 
-    it("measures the cap after normalising, so padding is not counted", () => {
+    it("measures the cap after normalizing, so padding is not counted", () => {
       const name = " ".repeat(20) + "x".repeat(FOLDER_NAME_MAX) + " ".repeat(20);
       const info = registry.createLayerInfo({ id: "padded", folder: name });
       expect(info.folder).toBe(name);
     });
 
-    it("keeps the author's spelling while identity matches Python's normalised name", () => {
-      // Python's normalise_folder returns NFC+fold+trim before the name reaches
+    it("keeps the author's spelling while identity matches Python's normalized name", () => {
+      // Python's normalize_folder returns NFC+fold+trim before the name reaches
       // JS; a direct JS API call keeps its raw spelling (intentional asymmetry,
       // see declaredFolderOf). Identity is shared through normalizeFolderName,
-      // so the two stacks still meet: switching this reader to normalise would
+      // so the two stacks still meet: switching this reader to normalize would
       // make the first assertion fail.
       const raw = "  Roads\tRoads  ";
-      const pythonNormalised = "Roads Roads";
+      const pythonNormalized = "Roads Roads";
       const info = registry.createLayerInfo({ id: "spelling", folder: raw });
       expect(info.folder).toBe(raw);
       expect(normalizeFolderName(info.folder!)).toBe(
-        normalizeFolderName(pythonNormalised),
+        normalizeFolderName(pythonNormalized),
       );
     });
 

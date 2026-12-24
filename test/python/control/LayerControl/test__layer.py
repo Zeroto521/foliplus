@@ -283,7 +283,7 @@ def test_non_mapping_fill_namespace_warns_and_is_ignored():
 # --- Direct unit tests for declared_zoom_range() ---------------------------
 
 
-def test_declared_zoom_range_returns_normalised_bounds():
+def test_declared_zoom_range_returns_normalized_bounds():
     layer = _geo(foliplus={"zoom_range": {"min": 8, "max": 12}})
     assert declared_zoom_range(layer, "Declared") == {"min": 8, "max": 12}
 
@@ -323,12 +323,12 @@ def test_label_key_reaches_the_layer_options() -> None:
     assert entry["label"] == {"field": "name", "show": True}
 
 
-def test_declared_label_returns_the_normalised_record():
+def test_declared_label_returns_the_normalized_record():
     layer = _geo(foliplus={"label": {"field": "name"}})
     assert declared_label(layer, "Declared") == {"field": "name", "show": True}
 
 
-def test_declared_label_is_normalised_into_conf():
+def test_declared_label_is_normalized_into_conf():
     with pytest.warns(UserWarning, match="clamped to 32"):
         html = _render(
             _geo(foliplus={"label": {"field": "name", "color": "#0F0", "size": 99}})
@@ -460,7 +460,7 @@ def test_foliplus_keys_contains_folder():
 # --- Direct unit tests for declared_folder() --------------------------------
 
 
-def test_declared_folder_returns_normalised_name():
+def test_declared_folder_returns_normalized_name():
     layer = _geo(foliplus={"folder": "  North  "})
     assert declared_folder(layer, "Declared") == "North"
 
@@ -588,14 +588,14 @@ def test_malformed_filter_treated_as_undeclared():
     assert "filter" not in entry
 
 
-def test_third_source_reuses_shared_normaliser():
+def test_third_source_reuses_shared_normalizer():
     # A third declaration source (a hypothetical 'demo' control) reuses the
-    # shared normalise_layer_filter without touching the shared layer: it
+    # shared normalize_layer_filter without touching the shared layer: it
     # reads the same friendly shape through the same namespace helper and gets
     # the same AST as LayerControl, so a per-layer filter means the same thing
     # on every source. This is the proof the shared layer needs no third
     # source-specific branch.
-    from foliplus._declaration import normalise_layer_filter
+    from foliplus._declaration import normalize_layer_filter
 
     layer = _geo(
         name="Pop", foliplus={"filter": {"field": "pop", "min": 0, "max": 100}}
@@ -605,7 +605,7 @@ def test_third_source_reuses_shared_normaliser():
         namespace = foliplus_namespace(item, name)
         if namespace is None:
             return None
-        return normalise_layer_filter(
+        return normalize_layer_filter(
             namespace.get("filter"),
             owner="Demo",
             subject=f"layer {name!r}",

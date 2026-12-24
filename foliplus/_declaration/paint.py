@@ -22,7 +22,7 @@ from .reader import ModeShell, make_rejector, parse_mode_shell
 #: The CSS hex shapes a declared marker chassis colour may take (#rgb or
 #: #rrggbb). The shape is validated here so a malformed hex warns at
 #: collection time; the value is normalised here too (see
-#: normalise_marker_color) so both channels carry the same string.
+#: normalize_marker_color) so both channels carry the same string.
 #: KEEP IN STEP with isHexColor / normalizeHexColor in
 #: foliplus/js/platform/color.ts - this regex is a hand-copied twin of
 #: the JS one (pinned by the twinLiteralSync hex-shape subject); if one
@@ -141,7 +141,7 @@ def _declared_opacity(
 
 
 # ── Border declaration ────────────────────────────────────────────────
-def normalise_border(
+def normalize_border(
     raw: object,
     *,
     owner: str,

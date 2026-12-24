@@ -332,21 +332,36 @@ class TestCheckSpelling:
         assert len(v) == 1
         assert "use `color`" in v[0][1]
 
-    def test_word_guarded_by_underscore_is_not_reported(self):
-        """``colour_foo`` is one identifier — no boundary at ``_``."""
-        assert mod.check_spelling(["const colour_foo = 1\n"]) == []
+    def test_word_guarded_by_underscore_is_reported(self):
+        """``colour_foo`` is one identifier whose first segment is British.
+
+        Renamed from the old "not reported" pin: the segment check exists
+        precisely to catch compound identifiers the word-boundary regex
+        missed, so ``colour_foo`` must now fire.
+        """
+        v = mod.check_spelling(["const colour_foo = 1\n"])
+        assert len(v) == 1
+        assert "`colour`" in v[0][1]
 
     def test_word_guarded_by_digit_is_not_reported(self):
         assert mod.check_spelling(["const colour2 = 1\n"]) == []
 
-    def test_word_inside_camel_case_is_not_reported(self):
-        assert mod.check_spelling(["const myColour = 1\n"]) == []
+    def test_word_inside_camel_case_is_reported(self):
+        """``myColour`` splits to ``my``/``Colour`` — the segment must fire."""
+        v = mod.check_spelling(["const myColour = 1\n"])
+        assert len(v) == 1
+        assert "use `color`" in v[0][1]
 
-    def test_word_prefixing_longer_identifier_is_not_reported(self):
-        assert mod.check_spelling(["const colourValue = 1\n"]) == []
+    def test_word_prefixing_longer_identifier_is_reported(self):
+        v = mod.check_spelling(["const colourValue = 1\n"])
+        assert len(v) == 1
+        assert "`colour`" in v[0][1]
 
     def test_dollar_guard_blocks_match(self):
-        assert mod.check_spelling(["const colour$ = 1\n"]) == []
+        """``$`` is a segment separator like ``_`` — ``colour$`` fires as ``colour``."""
+        v = mod.check_spelling(["const colour$ = 1\n"])
+        assert len(v) == 1
+        assert "`colour`" in v[0][1]
 
     def test_longest_match_wins_over_prefix(self):
         """``colours`` must map to ``colors``, not to ``colour`` + leftover ``s``."""
@@ -362,6 +377,8 @@ class TestCheckSpelling:
             ("normalised", "normalized"),
             ("normalises", "normalizes"),
             ("normalising", "normalizing"),
+            ("normaliser", "normalizer"),
+            ("normalisers", "normalizers"),
             ("behaviour", "behavior"),
             ("behaviours", "behaviors"),
             ("centred", "centered"),
@@ -1100,3 +1117,106 @@ class TestMain:
         captured = capsys.readouterr()
         assert "dir `focus/`" in captured.out
         assert "code-style violation(s)" in captured.err
+
+
+class TestIdentifierSegments:
+    """Rule 3 segmentation: split identifiers before the map lookup."""
+
+    @pytest.mark.parametrize(
+        ("name", "segments"),
+        [
+            ("normalise_face_keys", ["normalise", "face", "keys"]),
+            ("normaliseFaceKeys", ["normalise", "Face", "Keys"]),
+            ("TestNormaliseFill", ["Test", "Normalise", "Fill"]),
+            ("preNormalise", ["pre", "Normalise"]),
+            ("HTTPServer", ["HTTP", "Server"]),
+            ("abnormal", ["abnormal"]),
+            ("colour2", ["colour2"]),
+        ],
+    )
+    def test_segmentation(self, name: str, segments: list[str]):
+        assert mod.identifier_segments(name) == segments
+
+
+class TestSpellingCompoundIdentifiers:
+    """Rule 3 compound identifiers (TS path): segments must fire."""
+
+    @pytest.mark.parametrize(
+        ("line", "fix"),
+        [
+            ("const normalise_layer_filter = 1\n", "normalize"),
+            ("const normaliseFaceKeys = 1\n", "normalize"),
+            ("class TestNormaliseFill {}\n", "normalize"),
+            ("const normalised_opacity = 1\n", "normalized"),
+            ("const preNormalise = 1\n", "normalize"),
+        ],
+    )
+    def test_compound_identifier_is_reported(self, line: str, fix: str):
+        v = mod.check_spelling([line])
+        assert len(v) == 1
+        assert v[0][0] == 1
+        assert f"use `{fix}`" in v[0][1]
+
+    def test_plain_words_and_american_names_pass(self):
+        assert mod.check_spelling(["const abnormal = 1\n"]) == []
+        assert mod.check_spelling(["const normalizeFaceKeys = 1\n"]) == []
+        assert mod.check_spelling(["const colour2 = 1\n"]) == []
+
+
+class TestCheckPythonSpelling:
+    """Rule 3 (Python): NAME tokens only; strings/comments/docstrings exempt."""
+
+    def test_british_name_token_is_reported(self, tmp_path):
+        f = tmp_path / "probe.py"
+        f.write_text("def normalise_x():\n    return normalise_x()\n", encoding="utf-8")
+        v = mod.check_python_spelling(str(f))
+        assert [ln for ln, _ in v] == [1, 2]
+        assert all("British spelling `normalise`" in msg for _, msg in v)
+
+    def test_compound_and_class_names_are_reported(self, tmp_path):
+        f = tmp_path / "probe.py"
+        f.write_text(
+            "class TestNormaliseFill:\n    normalised_opacity = 1\n",
+            encoding="utf-8",
+        )
+        v = mod.check_python_spelling(str(f))
+        assert len(v) == 2
+        joined = " ".join(msg for _, msg in v)
+        assert "Normalise" in joined
+        assert "use `normalized`" in joined
+
+    def test_string_docstring_and_comment_are_exempt(self, tmp_path):
+        f = tmp_path / "probe.py"
+        f.write_text(
+            '"""normalise docstring"""\n'
+            "# normalise comment\n"
+            's = "normalise"\n'
+            "t = 'colour'\n"
+            "x = 1\n",
+            encoding="utf-8",
+        )
+        assert mod.check_python_spelling(str(f)) == []
+
+    def test_missing_and_unparseable_files_degrade_silently(self, tmp_path):
+        assert mod.check_python_spelling(str(tmp_path / "missing.py")) == []
+        f = tmp_path / "broken.py"
+        f.write_text("def broken(:\n", encoding="utf-8")
+        assert mod.check_python_spelling(str(f)) == []
+
+    def test_python_file_via_cli_reports_british_name(
+        self, tmp_path, capsys, monkeypatch
+    ):
+        f = tmp_path / "probe.py"
+        f.write_text("def normalise_x():\n    return 1\n", encoding="utf-8")
+        assert _run([str(f)], capsys=capsys, monkeypatch=monkeypatch) == 1
+        captured = capsys.readouterr()
+        assert ":1:" in captured.out
+        assert "British spelling `normalise`" in captured.out
+        assert "use `normalize`" in captured.out
+
+    def test_python_string_constant_via_cli_passes(self, tmp_path, capsys, monkeypatch):
+        f = tmp_path / "probe.py"
+        f.write_text('mapping = {"normalise": "normalize"}\n', encoding="utf-8")
+        assert _run([str(f)], capsys=capsys, monkeypatch=monkeypatch) == 0
+        captured = capsys.readouterr()
+        assert captured.out == ""

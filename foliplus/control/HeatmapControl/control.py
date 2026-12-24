@@ -10,9 +10,9 @@ from typing import Annotated
 
 from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG
 from foliplus._declaration import (
-    normalise_declared_filter,
-    normalise_folder,
-    normalise_zoom_range,
+    normalize_declared_filter,
+    normalize_folder,
+    normalize_zoom_range,
 )
 from foliplus._typing import ControlPosition, Fraction, PositiveInt
 from foliplus._validate import Bound, validate
@@ -283,7 +283,7 @@ class HeatmapControl(BaseControl):
         # The author's folder declaration is normalised once, at construction, so
         # CONF carries the cleaned spelling the runtime groups on (NFC + trim +
         # internal-whitespace fold); an invalid value warns and stays None (root).
-        self.folder = normalise_folder(folder, owner="HeatmapControl", source="folder")
+        self.folder = normalize_folder(folder, owner="HeatmapControl", source="folder")
         # The declaration is normalised here, at construction, so CONF carries
         # the AST the runtime reads (never the friendly shape). A 'field' key
         # inside the declaration, a range with no aggregation field to bind to
@@ -291,7 +291,7 @@ class HeatmapControl(BaseControl):
         # list of value names (the list form, which belongs to MeasureControl)
         # raises ValueError; a data-shaped problem warns and drops the
         # declaration instead of filtering to nothing.
-        self.filter = normalise_declared_filter(
+        self.filter = normalize_declared_filter(
             filter,
             owner="HeatmapControl",
             kind="range",
@@ -315,6 +315,6 @@ class HeatmapControl(BaseControl):
         # The author writes zoom_range={"min": ..., "max": ...}; CONF carries
         # the normalised {min, max} under the shared `zoom_range` key. Invalid
         # declarations warn once and stay None (the control is not hidden).
-        self.zoom_range = normalise_zoom_range(
+        self.zoom_range = normalize_zoom_range(
             zoom_range, owner="HeatmapControl", source="zoom_range"
         )

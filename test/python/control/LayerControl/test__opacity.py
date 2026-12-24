@@ -61,7 +61,7 @@ def test_declared_opacity_reaches_layer_options() -> None:
     assert layer.options["foliplus"] == {"opacity": 0.6}
 
 
-def test_declared_opacity_returns_normalised_value() -> None:
+def test_declared_opacity_returns_normalized_value() -> None:
     layer = _geo(foliplus={"opacity": 0.6})
     assert declared_opacity(layer, "Declared") == 0.6
 

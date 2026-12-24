@@ -167,7 +167,7 @@ def test_collect_layer_data_carries_the_author_paint_fact() -> None:
     assert author["stops"] == ["#ff0000", "#00ff00"], author
 
 
-def test_collect_layer_data_carries_the_normalised_label_fact() -> None:
+def test_collect_layer_data_carries_the_normalized_label_fact() -> None:
     layer = folium.GeoJson(
         feature_collection(),
         name="a",

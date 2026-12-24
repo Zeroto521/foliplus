@@ -24,7 +24,7 @@ def zoom_level(raw: object) -> int | None:
     return int(raw)
 
 
-def normalise_zoom_range(
+def normalize_zoom_range(
     raw: object,
     *,
     owner: str,

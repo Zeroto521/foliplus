@@ -16,14 +16,14 @@ from foliplus._declaration import (
     MEASURE_TYPE_FIELD,
     enum_atom,
     json_number,
-    normalise_border,
-    normalise_declared_filter,
-    normalise_fill,
-    normalise_folder,
-    normalise_icon_size,
-    normalise_layer_filter,
-    normalise_marker_color,
-    normalise_zoom_range,
+    normalize_border,
+    normalize_declared_filter,
+    normalize_fill,
+    normalize_folder,
+    normalize_icon_size,
+    normalize_layer_filter,
+    normalize_marker_color,
+    normalize_zoom_range,
     range_atom,
     should_report,
     warn_foliplus,
@@ -114,12 +114,12 @@ class TestNormalizeDeclaredFilter:
     def test_absent_is_none_without_a_warning(self) -> None:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            assert normalise_declared_filter(None, owner="Owner", kind="range") is None
+            assert normalize_declared_filter(None, owner="Owner", kind="range") is None
 
         assert caught == []
 
     def test_the_range_kind_delegates_to_the_range_atom(self) -> None:
-        assert normalise_declared_filter(
+        assert normalize_declared_filter(
             {"min": 10, "max": 50},
             owner="HeatmapControl",
             kind="range",
@@ -128,7 +128,7 @@ class TestNormalizeDeclaredFilter:
 
     def test_the_range_kind_rejects_a_list_and_points_at_measurecontrol(self) -> None:
         with pytest.raises(ValueError, match="enum filters belong to MeasureControl"):
-            normalise_declared_filter(
+            normalize_declared_filter(
                 ["score"],
                 owner="HeatmapControl",
                 kind="range",
@@ -138,7 +138,7 @@ class TestNormalizeDeclaredFilter:
     def test_the_range_kind_warns_on_a_non_mapping_scalar(self) -> None:
         with pytest.warns(UserWarning, match="must be a mapping with min and max"):
             assert (
-                normalise_declared_filter(
+                normalize_declared_filter(
                     "score",
                     owner="HeatmapControl",
                     kind="range",
@@ -148,14 +148,14 @@ class TestNormalizeDeclaredFilter:
             )
 
     def test_the_list_kind_delegates_to_the_enum_atom(self) -> None:
-        assert normalise_declared_filter(
+        assert normalize_declared_filter(
             ["distance"], owner="MeasureControl", kind="enum", enum_field="type"
         ) == enum_atom(["distance"], "MeasureControl", "type")
 
     def test_the_list_kind_rejects_a_non_sequence(self) -> None:
         with pytest.warns(UserWarning, match="must be a list of value names"):
             assert (
-                normalise_declared_filter(
+                normalize_declared_filter(
                     {"field": "type"},
                     owner="MeasureControl",
                     kind="enum",
@@ -166,14 +166,14 @@ class TestNormalizeDeclaredFilter:
 
     def test_the_list_kind_requires_an_enum_field(self) -> None:
         with pytest.raises(ValueError, match="requires enum_field"):
-            normalise_declared_filter(["distance"], owner="MeasureControl", kind="enum")
+            normalize_declared_filter(["distance"], owner="MeasureControl", kind="enum")
 
 
 # ── Folder declaration ───────────────────────────────────────────────────
 
 
-def test_normalise_layer_filter_forms():
-    assert normalise_layer_filter(
+def test_normalize_layer_filter_forms():
+    assert normalize_layer_filter(
         {"field": "pop", "min": 0, "max": 100}, owner="Owner"
     ) == {
         "kind": "atom",
@@ -181,17 +181,17 @@ def test_normalise_layer_filter_forms():
         "op": "between",
         "range": [0, 100],
     }
-    assert normalise_layer_filter(
+    assert normalize_layer_filter(
         {"field": "cat", "values": ["A", "B", "A"]}, owner="Owner"
     ) == {
         "kind": "enum",
         "field": "cat",
         "values": ["A", "B"],
     }
-    assert normalise_layer_filter(None, owner="Owner") is None
+    assert normalize_layer_filter(None, owner="Owner") is None
 
 
-def test_normalise_layer_filter_invalid_warns():
+def test_normalize_layer_filter_invalid_warns():
     # Non-mapping and malformed shapes warn once and read as undeclared. The
     # dedup store is cleared per shape: two shapes can share a reason (e.g. a
     # missing and a non-string field both say 'field'), and the second would
@@ -209,7 +209,7 @@ def test_normalise_layer_filter_invalid_warns():
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             assert (
-                normalise_layer_filter(raw, owner="Owner", subject="layer 'L'") is None
+                normalize_layer_filter(raw, owner="Owner", subject="layer 'L'") is None
             )
             assert any("filter" in str(w.message) for w in caught), (
                 raw,
@@ -217,7 +217,7 @@ def test_normalise_layer_filter_invalid_warns():
             )
 
 
-def test_normalise_layer_filter_extra_shape_branches():
+def test_normalize_layer_filter_extra_shape_branches():
     # Branches the forms/invalid tests above do not reach: a 'values' payload
     # that is not a list, a non-string 'values' entry, a declaration with a
     # valid field but neither min/max nor values, and a non-finite bound.
@@ -231,7 +231,7 @@ def test_normalise_layer_filter_extra_shape_branches():
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             assert (
-                normalise_layer_filter(raw, owner="Owner", subject="layer 'L'") is None
+                normalize_layer_filter(raw, owner="Owner", subject="layer 'L'") is None
             )
             assert any("filter" in str(w.message) for w in caught), (
                 raw,
@@ -247,7 +247,7 @@ class TestDeclaredFieldTrim:
     """One trim for the check and the stored name (shared whitespace set)."""
 
     def test_a_padded_field_is_stored_trimmed(self) -> None:
-        atom = normalise_layer_filter(
+        atom = normalize_layer_filter(
             {"field": "  pop  ", "min": 0, "max": 1}, owner="T"
         )
         assert atom == {
@@ -258,7 +258,7 @@ class TestDeclaredFieldTrim:
         }
 
     def test_padded_enum_values_are_stored_trimmed(self) -> None:
-        atom = normalise_layer_filter(
+        atom = normalize_layer_filter(
             {"field": "cat", "values": ["  A  ", "B"]}, owner="T"
         )
         assert atom == {"kind": "enum", "field": "cat", "values": ["A", "B"]}
