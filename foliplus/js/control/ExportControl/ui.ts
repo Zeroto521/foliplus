@@ -71,13 +71,41 @@ const updateBoxStyle = (mgr: ExportManager, el: HTMLElement, r: CropRect) => {
  * Sync Leaflet's built-in keyboard handler with the crop box state.
  * It pans on arrow keys and zooms on +/- when the map container is focused,
  * which would fight arrow-key nudging — so it stays disabled while the box
- * is being edited (unlocked). It is re-enabled when locked (where the
- * documented "+/- zoom" hint applies) or when the box is removed.
+ * is being edited (unlocked). When locked (where the documented "+/- zoom"
+ * hint applies) or when the box is removed, the handler returns to the
+ * state it had before crop editing disabled it — the handler is shared
+ * Leaflet state, so a user who had it off before must find it off again,
+ * not blindly re-enabled. Entering editing records that prior state once
+ * (repeat syncs while editing keep the first record); leaving editing
+ * without a record changes nothing, so the sync is idempotent and a
+ * missing keyboard handler is tolerated.
  */
+/** Pre-crop `keyboard.enabled()` state per manager, recorded on entering
+ *  crop editing and consumed on leaving it. Absent = this control did not
+ *  disable the handler, so there is nothing to restore. */
+const cropKeyboardPrior = new WeakMap<object, boolean>();
+
 const syncCropKeyboard = (mgr: ExportManager) => {
-  const enabled = !mgr.cropState || mgr.cropState.locked;
-  if (enabled) mgr.map.keyboard.enable();
-  else mgr.map.keyboard.disable();
+  const keyboard = mgr.map?.keyboard;
+  if (!keyboard) return;
+  const editing = !!mgr.cropState && !mgr.cropState.locked;
+  if (editing) {
+    if (!cropKeyboardPrior.has(mgr)) {
+      cropKeyboardPrior.set(
+        mgr,
+        typeof keyboard.enabled === "function" ? keyboard.enabled() : true,
+      );
+    }
+    keyboard.disable();
+    return;
+  }
+  if (!cropKeyboardPrior.has(mgr)) return;
+  const wasEnabled = cropKeyboardPrior.get(mgr)!;
+  cropKeyboardPrior.delete(mgr);
+  if (wasEnabled) keyboard.enable();
+  else if (typeof keyboard.enabled === "function" ? keyboard.enabled() : false) {
+    keyboard.disable();
+  }
 };
 
 /** Show a global hint (e.g. exporting status). Loading states pass

@@ -35,7 +35,7 @@ function makeMapMock() {
     }),
     latLngToContainerPoint: vi.fn(({ lat, lng }) => ({ x: lng, y: lat })),
     containerPointToLatLng: vi.fn(({ x, y }) => ({ lat: y, lng: x })),
-    keyboard: { disable: vi.fn(), enable: vi.fn() },
+    keyboard: { disable: vi.fn(), enable: vi.fn(), enabled: vi.fn(() => true) },
     on: vi.fn(),
     off: vi.fn(),
     eachLayer: vi.fn(),
@@ -142,6 +142,68 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
 
     manager.removeCropBox();
     expect(manager.map.keyboard.enable).toHaveBeenCalledTimes(2);
+  });
+
+  it("syncCropKeyboard restores the pre-crop keyboard state, not a blind toggle", () => {
+    // The keyboard handler is shared Leaflet state: a user who had it off
+    // before opening the crop box must find it off again after the box is
+    // removed — and a repeat sync while editing/locked must not overwrite
+    // the recorded prior state. These fakes model the real contract
+    // (enabled()/enable()/disable()) so a blind enable/disable in either
+    // direction goes red.
+    const makeKeyboard = (initiallyEnabled: boolean) => {
+      let enabled = initiallyEnabled;
+      return {
+        enabled: () => enabled,
+        enable: vi.fn(() => {
+          enabled = true;
+        }),
+        disable: vi.fn(() => {
+          enabled = false;
+        }),
+        isEnabled: () => enabled,
+      };
+    };
+
+    // Initially disabled keyboard: editing disables (already off), locking
+    // the box must NOT blindly re-enable it, and removing the box must
+    // leave it exactly as found.
+    let manager2 = makeManager();
+    (manager2.map as any).keyboard = makeKeyboard(false);
+    showCropBox(manager2);
+    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+    manager2.lockCropBox();
+    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+    manager2.unlockCropBox();
+    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+    manager2.removeCropBox();
+    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+
+    // Initially enabled keyboard: editing disables it, locking re-enables
+    // it, removing leaves it enabled — and a second lock (no-op) plus a
+    // redundant remove must not flip it either way.
+    manager2 = makeManager();
+    (manager2.map as any).keyboard = makeKeyboard(true);
+    showCropBox(manager2);
+    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+    manager2.lockCropBox();
+    expect((manager2.map as any).keyboard.isEnabled()).toBe(true);
+    manager2.lockCropBox();
+    expect((manager2.map as any).keyboard.isEnabled()).toBe(true);
+    manager2.removeCropBox();
+    expect((manager2.map as any).keyboard.isEnabled()).toBe(true);
+    manager2.removeCropBox();
+    expect((manager2.map as any).keyboard.isEnabled()).toBe(true);
+  });
+
+  it("syncCropKeyboard tolerates a missing keyboard handler", () => {
+    const manager3 = makeManager();
+    delete (manager3.map as any).keyboard;
+    showCropBox(manager3);
+    expect(manager3.cropState).not.toBeNull();
+    manager3.lockCropBox();
+    manager3.removeCropBox();
+    expect(manager3.cropState).toBeNull();
   });
 
   it("crop 'selecting' mode suspends layer interaction, removeCropBox restores it", () => {
