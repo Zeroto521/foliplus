@@ -131,7 +131,7 @@ export const makeUi = (
         foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
       },
       debouncedEnforce: vi.fn(),
-      saveOrder: vi.fn(),
+      reapplyOrder: vi.fn(),
       enforceOrder: vi.fn(),
       reorderLayer: vi.fn(),
       layerRegistry: {

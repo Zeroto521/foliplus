@@ -517,7 +517,7 @@ class LayerController implements LayerAPI {
       uiContainerOf: () => this.uiContainer,
       apply: cmd => this.applyCommand(cmd),
       enforceOrder: () => this.enforceOrder(),
-      saveOrder: () => this.saveOrder(),
+      reapplyOrder: () => this.reapplyOrder(),
       canReorderBetween: (from, to) => this.canReorderBetween(from, to),
       warn: (message, ...args) => this.log.warn(message, ...args),
     });
@@ -1225,8 +1225,8 @@ class LayerController implements LayerAPI {
     this.persistenceSavedOrder.loadSavedOrder();
   }
 
-  saveOrder() {
-    this.persistenceSavedOrder.saveOrder();
+  reapplyOrder() {
+    this.persistenceSavedOrder.reapplyOrder();
   }
 
   replaySavedOrder() {

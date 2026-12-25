@@ -198,9 +198,9 @@ describe("LayerController", () => {
   it("deleteLayer prunes every persisted role that keys by layer id", () => {
     // `order` and `renamedNames` both survive a plain
     // unregister, and both must die on a delete. `order` is the one that
-    // needs care — saveOrder re-inserts any stored id that is not registered
-    // yet, so the id has to leave the stored order itself or it comes straight
-    // back as a pending position.
+    // needs care — the stored order doc is the order source and is re-applied
+    // at load, so the id has to leave the stored doc itself or it comes
+    // straight back as a pending position.
     seedOrderDoc(map, ["overlay1", "base1"]);
     seedStorage(map, {
       renamedNames: { overlay1: "Renamed", base1: "Base" },
