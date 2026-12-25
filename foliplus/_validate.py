@@ -33,6 +33,7 @@ Python test suite asserts on it.
 
 from __future__ import annotations
 
+import math
 import operator
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -62,19 +63,17 @@ NOUNS: dict[Any, tuple[str, str]] = {
     float: ("a number", "number"),
 }
 
-#: The infinities a real number can take, compared exactly (never converted).
-_INFINITY = float("inf")
-
 
 def _is_non_finite(value: Any) -> bool:
     """Whether ``value`` is definitely NaN or an infinity.
 
-    Decided by exact equality - ``value != value`` for NaN and equality against
-    the two infinities - rather than :func:`math.isfinite`, because converting
-    an exact number to ``float`` cannot answer the question: ``10**400`` and
-    ``Fraction(10**400)`` raise ``OverflowError`` and a huge ``Decimal``
-    silently becomes ``inf``, so ``math.isfinite`` would either leak that
-    exception or misjudge a finite value as infinite.
+    Decided by exact equality - ``value != value`` for NaN, and equality against
+    :data:`math.inf` / ``-math.inf`` - rather than :func:`math.isfinite`, because
+    converting an exact number to ``float`` cannot answer the question:
+    ``10**400`` and ``Fraction(10**400)`` raise ``OverflowError`` and a huge
+    ``Decimal`` silently becomes ``inf``, so ``math.isfinite`` would either leak
+    that exception or misjudge a finite value as infinite. ``math.inf`` is only a
+    constant to compare against, so no conversion happens here.
 
     A value these tests cannot answer (a string, ``None``, a complex) is not
     called non-finite here: the caller's comparisons own its verdict, and
@@ -83,7 +82,7 @@ def _is_non_finite(value: Any) -> bool:
     try:
         if value != value:
             return True
-        return bool(value == _INFINITY or value == -_INFINITY)
+        return bool(value == math.inf or value == -math.inf)
     except (TypeError, ValueError, ArithmeticError):
         return False
 
