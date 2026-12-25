@@ -5,6 +5,7 @@ import {
   makeDefaultIconAuthor,
 } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
+import { makeMarker, makeMarkerGroup } from "./icon.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
 import { DIM, ICON_KIND } from "#core/layer/index.js";
@@ -66,21 +67,6 @@ afterEach(() => {
   (window as any).__glyphProbePainted = true;
 });
 
-// A marker leaf: the layer type the icon dimension owns. It carries a
-// runtime `setIcon` (the duck-type the capability probe keys on) and an
-// `options.icon` that `setIcon` replaces in place.
-const makeMarker = (props: Record<string, unknown> = {}, icon?: unknown): any => {
-  const leaf: any = {
-    feature: { properties: props },
-    options: { icon },
-    setIcon: vi.fn((next: unknown) => {
-      leaf.options.icon = next;
-      return leaf;
-    }),
-  };
-  return leaf;
-};
-
 // A leaf that carries BOTH a fill (setStyle) and an icon (setIcon) — the
 // cross-dimension isolation tests need one layer that can host fill and icon
 // at once, which a pure marker (setIcon only) or pure polygon (setStyle only)
@@ -110,13 +96,6 @@ const makeHybridLeaf = (authorIcon: any, opts: Record<string, unknown> = {}): an
   ];
   return leaf;
 };
-
-const makeMarkerGroup = (...markers: any[]): any => ({
-  options: {},
-  eachLayer: vi.fn((fn: (child: unknown) => void) => {
-    for (const marker of markers) fn(marker);
-  }),
-});
 
 const makePoly = (): any => ({
   options: {},

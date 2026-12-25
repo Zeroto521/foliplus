@@ -2,6 +2,7 @@ import { repoPath } from "#test/path.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";
+import { makeMarker } from "./icon.fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -811,19 +812,6 @@ const makeRadiusLeaf = (radius = 10): any => {
     leaf.options.radius = px;
     return leaf;
   });
-  return leaf;
-};
-
-/** A marker leaf: the icon family writes options.icon through setIcon. */
-const makeMarker = (icon?: unknown): any => {
-  const leaf: any = {
-    feature: { properties: {} },
-    options: { icon },
-    setIcon: vi.fn((next: unknown) => {
-      leaf.options.icon = next;
-      return leaf;
-    }),
-  };
   return leaf;
 };
 
