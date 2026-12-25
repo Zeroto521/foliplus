@@ -11,6 +11,7 @@ import pytest
 
 from foliplus._validate import (
     Bound,
+    _is_non_finite,
     bound_rule,
     choice_rule,
     describe,
@@ -50,6 +51,19 @@ class _Indexable:
 
     def __repr__(self) -> str:
         return f"_Indexable({self.value})"
+
+
+class TestNonFinitePredicate:
+    """The exact non-finite predicate that :meth:`Bound.contains` consults."""
+
+    def test_a_signaling_decimal_nan_is_refused_rather_than_raised(self):
+        """``Decimal('sNaN')`` raises on comparison; the predicate answers first."""
+        assert _is_non_finite(Decimal("sNaN")) is False
+
+    def test_a_non_scalar_real_leaves_the_verdict_to_the_comparisons(self):
+        """An array's ``!=`` is ambiguous, so the predicate must not claim it."""
+        numpy = pytest.importorskip("numpy")
+        assert _is_non_finite(numpy.array([1.0, 2.0])) is False
 
 
 class TestBound:
