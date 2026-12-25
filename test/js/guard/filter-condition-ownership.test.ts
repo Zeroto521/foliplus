@@ -1,4 +1,5 @@
 import { walkFiles } from "./kit/source-scan.js";
+import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
 // test/js/guard/filter-condition-ownership — one condition writer, explicit ownership.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -16,19 +17,6 @@ const sources = (): Record<string, string> => {
   return out;
 };
 
-const q = String.fromCharCode(96);
-const strip = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\/\/[^\n]*/g, "")
-    .replace(
-      new RegExp(
-        `"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|${q}(?:\\\\.|[^${q}\\\\])*${q}`,
-        "g",
-      ),
-      "",
-    );
-
 const COMMAND = "core/layer/command/filter.ts";
 const MODEL = "core/layer/model/filterIntent.ts";
 const STORE = "core/layer/runtime/filterStore.ts";
@@ -38,7 +26,10 @@ const WRITERS = new Set([COMMAND, MODEL]);
 const violations = (files: Record<string, string>): string[] => {
   const found: string[] = [];
   for (const [file, raw] of Object.entries(files)) {
-    const code = strip(raw);
+    // Comments and string literals describe a write; they do not perform one.
+    // The shared stripper blanks both to spaces and keeps newlines, so a
+    // position computed from this text still points at the real source line.
+    const code = codeOnlyLiterals(raw);
     if (/\btouched\s*:\s*(true|false)\b/.test(code) && !WRITERS.has(file)) {
       found.push(`${file}: second condition writer`);
     }
@@ -75,6 +66,18 @@ describe("filter condition ownership", () => {
     // writer's: the core filter document adapter must go through toFilterRecord.
     expect(files[FILTER_DOC], FILTER_DOC).toContain("toFilterRecord(");
     expect(violations(files)).toEqual([]);
+  });
+
+  it("ignores a write that only prose describes", () => {
+    // The shared stripper blanks comments and string literals before the scan,
+    // so a helper named in prose is not a second writer, while a real call is.
+    const state = "control/LayerControl/ui/state.ts";
+    expect(violations({ [state]: "// setFilterIntent(x) was the old path\n" })).toEqual(
+      [],
+    );
+    expect(violations({ [state]: "setFilterIntent(x);" })).toEqual([
+      `${state}: raw filter-intent helper outside the command`,
+    ]);
   });
 
   it("a second owned-slot writer is RED", () => {
