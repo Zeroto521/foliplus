@@ -256,8 +256,8 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     manager.moveLayerDown("overlay_3");
 
     expect(childKeys(ui)).toEqual(orderBefore);
-    // saveOrder snapshots on every user reorder — flush the debounced write
-    // and compare the record with the live registry.
+    // A user reorder persists the doc through its own command — flush the
+    // debounced write and compare the record with the live registry.
     flushLayerDoc(window.map);
     expect(orderDocRoots(map)).toEqual(manager.layers.map(l => l.id));
     expect(orderDocRoots(map)).toEqual(registryBefore);

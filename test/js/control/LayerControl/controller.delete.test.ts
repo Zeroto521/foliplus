@@ -198,9 +198,9 @@ describe("LayerController", () => {
   it("deleteLayer prunes every persisted role that keys by layer id", () => {
     // `order` and `renamedNames` both survive a plain
     // unregister, and both must die on a delete. `order` is the one that
-    // needs care — saveOrder re-inserts any stored id that is not registered
-    // yet, so the id has to leave the stored order itself or it comes straight
-    // back as a pending position.
+    // needs care — the stored order doc is the order source and is re-applied
+    // at load, so the id has to leave the stored doc itself or it comes
+    // straight back as a pending position.
     seedOrderDoc(map, ["overlay1", "base1"]);
     seedStorage(map, {
       renamedNames: { overlay1: "Renamed", base1: "Base" },
@@ -599,6 +599,33 @@ describe("LayerController", () => {
         }),
         { kind: "system", via: "teardown" },
       );
+    });
+
+    it("names the deleted layer, never the solid basemap, in the membership hint", () => {
+      manager.map.hasLayer.mockReturnValue(false);
+      manager.ui = makeDerivedUI({
+        intentStore: makeStore(),
+        dropPersistedLayerState: vi.fn(),
+        saveState: vi.fn(),
+        renamedNames: {},
+        saveNamesState: vi.fn(),
+        invalidateFields: vi.fn(),
+      }) as any;
+      vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
+      const emitSpy = vi.spyOn(manager.events, "emitSettled");
+
+      expect(manager.deleteLayer("base1")).toBe(true);
+
+      // A membership hint names the layer whose row set changed. Only the
+      // retired id can be affected, so an unrelated delete must never re-derive
+      // the solid basemap (its key is a sentinel, not this layer's id).
+      const hintedKeys = emitSpy.mock.calls
+        .filter(([event]) => event === EVENTS.LAYER_VIEW_CHANGED)
+        .flatMap(([, payload]) =>
+          (payload as { changes: { key: string }[] }).changes.map(c => c.key),
+        );
+      expect(hintedKeys).toContain("base1");
+      expect(hintedKeys).not.toContain(CONST.SOLID_BASEMAP_ID);
     });
 
     it("clears the color basemap — unregisters but keeps the id registerable", () => {

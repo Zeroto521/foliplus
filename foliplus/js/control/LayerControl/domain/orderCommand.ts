@@ -49,7 +49,7 @@ interface OrderCommandsDeps {
   uiContainerOf: () => HTMLElement | null;
   apply: (cmd: Command) => void;
   enforceOrder: () => void;
-  saveOrder: () => void;
+  reapplyOrder: () => void;
   canReorderBetween: (from: number, to: number) => boolean;
   warn: (message: string, ...args: unknown[]) => void;
 }
@@ -63,7 +63,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
     uiOf,
     apply,
     enforceOrder,
-    saveOrder,
+    reapplyOrder,
     canReorderBetween,
     warn,
   } = deps;
@@ -106,7 +106,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const commit = finalize(
         [
           ["price-order", () => enforceOrder()],
-          ["save-order", () => saveOrder()],
+          ["reapply-order", () => reapplyOrder()],
         ],
         failure => {
           failureCount += 1;
@@ -492,18 +492,10 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       return before - Object.keys(next.nodes).length;
     },
 
-    /**
-     * Drop one id's order-doc node without retiring the layer (LayerAPI
-     * contract). Component clear paths use it so a redraw lands at the top of
-     * the stack; `deleteLayer` reuses the same prune after marking the node
-     * hidden (orderSuppress) — the hidden marker is what refuses a re-register.
-     *
-     * @param id - The layer ID whose stored position is being dropped.
-     * @returns true if the id had an order-doc node and it was removed, false
-     *   otherwise (nothing to forget).
-     */
-    /** Drop one id's persisted order slot (the doc node). Returns true when a
-     *  slot was actually removed. */
+    /** Drop one id's persisted order slot (the doc node) without retiring the
+     *  layer (LayerAPI contract): component clear paths use it so a re-add
+     *  lands by the base insert rule rather than on a stale rank. Returns true
+     *  when a slot was actually removed. */
     dropOrderSlot(id: string): boolean {
       const key = layerKeyOf(id);
       const next = orderDropNode(docOf(), key);
@@ -515,14 +507,6 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       });
       return true;
     },
-
-    /**
-     * Move a registered layer one position up in z-order (toward index 0).
-     * Respects role boundaries (overlay to base never crosses).
-     * @param {string} id - Layer ID previously passed to registerLayer().
-     * @returns {boolean} true if the layer was moved, false if already at top,
-     *   at the base boundary, or unknown.
-     */
 
     /** The role of a doc node: a layer's registry role, a folder's stored role
      *  (or its first member's role when empty), a group's first member's role. */
@@ -580,6 +564,11 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       return true;
     },
 
+    /** Step any panel row (layer, folder, or group branch) by its order key. */
+    moveRow(rowKey: string, up: boolean): boolean {
+      return this.stepRow(rowKey, up);
+    },
+
     /**
      * Move a registered layer one position up in z-order (toward index 0).
      * Respects role boundaries (overlay to base never crosses).
@@ -587,11 +576,6 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      * @returns {boolean} true if the layer was moved, false if already at top,
      *   at the base boundary, or unknown.
      */
-    /** Step any panel row (layer, folder, or group branch) by its order key. */
-    moveRow(rowKey: string, up: boolean): boolean {
-      return this.stepRow(rowKey, up);
-    },
-
     moveLayerUp(id: string): boolean {
       return this.stepRow(layerKeyOf(id), true);
     },

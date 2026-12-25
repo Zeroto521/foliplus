@@ -517,7 +517,7 @@ class LayerController implements LayerAPI {
       uiContainerOf: () => this.uiContainer,
       apply: cmd => this.applyCommand(cmd),
       enforceOrder: () => this.enforceOrder(),
-      saveOrder: () => this.saveOrder(),
+      reapplyOrder: () => this.reapplyOrder(),
       canReorderBetween: (from, to) => this.canReorderBetween(from, to),
       warn: (message, ...args) => this.log.warn(message, ...args),
     });
@@ -1225,8 +1225,8 @@ class LayerController implements LayerAPI {
     this.persistenceSavedOrder.loadSavedOrder();
   }
 
-  saveOrder() {
-    this.persistenceSavedOrder.saveOrder();
+  reapplyOrder() {
+    this.persistenceSavedOrder.reapplyOrder();
   }
 
   replaySavedOrder() {
@@ -1593,8 +1593,11 @@ class LayerController implements LayerAPI {
    *  - opacity - the resolved paint opacity is > 0, from `resolvePaintOpacity`.
    *  - filter - not hidden by the layer's current feature filter, from the
    *    shared `filterLeafSet` cache (never a second walk).
-   *  - ancestor - every ancestor group in the chain is expanded (not carrying
-   *    the FOLDED class), walked via the parent chain.
+   *  - ancestor - constant `true`: the factor stays in the resolve contract
+   *    (`core/layer/visibility.ts`) but contributes nothing. FOLDED is painted
+   *    only on panel row elements, never on a layer container, so the old
+   *    parent-chain readback could never observe a fold and was removed; a
+   *    folded parent hides its rows in the panel projection instead.
    *
    *  `visible` is true only when all six hold; `reason` names the first false
    *  factor in the fixed order declared > container > zoom > opacity > filter >
@@ -1659,7 +1662,7 @@ class LayerController implements LayerAPI {
    * carries the notification; the component owns the wipe.
    *
    * User-added layers are deleted for good: the order-doc node is marked
-   * hidden (orderSuppress), so the registry refuses the id again, and the
+   * tombstone, so the registry refuses the id again, and the
    * per-layer stores that key by layer id — the rename, the label config,
    * the intent row — are pruned. Only a user who pointed at a row and chose
    * "delete" knows the layer is gone for good; per-dimension resets drop one
@@ -1670,12 +1673,6 @@ class LayerController implements LayerAPI {
    * @param {string} id - The layer ID previously passed to registerLayer().
    * @returns {boolean} true if the layer existed, false otherwise.
    */
-  /** Freeze a role's entry order when a folder is about to lose its
-   *  LAST member. Called from the delete path with the
-   *  PRE-removal registry snapshot, so the emptied folder's own branch is part
-   *  of the materialised order. Returns true when a freeze was written to
-   *  the folder layout (the caller persists it). */
-
   deleteLayer(id: string): boolean {
     return this.presenceRetire.deleteLayer(id);
   }
@@ -1889,9 +1886,6 @@ class LayerController implements LayerAPI {
     return model && model.dimensions.length > 0 ? model : null;
   }
 
-  /** Register (or re-register) the generic filter host on the shared per-map
-
-
   /** The layer object for a registry entry, falling back to the map's own
    *  membership: a constructor-seeded layer's `layer` field stays unset until
    *  its late binding (folium script-stream order), so the map is the only
@@ -1968,13 +1962,6 @@ class LayerController implements LayerAPI {
     this.filterHost.commit(id, filter);
   }
 
-  /** Compute the filter's hidden set and toggle the hidden class on every
-   *  geometry leaf's element (path / icon / shadow — one class write
-   *  instead of a per-leaf style loop). The label walk reads the
-   *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
-   *  (the ramp/legend domain must not follow the filter). No event is
-   *  published: a caller that also announces the change publishes separately. */
-  /** Toggle the filter hidden class on every visible element of one leaf. */
   /** Map a leaf back to the layer id that owns it, or null when the leaf is
    *  not owned by a registered layer. A marker-icon rebuild only carries the
    *  leaf, so the replay handler needs the reverse lookup to reach the
