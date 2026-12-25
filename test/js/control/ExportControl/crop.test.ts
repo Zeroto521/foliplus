@@ -910,6 +910,36 @@ describe("cropMethods — nudge continuous stream", () => {
     expect((manager as any).nudgeCropBoxDelta.mock.calls.length).toBeGreaterThan(1);
   });
 
+  it("left/up continuous nudge moves at the same speed as right/down", async () => {
+    const realDelta = (manager as any).nudgeCropBoxDelta.bind(manager);
+    (manager as any).nudgeCropBoxDelta = vi.fn((dx: number, dy: number) =>
+      realDelta(dx, dy),
+    );
+    setCropState(manager, { left: 200, top: 200, width: 100, height: 100 });
+
+    manager.onKeyDown({ key: "ArrowRight" } as KeyboardEvent);
+    const startRight = manager.cropState!.rect.left;
+    for (let i = 0; i < 30; i++) {
+      vi.setSystemTime(new Date(2000, 0, 1, 0, 0, 0, 16 + i * 16));
+      await vi.advanceTimersByTimeAsync(16);
+    }
+    const right = manager.cropState!.rect.left - startRight;
+
+    manager.onKeyUp({ key: "ArrowRight" } as KeyboardEvent);
+    manager.onKeyDown({ key: "ArrowLeft" } as KeyboardEvent);
+    const startLeft = manager.cropState!.rect.left;
+    for (let i = 0; i < 30; i++) {
+      vi.setSystemTime(new Date(2000, 0, 1, 0, 0, 0, 600 + i * 16));
+      await vi.advanceTimersByTimeAsync(16);
+    }
+    const left = startLeft - manager.cropState!.rect.left;
+
+    // A held arrow key moves at NUDGE_SPEED in every direction; the left/up
+    // accumulator must not floor one extra pixel per frame.
+    expect(right).toBeGreaterThan(0);
+    expect(left).toBe(right);
+  });
+
   it("crop box removal mid-loop stops the loop without throwing", async () => {
     manager.onKeyDown({ key: "ArrowRight" } as KeyboardEvent);
     expect(manager.cropState!.rect.left).toBe(100 + CONST.CROP.NUDGE_STEP);
