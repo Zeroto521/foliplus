@@ -77,8 +77,10 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
     // Flush and release the export-rectangle record capability; the last
     // ExportControl instance on the map unregisters it.
     this.manager?.disposeSavedBounds();
-    // Last, and after the abort: the preview's auto-dismiss is the manager's own
-    // timer, and a destroyed control must not have it fire.
+    // Release the on-screen preview before its auto-dismiss timer: disposing
+    // the timers alone would cancel that timer and strand the preview's
+    // <img> and object URL forever. One release point, exactly once.
+    this.manager?.dismissPreview();
     this.manager?.timers.dispose();
   },
 });
