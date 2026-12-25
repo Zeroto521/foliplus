@@ -401,6 +401,44 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
     });
   });
 
+  it("showCropBox clamps restored savedBounds back inside the map", () => {
+    // Container is 500x400 (see makeMapMock). The saved geo bounds project to
+    // a rect hanging off the left/top edges and wider than the container
+    // (window shrank since they were saved): the restored box must be pulled
+    // fully inside, never left unreachable outside the export container.
+    const manager = makeManager();
+    manager.savedBounds = { nw: { lat: -50, lng: -100 }, se: { lat: 600, lng: 900 } };
+
+    showCropBox(manager);
+
+    expect(manager.cropState!.rect).toEqual({
+      left: 0,
+      top: 0,
+      width: 500,
+      height: 400,
+    });
+    // The clamped rect is what the DOM carries, so the handles stay reachable.
+    const box = manager.mapContainer.querySelector(
+      `.${CONST.CLASSES.EXPORT_BOX}`,
+    ) as HTMLElement;
+    expect(box.style.width).toBe("500px");
+    expect(box.style.height).toBe("400px");
+  });
+
+  it("showCropBox pulls a far-corner savedBounds back to a usable box", () => {
+    const manager = makeManager();
+    manager.savedBounds = { nw: { lat: 380, lng: 480 }, se: { lat: 900, lng: 990 } };
+
+    showCropBox(manager);
+
+    expect(manager.cropState!.rect).toEqual({
+      left: 500 - CONST.CROP.MIN_SIZE,
+      top: 400 - CONST.CROP.MIN_SIZE,
+      width: CONST.CROP.MIN_SIZE,
+      height: CONST.CROP.MIN_SIZE,
+    });
+  });
+
   it("showCropBox clamps a remembered screen rect back inside the map", () => {
     // Container is 500x400, so a rect remembered near the far corner has to be
     // pulled back to CROP.MIN_SIZE from the edge.

@@ -94,6 +94,29 @@ const showGlobalHint = (
   });
 };
 
+/** Clamp a restored crop rect fully inside the map container: the origin is
+ *  pulled back so a MIN_SIZE box always fits, then width/height are capped
+ *  at the space left (and floored at MIN_SIZE). Shared by the savedBounds and
+ *  lastScreenRect restore branches so a box remembered at a larger extent
+ *  (window shrank, storage edited) never comes back unreachable. */
+const clampRectToMap = (r: CropRect, mapRect: DOMRect): CropRect => {
+  const box: CropRect = {
+    left: Math.max(0, Math.min(r.left, mapRect.width - CONST.CROP.MIN_SIZE)),
+    top: Math.max(0, Math.min(r.top, mapRect.height - CONST.CROP.MIN_SIZE)),
+    width: r.width,
+    height: r.height,
+  };
+  box.width = Math.max(
+    CONST.CROP.MIN_SIZE,
+    Math.min(box.width, mapRect.width - box.left),
+  );
+  box.height = Math.max(
+    CONST.CROP.MIN_SIZE,
+    Math.min(box.height, mapRect.height - box.top),
+  );
+  return box;
+};
+
 /** Show a hint with crop box size info. */
 const showHintWithInfo = (mgr: ExportManager, r: CropRect, instruction?: string) => {
   mgr.checkPixelLimit(r);
@@ -146,33 +169,17 @@ const showCropBox = (mgr: ExportManager) => {
     const se = mgr.map.latLngToContainerPoint(
       L.latLng(mgr.savedBounds.se.lat, mgr.savedBounds.se.lng),
     );
-    box = {
-      left: Math.min(nw.x, se.x),
-      top: Math.min(nw.y, se.y),
-      width: Math.max(1, Math.abs(se.x - nw.x)),
-      height: Math.max(1, Math.abs(se.y - nw.y)),
-    };
+    box = clampRectToMap(
+      {
+        left: Math.min(nw.x, se.x),
+        top: Math.min(nw.y, se.y),
+        width: Math.abs(se.x - nw.x),
+        height: Math.abs(se.y - nw.y),
+      },
+      mapRect,
+    );
   } else if (mgr.lastScreenRect) {
-    box = {
-      left: Math.max(
-        0,
-        Math.min(mgr.lastScreenRect.left, mapRect.width - CONST.CROP.MIN_SIZE),
-      ),
-      top: Math.max(
-        0,
-        Math.min(mgr.lastScreenRect.top, mapRect.height - CONST.CROP.MIN_SIZE),
-      ),
-      width: mgr.lastScreenRect.width,
-      height: mgr.lastScreenRect.height,
-    };
-    box.width = Math.max(
-      CONST.CROP.MIN_SIZE,
-      Math.min(box.width, mapRect.width - box.left),
-    );
-    box.height = Math.max(
-      CONST.CROP.MIN_SIZE,
-      Math.min(box.height, mapRect.height - box.top),
-    );
+    box = clampRectToMap({ ...mgr.lastScreenRect }, mapRect);
   } else {
     // Default centered box — shared with manager.resetCropBox (R shortcut).
     box = mgr.defaultRect();
