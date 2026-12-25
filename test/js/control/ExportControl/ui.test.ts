@@ -206,6 +206,29 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
     expect(manager3.cropState).toBeNull();
   });
 
+  it("syncCropKeyboard tolerates a keyboard handler without enabled()", () => {
+    // A wrapper/legacy double may expose only enable()/disable(). Entering
+    // editing must still disable it (treating the unreported prior state
+    // as enabled, the pre-record behaviour), and leaving editing must
+    // hand it back enabled.
+    const manager4 = makeManager();
+    let on = true;
+    (manager4.map as any).keyboard = {
+      enable: vi.fn(() => {
+        on = true;
+      }),
+      disable: vi.fn(() => {
+        on = false;
+      }),
+    };
+    showCropBox(manager4);
+    expect(on).toBe(false);
+    manager4.lockCropBox();
+    expect(on).toBe(true);
+    manager4.removeCropBox();
+    expect(on).toBe(true);
+  });
+
   it("crop 'selecting' mode suspends layer interaction, removeCropBox restores it", () => {
     const el = document.createElement("path");
     el.classList.add("leaflet-interactive");

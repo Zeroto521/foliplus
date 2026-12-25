@@ -621,4 +621,61 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
     manager.abortExport();
     expectStates(HANDLER_STATES);
   });
+
+  it("a handler without enabled() is treated as enabled (legacy double contract)", () => {
+    // Real Leaflet handlers always expose enabled(), but older doubles (and
+    // any wrapper handler) may not. Lock must still record them (as
+    // enabled, matching the pre-record blind-enable behaviour) and unlock
+    // must hand them back enabled; a recorded-disabled handler that was
+    // externally re-enabled mid-lock is put back to disabled only when it
+    // can report its state — without enabled() there is nothing to read,
+    // so the disable branch is skipped rather than guessed.
+    const bare = (initiallyOn: boolean) => {
+      let on = initiallyOn;
+      return {
+        enable: vi.fn(() => {
+          on = true;
+        }),
+        disable: vi.fn(() => {
+          on = false;
+        }),
+        isEnabled: () => on,
+      };
+    };
+    const bareHandlers = HANDLERS.map(() => bare(true));
+    HANDLERS.forEach((name, i) => {
+      (manager.map as any)[name] = bareHandlers[i];
+    });
+    manager.lockMap();
+    HANDLERS.forEach((name, i) => {
+      expect(bareHandlers[i].isEnabled(), name).toBe(false);
+    });
+    manager.unlockMap();
+    HANDLERS.forEach((name, i) => {
+      expect(bareHandlers[i].isEnabled(), name).toBe(true);
+    });
+
+    // Recorded-disabled + externally re-enabled mid-lock + no enabled():
+    // unlock leaves the handler as found now (enable() is the recorded
+    // direction only for recorded-enabled) — the state is not guessable.
+    (manager.map as any).scrollWheelZoom = bareHandlers[1];
+    manager.lockMap();
+    bareHandlers[1].enable();
+    manager.unlockMap();
+    expect(bareHandlers[1].isEnabled()).toBe(true);
+  });
+
+  it("a handler removed between lock and unlock is skipped on restore", () => {
+    manager.lockMap();
+    delete (manager.map as any).touchZoom;
+    manager.unlockMap();
+    expect((manager.map as any).dragging.isEnabled()).toBe(true);
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    expect((manager.map as any).keyboard.isEnabled()).toBe(true);
+    // The record was consumed: reinstalling the handler and unlocking
+    // again must not resurrect the stale record.
+    (manager.map as any).touchZoom = makeHandler(false);
+    manager.unlockMap();
+    expect((manager.map as any).touchZoom.isEnabled()).toBe(false);
+  });
 });
