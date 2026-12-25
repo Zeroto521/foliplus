@@ -2,43 +2,21 @@
 
 from __future__ import annotations
 
-import base64
-import copy
 import json
-import time
-from pathlib import Path
 
 import folium
-import pytest
 from conftest import (
     _inject_layer_ctrl,
     _js,
     feature_collection,
-    heatmap_ready,
     leaflet_path,
-    load_geojson,
     make_browser_page,
-    panel_ready,
     point_feature,
-    render,
-    snippet,
     use_page,
-    use_raw_page,
 )
 
-from foliplus import HeatmapControl, LayerControl
+from foliplus import LayerControl
 
-
-def _method_labels() -> tuple[str, str]:
-    """The method row label for each built-in language, read from the locale
-    table (single source — never pin the string twice)."""
-    base = Path(__file__).resolve().parents[5] / "foliplus" / "locale"
-    en = json.loads((base / "common.en.json").read_text(encoding="utf-8"))
-    zh = json.loads((base / "common.zh.json").read_text(encoding="utf-8"))
-    return en["foliplus.classification_method"], zh["foliplus.classification_method"]
-
-
-from ..helper import _expand_panel, _geo_zone, _tiny_png, _write_html
 from ..helper_browser import LayerControlBrowserBase
 
 
