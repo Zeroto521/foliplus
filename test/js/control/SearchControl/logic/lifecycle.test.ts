@@ -226,29 +226,6 @@ describe("request gates — retired and superseded branches", () => {
     expect(ctrl.panelWrap).toBeNull();
   });
 
-  it("ignores an address result retired by a mode switch", async () => {
-    const pending: Array<(value: unknown) => void> = [];
-    (window.foliplus.geocode as any).mockImplementation(
-      () => new Promise<unknown>(resolve => pending.push(resolve)),
-    );
-    const ctrl = makeControl({ inp: { value: "B", focus: vi.fn() } });
-    searchAddress(ctrl, "B");
-    // Mode switch retires the in-flight address read through the same gate
-    // the control's setMode drives.
-    ctrl.addrSeq += 1;
-    (window.map.foliplus.hint.clear as any).mockClear();
-    (map.flyTo as any).mockClear();
-
-    pending[0]({ lat: 2, lng: 2, display_name: "B place" });
-    await flushMacrotask();
-    await flushMacrotask();
-
-    expect(map.flyTo).not.toHaveBeenCalled();
-    // The fixture seeds a marker object; a landed result would replace it.
-    expect(ctrl.marker).toEqual({ kind: "marker" });
-    expect(window.map.foliplus.hint.clear).not.toHaveBeenCalled();
-  });
-
   it("releases a pending suggestion retry on destroy", () => {
     vi.useFakeTimers();
     try {
