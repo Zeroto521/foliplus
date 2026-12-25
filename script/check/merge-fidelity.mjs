@@ -58,6 +58,9 @@ const mergeTreeOf = (base, main, branch, repo) => {
 const normalizeRepoPath = value => value.replaceAll("\\", "/").replace(/^\.\//, "");
 
 const allowlistSet = allowlist => {
+  if (allowlist instanceof Map) {
+    return new Set([...allowlist.keys()].map(normalizeRepoPath));
+  }
   if (allowlist instanceof Set) {
     return new Set([...allowlist].map(normalizeRepoPath));
   }
@@ -113,29 +116,47 @@ const loadAllowlistEntries = (allowlistPath, repo) => {
   return parsed;
 };
 
-const loadAllowlist = (allowlistPath, repo) =>
-  new Set(
-    loadAllowlistEntries(allowlistPath, repo).map(entry =>
-      normalizeRepoPath(entry.file),
-    ),
-  );
-
-/** mainBlob pins keyed by normalized file. An entry excuses only the main
- *  content the reviewer saw: a later main change to that file resurfaces the
- *  violation instead of inheriting the old exemption forever. */
-const loadAllowlistPins = (allowlistPath, repo) => {
-  const pins = new Map();
+/** The allowlist as one map: normalized file -> the set of mainBlob pins
+ *  recorded for it.
+ *
+ *  One accessor for the two facts the scan needs (which files are excused and
+ *  which main content each excuse covers); building two collections from the
+ *  same entries let them disagree. The pins one was a `Map` keyed by file, so a
+ *  second entry for a file silently replaced the first: an exemption a reviewer
+ *  had approved stopped applying, with nothing in the output saying so. The
+ *  checked-in allowlist is append-only history, so several reviewed pins per
+ *  file are normal, and every one of them is honored.
+ *
+ *  An entry excuses only the main content the reviewer saw: a later main change
+ *  to that file resurfaces the violation instead of inheriting the old
+ *  exemption forever.
+ *
+ *  An empty set means the entry exists without a pin (reported as unpinned). */
+const loadAllowlist = (allowlistPath, repo) => {
+  const allowlist = new Map();
   for (const entry of loadAllowlistEntries(allowlistPath, repo)) {
+    const file = normalizeRepoPath(entry.file);
+    const pins = allowlist.get(file) ?? new Set();
     // null is a real pin: the file is absent at main, so only an absent file
     // still matches it (blobId returns null there too).
     if (
       entry.mainBlob === null ||
       (typeof entry.mainBlob === "string" && entry.mainBlob !== "")
     ) {
-      pins.set(normalizeRepoPath(entry.file), entry.mainBlob);
+      pins.add(entry.mainBlob);
     }
+    allowlist.set(file, pins);
   }
-  return pins;
+  return allowlist;
+};
+
+/** Whether `file`'s recorded pins excuse the main content `mainBlob`. A file
+ *  that is not in the allowlist is never excused; an entry with no pin is
+ *  excused by name, because the caller reports that as an unpinned entry. */
+const pinAllows = (allowlist, file, mainBlob) => {
+  const pins = allowlist.get(normalizeRepoPath(file));
+  if (!pins) return false;
+  return pins.size === 0 || pins.has(mainBlob);
 };
 
 // Git emits NUL-delimited paths with -z, so spaces and Windows separators are
@@ -310,7 +331,6 @@ const scanMergeReverts = ({
   main = DEFAULT_MAIN,
   branch = "HEAD",
   allowlist = [],
-  pins = new Map(),
 }) => {
   const globalBase = mergeBaseOf(main, branch, repo);
   if (globalBase === null) {
@@ -322,7 +342,11 @@ const scanMergeReverts = ({
     return { error: `git rev-list --merges failed for ${baseRef}..${branch}` };
   }
   const merges = mergesText.split("\n").filter(Boolean);
-  const allowed = allowlistSet(allowlist);
+  // A bare list of files is the legacy shape: excused by name, no pin.
+  const allowlistPins =
+    allowlist instanceof Map
+      ? allowlist
+      : new Map([...allowlistSet(allowlist)].map(file => [file, new Set()]));
   const violations = [];
   const hits = new Set();
   if (merges.length === 0) return { violations, hits };
@@ -336,10 +360,7 @@ const scanMergeReverts = ({
     // A pinned entry excuses only the main content the reviewer saw. Once main
     // moves that file again, the old exemption is stale and the hunk is
     // reported instead of silently suppressed.
-    if (
-      allowed.has(key) &&
-      (!pins.has(key) || pins.get(key) === blobId(main, file, repo))
-    ) {
+    if (pinAllows(allowlistPins, key, blobId(main, file, repo))) {
       hits.add(key);
       return;
     }
@@ -538,10 +559,8 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
     return 0;
   }
   let allowlist;
-  let pins;
   try {
     allowlist = loadAllowlist(opts.allowlist, opts.cwd);
-    pins = loadAllowlistPins(opts.allowlist, opts.cwd);
   } catch (error) {
     console.error(`[merge-fidelity] cannot read allowlist: ${error.message}`);
     return 2;
@@ -551,7 +570,6 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
     base: opts.base,
     main: opts.main,
     allowlist,
-    pins,
   });
   if (scan.error) {
     console.error(`[merge-fidelity] ${scan.error} in ${opts.cwd}`);
@@ -569,7 +587,9 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
   // Every entry must pin the main content it excuses, inherited entries
   // included: an unpinned whole-file exemption would suppress every future
   // hunk in that file, which is the defect this guards.
-  const unpinned = [...allowlistSet(allowlist)].filter(file => !pins.has(file));
+  const unpinned = [...allowlist]
+    .filter(([, pins]) => pins.size === 0)
+    .map(([file]) => file);
   if (scan.violations.length === 0 && stale.length === 0 && unpinned.length === 0) {
     console.log(
       "[merge-fidelity] OK: every merge of main carries main's changes forward",
@@ -626,7 +646,6 @@ export {
   filesChanged,
   findMergeReverts,
   loadAllowlist,
-  loadAllowlistPins,
   main,
   mergeTreeOf,
   normalizeRepoPath,
@@ -634,6 +653,7 @@ export {
   parseArgs,
   patchHunks,
   patchPreservesMain,
+  pinAllows,
   printHelp,
   runCli,
   scanMergeReverts,
