@@ -93,7 +93,10 @@ const MIN_GROWTH_BYTES = 128;
 // PR and the base branch each run their own `npm install` against the live
 // registry and can resolve different versions — the diff would then measure tool
 // drift instead of code. Observed within the same session: svgo 4.0.2 → 4.1.0,
-// postcss 8.5.26 → 8.5.28, browserslist 4.28.8 → 4.28.9, esbuild 0.24.2 (pinned).
+// postcss 8.5.26 → 8.5.28, browserslist 4.28.8 → 4.28.9. Those are examples of
+// the drift, not a manifest: the versions actually compared are read from the
+// installed packages at run time (`toolVersion` below), so do not restate them
+// here, where they only go stale.
 const BUILD_TOOLS = [
   "esbuild",
   "svgo",

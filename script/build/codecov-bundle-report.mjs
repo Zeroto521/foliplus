@@ -39,14 +39,89 @@ const COMPRESSIBLE_RE = /\.(?:css|html|json|js|svg|txt|xml|xhtml)$/;
 const BUNDLER = "esbuild";
 
 /**
+ * One comparator inside a range alternative: `>=0.28.2`, `^1.2`, `1.x`, `*`.
+ * Group 1 is the operator, groups 2-4 the numeric parts (a wildcard allowed in
+ * any position), and a `-prerelease` / `+build` suffix is accepted and dropped:
+ * the field this feeds names a version line, not a build.
+ */
+const COMPARATOR_RE =
+  /^(<=|>=|<|>|=|\^|~)?\s*v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
+/** Compare two `[major, minor, patch]` triples. */
+const compareTriples = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+
+/** One comparator's lowest admissible version as `[major, minor, patch]`, or
+ *  null when it constrains only from above (`<2`, `<=2.0.0`) or names no
+ *  version at all (`*`, `1.x`, a tag). */
+const comparatorFloor = text => {
+  const match = COMPARATOR_RE.exec(text.trim());
+  if (!match) return null;
+  const [, operator = "=", major, minor, patch] = match;
+  if (!/^\d+$/.test(major)) return null;
+  if ([minor, patch].some(part => part !== undefined && !/^\d+$/.test(part))) {
+    return null; // `1.x` / `1.2.x` is a range, not a version
+  }
+  const parts = [Number(major), Number(minor ?? 0), Number(patch ?? 0)];
+  if (operator === "<" || operator === "<=") return null;
+  if (operator !== ">") return parts;
+  // npm reads `>1.2.3` as 1.2.4 and `>1.2` as 1.3.0, so the floor is the next
+  // version above the last part the range actually names.
+  const depth = patch !== undefined ? 2 : minor !== undefined ? 1 : 0;
+  const next = [...parts];
+  next[depth] += 1;
+  for (let i = depth + 1; i < next.length; i++) next[i] = 0;
+  return next;
+};
+
+/**
+ * The lowest version a declared dependency range admits, as `major.minor.patch`.
+ *
+ * A `package.json` may declare a bare version (`0.28.2`), a single-operator range
+ * (`^0.28.2`, `~4.5.6`, `>=0.28.2`), a conjunction (`>=0.28.2 <0.29`) or several
+ * alternatives (`^1.2.3 || ^2.0.0`). Reading the leading digits, as this used
+ * to, turned a conjunction into `0.28.2 <0.29` — a range wearing a version's
+ * name. Parsing the range answers the question the payload actually asks: which
+ * version does this declaration start at?
+ *
+ * Returns null when the range names no lowest version — a tag (`latest`), a bare
+ * wildcard (`*`, `1.x`), an upper bound with nothing below it (`<2.0.0`), or text
+ * that is not a range at all. The caller reports "unknown" for those instead of
+ * inventing a value.
+ *
+ * @param {string} range the declared range
+ * @returns {string | null}
+ */
+const versionFromRange = range => {
+  if (typeof range !== "string" || !range.trim()) return null;
+  const floors = [];
+  for (const alternative of range.split("||")) {
+    const comparators = alternative.trim().split(/\s+/).filter(Boolean);
+    if (comparators.length === 0) return null;
+    let floor = null;
+    for (const comparator of comparators) {
+      const parts = comparatorFloor(comparator);
+      if (!parts) continue;
+      // A conjunction admits what its strictest lower bound admits.
+      if (!floor || compareTriples(parts, floor) > 0) floor = parts;
+    }
+    if (!floor) return null;
+    floors.push(floor);
+  }
+  if (floors.length === 0) return null;
+  // Any alternative satisfies the range, so the lowest one is the floor.
+  const lowest = floors.reduce((a, b) => (compareTriples(a, b) <= 0 ? a : b));
+  return lowest.join(".");
+};
+
+/**
  * The esbuild version that produced the metafile, from dependency metadata.
  *
  * Never a literal: the payload used to pin `0.24.0` while package.json moved to
  * `^0.28.2`, so every upload attributed the bundles to a bundler that never ran.
  * The installed package is the exact truth (it is what esbuild wrote into the
  * metafile); the declared range is the fallback for a checkout whose
- * `node_modules` is not installed, normalized from `^0.28.2` to `0.28.2` because
- * a payload field holding a range is not a version.
+ * `node_modules` is not installed, reduced to its lowest admissible version by
+ * `versionFromRange` because a payload field holding a range is not a version.
  *
  * @param {string} root project root holding package.json / node_modules
  * @returns {string} a version string, or "unknown" when neither source exists
@@ -59,7 +134,7 @@ const readEsbuildVersion = root => {
   const pkg = readJsonOr(resolve(root, "package.json"));
   const declared = pkg?.devDependencies?.[BUNDLER] ?? pkg?.dependencies?.[BUNDLER];
   if (typeof declared === "string") {
-    const version = declared.replace(/^[^\d]*/, "");
+    const version = versionFromRange(declared);
     if (version) return version;
   }
   return "unknown";
@@ -218,4 +293,5 @@ export {
   normalizeModulePath,
   payloadToJson,
   readEsbuildVersion,
+  versionFromRange,
 };

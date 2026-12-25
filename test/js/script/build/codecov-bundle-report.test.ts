@@ -14,6 +14,7 @@ import {
   normalizeModulePath,
   payloadToJson,
   readEsbuildVersion,
+  versionFromRange,
 } from "#script/build/codecov-bundle-report.mjs";
 
 const REPO = repoRoot(import.meta.url);
@@ -136,6 +137,81 @@ describe("chunkIdFromOutput", () => {
 
 // ── Bundler version comes from dependency metadata ───────────────────
 describe("readEsbuildVersion", () => {
+  /** A version string as three numbers, for order comparisons in this file. */
+  const triple = (version: string): number[] =>
+    version.split(".").map(part => Number.parseInt(part, 10));
+
+  /** `versionFromRange` over the forms `package.json` actually uses, plus the
+   *  forms that name no single version. Every row is a shape a dependency
+   *  declaration can take; the expected value is the lowest version the range
+   *  admits, or null when there is no such version. */
+  const RANGE_CASES: [string, string | null][] = [
+    // bare and single-operator declarations (the forms that already worked)
+    ["0.28.2", "0.28.2"],
+    ["=1.2.3", "1.2.3"],
+    ["^0.28.2", "0.28.2"],
+    ["~4.5.6", "4.5.6"],
+    [">=0.28.2", "0.28.2"],
+    ["v1.2.3", "1.2.3"],
+    ["1.2", "1.2.0"],
+    ["1", "1.0.0"],
+    // conjunctions — the class the bug lived in: the floor is the strictest
+    // lower bound, and the upper bound must not leak into the answer
+    [">=0.28.2 <0.29", "0.28.2"],
+    [">=0.28.2 <=0.28.9", "0.28.2"],
+    [">=0.28.2 <0.29.0-beta.1", "0.28.2"],
+    [">=1.2.3 >=1.4.0", "1.4.0"],
+    // exclusive lower bounds take the next version, as npm reads them
+    [">1.2.3", "1.2.4"],
+    [">1.2", "1.3.0"],
+    [">1", "2.0.0"],
+    // alternatives: any of them satisfies, so the lowest floor wins
+    ["^1.2.3 || ^2.0.0", "1.2.3"],
+    [">=2.0.0 || >=1.2.3", "1.2.3"],
+    // whitespace is insignificant around a comparator
+    ["  ^0.28.2  ", "0.28.2"],
+    // no lowest version to report: a tag, a wildcard, or an upper bound alone
+    ["*", null],
+    ["1.x", null],
+    ["1.2.x", null],
+    ["<2.0.0", null],
+    ["latest", null],
+    // not a range at all — `>=0.28.2<0.29` needs whitespace to be two
+    // comparators, and the old leading-digit strip turned it into a mangled
+    // string instead of admitting it names no version
+    [">=0.28.2<0.29", null],
+    [">= ", null],
+    ["", null],
+    ["   ", null],
+  ];
+
+  it.each(RANGE_CASES)("versionFromRange(%j) → %j", (range, expected) => {
+    expect(versionFromRange(range)).toBe(expected);
+  });
+
+  it("parses the repository's real esbuild declaration", () => {
+    const pkg = JSON.parse(readFileSync(resolve(REPO, "package.json"), "utf-8")) as {
+      devDependencies?: Record<string, string>;
+      dependencies?: Record<string, string>;
+    };
+    const declared = pkg.devDependencies?.esbuild ?? pkg.dependencies?.esbuild;
+    expect(declared, "package.json declares no esbuild").toBeTruthy();
+    const floor = versionFromRange(declared!);
+    expect(floor).toMatch(/^\d+\.\d+\.\d+$/);
+    // The floor cannot be above what is actually installed, or the fallback
+    // would name a version the build never used.
+    const installed = JSON.parse(
+      readFileSync(resolve(REPO, "node_modules", BUNDLER, "package.json"), "utf-8"),
+    ) as { version: string };
+    const [floorMajor, floorMinor, floorPatch] = triple(floor!);
+    const [major, minor, patch] = triple(installed.version);
+    const order = floorMajor - major || floorMinor - minor || floorPatch - patch;
+    expect(
+      order,
+      `${floor} is above the installed ${installed.version}`,
+    ).toBeLessThanOrEqual(0);
+  });
+
   it("reports the installed esbuild version on the real repository", () => {
     // The single source: whatever `npm install` put in node_modules is the
     // esbuild that actually wrote the metafile.
@@ -153,6 +229,18 @@ describe("readEsbuildVersion", () => {
       JSON.stringify({ devDependencies: { esbuild: "^9.8.7" } }),
     );
     expect(readEsbuildVersion(tmp)).toBe("9.8.7");
+  });
+
+  it("normalizes a compound range to its lowest admissible version", () => {
+    // The bug this pins: the range used to be treated as "one operator plus a
+    // version", so stripping leading non-digits left the upper bound glued on
+    // (`0.28.2 <0.29`), which is not a version at all.
+    tmp = root();
+    writeFileSync(
+      resolve(tmp, "package.json"),
+      JSON.stringify({ devDependencies: { esbuild: ">=0.28.2 <0.29" } }),
+    );
+    expect(readEsbuildVersion(tmp)).toBe("0.28.2");
   });
 
   it("reads a dependencies entry too", () => {

@@ -283,14 +283,24 @@ describe("buildInputScripts", () => {
     expect(buildInputScripts(root)).toEqual([BUILD_ENTRY]);
   });
 
-  it("ignores a specifier that escapes the root", () => {
-    // The chain is assembled rather than written out: a literal run of parent
-    // segments is banned in test sources (deep-relative-path guard), and this
-    // test needs exactly that shape inside a fixture string.
+  it("ignores a specifier that escapes the root, even when the target exists", () => {
+    // The target must be real on disk. With a missing file this case cannot
+    // tell the escape guard from the missing-file guard — it used to stay green
+    // after `startsWith("..")` was removed, because `existsSync` dropped the
+    // specifier first. Now only the escape guard can drop it.
+    const parent = mkdtempSync(join(tmpdir(), "source-hash-escape-"));
+    roots.push(parent);
+    const root = join(parent, "repo");
+    mkdirSync(join(root, "script", "build"), { recursive: true });
+    writeFileSync(join(parent, "outside.mjs"), "export const x = 1;\n");
+    // Assembled rather than written out: a literal run of parent segments is
+    // banned in test sources (deep-relative-path guard).
     const escape = ["..", "..", "..", "outside.mjs"].join("/");
-    const root = tree({
-      "script/build/build.mjs": `import { x } from "${escape}";\n`,
-    });
+    writeFileSync(
+      join(root, "script", "build", "build.mjs"),
+      `import { x } from "${escape}";\n`,
+    );
+    expect(existsSync(join(parent, "outside.mjs"))).toBe(true);
     expect(buildInputScripts(root)).toEqual([BUILD_ENTRY]);
   });
 
