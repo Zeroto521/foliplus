@@ -8,6 +8,7 @@
 // element the event landed in. This guard fails on any attribute/identity read
 // or row-order scan in drag.ts, and on a drag.ts that stopped consuming the
 // frame at all (so the guard cannot pass vacuously).
+import { stripComments } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -22,10 +23,6 @@ const DRAG = join(
   "listPanel",
   "drag.ts",
 );
-
-/** Blank comments so prose about the removed reads never counts as a hit. */
-const stripped = (src: string): string =>
-  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 
 /** Patterns that mean drag.ts answered a question from the DOM. Element
  *  discovery via closest() is deliberately NOT here: finding the row the
@@ -51,9 +48,26 @@ const FRAME_READS: readonly RegExp[] = [
   /\browNode\s*\(/g,
 ];
 
+/** Every DOM-answer pattern that fires in already-stripped code, with the line
+ *  the hit sits on. Pure over the code so a fixture can prove it still fires
+ *  and that a read which survives only as prose does not. */
+const domAnswerHits = (code: string): string[] => {
+  const hits: string[] = [];
+  for (const { pattern, why } of FORBIDDEN) {
+    for (const match of code.match(pattern) ?? []) {
+      const line = code.slice(0, code.indexOf(match)).split("\n").length;
+      hits.push(`drag.ts:~${line} ${match} (${why})`);
+    }
+  }
+  return hits;
+};
+
 describe("drag row source", () => {
   const raw = readFileSync(DRAG, "utf8");
-  const src = stripped(raw);
+  // Comments become spaces and newlines stay, so the `drag.ts:~<line>` a hit
+  // reports below is the real source line; a stripper that deleted the
+  // comment would shift every later line.
+  const src = stripComments(raw);
 
   it("scans a real drag module, so the checks cannot pass on an empty file", () => {
     expect(raw.length).toBeGreaterThan(8000);
@@ -63,14 +77,21 @@ describe("drag row source", () => {
   });
 
   it("reads no row identity or order from the DOM", () => {
-    const hits: string[] = [];
-    for (const { pattern, why } of FORBIDDEN) {
-      for (const match of src.match(pattern) ?? []) {
-        const line = src.slice(0, src.indexOf(match)).split("\n").length;
-        hits.push(`drag.ts:~${line} ${match} (${why})`);
-      }
-    }
-    expect(hits).toEqual([]);
+    expect(domAnswerHits(src)).toEqual([]);
+  });
+
+  it("catches a DOM read in code but not one only prose mentions", () => {
+    // A removed read that survives as a comment must not count, a real one
+    // still must, and the reported line must be the real line even after a
+    // comment line: blanking keeps newlines, deleting would shift it.
+    const prose = "// el.querySelectorAll(rows) was the old order scan\nconst x = 1;\n";
+    expect(domAnswerHits(stripComments(prose))).toEqual([]);
+    const real =
+      "// explains the change\nconst rows = el.querySelectorAll('[data-id]');\n";
+    const hits = domAnswerHits(stripComments(real));
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toContain(":~2");
+    expect(hits[0]).toContain("DOM row scan");
   });
 
   it("takes every row fact from the committed frame", () => {

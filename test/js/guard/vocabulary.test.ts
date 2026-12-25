@@ -1,4 +1,5 @@
 import { stripComments, walkFiles } from "./kit/source-scan.js";
+import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
 // test/js/script/check/vocabulary — guard that LayerRole is the single word for the
 // overlay/base grouping, with no `section` middle-layer.
 //
@@ -46,25 +47,27 @@ const scannedSources = (): Scanned[] => {
   return scanned;
 };
 
-function codeLines(src: string): string {
-  // Strip comments and string literals crudely so only identifiers remain.
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\/\/[^\n]*/g, "")
-    .replace(/"([^"\\]|\\.)*"/g, '""')
-    .replace(/'([^'\\]|\\.)*'/g, "''")
-    .replace(/`[\s\S]*?`/g, "");
-}
-
 function collectWords(src: string): string[] {
   const cssClassLine = /foliplus-[a-z-]*s[e]ction[a-z-]*/;
   const srcLines = src.split("\n").filter(l => !cssClassLine.test(l));
-  const body = codeLines(srcLines.join("\n"));
+  // Only identifiers remain: the shared stripper blanks comments and string
+  // literals to spaces and keeps newlines, so a CSS class quoted in a message
+  // never counts as a `section` identifier.
+  const body = codeOnlyLiterals(srcLines.join("\n"));
   const words = body.match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) ?? [];
   return words.filter(w => /[Ss]ection/.test(w) && !ALLOWED_WORDS.has(w));
 }
 
 describe("vocabulary guard: no section middle-layer", () => {
+  it("counts an identifier in code but not one in a comment or a string", () => {
+    // The shared stripper is what keeps prose and CSS-class strings out of the
+    // word list; if it stopped stripping, this guard would report every
+    // comment that explains the rule and every quoted class name.
+    expect(collectWords("// the retired `section` layer\nconst x = 1;")).toEqual([]);
+    expect(collectWords('const label = "section";')).toEqual([]);
+    expect(collectWords("const section = 1;")).toEqual(["section"]);
+  });
+
   it("scans the tree for section identifiers", () => {
     const hits: string[] = [];
     for (const { rel, src } of scannedSources()) {

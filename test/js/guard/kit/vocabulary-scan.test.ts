@@ -127,10 +127,13 @@ const SHARED_CODE_ONLY_GUARDS = [
  *  in a message is not a use, so they import codeOnlyLiterals. */
 const SHARED_CODE_ONLY_LITERAL_GUARDS = [
   "test/js/guard/dimension-registry.test.ts",
+  "test/js/guard/filter-condition-ownership.test.ts",
   "test/js/guard/panel-row-sequence.test.ts",
+  "test/js/guard/revision-funnel.test.ts",
   "test/js/guard/row-frame-commit.test.ts",
   "test/js/guard/row-order-invariance.test.ts",
   "test/js/guard/skip-todo-allowlist.test.ts",
+  "test/js/guard/vocabulary.test.ts",
 ] as const;
 
 /** Guards importing the literals stripper, from source text keyed by repo
