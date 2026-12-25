@@ -1,3 +1,4 @@
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 // test/js/guard/revision-funnel — only declared write channels may bump a revision scope.
 import { readFileSync } from "node:fs";
@@ -272,13 +273,7 @@ const classifyContentChangeRefs = (
   const subscribes = new Set<string>();
   const other = new Set<string>();
   for (const [rel, src] of Object.entries(sources)) {
-    const sf = ts.createSourceFile(
-      rel,
-      src,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
-    );
+    const sf = sourceFile(rel, src);
     const visit = (node: ts.Node): void => {
       if (
         ts.isPropertyAccessExpression(node) &&

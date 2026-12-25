@@ -8,6 +8,7 @@
 // tree; the injected cases below are the RED evidence that each rule reports.
 // Import specifiers such as `#core/...` are string literals, not private
 // identifiers, so the AST rule ignores them by design.
+import { sourceFile } from "./kit/ast.js";
 import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -21,13 +22,7 @@ type Site = { readonly rel: string; readonly line: number; readonly text: string
 
 /** ES `#` private identifiers (field/method declarations and every access). */
 const privateIdentifierSites = (rel: string, source: string): Site[] => {
-  const file = ts.createSourceFile(
-    rel,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const file = sourceFile(rel, source);
   const out: Site[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isPrivateIdentifier(node)) {

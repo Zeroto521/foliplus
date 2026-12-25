@@ -10,6 +10,7 @@
 // scan of its own, so the same meta-guard derives one from this table: a line
 // outside resolve/dimension/ that rebuilds a chain from two priority words, or
 // that reads a priority value off layerInfo, is reported.
+import { sourceFile } from "./ast.js";
 import { CACHE_EXEMPTIONS, type CacheExemption } from "./cacheExemptions.js";
 import { type StageEntry, UNSTAGED_INVARIANTS } from "./stageRegistry.js";
 import { codeOnly } from "./vocabulary-scan.js";
@@ -641,13 +642,7 @@ const isMutableContainer = (expr: ts.Expression): boolean => {
 
 /** Module-level and instance mutable containers in one source file. */
 const containersIn = (file: string, source: string): CacheContainer[] => {
-  const sf = ts.createSourceFile(
-    file,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(file, source);
   const out: CacheContainer[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isVariableStatement(node) && node.parent === sf) {

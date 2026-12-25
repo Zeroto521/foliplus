@@ -12,6 +12,7 @@
 // so the file cannot silently grow. A real tree scan plus injected forbidden
 // imports prove the guard is live.
 import { type AdmissionMap, admissionEntryProblems } from "./kit/admission.js";
+import { sourceFile } from "./kit/ast.js";
 import { consumerDirOf } from "./kit/layerConsumers.js";
 import { sourcesUnder } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
@@ -49,8 +50,7 @@ type Allowlist = AdmissionMap;
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 
-const parse = (rel: string, src: string): ts.SourceFile =>
-  ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const parse = (rel: string, src: string): ts.SourceFile => sourceFile(rel, src);
 
 /** The public surface is the LayerAPI interface plus its exported contract
  *  types, read from the source, not a copied list. */

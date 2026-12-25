@@ -6,6 +6,7 @@
 // (TypeScript AST, so comments and strings never count), with the real
 // production tree as the positive control: an empty target list fails before an
 // empty hit list can pass.
+import { sourceFile } from "./kit/ast.js";
 import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +24,7 @@ type Scan = { hits: string[]; targets: string[] };
  *  methods actually seen (the anti-vacuous half). Pure over its input so an
  *  injected string proves the RED without touching disk. */
 const scan = (source: string, file = "probe.ts"): Scan => {
-  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const sf = sourceFile(file, source);
   const hits: string[] = [];
   const targets: string[] = [];
   const visit = (node: ts.Node, inTarget: boolean): void => {

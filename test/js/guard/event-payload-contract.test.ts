@@ -9,6 +9,7 @@
 // without a payload arm still compiles and simply cannot be subscribed to with
 // its payload type. This guard parses the real sources with the TypeScript AST
 // and the injected controls below prove a mismatch is actually reported.
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 import { codeOnly } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
@@ -27,8 +28,7 @@ const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 /** LF-normalised source: the checkout may carry CRLF, the injected controls
  *  below match on \n only, and line endings are irrelevant to the AST. */
 const lf = (src: string): string => src.replace(/\r\n/g, "\n");
-const parse = (file: string, src: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const parse = (file: string, src: string): ts.SourceFile => sourceFile(file, src);
 
 /** The member name of a computed `[EVENTS.X]` key, or null for any other shape. */
 const eventRefOf = (name: ts.PropertyName | undefined): string | null => {

@@ -6,6 +6,7 @@
 // reason literal: a raw value on either surface is a drift risk.
 // Test fixtures are intentionally out of scope: they construct invalid stub
 // commands to pin the rejection contract.
+import { sourceFile } from "./kit/ast.js";
 import { staleLineAllowlist } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -153,13 +154,7 @@ const definitionSitesOf = (file: string, src: string, name: string): string[] =>
   // Cheap text prefilter: a file that does not even spell the name cannot
   // declare it, so the AST parse (the expensive part) runs on a handful.
   if (!src.includes(name)) return [];
-  const sf = ts.createSourceFile(
-    file,
-    src,
-    ts.ScriptTarget.Latest,
-    true,
-    file.endsWith(".js") ? ts.ScriptKind.JS : ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(file, src);
   const sites: string[] = [];
   for (const statement of sf.statements) {
     if (!ts.isVariableStatement(statement)) continue;

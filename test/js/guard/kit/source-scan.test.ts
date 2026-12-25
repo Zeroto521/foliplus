@@ -1,10 +1,22 @@
 // test/js/guard/kit/source-scan — the one production tree walk every repo-wide guard reuses.
 import {
+  PARSER_EXCEPTIONS,
+  SHAPE_EXCEPTIONS,
+  SHARED_SHAPES,
+  STRIPPER_EXCEPTIONS,
+  bareParserCallSites,
   childDirectoryNames,
+  deleteStyleStripperProblems,
+  deleteStyleStrippers,
   jsRelativeSources,
+  malformedShapeExceptions,
+  parserExceptionProblems,
   productionSources,
+  shapeDeclarations,
   sourcesUnder,
+  staleShapeExceptions,
   stripComments,
+  unownedShapeDeclarations,
   walkFiles,
   walkProductionTs,
 } from "./source-scan.js";
@@ -153,32 +165,6 @@ describe("shared production tree walk", () => {
     }
   });
 
-  /** Guards still owning a reader, each with the reason it is not migrated yet.
-   *  The list is count-exact: an entry that stops shadowing is stale. */
-  const SHADOW_EXCEPTIONS: Record<string, string> = {
-    "order-vocabulary.test.ts":
-      "kept at main's content: changing its raw-count reader needs a reviewed merge-fidelity allowlist entry, owned by the script/check domain",
-  };
-
-  it("no guard shadows the shared production reader", () => {
-    const shadows = (rel: string): boolean =>
-      /(?:const|function)\s+productionSources\b/.test(
-        readFileSync(resolve(ROOT, "test/js/guard", rel), "utf8"),
-      );
-    const offenders = readdirSync(resolve(ROOT, "test/js/guard"))
-      .filter(file => file.endsWith(".test.ts"))
-      .filter(rel => shadows(rel) && !(rel in SHADOW_EXCEPTIONS));
-    expect(offenders).toEqual([]);
-    for (const [rel, reason] of Object.entries(SHADOW_EXCEPTIONS)) {
-      expect(reason.trim().length, `${rel} exception needs a reason`).toBeGreaterThan(
-        0,
-      );
-      expect(shadows(rel), `${rel} exception is stale: it no longer shadows`).toBe(
-        true,
-      );
-    }
-  });
-
   it("reads the production tree once and projects it without a second walk", () => {
     const first = productionSources(ROOT);
     expect(first.size).toBeGreaterThan(300);
@@ -234,9 +220,6 @@ describe("shared production tree walk", () => {
       expect(src, `${rel} must not keep a local readdir walk`).not.toMatch(
         /\breaddirSync\b/,
       );
-      expect(src, `${rel} must not keep a local stripComments`).not.toMatch(
-        /(?:const|function)\s+stripComments\b/,
-      );
     }
   });
 
@@ -277,5 +260,129 @@ describe("shared production tree walk", () => {
     ];
     expect(files.some(f => f.endsWith("source-scan.ts"))).toBe(true);
     expect(files.every(f => f.endsWith(".ts"))).toBe(true);
+  });
+});
+
+/** The real guard tree (every .ts, kit/ included) plus the script/check tests
+ *  that carry their own readers, keyed repo-relative. The derived checks below
+ *  read this instead of a hand-kept file list, so a new guard, a new kit
+ *  module, or a fresh copy under test/js/script/check is scanned the moment it
+ *  exists. The second root is the blind spot this upgrade closes: a reader
+ *  copy there could never be seen by a scan rooted at test/js/guard alone. */
+const guardTreeSources = (): Record<string, string> => {
+  const roots = ["test/js/guard", "test/js/script"];
+  const files = roots.flatMap(root => [
+    ...walkFiles(resolve(ROOT, root), { extensions: [".ts"] }),
+  ]);
+  return Object.fromEntries(
+    [...new Set(files.map(file => relative(ROOT, file).replace(/\\/g, "/")))].map(
+      rel => [rel, readFileSync(resolve(ROOT, rel), "utf8")],
+    ),
+  );
+};
+
+describe("shared shape ownership", () => {
+  const sources = guardTreeSources();
+
+  it("scans the whole guard tree, not a list", () => {
+    // Anti-vacuous: the derived scan must see real files, and every shape must
+    // be declared somewhere (its owner at minimum), otherwise "no offenders"
+    // would only mean "nothing was read".
+    expect(Object.keys(sources).length).toBeGreaterThan(100);
+    expect(sources["test/js/guard/kit/source-scan.ts"]).toBeDefined();
+    const declared = new Set(shapeDeclarations(sources).map(d => d.shape));
+    for (const { shape } of SHARED_SHAPES) {
+      expect(declared.has(shape), `${shape} is declared nowhere`).toBe(true);
+    }
+  });
+
+  it("keeps every shared shape on its one owner", () => {
+    expect(unownedShapeDeclarations(sources)).toEqual([]);
+  });
+
+  it("keeps every exception a live declaration with a reason", () => {
+    expect(staleShapeExceptions(sources)).toEqual([]);
+    expect(malformedShapeExceptions(sources)).toEqual([]);
+    for (const e of SHAPE_EXCEPTIONS) {
+      expect(e.reason.trim().length, `${e.file} needs a reason`).toBeGreaterThan(20);
+    }
+  });
+
+  it("turns RED on a re-added local copy and on a stale exception", () => {
+    // Inject into an in-memory copy: the real tree is never written.
+    const file = "test/js/guard/body-mount-guard.test.ts";
+    const injected = `${sources[file]}\nconst productionSources = () => ({});\n`;
+    expect(
+      unownedShapeDeclarations({ ...sources, [file]: injected }).some(
+        line => line.startsWith(`${file}:`) && line.includes("productionSources"),
+      ),
+    ).toBe(true);
+    // An exception whose file no longer declares the shape must be reported,
+    // so an exception cannot become a permanent pass.
+    expect(
+      staleShapeExceptions(sources, [
+        { shape: "readTree", file: "test/js/guard/bare-timer.test.ts", reason: "x" },
+      ]),
+    ).toEqual([
+      "test/js/guard/bare-timer.test.ts declares no readTree: exception is stale, delete it",
+    ]);
+  });
+
+  it("keeps the guard tree on the one SourceFile constructor", () => {
+    expect(bareParserCallSites(sources)).toEqual([]);
+    expect(parserExceptionProblems(sources)).toEqual([]);
+    // The exclusion for this file is narrow, not a hole: its only mention of
+    // the API is the RED fixture string, and the AST check would not see a
+    // string as a call anyway.
+    const self = "test/js/guard/kit/source-scan.test.ts";
+    expect(sources[self]).toContain("ts.createSourceFile");
+    // Every exception is a live decision: the list is non-empty and each entry
+    // still names a file that constructs a parser.
+    expect(PARSER_EXCEPTIONS.length).toBeGreaterThan(0);
+    for (const e of PARSER_EXCEPTIONS) {
+      expect(e.reason.trim().length, `${e.file} needs a reason`).toBeGreaterThan(20);
+      expect(sources[e.file], `${e.file} must exist`).toBeDefined();
+    }
+  });
+
+  it("turns RED on a new private parser", () => {
+    const file = "test/js/guard/bare-timer.test.ts";
+    const injected = `${sources[file]}\nconst sf = ts.createSourceFile("x.ts", "", ts.ScriptTarget.Latest, true);\n`;
+    expect(
+      bareParserCallSites({ ...sources, [file]: injected }).some(
+        line => line.startsWith(`${file}:`) && line.includes("kit/ast"),
+      ),
+    ).toBe(true);
+    // A comment or a fixture string that mentions the API is not a call.
+    const comment = `${sources[file]}\n// ts.createSourceFile is gone\n`;
+    const fixture = `${sources[file]}\nconst sample = "ts.createSourceFile(x)";\n`;
+    expect(bareParserCallSites({ ...sources, [file]: comment })).toEqual([]);
+    expect(bareParserCallSites({ ...sources, [file]: fixture })).toEqual([]);
+  });
+
+  it("keeps every comment stripper blanking, not deleting", () => {
+    expect(deleteStyleStripperProblems(sources)).toEqual([]);
+    expect(deleteStyleStrippers(sources).length).toBeGreaterThan(0);
+    // The registered set is exactly the language specializations plus the
+    // known-unmigrated copies: a new delete-style stripper is RED, and an
+    // entry that stops hitting is stale.
+    expect(STRIPPER_EXCEPTIONS.length).toBeGreaterThan(0);
+    for (const e of STRIPPER_EXCEPTIONS) {
+      expect(e.reason.trim().length, `${e.file} needs a reason`).toBeGreaterThan(20);
+      expect(sources[e.file], `${e.file} must exist`).toBeDefined();
+    }
+  });
+
+  it("turns RED on a delete-style stripper", () => {
+    const file = "test/js/guard/bare-timer.test.ts";
+    const injected = `${sources[file]}\nconst stripX = (s: string) => s.replace(/\\/\\*[\\s\\S]*?\\*\\//g, "");\n`;
+    expect(
+      deleteStyleStripperProblems({ ...sources, [file]: injected }).some(line =>
+        line.startsWith(`${file}:`),
+      ),
+    ).toBe(true);
+    // Blanking (spaces, newlines kept) is the accepted shape and stays green.
+    const blanked = `${sources[file]}\nconst stripY = (s: string) => s.replace(/\\/\\*[\\s\\S]*?\\*\\//g, m => m.replace(/[^\\n]/g, " "));\n`;
+    expect(deleteStyleStripperProblems({ ...sources, [file]: blanked })).toEqual([]);
   });
 });

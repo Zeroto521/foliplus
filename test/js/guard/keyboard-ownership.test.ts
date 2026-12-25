@@ -1,3 +1,4 @@
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 import { existsSync, readFileSync } from "fs";
 import { relative, resolve } from "path";
@@ -211,12 +212,7 @@ describe("keyboard ownership — Arrow/Escape stay in the shared primitives", ()
       if (!/(^|[^\w])addEventListener/.test(src) || !/"keydown"|'keydown'/.test(src)) {
         continue;
       }
-      const source = ts.createSourceFile(
-        file,
-        src,
-        ts.ScriptTarget.Latest,
-        /* setParentNodes */ true,
-      );
+      const source = sourceFile(file, src);
       const handlers = handlerMap(source);
       const visit = (node: ts.Node): void => {
         if (ts.isCallExpression(node)) {

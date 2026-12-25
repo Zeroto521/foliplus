@@ -1,3 +1,4 @@
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 // The body-mount guard: user-visible floating layers must mount on the
 // covering surface (platform/fullscreen.ts fullscreenSurface, or
@@ -78,13 +79,7 @@ const exemptCommentLines = (source: string, file: ts.SourceFile): Set<number> =>
 
 const scan = (lines: string[]): Hit[] => {
   const source = lines.join("\n");
-  const file = ts.createSourceFile(
-    "scan.ts",
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const file = sourceFile("scan.ts", source);
   const lineAt = (pos: number): number => source.slice(0, pos).split(/\r?\n/).length;
   const exemptLines = exemptCommentLines(source, file);
   const hits: Hit[] = [];

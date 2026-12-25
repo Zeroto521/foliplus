@@ -7,6 +7,7 @@
 // plain assignments, destructuring and named-function returns. A class that
 // arrives through an import, a parameter or a property of another object is
 // outside it; callers document that boundary instead of guessing.
+import { sourceFile } from "./ast.js";
 import ts from "typescript";
 
 /** The Leaflet classes that answer the geometry-family question. */
@@ -224,13 +225,7 @@ const taintedNames = (graph: AliasGraph): ReadonlyMap<string, string> => {
  *  direct alias binding, or `instanceof`/`new` on a name the alias closure
  *  proves holds one. One string per hit, for readable RED failures. */
 const classificationHits = (file: string, src: string): string[] => {
-  const sf = ts.createSourceFile(
-    file,
-    src,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(file, src);
   const graph = collect(sf);
   const tainted = taintedNames(graph);
   const hits: string[] = [];

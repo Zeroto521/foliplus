@@ -8,6 +8,7 @@
 // guard parses real
 // production sources with the TypeScript AST (comments and subscribers never
 // count) and proves each rule can fail with injected RED.
+import { sourceFile } from "./kit/ast.js";
 import { walkProductionTs } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -51,8 +52,7 @@ const EMIT_METHODS = new Set([
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 const relOf = (abs: string): string => relative(ROOT, abs).split("\\").join("/");
-const parse = (file: string, src: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const parse = (file: string, src: string): ts.SourceFile => sourceFile(file, src);
 
 /** The EVENTS member an event argument names, or null when it is a variable
  *  or any other non-literal shape. */

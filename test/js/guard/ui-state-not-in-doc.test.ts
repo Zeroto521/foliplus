@@ -1,6 +1,7 @@
 // test/js/guard/ui-state-not-in-doc — transient UI-local state never enters
 // either persisted record; the two UI intents the design allows to persist
 // (fold opinions, the panel's open/closed intent) are pinned by a whitelist.
+import { sourceFile } from "./kit/ast.js";
 import {
   TRANSIENT_STATES,
   UI_LOCAL_STATES,
@@ -41,7 +42,7 @@ const memberNames = (node: ts.TypeLiteralNode | ts.InterfaceDeclaration): string
 };
 
 const interfaceFields = (src: string, name: string): string[] => {
-  const file = ts.createSourceFile("type.ts", src, ts.ScriptTarget.Latest, true);
+  const file = sourceFile("type.ts", src);
   const fields: string[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isTypeAliasDeclaration(node) && node.name.text === name) {
@@ -63,7 +64,7 @@ const interfaceFields = (src: string, name: string): string[] => {
  *  `NAME.KEY` -> value. A computed factory key is resolved through them, so a
  *  single-sourced vocabulary stays readable by this guard. */
 const memberValuesIn = (src: string, fileName: string): Map<string, string> => {
-  const file = ts.createSourceFile(fileName, src, ts.ScriptTarget.Latest, true);
+  const file = sourceFile(fileName, src);
   const values = new Map<string, string>();
   const visit = (node: ts.Node): void => {
     if (
@@ -104,7 +105,7 @@ const emptyRecordKeys = (
   name: string,
   vocabulary: Map<string, string> = memberValuesIn(src, fileName),
 ): string[] => {
-  const file = ts.createSourceFile(fileName, src, ts.ScriptTarget.Latest, true);
+  const file = sourceFile(fileName, src);
   const names: string[] = [];
   const visit = (node: ts.Node): void => {
     if (

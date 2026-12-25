@@ -18,6 +18,7 @@
 // of the whitelist: it closes the contract over the interface and records the
 // deferred slots. It is the only machine copy, and this guard reads nothing
 // outside the repository.
+import { sourceFile } from "./kit/ast.js";
 import { productionSources } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -50,8 +51,7 @@ const IMPLEMENTED: ReadonlyArray<readonly [string, string]> = [];
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 
-const parse = (file: string, src: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const parse = (file: string, src: string): ts.SourceFile => sourceFile(file, src);
 
 /** Every member of the named interfaces or type literals must carry readonly.
  *  Recurses into anonymous object type literals so a nested mutable field is

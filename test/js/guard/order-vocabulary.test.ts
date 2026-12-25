@@ -1,3 +1,4 @@
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 // test/js/guard/order-vocabulary - the order-domain vocabulary is single-sourced
 // in core/layer/model/kind.ts (ORDER_KIND, NODE_KEY_PREFIX) and core/layer/const.ts
@@ -316,7 +317,7 @@ const foreignPrefixOwners = (sources: { rel: string; src: string }[]): string[] 
   const found: string[] = [];
   for (const { rel, src } of sources) {
     if (rel === PREFIX_OWNER) continue;
-    const file = ts.createSourceFile(`${rel}.ts`, src, ts.ScriptTarget.Latest, true);
+    const file = sourceFile(`${rel}.ts`, src);
     const report = (pos: number, spelled: string): void => {
       for (const prefix of PREFIXES) {
         if (!spelled.includes(prefix)) continue;
@@ -990,13 +991,7 @@ describe("node-record membership tests use own keys", () => {
   ];
   /** Every InKeyword binary expression in one source text, with its file. */
   const membershipTests = (file: string, src: string): MembershipHit[] => {
-    const sf = ts.createSourceFile(
-      file,
-      src,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
-    );
+    const sf = sourceFile(file, src);
     const out: MembershipHit[] = [];
     const visit = (node: ts.Node): void => {
       if (

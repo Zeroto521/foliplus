@@ -8,7 +8,7 @@
 // grows a second invalidation source, is a silent divergence between a derived
 // value and the fact it mirrors; this table is the one place that says who may
 // write each cache and what invalidates it.
-import { enclosing } from "./ast.js";
+import { enclosing, sourceFile } from "./ast.js";
 import { productionSources } from "./source-scan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -186,13 +186,7 @@ export const cacheWriteSites = (
   storages: readonly string[],
 ): CacheWriteSite[] => {
   const wanted = new Set(storages);
-  const sf = ts.createSourceFile(
-    file,
-    src,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(file, src);
   const hits: CacheWriteSite[] = [];
   const lineOf = (node: ts.Node): number =>
     sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
@@ -393,13 +387,7 @@ export const invalidationSiteProblems = (
   src: string,
   site: InvalidationSite,
 ): string[] => {
-  const sf = ts.createSourceFile(
-    site.file,
-    src,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const sf = sourceFile(site.file, src);
   const found: string[] = [];
   const visit = (node: ts.Node): void => {
     if (invalidationKey(node, sf) === site.expr) found.push(enclosing(node, sf));

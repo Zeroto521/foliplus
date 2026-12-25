@@ -45,6 +45,7 @@
 //   - quotes are matched in all three forms ("menu", 'menu', `menu`) and a
 //     definition accepts const/let/var/function.
 import { repoPath } from "#test/path.js";
+import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
 import { readFileSync } from "node:fs";
 import { relative, sep } from "node:path";
@@ -61,13 +62,7 @@ const SKIP_DIR = new Set(["node_modules", "dist", "coverage"]);
  * the failure mode of a hand-rolled `indexOf("//")`.
  */
 export const blankComments = (text: string): string => {
-  const source = ts.createSourceFile(
-    "scan.ts",
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const source = sourceFile("scan.ts", text);
   const chars = text.split("");
   const blank = (ranges: readonly ts.CommentRange[] | undefined): void => {
     for (const range of ranges ?? []) {

@@ -2,6 +2,7 @@
 // and the reason policy. Split by aspect from layerapi-contract: the contract
 // guard owns the facade and the documented surface, this one owns what the
 // export snapshot may expose and when each allowance expires.
+import { sourceFile } from "./kit/ast.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -28,8 +29,7 @@ const publicInterfaceNames = (src: string): string[] => {
   visit(sf);
   return names.sort();
 };
-const parse = (file: string, src: string): ts.SourceFile =>
-  ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const parse = (file: string, src: string): ts.SourceFile => sourceFile(file, src);
 
 const isG5Token = (text: string): boolean =>
   text.endsWith("Element") ||
