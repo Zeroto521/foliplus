@@ -381,6 +381,8 @@ class TestCheckSpelling:
             ("normalisers", "normalizers"),
             ("behaviour", "behavior"),
             ("behaviours", "behaviors"),
+            ("centre", "center"),
+            ("centres", "centers"),
             ("centred", "centered"),
             ("centring", "centering"),
             ("honoured", "honored"),
@@ -1149,6 +1151,12 @@ class TestSpellingCompoundIdentifiers:
             ("class TestNormaliseFill {}\n", "normalize"),
             ("const normalised_opacity = 1\n", "normalized"),
             ("const preNormalise = 1\n", "normalize"),
+            ("const centre = 1\n", "center"),
+            ("const centres = 1\n", "centers"),
+            ("const Centre = 1\n", "center"),
+            ("const CENTRE = 1\n", "center"),
+            ("const currentDotCentre = 1\n", "center"),
+            ("const dotCentres = 1\n", "centers"),
         ],
     )
     def test_compound_identifier_is_reported(self, line: str, fix: str):
@@ -1161,6 +1169,9 @@ class TestSpellingCompoundIdentifiers:
         assert mod.check_spelling(["const abnormal = 1\n"]) == []
         assert mod.check_spelling(["const normalizeFaceKeys = 1\n"]) == []
         assert mod.check_spelling(["const colour2 = 1\n"]) == []
+        assert mod.check_spelling(["const center = 1\n"]) == []
+        assert mod.check_spelling(["const currentDotCenter = 1\n"]) == []
+        assert mod.check_spelling(["const dotCenters = 1\n"]) == []
 
 
 class TestCheckPythonSpelling:

@@ -166,7 +166,7 @@ const placeBubble = (anchor: DOMRect, bubble: HTMLElement): void => {
   // the thumb instead of touching it.
   const BUBBLE_GAP = 8;
   const size = bubble.getBoundingClientRect();
-  const centre = anchor.left + anchor.width / 2;
+  const center = anchor.left + anchor.width / 2;
   // Above-first (the bubble's rule), centred on its thumb, and never capped
   // below one full readout: a cramped viewport may push the box, but it must
   // not squash the number.
@@ -188,7 +188,7 @@ const placeBubble = (anchor: DOMRect, bubble: HTMLElement): void => {
   // The arrow follows the thumb, not the bubble's centre: at the rail's ends
   // the clamped bubble would otherwise point at nothing.
   const left = placement.left + placement.maxWidth / 2;
-  bubble.style.setProperty("--foliplus-bubble-arrow", `${centre - left}px`);
+  bubble.style.setProperty("--foliplus-bubble-arrow", `${center - left}px`);
 };
 
 /**
