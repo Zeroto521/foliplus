@@ -5,14 +5,10 @@ from __future__ import annotations
 import importlib
 
 import folium
-from conftest import (
-    _js,
-    panel_ready,
-)
 
 from foliplus import LayerControl
 
-from .helper import _ARM, _conf, _geo, _linear, _render
+from .helper import _conf, _geo, _linear, _render
 
 _scale_mod = importlib.import_module("foliplus.control.LayerControl._fill_author.scale")
 
@@ -23,27 +19,6 @@ _colormap_mod = importlib.import_module(
 _payload_mod = importlib.import_module(
     "foliplus.control.LayerControl._fill_author.payload"
 )
-
-
-def _open_author_style_panel(page):
-    """Open the row's style drawer: the more menu, then the style entry."""
-    page.evaluate(_js("LayerControl/open_panel"))
-    opened = page.evaluate(_ARM)
-    assert opened["ok"], f"style panel did not open: {opened}"
-    page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
-
-
-def _open_declared_style_panel(page) -> None:
-    page.evaluate(_js("LayerControl/open_panel"))
-    page.wait_for_selector(
-        ".foliplus-layer-ctrl.foliplus-is-expanded",
-        state="attached",
-        timeout=5000,
-    )
-    panel_ready(page)
-    opened = page.evaluate(_ARM)
-    assert opened["ok"], f"style panel did not open: {opened}"
-    page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
 
 
 def test_scale_controls_are_reachable_through_a_feature_group():

@@ -7,12 +7,8 @@ import importlib
 import branca.colormap as branca_cm
 import folium
 import pytest
-from conftest import (
-    _js,
-    panel_ready,
-)
 
-from ..helper import _ARM, _conf, _geo, _linear, _meta, _render, _stepped
+from ..helper import _conf, _geo, _linear, _meta, _render, _stepped
 
 _layer_control_mod = importlib.import_module(
     "foliplus.control.LayerControl._fill_author"
@@ -27,27 +23,6 @@ _colormap_mod = importlib.import_module(
 _payload_mod = importlib.import_module(
     "foliplus.control.LayerControl._fill_author.payload"
 )
-
-
-def _open_author_style_panel(page):
-    """Open the row's style drawer: the more menu, then the style entry."""
-    page.evaluate(_js("LayerControl/open_panel"))
-    opened = page.evaluate(_ARM)
-    assert opened["ok"], f"style panel did not open: {opened}"
-    page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
-
-
-def _open_declared_style_panel(page) -> None:
-    page.evaluate(_js("LayerControl/open_panel"))
-    page.wait_for_selector(
-        ".foliplus-layer-ctrl.foliplus-is-expanded",
-        state="attached",
-        timeout=5000,
-    )
-    panel_ready(page)
-    opened = page.evaluate(_ARM)
-    assert opened["ok"], f"style panel did not open: {opened}"
-    page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
 
 
 def test_multi_color_layer_carries_the_distinct_colors():
