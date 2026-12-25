@@ -36,8 +36,10 @@
 // canonical test and a duplicate aspect word. A relaxation into a prefix match
 // or a category wildcard turns the real-tree assertions green while these stay
 // red.
-import { GENERATED_EXTERNAL_RULES } from "./kit/commentPathExemptions.js";
-import type { ExemptionRule } from "./kit/commentPathExemptions.js";
+import {
+  type ExemptionRule,
+  GENERATED_EXTERNAL_RULES,
+} from "./kit/commentPathExemptions.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
