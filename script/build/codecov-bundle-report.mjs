@@ -18,6 +18,7 @@
  * dependency-edge field. Do not invent one — if the UI later needs edges,
  * that is a schema change upstream, not a local extension.
  */
+import { readJsonOr } from "./read-input.mjs";
 import { readFileSync } from "fs";
 import { basename, isAbsolute, relative, resolve, sep } from "path";
 import { gzipSync } from "zlib";
@@ -33,6 +34,36 @@ const PLUGIN = {
 };
 
 const COMPRESSIBLE_RE = /\.(?:css|html|json|js|svg|txt|xml|xhtml)$/;
+
+/** The bundler name Codecov groups these bundles under. */
+const BUNDLER = "esbuild";
+
+/**
+ * The esbuild version that produced the metafile, from dependency metadata.
+ *
+ * Never a literal: the payload used to pin `0.24.0` while package.json moved to
+ * `^0.28.2`, so every upload attributed the bundles to a bundler that never ran.
+ * The installed package is the exact truth (it is what esbuild wrote into the
+ * metafile); the declared range is the fallback for a checkout whose
+ * `node_modules` is not installed, normalized from `^0.28.2` to `0.28.2` because
+ * a payload field holding a range is not a version.
+ *
+ * @param {string} root project root holding package.json / node_modules
+ * @returns {string} a version string, or "unknown" when neither source exists
+ */
+const readEsbuildVersion = root => {
+  const installed = readJsonOr(resolve(root, "node_modules", BUNDLER, "package.json"));
+  if (typeof installed?.version === "string" && installed.version) {
+    return installed.version;
+  }
+  const pkg = readJsonOr(resolve(root, "package.json"));
+  const declared = pkg?.devDependencies?.[BUNDLER] ?? pkg?.dependencies?.[BUNDLER];
+  if (typeof declared === "string") {
+    const version = declared.replace(/^[^\d]*/, "");
+    if (version) return version;
+  }
+  return "unknown";
+};
 
 /** Default gzip meter: real `zlib.gzip` over the file bytes. */
 const gzipSizeOfFile = filePath => gzipSync(readFileSync(filePath)).length;
@@ -74,6 +105,7 @@ const isShippableOutput = outputPath => !outputPath.endsWith(".map");
  * @param {object} args.metafile  merged esbuild metafile ({inputs, outputs})
  * @param {string} args.root      project root used to resolve paths / gzip files
  * @param {string} [args.bundleName]
+ * @param {string} [args.bundlerVersion] esbuild version (defaults to the installed one)
  * @param {(absPath: string) => number} [args.gzipOf] injectable meter (tests)
  * @param {() => number} [args.now] injectable clock (tests)
  */
@@ -81,6 +113,7 @@ const buildCodecovPayload = ({
   metafile,
   root,
   bundleName = "foliplus",
+  bundlerVersion = readEsbuildVersion(root),
   gzipOf = gzipSizeOfFile,
   now = () => Date.now(),
 }) => {
@@ -164,7 +197,7 @@ const buildCodecovPayload = ({
     builtAt,
     duration: 0,
     bundleName,
-    bundler: { name: "esbuild", version: "0.24.0" },
+    bundler: { name: BUNDLER, version: bundlerVersion },
     plugin: { ...PLUGIN },
     assets,
     chunks,
@@ -177,10 +210,12 @@ const payloadToJson = payload => JSON.stringify(payload);
 
 export {
   BUNDLE_NAME_RE,
+  BUNDLER,
   PAYLOAD_VERSION,
   buildCodecovPayload,
   chunkIdFromOutput,
   gzipSizeOfFile,
   normalizeModulePath,
   payloadToJson,
+  readEsbuildVersion,
 };

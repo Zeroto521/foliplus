@@ -1,9 +1,10 @@
 // test/js/script/build/dist-verify — --verify fails on a missing or stale dist, with a rebuild hint
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { afterEach, describe, expect, it } from "vitest";
-import { verifyDist } from "#script/build/dist-verify.mjs";
+import { repoRoot } from "#script/build/build-path.mjs";
+import { artifactNames, verifyDist } from "#script/build/dist-verify.mjs";
 import { computeSourceHash } from "#script/build/source-hash.mjs";
 
 const roots: string[] = [];
@@ -107,5 +108,73 @@ describe("verifyDist", () => {
     expect(verifyDist({ root: brokenJson }).join("\n")).toContain("not valid JSON");
     const noArray = fixture({ manifestText: "{}\n" });
     expect(verifyDist({ root: noArray }).join("\n")).toContain("no artifacts array");
+  });
+});
+
+// ── The wheel ships what the build names ─────────────────────────────
+// pyproject's package-data globs and this module's artifact names are the two
+// halves of one fact: the build writes `foliplus-<name>.min.{js,css}` and the
+// wheel has to ship exactly those. They were only checked together by a test
+// that needs a built wheel, so a rename could pass the JS suite and ship an
+// empty dist. This compares the naming scheme against the globs directly.
+describe("pyproject ships the artifacts the build names", () => {
+  const REPO = repoRoot(import.meta.url);
+
+  /** The `dist/` globs under [tool.setuptools.package-data] foliplus, or [].
+   *  A minimal, assertion-guarded parse: no TOML parser is available here, and
+   *  the stale checks below make an empty result a failure, not a pass.
+   *  Line-based on purpose — the file is CRLF on disk and a `\n`-only regex
+   *  would silently match nothing. */
+  const distGlobs = (): string[] => {
+    const lines = readFileSync(resolve(REPO, "pyproject.toml"), "utf-8")
+      .split(/\r?\n/)
+      .map(line => line.trim());
+    const start = lines.indexOf("[tool.setuptools.package-data]");
+    expect(start, "no [tool.setuptools.package-data] table").toBeGreaterThanOrEqual(0);
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex(line => line.startsWith("["));
+    const body = (end < 0 ? rest : rest.slice(0, end)).join("\n");
+    const array = /^foliplus\s*=\s*\[([\s\S]*?)\]/m.exec(body);
+    expect(array, "package-data has no foliplus array").not.toBeNull();
+    return [...array![1].matchAll(/"([^"]+)"/g)]
+      .map(match => match[1])
+      .filter(pattern => pattern.startsWith("dist/"));
+  };
+
+  /** Match a `dist/` glob; only `*` within a segment is used by this file. */
+  const matches = (glob: string, file: string): boolean => {
+    const pattern = new RegExp(
+      `^${glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}$`,
+    );
+    return pattern.test(file);
+  };
+
+  it("declares the dist globs at all (not a vacuous pass)", () => {
+    const globs = distGlobs();
+    expect(globs.length).toBeGreaterThan(0);
+    expect(globs.some(glob => glob.endsWith(".js"))).toBe(true);
+    expect(globs.some(glob => glob.endsWith(".css"))).toBe(true);
+  });
+
+  it("covers every artifact the build names for a control", () => {
+    const globs = distGlobs();
+    for (const file of artifactNames("SearchControl")) {
+      expect(
+        globs.some(glob => matches(glob, `dist/${file}`)),
+        `dist/${file} is written by the build but matches no package-data glob: ${globs.join(", ")}`,
+      ).toBe(true);
+    }
+  });
+
+  it("ships manifest.json, which the Python and JS suites both read", () => {
+    const globs = distGlobs();
+    expect(globs.some(glob => matches(glob, "dist/manifest.json"))).toBe(true);
+  });
+
+  it("would not ship a sourcemap the build leaves beside the artifacts", () => {
+    const globs = distGlobs();
+    expect(globs.some(glob => matches(glob, "dist/foliplus-common.min.js.map"))).toBe(
+      false,
+    );
   });
 });

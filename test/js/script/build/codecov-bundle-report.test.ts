@@ -1,9 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { gzipSync } from "zlib";
+import { repoRoot } from "#script/build/build-path.mjs";
 import {
+  BUNDLER,
   BUNDLE_NAME_RE,
   PAYLOAD_VERSION,
   buildCodecovPayload,
@@ -11,9 +13,12 @@ import {
   gzipSizeOfFile,
   normalizeModulePath,
   payloadToJson,
+  readEsbuildVersion,
 } from "#script/build/codecov-bundle-report.mjs";
 
-// ── Fixture metafile (shape matches esbuild 0.24 / mergeMetafiles) ──
+const REPO = repoRoot(import.meta.url);
+
+// ── Fixture metafile (esbuild metafile shape; mergeMetafiles output) ──
 // Two artifacts sharing one module so chunkUniqueIds merge is exercised.
 // `imports` on inputs must be ignored (schema has no edges).
 const makeMetafile = () => ({
@@ -129,6 +134,92 @@ describe("chunkIdFromOutput", () => {
   });
 });
 
+// ── Bundler version comes from dependency metadata ───────────────────
+describe("readEsbuildVersion", () => {
+  it("reports the installed esbuild version on the real repository", () => {
+    // The single source: whatever `npm install` put in node_modules is the
+    // esbuild that actually wrote the metafile.
+    const installed = JSON.parse(
+      readFileSync(resolve(REPO, "node_modules", BUNDLER, "package.json"), "utf-8"),
+    ) as { version: string };
+    expect(readEsbuildVersion(REPO)).toBe(installed.version);
+    expect(readEsbuildVersion(REPO)).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  it("falls back to the declared range, normalized to a version", () => {
+    tmp = root();
+    writeFileSync(
+      resolve(tmp, "package.json"),
+      JSON.stringify({ devDependencies: { esbuild: "^9.8.7" } }),
+    );
+    expect(readEsbuildVersion(tmp)).toBe("9.8.7");
+  });
+
+  it("reads a dependencies entry too", () => {
+    tmp = root();
+    writeFileSync(
+      resolve(tmp, "package.json"),
+      JSON.stringify({ dependencies: { esbuild: "~4.5.6" } }),
+    );
+    expect(readEsbuildVersion(tmp)).toBe("4.5.6");
+  });
+
+  it("prefers node_modules over the declared range", () => {
+    tmp = root();
+    writeFileSync(
+      resolve(tmp, "package.json"),
+      JSON.stringify({ devDependencies: { esbuild: "^1.0.0" } }),
+    );
+    mkdirSync(resolve(tmp, "node_modules", "esbuild"), { recursive: true });
+    writeFileSync(
+      resolve(tmp, "node_modules", "esbuild", "package.json"),
+      JSON.stringify({ version: "3.2.1" }),
+    );
+    expect(readEsbuildVersion(tmp)).toBe("3.2.1");
+  });
+
+  it("returns 'unknown' when neither source exists", () => {
+    tmp = root();
+    expect(readEsbuildVersion(tmp)).toBe("unknown");
+  });
+
+  it("tolerates a malformed package.json and a missing version field", () => {
+    const broken = root();
+    writeFileSync(resolve(broken, "package.json"), "{not json");
+    expect(readEsbuildVersion(broken)).toBe("unknown");
+    rmSync(broken, { recursive: true, force: true });
+
+    tmp = root();
+    writeFileSync(resolve(tmp, "package.json"), JSON.stringify({ name: "x" }));
+    expect(readEsbuildVersion(tmp)).toBe("unknown");
+  });
+
+  it("is what buildCodecovPayload reports by default", () => {
+    tmp = root();
+    writeFileSync(
+      resolve(tmp, "package.json"),
+      JSON.stringify({ devDependencies: { esbuild: "^6.0.0" } }),
+    );
+    const payload = buildCodecovPayload({
+      metafile: makeMetafile(),
+      root: tmp,
+      gzipOf: () => 1,
+    });
+    expect(payload.bundler).toEqual({ name: BUNDLER, version: "6.0.0" });
+  });
+
+  it("honours an injected version", () => {
+    tmp = root();
+    const payload = buildCodecovPayload({
+      metafile: makeMetafile(),
+      root: tmp,
+      gzipOf: () => 1,
+      bundlerVersion: "1.2.3",
+    });
+    expect(payload.bundler).toEqual({ name: BUNDLER, version: "1.2.3" });
+  });
+});
+
 // ── Asset / chunk / module mapping ───────────────────────────────────
 describe("buildCodecovPayload mapping", () => {
   it("emits version 3, bundleName, and one asset/chunk per shippable output", () => {
@@ -146,7 +237,12 @@ describe("buildCodecovPayload mapping", () => {
 
     expect(payload.version).toBe(PAYLOAD_VERSION);
     expect(payload.bundleName).toBe("foliplus");
-    expect(payload.bundler).toEqual({ name: "esbuild", version: "0.24.0" });
+    // The version is dependency metadata, never a literal — this temp root has
+    // neither node_modules nor package.json, so the reader's fallback shows.
+    expect(payload.bundler).toEqual({
+      name: BUNDLER,
+      version: readEsbuildVersion(tmp),
+    });
     expect(payload.builtAt).toBe(1_700_000_000_000);
     // .map is dropped
     expect(payload.assets).toHaveLength(2);
