@@ -36,6 +36,10 @@
 // canonical test and a duplicate aspect word. A relaxation into a prefix match
 // or a category wildcard turns the real-tree assertions green while these stay
 // red.
+import {
+  type ExemptionRule,
+  GENERATED_EXTERNAL_RULES,
+} from "./kit/commentPathExemptions.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -596,138 +600,44 @@ const candidateVariants = (token: string, rel: string): string[] => {
   return [...out];
 };
 
-const isGeneratedOrExternal = (token: string): boolean =>
-  token.startsWith("foliplus/.build/") ||
-  token.startsWith("foliplus/dist") ||
-  token.startsWith("foliplus/css") ||
-  token.startsWith("foliplus/_whitespace.json") ||
-  token.includes("jinja2/") ||
-  token.includes("folium/") ||
-  // Fictional paths quoted as guard fixtures (the guard proves it can tell a
-  // fake path from a real one); the fixture itself is the point of the line.
-  token.includes("Fake.ts") ||
-  token.includes("does-not-exist") ||
-  token.includes("core/x.js") ||
-  token.includes("platform/x.js") ||
-  token.includes("foliplus/x.js") ||
-  token.includes("probe.test.ts") ||
-  // Historical-relocation prose and wildcard/intentional-template tokens.
-  token.includes("control/-prefixed") ||
-  token.includes("test/fixture") ||
-  // Generated data tables that live in .build output, named as inputs.
-  token.startsWith("test/data/") ||
-  token.startsWith("script/README.md") ||
-  token.startsWith("script/check/smoke-wheel.py") ||
-  token.startsWith("script/foliplus.py") ||
-  token.startsWith("script/folium.py") ||
-  token.startsWith("test_smoke_wheel.py") ||
-  token.startsWith("test_arg_alias") ||
-  token.startsWith("script/stylesheet") ||
-  token.startsWith("script/CSS") ||
-  token.startsWith("script/link") ||
-  token.includes("core/solo") ||
-  token.includes("platform/ico") ||
-  token.includes("platform/store2") ||
-  token.includes("platform/fromjs") ||
-  token.includes("platform/hidden") ||
-  token.includes("platform/unused") ||
-  token.includes("core/typed") ||
-  token.includes("core/geo.js") ||
-  token.includes("platform/geo2") ||
-  token.includes("core/gone.js") ||
-  token.includes("core/kept.js") ||
-  token.includes("core/index.js") ||
-  token.includes("platform/index.js") ||
-  token.includes("core/nope/comment.js") ||
-  token.includes("core/layer/model/other.js") ||
-  token.includes("ui/index/index.js") ||
-  token.includes("foliplus/js/test/x.ts") ||
-  token.includes("foliplus/js/core/geo/pin.ts") ||
-  token.includes("test/js-relative") ||
-  token.includes("foliplus/js-relative") ||
-  token.includes("test/python/HeatmapControl/test_dropdown_panel.py") ||
-  token.includes("control/a/b/index.ts") ||
-  token === "mojibake_check.py" ||
-  token === "test_smoke_wheel.py" ||
-  token === "test_asset.py" ||
-  token === "_assets.py" ||
-  token === "keys.py" ||
-  token === "warnings.py" ||
-  token.includes("ui/rampForm") ||
-  token.includes("ui/panelClassName") ||
-  token.includes("ui/formClassName") ||
-  token.includes("ui/dropdown") ||
-  token.includes("ui/style.ts") ||
-  token.includes("core/palette") ||
-  token.includes("core/mode") ||
-  token.includes("core/hint.ts") ||
-  token.includes("core/labelCollision") ||
-  token.includes("core/overlay.ts") ||
-  token.includes("core/layer/z") ||
-  token.includes("core/geo/locationMarker") ||
-  token.includes("core/layer/internal.ts") ||
-  token.includes("platform/ui/core") ||
-  token.includes("layer/canvas") ||
-  token.includes("layer/entity") ||
-  token.includes("layer/group") ||
-  token.includes("layer/folder") ||
-  token.includes("layer/row_panel") ||
-  token.includes("layer/paneName") ||
-  token.includes("layer/field") ||
-  token.includes("ui/noun.ts") ||
-  token.includes("ui/focus.ts") ||
-  token.includes("ui/dismiss.ts") ||
-  token.includes("ui/scan.ts") ||
-  token.includes("ui/state.ts") ||
-  token.includes("ui/panel.ts") ||
-  token.includes("ui/apply.ts") ||
-  token.includes("ui/rowView.ts") ||
-  token.includes("ui/visibility.ts") ||
-  token.includes("ui/optionRow") ||
-  token.includes("ui/form.css") ||
-  token.includes("ui/menu.css") ||
-  token.includes("ui/listPanel/drag.ts") ||
-  token.includes("ui/style/dimTable.ts") ||
-  token.includes("ui/style/declaredFace.ts") ||
-  token.includes("control/LayerControl/ui/style/glyph.ts") ||
-  token.includes("core/leafletAdapter.") ||
-  token.includes("test/js/script/check/") ||
-  token.includes("script/bundle-size-check.mjs") ||
-  token.includes("script/codecov-bundle-upload.mjs") ||
-  token.includes("core/index.ts") ||
-  token.includes("core/index") ||
-  token.includes("core/index_shim") ||
-  token.includes("_face.py") ||
-  token.includes("_layer.py") ||
-  token.includes("control.py") ||
-  token.includes("test_locale.py") ||
-  token.includes("Foo.py") ||
-  token.includes("test/js/core/layer/carrier.test.ts") ||
-  token.includes("test/js/LayerControl/ui") ||
-  token.includes("test/js/browser/LayerControl/panel_open_") ||
-  token.includes("test/js/script/build/public-runtime-surface") ||
-  token.includes("test/js/script/build/source-hash.gate.test.ts") ||
-  token.includes("ui/style/fillValue.ts") ||
-  token.includes("control/ExportControl/geotiff") ||
-  token.includes("control/HeatmapControl/ui/clearSelection") ||
-  token.includes("controller.filter.batch") ||
-  token.includes("presence-command") ||
-  token.includes("command/assignment") ||
-  token.includes("core/layer/model/filters") ||
-  token.includes("command/viewChange") ||
-  token.includes("markerIcon.apply.test.ts") ||
-  token.includes("markerIcon.author.test.ts") ||
-  token.includes("markerIcon.build.test.ts") ||
-  token.includes("persistence/pathOwnership") ||
-  token.includes("test/js/guard/foo-bar") ||
-  token.includes("test/js/.../ui/style/apply") ||
-  token.includes("test/js/.../ui/apply.test.ts") ||
-  token.includes("_x.py") ||
-  token.includes("test__x.py") ||
-  token.includes("test/python/_x") ||
-  token.includes("core/labelField.test.ts") ||
-  token.includes("manager/filter.frame") ||
-  token.includes("ui/lifecycle.ts");
+const ruleMatches = (rule: ExemptionRule, file: string, token: string): boolean => {
+  switch (rule.kind) {
+    case "prefix":
+      return token.startsWith(rule.value);
+    case "substring":
+      return token.includes(rule.value);
+    case "exact":
+      return token === rule.value;
+    case "fileToken":
+      return file === rule.file && token === rule.token;
+  }
+};
+
+const isGeneratedOrExternal = (file: string, token: string): boolean =>
+  GENERATED_EXTERNAL_RULES.some(rule => ruleMatches(rule, file, token));
+
+/** Aggregate stale check: every registered rule must currently match at
+ *  least one scanned reference, and carry a non-empty reason. */
+const staleGeneratedRules = (
+  rules: ReadonlyArray<ExemptionRule>,
+  refs: ReadonlyArray<{ file: string; token: string }>,
+): string[] => {
+  const problems: string[] = [];
+  for (const rule of rules) {
+    const label =
+      rule.kind === "fileToken"
+        ? `${rule.file} ${rule.token}`
+        : `${rule.kind} ${JSON.stringify(rule.value)}`;
+    if (!rule.reason || !rule.reason.trim()) {
+      problems.push(`${label}: empty reason`);
+      continue;
+    }
+    if (!rule.liveOk && !refs.some(r => ruleMatches(rule, r.file, r.token))) {
+      problems.push(`${label}: stale (no live reference matches)`);
+    }
+  }
+  return problems;
+};
 
 type Resolver = (token: string, rel: string) => string | null;
 type SymbolCheck = (resolved: string, symbol: string) => boolean;
@@ -773,7 +683,7 @@ const findUnresolvedCommentPaths = (
 ): string[] => {
   const problems: string[] = [];
   for (const r of refs) {
-    if (isGeneratedOrExternal(r.token)) continue;
+    if (isGeneratedOrExternal(r.file, r.token)) continue;
     const hit = resolve(r.token, r.file);
     if (hit === null) {
       problems.push(`${r.file}:${r.line} ${r.token} (no such file)`);
@@ -874,6 +784,39 @@ describe("comment source-path references", () => {
     ).toEqual([]);
   });
 
+  it("every generated/external exemption rule is live and reasoned", () => {
+    expect(
+      staleGeneratedRules(GENERATED_EXTERNAL_RULES, allRefs),
+      `GENERATED_EXTERNAL_RULES rows with no live match - delete the row or repair the reference it was masking:\n${staleGeneratedRules(GENERATED_EXTERNAL_RULES, allRefs).join("\n")}`,
+    ).toEqual([]);
+    for (const rule of GENERATED_EXTERNAL_RULES) {
+      expect(rule.reason.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("teeth: a stale exemption rule (never matches) is reported", () => {
+    const problems = staleGeneratedRules(
+      [
+        {
+          kind: "substring",
+          value: "zzz-never-matches-xyz",
+          reason: "injected dead rule",
+        },
+      ],
+      allRefs,
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("stale");
+  });
+
+  it("teeth: an exemption rule with an empty reason is reported", () => {
+    const problems = staleGeneratedRules(
+      [{ kind: "prefix", value: "foliplus/.build/", reason: "  " }],
+      allRefs,
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("empty reason");
+  });
   it("COMMENT_PATH_EXCEPTIONS entries carry reasons and are not stale", () => {
     expect(staleExceptions(COMMENT_PATH_EXCEPTIONS, allRefs, allProblems)).toEqual([]);
     for (const e of COMMENT_PATH_EXCEPTIONS) {
