@@ -12,9 +12,11 @@ const announceFullscreenSurface = (): void => {
   document.dispatchEvent(new Event("fullscreenchange"));
 };
 
-const modeMocks = vi.hoisted(() => ({
-  guardBlocked: vi.fn(() => false),
-}));
+const modeMocks = await vi.hoisted(async () => {
+  const { createGuardOnlyModeMocks } =
+    await import("#test/core/lifecycle/mode.fixture.js");
+  return createGuardOnlyModeMocks();
+});
 
 vi.mock("#platform/locale.js", async () => {
   const real = await vi.importActual("#platform/locale.js");

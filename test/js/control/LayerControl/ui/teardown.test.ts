@@ -11,14 +11,10 @@ import { closeOverlays } from "#control/LayerControl/ui/teardown.js";
 // focusLayer() reaches guardBlocked() through a free import rather than a
 // `map.foliplus` reference, so it has to be mocked to flip the block on.
 // ensureModes returns a stable object so `setMode` can be asserted against.
-const modeMocks = vi.hoisted(() => {
-  const setMode = vi.fn();
-  return {
-    guardBlocked: vi.fn(() => false),
-    setMode,
-    ensureModes: vi.fn(() => ({ setMode })),
-    ModeManager: vi.fn(),
-  };
+const modeMocks = await vi.hoisted(async () => {
+  const { createStableModeMocks } =
+    await import("#test/core/lifecycle/mode.fixture.js");
+  return createStableModeMocks();
 });
 
 vi.mock("#core/lifecycle/mode.js", () => ({

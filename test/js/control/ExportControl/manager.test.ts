@@ -16,9 +16,11 @@ import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
 // Hoistable mock for guardBlocked — allows per-test override to exercise the
 // blocked-path in doExport() without affecting the real ensureModes/ModeManager
 // that the interaction-lock tests depend on.
-const modeMocks = vi.hoisted(() => ({
-  guardBlocked: vi.fn(() => false),
-}));
+const modeMocks = await vi.hoisted(async () => {
+  const { createGuardOnlyModeMocks } =
+    await import("#test/core/lifecycle/mode.fixture.js");
+  return createGuardOnlyModeMocks();
+});
 
 // T is module-level and frozen at import — CONFIG there is an esbuild
 // compile-time literal, not window.CONFIG, so no per-test locale_tables can
