@@ -56,6 +56,9 @@ class ExportManager {
    *  One owned set, released by `destroy` in one call, so a preview cannot be
    *  dismissed into a control that is already gone. */
   timers: Timers;
+  /** The live preview's release handle, owned here so replacement and
+   *  teardown release it even after the timers are gone. */
+  previewRelease: { url: string; release: () => void } | null;
   dragCleanup?: () => void;
   /** The live crop gesture, or null. Owned by platform/dragSession, so the
    *  ending is the same one every other drag in the tree gets. */
@@ -237,6 +240,9 @@ class ExportManager {
   showPreview(blob: Blob): void {
     return this.parts.session.showPreview(blob);
   }
+  dismissPreview(): void {
+    return this.parts.session.dismissPreview();
+  }
   endExport(): void {
     return this.parts.session.endExport();
   }
@@ -275,6 +281,7 @@ class ExportManager {
     this.modes = ensureModes(this.map);
     this.eventProducer = eventProducer;
     this.timers = createTimers();
+    this.previewRelease = null;
 
     this.cropState = null;
     this.exportCtrl = null;

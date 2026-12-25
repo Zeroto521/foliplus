@@ -778,6 +778,76 @@ describe("sessionMethods — preview auto-dismiss timer", () => {
     );
     expect(manager.timers.names()).toEqual([]);
   });
+
+  // The preview's object URL and <img> are owned resources, not just a
+  // timer: releasing the timers alone (what destroy used to do) strands
+  // both. Spy on the real URL APIs so the production calls are observed.
+  it("revokes the preview URL and removes the <img> when the control is destroyed", () => {
+    const created: string[] = [];
+    const revoked: string[] = [];
+    let seq = 0;
+    vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
+      const url = `blob:preview-${seq++}`;
+      created.push(url);
+      return url;
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation((url: string) => {
+      revoked.push(url);
+    });
+    const manager = makeManager();
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    // The real destroy entry: dismiss the preview, then dispose its timers.
+    manager.dismissPreview();
+    manager.timers.dispose();
+
+    expect(created).toEqual(["blob:preview-0"]);
+    expect(revoked).toEqual(["blob:preview-0"]);
+    expect(document.body.querySelectorAll("img.foliplus-export-preview")).toHaveLength(
+      0,
+    );
+  });
+
+  it("revokes the previous preview URL when a second export replaces it", () => {
+    const revoked: string[] = [];
+    let seq = 0;
+    vi.spyOn(URL, "createObjectURL").mockImplementation(() => `blob:preview-${seq++}`);
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation((url: string) => {
+      revoked.push(url);
+    });
+    const manager = makeManager();
+    manager.showPreview(new Blob(["one"], { type: "image/png" }));
+    // Second export lands while the first preview (and its named timer,
+    // which gets rescheduled in place) is still on screen.
+    manager.showPreview(new Blob(["two"], { type: "image/png" }));
+
+    expect(revoked).toEqual(["blob:preview-0"]);
+    expect(document.body.querySelectorAll("img.foliplus-export-preview")).toHaveLength(
+      1,
+    );
+
+    // The surviving preview still dismisses normally, exactly once.
+    vi.advanceTimersByTime(HINT_DURATION.SHORT);
+    expect(revoked).toEqual(["blob:preview-0", "blob:preview-1"]);
+    expect(document.body.querySelectorAll("img.foliplus-export-preview")).toHaveLength(
+      0,
+    );
+  });
+
+  it("revokes on click dismiss exactly once and stays idempotent", () => {
+    const revoked: string[] = [];
+    vi.spyOn(URL, "createObjectURL").mockImplementation(() => "blob:preview-0");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation((url: string) => {
+      revoked.push(url);
+    });
+    const manager = makeManager();
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+    const img = document.querySelector<HTMLImageElement>("img.foliplus-export-preview");
+    img!.click();
+    // The auto-dismiss timer still fires later; releasing again is a no-op.
+    vi.advanceTimersByTime(HINT_DURATION.SHORT * 2);
+    expect(revoked).toEqual(["blob:preview-0"]);
+  });
 });
 
 // The preview is a body-level overlay. In either fullscreen mode only the
