@@ -53,8 +53,12 @@ const ARGV = ["process", "argv"].join(".");
 /** Calls that may receive process.argv[1] as a whole data argument. */
 const ENTRY_ALLOWED_CALLEES = new Set(["isEntry", "runCli"]);
 
-/** Minimum number of script modules the walk must find. 53 today; the floor
- *  makes a broken walk (0 files) RED instead of vacuously green. */
+/** Minimum number of script modules the walk must find. Deliberately well
+ *  below the real count (the walk prints `scanned.length` on failure), so
+ *  adding/removing a script stays green while a broken walk (0 files) is
+ *  RED instead of vacuously green. Do not pin the current count here: it
+ *  drifts the moment a script is added (the old "53 today" was stale at
+ *  57 within one audit cycle). */
 const SCANNED_FILES_FLOOR = 40;
 
 /** Files exempt from the rule. Empty by design; an entry must carry a reason
