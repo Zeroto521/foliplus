@@ -83,6 +83,7 @@ const createExportSession = (host: ExportHost) => ({
     sessionMethods.onRenderSuccess(host, canvas, hideEls),
   removeExportOverlay: () => sessionMethods.removeExportOverlay(host),
   showPreview: (blob: Blob) => sessionMethods.showPreview(host, blob),
+  dismissPreview: () => sessionMethods.dismissPreview(host),
 });
 
 export { createExportCrop, createExportPersistence, createExportSession };

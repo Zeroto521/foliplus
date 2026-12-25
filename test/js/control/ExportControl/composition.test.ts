@@ -22,6 +22,7 @@ const EXPORT_MANAGER_SURFACE = [
   "checkPixelLimit",
   "claimDownload",
   "defaultRect",
+  "dismissPreview",
   "disposeSavedBounds",
   "doExport",
   "doRender",

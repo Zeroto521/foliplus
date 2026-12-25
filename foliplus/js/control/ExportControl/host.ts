@@ -69,6 +69,10 @@ interface ExportHost {
   boundsRecord: ExportBoundsRecord;
   exportOverlay: HTMLElement | null;
   exportOverlayCleanup?: (() => void) | null;
+  /** The live preview's release handle (its object URL + DOM release), or
+   *  null when no preview is on screen. Dismiss/replace/teardown all funnel
+   *  through the session's one release point. */
+  previewRelease: { url: string; release: () => void } | null;
   isExporting: boolean;
   exportPhase: ExportPhase;
   renderToken: number;
@@ -123,6 +127,7 @@ interface ExportHost {
   saveBounds(bounds: GeoBounds): void;
   setExportPhase(phase: ExportPhase): void;
   showPreview(blob: Blob): void;
+  dismissPreview(): void;
   unlockMap(): void;
 }
 
