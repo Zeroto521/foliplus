@@ -11,9 +11,19 @@
 // foliplus.geocode() takes no AbortSignal, so a superseded request still runs to
 // completion — the gate makes its result inert instead of cancelling the fetch.
 
-/** Independent read paths — a new request only supersedes its own path. */
-const REQUEST_PATHS = ["address", "suggest", "reverse"] as const;
-type RequestPath = (typeof REQUEST_PATHS)[number];
+/**
+ * Independent read paths — a new request only supersedes its own path. This
+ * table is the single source for the path names: call sites reference
+ * `REQUEST_PATH.address` etc. instead of repeating the literals, so a rename
+ * lands in one place.
+ */
+const REQUEST_PATH = {
+  address: "address",
+  suggest: "suggest",
+  reverse: "reverse",
+} as const;
+type RequestPath = (typeof REQUEST_PATH)[keyof typeof REQUEST_PATH];
+const REQUEST_PATHS = Object.values(REQUEST_PATH);
 
 /** The control state every request path shares. */
 interface RequestGates {
@@ -26,9 +36,9 @@ interface RequestGates {
 
 /** Which counter belongs to each path — the one place a new path registers. */
 const REQUEST_SEQ_FIELD = {
-  address: "addrSeq",
-  suggest: "suggestSeq",
-  reverse: "reverseSeq",
+  [REQUEST_PATH.address]: "addrSeq",
+  [REQUEST_PATH.suggest]: "suggestSeq",
+  [REQUEST_PATH.reverse]: "reverseSeq",
 } as const satisfies Record<RequestPath, keyof RequestGates>;
 
 /** Current counter value; tolerates a partially built control / test fixture. */
@@ -67,5 +77,11 @@ const invalidateRequests = (gates: RequestGates): void => {
   }
 };
 
-export { beginRequest, invalidateRequests, requestCurrent, invalidateRequest };
+export {
+  REQUEST_PATH,
+  beginRequest,
+  invalidateRequests,
+  requestCurrent,
+  invalidateRequest,
+};
 export type { RequestGates };

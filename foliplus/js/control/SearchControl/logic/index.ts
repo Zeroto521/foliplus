@@ -12,7 +12,7 @@ export {
 } from "./search.js";
 
 export { destroyControl } from "./lifecycle.js";
-export { invalidateRequest } from "./request.js";
+export { REQUEST_PATH, invalidateRequest } from "./request.js";
 export { releaseMarkerLayers } from "./owned.js";
 
 export {
