@@ -500,3 +500,48 @@ class TestJsonNativeValues:
 
         with pytest.raises(ValueError, match="scale must be"):
             fn(scale=Fraction(10**400))
+
+    def test_a_decimal_too_large_for_a_float_is_a_value_error(self):
+        """``float(Decimal("1e400"))`` saturates to ``inf``; it must not store.
+
+        ``border_weight`` has an open upper bound, so the exact check passes
+        the finite ``Decimal`` — the refusal has to come from normalization,
+        before ``inf`` can reach ``CONFIG`` as non-standard ``Infinity`` JSON.
+        """
+        with pytest.raises(
+            ValueError, match="border_weight must be a finite number a float can carry"
+        ):
+            foliplus.HeatmapControl(border_weight=Decimal("1e400"))
+
+    def test_a_negative_decimal_too_large_for_a_float_is_a_value_error(self):
+        """The symmetric underflow-to-``-inf`` case on an open-low bound."""
+
+        @validate
+        def fn(*, offset: Annotated[float, Bound(None, 0.0)] = -1.0) -> float:
+            return offset
+
+        with pytest.raises(
+            ValueError, match="offset must be a finite number a float can carry"
+        ):
+            fn(offset=Decimal("-1e400"))
+
+    def test_a_huge_decimal_still_fails_a_closed_bound_exactly(self):
+        """A closed bound keeps its exact verdict ahead of normalization."""
+        with pytest.raises(
+            ValueError, match=r"quality must be a number between 0\.0 and 1\.0"
+        ):
+            foliplus.ExportControl(quality=Decimal("1e400"))
+
+    def test_a_huge_native_int_stays_accepted_and_serializable(self):
+        """Native values bypass conversion, so ``10**400`` keeps working."""
+        control = foliplus.HeatmapControl(border_weight=10**400)
+        assert control.border_weight == 10**400
+        assert type(control.border_weight) is int
+        assert "Infinity" not in json.dumps(control._build_config())
+
+    def test_a_finite_decimal_is_still_normalized(self):
+        """A ``Decimal`` a float can carry converts as before."""
+        control = foliplus.HeatmapControl(border_weight=Decimal("2.5"))
+        assert control.border_weight == 2.5
+        assert type(control.border_weight) is float
+        json.dumps(control._build_config())
