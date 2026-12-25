@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/ui/style/fill.fixture — shared stubs for the fill aspect suites.
 import { repoPath } from "#test/path.js";
 import { findItem, initFixture, installLeafletGlobals } from "../fixture.js";
+import { installChroma } from "./chroma.fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, vi } from "vitest";
@@ -12,6 +13,8 @@ import {
   commitFillOpacity,
 } from "#control/LayerControl/ui/style/fill.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
+
+export { installChroma };
 
 /** A layer duck with a real setStyle spy and a set of polygon leaves each
 
@@ -449,30 +452,6 @@ export const initWithRampedLayer = (values: number[] = [1, 5, 9]) => {
   ]);
 
   return { manager, ui, rampLayer };
-};
-
-/** Install a chroma stub that hands back a fixed color list, whatever count
-
-
- *  was requested. The stub answers both palette shapes: the numeric path
-
-
- *  calls `scale().mode().colors(count)`, the categorical path calls
-
-
- *  `scale().colors(count)` directly (a category palette is qualitative, no
-
-
- *  interpolation mode). */
-
-export const installChroma = (colors: string[]): void => {
-  globalThis.chroma = {
-    scale: () => ({
-      mode: () => ({ colors: (count: number) => colors.slice(0, count) }),
-
-      colors: (count: number) => colors.slice(0, count),
-    }),
-  } as never;
 };
 
 /** Commit then force the deferred apply to land — the commit channel is

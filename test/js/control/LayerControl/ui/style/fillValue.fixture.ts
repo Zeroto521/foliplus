@@ -1,8 +1,11 @@
 // test/js/control/LayerControl/ui/style/fillValue.fixture — shared stubs and factories for the fillValue aspect suites.
+import { installChroma } from "./chroma.fixture.js";
 import { vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
+
+export { installChroma };
 
 /** A live intent table keyed by the intent-key string, so a test can set the
  * value config and the opacity independently — the pin reads both live. */
@@ -14,20 +17,6 @@ export const setIntentValues = (next: Record<string, unknown>): void => {
 export const mockGetIntent = vi.fn(
   (_ui: unknown, _id: unknown, key: string) => intentValues[key],
 );
-
-/** Install a chroma stub that hands back a fixed color list, whatever
- *  count was requested — used to force the out-of-bounds fallback. The
- *  stub answers both palette shapes: the numeric path calls
- *  `scale().mode().colors(count)`, the categorical path calls
- *  `scale().colors(count)` directly. */
-export const installChroma = (colors: string[]): void => {
-  globalThis.chroma = {
-    scale: () => ({
-      mode: () => ({ colors: (count: number) => colors.slice(0, count) }),
-      colors: (count: number) => colors.slice(0, count),
-    }),
-  } as never;
-};
 
 /** The pin getter registered for the n-th leaf (0-based). */
 export const pinGetterOf = (n = 0): (() => Record<string, unknown> | null) =>
