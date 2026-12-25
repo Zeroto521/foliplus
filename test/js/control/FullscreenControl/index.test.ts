@@ -14,9 +14,15 @@
 import { makeConfig } from "../config-fixture.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { fullscreenSurface } from "#platform/fullscreen.js";
+import { PANEL_CLASS } from "#ui/index.js";
 import { CLASSES } from "#control/FullscreenControl/const.js";
 
 const container = document.createElement("div");
+
+/** A sibling control in the map container, so `hide_others` (on by default for
+ *  this control) has something to hide. */
+const sibling = document.createElement("div");
+sibling.className = "leaflet-control sibling-probe";
 
 /** The control instance the entry IIFE mounts onto the map. */
 type MountedControl = {
@@ -88,6 +94,7 @@ beforeAll(async () => {
     value: false,
     configurable: true,
   });
+  container.appendChild(sibling);
   // The IIFE free variables the entry reads at import time.
   window.CONFIG = makeConfig("FullscreenControl");
   (window as any).L.Control = ControlBase as any;
@@ -119,9 +126,42 @@ describe("FullscreenControl entry — pseudo session lifecycle", () => {
     document.dispatchEvent(escape);
 
     expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
+    // Leaving normally restores the siblings `hide_others` hid on entry.
+    expect(
+      sibling.classList.contains(PANEL_CLASS.HIDDEN),
+      "a normal exit restores the siblings it hid",
+    ).toBe(false);
     // The fallback must not cancel a key the browser may still need for a
     // native fullscreen exit: it ends pseudo mode, it does not own Esc.
     expect(escape.defaultPrevented).toBe(false);
+  });
+
+  it("keeps the toggle's aria-label in step with its title", () => {
+    const fsBtn = container.querySelector(`.${CLASSES.TOGGLE}`) as HTMLButtonElement;
+    const idle = fsBtn.getAttribute("aria-label");
+    expect(idle, "the button starts labelled by its idle title").toBe(fsBtn.title);
+
+    fsBtn.click();
+    expect(
+      container.classList.contains(CLASSES.PSEUDO_FULLSCREEN),
+      "the toggle must enter pseudo mode",
+    ).toBe(true);
+
+    // A screen reader announces the action the button now performs: leaving
+    // `aria-label` at the idle wording would describe the opposite of it.
+    expect(fsBtn.getAttribute("aria-label")).toBe(fsBtn.title);
+    expect(fsBtn.getAttribute("aria-label")).not.toBe(idle);
+
+    // Leave pseudo mode so the removal test below starts from the idle state.
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
+    expect(fsBtn.getAttribute("aria-label"), "the idle label comes back").toBe(idle);
   });
 
   it("releases the pseudo session when the control is removed mid-session", () => {
@@ -133,6 +173,10 @@ describe("FullscreenControl entry — pseudo session lifecycle", () => {
       container.classList.contains(CLASSES.PSEUDO_FULLSCREEN),
       "the toggle must enter pseudo mode",
     ).toBe(true);
+    expect(
+      sibling.classList.contains(PANEL_CLASS.HIDDEN),
+      "hide_others hides the sibling while the session runs",
+    ).toBe(true);
 
     // The fourth pseudo exit: the control goes away. The native and
     // fullscreenchange paths both key on a user gesture, so nothing else
@@ -142,6 +186,12 @@ describe("FullscreenControl entry — pseudo session lifecycle", () => {
     expect(
       container.classList.contains(CLASSES.PSEUDO_FULLSCREEN),
       "removing the control must release the pseudo session",
+    ).toBe(false);
+    // Once the control is gone nothing can clear the class it added, so the
+    // sibling would stay invisible for the page's life without this restore.
+    expect(
+      sibling.classList.contains(PANEL_CLASS.HIDDEN),
+      "removing the control must restore the siblings it hid",
     ).toBe(false);
     expect(fullscreenSurface(), "overlays must resolve to <body> again").toBe(
       document.body,
