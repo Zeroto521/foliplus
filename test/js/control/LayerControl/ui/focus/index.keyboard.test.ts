@@ -612,6 +612,43 @@ describe("LayerUI focus", () => {
     it("returns null when no leaf yields valid bounds", () => {
       expect(computeLayerBounds({ eachLayer: vi.fn() } as any)).toBeNull();
     });
+
+    it("unions disjoint members instead of keeping the first", () => {
+      const box = (s: [number, number], n: [number, number]): any => {
+        let sw = { lat: s[0], lng: s[1] };
+        let ne = { lat: n[0], lng: n[1] };
+        const b: any = {
+          isValid: () => true,
+          getSouthWest: () => sw,
+          getNorthEast: () => ne,
+          extend: (other: any) => {
+            const osw = other.getSouthWest();
+            const one = other.getNorthEast();
+            sw = { lat: Math.min(sw.lat, osw.lat), lng: Math.min(sw.lng, osw.lng) };
+            ne = { lat: Math.max(ne.lat, one.lat), lng: Math.max(ne.lng, one.lng) };
+            return b;
+          },
+        };
+        return b;
+      };
+      const layer = {
+        eachLayer: vi.fn((cb: (leaf: any) => void) => {
+          cb({ getBounds: () => box([10, 10], [20, 20]) });
+          cb({ getBounds: () => box([50, 50], [60, 60]) });
+        }),
+      };
+      const out = computeLayerBounds(layer as any)!;
+      expect(out.getSouthWest()).toEqual({ lat: 10, lng: 10 });
+      expect(out.getNorthEast()).toEqual({ lat: 60, lng: 60 });
+    });
+
+    it("reaches a nested container's leaves", () => {
+      const inner = {
+        eachLayer: vi.fn((cb: (leaf: any) => void) => cb({ getBounds: layerBounds })),
+      };
+      const outer = { eachLayer: vi.fn((cb: (leaf: any) => void) => cb(inner)) };
+      expect(computeLayerBounds(outer as any)).not.toBeNull();
+    });
   });
 
   describe("focus overlay drawing", () => {

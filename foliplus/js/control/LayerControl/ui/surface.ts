@@ -109,6 +109,7 @@ interface LayerUI {
   renameLayer(layerId: string): void;
   finishRename(restoreText?: boolean): void;
   focusLayer(layerId: string): void;
+  focusFolder(folderKey: string): void;
   isFocusing(): boolean;
   cancelFocus(): void;
   syncNoBasemap(): void;

@@ -173,6 +173,14 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
       ui.focusLayer(layerId);
       return;
     }
+    // A branch row (folder / group) has no layer id: its order key is the row
+    // identity, and the members under it decide the extent.
+    const orderKey = item.getAttribute(CONST.DATA.ORDER_KEY) ?? "";
+    if (orderKey) {
+      event.preventDefault();
+      ui.focusFolder(orderKey);
+      return;
+    }
   }
 
   switch (event.key) {
