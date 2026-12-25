@@ -229,6 +229,29 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
     expect(on).toBe(true);
   });
 
+  it("syncCropKeyboard re-disables a keyboard externally re-enabled while the recorded state was off", () => {
+    // Recorded state is authoritative when the handler can report itself:
+    // if something re-enables the keyboard between crop editing and box
+    // removal, removing the box must still hand back the recorded off.
+    const manager5 = makeManager();
+    let on = false;
+    (manager5.map as any).keyboard = {
+      enabled: () => on,
+      enable: vi.fn(() => {
+        on = true;
+      }),
+      disable: vi.fn(() => {
+        on = false;
+      }),
+    };
+    showCropBox(manager5);
+    expect(on).toBe(false);
+    (manager5.map as any).keyboard.enable();
+    expect(on).toBe(true);
+    manager5.removeCropBox();
+    expect(on).toBe(false);
+  });
+
   it("crop 'selecting' mode suspends layer interaction, removeCropBox restores it", () => {
     const el = document.createElement("path");
     el.classList.add("leaflet-interactive");

@@ -659,10 +659,23 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
     // unlock leaves the handler as found now (enable() is the recorded
     // direction only for recorded-enabled) — the state is not guessable.
     (manager.map as any).scrollWheelZoom = bareHandlers[1];
+    bareHandlers[1].disable();
     manager.lockMap();
     bareHandlers[1].enable();
     manager.unlockMap();
     expect(bareHandlers[1].isEnabled()).toBe(true);
+  });
+
+  it("unlock puts back a recorded-disabled handler that was externally re-enabled mid-lock", () => {
+    // The recorded state is authoritative when the handler can report
+    // itself: an external change between lock and unlock must not leak
+    // into the restored map.
+    manager.lockMap();
+    (manager.map as any).scrollWheelZoom.enable();
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(true);
+    manager.unlockMap();
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    expect((manager.map as any).dragging.isEnabled()).toBe(true);
   });
 
   it("a handler removed between lock and unlock is skipped on restore", () => {
