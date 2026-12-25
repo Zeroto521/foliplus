@@ -4,17 +4,13 @@
 // Both ride the readDeclaredKey skeleton; the describes pin the marker chassis
 // parse (positive integer pixel size, preset name or CSS hex) and the thin
 // reader over it.
+import { layerWith } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { MARKER_COLOR_PRESET_HEX } from "#core/leaflet/index.js";
 import {
   readDeclaredIconSize,
   readDeclaredMarkerColor,
 } from "#control/LayerControl/declared/index.js";
-
-/** A linked carrier carrying a foliplus declaration. Fresh object per test: the
- *  reader caches per layer object, the way a folium layer's options are final
- *  once it exists. */
-const layerWith = (foliplus: unknown) => ({ options: { foliplus } }) as never;
 
 describe("readDeclaredIconSize", () => {
   it.each([1, 25, 36, 120])("resolves a positive integer size %i", px => {

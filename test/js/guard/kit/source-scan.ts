@@ -440,16 +440,18 @@ export const deleteStyleStrippers = (
   return out;
 };
 
-/** Where a delete-style stripper is correct: a non-JS language with its own
- *  comment syntax, or a string that is not a source buffer. */
+/** A delete-style stripper this tree keeps on purpose: either a language whose
+ *  comment syntax the shared JS stripper cannot handle (CSS), or text that is
+ *  not a source buffer, so no line number can shift. */
 export type StripperException = {
   readonly file: string;
   readonly reason: string;
 };
 
-/** Registered delete-style strippers. An entry must still be a delete-style
- *  hit (stale entries are red), so an exception can never quietly outlive the
- *  code it excuses. */
+/** Registered delete-style strippers. Each entry is either a language
+ *  specialization or a copy another domain owns; an entry must still be a
+ *  delete-style hit (stale entries are red), so an exception can never quietly
+ *  outlive the code it excuses. */
 export const STRIPPER_EXCEPTIONS: readonly StripperException[] = [
   {
     file: "test/js/guard/menu-state-css.test.ts",
@@ -465,26 +467,6 @@ export const STRIPPER_EXCEPTIONS: readonly StripperException[] = [
     file: "test/js/guard/single-source-primitives.test.ts",
     reason:
       "operates on joined CSS declaration bodies, not a source buffer; no line is reported from the stripped text",
-  },
-  {
-    file: "test/js/guard/drag-row-source.test.ts",
-    reason:
-      "known drift, migration scheduled with the stripper batch: this deletes block comments so its pinned file:line can shift; swap to the shared stripComments",
-  },
-  {
-    file: "test/js/guard/filter-condition-ownership.test.ts",
-    reason:
-      "known drift, migration scheduled with the stripper batch: this deletes block comments so its pinned file:line can shift; swap to the shared codeOnlyLiterals",
-  },
-  {
-    file: "test/js/guard/revision-funnel.test.ts",
-    reason:
-      "known drift, migration scheduled with the stripper batch: this deletes block comments so its pinned file:line can shift; swap to the shared codeOnlyLiterals",
-  },
-  {
-    file: "test/js/guard/vocabulary.test.ts",
-    reason:
-      "known drift, migration scheduled with the stripper batch: its local codeLines deletes comments before counting identifiers; swap to the shared stripComments",
   },
   {
     file: "test/js/script/import-boundary.test.ts",

@@ -359,7 +359,7 @@ class Slider {
    *  offset: the dot rides the track (inset by half a thumb) and the row
    *  spans the control, so a bare percentage of the row would drift.
    *  Null when the dot is not in the tree. */
-  private currentDotCentre(): number | null {
+  private currentDotCenter(): number | null {
     const dot = this.dotEls.find(el => el.classList.contains(SLIDER_CLASS.DOT_CURRENT));
     if (!dot) return null;
     const row = this.valuesRow.getBoundingClientRect();
@@ -379,9 +379,9 @@ class Slider {
    *  deferred fit measure re-places it. */
   private positionCurrent(): void {
     if (!this.currentEl) return;
-    const centre = this.currentDotCentre();
+    const center = this.currentDotCenter();
     // placement-adapter: slider label layout, not popup placement.
-    if (centre !== null) this.currentEl.style.left = `${centre}px`;
+    if (center !== null) this.currentEl.style.left = `${center}px`;
     else this.currentEl.style.left = ""; // placement-adapter: slider label layout
   }
 
@@ -506,8 +506,8 @@ class Slider {
     this.currentEl.style.maxWidth = "";
     const row = this.valuesRow.getBoundingClientRect();
     if (row.width === 0) return;
-    const centre = this.currentDotCentre();
-    if (centre === null) return;
+    const center = this.currentDotCenter();
+    if (center === null) return;
     const gap = parseFloat(getComputedStyle(this.valuesRow).gap) || 4;
     // The end numbers own the row's two edges; the current number may use
     // the space strictly between their inner edges. A clamped end label is
@@ -519,7 +519,7 @@ class Slider {
     // The current number may grow room/2 on either side of the dot (the dot
     // sits at the centre of the label), so the cap is twice the nearer
     // distance to an end label's inner edge.
-    const room = Math.min(centre - leftBound, rightBound - centre) * 2;
+    const room = Math.min(center - leftBound, rightBound - center) * 2;
     if (this.currentEl.scrollWidth <= room + 1) return;
     this.currentEl.style.maxWidth = `${Math.max(room, 0)}px`;
   }
@@ -869,9 +869,9 @@ class Slider {
     if (!this.range) return 0;
     if (this.isOverlapping()) {
       const rect = this.track.getBoundingClientRect();
-      const centre = rect.left + (rect.width * this.visualPct(this.values[0])) / 100;
+      const center = rect.left + (rect.width * this.visualPct(this.values[0])) / 100;
       // The lower thumb sits on the start side: left in LTR, right in RTL.
-      const before = clientX < centre;
+      const before = clientX < center;
       return (this.rtl ? !before : before) ? 0 : 1;
     }
     return this.nearestThumb(clientX);

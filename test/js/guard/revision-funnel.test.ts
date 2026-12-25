@@ -1,5 +1,6 @@
 import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/source-scan.js";
+import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
 // test/js/guard/revision-funnel — only declared write channels may bump a revision scope.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -16,20 +17,6 @@ const realSources = (): Record<string, string> => {
   }
   return out;
 };
-
-// Comments and string literals describe writes; they do not perform them.
-const q = String.fromCharCode(96);
-const strip = (src: string): string =>
-  src
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\/\/[^\n]*/g, "")
-    .replace(
-      new RegExp(
-        `"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|${q}(?:\\\\.|[^${q}\\\\])*${q}`,
-        "g",
-      ),
-      "",
-    );
 
 const BANNED = [
   { key: "bumpCountVersion", re: /\bbumpCountVersion\s*\(/g },
@@ -104,7 +91,7 @@ const findBumps = (sources: Record<string, string>, checkStale = true): string[]
   );
   const problems: string[] = [];
   for (const [rel, src] of Object.entries(sources)) {
-    const code = strip(src.replace(/\r\n/g, "\n"));
+    const code = codeOnlyLiterals(src.replace(/\r\n/g, "\n"));
     for (const banned of BANNED) {
       const count = countOf(code, banned.re);
       if (count === 0) {
@@ -131,6 +118,22 @@ describe("revision funnel", () => {
       findBumps(realSources()),
       "no bump outside the declared revision funnel",
     ).toEqual([]);
+  });
+
+  it("ignores a bump that only prose describes", () => {
+    // The shared stripper blanks comments and string literals before counting,
+    // so a retired channel named in a comment is not a live bump site while a
+    // real call still is.
+    const file = "control/ScaleControl/const.ts";
+    expect(
+      findBumps(
+        { [file]: "// revisionStore.bump(layer) used to run here\nconst probe = 1;\n" },
+        false,
+      ),
+    ).toEqual([]);
+    expect(
+      findBumps({ [file]: 'revisionStore.bump("layer:probe");\n' }, false),
+    ).toEqual([`${file}:revisionStore.bump has 1 sites, admitted 0`]);
   });
 
   it("kills a direct store bump injected outside the funnel", () => {
@@ -223,7 +226,7 @@ describe("revision funnel", () => {
 
   it("keeps the view-version bump in its single controller port", () => {
     const sites = Object.entries(realSources()).flatMap(([rel, src]) => {
-      const code = strip(src.replace(/\r\n/g, "\n"));
+      const code = codeOnlyLiterals(src.replace(/\r\n/g, "\n"));
       return [...code.matchAll(/\+\+\s*this\.viewVersion/g)].map(() => rel);
     });
     expect(sites).toEqual(["control/LayerControl/controller.ts"]);
@@ -234,7 +237,7 @@ describe("revision funnel", () => {
     sources["control/ScaleControl/const.ts"] =
       "const probe = () => ++this.viewVersion;\n";
     const sites = Object.values(sources).flatMap(src => {
-      const code = strip(src.replace(/\r\n/g, "\n"));
+      const code = codeOnlyLiterals(src.replace(/\r\n/g, "\n"));
       return [...code.matchAll(/\+\+\s*this\.viewVersion/g)].map(() => code);
     });
     expect(sites).toHaveLength(2);
@@ -242,7 +245,7 @@ describe("revision funnel", () => {
 
   it("keeps intent-store write channels out of the bump surface", () => {
     const offenders = INTENT_FILES.filter(rel => {
-      const code = strip(
+      const code = codeOnlyLiterals(
         readFileSync(join(JS_ROOT, rel), "utf8").replace(/\r\n/g, "\n"),
       );
       return BANNED.some(banned => countOf(code, banned.re) > 0);
@@ -364,7 +367,7 @@ const setDiff = (
 };
 
 const codeOf = (sources: Record<string, string>, rel: string): string =>
-  strip((sources[rel] ?? "").replace(/\r\n/g, "\n"));
+  codeOnlyLiterals((sources[rel] ?? "").replace(/\r\n/g, "\n"));
 
 /** The content-change boundary as one checker: the narrow terminal event, its
  *  only subscriber, and the dataChanged -> filterHost -> presence chain. */
@@ -407,7 +410,7 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
     );
   }
 
-  // Raw text: strip() removes the string literal in `["features"]`.
+  // Raw text: codeOnlyLiterals() removes the string literal in `["features"]`.
   const filterCache = (
     sources["control/LayerControl/domain/filterCache.ts"] ?? ""
   ).replace(/\r\n/g, "\n");

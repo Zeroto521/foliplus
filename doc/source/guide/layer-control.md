@@ -1,6 +1,6 @@
 # Layer Control Guide
 
-The {class}`~foliplus.LayerControl` is the command centre of a foliplus map:
+The {class}`~foliplus.LayerControl` is the command center of a foliplus map:
 every layer on the map gets a row in a panel, and from that row you toggle
 visibility, reorder, group into folders, restyle, filter and rename the layer.
 
@@ -236,12 +236,12 @@ touches the layers or the underlying data.
 ## Styling a layer
 
 Open a row's `⋮` menu and choose **Style**. The style drawer opens with the
-dimensions this layer supports (a point layer offers icon and marker colour; a
+dimensions this layer supports (a point layer offers icon and marker color; a
 polygon layer offers fill, border, opacity and labels).
 
 ### Fill by value
 
-Colour each feature by a numeric field, using a classification method and a
+Color each feature by a numeric field, using a classification method and a
 palette:
 
 ```python
@@ -257,30 +257,30 @@ gdf.explore(
 ```
 
 **What you see.** In the style drawer, set **Fill** to **By value** and pick a
-**Field**. The layer repaints per feature: each feature gets a colour from the
+**Field**. The layer repaints per feature: each feature gets a color from the
 selected **Scheme** based on the classification (`jenks`, `quantile`,
 `equal`, `heads`) and class count (2–9).
 
 A layer may also declare a value-based fill on the layer itself, so the
 classification applies at load — see the {ref}`declaration <fill>` page.
 
-### A single fill colour
+### A single fill color
 
-Set **Fill** to **Solid** and pick a colour. The whole layer paints that one
-colour.
+Set **Fill** to **Solid** and pick a color. The whole layer paints that one
+color.
 
 ### Keep the original paint
 
 Set **Fill** to **Original**. The layer returns to its own per-feature paint
-(the colours GeoPandas `explore` baked in, or the layer's built-in style).
+(the colors GeoPandas `explore` baked in, or the layer's built-in style).
 
 ### Border
 
-Use the **Border** row to set a stroke colour and weight. The border mode is
+Use the **Border** row to set a stroke color and weight. The border mode is
 not a separate control: it follows the fill mode. When **Fill** is **Solid**
-or **Original** the border uses its own colour; when **Fill** is **By value**
-the border is derived from the fill (the border colour you set is a modifier
-on the per-feature fill colour).
+or **Original** the border uses its own color; when **Fill** is **By value**
+the border is derived from the fill (the border color you set is a modifier
+on the per-feature fill color).
 
 ### Opacity and zoom range
 
@@ -300,7 +300,7 @@ always wins. See the {ref}`declaration <zoom_range>` page.
 ### Text labels
 
 Turn on **Label** and pick a field. Labels render on each feature with the
-selected colour, size, and number format. Set **Collide** to enable overlap
+selected color, size, and number format. Set **Collide** to enable overlap
 avoidance.
 
 ```python
@@ -314,7 +314,7 @@ See the {ref}`declaration <label>` page.
 
 ### Icon
 
-A marker layer's **Icon** row picks the marker glyph and colour. The icon
+A marker layer's **Icon** row picks the marker glyph and color. The icon
 picker offers the FontAwesome glyph library, the author's icon (if the layer
 declares one), a URL image, and the two divIcon shapes (`pin`, `square`).
 See the {ref}`declaration <icon_source>` page.

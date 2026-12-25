@@ -6,17 +6,13 @@
 // dimension-specific cases stay separate because each has its own message and
 // its own invalid accumulation — only the file is shared. The marker chassis
 // scalars are tested in marker.test.ts and the faces in face.test.ts.
+import { layerWith } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { STYLE_MODE } from "#core/layer/index.js";
 import {
   readDeclaredBorder,
   readDeclaredOpacity,
 } from "#control/LayerControl/declared/index.js";
-
-/** A linked carrier carrying a foliplus declaration. Fresh object per test: the
- *  reader caches per layer object, the way a folium layer's options are final
- *  once it exists. */
-const layerWith = (foliplus: unknown) => ({ options: { foliplus } }) as never;
 
 describe("readDeclaredBorder", () => {
   it("reads a follow_fill declaration", () => {

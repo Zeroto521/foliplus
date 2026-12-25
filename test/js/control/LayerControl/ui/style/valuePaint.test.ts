@@ -10,6 +10,7 @@
 // The reverse assertion reads the mode's source and requires no FACE / DIM
 // vocabulary reference and no fill/stroke style-key literal, so a future
 // edit that hardcodes a face cannot pass.
+import { installChroma } from "./chroma.fixture.js";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
@@ -25,17 +26,6 @@ import {
 vi.mock("#control/LayerControl/ui/style/pin.js", () => ({
   pinStyleOnHighlight: vi.fn(),
 }));
-
-/** Install a chroma stub that hands back a fixed color list — the same shape
- *  the numeric ramp path asks for. */
-const installChroma = (colors: string[]): void => {
-  globalThis.chroma = {
-    scale: () => ({
-      mode: () => ({ colors: (count: number) => colors.slice(0, count) }),
-      colors: (count: number) => colors.slice(0, count),
-    }),
-  } as never;
-};
 
 /** The pin getter registered for the n-th leaf (0-based). */
 const pinGetterOf = (n = 0): (() => Record<string, unknown> | null) =>

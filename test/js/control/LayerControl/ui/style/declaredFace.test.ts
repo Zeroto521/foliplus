@@ -1,12 +1,9 @@
+import { layerWith } from "../../declared/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   declaredIconOf,
   declaredIconSizeOf,
 } from "#control/LayerControl/ui/style/declaredFace.js";
-
-/** A linked carrier carrying a foliplus declaration. Fresh object per test:
- *  the declared reader caches per layer object. */
-const layerWith = (foliplus: unknown) => ({ options: { foliplus } }) as never;
 
 describe("declaredFace projections", () => {
   it("projects the declared icon face", () => {

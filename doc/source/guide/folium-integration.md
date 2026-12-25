@@ -42,7 +42,7 @@ no adapter change was required.
 ## Layers foliplus reads
 
 The panel lists any folium layer whose class is a {class}`folium.map.Layer`
-subclass with `control=True` (the default). The recognised layer families:
+subclass with `control=True` (the default). The recognized layer families:
 
 | folium class                    | Panel row                         | Notes                                                                                |
 | ------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------ |
@@ -71,7 +71,7 @@ folium's own grouping flag, mapped one-to-one onto foliplus's `role` (`_role.py`
 mirrored by `core/layer/role.ts`). A layer with no declared `overlay` is a
 base layer, folium's own default.
 
-## Icon colour: one chassis, three sources
+## Icon color: one chassis, three sources
 
 folium's {class}`folium.Icon` `color=` and foliplus's `marker_color`
 declaration both target the **marker chassis** (the awesome-marker pin body).
@@ -86,7 +86,7 @@ channels:
 
 So a `marker_color` declaration is a **read-time default** the panel's Reset
 returns to: the author's own `Icon(color=...)` wins over it, and a user's
-panel pick wins over both. A hex colour can also be declared directly:
+panel pick wins over both. A hex color can also be declared directly:
 `marker_color` accepts the 19 preset names or a CSS hex (`#rgb` /
 `#rrggbb`), and a hex outside the preset palette paints the chassis
 directly.
@@ -139,7 +139,7 @@ group is cleared, its children removed with it).
 {ref}`geojson_boundaries` below — a {class}`folium.GeoJson` extends
 `FeatureGroup` in the Leaflet class chain, so foliplus deliberately excludes
 it from the container probe (both by `instanceof` and by a shape fallback that
-recognises a GeoJSON child envelope). A GeoJSON layer is a **data row**, never a
+recognizes a GeoJSON child envelope). A GeoJSON layer is a **data row**, never a
 group row, even though its Leaflet class looks group-shaped.
 
 ## What does not integrate
@@ -178,7 +178,7 @@ that are (or extend) a {class}`folium.map.Layer` subclass:
 These are deliberate, not bugs — the panel is honest about what it can do.
 
 - **A checked (visible) layer shows a red left bar on its row.** The bar is the
-  "visible" (checked) indicator, not an error colour: it turns red
+  "visible" (checked) indicator, not an error color: it turns red
   (`--foliplus-accent-primary`) only while the row is checked. The bar is
   deliberately _not_ a transient hover signal.
 - **A checked row keeps a light red wash (`--foliplus-accent-light`).** The
@@ -217,7 +217,7 @@ per-feature paint, labels and filters, with these documented edges:
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `>=0.15.0`           | the declared floor (pyproject)                                                                                                                                                                                                                                |
 | `0.20.x`             | `FeatureGroup` is a `Layer` subclass; the panel reads it as a group row                                                                                                                                                                                       |
-| `1.0.0` (2026-11-15) | new `LayerGroup` class (a `Layer` subclass, so the panel reads it as a group row); `requires-python >=3.11`; Leaflet 1.9.3 → 1.9.4 (foliplus reads the host Leaflet, never bundles it); `Icon` hex colour; `GeoJson` multi-geometry / `null`-properties fixes |
+| `1.0.0` (2026-11-15) | new `LayerGroup` class (a `Layer` subclass, so the panel reads it as a group row); `requires-python >=3.11`; Leaflet 1.9.3 → 1.9.4 (foliplus reads the host Leaflet, never bundles it); `Icon` hex color; `GeoJson` multi-geometry / `null`-properties fixes |
 
 foliplus does not bundle Leaflet — the page's Leaflet is the one folium loads.
 A host that loads its own Leaflet before folium's must keep the versions

@@ -447,38 +447,7 @@ const COMMENT_PATH_EXCEPTIONS: ReadonlyArray<{
   file: string;
   token: string;
   reason: string;
-}> = [
-  {
-    file: "foliplus/_declaration/label.py",
-    token: "ui/form.ts",
-    reason:
-      "real stale path outside this PR write scope; tracked for follow-up (parallel PR write-scope deferral)",
-  },
-  {
-    file: "foliplus/_declaration/label.py",
-    token: "foliplus/js/ui/form.ts",
-    reason:
-      "real stale path outside this PR write scope; tracked for follow-up (parallel PR write-scope deferral)",
-  },
-  {
-    file: "test/python/control/HeatmapControl/test_zoom.py",
-    token: "test/python/test__declaration.py",
-    reason:
-      "real stale path outside this PR write scope; tracked for follow-up (parallel PR write-scope deferral)",
-  },
-  {
-    file: "test/python/control/LayerControl/test__layer.py",
-    token: "test/python/test__declaration.py",
-    reason:
-      "real stale path outside this PR write scope; tracked for follow-up (parallel PR write-scope deferral)",
-  },
-  {
-    file: "test/python/control/MeasureControl/test_zoom.py",
-    token: "test/python/test__declaration.py",
-    reason:
-      "real stale path outside this PR write scope; tracked for follow-up (parallel PR write-scope deferral)",
-  },
-];
+}> = [];
 
 const COMMENT_SCAN_GLOBS = [
   "foliplus/js/**/*.ts",

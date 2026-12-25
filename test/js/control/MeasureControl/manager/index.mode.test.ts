@@ -6,7 +6,11 @@ import { ensureInteraction } from "#core/interaction/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 
-const modeMocks = vi.hoisted(() => ({ guardBlocked: vi.fn(() => false) }));
+const modeMocks = await vi.hoisted(async () => {
+  const { createGuardOnlyModeMocks } =
+    await import("#test/core/lifecycle/mode.fixture.js");
+  return createGuardOnlyModeMocks();
+});
 vi.mock("#core/lifecycle/mode.js", async () => {
   const real = (await vi.importActual("#core/lifecycle/mode.js")) as Record<
     string,

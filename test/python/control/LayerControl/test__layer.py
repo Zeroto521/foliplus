@@ -167,7 +167,7 @@ def test_icon_url_declaration_stays_unknown_and_warns_once():
     [
         # One shape per failure class: ordering, endpoint type, structure. The
         # full per-reason matrix (and its exact wording) is pinned on the reader
-        # in test/python/test__declaration.py; here the claim is the wiring -
+        # in test/python/_declaration/test__declaration.py; here the claim is the wiring -
         # a rejected declaration still renders and CONF stays undeclared.
         {"zoom_range": {"min": 12, "max": 8}},
         {"zoom_range": {"min": 8.5, "max": 12}},

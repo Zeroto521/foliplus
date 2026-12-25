@@ -81,7 +81,7 @@ SearchControl(
     provider={
         "id": "myapi",
         "base_url": "https://api.example.com",
-        "search": {"url": "/search?q={q}"},
+        "search": {"url": "/search?q={q}", "params": {}},
         "normalize": {
             "suggest": {
                 "$map": {
