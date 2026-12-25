@@ -25,9 +25,9 @@
  * Usage: node script/build/emit-config-schema.mjs [--json <path>] [--out <path>] [--verify]
  *
  * Reads <path> (default: stdin), writes <path> (default:
- * foliplus/js/config-schema.ts). Run by script/build/build.mjs as part of the JS
- * build (with --verify, which never writes); also runnable standalone for
- * local iteration.
+ * foliplus/js/config-schema.ts). The `config-schema-verify` Makefile target runs
+ * it with --verify (which never writes) after the Python dump; the JS build
+ * entry does not run it. Also runnable standalone for local iteration.
  */
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
