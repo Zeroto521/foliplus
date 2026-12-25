@@ -85,6 +85,44 @@ class TestHeatmapControlConstructor:
         with pytest.raises(ValueError, match="method must be one of"):
             HeatmapControl(method="invalid")
 
+    @pytest.mark.parametrize("weight", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_border_weight_raises(self, weight):
+        """The open high end used to admit an infinity as a stroke width."""
+        with pytest.raises(ValueError, match="border_weight must be a number >= 0.0"):
+            HeatmapControl(border_weight=weight)
+
+    @pytest.mark.parametrize("opacity", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_fill_opacity_raises(self, opacity):
+        """``nan`` compares False against every bound, so it used to slip past."""
+        with pytest.raises(
+            ValueError, match="fill_opacity must be a number between 0.0 and 1.0"
+        ):
+            HeatmapControl(fill_opacity=opacity)
+
+    @pytest.mark.parametrize("opacity", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_border_opacity_raises(self, opacity):
+        with pytest.raises(
+            ValueError, match="border_opacity must be a number between 0.0 and 1.0"
+        ):
+            HeatmapControl(border_opacity=opacity)
+
+    def test_border_weight_huge_int_is_still_accepted(self):
+        """The open high end accepted this before, so it still must."""
+        assert HeatmapControl(border_weight=10**400).border_weight == 10**400
+
+    def test_fill_opacity_huge_int_raises_the_ordinary_value_error(self):
+        """A finite value beyond float range is out of range, not an overflow."""
+        with pytest.raises(
+            ValueError, match="fill_opacity must be a number between 0.0 and 1.0"
+        ):
+            HeatmapControl(fill_opacity=10**400)
+
+    def test_num_classes_huge_int_raises_the_ordinary_value_error(self):
+        with pytest.raises(
+            ValueError, match="num_classes must be an int between 2 and 9"
+        ):
+            HeatmapControl(num_classes=10**400)
+
     def test_invalid_agg_raises(self):
         """Invalid agg raises ValueError."""
         with pytest.raises(ValueError, match="agg must be one of"):

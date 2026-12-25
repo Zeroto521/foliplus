@@ -8,6 +8,7 @@ no second table to keep in sync with the signature:
   ``label_format``).
 * ``Annotated[T, Bound(...)]`` — the value must be a real number inside the
   bounds (``zoom``, ``num_classes``, ``quality``, ``opacity``, ``scale``, ...).
+  A non-finite number (``nan``, ``inf``, ``-inf``) is never inside a bound.
 * ``T | None`` — ``None`` is always accepted, ``T`` is validated otherwise.
 
 Only those two explicit forms are enforced. Plain annotations such as ``bool``,
@@ -32,6 +33,7 @@ Python test suite asserts on it.
 
 from __future__ import annotations
 
+import math
 import operator
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -60,6 +62,29 @@ NOUNS: dict[Any, tuple[str, str]] = {
     int: ("an int", "int"),
     float: ("a number", "number"),
 }
+
+
+def _is_non_finite(value: Any) -> bool:
+    """Whether ``value`` is definitely NaN or an infinity.
+
+    Decided by exact equality - ``value != value`` for NaN, and equality against
+    :data:`math.inf` / ``-math.inf`` - rather than :func:`math.isfinite`, because
+    converting an exact number to ``float`` cannot answer the question:
+    ``10**400`` and ``Fraction(10**400)`` raise ``OverflowError`` and a huge
+    ``Decimal`` silently becomes ``inf``, so ``math.isfinite`` would either leak
+    that exception or misjudge a finite value as infinite. ``math.inf`` is only a
+    constant to compare against, so no conversion happens here.
+
+    A value these tests cannot answer (a string, ``None``, a complex) is not
+    called non-finite here: the caller's comparisons own its verdict, and
+    :func:`bound_rule` turns their ``TypeError`` into a failed check.
+    """
+    try:
+        if value != value:
+            return True
+        return bool(value == math.inf or value == -math.inf)
+    except (TypeError, ValueError, ArithmeticError):
+        return False
 
 
 @dataclass(frozen=True)
@@ -97,6 +122,16 @@ class Bound:
     def contains(self, value: Any) -> bool:
         """Whether ``value`` sits inside the bounds.
 
+        A non-finite number is never inside a bound: ``nan`` compares ``False``
+        against every number, so a comparison-only test reports it as inside
+        every range, and an infinity is not a usable number even where the end
+        that would reject it is left open. Non-finiteness is decided exactly
+        (see :func:`_is_non_finite`), so a finite number beyond the float range
+        keeps its exact verdict instead of overflowing. A value that is not a
+        number at all (a string, ``None``) reaches the comparisons below
+        unchanged, and :func:`bound_rule` turns their ``TypeError`` into a
+        failed check.
+
         Parameters
         ----------
         value : int or float
@@ -107,6 +142,8 @@ class Bound:
         bool
             ``True`` when the value satisfies both configured ends.
         """
+        if _is_non_finite(value):
+            return False
         if self.low is not None and (
             value < self.low or (self.exclusive_low and value == self.low)
         ):
@@ -184,9 +221,11 @@ def bound_rule(base: Any, bound: Bound) -> Rule:
     """Build a checker that only accepts numbers inside ``bound``.
 
     For an ``int`` base the value must additionally be integer-like; for a
-    ``float`` base any real number is accepted. A value the bound cannot be
-    compared against (a string, ``None``, ...) is reported as a ``ValueError``
-    rather than leaking the underlying ``TypeError``.
+    ``float`` base any finite real number is accepted — ``nan`` and the
+    infinities are refused by :meth:`Bound.contains`, while a finite value
+    beyond the float range is still judged by its exact comparison. A value the
+    bound cannot be compared against (a string, ``None``, ...) is reported as a
+    ``ValueError`` rather than leaking the underlying ``TypeError``.
     """
     phrase = describe(base, bound)
     needs_int = base is not float
