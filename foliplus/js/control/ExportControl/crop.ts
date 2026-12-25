@@ -130,9 +130,17 @@ const nudgeStart = (m: ExportHost, key: string) => {
         syncFrame = false;
         m.nudgeCropBoxDelta(d.x * CONST.CROP.NUDGE_STEP, d.y * CONST.CROP.NUDGE_STEP);
       } else if (performance.now() - pressTime > CONST.CROP.NUDGE_HOLD_DELAY) {
-        m.nudgeCropBoxDelta(d.x * (accX + perFrame), d.y * (accY + perFrame));
-        accX = (accX + perFrame) % 1;
-        accY = (accY + perFrame) % 1;
+        // Carry the fractional remainder with the sign of the motion. A plain
+        // `(acc + perFrame) % 1` keeps the remainder positive, so `Math.floor`
+        // on the negative directions takes one extra pixel every frame:
+        // left/up moved ~20% faster than right/down.
+        const stepX = accX + d.x * perFrame;
+        const stepY = accY + d.y * perFrame;
+        const dx = Math.trunc(stepX);
+        const dy = Math.trunc(stepY);
+        accX = stepX - dx;
+        accY = stepY - dy;
+        m.nudgeCropBoxDelta(dx, dy);
       }
       // Holding but the gate has not yet passed -> stay put (no per-frame
       // motion). A quick tap therefore yields exactly the single sync step.
