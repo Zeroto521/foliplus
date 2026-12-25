@@ -376,7 +376,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
    * carries the notification; the component owns the wipe.
    *
    * User-added layers are deleted for good: the order-doc node is marked
-   * hidden (orderSuppress), so the registry refuses the id again, and the
+   * tombstone, so the registry refuses the id again, and the
    * per-layer stores that key by layer id — the rename, the label config,
    * the intent row — are pruned. Only a user who pointed at a row and chose
    * "delete" knows the layer is gone for good; per-dimension resets drop one
@@ -387,12 +387,6 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
    * @param {string} id - The layer ID previously passed to registerLayer().
    * @returns {boolean} true if the layer existed, false otherwise.
    */
-  /** Freeze a role's entry order when a folder is about to lose its
-   *  LAST member. Called from the delete path with the
-   *  PRE-removal registry snapshot, so the emptied folder's own branch is part
-   *  of the materialised order. Returns true when a freeze was written to
-   *  the folder layout (the caller persists it). */
-
   const deleteLayer = (id: string): boolean => {
     const layerInfo = host.layerRegistry.get(id);
     if (!layerInfo) return false;
