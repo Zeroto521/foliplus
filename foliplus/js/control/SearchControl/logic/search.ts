@@ -10,7 +10,7 @@ import {
   removePanel,
   renderResults,
 } from "./panel.js";
-import { beginRequest, requestCurrent } from "./request.js";
+import { REQUEST_PATH, beginRequest, requestCurrent } from "./request.js";
 import { type SearchControlCtx, parseCoord } from "./util.js";
 import { fromWgs84, toWgs84 } from "#core/geo/index.js";
 import {
@@ -106,7 +106,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
   recordHistorySearch(ctrl, key, MODE.COORD, coordDisplay, "", wlng, wlat);
   // The gate covers the reverse read too: its late address label must not write
   // history after a newer search or after the control was removed.
-  const reverseSeq = beginRequest(ctrl, "reverse");
+  const reverseSeq = beginRequest(ctrl, REQUEST_PATH.reverse);
   window.foliplus
     .reverseGeocode(
       map,
@@ -116,9 +116,11 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
       ...providerArgs(ctrl.config),
     )
     .then(addr => {
-      if (!requestCurrent(ctrl, "reverse", reverseSeq)) return;
+      if (!requestCurrent(ctrl, REQUEST_PATH.reverse, reverseSeq)) return;
       if (addr) {
-        const entry = ctrl.searchHistory.find(e => e.query === key);
+        const entry = ctrl.searchHistory.find(
+          e => e.type === MODE.COORD && e.query === key,
+        );
         if (entry) {
           entry.addrDisplay = addr;
           saveHistory(ctrl, ctrl.searchHistory);
@@ -145,11 +147,11 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
   });
   // One gate for the whole read: the newest query owns the map, and teardown
   // invalidates the counter so a late response cannot place a pin.
-  const addrSeq = beginRequest(ctrl, "address");
+  const addrSeq = beginRequest(ctrl, REQUEST_PATH.address);
   window.foliplus
     .geocode(map, query, ctrl.config.locale_code, ...providerArgs(ctrl.config))
     .then(result => {
-      if (!requestCurrent(ctrl, "address", addrSeq)) return;
+      if (!requestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
       map.foliplus!.hint.clear(ctrl.config.name);
       if (!result) {
         map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("addr_not_found"), {
@@ -179,7 +181,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
       );
     })
     .catch(() => {
-      if (!requestCurrent(ctrl, "address", addrSeq)) return;
+      if (!requestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
       map.foliplus!.hint.clear(ctrl.config.name);
       map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("addr_error"), {
         duration: HINT_DURATION.LONG,
@@ -347,7 +349,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
   if (ctrl.suggestAbortController) ctrl.suggestAbortController.abort();
   const suggestAbort = new AbortController();
   ctrl.suggestAbortController = suggestAbort;
-  const reqSeq = beginRequest(ctrl, "suggest");
+  const reqSeq = beginRequest(ctrl, REQUEST_PATH.suggest);
 
   // URL construction runs synchronously in the debounce timer, before any
   // promise exists. A provider that throws (or yields no URL) must become a
@@ -374,7 +376,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
       // and the history record each derive from it, converting once at their
       // own boundary (renderSuggestions / cacheSuggestion).
       const results: SuggestItem[] = provider.normalizeSuggest(raw);
-      if (!requestCurrent(ctrl, "suggest", reqSeq)) return;
+      if (!requestCurrent(ctrl, REQUEST_PATH.suggest, reqSeq)) return;
       // Same live-input check as the cache-hit path above, via one helper so
       // the two call sites cannot drift. Silently discarded: the request that
       // retired this panel already ran, so there is nothing to close, and
@@ -407,7 +409,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
     })
     .catch(err => {
       if (err.name === "AbortError") return;
-      if (!requestCurrent(ctrl, "suggest", reqSeq)) return;
+      if (!requestCurrent(ctrl, REQUEST_PATH.suggest, reqSeq)) return;
       try {
         ctrl.log.warn("suggestion fetch failed:", err);
       } finally {

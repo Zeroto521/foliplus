@@ -564,7 +564,7 @@ describe("LayerController", () => {
 
   it("bringLayerToFront is a no-op when the layer already sits at the front", () => {
     // Nothing to move: no reorder, no reprice, no persistence write.
-    const save = vi.spyOn(manager, "saveOrder");
+    const save = vi.spyOn(manager, "reapplyOrder");
     const before = manager.layers.map(l => l.id);
     manager.bringLayerToFront("overlay1");
     expect(manager.layers.map(l => l.id)).toEqual(before);

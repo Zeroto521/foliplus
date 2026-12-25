@@ -39,12 +39,13 @@ const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
     });
   };
 
-  const saveOrder = (): void => {
+  const reapplyOrder = (): void => {
     // The doc is the single order source. The registry is a derived cache, so
     // a raw registry reorder never writes back into the doc; every real order
-    // change goes through applyCommand with its own command. This hook remains as
-    // a commit step for callers that expect a save boundary (it re-applies the
-    // current doc without changing ranks and without a fresh write).
+    // change goes through applyCommand with its own command. Named for what it
+    // does, not for what callers expect: this is the commit step for a caller
+    // that expects a save boundary, and it re-applies the current doc without
+    // changing ranks and without writing a record.
     apply({
       type: COMMAND_TYPES.REAPPLY,
       doc: docOf(),
@@ -101,7 +102,7 @@ const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
 
   return {
     loadSavedOrder,
-    saveOrder,
+    reapplyOrder,
     replaySavedOrder,
     replayStoredState,
     replayStoredStateAll,

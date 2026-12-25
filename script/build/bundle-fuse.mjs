@@ -27,10 +27,13 @@
  *   node script/build/bundle-fuse.mjs --root=<path> ...     # read <path>/foliplus/dist
  *   node script/build/bundle-fuse.mjs --help                # all flags
  *
- * Exit codes (from script/build/bundle-size-lib.mjs):
+ * Exit codes this tool returns (the constants live in
+ * script/build/bundle-size-lib.mjs — that file is the source, and
+ * bundle-fuse.test.ts pins each mapping):
  *   0 = all under cap
  *   1 = fuse tripped, or no bundles found
- *   4 = an artifact has no cap (needs review to add one)
+ *   3 = an artifact has no cap (needs review to add one)
+ * The threshold (2) and no-baseline (4) codes belong to bundle-size-check.
  *
  * This reads the MINIFIED artifacts, so run `npm run build` before invoking
  * it. `npm run build:dev` (what `make test` uses, for the vitest-side

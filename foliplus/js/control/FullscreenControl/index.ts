@@ -2,6 +2,7 @@ import { FULLSCREEN_CHANGE } from "./api.js";
 import { CLASSES, IDENTITY, containerId } from "./const.js";
 import * as SVGs from "./icon.js";
 import {
+  applySiblingVisibility,
   buildFullscreenChangeHandler,
   exitPseudoOnEscape,
   releaseNativeSession,
@@ -132,8 +133,15 @@ const FullscreenControl = defineControl<unknown, ConfigFullscreen>({
     // body-level overlay's host to a container that no longer exists.
     // Cleanups run while the mounting's signal is still live, so the in-flight
     // native paths see a release, not a torn-down map.
+    //
+    // `hide_others` is undone unconditionally: after this control is gone,
+    // nothing else can ever clear the class it put on its siblings, so leaving
+    // them hidden would outlive every session. A native session still running
+    // is not worth keeping them hidden for — the browser's own exit has no
+    // owner here either, so the residue would be permanent.
     this.effect(() => () => {
       releasePseudo(map);
+      applySiblingVisibility(map, container, config, false);
       releaseNativeSession(map);
     });
 

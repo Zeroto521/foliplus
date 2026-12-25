@@ -187,7 +187,7 @@ describe("LayerController", () => {
   it("a raw registry reorder never writes back into the order document", () => {
     // The registry is a derived cache, not a second order source. Moving it
     // directly (an external Leaflet reorder) must leave the persisted doc and
-    // its ranks untouched even if saveOrder is called afterwards.
+    // its ranks untouched even if reapplyOrder is called afterwards.
     manager.registerLayer({ id: "a", name: "A", layer: new window.L.TileLayer() });
     manager.registerLayer({ id: "b", name: "B", layer: new window.L.TileLayer() });
     const before = manager.orderView().rows.overlay.map((r: any) => r.key);
@@ -197,7 +197,7 @@ describe("LayerController", () => {
       manager.layerRegistry.layers.slice().reverse(),
     );
     const spy = vi.spyOn(Storage, "saveRecord");
-    manager.saveOrder();
+    manager.reapplyOrder();
     expect(spy).not.toHaveBeenCalled();
     expect(manager.orderView().rows.overlay.map((r: any) => r.key)).toEqual(before);
     spy.mockRestore();
@@ -753,7 +753,7 @@ describe("LayerController", () => {
         saveState: save,
         invalidateFields: vi.fn(),
       }) as any;
-      // A component clear always unregisters first (saveOrder would otherwise
+      // A component clear always unregisters first (reapplyOrder would otherwise
       // re-insert an id that is still live).
       m.unregisterLayer("H");
 
