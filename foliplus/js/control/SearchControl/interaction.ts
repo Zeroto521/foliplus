@@ -1,7 +1,9 @@
 // SearchControl event binding — standalone functions called with `this` as ctrl.
 import { CLASSES, MODE, PARAM } from "./const.js";
 import {
+  REQUEST_PATH,
   fetchSuggestions,
+  invalidateRequest,
   positionPanel,
   releaseMarkerLayers,
   removePanel,
@@ -111,6 +113,10 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   ctrl.clearBtn.onclick = () => {
     ctrl.inp.value = "";
     releaseMarkerLayers(ctrl);
+    // Clearing abandons the input the in-flight reads were for — same
+    // retirement as a mode switch, so a late result cannot resurrect them.
+    invalidateRequest(ctrl, REQUEST_PATH.address);
+    invalidateRequest(ctrl, REQUEST_PATH.reverse);
     ctrl.inp.focus();
   };
 

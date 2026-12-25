@@ -2,8 +2,10 @@ import { AUTOCOMPLETE, CLASSES, IDENTITY, MODE } from "./const.js";
 import * as SVGs from "./icon.js";
 import { bindEvents, initFromUrl } from "./interaction.js";
 import {
+  REQUEST_PATH,
   destroyControl,
   initDebouncedFetch,
+  invalidateRequest,
   loadHistory,
   releaseMarkerLayers,
   removePanel,
@@ -189,6 +191,11 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     this.inp.value = "";
     releaseMarkerLayers(this);
     if (this.suggestAbortController) this.suggestAbortController.abort();
+    // The mode switch abandons the input the in-flight address/reverse reads
+    // were for: retire their gates so a late result settles inert instead of
+    // flying the map to the abandoned query.
+    invalidateRequest(this, REQUEST_PATH.address);
+    invalidateRequest(this, REQUEST_PATH.reverse);
     this._map.foliplus!.hint.clear(this.config.name);
     removePanel(this);
     this.inp.focus();
