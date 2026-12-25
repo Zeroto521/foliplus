@@ -64,9 +64,9 @@ class MockMap {
     return this;
   }
   _loaded = false;
-  whenReady(cb: () => unknown, ctx?: unknown): this {
+  whenReady(cb: (this: unknown, ev?: unknown) => unknown, ctx?: unknown): this {
     if (this._loaded) {
-      (cb as (this: unknown) => unknown).call(ctx ?? this, { target: this });
+      cb.call(ctx ?? this, { target: this });
     } else {
       this.on("load", cb, ctx);
     }
