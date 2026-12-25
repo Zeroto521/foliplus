@@ -195,6 +195,7 @@
 - `ExportControl` / `HeatmapControl`: a bounded number must be finite — `nan`, `inf` and `-inf` are rejected with the same `ValueError` as an out-of-range value, so `quality`, `scale`, `border_weight`, `border_opacity` and `fill_opacity` can no longer carry a non-finite number into `CONFIG`, while a finite value too large for a float (a huge int, `Fraction` or `Decimal`) keeps its exact range verdict instead of raising `OverflowError` ([#2569](https://github.com/Zeroto521/foliplus/pull/2569))
 - `SearchControl` / `MeasureControl`: switching modes, clearing the input, or removing the control now retires in-flight reads (and a Measure mode switch releases the previous Escape shortcut), so a late result cannot resurrect an abandoned search, write its address to the wrong history entry, or leave a loading hint behind ([#2575](https://github.com/Zeroto521/foliplus/pull/2575))
 - `FullscreenControl`: the toggle's `aria-label` follows its title into and out of fullscreen, and removing the control restores the sibling controls `hide_others` hid, so they no longer stay invisible after the control is gone ([#2582](https://github.com/Zeroto521/foliplus/pull/2582))
+- `LocateControl` / `ScaleControl`: removing the control clears a pending locate's persistent hint and spinner, a locate request now times out after 10 seconds instead of spinning forever on an unanswered permission prompt, and Scale teardown also unbinds the first update parked on the map's load event
 
 ## [v0.4.1] (2026-10-18)
 

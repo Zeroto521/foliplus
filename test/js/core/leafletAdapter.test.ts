@@ -310,6 +310,7 @@ describe("source pins", () => {
       "primeControlMap",
       "refreshAttributions",
       "reinitInteraction",
+      "scaleUpdateFn",
       "setPopupCloseTitle",
     ]);
   });

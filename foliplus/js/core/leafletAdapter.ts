@@ -332,6 +332,22 @@ const primeControlMap = (ctrl: L.Control, map: L.Map): void => {
   Reflect.set(ctrl, "_map", map);
 };
 
+/** The scale control's parked first update, read off its instance.
+ *
+ *  `Control.Scale.onAdd` ends with `map.whenReady(this._update, this)`: on a
+ *  not-yet-loaded map that parks the first `_update` on the map's `load`
+ *  event, and `onRemove` only unbinds `move`/`moveend` — the parked `load`
+ *  listener has no public symmetric off with a context argument in older
+ *  typings, so the scale instance is the only handle that can name it. The
+ *  probe returns the live `_update` function (or null when absent) so the
+ *  caller can `map.off("load", fn, ctrl)`. */
+type ScaleInternals = { _update?: () => void };
+
+const scaleUpdateFn = (ctrl: ScaleInternals): (() => void) | null => {
+  const fn = ctrl._update;
+  return typeof fn === "function" ? fn : null;
+};
+
 export {
   attributionEntries,
   destroyPane,
@@ -349,6 +365,7 @@ export {
   layerMap,
   layerUrl,
   primeControlMap,
+  scaleUpdateFn,
   refreshAttributions,
   reinitInteraction,
   setPopupCloseTitle,
