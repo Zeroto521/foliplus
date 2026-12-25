@@ -2,10 +2,10 @@
 import { CLASSES, MODE, PARAM } from "./const.js";
 import {
   fetchSuggestions,
+  invalidateRequest,
   positionPanel,
   releaseMarkerLayers,
   removePanel,
-  retireRequest,
   searchAddress,
   searchCoord,
 } from "./logic/index.js";
@@ -114,8 +114,8 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
     releaseMarkerLayers(ctrl);
     // Clearing abandons the input the in-flight reads were for — same
     // retirement as a mode switch, so a late result cannot resurrect them.
-    retireRequest(ctrl, "address");
-    retireRequest(ctrl, "reverse");
+    invalidateRequest(ctrl, "address");
+    invalidateRequest(ctrl, "reverse");
     ctrl.inp.focus();
   };
 

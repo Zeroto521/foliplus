@@ -4,10 +4,10 @@ import { bindEvents, initFromUrl } from "./interaction.js";
 import {
   destroyControl,
   initDebouncedFetch,
+  invalidateRequest,
   loadHistory,
   releaseMarkerLayers,
   removePanel,
-  retireRequest,
 } from "./logic/index.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
@@ -193,8 +193,8 @@ class SearchControl extends defineControl<unknown, ConfigSearch>({
     // The mode switch abandons the input the in-flight address/reverse reads
     // were for: retire their gates so a late result settles inert instead of
     // flying the map to the abandoned query.
-    retireRequest(this, "address");
-    retireRequest(this, "reverse");
+    invalidateRequest(this, "address");
+    invalidateRequest(this, "reverse");
     this._map.foliplus!.hint.clear(this.config.name);
     removePanel(this);
     this.inp.focus();

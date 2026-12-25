@@ -209,7 +209,7 @@ describe("request gates — retired and superseded branches", () => {
       clearBtn: undefined,
     });
 
-    expect(() => destroyControl(ctrl)).not.toThrow();
+    destroyControl(ctrl);
     // The absent-field steps are skipped silently, not reported as failures:
     // a half-built control is a supported teardown shape, not an error.
     expect(warn).not.toHaveBeenCalled();

@@ -55,7 +55,7 @@ const requestCurrent = (gates: RequestGates, path: RequestPath, seq: number): bo
  * read", so its late result must settle inert while the control stays live
  * for the next query.
  */
-const retireRequest = (gates: RequestGates, path: RequestPath): void => {
+const invalidateRequest = (gates: RequestGates, path: RequestPath): void => {
   gates[REQUEST_SEQ_FIELD[path]] = seqOf(gates, path) + 1;
 };
 
@@ -67,5 +67,5 @@ const invalidateRequests = (gates: RequestGates): void => {
   }
 };
 
-export { beginRequest, invalidateRequests, requestCurrent, retireRequest };
+export { beginRequest, invalidateRequests, requestCurrent, invalidateRequest };
 export type { RequestGates };
