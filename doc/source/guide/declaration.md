@@ -4,7 +4,7 @@ foliplus layers carry a per-layer `foliplus={...}` declaration namespace on
 the layer itself. The namespace is a plain mapping of declaration keys; each
 key tunes one aspect of how the layer behaves in a {class}`~foliplus.LayerControl`
 panel — a visibility window, a folder, a value-based fill, a text label, a
-filter, a border default, a marker chassis colour or a marker icon pixel size.
+filter, a border default, a marker chassis color or a marker icon pixel size.
 
 Every key is **optional** and **additive**: a layer that declares nothing
 behaves exactly as it did before the key existed. A declaration that is
@@ -15,14 +15,14 @@ instead of taking the page down.
 :::{note}
 
 The namespace is read two ways. `zoom_range`, `folder`, `label` and
-`filter` are normalised on the Python side into the panel's CONF facts
+`filter` are normalized on the Python side into the panel's CONF facts
 (`data[].zoom_range`, `data[].folder`, `data[].label` and `data[].filter`).
 `fill`, `border`, `marker_color`, `icon_size`, `opacity`,
 `icon` and `marker` are consumed by the JavaScript panel straight off
 `layer.options.foliplus`; Python validates their shape and warns once at
 collection time so a malformed declaration is reported where it was
 written, and the JavaScript side owns the runtime verdict (for example the
-marker-colour preset vocabulary).
+marker-color preset vocabulary).
 
 :::
 
@@ -57,7 +57,7 @@ The attribute channel wins when present; the options channel is the fallback.
 
 ## Declaration keys
 
-The recognised keys are:
+The recognized keys are:
 
 <!-- declaration-keys-start -->
 <!-- prettier-ignore -->
@@ -104,7 +104,7 @@ gdf.explore(foliplus={"zoom_range": {"min": 8, "max": 12}})
 (the `min`/`max` endpoints may be a numpy or pandas integer scalar). Both
 are required; `min <= max`.
 
-**Behaviour**: the layer is visible between `min` and `max` inclusive.
+**Behavior**: the layer is visible between `min` and `max` inclusive.
 A user's stored range always wins over the declaration. When the declaration
 is unusable (a non-integer endpoint, an inverted range, an unknown key), it
 warns once and is ignored — the visibility policy stays unconstrained.
@@ -120,9 +120,9 @@ gdf.explore(foliplus={"folder": "底图"})
 ```
 
 **Shape**: a non-empty string, at most 64 Unicode code points after
-normalisation.
+normalization.
 
-**Behaviour**: the layer's row appears inside the named folder. Two layers
+**Behavior**: the layer's row appears inside the named folder. Two layers
 declaring the same folder name in the same role are grouped into one folder —
 a grouping intent, never a conflict. Folder names group case-insensitively
 after whitespace folding, so `"Basemap"`, `"basemap"` and `"BASE MAP"`
@@ -197,12 +197,12 @@ LayerControl(
 **Shape**: a mapping keyed by role (`"base"` / `"overlay"`), each value a list
 of entries. An entry is `{"name": <str>, "folded": <bool>}`; only `name` is
 required (a non-empty string, at most 64 Unicode code points after
-normalisation), `folded` defaults to `False` (expanded). v1 understands those
+normalization), `folded` defaults to `False` (expanded). v1 understands those
 two keys only — an unknown key rejects the whole entry with a one-time warning.
 Declarations of the same name within one role merge: the display name keeps the
 first spelling, `folded` is last-wins.
 
-**Behaviour**:
+**Behavior**:
 
 - A folder that layers claim but `folders=` does not mention still exists — it
   simply starts expanded (the built-in default).
@@ -304,7 +304,7 @@ folium.FeatureGroup(
 `foliplus=` lands on that layer; it does not construct a container layer, which is
 why a container example cannot be written with `explore` alone.
 
-**Behaviour**:
+**Behavior**:
 
 - A container row's facts come from the container's own block — its `label`,
   `filter`, `zoom_range` and other keys describe the container row, never its
@@ -330,7 +330,7 @@ why a container example cannot be written with `explore` alone.
 ## `fill` — value-based or solid fill
 
 Declares the layer's fill default: either a value-based classification or a
-single solid colour with an opacity.
+single solid color with an opacity.
 
 ```python
 # value-based fill: classify each feature by a field and paint it from a palette
@@ -343,7 +343,7 @@ gdf.explore(foliplus={"fill": {"mode": "solid", "color": "#ff0000", "opacity": 0
 **Shape**: a **flat** mapping. A declaration names at most one mode: naming
 `field` means value-based fill, naming `color` / `opacity` means solid
 fill, and `mode` says which one explicitly — `"solid"`, `"value"` or
-`"original"`. Naming neither a field nor a colour/opacity nor a mode drops
+`"original"`. Naming neither a field nor a color/opacity nor a mode drops
 the declaration. The old nested `fill.ramp` shell is cancelled — it is now
 an unknown key and ignored with a one-time warning.
 
@@ -355,21 +355,21 @@ an unknown key and ignored with a one-time warning.
 | `method`  | `jenks`                                                          | `jenks` / `quantile` / `equal` / `heads` |
 | `classes` | `6`                                                              | integer from 2 to 9                      |
 | `scheme`  | `Viridis` (`Set3` for a category)                                | palette name                             |
-| `color`   | the author's own colour                                          | solid-mode fill colour (CSS hex)         |
+| `color`   | the author's own color                                          | solid-mode fill color (CSS hex)         |
 | `opacity` | the author's own opacity                                         | fill opacity from 0 to 1, on every mode  |
 
-**Behaviour**: a value declaration classifies each feature by the field at
-load — it does not flatten the layer to a single colour. A solid declaration
-paints the one colour and opacity at load instead, and the solid row opens on
+**Behavior**: a value declaration classifies each feature by the field at
+load — it does not flatten the layer to a single color. A solid declaration
+paints the one color and opacity at load instead, and the solid row opens on
 those values. The panel row opens on the declaration and Reset returns to it.
 A user's stored mode always wins. When the declaration is invalid, it degrades
 key by key (each rejected key warns once, the rest survives); a declaration
-that contradicts itself (a value field with a solid colour, or the reverse)
+that contradicts itself (a value field with a solid color, or the reverse)
 drops whole. A declaration whose value column the data no longer offers steps
 aside whole and falls back to the per-feature paint / built-in.
 
 Value-based fill needs an areal geometry. Polygons, MultiPolygons, Rectangles
-and circles repaint by value; a PolyLine takes a stroke colour instead; a
+and circles repaint by value; a PolyLine takes a stroke color instead; a
 marker is an icon and has no fill to repaint.
 
 (label)=
@@ -388,12 +388,12 @@ turns the labels on. The optional keys:
 | Key       | Default                    | Meaning                                       |
 | --------- | -------------------------- | --------------------------------------------- |
 | `format`  | `auto`                     | `auto` / `int` / `comma` / `percent`          |
-| `color`   | `#ffffff`                  | hex only; `#rgb` normalised to `#rrggbb`      |
+| `color`   | `#ffffff`                  | hex only; `#rgb` normalized to `#rrggbb`      |
 | `size`    | `11` px                    | clamped to 6-32 px                            |
 | `collide` | page-level `label_collide` | whether labels take part in overlap avoidance |
 | `show`    | `True` once field declared | explicit on/off                               |
 
-**Behaviour**: declaring a field turns the layer's labels on (the built-in
+**Behavior**: declaring a field turns the layer's labels on (the built-in
 default is off). An explicit `show: false` names a field for the panel's
 starting point while keeping the map clean. Labels from different layers never
 avoid each other — the layers are stacked, so an upper layer simply covers the
@@ -404,8 +404,8 @@ row: a container row does not inherit a child's `label` block, and a child does
 not inherit its container's. To give a layer inside a container its own label
 defaults, declare them on that layer (see the container example above).
 
-The block is normalised once on the Python side and the panel reads the
-normalised record from CONF (not the raw namespace). A wrong type, an unknown
+The block is normalized once on the Python side and the panel reads the
+normalized record from CONF (not the raw namespace). A wrong type, an unknown
 key or an unknown `format` warns once and is ignored; a `color` that is not a
 hex warns and is ignored (a valid `#rgb` is expanded to `#rrggbb`); a `size`
 outside 6-32 px warns and is clamped into that range. The rest of the block
@@ -434,7 +434,7 @@ feature property) plus exactly one of the two forms:
 | range | `min`, `max`                 | only values in [min, max] are shown |
 | enum  | `values` (a list of strings) | only values in the list are shown   |
 
-**Behaviour**: the layer starts filtered. A declaration without a usable
+**Behavior**: the layer starts filtered. A declaration without a usable
 `field`, with both `values` and `min`/`max`, or with an empty list
 warns once and is ignored — the layer starts unfiltered, never
 filtered-to-empty. An inverted range (`min > max`) is also ignored.
@@ -451,7 +451,7 @@ in `values` surfaces at runtime rather than at declaration time.
 
 ## `border` — border default mode and stroke
 
-Declares the border mode default for the layer, and the solid stroke's colour
+Declares the border mode default for the layer, and the solid stroke's color
 and width: the panel and the map read them as read-time defaults under the
 user's stored choice.
 
@@ -479,7 +479,7 @@ A `follow_fill` shell never carries a field; a `value` mode requires a
 field; `color` is a solid-mode value (CSS hex) and `weight` is a positive
 stroke width in pixels that rides every mode.
 
-**Behaviour**: a usable declaration paints the border in the declared mode by
+**Behavior**: a usable declaration paints the border in the declared mode by
 default — a solid declaration's `color` / `weight` are also the border
 row's read-time defaults, so Reset returns to them. When the declaration is
 invalid it warns once and is ignored — the border stays on its derived
@@ -489,9 +489,9 @@ default (original/solid). The flat value form reuses the same schema as
 
 (marker_color)=
 
-## `marker_color` — marker chassis colour
+## `marker_color` — marker chassis color
 
-Declares the marker chassis colour: either one of the 19 awesome-markers sprite
+Declares the marker chassis color: either one of the 19 awesome-markers sprite
 preset names, or a CSS hex.
 
 ```python
@@ -499,24 +499,24 @@ gdf.explore(foliplus={"marker_color": "red"})
 gdf.explore(foliplus={"marker_color": "#00A6A6"})
 ```
 
-**Shape**: a non-empty string naming one of the 19 preset chassis colours
+**Shape**: a non-empty string naming one of the 19 preset chassis colors
 (`red`, `darkred`, `lightred`, `orange`, `beige`, `green`,
 `darkgreen`, `lightgreen`, `blue`, `darkblue`, `lightblue`,
 `purple`, `darkpurple`, `pink`, `cadetblue`, `white`, `gray`,
 `lightgray`, `black`), or a CSS hex (`#rgb` / `#rrggbb`).
 
-**Behaviour**: the marker chassis paints in the preset colour, or directly in a
+**Behavior**: the marker chassis paints in the preset color, or directly in a
 declared hex (`#rgb` is expanded to `#rrggbb` and lowercased). A non-string or
 blank name warns once and is ignored. Whether a name is one of the runtime's
 presets (or a valid hex) is the JavaScript reader's verdict — an unknown preset
 name or a malformed hex warns once and degrades to the derived default (the
-panel's built-in blue), never an unvalidated colour.
+panel's built-in blue), never an unvalidated color.
 
 A hex is distinct from the folium `Icon(color='#00A6A6')` kwarg (folium
 `>=1.0.0`; earlier releases only accept the preset names and warn on a hex):
 that kwarg paints the author's icon directly, while `marker_color` is the
 `foliplus={}` declaration read-time default a panel pick and Reset return to.
-When both are present the author's painted colour wins (the declaration is the
+When both are present the author's painted color wins (the declaration is the
 lower-priority default).
 
 :::{note}
@@ -540,7 +540,7 @@ gdf.explore(foliplus={"icon_size": 50})
 
 **Shape**: a positive whole number of pixels.
 
-**Behaviour**: the marker icon scales to the declared size. A non-integer,
+**Behavior**: the marker icon scales to the declared size. A non-integer,
 non-finite, zero, negative or boolean value warns once and is ignored — the
 marker keeps its built-in pixel size rather than scaling to a value the author
 never saw validated. folium's {class}`Icon` exposes no pixel-size channel, so
@@ -575,16 +575,16 @@ The declaration is a UI default for the panel's slider.
 
 (icon_face)=
 
-## `icon` / `marker` face — glyph, colour and alpha
+## `icon` / `marker` face — glyph, color and alpha
 
 The `icon` face declaration sets the marker **icon face** as read-time defaults:
 `glyph` (a FontAwesome name), `color` (a CSS hex for the glyph) and
 `colorOpacity` (a 0-100 integer percent, the glyph alpha). The `marker` face
 declaration carries the **chassis** alpha only (`colorOpacity`); the chassis
-colour is the `marker_color` key's business.
+color is the `marker_color` key's business.
 
 Both spellings of the multi-word sub-key are accepted — `colorOpacity` and
-the Python `color_opacity` — and both sides normalise to `colorOpacity`
+the Python `color_opacity` — and both sides normalize to `colorOpacity`
 (folium camelizes every option key at render time, so a rendered map only ever
 carries the camelCase form; the snake spelling is accepted for hand-built
 namespaces). The accepted sub-keys are exactly:
@@ -592,7 +592,7 @@ namespaces). The accepted sub-keys are exactly:
 | Face     | Sub-key        | Type         | Meaning                 |
 | -------- | -------------- | ------------ | ----------------------- |
 | `icon`   | `glyph`        | str          | FontAwesome glyph name. |
-| `icon`   | `color`        | str (`#hex`) | Glyph colour.           |
+| `icon`   | `color`        | str (`#hex`) | Glyph color.           |
 | `icon`   | `colorOpacity` | int 0-100    | Glyph alpha.            |
 | `marker` | `colorOpacity` | int 0-100    | Marker chassis alpha.   |
 
@@ -607,7 +607,7 @@ gdf.explore(
 
 Like the whole-layer `opacity` these are **read-time defaults** (the row
 starts there and Reset returns to it), never draw overrides: the glyph and
-colour drawn on the map are what the author's {class}`folium.Icon` paints
+color drawn on the map are what the author's {class}`folium.Icon` paints
 until the user writes one — a declared value is not re-painted on attach. A
 user's panel pick always wins over the declaration; a declaration beats the
 author's drawn value in the panel row and reset chain.
@@ -622,7 +622,7 @@ rather than either host's default — the C0 controls U+0009-U+000D, the separat
 U+001C-U+001F and U+0085, U+0020, U+00A0, U+1680, U+2000-U+200A, U+2028/U+2029,
 U+202F, U+205F, U+3000 and U+FEFF (a BOM pasted from a CSV). That union is what
 makes a value pasted from rich text or CJK input accepted identically on both
-stacks; it is the only trim on the colour path (no host `strip()` follows it). A
+stacks; it is the only trim on the color path (no host `strip()` follows it). A
 declared `null` sub-key value is unusable and warns on both sides, never
 silently "not declared". When a sub-key is written twice the
 **first** occurrence decides —
@@ -649,7 +649,7 @@ The marker **icon source** — the shape drawn on the map — is declared on the
 marker's own {class}`folium.Icon` (or a Leaflet {class}`L.divIcon`). The
 panel reads it as the layer's "author icon" and offers three sources:
 
-The glyph, its colour and its alpha can ALSO be declared as read-time
+The glyph, its color and its alpha can ALSO be declared as read-time
 **panel defaults** in the `foliplus` namespace ({ref}`icon_face`); the
 drawn source above stays the look on the map until the user writes a panel
 value, and Reset returns to the declared default when one exists.
@@ -709,5 +709,5 @@ registered CSS class names. Any other class name degrades to the FontAwesome
 glyph, never an arbitrary CSS class.
 
 The panel's icon picker exposes all three sources; a URL source hides the
-colour rows (an `<img>` cannot inherit colour, and the divIcon paints only
+color rows (an `<img>` cannot inherit color, and the divIcon paints only
 its plain-text glyph).
