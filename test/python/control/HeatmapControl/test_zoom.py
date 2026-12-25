@@ -53,7 +53,7 @@ def test_numpy_integer_bounds_are_accepted_as_plain_ints():
     [
         # One shape per failure class: ordering, endpoint type, structure. The
         # full per-reason matrix (and its exact wording) is pinned on the reader
-        # in test/python/test__declaration.py; here the claim is the wiring -
+        # in test/python/_declaration/test__declaration.py; here the claim is the wiring -
         # a rejected declaration still renders and CONF stays null.
         {"min": 12, "max": 8},
         {"min": 8.5, "max": 12},

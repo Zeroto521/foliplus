@@ -19,7 +19,7 @@ The JS mirror is readDeclaredLabel in
 foliplus/js/control/LayerControl/label/index.ts (it reads this record rather
 than picking fields): a key accepted here must be one the label manager
 consumes, and the format literals / size bounds below must stay in step with
-NUMBER_FORMAT (platform/format.ts) and LABEL_SIZE (ui/form.ts), or the same
+NUMBER_FORMAT (platform/format.ts) and LABEL_SIZE (ui/form/form.ts), or the same
 declaration would be valid in one channel and ignored in the other.
 """
 
@@ -47,7 +47,7 @@ NumberFormat = Literal["auto", "int", "comma", "percent"]
 NUMBER_FORMATS: tuple[str, ...] = get_args(NumberFormat)
 
 #: The label font-size bounds in px. Mirrors LABEL_SIZE in
-#: foliplus/js/ui/form.ts (the style panel's number input and the shared
+#: foliplus/js/ui/form/form.ts (the style panel's number input and the shared
 #: clampLabelSize); a declared size outside them is clamped, not dropped, so
 #: the behaviour matches the panel's own input clamp while the author is told.
 LABEL_SIZE_MIN = 6
