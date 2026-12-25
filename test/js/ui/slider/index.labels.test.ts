@@ -68,7 +68,7 @@ describe("Slider width-adaptive end numbers", () => {
   const measure = (slider: Slider): void =>
     (slider as unknown as { measureValuesFit: () => void }).measureValuesFit();
 
-  it("centres a narrow number and clamps a wider one", () => {
+  it("centers a narrow number and clamps a wider one", () => {
     // The alignment rule keys on RENDERED width vs the thumb: a label no wider
     // than the thumb ("0") stays dot-centred (its centre on the parked dot's
     // centre); a label wider than the thumb ("100") clamps to the control's
@@ -93,7 +93,7 @@ describe("Slider width-adaptive end numbers", () => {
     expect(maxEl.classList.contains("is-edge")).toBe(true);
   });
 
-  it("centres a narrow min and clamps a long max", () => {
+  it("centers a narrow min and clamps a long max", () => {
     // A label no wider than the thumb ("0") stays dot-centred; a long bound
     // clamps to its control edge (truncating inward).
     const { host } = make({
@@ -113,7 +113,7 @@ describe("Slider width-adaptive end numbers", () => {
     expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
   });
 
-  it("keeps a narrow label centred whatever the row's width", () => {
+  it("keeps a narrow label centered whatever the row's width", () => {
     // The row's width never decides a narrow label's alignment: a label no
     // wider than the thumb stays dot-centred on a narrow and a wide row
     // alike, while a wider label ("100") clamps the same way.
@@ -335,8 +335,8 @@ describe("Slider width-adaptive current label", () => {
     (slider as unknown as { measureValuesFit: () => void }).measureValuesFit();
   const positionCurrent = (slider: Slider): void =>
     (slider as unknown as { positionCurrent: () => void }).positionCurrent();
-  const dotCentre = (slider: Slider): number | null =>
-    (slider as unknown as { currentDotCentre: () => number | null }).currentDotCentre();
+  const dotCenter = (slider: Slider): number | null =>
+    (slider as unknown as { currentDotCenter: () => number | null }).currentDotCenter();
   const measureCurrent = (slider: Slider): void =>
     (slider as unknown as { measureCurrentFit: () => void }).measureCurrentFit();
 
@@ -381,13 +381,13 @@ describe("Slider width-adaptive current label", () => {
     // The constructor sync runs before the panel has laid the row out, so
     // both the row and the dot report zero width. The label must keep the
     // CSS row-centre default rather than pinning to a fabricated 0.
-    expect(dotCentre(sliderOf(host)!)).toBeNull();
+    expect(dotCenter(sliderOf(host)!)).toBeNull();
     positionCurrent(sliderOf(host)!);
     expect(cur.style.left).toBe("");
     // Once the row reports real geometry the same label lands on its dot.
     stubRow(host, 160);
     stubDot(host, 80);
-    expect(dotCentre(sliderOf(host)!)).toBe(80);
+    expect(dotCenter(sliderOf(host)!)).toBe(80);
     positionCurrent(sliderOf(host)!);
     expect(cur.style.left).toBe("80px");
   });
