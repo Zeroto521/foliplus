@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import inspect
+import json
 from decimal import Decimal
 from fractions import Fraction
 from typing import Annotated, Literal
 
 import pytest
 
+import foliplus
 from foliplus._validate import (
     Bound,
     _is_non_finite,
@@ -412,3 +414,89 @@ class TestValidate:
 
         assert fn.__name__ == "fn"
         assert inspect.signature(fn) == inspect.signature(fn.__wrapped__)
+
+
+#: Every constructor parameter whose annotation carries a ``Bound``, paired with
+#: a value of a type the rule accepts but ``json`` cannot write.
+NON_NATIVE_CASES = [
+    ("ExportControl", "quality", "fraction", (1, 2)),
+    ("ExportControl", "quality", "np.float32", 0.5),
+    ("ExportControl", "scale", "fraction", (3, 2)),
+    ("ExportControl", "scale", "np.float32", 2.0),
+    ("ExportControl", "timeout", "np.int64", 100),
+    ("HeatmapControl", "border_weight", "np.float32", 2.0),
+    ("HeatmapControl", "border_weight", "fraction", (3, 2)),
+    ("HeatmapControl", "border_opacity", "fraction", (9, 10)),
+    ("HeatmapControl", "fill_opacity", "np.float32", 0.7),
+    ("HeatmapControl", "label_size", "np.int64", 11),
+    ("HeatmapControl", "num_classes", "np.int64", 6),
+    ("LocateControl", "zoom", "np.int64", 15),
+    ("SearchControl", "zoom", "np.int64", 15),
+]
+
+
+def _accepted(kind: str, payload: object) -> object:
+    """Build one value of a type the bound accepts but ``json`` cannot write."""
+    if kind == "fraction":
+        numerator, denominator = payload  # type: ignore[misc]
+        return Fraction(numerator, denominator)
+    numpy = pytest.importorskip("numpy")
+    return getattr(numpy, kind.removeprefix("np."))(payload)
+
+
+class TestJsonNativeValues:
+    """An accepted value must also survive ``CONFIG`` serialization.
+
+    ``json.dumps`` writes only the native types, so a numpy scalar or a
+    ``Fraction`` that ``@validate`` let through used to fail later, inside the
+    renderer, with a ``TypeError`` that never mentioned the parameter.
+    """
+
+    @pytest.mark.parametrize(
+        ("owner", "name", "kind", "payload"),
+        NON_NATIVE_CASES,
+        ids=[f"{case[0]}.{case[1]}-{case[2]}" for case in NON_NATIVE_CASES],
+    )
+    def test_a_non_native_number_is_stored_native(self, owner, name, kind, payload):
+        control = getattr(foliplus, owner)(**{name: _accepted(kind, payload)})
+        stored = getattr(control, name)
+        assert type(stored) is float or type(stored) is int
+        # A Fraction becomes a float, so compare in float space: ``0.9`` is not
+        # exactly ``Fraction(9, 10)`` and the conversion is documented as lossy.
+        assert stored == float(_accepted(kind, payload))
+        json.dumps(control._build_config())
+
+    def test_the_decorator_normalizes_a_float_bound(self):
+        @validate
+        def fn(*, quality: Annotated[float, Bound(0.0, 1.0)] = 0.5) -> float:
+            return quality
+
+        assert type(fn(quality=Fraction(1, 2))) is float
+
+    def test_the_decorator_normalizes_an_int_bound(self):
+        @validate
+        def fn(*, zoom: Zoom = 15) -> int:
+            return zoom
+
+        assert type(fn(zoom=_Indexable(15))) is int
+
+    def test_a_bool_stays_a_bool(self):
+        """``bool`` is a JSON literal of its own, so it is not rewritten."""
+
+        @validate
+        def fn(*, zoom: Zoom = 15) -> int:
+            return zoom
+
+        assert fn(zoom=True) is True
+
+    def test_a_fraction_too_large_for_a_float_is_a_value_error(self):
+        """A finite value ``float`` cannot carry is refused, never an overflow."""
+
+        @validate
+        def fn(
+            *, scale: Annotated[float, Bound(0.0, None, exclusive_low=True)] = 1.0
+        ) -> float:
+            return scale
+
+        with pytest.raises(ValueError, match="scale must be"):
+            fn(scale=Fraction(10**400))
