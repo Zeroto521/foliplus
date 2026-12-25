@@ -197,6 +197,7 @@
 - `ExportControl` / `HeatmapControl` / `LocateControl` / `SearchControl`: a bounded constructor parameter stores what `CONFIG` can serialize — a numpy scalar or `Fraction` is normalized to `float` / `int` at construction instead of failing during render, while a value that is already native (`bool`, a plain `int` or `float`) is left unchanged ([#2579](https://github.com/Zeroto521/foliplus/pull/2579))
 - `FullscreenControl`: the toggle's `aria-label` follows its title into and out of fullscreen, and removing the control restores the sibling controls `hide_others` hid, so they no longer stay invisible after the control is gone ([#2582](https://github.com/Zeroto521/foliplus/pull/2582))
 - ExportControl: holding an arrow key while cropping moves the box at the same speed in every direction — the left/up accumulator no longer floors one extra pixel per frame, so a held key no longer drifts ~20% faster to the left/up ([#2583](https://github.com/Zeroto521/foliplus/pull/2583))
+- `ExportControl`: an SVG marked `data-foliplus-export="exclude"` — on the `<svg>` itself, a wrapper ancestor, or the pane — is no longer exported, matching the canvas/marker passes; marked descendants inside an exported SVG are still pruned and unmarked content is unchanged
 
 ## [v0.4.1] (2026-10-18)
 

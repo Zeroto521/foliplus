@@ -264,6 +264,89 @@ describe("renderPaneSVG", () => {
     expect(byClass.parentNode).toBe(svg);
   });
 
+  it("excludes an svg root marked on itself (both carriers) but keeps an unmarked sibling", async () => {
+    const ctx = makeMockCtx();
+    const p = pane();
+    const byAttr = document.createElementNS(NS, "svg");
+    pinBox(byAttr, 0, 0, 200, 200);
+    byAttr.setAttribute("data-foliplus-export", "exclude");
+    const byAttrPath = document.createElementNS(NS, "path");
+    byAttrPath.setAttribute("d", "M 1 1 L 2 1 L 2 2 Z");
+    byAttr.appendChild(byAttrPath);
+    const byClass = document.createElementNS(NS, "svg");
+    pinBox(byClass, 0, 0, 200, 200);
+    byClass.classList.add("foliplus-skip-export");
+    const byClassPath = document.createElementNS(NS, "path");
+    byClassPath.setAttribute("d", "M 3 3 L 4 3 L 4 4 Z");
+    byClass.appendChild(byClassPath);
+    const kept = document.createElementNS(NS, "svg");
+    pinBox(kept, 0, 0, 200, 200);
+    const keptPath = document.createElementNS(NS, "path");
+    keptPath.setAttribute("d", "M 20 20 L 180 20 L 180 180 L 20 180 Z");
+    kept.appendChild(keptPath);
+    p.append(byAttr, byClass, kept);
+    const srcs = captureSources();
+    stubLoad();
+
+    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+
+    expect(ctx.drawImage).toHaveBeenCalledTimes(1);
+    expect(srcs).toHaveLength(1);
+    expect(srcs[0]).toContain("L 180 180");
+    expect(srcs[0]).not.toContain("M 1 1");
+    expect(srcs[0]).not.toContain("M 3 3");
+    // Live DOM is untouched: pruning never mutates the preview.
+    expect(byAttr.parentNode).toBe(p);
+    expect(byClass.parentNode).toBe(p);
+  });
+
+  it("excludes an svg under a marked ancestor, including a marked pane", async () => {
+    const ctx = makeMockCtx();
+    const p = pane();
+    const markedWrapper = document.createElement("div");
+    markedWrapper.setAttribute("data-foliplus-export", "exclude");
+    const underWrapper = document.createElementNS(NS, "svg");
+    pinBox(underWrapper, 0, 0, 200, 200);
+    const underPath = document.createElementNS(NS, "path");
+    underPath.setAttribute("d", "M 5 5 L 195 5 L 195 195 L 5 195 Z");
+    underWrapper.appendChild(underPath);
+    markedWrapper.appendChild(underWrapper);
+    const kept = document.createElementNS(NS, "svg");
+    pinBox(kept, 0, 0, 200, 200);
+    const keptPath = document.createElementNS(NS, "path");
+    keptPath.setAttribute("d", "M 20 20 L 180 20 L 180 180 L 20 180 Z");
+    kept.appendChild(keptPath);
+    p.append(markedWrapper, kept);
+    const srcs = captureSources();
+    stubLoad();
+
+    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+
+    expect(ctx.drawImage).toHaveBeenCalledTimes(1);
+    expect(srcs[0]).toContain("L 180 180");
+    expect(srcs[0]).not.toContain("L 195 5");
+
+    // The pane itself marked: every svg below it is excluded.
+    const ctx2 = makeMockCtx();
+    const p2 = pane();
+    p2.setAttribute("data-foliplus-export", "exclude");
+    const svg2 = document.createElementNS(NS, "svg");
+    pinBox(svg2, 0, 0, 200, 200);
+    const path2 = document.createElementNS(NS, "path");
+    path2.setAttribute("d", "M 20 20 L 180 20 L 180 180 L 20 180 Z");
+    svg2.appendChild(path2);
+    p2.appendChild(svg2);
+    const load2 = stubLoad();
+    load2.mockClear();
+    const srcs2 = captureSources();
+
+    await renderPaneSVG(mount(p2), positionedRC(1000, 1000, ctx2), p2);
+
+    expect(load2).not.toHaveBeenCalled();
+    expect(ctx2.drawImage).not.toHaveBeenCalled();
+    expect(srcs2).toHaveLength(0);
+  });
+
   it("injects xmlns into the serialised source when the SVG was created without a namespace", async () => {
     const ctx = makeMockCtx();
     const p = pane();
