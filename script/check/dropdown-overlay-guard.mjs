@@ -131,9 +131,12 @@ const findOverlayContractViolations = (
     const content = fs.readFileSync(file, "utf8");
     // Cheap text prefilter before the AST (see canHoldViolation): all three
     // rules need either the `createDropdown` callee or an `overlay ?` token,
-    // and a comment can split the latter. Without it the guard parses all 318
-    // production modules, which is why it could exceed even its own 60 s budget
-    // under coverage on a loaded host (only 10 files pass the filter).
+    // and a comment can split the latter. Without it the guard parses every
+    // production module under foliplus/js, which is why it could exceed
+    // even its own 60 s budget under coverage on a loaded host (only a
+    // handful of files pass the filter — do not pin the current pass count
+    // here; it drifts as dropdown sites come and go. The old "318 modules /
+    // 10 files" was stale within one audit cycle on both numbers).
     if (!canHoldViolation(content)) {
       continue;
     }
