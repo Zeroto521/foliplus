@@ -12,6 +12,7 @@ export {
 } from "./search.js";
 
 export { destroyControl } from "./lifecycle.js";
+export { retireRequest } from "./request.js";
 export { releaseMarkerLayers } from "./owned.js";
 
 export {

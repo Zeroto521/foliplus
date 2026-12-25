@@ -49,6 +49,16 @@ const beginRequest = (gates: RequestGates, path: RequestPath): number => {
 const requestCurrent = (gates: RequestGates, path: RequestPath, seq: number): boolean =>
   !gates.disposed && seqOf(gates, path) === seq;
 
+/**
+ * Retire an in-flight read on one path without disposing the control: a mode
+ * switch or a clear button means "the user left the input that started this
+ * read", so its late result must settle inert while the control stays live
+ * for the next query.
+ */
+const retireRequest = (gates: RequestGates, path: RequestPath): void => {
+  gates[REQUEST_SEQ_FIELD[path]] = seqOf(gates, path) + 1;
+};
+
 /** Teardown: retire every in-flight request and mark the control disposed. */
 const invalidateRequests = (gates: RequestGates): void => {
   gates.disposed = true;
@@ -57,5 +67,5 @@ const invalidateRequests = (gates: RequestGates): void => {
   }
 };
 
-export { beginRequest, invalidateRequests, requestCurrent };
+export { beginRequest, invalidateRequests, requestCurrent, retireRequest };
 export type { RequestGates };

@@ -118,7 +118,9 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
     .then(addr => {
       if (!requestCurrent(ctrl, "reverse", reverseSeq)) return;
       if (addr) {
-        const entry = ctrl.searchHistory.find(e => e.query === key);
+        const entry = ctrl.searchHistory.find(
+          e => e.type === MODE.COORD && e.query === key,
+        );
         if (entry) {
           entry.addrDisplay = addr;
           saveHistory(ctrl, ctrl.searchHistory);

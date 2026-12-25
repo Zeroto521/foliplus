@@ -193,6 +193,28 @@ describe("request gates — retired and superseded branches", () => {
     expect(window.map.foliplus.hint.set).not.toHaveBeenCalled();
   });
 
+  it("clears the PERSIST loading hint on destroy so it cannot outlive the control", () => {
+    const ctrl = makeControl();
+    destroyControl(ctrl);
+
+    expect(window.map.foliplus.hint.clear).toHaveBeenCalledWith(ctrl.config.name);
+  });
+
+  it("destroys a partially built control without throwing or warning", () => {
+    const warn = vi.fn();
+    const ctrl = makeControl({
+      log: { ...ctx().log, warn },
+      timers: undefined,
+      modeBtn: undefined,
+      clearBtn: undefined,
+    });
+
+    expect(() => destroyControl(ctrl)).not.toThrow();
+    // The absent-field steps are skipped silently, not reported as failures:
+    // a half-built control is a supported teardown shape, not an error.
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("does not start a suggestion fetch after destroy", () => {
     globalThis.fetch = vi.fn() as unknown as typeof fetch;
     const ctrl = makeControl({ inp: { value: "paris", focus: vi.fn() } });
@@ -202,6 +224,29 @@ describe("request gates — retired and superseded branches", () => {
 
     expect(globalThis.fetch).not.toHaveBeenCalled();
     expect(ctrl.panelWrap).toBeNull();
+  });
+
+  it("ignores an address result retired by a mode switch", async () => {
+    const pending: Array<(value: unknown) => void> = [];
+    (window.foliplus.geocode as any).mockImplementation(
+      () => new Promise<unknown>(resolve => pending.push(resolve)),
+    );
+    const ctrl = makeControl({ inp: { value: "B", focus: vi.fn() } });
+    searchAddress(ctrl, "B");
+    // Mode switch retires the in-flight address read through the same gate
+    // the control's setMode drives.
+    ctrl.addrSeq += 1;
+    (window.map.foliplus.hint.clear as any).mockClear();
+    (map.flyTo as any).mockClear();
+
+    pending[0]({ lat: 2, lng: 2, display_name: "B place" });
+    await flushMacrotask();
+    await flushMacrotask();
+
+    expect(map.flyTo).not.toHaveBeenCalled();
+    // The fixture seeds a marker object; a landed result would replace it.
+    expect(ctrl.marker).toEqual({ kind: "marker" });
+    expect(window.map.foliplus.hint.clear).not.toHaveBeenCalled();
   });
 
   it("releases a pending suggestion retry on destroy", () => {
