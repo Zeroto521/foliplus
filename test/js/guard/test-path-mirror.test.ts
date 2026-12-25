@@ -596,138 +596,215 @@ const candidateVariants = (token: string, rel: string): string[] => {
   return [...out];
 };
 
-const isGeneratedOrExternal = (token: string): boolean =>
-  token.startsWith("foliplus/.build/") ||
-  token.startsWith("foliplus/dist") ||
-  token.startsWith("foliplus/css") ||
-  token.startsWith("foliplus/_whitespace.json") ||
-  token.includes("jinja2/") ||
-  token.includes("folium/") ||
-  // Fictional paths quoted as guard fixtures (the guard proves it can tell a
-  // fake path from a real one); the fixture itself is the point of the line.
-  token.includes("Fake.ts") ||
-  token.includes("does-not-exist") ||
-  token.includes("core/x.js") ||
-  token.includes("platform/x.js") ||
-  token.includes("foliplus/x.js") ||
-  token.includes("probe.test.ts") ||
-  // Historical-relocation prose and wildcard/intentional-template tokens.
-  token.includes("control/-prefixed") ||
-  token.includes("test/fixture") ||
-  // Generated data tables that live in .build output, named as inputs.
-  token.startsWith("test/data/") ||
-  token.startsWith("script/README.md") ||
-  token.startsWith("script/check/smoke-wheel.py") ||
-  token.startsWith("script/foliplus.py") ||
-  token.startsWith("script/folium.py") ||
-  token.startsWith("test_smoke_wheel.py") ||
-  token.startsWith("test_arg_alias") ||
-  token.startsWith("script/stylesheet") ||
-  token.startsWith("script/CSS") ||
-  token.startsWith("script/link") ||
-  token.includes("core/solo") ||
-  token.includes("platform/ico") ||
-  token.includes("platform/store2") ||
-  token.includes("platform/fromjs") ||
-  token.includes("platform/hidden") ||
-  token.includes("platform/unused") ||
-  token.includes("core/typed") ||
-  token.includes("core/geo.js") ||
-  token.includes("platform/geo2") ||
-  token.includes("core/gone.js") ||
-  token.includes("core/kept.js") ||
-  token.includes("core/index.js") ||
-  token.includes("platform/index.js") ||
-  token.includes("core/nope/comment.js") ||
-  token.includes("core/layer/model/other.js") ||
-  token.includes("ui/index/index.js") ||
-  token.includes("foliplus/js/test/x.ts") ||
-  token.includes("foliplus/js/core/geo/pin.ts") ||
-  token.includes("test/js-relative") ||
-  token.includes("foliplus/js-relative") ||
-  token.includes("test/python/HeatmapControl/test_dropdown_panel.py") ||
-  token.includes("control/a/b/index.ts") ||
-  token === "mojibake_check.py" ||
-  token === "test_smoke_wheel.py" ||
-  token === "test_asset.py" ||
-  token === "_assets.py" ||
-  token === "keys.py" ||
-  token === "warnings.py" ||
-  token.includes("ui/rampForm") ||
-  token.includes("ui/panelClassName") ||
-  token.includes("ui/formClassName") ||
-  token.includes("ui/dropdown") ||
-  token.includes("ui/style.ts") ||
-  token.includes("core/palette") ||
-  token.includes("core/mode") ||
-  token.includes("core/hint.ts") ||
-  token.includes("core/labelCollision") ||
-  token.includes("core/overlay.ts") ||
-  token.includes("core/layer/z") ||
-  token.includes("core/geo/locationMarker") ||
-  token.includes("core/layer/internal.ts") ||
-  token.includes("platform/ui/core") ||
-  token.includes("layer/canvas") ||
-  token.includes("layer/entity") ||
-  token.includes("layer/group") ||
-  token.includes("layer/folder") ||
-  token.includes("layer/row_panel") ||
-  token.includes("layer/paneName") ||
-  token.includes("layer/field") ||
-  token.includes("ui/noun.ts") ||
-  token.includes("ui/focus.ts") ||
-  token.includes("ui/dismiss.ts") ||
-  token.includes("ui/scan.ts") ||
-  token.includes("ui/state.ts") ||
-  token.includes("ui/panel.ts") ||
-  token.includes("ui/apply.ts") ||
-  token.includes("ui/rowView.ts") ||
-  token.includes("ui/visibility.ts") ||
-  token.includes("ui/optionRow") ||
-  token.includes("ui/form.css") ||
-  token.includes("ui/menu.css") ||
-  token.includes("ui/listPanel/drag.ts") ||
-  token.includes("ui/style/dimTable.ts") ||
-  token.includes("ui/style/declaredFace.ts") ||
-  token.includes("control/LayerControl/ui/style/glyph.ts") ||
-  token.includes("core/leafletAdapter.") ||
-  token.includes("test/js/script/check/") ||
-  token.includes("script/bundle-size-check.mjs") ||
-  token.includes("script/codecov-bundle-upload.mjs") ||
-  token.includes("core/index.ts") ||
-  token.includes("core/index") ||
-  token.includes("core/index_shim") ||
-  token.includes("_face.py") ||
-  token.includes("_layer.py") ||
-  token.includes("control.py") ||
-  token.includes("test_locale.py") ||
-  token.includes("Foo.py") ||
-  token.includes("test/js/core/layer/carrier.test.ts") ||
-  token.includes("test/js/LayerControl/ui") ||
-  token.includes("test/js/browser/LayerControl/panel_open_") ||
-  token.includes("test/js/script/build/public-runtime-surface") ||
-  token.includes("test/js/script/build/source-hash.gate.test.ts") ||
-  token.includes("ui/style/fillValue.ts") ||
-  token.includes("control/ExportControl/geotiff") ||
-  token.includes("control/HeatmapControl/ui/clearSelection") ||
-  token.includes("controller.filter.batch") ||
-  token.includes("presence-command") ||
-  token.includes("command/assignment") ||
-  token.includes("core/layer/model/filters") ||
-  token.includes("command/viewChange") ||
-  token.includes("markerIcon.apply.test.ts") ||
-  token.includes("markerIcon.author.test.ts") ||
-  token.includes("markerIcon.build.test.ts") ||
-  token.includes("persistence/pathOwnership") ||
-  token.includes("test/js/guard/foo-bar") ||
-  token.includes("test/js/.../ui/style/apply") ||
-  token.includes("test/js/.../ui/apply.test.ts") ||
-  token.includes("_x.py") ||
-  token.includes("test__x.py") ||
-  token.includes("test/python/_x") ||
-  token.includes("core/labelField.test.ts") ||
-  token.includes("manager/filter.frame") ||
-  token.includes("ui/lifecycle.ts");
+type ExemptionRule =
+  | { kind: "prefix"; value: string; reason: string; liveOk?: boolean }
+  | { kind: "substring"; value: string; reason: string; liveOk?: boolean }
+  | { kind: "exact"; value: string; reason: string; liveOk?: boolean }
+  | {
+      kind: "fileToken";
+      file: string;
+      token: string;
+      reason: string;
+      liveOk?: boolean;
+    };
+
+const ruleMatches = (rule: ExemptionRule, file: string, token: string): boolean => {
+  switch (rule.kind) {
+    case "prefix":
+      return token.startsWith(rule.value);
+    case "substring":
+      return token.includes(rule.value);
+    case "exact":
+      return token === rule.value;
+    case "fileToken":
+      return file === rule.file && token === rule.token;
+  }
+};
+
+/** Generated/external/fixture exemptions for comment-path resolution.
+ *  One row per live exemption class; every row needs a reason and at least
+ *  one live hit (the aggregate stale check below fails otherwise). */
+const RULE_SRC: ReadonlyArray<readonly [string, string, string]> = [
+  ["prefix", "foliplus/.build/", "generated build output"],
+  ["prefix", "foliplus/dist", "generated dist output"],
+  ["prefix", "foliplus/css", "CSS tree, not a TS/Python source"],
+  ["prefix", "foliplus/_whitespace.json", "generated data table named as emit input"],
+  ["prefix", "test/data/", "test data fixtures, not source"],
+  ["substring", "jinja2/", "external Jinja2 protocol path (defensive; zero live hits by design)"],
+  ["substring", "folium/", "external folium protocol path (defensive; zero live hits by design)"],
+  ["substring", "Fake.ts", "fictional fixture path quoted by a guard"],
+  ["substring", "does-not-exist", "fictional fixture path quoted by a guard"],
+  ["substring", "core/x.js", "fictional fixture path quoted by a guard"],
+  ["substring", "platform/x.js", "fictional fixture path quoted by a guard"],
+  ["substring", "foliplus/x.js", "fictional fixture path quoted by a guard"],
+  ["substring", "probe.test.ts", "fictional fixture path quoted by a guard"],
+  ["prefix", "script/README.md", "smoke-wheel doc names generated sibling scripts"],
+  ["prefix", "script/check/smoke-wheel.py", "smoke-wheel doc names generated sibling scripts"],
+  ["prefix", "script/foliplus.py", "smoke-wheel doc names generated sibling scripts"],
+  ["prefix", "script/folium.py", "smoke-wheel doc names generated sibling scripts"],
+  ["prefix", "test_smoke_wheel.py", "smoke-wheel doc names its own test module"],
+  ["prefix", "test_arg_alias", "style-check doc names its alias test modules"],
+  ["prefix", "script/stylesheet", "generic template placeholder"],
+  ["prefix", "script/CSS", "generic template placeholder"],
+  ["prefix", "script/link", "generic template placeholder"],
+  ["exact", "mojibake_check.py", "bare sibling module name in a guard test"],
+  ["exact", "test_smoke_wheel.py", "bare test module name in guard prose"],
+  ["exact", "test_asset.py", "bare test module name in guard prose"],
+  ["exact", "_assets.py", "bare module name in guard prose"],
+  ["exact", "keys.py", "bare module name in guard prose"],
+  ["exact", "warnings.py", "bare module name in guard prose"],
+];
+const FILE_TOKEN_SRC: ReadonlyArray<readonly [string, string, string]> = [
+  ["test/js/guard/file-name-case.test.ts", "test/fixture", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "core/solo2.js", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "core/solo3.js", "historical fixture reference"],
+  ["foliplus/js/platform/iconClassName.ts", "platform/icon.ts", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "platform/ico.js", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "platform/store2.js", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "platform/fromjs.js", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "platform/hidden.js", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "platform/unused.js", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "core/typed.js", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "core/geo.js", "historical fixture reference"],
+  ["test/js/script/build/import-scan.test.ts", "platform/geo2.js", "historical fixture reference"],
+  ["test/js/script/import-boundary.test.ts", "core/gone.js", "historical fixture reference"],
+  ["test/js/script/import-boundary.test.ts", "core/kept.js", "historical fixture reference"],
+  ["test/js/script/build/global-namespace-plugin.test.ts", "core/index.js", "historical fixture reference"],
+  ["test/js/script/build/scan-registry.test.ts", "core/index.js", "historical fixture reference"],
+  ["test/js/script/import-boundary.test.ts", "core/index.js", "historical fixture reference"],
+  ["test/js/script/build/global-namespace-plugin.test.ts", "platform/index.js", "historical fixture reference"],
+  ["test/js/script/import-boundary.test.ts", "core/nope/comment.js", "historical fixture reference"],
+  ["test/js/script/import-boundary.test.ts", "core/layer/model/other.js", "historical fixture reference"],
+  ["test/js/script/build/registry-assert.test.ts", "ui/index/index.js", "historical fixture reference"],
+  ["test/js/script/check/class-owner.test.ts", "foliplus/js/test/x.ts", "historical fixture reference"],
+  ["test/js/script/import-boundary.test.ts", "foliplus/js/core/geo/pin.ts", "historical fixture reference"],
+  ["test/js/script/check/test-size.test.ts", "test/js-relative", "historical fixture reference"],
+  ["test/js/guard/layerdoc-single-record.test.ts", "foliplus/js-relative", "historical fixture reference"],
+  ["test/js/ui/listbox/dropdown.test.ts", "test/python/HeatmapControl/test_dropdown_panel.py", "historical fixture reference"],
+  ["test/python/guard/test_component_registry.py", "control/a/b/index.ts", "historical fixture reference"],
+  ["foliplus/js/ui/scheme/schemePickerClassName.ts", "ui/rampForm.ts", "historical fixture reference"],
+  ["script/check/dropdown-overlay-guard.mjs", "ui/rampForm.ts", "historical fixture reference"],
+  ["script/check/duplicate-class-def.mjs", "ui/panelClassName.ts", "historical fixture reference"],
+  ["script/check/form-class-literal.mjs", "ui/formClassName.ts", "historical fixture reference"],
+  ["script/check/form-class-literal.mjs", "foliplus/js/ui/formClassName.ts", "historical fixture reference"],
+  ["foliplus/js/control/HeatmapControl/ui/panel.ts", "ui/dropdown.ts", "historical fixture reference"],
+  ["foliplus/js/control/LayerControl/ui/style/index.ts", "ui/style.ts", "historical fixture reference"],
+  ["test/python/guard/test_hint.py", "core/hint.ts", "historical fixture reference"],
+  ["foliplus/js/core/overlay/overlayRegistry.ts", "core/overlay.ts", "historical fixture reference"],
+  ["foliplus/js/control/LayerControl/const.ts", "core/layer/z", "historical fixture reference"],
+  ["foliplus/js/control/MeasureControl/mode/marker.ts", "core/geo/locationMarker.ts", "historical fixture reference"],
+  ["test/js/guard/filter-host-registration.test.ts", "core/layer/internal.ts", "historical fixture reference"],
+  ["foliplus/js/ui/panel/className.ts", "platform/ui/core", "historical fixture reference"],
+  ["test/python/control/LayerControl/shell/test_lifecycle.py", "layer/paneName/iconSvg/name/role", "historical fixture reference"],
+  ["test/js/guard/single-source-primitives.test.ts", "layer/folder/role", "historical fixture reference"],
+  ["foliplus/js/control/LayerControl/ui/listPanel/railVocabulary.ts", "layer/folder/group", "historical fixture reference"],
+  ["test/python/guard/test_locale.py", "ui/noun.ts", "historical fixture reference"],
+  ["script/check/style_check.py", "ui/focus.ts", "historical fixture reference"],
+  ["test/python/script/check/test_style_check.py", "ui/focus.ts", "historical fixture reference"],
+  ["script/check/style_check.py", "ui/dismiss.ts", "historical fixture reference"],
+  ["test/js/guard/heatmap-starting-selection.test.ts", "ui/scan.ts", "historical fixture reference"],
+  ["foliplus/js/core/layer/runtime/revisionStore.ts", "ui/state.ts", "historical fixture reference"],
+  ["test/js/guard/order-vocabulary.test.ts", "ui/panel.ts", "historical fixture reference"],
+  ["foliplus/js/core/layer/model/layer.ts", "ui/apply.ts", "historical fixture reference"],
+  ["test/js/control/LayerControl/ui/listPanel/rowView.test.ts", "ui/rowView.ts", "historical fixture reference"],
+  ["test/js/control/LayerControl/ui/listPanel/visibility.test.ts", "ui/visibility.ts", "historical fixture reference"],
+  ["foliplus/js/ui/listbox/dropdown.ts", "ui/form.css", "historical fixture reference"],
+  ["foliplus/js/ui/listbox/dropdown.ts", "ui/menu.css", "historical fixture reference"],
+  ["test/python/guard/test_locale.py", "ui/listPanel/drag.ts", "historical fixture reference"],
+  ["foliplus/js/core/layer/command/dimensionRegistry.ts", "ui/style/dimTable.ts", "historical fixture reference"],
+  ["test/js/guard/order-vocabulary.test.ts", "ui/style/declaredFace.ts", "historical fixture reference"],
+  ["foliplus/js/core/leaflet/glyphSource.ts", "control/LayerControl/ui/style/glyph.ts", "historical fixture reference"],
+  ["foliplus/js/core/layer/runtime/traverse.ts", "core/leafletAdapter.js", "historical fixture reference"],
+  ["test/js/fixture.ts", "core/leafletAdapter.test.ts", "historical fixture reference"],
+  ["script/build/codecov-bundle-upload.mjs", "script/codecov-bundle-upload.mjs", "historical fixture reference"],
+  ["script/build/global-namespace-plugin.mjs", "core/index.ts", "historical fixture reference"],
+  ["test/js/script/build/scan-registry.test.ts", "core/index.ts", "historical fixture reference"],
+  ["test/js/script/build/global-namespace-plugin.test.ts", "core/index.js", "historical fixture reference"],
+  ["test/js/script/build/scan-registry.test.ts", "core/index.js", "historical fixture reference"],
+  ["test/python/control/LayerControl/test__opacity.py", "_face.py", "historical fixture reference"],
+  ["test/python/control/LayerControl/test__opacity.py", "_layer.py", "historical fixture reference"],
+  ["foliplus/control/LayerControl/_opacity.py", "_layer.py", "historical fixture reference"],
+  ["foliplus/control/HeatmapControl/_spec.py", "control.py", "historical fixture reference"],
+  ["foliplus/control/LayerControl/_collect.py", "control.py", "historical fixture reference"],
+  ["foliplus/control/LayerControl/_spec.py", "control.py", "historical fixture reference"],
+  ["test/python/control/LayerControl/test__spec.py", "control.py", "historical fixture reference"],
+  ["script/tool/new-control.mjs", "test/python/guard/test_locale.py", "historical fixture reference"],
+  ["test/python/control/LayerControl/shell/test_shell.py", "test_locale.py", "historical fixture reference"],
+  ["test/js/script/import-boundary.test.ts", "platform/ui/core/root", "historical fixture reference"],
+  ["test/python/script/check/test_docstring_check.py", "control.py", "historical fixture reference"],
+  ["test/python/script/check/test_docstring_check.py", "Foo.py", "historical fixture reference"],
+  ["test/js/control/ExportControl/renderer/index.test.ts", "test/js/core/layer/carrier.test.ts", "historical fixture reference"],
+  ["test/js/control/HeatmapControl/render/canvas.test.ts", "test/js/LayerControl/ui", "historical fixture reference"],
+  ["test/python/control/LayerControl/shell/test_panel_browser.py", "test/js/browser/LayerControl/panel_open_", "historical fixture reference"],
+  ["test/js/script/build/scan-registry.public.test.ts", "test/js/script/build/public-runtime-surface", "historical fixture reference"],
+  ["foliplus/js/core/value/ramp.ts", "ui/style/fillValue.ts", "historical fixture reference"],
+  ["test/js/control/ExportControl/session.geotiff.test.ts", "control/ExportControl/geotiff", "historical fixture reference"],
+  ["test/js/control/HeatmapControl/ui/control.test.ts", "control/HeatmapControl/ui/clearSelection", "historical fixture reference"],
+  ["test/js/control/LayerControl/controller.batch.test.ts", "test/js/control/LayerControl/controller.filter.batch", "historical fixture reference"],
+  ["test/js/core/layer/command/dispatch.presence.test.ts", "test/js/core/layer/command/presence-command", "historical fixture reference"],
+  ["test/js/guard/presence-command.test.ts", "test/js/guard/presence-command", "historical fixture reference"],
+  ["test/js/core/layer/command/present.test.ts", "test/js/core/layer/command/assignment", "historical fixture reference"],
+  ["test/js/core/layer/model/filterIntent.test.ts", "core/layer/model/filters", "historical fixture reference"],
+  ["test/js/core/layer/runtime/viewChange.test.ts", "test/js/core/layer/command/viewChange", "historical fixture reference"],
+  ["test/js/core/leaflet/markerIcon/index.apply.test.ts", "test/js/core/leaflet/markerIcon/markerIcon.apply.test.ts", "historical fixture reference"],
+  ["test/js/core/leaflet/markerIcon/index.author.test.ts", "test/js/core/leaflet/markerIcon/markerIcon.author.test.ts", "historical fixture reference"],
+  ["test/js/core/leaflet/markerIcon/index.build.test.ts", "test/js/core/leaflet/markerIcon/markerIcon.build.test.ts", "historical fixture reference"],
+  ["test/js/core/persistence/record.ownership.test.ts", "test/js/core/persistence/pathOwnership", "historical fixture reference"],
+  ["test/js/guard/test-path-mirror.test.ts", "test/js/guard/foo-bar", "historical fixture reference"],
+  ["test/js/guard/test-path-mirror.test.ts", "test/js/.../ui/style/apply", "historical fixture reference"],
+  ["test/js/guard/test-path-mirror.test.ts", "test/js/.../ui/apply.test.ts", "historical fixture reference"],
+  ["test/python/guard/test_path_mirror.py", "_x.py", "historical fixture reference"],
+  ["test/python/guard/test_path_mirror.py", "test__x.py", "historical fixture reference"],
+  ["test/python/guard/test_path_mirror.py", "test/python/_x", "historical fixture reference"],
+  ["test/js/control/LayerControl/ui/style/index.labels.test.ts", "core/labelField.test.ts", "historical fixture reference"],
+  ["test/js/control/MeasureControl/manager/index.frame.test.ts", "test/js/control/MeasureControl/manager/filter.frame", "historical fixture reference"],
+  ["test/js/control/LayerControl/ui/lifecycle.test.ts", "ui/lifecycle.ts", "historical fixture reference"],
+  ["foliplus/js/control/LayerControl/const.ts", "ui/lifecycle.ts", "historical fixture reference"],
+  ["test/js/control/LayerControl/ui/lifecycle.teardown.test.ts", "ui/lifecycle.ts", "historical fixture reference"],
+  ["test/js/guard/test-path-mirror.test.ts", "ui/lifecycle.ts", "historical fixture reference"],
+  ["test/js/guard/codecov-config-single-source.test.ts", "test/js/script/check/codecov-config.single-source", "historical fixture reference"],
+  ["test/js/script/build/bundle-size-check.test.ts", "script/bundle-size-check.mjs", "historical fixture reference"],
+];
+
+const GENERATED_EXTERNAL_RULES: ReadonlyArray<ExemptionRule> = [
+  ...RULE_SRC.map(
+    ([kind, value, reason]): ExemptionRule => ({
+      kind: kind as "prefix" | "substring" | "exact",
+      value,
+      reason,
+      ...(value === "jinja2/" || value === "folium/" ? { liveOk: true } : {}),
+    }),
+  ),
+  ...FILE_TOKEN_SRC.map(
+    ([file, token, reason]): ExemptionRule => ({ kind: "fileToken", file, token, reason }),
+  ),
+];
+
+const isGeneratedOrExternal = (file: string, token: string): boolean =>
+  GENERATED_EXTERNAL_RULES.some(rule => ruleMatches(rule, file, token));
+
+/** Aggregate stale check: every registered rule must currently match at
+ *  least one scanned reference, and carry a non-empty reason. */
+const staleGeneratedRules = (
+  rules: ReadonlyArray<ExemptionRule>,
+  refs: ReadonlyArray<{ file: string; token: string }>,
+): string[] => {
+  const problems: string[] = [];
+  for (const rule of rules) {
+    const label =
+      rule.kind === "fileToken"
+        ? `${rule.file} ${rule.token}`
+        : `${rule.kind} ${JSON.stringify(rule.value)}`;
+    if (!rule.reason || !rule.reason.trim()) {
+      problems.push(`${label}: empty reason`);
+      continue;
+    }
+    if (!rule.liveOk && !refs.some(r => ruleMatches(rule, r.file, r.token))) {
+      problems.push(`${label}: stale (no live reference matches)`);
+    }
+  }
+  return problems;
+};
 
 type Resolver = (token: string, rel: string) => string | null;
 type SymbolCheck = (resolved: string, symbol: string) => boolean;
@@ -773,7 +850,7 @@ const findUnresolvedCommentPaths = (
 ): string[] => {
   const problems: string[] = [];
   for (const r of refs) {
-    if (isGeneratedOrExternal(r.token)) continue;
+    if (isGeneratedOrExternal(r.file, r.token)) continue;
     const hit = resolve(r.token, r.file);
     if (hit === null) {
       problems.push(`${r.file}:${r.line} ${r.token} (no such file)`);
@@ -874,6 +951,39 @@ describe("comment source-path references", () => {
     ).toEqual([]);
   });
 
+  it("every generated/external exemption rule is live and reasoned", () => {
+    expect(
+      staleGeneratedRules(GENERATED_EXTERNAL_RULES, allRefs),
+      `GENERATED_EXTERNAL_RULES rows with no live match - delete the row or repair the reference it was masking:\n${staleGeneratedRules(GENERATED_EXTERNAL_RULES, allRefs).join("\n")}`,
+    ).toEqual([]);
+    for (const rule of GENERATED_EXTERNAL_RULES) {
+      expect(rule.reason.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("teeth: a stale exemption rule (never matches) is reported", () => {
+    const problems = staleGeneratedRules(
+      [
+        {
+          kind: "substring",
+          value: "zzz-never-matches-xyz",
+          reason: "injected dead rule",
+        },
+      ],
+      allRefs,
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("stale");
+  });
+
+  it("teeth: an exemption rule with an empty reason is reported", () => {
+    const problems = staleGeneratedRules(
+      [{ kind: "prefix", value: "foliplus/.build/", reason: "  " }],
+      allRefs,
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("empty reason");
+  });
   it("COMMENT_PATH_EXCEPTIONS entries carry reasons and are not stale", () => {
     expect(staleExceptions(COMMENT_PATH_EXCEPTIONS, allRefs, allProblems)).toEqual([]);
     for (const e of COMMENT_PATH_EXCEPTIONS) {
