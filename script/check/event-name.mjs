@@ -60,10 +60,13 @@ const DECLARATION_RELS = new Set([
  *  production code. Guard-side on purpose — it costs the production bundle
  *  nothing. */
 const NO_EMITTER_DECLARATIONS = {};
-/** Lower bounds for the production scan. They sit below the real counts
- *  (469 files, 65 code references, 14 events) so an ordinary event or file
- *  removal stays green, while a broken walk or a lost parser (0 files, 0
- *  references) is RED instead of vacuously green. */
+/** Lower bounds for the production scan. They sit well below the real
+ *  counts (the scan prints the actual numbers when a floor trips) so an
+ *  ordinary event or file removal stays green, while a broken walk or a
+ *  lost parser (0 files, 0 references) is RED instead of vacuously green.
+ *  Do not pin the current counts here — the old "(469 files, 65 code
+ *  references, 14 events)" was already stale on the file count within one
+ *  audit cycle. */
 const SCANNED_FILES_FLOOR = 400;
 const EVENT_REFERENCES_FLOOR = 50;
 const EVENTS_ENTRIES_FLOOR = 10;

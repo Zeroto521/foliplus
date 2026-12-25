@@ -25,11 +25,13 @@ describe("createDropdown overlay contract", () => {
     const hits = findOverlayContractViolations(REPO_ROOT, stats);
     expect(hits).toEqual([]);
     // Structural pin, not a wall clock: the gate's real cost is the number of
-    // modules that reach ts.createSourceFile. 318 production modules today,
-    // 10 pass the prefilter — a dozen is the budget with room for a new
-    // createDropdown/overlay site, and a `prefilter: () => true` regression
-    // jumps straight back to 318 and fails here. Wall-clock assertions on this
-    // scan (0.2 s idle, 1.7–2.3 s on a shared host) would be load-flaky.
+    // modules that reach ts.createSourceFile. Only a handful pass the
+    // prefilter out of every production module under foliplus/js — a dozen
+    // is the budget with room for a new createDropdown/overlay site, and a
+    // `prefilter: () => true` regression jumps straight back to the full
+    // module count and fails here. Do not pin the current counts in this
+    // comment (the old "318 modules / 10 pass" was stale on both numbers).
+    // Wall-clock assertions on this scan would be load-flaky.
     expect(stats.parsed).toBeLessThanOrEqual(12);
   });
 
