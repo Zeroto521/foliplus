@@ -95,6 +95,17 @@ class TestExportControlConstructor:
         with pytest.raises(ValueError, match="scale must be a positive number"):
             ExportControl(scale=scale)
 
+    def test_quality_huge_int_raises_the_ordinary_value_error(self):
+        """A finite value beyond float range is out of range, not an overflow."""
+        with pytest.raises(
+            ValueError, match="quality must be a number between 0.0 and 1.0"
+        ):
+            ExportControl(quality=10**400)
+
+    def test_timeout_huge_int_is_still_accepted(self):
+        """An open-ended bound accepted this before, so it still must."""
+        assert ExportControl(timeout=10**400).timeout == 10**400
+
     def test_negative_timeout_raises(self):
         with pytest.raises(ValueError, match=r"timeout must be an int >= 0"):
             ExportControl(timeout=-1)

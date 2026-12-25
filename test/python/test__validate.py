@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import inspect
+from decimal import Decimal
+from fractions import Fraction
 from typing import Annotated, Literal
 
 import pytest
@@ -90,6 +92,40 @@ class TestBound:
         assert not Bound(0.0, 1.0).contains(value)
         assert not Bound(0.0, None, exclusive_low=True).contains(value)
         assert not Bound(None, 0.0).contains(value)
+
+    @pytest.mark.parametrize(
+        ("bound", "value", "inside"),
+        [
+            (Bound(0.0, 1.0), 10**400, False),
+            (Bound(0.0, 1.0), -(10**400), False),
+            (Bound(0, None), 10**400, True),
+            (Bound(None, 0), -(10**400), True),
+            (Bound(0.0, 1.0), Fraction(10**400), False),
+            (Bound(0, None), Fraction(10**400), True),
+            (Bound(0.0, 1.0), Decimal("1e999999"), False),
+            (Bound(0, None), Decimal("1e999999"), True),
+            (Bound(None, 0), Decimal("-1e999999"), True),
+        ],
+    )
+    def test_finite_values_beyond_float_are_compared_exactly(
+        self, bound, value, inside
+    ):
+        """A huge finite number keeps its exact verdict instead of raising.
+
+        ``math.isfinite`` cannot judge these: ``10**400`` and
+        ``Fraction(10**400)`` overflow when converted to float, and a huge
+        ``Decimal`` converts to ``inf``. They are finite, so the exact
+        comparisons own the verdict — and nothing may leak an ``OverflowError``.
+        """
+        assert bound.contains(value) is inside
+
+    @pytest.mark.parametrize(
+        "value", [Decimal("NaN"), Decimal("Infinity"), Decimal("-Infinity")]
+    )
+    def test_decimal_non_finite_values_are_never_inside(self, value):
+        """A ``Decimal`` non-finite is refused before any comparison runs."""
+        assert not Bound(0.0, 1.0).contains(value)
+        assert not Bound(0, None).contains(value)
 
 
 class TestDescribe:
@@ -196,6 +232,31 @@ class TestRules:
         bound_rule(float, Bound(0.0, None, exclusive_low=True))("scale", 2.0)
         bound_rule(float, Bound(0.0, None))("border_weight", 1.5)
         bound_rule(int, Bound(1, 18))("zoom", 15)
+
+    @pytest.mark.parametrize(
+        ("base", "bound", "name", "value"),
+        [
+            (float, Bound(0.0, 1.0), "quality", 10**400),
+            (float, Bound(0.0, 1.0), "quality", Fraction(10**400)),
+            (float, Bound(0.0, 1.0), "quality", Decimal("1e999999")),
+            (int, Bound(2, 9), "num_classes", 10**400),
+        ],
+    )
+    def test_huge_finite_values_fail_the_rule_with_a_value_error(
+        self, base, bound, name, value
+    ):
+        """The rejection stays the ordinary ValueError, never an OverflowError."""
+        with pytest.raises(ValueError, match=f"{name} must be "):
+            bound_rule(base, bound)(name, value)
+
+    @pytest.mark.parametrize("value", [10**400, Fraction(10**400), Decimal("1e999999")])
+    def test_huge_finite_values_pass_an_open_float_bound(self, value):
+        """An open end accepted these before: the exact comparison still does."""
+        bound_rule(float, Bound(0.0, None, exclusive_low=True))("scale", value)
+
+    def test_huge_int_passes_an_open_int_bound(self):
+        """A ``Fraction``/``Decimal`` is not integer-like, so this row is an int."""
+        bound_rule(int, Bound(0, None))("timeout", 10**400)
 
     def test_uncomparable_value_reports_a_value_error(self):
         """A bound cannot be compared with a str — that must not leak a TypeError."""
