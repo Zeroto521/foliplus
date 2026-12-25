@@ -3,7 +3,7 @@
 // Moved from renderer.ts — renderPaneSVG.
 import * as CONST from "../const.js";
 import type { RenderCtx } from "../type.js";
-import { loadImage } from "../util.js";
+import { isExportExcluded, loadImage } from "../util.js";
 import { effectiveOpacity, inlineSVGComputedStyles, withAlpha } from "./util.js";
 
 /** Render SVG content from a single pane. */
@@ -14,6 +14,11 @@ const renderPaneSVG = async (
 ): Promise<void> => {
   const { ctx, rect, contRect, sw, sh } = rc;
   for (const svgEl of pane.querySelectorAll("svg")) {
+    // Self-or-ancestor exclusion, shared with the canvas/marker passes: a
+    // marked root (or a marked wrapper/pane above it) drops the whole svg.
+    // The clone prune below only ever sees descendants, so without this the
+    // root itself sailed through — `closest` walks past the pane too.
+    if (isExportExcluded(svgEl)) continue;
     const svgG = svgEl.querySelector("g");
     const hasContent =
       (svgG && svgG.children.length > 0) || // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- left side can be false
