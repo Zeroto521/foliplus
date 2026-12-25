@@ -547,6 +547,16 @@ class MeasureManager {
       return;
     }
     if (!mode) return;
+    // Switching straight from one drawing mode to another must release the
+    // previous mode's high-priority Escape registration before the new one
+    // overwrites the cleanup handle — otherwise the old registration leaks
+    // and keeps driving this manager. Deliberately NOT a full
+    // clearActiveMode: the ModeManager suspension and layer surface stay
+    // put across the switch (no second interaction walk, pinned by tests).
+    if (this.currentMode) {
+      this.measureEscapeCleanup?.();
+      this.measureEscapeCleanup = undefined;
+    }
 
     // Starting a drawing mode exits edit mode so node handles / drag don't
     // coexist with the drawing cursor.

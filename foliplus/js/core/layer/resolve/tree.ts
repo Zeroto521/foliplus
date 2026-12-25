@@ -110,18 +110,24 @@ const childrenOf = (
 
 /** Every parent's ordered children, derived from one document snapshot.
  *
- *  `childrenOf` scans the whole node map on every call, and the walk asks it
- *  once per parent (plus once per branch through `subtreeLeaves`): that scan,
- *  not the sort, is what made a resolve cost O(N x parents). The index is
- *  derived per resolve and never cached across documents - a command hands in a
- *  new snapshot each time, so a cache would only hold the dead one - and it
- *  sorts with the same `byRank` `childrenOf` uses, so the order is identical by
- *  construction rather than by sample. */
+ *  `childrenOf` scans the whole node map on every call, so a caller that needs
+ *  several parents' children (the resolve walk used to ask once per parent and
+ *  once more per branch through `subtreeLeaves`, and the order commands ask for
+ *  one parent per candidate folder) pays one scan each time - that scan, not the
+ *  sort, is what made those paths cost O(N x parents). The index is derived from
+ *  one snapshot and never cached across documents: a command hands in a new
+ *  snapshot each time, so a cache would only hold the dead one. It sorts with
+ *  the same `byRank` `childrenOf` uses, so its order is identical by
+ *  construction rather than by sample - one answer to "a parent's children",
+ *  two cost profiles (one scan for one parent, one index for several). */
 type ChildIndex = ReadonlyMap<string | null, readonly string[]>;
 
 /** The bucket every leaf parent shares: the walk only reads it. */
 const NO_CHILDREN: readonly string[] = Object.freeze([]);
 
+/** Build the index for one snapshot. The resolve builds it once per projection;
+ *  a command builds it only when it asks about more than one parent (see the
+ *  `childrenOf` note above - one parent is cheaper as a single scan). */
 const buildChildIndex = (doc: OrderDoc): ChildIndex => {
   const byParent = new Map<string | null, string[]>();
   for (const key of Object.keys(doc.nodes)) {
@@ -224,4 +230,4 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
 
 export type { BranchRow, OrderRow, ResolvedView, ParentView, Present };
 
-export { childrenOf, resolveView };
+export { buildChildIndex, childrenOf, resolveView };

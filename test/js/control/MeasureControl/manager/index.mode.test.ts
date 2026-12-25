@@ -37,6 +37,24 @@ describe("MeasureManager — mode switching", () => {
     expect(clearSpy).toHaveBeenCalled();
   });
 
+  it("setMode to a different mode releases the previous Escape registration", () => {
+    const { manager } = makeManager();
+    manager.setMode(CONST.MEASURE_MODE.MARKER);
+    const firstCleanup = manager.measureEscapeCleanup;
+    expect(firstCleanup).toBeTypeOf("function");
+    const released = vi.fn();
+    manager.measureEscapeCleanup = released;
+
+    manager.setMode(CONST.MEASURE_MODE.DISTANCE);
+
+    // The direct switch must run the previous mode's teardown first: its
+    // high-priority Escape registration is released exactly once, and the
+    // new mode owns the one live registration afterwards.
+    expect(released).toHaveBeenCalledTimes(1);
+    expect(manager.measureEscapeCleanup).not.toBe(released);
+    expect(manager.currentMode).toBe(CONST.MEASURE_MODE.DISTANCE);
+  });
+
   it("clearActiveMode resets currentMode and hides hints", () => {
     const { manager } = makeManager();
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;

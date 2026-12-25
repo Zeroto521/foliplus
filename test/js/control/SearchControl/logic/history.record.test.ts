@@ -85,6 +85,36 @@ describe("searchCoord — history recording", () => {
     expect(ctrl.searchHistory[0].count).toBe(1);
   });
 
+  it("reverse fill targets the coord entry, not a same-query addr entry", async () => {
+    (window.foliplus.reverseGeocode as any).mockResolvedValue("Filled Addr");
+    const ctrl: any = {
+      ...ctx(),
+      inp: { value: "120,32" },
+      marker: null,
+      searchHistory: [
+        {
+          type: "addr",
+          query: "120,32",
+          coordDisplay: "",
+          addrDisplay: "Addr Entry",
+          lng: 0,
+          lat: 0,
+          ts: 1,
+          count: 1,
+        },
+      ],
+    };
+    searchCoord(ctrl, "120,32");
+    await flushMacrotask();
+    await flushMacrotask();
+    await flushMacrotask();
+
+    const addr = ctrl.searchHistory.find((e: any) => e.type === "addr");
+    const coord = ctrl.searchHistory.find((e: any) => e.type === "coord");
+    expect(addr.addrDisplay).toBe("Addr Entry");
+    expect(coord.addrDisplay).toBe("Filled Addr");
+  });
+
   it("reverse geocode failure: keeps coord-only entry, no crash", async () => {
     // First call is from createLocationMarker (popup), let it succeed.
     // Second call is from searchCoord's history update — reject it.

@@ -1,5 +1,6 @@
+import { repoPath } from "#test/path.js";
 import { runCli, trapExit } from "../fixture.js";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -354,5 +355,19 @@ describe("CLI entry", () => {
       runCli("#script/build/bundle-fuse.mjs", ["node", SCRIPT, "--help"]),
     ).rejects.toThrow(`exit:${EXIT_OK}`);
     expect(exit).toHaveBeenCalledWith(EXIT_OK);
+  });
+});
+
+describe("documented exit codes", () => {
+  it("lists exactly the codes this tool returns", () => {
+    // The header table drifted once: it claimed 4 for "an artifact has no cap",
+    // while 4 is bundle-size-check's no-baseline and "no cap" is EXIT_UNKNOWN.
+    // Pin the numbers in the header to the constants the tool actually returns,
+    // so a future edit cannot restate them wrongly.
+    const header = readFileSync(repoPath("script/build/bundle-fuse.mjs"), "utf8");
+    const documented = [...header.matchAll(/^\s+\*\s+(\d+) = /gm)].map(m =>
+      Number(m[1]),
+    );
+    expect(documented.sort()).toEqual([EXIT_OK, EXIT_FUSE, EXIT_UNKNOWN].sort());
   });
 });

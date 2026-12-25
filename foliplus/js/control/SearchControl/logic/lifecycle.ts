@@ -16,8 +16,9 @@ import { finalize } from "#platform/finalize.js";
 
 /** The control fields teardown touches beyond the logic-level state. */
 type DestroyableControl = SearchControlCtx & {
-  modeBtn: HTMLElement;
-  clearBtn: HTMLElement;
+  /** Absent when buildDOM() died before the buttons were created. */
+  modeBtn?: HTMLElement;
+  clearBtn?: HTMLElement;
   /** Absent when buildDOM() died before initDebouncedFetch() ran. */
   debouncedFetch?: Debounced;
 };
@@ -39,9 +40,23 @@ const destroyControl = (ctrl: DestroyableControl): void => {
       ["release-layers", () => releaseOwnedLayers(ctrl)],
       ["flush-history", () => flushHistory()],
       ["dispose-history", () => disposeHistory()],
-      ["release-timers", () => ctrl.timers.dispose()],
-      ["detach-mode-btn", () => (ctrl.modeBtn.onclick = null)],
-      ["detach-clear-btn", () => (ctrl.clearBtn.onclick = null)],
+      ["release-timers", () => ctrl.timers?.dispose()],
+      [
+        "detach-mode-btn",
+        () => {
+          if (ctrl.modeBtn) ctrl.modeBtn.onclick = null;
+        },
+      ],
+      [
+        "detach-clear-btn",
+        () => {
+          if (ctrl.clearBtn) ctrl.clearBtn.onclick = null;
+        },
+      ],
+      // A PERSIST loading hint outlives this control on the per-map hint
+      // manager: clear it here or it stays until the next mount of this
+      // control (or page unload).
+      ["clear-hint", () => map.foliplus!.hint.clear(ctrl.config.name)],
     ],
     failure => ctrl.log.warn(`destroy step "${failure.name}" threw`, failure.error),
   );
