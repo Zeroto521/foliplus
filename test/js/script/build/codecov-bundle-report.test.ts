@@ -168,6 +168,10 @@ describe("readEsbuildVersion", () => {
     // alternatives: any of them satisfies, so the lowest floor wins
     ["^1.2.3 || ^2.0.0", "1.2.3"],
     [">=2.0.0 || >=1.2.3", "1.2.3"],
+    // a second comparator that is not stricter leaves the first floor in place
+    [">=1.4.0 >=1.2.3", "1.4.0"],
+    // same major and minor, so only the patch decides the floor
+    [">=1.2.3 >=1.2.4", "1.2.4"],
     // whitespace is insignificant around a comparator
     ["  ^0.28.2  ", "0.28.2"],
     // no lowest version to report: a tag, a wildcard, or an upper bound alone
@@ -176,6 +180,13 @@ describe("readEsbuildVersion", () => {
     ["1.2.x", null],
     ["<2.0.0", null],
     ["latest", null],
+    // hyphen ranges carry no operator, so the second version must not be read
+    // as a floor — the upper bound would come back as the answer
+    ["0.28.2 - 0.29.0", null],
+    ["1.2.3 - 2.3.4", null],
+    // a trailing `||` leaves an empty alternative: the range is malformed, so
+    // no single version can be named
+    ["^1.2.3 ||", null],
     // not a range at all — `>=0.28.2<0.29` needs whitespace to be two
     // comparators, and the old leading-digit strip turned it into a mangled
     // string instead of admitting it names no version
@@ -268,6 +279,17 @@ describe("readEsbuildVersion", () => {
 
   it("returns 'unknown' when neither source exists", () => {
     tmp = root();
+    expect(readEsbuildVersion(tmp)).toBe("unknown");
+  });
+
+  it("returns 'unknown' when the declaration names no version", () => {
+    // A tag in package.json is a legal declaration but not a version, so the
+    // reader must fall through to "unknown" instead of reporting the tag.
+    tmp = root();
+    writeFileSync(
+      resolve(tmp, "package.json"),
+      JSON.stringify({ devDependencies: { esbuild: "latest" } }),
+    );
     expect(readEsbuildVersion(tmp)).toBe("unknown");
   });
 

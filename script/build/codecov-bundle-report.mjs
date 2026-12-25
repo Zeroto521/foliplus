@@ -88,6 +88,11 @@ const comparatorFloor = text => {
  * that is not a range at all. The caller reports "unknown" for those instead of
  * inventing a value.
  *
+ * Hyphen ranges (`1.2.3 - 2.3.4`) are deliberately not parsed: with no operator
+ * to attach to, the second version would be read as a floor and the upper bound
+ * would come back as the answer, which is exactly the class of silent wrong value
+ * this function exists to remove. They return null.
+ *
  * @param {string} range the declared range
  * @returns {string | null}
  */
@@ -95,6 +100,9 @@ const versionFromRange = range => {
   if (typeof range !== "string" || !range.trim()) return null;
   const floors = [];
   for (const alternative of range.split("||")) {
+    // A hyphen range has no operator, so a comparator-by-comparator read would
+    // treat its upper bound as a lower one. Refuse rather than misreport.
+    if (/^\S+\s+-\s+\S+$/.test(alternative.trim())) return null;
     const comparators = alternative.trim().split(/\s+/).filter(Boolean);
     if (comparators.length === 0) return null;
     let floor = null;
@@ -107,7 +115,8 @@ const versionFromRange = range => {
     if (!floor) return null;
     floors.push(floor);
   }
-  if (floors.length === 0) return null;
+  // `floors` cannot be empty here: `split("||")` always yields at least one
+  // alternative, and each one either returned above or pushed a floor.
   // Any alternative satisfies the range, so the lowest one is the floor.
   const lowest = floors.reduce((a, b) => (compareTriples(a, b) <= 0 ? a : b));
   return lowest.join(".");
