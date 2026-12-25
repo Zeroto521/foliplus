@@ -1,6 +1,9 @@
 // test/js/control/SearchControl/logic/history.fixture.ts
-// Shared context for the history aspect tests: the control stub and the
-// per-file request-clock reset the whole original suite relied on.
+// Shared context for the SearchControl logic tests: the single ctrl stub
+// every suite spreads into its own fixture, plus the per-file request-clock
+// reset the whole original suite relied on. The stub's warn is a silent
+// vi.fn() — a test that asserts on a warning injects its own spy through
+// the fixture override instead of forwarding to the real console.
 import { vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
 import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
@@ -19,8 +22,7 @@ export const ctx = (): SearchControlCtx =>
     _: (k: string) => k,
     log: {
       msg: (m: string) => m,
-      warn: (...args: unknown[]) =>
-        console.warn(`[SearchControl] ${args[0]}`, ...args.slice(1)),
+      warn: vi.fn(),
       error: vi.fn(),
     },
     _map: window.map,
