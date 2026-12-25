@@ -57,7 +57,7 @@ const LocateControl = defineControl<unknown, ConfigLocate>({
     // slot is cleared, so no other control's hint is touched.
     removeMarker(this);
     this._map.foliplus!.hint.clear(this.config.name);
-    if (this.btn) this.btn.classList.remove("loading");
+    if (this.btn) this.btn.classList.remove(CLASSES.LOADING);
   },
 });
 
