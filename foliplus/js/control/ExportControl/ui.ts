@@ -103,7 +103,7 @@ const syncCropKeyboard = (mgr: ExportManager) => {
   const wasEnabled = cropKeyboardPrior.get(mgr)!;
   cropKeyboardPrior.delete(mgr);
   if (wasEnabled) keyboard.enable();
-  else if (typeof keyboard.enabled === "function" ? keyboard.enabled() : false) {
+  else if (typeof keyboard.enabled === "function" && keyboard.enabled()) {
     keyboard.disable();
   }
 };

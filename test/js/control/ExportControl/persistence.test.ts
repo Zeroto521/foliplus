@@ -678,6 +678,18 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
     expect((manager.map as any).dragging.isEnabled()).toBe(true);
   });
 
+  it("unlock leaves a recorded-disabled handler disabled when it still reports disabled", () => {
+    // The other arm of the same restore condition: no external change,
+    // the handler still reports disabled at unlock, and unlock must not
+    // touch it (no blind enable, and no redundant disable call needed to
+    // reach the already-correct state).
+    manager.lockMap();
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    manager.unlockMap();
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    expect((manager.map as any).scrollWheelZoom.disable).toHaveBeenCalledTimes(1);
+  });
+
   it("a handler removed between lock and unlock is skipped on restore", () => {
     manager.lockMap();
     delete (manager.map as any).touchZoom;

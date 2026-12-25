@@ -252,6 +252,54 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
     expect(on).toBe(false);
   });
 
+  it("syncCropKeyboard leaves a recorded-off keyboard disabled when it still reports disabled", () => {
+    const manager6 = makeManager();
+    let on = false;
+    (manager6.map as any).keyboard = {
+      enabled: () => on,
+      enable: vi.fn(() => {
+        on = true;
+      }),
+      disable: vi.fn(() => {
+        on = false;
+      }),
+    };
+    showCropBox(manager6);
+    expect(on).toBe(false);
+    manager6.removeCropBox();
+    expect(on).toBe(false);
+    expect((manager6.map as any).keyboard.enable).not.toHaveBeenCalled();
+  });
+
+  it("syncCropKeyboard keeps the first recorded state across re-entering editing (lock then unlock)", () => {
+    // Entering editing records the prior state once; locking consumes
+    // that record (restore), and unlocking re-enters editing and records
+    // again from the then-current state. Here the keyboard starts off,
+    // is externally re-enabled while the box is locked, and unlocking
+    // must disable it for editing while remembering the state it found
+    // at that moment (on) — so removal afterwards hands it back on, not
+    // the stale first-entry off.
+    const manager7 = makeManager();
+    let on = false;
+    (manager7.map as any).keyboard = {
+      enabled: () => on,
+      enable: vi.fn(() => {
+        on = true;
+      }),
+      disable: vi.fn(() => {
+        on = false;
+      }),
+    };
+    showCropBox(manager7);
+    expect(on).toBe(false);
+    manager7.lockCropBox();
+    (manager7.map as any).keyboard.enable();
+    manager7.unlockCropBox();
+    expect(on).toBe(false);
+    manager7.removeCropBox();
+    expect(on).toBe(true);
+  });
+
   it("crop 'selecting' mode suspends layer interaction, removeCropBox restores it", () => {
     const el = document.createElement("path");
     el.classList.add("leaflet-interactive");

@@ -206,7 +206,7 @@ const unlockMap = (m: ExportHost) => {
     const handler = m.map[name];
     if (!handler) continue;
     if (record[name]) handler.enable();
-    else if (typeof handler.enabled === "function" ? handler.enabled() : false) {
+    else if (typeof handler.enabled === "function" && handler.enabled()) {
       handler.disable();
     }
   }
