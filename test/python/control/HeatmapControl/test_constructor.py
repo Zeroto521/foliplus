@@ -85,6 +85,27 @@ class TestHeatmapControlConstructor:
         with pytest.raises(ValueError, match="method must be one of"):
             HeatmapControl(method="invalid")
 
+    @pytest.mark.parametrize("weight", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_border_weight_raises(self, weight):
+        """The open high end used to admit an infinity as a stroke width."""
+        with pytest.raises(ValueError, match="border_weight must be a number >= 0.0"):
+            HeatmapControl(border_weight=weight)
+
+    @pytest.mark.parametrize("opacity", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_fill_opacity_raises(self, opacity):
+        """``nan`` compares False against every bound, so it used to slip past."""
+        with pytest.raises(
+            ValueError, match="fill_opacity must be a number between 0.0 and 1.0"
+        ):
+            HeatmapControl(fill_opacity=opacity)
+
+    @pytest.mark.parametrize("opacity", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_border_opacity_raises(self, opacity):
+        with pytest.raises(
+            ValueError, match="border_opacity must be a number between 0.0 and 1.0"
+        ):
+            HeatmapControl(border_opacity=opacity)
+
     def test_invalid_agg_raises(self):
         """Invalid agg raises ValueError."""
         with pytest.raises(ValueError, match="agg must be one of"):

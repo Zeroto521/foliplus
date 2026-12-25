@@ -81,6 +81,20 @@ class TestExportControlConstructor:
         with pytest.raises(ValueError, match="scale must be a positive number"):
             ExportControl(scale=0)
 
+    @pytest.mark.parametrize("quality", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_quality_raises(self, quality):
+        """``nan`` compares False against every bound, so it used to slip past."""
+        with pytest.raises(
+            ValueError, match="quality must be a number between 0.0 and 1.0"
+        ):
+            ExportControl(quality=quality)
+
+    @pytest.mark.parametrize("scale", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_scale_raises(self, scale):
+        """The open high end used to admit an infinity as a scale factor."""
+        with pytest.raises(ValueError, match="scale must be a positive number"):
+            ExportControl(scale=scale)
+
     def test_negative_timeout_raises(self):
         with pytest.raises(ValueError, match=r"timeout must be an int >= 0"):
             ExportControl(timeout=-1)

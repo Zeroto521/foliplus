@@ -78,6 +78,19 @@ class TestBound:
         assert Bound(0, None).contains(10_000_000)
         assert Bound(None, 0).contains(-10_000_000)
 
+    @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+    def test_non_finite_values_are_never_inside(self, value):
+        """A non-finite number sits inside no bound, open ends included.
+
+        ``nan`` compares ``False`` against every number, so a bound that only
+        compared would report it as inside every range; an infinity is not a
+        usable number even where the end that would reject it is open.
+        """
+        assert not Bound(1, 18).contains(value)
+        assert not Bound(0.0, 1.0).contains(value)
+        assert not Bound(0.0, None, exclusive_low=True).contains(value)
+        assert not Bound(None, 0.0).contains(value)
+
 
 class TestDescribe:
     """The noun phrase used in the error message."""
@@ -157,6 +170,32 @@ class TestRules:
 
     def test_number_bound_accepts_an_int(self):
         bound_rule(float, Bound(0.0, 1.0))("quality", 1)
+
+    @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+    @pytest.mark.parametrize(
+        ("base", "bound", "name"),
+        [
+            (float, Bound(0.0, 1.0), "quality"),
+            (float, Bound(0.0, None, exclusive_low=True), "scale"),
+            (float, Bound(0.0, None), "border_weight"),
+            (float, Bound(None, 1.0), "label_ratio"),
+            (int, Bound(1, 18), "zoom"),
+        ],
+    )
+    def test_non_finite_values_fail_the_bound_rule(self, base, bound, name, value):
+        """Every bound rule refuses nan/inf, whatever its ends.
+
+        The int rows are the shield that already existed (``is_integer_like``);
+        they stay here so that shield cannot be traded away for the finite check.
+        """
+        with pytest.raises(ValueError, match=f"{name} must be "):
+            bound_rule(base, bound)(name, value)
+
+    def test_finite_values_still_pass_the_bound_rule(self):
+        bound_rule(float, Bound(0.0, 1.0))("quality", 0.92)
+        bound_rule(float, Bound(0.0, None, exclusive_low=True))("scale", 2.0)
+        bound_rule(float, Bound(0.0, None))("border_weight", 1.5)
+        bound_rule(int, Bound(1, 18))("zoom", 15)
 
     def test_uncomparable_value_reports_a_value_error(self):
         """A bound cannot be compared with a str — that must not leak a TypeError."""

@@ -8,6 +8,7 @@ no second table to keep in sync with the signature:
   ``label_format``).
 * ``Annotated[T, Bound(...)]`` — the value must be a real number inside the
   bounds (``zoom``, ``num_classes``, ``quality``, ``opacity``, ``scale``, ...).
+  A non-finite number (``nan``, ``inf``, ``-inf``) is never inside a bound.
 * ``T | None`` — ``None`` is always accepted, ``T`` is validated otherwise.
 
 Only those two explicit forms are enforced. Plain annotations such as ``bool``,
@@ -32,6 +33,7 @@ Python test suite asserts on it.
 
 from __future__ import annotations
 
+import math
 import operator
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -97,6 +99,14 @@ class Bound:
     def contains(self, value: Any) -> bool:
         """Whether ``value`` sits inside the bounds.
 
+        A non-finite number is never inside a bound: ``nan`` compares ``False``
+        against every number, so a comparison-only test reports it as inside
+        every range, and an infinity is not a usable number even where the end
+        that would reject it is left open. A value whose finiteness cannot be
+        judged at all (a string, ``None``, an object the float protocol cannot
+        read) is left to the comparisons below, which own that verdict —
+        :func:`bound_rule` turns their ``TypeError`` into a failed check.
+
         Parameters
         ----------
         value : int or float
@@ -107,6 +117,12 @@ class Bound:
         bool
             ``True`` when the value satisfies both configured ends.
         """
+        try:
+            finite = math.isfinite(value)
+        except TypeError:
+            finite = True
+        if not finite:
+            return False
         if self.low is not None and (
             value < self.low or (self.exclusive_low and value == self.low)
         ):
@@ -184,9 +200,10 @@ def bound_rule(base: Any, bound: Bound) -> Rule:
     """Build a checker that only accepts numbers inside ``bound``.
 
     For an ``int`` base the value must additionally be integer-like; for a
-    ``float`` base any real number is accepted. A value the bound cannot be
-    compared against (a string, ``None``, ...) is reported as a ``ValueError``
-    rather than leaking the underlying ``TypeError``.
+    ``float`` base any finite real number is accepted — ``nan`` and the
+    infinities are refused by :meth:`Bound.contains`. A value the bound cannot
+    be compared against (a string, ``None``, ...) is reported as a
+    ``ValueError`` rather than leaking the underlying ``TypeError``.
     """
     phrase = describe(base, bound)
     needs_int = base is not float
