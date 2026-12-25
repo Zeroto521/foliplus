@@ -72,7 +72,7 @@ interface LayerPlan {
 }
 
 /** The normalised per-layer label declaration, the CONF fact Python ships in
- *  `data[].label`. `normalise_label` (foliplus/_declaration/label.py) owns
+ *  `data[].label`. `normalize_label` (foliplus/_declaration/label.py) owns
  *  every value judgement — the format vocabulary, the hex shape, the size
  *  bounds, the key types — and warns once at collection time for a key it
  *  rejects, so the raw `foliplus` namespace is never a second label channel. */

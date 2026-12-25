@@ -14,17 +14,17 @@ keeps working for every consumer.
 
 from __future__ import annotations
 
-from .face import normalise_face_keys, normalise_icon_face, normalise_marker_face
-from .fill import normalise_fill
+from .face import normalize_face_keys, normalize_icon_face, normalize_marker_face
+from .fill import normalize_fill
 from .filter import (
     FilterKind,
     enum_atom,
     json_number,
-    normalise_layer_filter,
     normalize_declared_filter,
+    normalize_layer_filter,
     range_atom,
 )
-from .folder import normalise_folder
+from .folder import normalize_folder
 from .key import (
     BORDER_KEY,
     FILL_KEY,
@@ -40,16 +40,16 @@ from .key import (
     OPACITY_KEY,
     ZOOM_RANGE_KEY,
 )
-from .label import NUMBER_FORMATS, NumberFormat, normalise_label
-from .marker import normalise_icon_size, normalise_marker_color
-from .opacity import normalise_color_opacity, normalise_opacity
+from .label import NUMBER_FORMATS, NumberFormat, normalize_label
+from .marker import normalize_icon_size, normalize_marker_color
+from .opacity import normalize_color_opacity, normalize_opacity
 from .paint import (
     _HEX_COLOR_RE,
     _declared_hex,
     _declared_opacity,
     _declared_weight,
     _expand_hex,
-    normalise_border,
+    normalize_border,
 )
 from .warning import (
     LOG_FILTER_CAP,
@@ -63,7 +63,7 @@ from .warning import (
     warn_filter,
     warn_foliplus,
 )
-from .zoom_range import normalise_zoom_range, zoom_level
+from .zoom_range import normalize_zoom_range, zoom_level
 
 __all__ = [
     "BORDER_KEY",
@@ -89,20 +89,20 @@ __all__ = [
     "foliplus_reports",
     "is_plumbing",
     "json_number",
-    "normalise_border",
-    "normalise_color_opacity",
-    "normalise_face_keys",
-    "normalise_fill",
-    "normalise_folder",
-    "normalise_icon_face",
-    "normalise_icon_size",
-    "normalise_label",
-    "normalise_layer_filter",
-    "normalise_marker_color",
-    "normalise_marker_face",
-    "normalise_opacity",
-    "normalise_zoom_range",
+    "normalize_border",
+    "normalize_color_opacity",
+    "normalize_face_keys",
+    "normalize_fill",
+    "normalize_folder",
+    "normalize_icon_face",
+    "normalize_icon_size",
+    "normalize_label",
+    "normalize_layer_filter",
+    "normalize_marker_color",
+    "normalize_marker_face",
+    "normalize_opacity",
     "normalize_declared_filter",
+    "normalize_zoom_range",
     "range_atom",
     "refused_captions",
     "should_report",

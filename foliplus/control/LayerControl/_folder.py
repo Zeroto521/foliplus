@@ -19,7 +19,7 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Mapping
 
-from foliplus._declaration import normalise_folder, warn_foliplus
+from foliplus._declaration import normalize_folder, warn_foliplus
 from foliplus._whitespace import fold_shared_whitespace, trim_shared_whitespace
 
 from ._role import LAYER_ROLES
@@ -43,7 +43,7 @@ def _folder_key(name: str) -> str:
     return trim_shared_whitespace(fold_shared_whitespace(normalized)).lower()
 
 
-def normalise_folders(
+def normalize_folders(
     raw: object,
     *,
     owner: str = "LayerControl",
@@ -110,14 +110,14 @@ def normalise_folders(
                     "expected only name and folded",
                 )
                 continue
-            name = normalise_folder(
+            name = normalize_folder(
                 item.get("name"),
                 owner=owner,
                 subject=f"folders[{section}][{idx}]",
                 source=source,
             )
             if name is None:
-                # normalise_folder already warned (non-string/blank/over-long).
+                # normalize_folder already warned (non-string/blank/over-long).
                 continue
             raw_folded = item.get("folded", False)
             if isinstance(raw_folded, bool):

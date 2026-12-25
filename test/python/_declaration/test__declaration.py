@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from foliplus._declaration import normalise_fill
+from foliplus._declaration import normalize_fill
 
 
 def _first_definition_line(tree: ast.Module) -> int | None:

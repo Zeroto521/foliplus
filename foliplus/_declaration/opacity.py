@@ -28,7 +28,7 @@ from .key import ICON_KEY, MARKER_KEY, OPACITY_KEY
 from .reader import make_rejector
 
 
-def normalise_opacity(
+def normalize_opacity(
     raw: object,
     *,
     owner: str,
@@ -66,7 +66,7 @@ def normalise_opacity(
     return opacity
 
 
-def normalise_color_opacity(
+def normalize_color_opacity(
     raw: object,
     *,
     owner: str,

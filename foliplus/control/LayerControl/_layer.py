@@ -17,14 +17,14 @@ from foliplus._declaration import (
     OPACITY_KEY,
     ZOOM_RANGE_KEY,
     expected_one_of,
-    normalise_border,
-    normalise_fill,
-    normalise_folder,
-    normalise_icon_size,
-    normalise_label,
-    normalise_layer_filter,
-    normalise_marker_color,
-    normalise_zoom_range,
+    normalize_border,
+    normalize_fill,
+    normalize_folder,
+    normalize_icon_size,
+    normalize_label,
+    normalize_layer_filter,
+    normalize_marker_color,
+    normalize_zoom_range,
     warn_foliplus,
 )
 
@@ -119,7 +119,7 @@ def declared_zoom_range(item: Layer, layer_name: str) -> dict[str, int] | None:
     namespace = foliplus_namespace(item, layer_name)
     if namespace is None:
         return None
-    return normalise_zoom_range(
+    return normalize_zoom_range(
         namespace.get(ZOOM_RANGE_KEY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
@@ -143,7 +143,7 @@ def declared_folder(item: Layer, layer_name: str) -> str | None:
     namespace = foliplus_namespace(item, layer_name)
     if namespace is None:
         return None
-    return normalise_folder(
+    return normalize_folder(
         namespace.get(FOLDER_KEY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
@@ -166,7 +166,7 @@ def declared_filter(item: Layer, layer_name: str) -> dict[str, object] | None:
     namespace = foliplus_namespace(item, layer_name)
     if namespace is None:
         return None
-    return normalise_layer_filter(
+    return normalize_layer_filter(
         namespace.get(FILTER_KEY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
@@ -192,7 +192,7 @@ def declared_border(item: Layer, layer_name: str) -> dict[str, object] | None:
     namespace = foliplus_namespace(item, layer_name)
     if namespace is None:
         return None
-    return normalise_border(
+    return normalize_border(
         namespace.get(BORDER_KEY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
@@ -218,7 +218,7 @@ def declared_fill(item: Layer, layer_name: str) -> dict[str, object] | None:
     namespace = foliplus_namespace(item, layer_name)
     if namespace is None:
         return None
-    return normalise_fill(
+    return normalize_fill(
         namespace.get(FILL_KEY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
@@ -247,7 +247,7 @@ def declared_label(item: Layer, layer_name: str) -> dict[str, object] | None:
     namespace = foliplus_namespace(item, layer_name)
     if namespace is None:
         return None
-    return normalise_label(
+    return normalize_label(
         namespace.get(LABEL_KEY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
@@ -277,7 +277,7 @@ def declared_marker_color(item: Layer, layer_name: str) -> str | None:
     namespace = foliplus_namespace(item, layer_name)
     if namespace is None:
         return None
-    return normalise_marker_color(
+    return normalize_marker_color(
         namespace.get(MARKER_COLOR_KEY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
@@ -301,7 +301,7 @@ def declared_icon_size(item: Layer, layer_name: str) -> int | None:
     namespace = foliplus_namespace(item, layer_name)
     if namespace is None:
         return None
-    return normalise_icon_size(
+    return normalize_icon_size(
         namespace.get(ICON_SIZE_KEY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",

@@ -97,7 +97,7 @@ def test_declared_range_reaches_conf_as_an_ast_atom():
     }
 
 
-def test_non_json_numbers_are_normalised_before_conf_serialisation():
+def test_non_json_numbers_are_normalized_before_conf_serialisation():
     # numpy and pandas scalars pass the numbers.Real check but not json.dumps,
     # and {"min": df["pop"].min(), "max": df["pop"].max()} is the natural way to
     # write a declaration from a frame. Fraction is the stdlib stand-in for

@@ -19,9 +19,9 @@ from pathlib import Path
 import pytest
 
 from foliplus._declaration import (
-    normalise_face_keys,
-    normalise_icon_face,
-    normalise_marker_face,
+    normalize_face_keys,
+    normalize_icon_face,
+    normalize_marker_face,
 )
 from foliplus._whitespace import SHARED_WHITESPACE_CODEPOINTS
 
@@ -39,13 +39,13 @@ def _silent(*callables):
     return results[0] if len(results) == 1 else results
 
 
-class TestNormaliseFaceKeys:
+class TestNormalizeFaceKeys:
     """The one spelling rule every face declaration rides on."""
 
     def test_absent_is_none_without_a_warning(self) -> None:
         assert (
             _silent(
-                lambda: normalise_face_keys(
+                lambda: normalize_face_keys(
                     None, keys=_KEYS, name="test", owner="Owner"
                 )
             )
@@ -57,28 +57,28 @@ class TestNormaliseFaceKeys:
         # reports the namespace itself, so one defect is reported once here.
         with pytest.warns(UserWarning, match="expected a mapping") as record:
             assert (
-                normalise_face_keys("x", keys=_KEYS, name="test", owner="Owner") is None
+                normalize_face_keys("x", keys=_KEYS, name="test", owner="Owner") is None
             )
         assert len(record) == 1, [str(w.message) for w in record]
 
     def test_a_canonical_camel_key_is_kept(self) -> None:
-        assert normalise_face_keys(
+        assert normalize_face_keys(
             {"colorOpacity": 60}, keys=_KEYS, name="test", owner="Owner"
         ) == {"colorOpacity": 60}
 
     def test_the_snake_spelling_is_accepted_and_canonicalised(self) -> None:
-        out = normalise_face_keys(
+        out = normalize_face_keys(
             {"color_opacity": 60}, keys=_KEYS, name="test", owner="Owner"
         )
         assert out == {"colorOpacity": 60}
         assert "color_opacity" not in out
 
     def test_an_empty_face_is_an_empty_mapping(self) -> None:
-        assert normalise_face_keys({}, keys=_KEYS, name="test", owner="Owner") == {}
+        assert normalize_face_keys({}, keys=_KEYS, name="test", owner="Owner") == {}
 
     def test_an_unknown_sub_key_warns_once_and_is_dropped(self) -> None:
         with pytest.warns(UserWarning, match="unknown test sub-key 'colour'"):
-            out = normalise_face_keys(
+            out = normalize_face_keys(
                 {"colour": "#fff", "colorOpacity": 60},
                 keys=_KEYS,
                 name="test",
@@ -90,7 +90,7 @@ class TestNormaliseFaceKeys:
 
     def test_both_spellings_warn_and_the_first_one_wins(self) -> None:
         with pytest.warns(UserWarning, match="twice"):
-            out = normalise_face_keys(
+            out = normalize_face_keys(
                 {"colorOpacity": 60, "color_opacity": 40},
                 keys=_KEYS,
                 name="test",
@@ -103,7 +103,7 @@ class TestNormaliseFaceKeys:
             UserWarning,
             match=r"layer Rivers declares foliplus\['icon'\]\['glyphx'\]",
         ):
-            normalise_face_keys(
+            normalize_face_keys(
                 {"glyphx": "star"},
                 keys=_KEYS,
                 name="icon",
@@ -113,14 +113,14 @@ class TestNormaliseFaceKeys:
             )
 
 
-class TestNormaliseIconFace:
+class TestNormalizeIconFace:
     """The icon face: glyph, colour and glyph alpha."""
 
     def test_absent_is_none_without_a_warning(self) -> None:
-        assert _silent(lambda: normalise_icon_face(None, owner="Owner")) is None
+        assert _silent(lambda: normalize_icon_face(None, owner="Owner")) is None
 
     def test_the_whole_face_is_canonicalised(self) -> None:
-        out = normalise_icon_face(
+        out = normalize_icon_face(
             {"glyph": "star", "color": "#ABC", "color_opacity": 60},
             owner="Owner",
         )
@@ -131,7 +131,7 @@ class TestNormaliseIconFace:
         # declared value on either side, and the stored form is the trimmed,
         # expanded spelling. A reader that kept the raw padding would make the
         # glyph lookup miss a name the guide calls accepted.
-        out = normalise_icon_face(
+        out = normalize_icon_face(
             {"glyph": "  star ", "color": " #F00 "},
             owner="Owner",
             subject="layer Trim",
@@ -146,7 +146,7 @@ class TestNormaliseIconFace:
         # second spelling is only a duplicate and never rescues it.
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"colorOpacity": 101, "color_opacity": 40},
                 owner="LayerControl",
                 subject="layer DupFirst",
@@ -195,7 +195,7 @@ class TestNormaliseIconFace:
         # trim(), while U+2000-200A / U+2028 / U+3000 are what an author pastes
         # from rich text or CJK input. One set, one declared value on either stack.
         trim = chr(codepoint)
-        out = normalise_icon_face(
+        out = normalize_icon_face(
             {"glyph": f"{trim}star{trim}", "color": f" #f00{trim}"},
             owner="LayerControl",
             subject=f"layer Trim{codepoint:04X}",
@@ -205,7 +205,7 @@ class TestNormaliseIconFace:
     def test_the_whole_shared_whitespace_set_is_one_literal(self) -> None:
         for codepoint in SHARED_WHITESPACE_CODEPOINTS:
             trim = chr(codepoint)
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"glyph": f"{trim}star{trim}"},
                 owner="LayerControl",
                 subject=f"layer Set{codepoint:04X}",
@@ -216,13 +216,13 @@ class TestNormaliseIconFace:
         # 40.0 and 40 are the same number to JSON and to the JS reader
         # (Number.isInteger(40.0)); the Python gate used to reject the float
         # spelling, so the declaration worked in the panel and failed collection.
-        assert normalise_icon_face(
+        assert normalize_icon_face(
             {"colorOpacity": 40.0}, owner="LayerControl", subject="layer Float40"
         ) == {"colorOpacity": 40}
 
     def test_a_non_integral_alpha_is_still_rejected(self) -> None:
         with pytest.warns(UserWarning, match="expected a whole number from 0 to 100"):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"colorOpacity": 40.5}, owner="LayerControl", subject="layer FloatHalf"
             )
         assert out == {}
@@ -231,7 +231,7 @@ class TestNormaliseIconFace:
         # Declared-but-unusable, never "absent": the JS reader warns, so a
         # silent Python drop would split the channel again.
         with pytest.warns(UserWarning, match=r"as None; expected a CSS hex"):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"color": None, "glyph": "star"},
                 owner="LayerControl",
                 subject="layer NullC",
@@ -242,18 +242,18 @@ class TestNormaliseIconFace:
         with pytest.warns(
             UserWarning, match=r"as None; expected a whole number from 0 to 100"
         ):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"colorOpacity": None}, owner="LayerControl", subject="layer NullA"
             )
         assert out == {}
 
     def test_the_camel_alpha_spelling_is_accepted(self) -> None:
-        out = normalise_icon_face({"colorOpacity": 40}, owner="Owner")
+        out = normalize_icon_face({"colorOpacity": 40}, owner="Owner")
         assert out == {"colorOpacity": 40}
 
     def test_an_unknown_sub_key_warns_and_the_rest_survives(self) -> None:
         with pytest.warns(UserWarning, match="unknown icon sub-key 'shape'"):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"glyph": "star", "shape": "pin"},
                 owner="LayerControl",
                 subject="layer Stations",
@@ -263,14 +263,14 @@ class TestNormaliseIconFace:
 
     def test_a_non_string_glyph_is_rejected_with_a_warning(self) -> None:
         with pytest.warns(UserWarning, match="expected a non-empty string"):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"glyph": 7}, owner="LayerControl", subject="layer A"
             )
         assert out == {}
 
     def test_a_blank_glyph_is_rejected_with_a_warning(self) -> None:
         with pytest.warns(UserWarning, match="expected a non-empty string"):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"glyph": "  "}, owner="LayerControl", subject="layer B"
             )
         assert out == {}
@@ -279,28 +279,28 @@ class TestNormaliseIconFace:
         # The trim step runs only for a string; a non-string colour must fall
         # through to the shape gate and warn, not crash the normaliser.
         with pytest.warns(UserWarning, match="expected a CSS hex"):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"color": 7}, owner="LayerControl", subject="layer NumC"
             )
         assert out == {}
 
     def test_an_invalid_color_is_rejected_with_a_warning(self) -> None:
         with pytest.warns(UserWarning, match="expected a CSS hex"):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"color": "red"}, owner="LayerControl", subject="layer C"
             )
         assert out == {}
 
     def test_an_out_of_range_alpha_is_rejected_with_a_warning(self) -> None:
         with pytest.warns(UserWarning, match="expected a whole number from 0 to 100"):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"colorOpacity": 101}, owner="LayerControl", subject="layer D"
             )
         assert out == {}
 
     def test_a_malformed_sub_key_does_not_drop_its_siblings(self) -> None:
         with pytest.warns(UserWarning, match="expected a CSS hex"):
-            out = normalise_icon_face(
+            out = normalize_icon_face(
                 {"color": "nope", "glyph": "star", "colorOpacity": 20},
                 owner="LayerControl",
                 subject="layer E",
@@ -308,25 +308,25 @@ class TestNormaliseIconFace:
         assert out == {"glyph": "star", "colorOpacity": 20}
 
 
-class TestNormaliseMarkerFace:
+class TestNormalizeMarkerFace:
     """The marker face carries only the chassis alpha."""
 
     def test_the_alpha_is_read_in_both_spellings(self) -> None:
-        assert normalise_marker_face({"colorOpacity": 40}, owner="Owner") == {
+        assert normalize_marker_face({"colorOpacity": 40}, owner="Owner") == {
             "colorOpacity": 40
         }
-        assert normalise_marker_face({"color_opacity": 40}, owner="Owner") == {
+        assert normalize_marker_face({"color_opacity": 40}, owner="Owner") == {
             "colorOpacity": 40
         }
 
     def test_a_glyph_sub_key_is_unknown_on_the_marker_face(self) -> None:
         with pytest.warns(UserWarning, match="unknown marker sub-key 'glyph'"):
-            out = normalise_marker_face({"glyph": "star"}, owner="Owner")
+            out = normalize_marker_face({"glyph": "star"}, owner="Owner")
         assert out == {}
 
     def test_an_out_of_range_marker_alpha_is_rejected(self) -> None:
         with pytest.warns(UserWarning, match="expected a whole number from 0 to 100"):
-            out = normalise_marker_face(
+            out = normalize_marker_face(
                 {"colorOpacity": 101}, owner="LayerControl", subject="layer Mark101"
             )
         assert out == {}
@@ -335,17 +335,17 @@ class TestNormaliseMarkerFace:
         with pytest.warns(
             UserWarning, match=r"as None; expected a whole number from 0 to 100"
         ):
-            out = normalise_marker_face(
+            out = normalize_marker_face(
                 {"colorOpacity": None}, owner="LayerControl", subject="layer NullM"
             )
         assert out == {}
 
-    def test_the_chassis_colour_is_not_a_face_sub_key(self) -> None:
+    def test_the_chassis_color_is_not_a_face_sub_key(self) -> None:
         # The chassis colour is the top-level marker_color declaration; a
         # face-level color is a misspelling and must warn instead of silently
         # reading as "not declared".
         with pytest.warns(UserWarning, match="unknown marker sub-key 'color'"):
-            out = normalise_marker_face({"color": "#ff0000"}, owner="Owner")
+            out = normalize_marker_face({"color": "#ff0000"}, owner="Owner")
         assert out == {}
 
 
@@ -371,7 +371,7 @@ class TestTheDeclarationGuideExample:
 
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            normalise_icon_face(
+            normalize_icon_face(
                 {"colour": "#ff0000"}, owner="LayerControl", subject="layer '...'"
             )
 

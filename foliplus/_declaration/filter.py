@@ -202,7 +202,7 @@ def normalize_declared_filter(
     return None
 
 
-def normalise_layer_filter(
+def normalize_layer_filter(
     raw: object,
     *,
     owner: str,

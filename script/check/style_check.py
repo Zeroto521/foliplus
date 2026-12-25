@@ -19,6 +19,14 @@
 
   3. American spelling in identifiers and string literals (colour → color,
      normalise → normalize, ...). Comments (English prose) are exempt.
+     Identifiers are matched by word segment: snake_case ``_`` and camelCase
+     boundaries are split first, so ``normalise_face_keys`` and
+     ``normaliseFaceKeys`` are caught, while a longer word that merely
+     contains a British substring (``abnormal``) is not flagged. Python files
+     are checked on ``tokenize.NAME`` tokens only (see
+     ``check_python_spelling``): string literals, docstrings and comments are
+     exempt, so data values like ``"colour"`` and this file's own mapping
+     keys never self-flag.
 
   4. CSS custom properties must carry the `--foliplus-` namespace prefix
      AND definitions must live in `token.css`. A bare `--token` breaks the
@@ -47,8 +55,10 @@ Usage (called by pre-commit, filenames as arguments):
 
 from __future__ import annotations
 
+import io
 import re
 import sys
+import tokenize
 from pathlib import Path
 
 # Rule 1: export blocks. `export { ... }` (value) vs `export type { ... }` (type).
@@ -95,6 +105,8 @@ BRITISH_TO_AMERICAN = {
     "normalised": "normalized",
     "normalises": "normalizes",
     "normalising": "normalizing",
+    "normaliser": "normalizer",
+    "normalisers": "normalizers",
     "behaviour": "behavior",
     "behaviours": "behaviors",
     "centred": "centered",
@@ -113,6 +125,30 @@ BRITISH_RE = re.compile(
     + r")(?![\w$])",
     re.IGNORECASE,
 )
+
+# Identifier tokens (TS) and NAME tokens (Python) are matched per word
+# segment: split on ``_``/``$`` and on camelCase boundaries (lower/digit ->
+# upper, and acronym -> Capitalized word), then look each segment up in the
+# map. This catches ``normalise_face_keys``, ``normaliseFaceKeys`` and
+# ``TestNormaliseFill`` that the plain word-boundary regex above misses,
+# because ``_`` and letters are both ``\w``.
+IDENTIFIER_RE = re.compile(r"[A-Za-z_$][\w$]*")
+_CAMEL_BOUNDARY_RE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+
+
+def identifier_segments(name: str) -> list[str]:
+    """Split an identifier into word segments on ``_``/``$`` and camelCase."""
+    segments: list[str] = []
+    for part in re.split(r"[_\$]", name):
+        if part:
+            segments.extend(s for s in _CAMEL_BOUNDARY_RE.split(part) if s)
+    return segments
+
+
+def _spelling_violation(word: str, segment: str) -> tuple[int, str]:
+    fix = BRITISH_TO_AMERICAN[segment.lower()]
+    return (0, f"British spelling `{word}` — use `{fix}`")
+
 
 # File-name exemptions for Rule 1 (barrel + type-collection).
 BARREL_RE = re.compile(r"(^|/)index\.ts$")
@@ -231,15 +267,67 @@ def strip_comments_line(line: str, in_block: bool) -> tuple[str, bool]:
 
 
 def check_spelling(lines: list[str]) -> list[tuple[int, str]]:
-    """Rule 3: report British spellings in identifiers and string literals."""
+    """Rule 3 (TS/CSS): British spellings in identifiers and string literals.
+
+    Two passes per line, sharing the one ``BRITISH_TO_AMERICAN`` map:
+
+    - identifiers: every identifier token is split into segments
+      (``normalise_face_keys`` -> ``normalise``/``face``/``keys``,
+      ``TestNormaliseFill`` -> ``Test``/``Normalise``/``Fill``) and each
+      segment is looked up, so compound names are caught without flagging a
+      longer word that merely contains a British substring (``abnormal``).
+    - strings: the legacy word-boundary scan still covers string-literal
+      prose (``"pick a colour"``). Identifier segments inside strings are
+      not double-reported — the word scan already covers them.
+    """
     violations: list[tuple[int, str]] = []
     in_block = False
     for lineno, raw in enumerate(lines, 1):
         code, in_block = strip_comments_line(raw, in_block)
+        for m in IDENTIFIER_RE.finditer(code):
+            for segment in identifier_segments(m.group(0)):
+                if segment.lower() in BRITISH_TO_AMERICAN:
+                    _, message = _spelling_violation(segment, segment)
+                    violations.append((lineno, message))
+        # String-literal prose: whole-word scan over the same code. Skip a
+        # match already reported as an identifier segment on this line so a
+        # bare `colour` is not counted twice.
+        reported = {msg for ln, msg in violations if ln == lineno}
         for m in BRITISH_RE.finditer(code):
             word = m.group(0)
             fix = BRITISH_TO_AMERICAN[word.lower()]
-            violations.append((lineno, f"British spelling `{word}` — use `{fix}`"))
+            message = f"British spelling `{word}` — use `{fix}`"
+            if message not in reported:
+                violations.append((lineno, message))
+    return violations
+
+
+def check_python_spelling(filepath: str) -> list[tuple[int, str]]:
+    """Rule 3 (Python): British spellings in ``tokenize.NAME`` identifiers.
+
+    Only NAME tokens are inspected, split into segments like the TS path.
+    STRING tokens (including docstrings) and COMMENT tokens are skipped by
+    construction, so data values (``"colour"``), prose and this file's own
+    ``"normalise"`` mapping keys are exempt. A file that fails to tokenize
+    degrades to no violations (other linters own syntax errors); the
+    pre-commit hook must never crash on a half-written file.
+    """
+    try:
+        source = Path(filepath).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    violations: list[tuple[int, str]] = []
+    try:
+        tokens = tokenize.generate_tokens(io.StringIO(source).readline)
+        for tok in tokens:
+            if tok.type != tokenize.NAME:
+                continue
+            for segment in identifier_segments(tok.string):
+                if segment.lower() in BRITISH_TO_AMERICAN:
+                    _, message = _spelling_violation(segment, segment)
+                    violations.append((tok.start[0], message))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return violations
     return violations
 
 
@@ -458,9 +546,14 @@ def main() -> int:
     for filepath in sys.argv[1:]:
         if filepath.endswith(".css") or filepath.endswith(".ts"):
             violations = check_file(filepath)
-        elif filepath.endswith((".mjs", ".cjs", ".js", ".py")):
-            # Script and Python modules: singular names only. Export/spelling/
-            # custom-property rules stay scoped to foliplus JS/TS and CSS.
+        elif filepath.endswith(".py"):
+            # Python modules: singular names + Rule 3 on NAME tokens only.
+            # The TS rules (export blocks, custom properties, sibling-dir)
+            # deliberately do NOT apply to .py — running check_file here
+            # would explode unrelated violations across the test tree.
+            violations = check_plural_names(filepath) + check_python_spelling(filepath)
+        elif filepath.endswith((".mjs", ".cjs", ".js")):
+            # Script modules: singular names only.
             violations = check_plural_names(filepath)
         else:
             continue

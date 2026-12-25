@@ -279,13 +279,13 @@ interface RegisterLayerOpts {
    *  Absent means the author did not declare one. */
   zoomRange?: AuthorZoomRange | null;
   /** Author's declared folder (CONFIG `data[].folder`, normalised by Python's
-   *  `normalise_folder`: NFC + trim + internal-whitespace fold; the JS side
+   *  `normalize_folder`: NFC + trim + internal-whitespace fold; the JS side
    *  adds the casefold when grouping). Absent/null means a root layer. This
    *  field carries the author's display spelling — the grouping identity is
    *  `normalizeFolderName(folder)`. */
   folder?: string | null;
   /** Author's declared filter (CONFIG `data[].filter`, normalised by Python's
-   *  `normalise_layer_filter` to the shared filter AST). It is carried on the
+   *  `normalize_layer_filter` to the shared filter AST). It is carried on the
    *  registry row as the read-only `declaredFilter` and seeds the filter
    *  store's declaration channel; the committed value lives in filterStore.
    *  Absent means the author did not declare one. */

@@ -5,9 +5,9 @@ from typing import Annotated, Any, Literal
 from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG, FieldSpec
 from foliplus._declaration import (
     MEASURE_TYPE_FIELD,
-    normalise_folder,
-    normalise_zoom_range,
     normalize_declared_filter,
+    normalize_folder,
+    normalize_zoom_range,
 )
 from foliplus._typing import ControlPosition
 from foliplus._validate import validate
@@ -262,7 +262,7 @@ class MeasureControl(BaseControl):
         # The author's folder declaration is normalised once, at construction, so
         # CONF carries the cleaned spelling the runtime groups on (NFC + trim +
         # internal-whitespace fold); an invalid value warns and stays None (root).
-        self.folder = normalise_folder(folder, owner="MeasureControl", source="folder")
+        self.folder = normalize_folder(folder, owner="MeasureControl", source="folder")
         self.label_show = label_show
         self.label_collide = label_collide
         self.show_live_coords = show_live_coords
@@ -278,6 +278,6 @@ class MeasureControl(BaseControl):
         # The author writes zoom_range={"min": ..., "max": ...}; CONF carries
         # the normalised {min, max} under the shared `zoom_range` key. Invalid
         # declarations warn once and stay None (the toolbar is not hidden).
-        self.zoom_range = normalise_zoom_range(
+        self.zoom_range = normalize_zoom_range(
             zoom_range, owner="MeasureControl", source="zoom_range"
         )

@@ -10,7 +10,7 @@ from .paint import _HEX_COLOR_RE, trim_declared_string
 from .reader import make_rejector
 
 
-def normalise_marker_color(
+def normalize_marker_color(
     raw: object,
     *,
     owner: str,
@@ -75,7 +75,7 @@ def normalise_marker_color(
 
 
 # ── Marker icon pixel-size declaration ───────────────────────────────
-def normalise_icon_size(
+def normalize_icon_size(
     raw: object,
     *,
     owner: str,

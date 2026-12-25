@@ -58,7 +58,7 @@ LABEL_SIZE_MAX = 32
 _LABEL_KEYS = ("field", "format", "color", "size", "collide", "show")
 
 
-def normalise_label(
+def normalize_label(
     raw: object,
     *,
     owner: str,
@@ -135,9 +135,9 @@ def normalise_label(
         if color is None:
             reject(f"with a color {color!r}; expected a CSS hex (#rgb or #rrggbb)")
         else:
-            normalised_color = _declared_hex(color, reject)
-            if normalised_color is not None:
-                record["color"] = normalised_color
+            normalized_color = _declared_hex(color, reject)
+            if normalized_color is not None:
+                record["color"] = normalized_color
 
     if "size" in raw:
         size = raw["size"]

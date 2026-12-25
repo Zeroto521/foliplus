@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 
 import foliplus._declaration as declaration
-from foliplus._declaration.face import normalise_icon_face
-from foliplus._declaration.fill import normalise_fill
-from foliplus._declaration.filter import normalise_layer_filter
-from foliplus._declaration.label import normalise_label
+from foliplus._declaration.face import normalize_icon_face
+from foliplus._declaration.fill import normalize_fill
+from foliplus._declaration.filter import normalize_layer_filter
+from foliplus._declaration.label import normalize_label
 from foliplus._declaration.reader import (
     ModeShell,
     declaration_site,
@@ -22,7 +22,7 @@ from foliplus._declaration.reader import (
     require_mapping,
     warn_declaration,
 )
-from foliplus._declaration.zoom_range import normalise_zoom_range
+from foliplus._declaration.zoom_range import normalize_zoom_range
 
 _SHELL = ModeShell(
     modes=("alpha", "value", "beta"),
@@ -150,11 +150,11 @@ class TestTheContainerVerdictIsOneSentence:
     @pytest.mark.parametrize(
         ("read", "declared"),
         [
-            (lambda raw: normalise_label(raw, owner="Owner"), "label"),
-            (lambda raw: normalise_zoom_range(raw, owner="Owner"), "zoom_range"),
-            (lambda raw: normalise_layer_filter(raw, owner="Owner"), "filter"),
-            (lambda raw: normalise_icon_face(raw, owner="Owner"), "icon"),
-            (lambda raw: normalise_fill(raw, owner="Owner"), "fill"),
+            (lambda raw: normalize_label(raw, owner="Owner"), "label"),
+            (lambda raw: normalize_zoom_range(raw, owner="Owner"), "zoom_range"),
+            (lambda raw: normalize_layer_filter(raw, owner="Owner"), "filter"),
+            (lambda raw: normalize_icon_face(raw, owner="Owner"), "icon"),
+            (lambda raw: normalize_fill(raw, owner="Owner"), "fill"),
         ],
     )
     def test_each_family_says_the_same_sentence(
