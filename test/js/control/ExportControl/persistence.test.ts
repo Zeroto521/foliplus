@@ -25,9 +25,11 @@ vi.mock("#core/lifecycle/mode.js", async () => {
     string,
     unknown
   >;
+  const { createGuardOnlyModeMocks } =
+    await import("#test/core/lifecycle/mode.fixture.js");
   return {
     ...real,
-    guardBlocked: vi.fn(() => false),
+    guardBlocked: createGuardOnlyModeMocks().guardBlocked,
   };
 });
 

@@ -62,29 +62,10 @@ afterEach(() => {
 // factory returns `get` accessors so tests can grab the SAME live spy
 // objects the code under test (focusLayer / dismissFocus) calls, and call
 // .mockReturnValue / vi.clearAllMocks on them.
-const modeMocks = vi.hoisted(() => {
-  const states = new Map<string, string | null>();
-  const setMode = vi.fn((component: string, mode: string | null) => {
-    if (mode === null) states.delete(component);
-    else states.set(component, mode);
-  });
-  const getMode = vi.fn((component: string) => states.get(component) ?? null);
-  const guardBlocked = vi.fn(() => false);
-  const clear = vi.fn(() => states.clear());
-  const ensureModes = vi.fn(() => ({
-    setMode,
-    getMode,
-    isBlocked: vi.fn(() => false),
-    clear,
-  }));
-  return {
-    ensureModes,
-    guardBlocked,
-    ModeManager: vi.fn(),
-    _setMode: setMode,
-    _getMode: getMode,
-    _reset: () => states.clear(),
-  };
+const modeMocks = await vi.hoisted(async () => {
+  const { createStatefulModeMocks } =
+    await import("#test/core/lifecycle/mode.fixture.js");
+  return createStatefulModeMocks();
 });
 
 // Match the exact specifier LayerControl/ui.ts uses: mocking the alias
