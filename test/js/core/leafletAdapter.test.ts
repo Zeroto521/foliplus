@@ -609,3 +609,20 @@ describe("primeControlMap", () => {
     expect((ctrl as { _map?: unknown })._map).toBe(map);
   });
 });
+
+describe("scaleUpdateFn", () => {
+  it("returns the live _update function so the caller can unbind by identity", () => {
+    const update = vi.fn();
+    const ctrl = leafStub({ _update: update });
+    expect(adapter.scaleUpdateFn(ctrl as { _update?: () => void })).toBe(update);
+  });
+
+  it("returns null when the instance has no _update at all", () => {
+    expect(adapter.scaleUpdateFn({})).toBeNull();
+  });
+
+  it("returns null when _update is not callable, instead of handing a bad off handle", () => {
+    expect(adapter.scaleUpdateFn({ _update: undefined })).toBeNull();
+    expect(adapter.scaleUpdateFn({ _update: 1 as unknown as () => void })).toBeNull();
+  });
+});
