@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isCorsBlocked, pooledEach } from "#control/ExportControl/renderer/util.js";
+import {
+  inlineSVGComputedStyles,
+  isCorsBlocked,
+  pooledEach,
+} from "#control/ExportControl/renderer/util.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -80,6 +84,90 @@ describe("pooledEach", () => {
       return null;
     });
     expect(indices.sort()).toEqual([0, 1, 2]);
+  });
+});
+
+describe("inlineSVGComputedStyles", () => {
+  const mount = (markup: string): { svg: SVGSVGElement; clone: SVGSVGElement } => {
+    const host = document.createElement("div");
+    host.innerHTML = markup;
+    document.body.append(host);
+    const svg = host.querySelector("svg") as unknown as SVGSVGElement;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    return { svg, clone };
+  };
+
+  afterEach(() => {
+    document.querySelectorAll("[data-export-test]").forEach(n => n.remove());
+  });
+
+  it("class-driven fill:none is inlined onto the clone", () => {
+    // The paint comes from a stylesheet class, not the element's own
+    // style/attributes, so only the inliner's computed-style copy can
+    // carry fill:none to the standalone clone (the real export path).
+    const styleEl = document.createElement("style");
+    styleEl.textContent = ".export-test-unfilled { fill: none; stroke: #f00; }";
+    document.body.append(styleEl);
+    const { svg, clone } = mount(
+      `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect class="export-test-unfilled" width="10" height="10"/></svg>`,
+    );
+    inlineSVGComputedStyles(svg, clone);
+    const rect = clone.querySelector("rect") as unknown as SVGRectElement;
+    expect(rect.style.fill).toBe("none");
+    expect(rect.style.stroke).toBe("rgb(255, 0, 0)");
+    styleEl.remove();
+  });
+
+  it("attribute fill=none survives on the clone", () => {
+    // jsdom does not cascade presentation attributes into getComputedStyle
+    // (a real browser does); the clone carries the attribute itself, so it
+    // survives serialisation either way. The computed path is covered by
+    // the inline-style cases above.
+    const { svg, clone } = mount(
+      `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><circle r="5" fill="none" stroke="#00f"/></svg>`,
+    );
+    inlineSVGComputedStyles(svg, clone);
+    const circle = clone.querySelector("circle") as unknown as SVGCircleElement;
+    expect(circle.getAttribute("fill")).toBe("none");
+  });
+
+  it("class-driven stroke none stays none", () => {
+    const styleEl = document.createElement("style");
+    styleEl.textContent = ".export-test-solid { fill: #f00; stroke: none; }";
+    document.body.append(styleEl);
+    const { svg, clone } = mount(
+      `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect class="export-test-solid" width="10" height="10"/></svg>`,
+    );
+    inlineSVGComputedStyles(svg, clone);
+    const rect = clone.querySelector("rect") as unknown as SVGRectElement;
+    expect(rect.style.stroke).toBe("none");
+    expect(rect.style.fill).toBe("rgb(255, 0, 0)");
+    styleEl.remove();
+  });
+
+  it("normal fill/stroke unchanged, black fill skip intact", () => {
+    const { svg, clone } = mount(
+      `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" style="fill:#0f0;stroke:#000"/><path d="M0 0h4" style="fill:#000"/></svg>`,
+    );
+    inlineSVGComputedStyles(svg, clone);
+    const rect = clone.querySelector("rect") as unknown as SVGRectElement;
+    const path = clone.querySelector("path") as unknown as SVGPathElement;
+    expect(rect.style.fill).toBe("rgb(0, 255, 0)");
+    expect(rect.style.stroke).toBe("rgb(0, 0, 0)");
+    // Painted-black is the standalone default: the inliner adds no second
+    // declaration (the source style it cloned already paints black).
+    expect(path.style.fill).toBe("rgb(0, 0, 0)");
+    expect(path.getAttribute("style")?.match(/fill\s*:/g)).toHaveLength(1);
+  });
+
+  it("display none element is removed, not inlined", () => {
+    const { svg, clone } = mount(
+      `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" style="display:none;fill:none"/><circle r="5" style="fill:#f00"/></svg>`,
+    );
+    inlineSVGComputedStyles(svg, clone);
+    expect(clone.querySelector("rect")).toBeNull();
+    const circle = clone.querySelector("circle") as unknown as SVGCircleElement;
+    expect(circle.style.fill).toBe("rgb(255, 0, 0)");
   });
 });
 
