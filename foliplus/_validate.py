@@ -216,7 +216,9 @@ def native_number(name: str, value: Any, base: Any) -> Any:
     Only a *non-native* type is converted: ``bool`` and a plain ``int``/``float``
     are already native and are left alone (``border_weight=10**400`` keeps
     working). A ``Fraction`` is lossy when it is not dyadic, and one ``float``
-    cannot carry is the usual ``ValueError``, not an ``OverflowError``.
+    cannot carry is the usual ``ValueError``, not an ``OverflowError``. A
+    ``Decimal`` too large for a float saturates to ``inf`` instead of raising,
+    so the converted result is re-checked for finiteness before it is stored.
 
     Parameters
     ----------
@@ -240,11 +242,19 @@ def native_number(name: str, value: Any, base: Any) -> Any:
     if base is int:
         return int(value)
     try:
-        return float(value)
+        result = float(value)
     except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError(
             f"{name} must be a finite number a float can carry, got {value!r}"
         ) from exc
+    if not math.isfinite(result):
+        # ``float(Decimal("1e400"))`` saturates to ``inf`` instead of raising,
+        # so an exact bound check that passed the finite Decimal would store a
+        # non-finite CONFIG value (``json.dumps`` writes it as ``Infinity``).
+        raise ValueError(
+            f"{name} must be a finite number a float can carry, got {value!r}"
+        )
+    return result
 
 
 def validate(fn: Callable[P, R]) -> Callable[P, R]:
