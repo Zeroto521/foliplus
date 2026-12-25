@@ -82,8 +82,11 @@ class BaseControl(JSCSSMixin, MacroElement):
     panel_open : bool, default False
         Initial open state of the control's panel, when it has one. It is the
         author's default only: a user's own open/close choice, once persisted,
-        wins over it (intent > declared > author). Controls without a panel
-        accept the parameter but do not use it.
+        wins over it (intent > declared > author). Only the panel-owning
+        controls expose it (:class:`LayerControl`, :class:`HeatmapControl`,
+        :class:`MeasureControl`, :class:`SearchControl`); a control without a
+        panel does not take the parameter at all, so passing it is a
+        ``TypeError`` rather than a silently unused key.
 
     locale : str or LocaleConfig, optional
         Language code ("en", "zh") or a :class:`LocaleConfig` instance. If
@@ -93,10 +96,10 @@ class BaseControl(JSCSSMixin, MacroElement):
 
     #: Instance attributes re-exported as JS ``CONFIG`` keys (key name == attr name).
     #:
-    #: For controls with a schema entry in ``foliplus._config_schema.SCHEMAS``
-    #: this tuple is derived by :meth:`__init_subclass__` from the schema's
-    #: non-runtime-only keys — the schema is the single source of truth and the
-    #: tuple cannot drift from it. Each name is looked up via
+    #: For a control defined in the ``foliplus`` package this tuple is derived by
+    #: :meth:`__init_subclass__` from the schema reflected by
+    #: :func:`foliplus._config_schema.derive_schema` — the schema is the single
+    #: source of truth and the tuple cannot drift from it. Each name is looked up via
     #: ``getattr(self, name)`` during :meth:`_build_config`, so the attribute
     #: must be set in ``__init__`` before the template is rendered. A name that
     #: does not resolve raises ``ValueError`` from :meth:`_build_config`
@@ -114,27 +117,25 @@ class BaseControl(JSCSSMixin, MacroElement):
     def __init_subclass__(cls, **kwargs: Any) -> None:
         """Derive ``_config_fields`` and ``default_js`` from the schema.
 
-        For every subclass **defined in the ``foliplus`` package** and named in
-        ``foliplus._config_schema.SCHEMAS`` — which is every shipped control —
-        two class attributes are derived here at import time (``cls`` is being
-        defined):
+        For every subclass **defined in the ``foliplus`` package** — which is
+        every shipped control — two class attributes are derived here at import
+        time (``cls`` is being defined):
 
         * ``cls._config_fields`` — the schema's non-runtime-only keys, in
-          declaration order. The schema is the single source of truth for
-          the CONFIG contract, so the tuple cannot drift from it.
+          declaration order. The schema comes from
+          :func:`foliplus._config_schema.derive_schema`, which reflects the
+          subclass's ``__init__`` signature, so the tuple cannot drift from it.
         * ``cls.default_js`` — the CDN dependency list for this control, keyed
           by class name (:func:`foliplus._cdn_loader.load_cdn`), so renaming
           a class cannot silently sever its CDN wiring.
 
         Subclasses outside the ``foliplus`` package are always left untouched,
-        whether or not they have a schema entry: a third-party control named
+        whatever their ``__init__`` looks like: a third-party control named
         ``SearchControl`` in its own module keeps its declared
         ``_config_fields`` / ``default_js`` rather than being overwritten by
-        foliplus's ``SearchControl`` schema. Folium-shipped controls are
-        additionally gated on the schema table, so ``BaseControl`` itself and
-        any foliplus-internal test double without a schema entry are untouched.
-        The test suite's ``test_every_basecontrol_subclass_is_registered``
-        catches a new shipped control without a schema entry at test time.
+        foliplus's ``SearchControl`` schema. The gate is the module name alone —
+        the schema is reflected from whatever ``__init__`` the class has, so
+        there is no registration table to keep in step.
         """
         super().__init_subclass__(**kwargs)
         if not cls.__module__.startswith("foliplus."):
