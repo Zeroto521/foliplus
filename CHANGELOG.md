@@ -198,6 +198,7 @@
 - `FullscreenControl`: the toggle's `aria-label` follows its title into and out of fullscreen, and removing the control restores the sibling controls `hide_others` hid, so they no longer stay invisible after the control is gone ([#2582](https://github.com/Zeroto521/foliplus/pull/2582))
 - ExportControl: holding an arrow key while cropping moves the box at the same speed in every direction — the left/up accumulator no longer floors one extra pixel per frame, so a held key no longer drifts ~20% faster to the left/up ([#2583](https://github.com/Zeroto521/foliplus/pull/2583))
 - LocateControl / ScaleControl: removing the control clears a pending locate's persistent hint and spinner, a locate request now carries a 10-second timeout option so an overlong or unanswered request can take the existing error path (where the hint and spinner clear), and Scale teardown also unbinds the first update parked on the map's load event ([#2585](https://github.com/Zeroto521/foliplus/pull/2585))
+- `ExportControl`: an SVG export keeps an unfilled shape unfilled — a `fill: none` (or `stroke: none`) paint from a stylesheet class is now inlined instead of skipped, so stroked outlines in the exported image no longer come out as solid black fills ([#2587](https://github.com/Zeroto521/foliplus/pull/2587))
 
 ## [v0.4.1] (2026-10-18)
 
