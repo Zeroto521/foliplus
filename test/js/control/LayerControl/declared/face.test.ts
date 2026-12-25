@@ -5,17 +5,13 @@
 // sub-keys, normalises them to camelCase and warns on an unknown sub-key; the
 // alpha-only reader is a thin projection of the face reader. These cases pin
 // that behaviour on both faces.
+import { layerWith } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   readDeclaredIcon,
   readDeclaredIconColorOpacity,
   readDeclaredMarkerColorOpacity,
 } from "#control/LayerControl/declared/index.js";
-
-/** A linked carrier carrying a foliplus declaration. Fresh object per test: the
- *  reader caches per layer object, the way a folium layer's options are final
- *  once it exists. */
-const layerWith = (foliplus: unknown) => ({ options: { foliplus } }) as never;
 
 describe("readDeclaredIconColorOpacity", () => {
   it("reads the glyph alpha off the icon face", () => {
