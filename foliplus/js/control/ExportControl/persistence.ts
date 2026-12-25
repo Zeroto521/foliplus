@@ -202,7 +202,7 @@ const unlockMap = (m: ExportHost) => {
   if (!record) return;
   lockRecords.delete(m);
   for (const name of LOCKED_HANDLER_NAMES) {
-    if (!(name in record)) continue;
+    if (!Object.hasOwn(record, name)) continue;
     const handler = m.map[name];
     if (!handler) continue;
     if (record[name]) handler.enable();
