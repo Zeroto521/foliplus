@@ -322,7 +322,7 @@ describe("HeatmapManager — declared filter guards", () => {
 // ── Cross-branch filter contract (range branch) ─────────────────────────────
 //
 // One half of a mirrored pair. The sibling
-// test/js/control/MeasureControl/manager.test.ts pins the same rows against
+// test/js/control/MeasureControl/manager/index.test.ts pins the same rows against
 // the enum branch; the describe/it structure is identical on purpose, so a
 // change that moves one branch without the other fails here instead of in a
 // user report.

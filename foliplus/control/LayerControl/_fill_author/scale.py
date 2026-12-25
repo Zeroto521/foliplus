@@ -58,7 +58,7 @@ FILL_AUTHOR_AGREE = 0.6
 
 # Distinct-color count above which a per-feature layer with no pair-able scale
 # is read as a continuous ramp. Matches CLASS_COUNT.MAX in
-# foliplus/js/core/classify.ts (9): the panel offers at most 9 classes, so a
+# foliplus/js/core/value/classify.ts (9): the panel offers at most 9 classes, so a
 # layer painting more distinct colors than any classification the user could
 # have chosen is more likely a continuous colormap than a small-step scheme.
 # A legend=False explore layer (which mounts no colormap at all) cannot be

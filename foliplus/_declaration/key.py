@@ -5,7 +5,7 @@ from __future__ import annotations
 #: The declaration key that asks for a visibility window over map zoom levels.
 ZOOM_RANGE_KEY = "zoom_range"
 #: The field the measurement-type filter is bound to. Mirrors
-#: CONST.FILTER.FIELD in foliplus/js/MeasureControl/const.ts: the list form
+#: CONST.FILTER.FIELD in foliplus/js/control/MeasureControl/const.ts: the list form
 #: emits it so CONF carries a complete AST atom.
 MEASURE_TYPE_FIELD = "type"
 #: The declaration key that asks for a layer folder.

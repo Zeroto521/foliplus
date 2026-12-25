@@ -14,8 +14,8 @@ import type { CollidableLabel } from "#control/MeasureControl/type.js";
 // the `_js("LayerControl/...")` convention. Don't move those.
 //
 // Another real wall-clock gate, named here so a future clean-up doesn't
-// move or delete it by mistake: test/python/test_LayerControl.py::
-// test_toggle_performance (lines 2967-2985) — browser fixture +
+// move or delete it by mistake: test/python/control/LayerControl/listPanel/test_list_browser.py::
+// test_toggle_performance — browser fixture +
 // test/js/browser/LayerControl/performance_toggle.js, 5 toggle-layer +
 // 3 toggle-all = 8 samples, asserted on the Python side as
 // `for r in results: assert r["ms"] < 100`. Hard 100ms budget. No
@@ -26,7 +26,7 @@ import type { CollidableLabel } from "#control/MeasureControl/type.js";
 // directory.
 //
 // The wall-clock half of MeasureControl/collision.ts's tests. Its
-// functional half stays in test/js/MeasureControl/collision.test.ts.
+// functional half stays in test/js/control/MeasureControl/collision.test.ts.
 //
 // The directory names the kind of test, the filename names the module —
 // the same rule the browser/ and script/ groups follow. That keeps the

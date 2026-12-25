@@ -1,6 +1,6 @@
 // ui/scheme/schemePicker — shared color-scheme picker: a thin adapter over the one listbox engine.
 //
-// The engine (ui/listbox.ts) owns the dropdown lifecycle, keyboard
+// The engine (ui/listbox/listbox.ts) owns the dropdown lifecycle, keyboard
 // navigation, outside-click dismissal, focus return, portal/inline mounting
 // and aria-activedescendant tracking. This adapter only supplies the value
 // model (scheme + hidden select), the color-bar drawing, the trigger label,
@@ -25,7 +25,7 @@ const log = createLogger("schemePicker");
 
 // ── Class names ────────────────────────────────────────────────────────
 //
-// The scheme-picker vocabulary lives in ui/schemePickerClassName.js; this
+// The scheme-picker vocabulary lives in ui/scheme/schemePickerClassName.ts; this
 // adapter reads SCHEME_PICKER_CLASS directly at each use site — no
 // intermediate re-shaping map, so grep SCHEME_PICKER_CLASS\. shows the
 // full consumer surface.
@@ -277,7 +277,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
     // Publish the measured lane after every position pass (the engine calls
     // onPosition after positionList in portal mode and after the inline mount)
     // so the item strip can subtract it. The measurement itself is shared with
-    // the search result panel (ui/scrollbarLane).
+    // the search result panel (ui/listbox/scrollbarLane.ts).
     onPosition: () => {
       publishScrollbarLane(listbox.getList()!);
     },

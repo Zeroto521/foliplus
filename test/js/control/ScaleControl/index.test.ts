@@ -1,5 +1,5 @@
 // Verifies ScaleControl.destroy() tears down the inner Leaflet L.Control.Scale
-// listener. Without the fix, foliplus/js/ScaleControl/index.ts:buildDOM() calls
+// listener. Without the fix, foliplus/js/control/ScaleControl/index.ts:buildDOM() calls
 // `scaleCtrl.onAdd(map)` by hand, which internally registers a `move` listener
 // on the map via `map.on("move", this._update, this)` — but nothing on teardown
 // ever calls `scaleCtrl.onRemove(map)`, so the listener stays bound to the map

@@ -404,7 +404,7 @@ describe("production type-system bypasses", () => {
     ).toEqual([]);
   });
 
-  // CONFIG ↔ Python parity moved to test/python/test__config_schema.py — the
+  // CONFIG ↔ Python parity moved to test/python/_config_schema/test_export.py — the
   // JS side of that check was driving a Python subprocess per CI run, which
   // is what the build itself was pulling Python in for. Same assertions,
   // now in pytest where foliplus is already importable.
