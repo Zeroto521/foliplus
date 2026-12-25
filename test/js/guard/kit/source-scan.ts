@@ -138,6 +138,7 @@ export const SHARED_SHAPES: readonly SharedShape[] = [
   { shape: "codeOnly", owner: "test/js/guard/kit/vocabulary-scan.ts" },
   { shape: "codeOnlyLiterals", owner: "test/js/guard/kit/vocabulary-scan.ts" },
   { shape: "enclosing", owner: "test/js/guard/kit/ast.ts" },
+  { shape: "immediateName", owner: "test/js/guard/kit/ast.ts" },
   { shape: "sourceFile", owner: "test/js/guard/kit/ast.ts" },
 ];
 

@@ -45,6 +45,23 @@ type EnclosingOptions = {
   readonly arrowBinding?: "name" | "skip";
 };
 
+/** The name a function-like node carries directly: its own name, or the binding
+ *  / object property it is assigned to. `undefined` when it has none, so each
+ *  caller spells "no name" for its own audience: the storage table labels an
+ *  unnamed scope "(anonymous)", while a funnel answer keeps climbing to the
+ *  enclosing owner instead of inventing one. */
+const immediateName = (node: ts.Node, sf: ts.SourceFile): string | undefined => {
+  if (ts.isConstructorDeclaration(node)) return "constructor";
+  const name = (node as { name?: ts.Node | null }).name;
+  if (name) return name.getText(sf);
+  const parent = node.parent;
+  if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
+    return parent.name.text;
+  }
+  if (ts.isPropertyAssignment(parent)) return parent.name.getText(sf);
+  return undefined;
+};
+
 /** The named function/method/accessor that lexically contains a node.
  *
  *  A const-assigned function carries its name on the binding; an inline
@@ -66,13 +83,21 @@ const enclosing = (
       ts.isFunctionExpression(current) ||
       ts.isArrowFunction(current)
     ) {
-      if (current.name) return current.name.getText(sf);
-      const parent = current.parent;
-      if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
-        if (options.arrowBinding !== "skip") return parent.name.text;
-      }
-      if (ts.isPropertyAssignment(parent) && options.objectCallback !== "registrar") {
-        return parent.name.getText(sf);
+      const name = immediateName(current, sf);
+      if (name !== undefined) {
+        // The two documented disagreements both mean "keep climbing": an
+        // object-literal callback may belong to its registrar, and a const-arrow
+        // helper may be an implementation detail of the method declaring it.
+        const parent = current.parent;
+        const arrowBinding =
+          !current.name &&
+          ts.isVariableDeclaration(parent) &&
+          ts.isIdentifier(parent.name);
+        const objectCallback = !current.name && ts.isPropertyAssignment(parent);
+        const skip =
+          (arrowBinding && options.arrowBinding === "skip") ||
+          (objectCallback && options.objectCallback === "registrar");
+        if (!skip) return name;
       }
     }
     current = current.parent;
@@ -80,5 +105,5 @@ const enclosing = (
   return "(top-level)";
 };
 
-export { enclosing, scriptKindOf, sourceFile };
+export { enclosing, immediateName, scriptKindOf, sourceFile };
 export type { EnclosingOptions };
