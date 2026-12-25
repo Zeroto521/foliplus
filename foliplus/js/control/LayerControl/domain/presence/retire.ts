@@ -517,7 +517,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       // the derived state and the membership view hint below carries it.
       invalidateDerived();
       announceViewChange(
-        [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: CONST.SOLID_BASEMAP_ID }],
+        [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: id }],
         operation,
         { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
       );
