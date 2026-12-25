@@ -315,6 +315,26 @@ describe("runUpload", () => {
     ).rejects.toThrow(/CODECOV_TOKEN/);
   });
 
+  it("names a malformed metafile instead of a SyntaxError", async () => {
+    tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-"));
+    writeFileSync(resolve(tmp, "bundle-metafile.json"), "{not json");
+    await expect(
+      runUpload({ root: tmp, out: "payload.json", env: {}, event: null }),
+    ).rejects.toThrow(/bundle-metafile\.json is not valid JSON/);
+  });
+
+  it("names a metafile without outputs instead of a stack", async () => {
+    // Valid JSON, wrong shape: buildCodecovPayload requires `outputs`, and its
+    // Error used to reach the CLI's catch-all as a raw object.
+    tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-"));
+    for (const shape of ["{}", "[]"]) {
+      writeFileSync(resolve(tmp, "bundle-metafile.json"), shape);
+      await expect(
+        runUpload({ root: tmp, out: "payload.json", env: {}, event: null }),
+      ).rejects.toThrow(/metafile has no "outputs" object/);
+    }
+  });
+
   it("presigns and PUTs when a token is present", async () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-"));
     writeMetafile(tmp);
@@ -449,9 +469,9 @@ describe("CLI entry", () => {
     expect(error.mock.calls.join("\n")).toContain("CODECOV_TOKEN");
   });
 
-  it("prints the raw error and exits 1 on a non-token failure", async () => {
-    // A missing metafile makes runUpload throw before any token check; the
-    // catch's non-CODECOV_TOKEN branch prints the error object itself.
+  it("names a missing metafile instead of an ENOENT stack", async () => {
+    // A missing metafile is a predictable input failure: the CLI names the
+    // input and the command that produces it, never the read's stack.
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const exit = trapExit();
@@ -459,7 +479,40 @@ describe("CLI entry", () => {
       "exit:1",
     );
     expect(exit).toHaveBeenCalledWith(1);
-    expect(error.mock.calls.join("\n")).toContain("ENOENT");
+    const printed = error.mock.calls.join("\n");
+    // The CLI resolves the metafile against --root, so the message names the
+    // path it actually tried, then the command that produces it.
+    expect(printed).toContain(`cannot read ${resolve(tmp, "absent.json")}`);
+    expect(printed).toContain("npm run build:sonda");
+    expect(printed).not.toContain("ENOENT");
+  });
+
+  it("names a malformed metafile instead of a SyntaxError stack", async () => {
+    tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
+    writeFileSync(resolve(tmp, "bundle-metafile.json"), "{not json");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(
+      main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]),
+    ).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    const printed = error.mock.calls.join("\n");
+    expect(printed).toContain("bundle-metafile.json is not valid JSON");
+    expect(printed).not.toContain("SyntaxError");
+  });
+
+  it("prints a metafile shape failure as one line and exits 1", async () => {
+    tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
+    writeFileSync(resolve(tmp, "bundle-metafile.json"), "{}");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(
+      main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]),
+    ).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    const printed = error.mock.calls.join("\n");
+    expect(printed).toContain('metafile has no "outputs" object');
+    expect(printed).not.toContain("    at ");
   });
 
   it("uploads and reports when a token is present", async () => {
@@ -476,6 +529,23 @@ describe("CLI entry", () => {
     const out = log.mock.calls.join("\n");
     expect(out).toContain("uploaded bundle");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("prints an unexpected failure and exits 1", async () => {
+    // Only the input contract and the missing token are one-line messages;
+    // anything else is a real fault, so the error object (with its stack) is
+    // what the operator needs — the raw-object branch stays reachable.
+    tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
+    writeMetafile(tmp);
+    process.env.CODECOV_TOKEN = "tok";
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network down")));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = trapExit();
+    await expect(
+      main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]),
+    ).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error.mock.calls.join("\n")).toContain("network down");
   });
 
   it("runs main() only when launched directly as a script", async () => {

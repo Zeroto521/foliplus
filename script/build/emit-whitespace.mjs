@@ -113,7 +113,17 @@ const main = (overrides = {}) => {
     env.error(`${SOURCE} is missing or unreadable under ${env.root}`);
     return 1;
   }
-  const codepoints = parseCodepoints(sourceText.replace(/\r\n/g, "\n"));
+  // Every rejection parseCodepoints raises — malformed JSON, a non-array, a
+  // non-code-point entry, an unsorted table — is a bad input, not a crash:
+  // report it on one line with the reason instead of a JSON.parse/TypeError
+  // stack escaping the CLI.
+  let codepoints;
+  try {
+    codepoints = parseCodepoints(sourceText.replace(/\r\n/g, "\n"));
+  } catch (err) {
+    env.error(`${SOURCE} is not a valid whitespace table: ${err.message}`);
+    return 1;
+  }
   const rendered = renderWhitespaceTable(codepoints);
   const target = resolve(env.root, TARGET);
   if (raw.check) {

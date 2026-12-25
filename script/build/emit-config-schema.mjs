@@ -32,10 +32,10 @@
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettierConfig.mjs";
-import { readTextOr } from "./read-input.mjs";
+import { isPlainObject, readJson, readStdinJson, readTextOr } from "./read-input.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createHash } from "crypto";
-import { readFileSync, writeFileSync } from "fs";
+import { writeFileSync } from "fs";
 import { resolve } from "path";
 import { format } from "prettier";
 
@@ -492,25 +492,45 @@ const schemaFingerprint = jsonText =>
     .digest("hex")
     .slice(0, 12);
 
+/** A dump the generator can render: an object carrying `common` and `controls`.
+ *  buildConfigSchema reads both unconditionally, so `--json {}` and
+ *  `--json null` used to escape as a TypeError; the shape is named here
+ *  instead, symmetric with the component-registry roster check. */
+const isSchemaDump = value =>
+  isPlainObject(value) && isPlainObject(value.common) && isPlainObject(value.controls);
+
 /** Read the schema JSON, render the TS, then write or verify `out`.
  *  `o` is injectable so tests can drive every branch against temp paths. */
 const main = async (o = opts) => {
-  let jsonText;
+  // The dump comes from --json or from stdin (the documented default). Both go
+  // through the same contract sentences, so a missing file, a malformed dump
+  // and a malformed pipe all report one line instead of a stack. The text is
+  // kept because the fingerprint is a hash of exactly these bytes.
+  let input;
+  let label;
+  let hint;
   if (o.json) {
-    jsonText = readTextOr(resolve(o.json));
-    if (jsonText === null) {
-      console.error(
-        `cannot read ${o.json}. Dump the schema first with: python -m foliplus._config_schema --out ${o.json}`,
-      );
-      process.exit(1);
-    }
+    label = resolve(o.json);
+    input = readJson(label);
+    hint = `Dump the schema first with: python -m foliplus._config_schema --out ${label}`;
   } else {
-    /* v8 ignore next -- stdin fallback; the build always passes --json */
-    jsonText = readFileSync(0, "utf-8");
+    input = readStdinJson();
+    label = "stdin";
+    hint = "Pipe a dump from: python -m foliplus._config_schema --out <dump>.json";
+  }
+  if (input.error) {
+    console.error(`${input.error}. ${hint}`);
+    process.exit(1);
+  }
+  if (!isSchemaDump(input.value)) {
+    console.error(
+      `${label}: not a foliplus schema dump (expected an object with \`common\` and \`controls\`). ${hint}`,
+    );
+    process.exit(1);
   }
 
-  const fp = schemaFingerprint(jsonText);
-  const text = await buildConfigSchema(JSON.parse(jsonText), fp);
+  const fp = schemaFingerprint(input.text);
+  const text = await buildConfigSchema(input.value, fp);
 
   // `--verify` is what the JS build calls: the generated content must equal the
   // committed file, or the build fails loudly instead of silently rewriting a
