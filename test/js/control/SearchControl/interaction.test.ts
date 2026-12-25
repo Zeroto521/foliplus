@@ -1,5 +1,5 @@
 import { flushMacrotask } from "#test/helper/flush.js";
-import { ctx } from "./logic/history.fixture.js";
+import { ctx, resetRequestClock } from "./logic/history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
@@ -9,6 +9,7 @@ import { createTimers } from "#platform/timer.js";
 import { bindFoldOverlay } from "#ui/index.js";
 import { HISTORY } from "#control/SearchControl/const.js";
 import { bindEvents, initFromUrl } from "#control/SearchControl/interaction.js";
+import { searchAddress } from "#control/SearchControl/logic/search.js";
 
 function makeCtrl(): any {
   const ctrlDiv = document.createElement("div");
@@ -582,6 +583,33 @@ describe("bindEvents", () => {
     expect(map.removeLayer).toHaveBeenCalledWith(delIcon);
     expect(ctrl.marker).toBeNull();
     expect(ctrl.delIcon).toBeNull();
+  });
+
+  it("a late address result cannot land after clearing the input", async () => {
+    const pending: Array<(value: unknown) => void> = [];
+    (window.foliplus.geocode as any).mockImplementation(
+      () => new Promise<unknown>(resolve => pending.push(resolve)),
+    );
+    const ctrl = makeCtrl();
+    ctrl.inp.value = "B";
+    bindEvents(ctrl);
+    searchAddress(ctrl, "B");
+    // Real clear entry: the click handler retires in-flight reads.
+    ctrl.clearBtn.click();
+    (map.flyTo as any).mockClear();
+    (window.map.foliplus.hint.clear as any).mockClear();
+
+    pending[0]({ lat: 2, lng: 2, display_name: "B place" });
+    await flushMacrotask();
+    await flushMacrotask();
+
+    expect(map.flyTo).not.toHaveBeenCalled();
+    expect(ctrl.marker).toBeNull();
+    expect(ctrl.searchHistory).toEqual([]);
+    expect(window.map.foliplus.hint.clear).not.toHaveBeenCalled();
+    // searchAddress stamps the shared provider request clock; reset it so
+    // the throttled suggestion cases below start unthrottled.
+    resetRequestClock();
   });
 
   it("clears input and removes only the marker when delIcon is absent", () => {

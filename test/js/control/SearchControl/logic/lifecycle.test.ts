@@ -193,6 +193,28 @@ describe("request gates — retired and superseded branches", () => {
     expect(window.map.foliplus.hint.set).not.toHaveBeenCalled();
   });
 
+  it("clears the PERSIST loading hint on destroy so it cannot outlive the control", () => {
+    const ctrl = makeControl();
+    destroyControl(ctrl);
+
+    expect(window.map.foliplus.hint.clear).toHaveBeenCalledWith(ctrl.config.name);
+  });
+
+  it("destroys a partially built control without throwing or warning", () => {
+    const warn = vi.fn();
+    const ctrl = makeControl({
+      log: { ...ctx().log, warn },
+      timers: undefined,
+      modeBtn: undefined,
+      clearBtn: undefined,
+    });
+
+    destroyControl(ctrl);
+    // The absent-field steps are skipped silently, not reported as failures:
+    // a half-built control is a supported teardown shape, not an error.
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("does not start a suggestion fetch after destroy", () => {
     globalThis.fetch = vi.fn() as unknown as typeof fetch;
     const ctrl = makeControl({ inp: { value: "paris", focus: vi.fn() } });
