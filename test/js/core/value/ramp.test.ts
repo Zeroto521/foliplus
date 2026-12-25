@@ -1,5 +1,6 @@
 // Unit tests for core/ramp — the shared value → color ramp
 // (breaks + scheme colors + the value → class bisection).
+import { installChroma } from "../../control/LayerControl/ui/style/chroma.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   METHOD,
@@ -15,20 +16,6 @@ afterEach(() => {
   vi.clearAllMocks();
   delete globalThis.chroma;
 });
-
-/** Install a chroma stub that hands back at most the requested number of the
- *  fixed color list — counting the request is what `buildRamp` must get
- *  right, so the stub honours it rather than ignoring it. Passing one color
- *  for a multi-class ramp forces the out-of-bounds fallback. */
-const installChroma = (colors: string[]): void => {
-  globalThis.chroma = {
-    scale: () => ({
-      mode: () => ({
-        colors: (count: number) => colors.slice(0, Math.max(0, count)),
-      }),
-    }),
-  } as never;
-};
 
 const EQUAL: { method: typeof METHOD.EQUAL; classes: number; scheme: string } = {
   method: METHOD.EQUAL,
@@ -61,7 +48,7 @@ describe("buildRamp", () => {
   });
 
   it("caps the class count at the number of values", () => {
-    installChroma(["#1", "#2"]);
+    installChroma(["#1", "#2"], { clamp: true });
 
     // 9 requested classes over 2 values degrades to 2 classes: breaks is
     // `classes + 1`, so 3 breaks and 2 colors. Only a single value would
@@ -78,7 +65,7 @@ describe("buildRamp", () => {
     // Bisection rather than a linear scan, so a value exactly on a break
     // lands in the class below it and one past the final break keeps the
     // last class instead of running off the color table.
-    installChroma(["#1", "#2"]);
+    installChroma(["#1", "#2"], { clamp: true });
     const ramp = buildRamp([0, 10], { ...EQUAL, classes: 2 });
     expect(ramp.breaks).toEqual([0, 5, 10]);
     expect(ramp.classOf(-99)).toBe(0);
@@ -117,7 +104,7 @@ describe("buildRamp", () => {
   });
 
   it("bisects on the first break at or above the value", () => {
-    installChroma(["#1", "#2", "#3"]);
+    installChroma(["#1", "#2", "#3"], { clamp: true });
     const ramp = buildRamp([1, 5, 9], EQUAL);
 
     expect(ramp.classOf(1)).toBe(0);
@@ -126,7 +113,7 @@ describe("buildRamp", () => {
   });
 
   it("clamps values beyond the final break to the last class", () => {
-    installChroma(["#1", "#2", "#3"]);
+    installChroma(["#1", "#2", "#3"], { clamp: true });
     const ramp = buildRamp([1, 5, 9], EQUAL);
 
     expect(ramp.classOf(100)).toBe(2);
@@ -134,7 +121,7 @@ describe("buildRamp", () => {
   });
 
   it("keeps a single value in one class", () => {
-    installChroma(["#1"]);
+    installChroma(["#1"], { clamp: true });
     const ramp = buildRamp([42], { ...EQUAL, classes: 6 });
 
     expect(ramp.breaks).toEqual([42, 42]);
@@ -145,7 +132,7 @@ describe("buildRamp", () => {
 
 describe("colorFor", () => {
   it("returns the color for the value's class", () => {
-    installChroma(["#1", "#2", "#3"]);
+    installChroma(["#1", "#2", "#3"], { clamp: true });
     const ramp = buildRamp([1, 5, 9], EQUAL);
 
     expect(colorFor(ramp, 1)).toBe("#1");
@@ -156,7 +143,7 @@ describe("colorFor", () => {
   it("falls back to the last available color when chroma returns fewer", () => {
     // One color requested for three classes: classes 1 and 2 are
     // out of bounds and take the last available color.
-    installChroma(["#only"]);
+    installChroma(["#only"], { clamp: true });
     const ramp = buildRamp([1, 5, 9], EQUAL);
 
     expect(colorFor(ramp, 1)).toBe("#only");
@@ -171,7 +158,7 @@ describe("colorFor", () => {
 
 describe("buildCategoryRamp", () => {
   it("assigns one discrete color per category in first-seen order", () => {
-    installChroma(["#1", "#2", "#3"]);
+    installChroma(["#1", "#2", "#3"], { clamp: true });
     globalThis.chroma = {
       scale: () => ({
         colors: (n: number) => ["#1", "#2", "#3"].slice(0, Math.max(0, n)),
