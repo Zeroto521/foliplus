@@ -25,6 +25,29 @@ type Env = {
 // ══════════════════════════════════════════════════════════════════════════════
 // updateUI (internal)  —  refresh icon, title, sibling/self visibility, hint
 // ══════════════════════════════════════════════════════════════════════════════
+/** Show or hide the sibling controls `hide_others` covers.
+ *
+ *  Extracted so teardown can undo exactly what `updateUI` did: the class this
+ *  control adds to its siblings is removed by the same selector logic that
+ *  added it. `container` is this control's own element (the one the map
+ *  appended); the id check also skips a re-added instance of the same control. */
+const applySiblingVisibility = (
+  map: L.Map,
+  container: HTMLElement,
+  config: ConfigFullscreen,
+  isFull: boolean,
+) => {
+  if (!config.hide_others) return;
+  const controls = map
+    .getContainer()
+    .querySelectorAll(`.leaflet-control, ${SCALE_CLASS.WRAP}`);
+  const cid = containerId(config.name, config.position as string);
+  for (const c of controls) {
+    if (c.contains(container) || c.closest?.(`#${cid}`)) continue;
+    c.classList.toggle(PANEL_CLASS.HIDDEN, isFull);
+  }
+};
+
 // `hintText` overrides the enter/exit wording — pseudo entries announce the
 // fallback instead of claiming a native fullscreen the user may not see.
 const updateUI = (
@@ -37,21 +60,20 @@ const updateUI = (
   const { config, T } = env;
   // Native fullscreen is document-global: a sibling map's session must not
   // paint this control's icon as "exit". map.isFullscreen covers pseudo mode.
-  const isFull = ownsFullscreen(map.getContainer()) || map.isFullscreen;
+  // Normalised to a real boolean: Leaflet's field is optional, and an
+  // `undefined` reaching `classList.toggle(cls, force)` would toggle the class
+  // instead of forcing it, which is not what "not fullscreen" means here.
+  const isFull = ownsFullscreen(map.getContainer()) || map.isFullscreen === true;
   // dom-exempt: static icon SVG literals, no assembled attributes
   fsBtn.innerHTML = isFull ? SVGs.ICON_MINIMIZE : SVGs.ICON_MAXIMIZE;
-  fsBtn.title = isFull ? T("title_cancel") : T("title");
+  // One label for both attributes: a screen reader announces the action, so an
+  // `aria-label` left at "Fullscreen" while the title says "Exit fullscreen"
+  // tells the user the opposite of what the button now does.
+  const label = isFull ? T("title_cancel") : T("title");
+  fsBtn.title = label;
+  fsBtn.setAttribute("aria-label", label);
 
-  if (config.hide_others) {
-    const controls = map
-      .getContainer()
-      .querySelectorAll(`.leaflet-control, ${SCALE_CLASS.WRAP}`);
-    const cid = containerId(config.name, config.position as string);
-    for (const c of controls) {
-      if (c.contains(container) || c.closest?.(`#${cid}`)) continue;
-      c.classList.toggle(PANEL_CLASS.HIDDEN, isFull);
-    }
-  }
+  applySiblingVisibility(map, container, config, isFull);
 
   if (config.hide_self) {
     const selfBtns = container.querySelectorAll(
@@ -267,6 +289,7 @@ const buildFullscreenChangeHandler =
   };
 
 export {
+  applySiblingVisibility,
   buildFullscreenChangeHandler,
   exitPseudoOnEscape,
   releaseNativeSession,
