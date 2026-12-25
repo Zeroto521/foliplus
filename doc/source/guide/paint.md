@@ -42,7 +42,7 @@ authoritative for what is actually drawn.
 the registered layer's live leaves and reports the paint they are drawing.
 `null` means the id is not registered; the lightweight stub, which has no
 registry, answers `null` for every id. A registered carrier that paints no
-colour (a tile layer, a grid layer, an empty group) answers the empty paint
+color (a tile layer, a grid layer, an empty group) answers the empty paint
 `{ kind: "none", color: "", border: "", opacity: 1, multicolor: false, colors: [] }`.
 
 ```js
@@ -62,9 +62,9 @@ Each leaf is read once, from its live Leaflet options:
 - **areal** (Polygon / Circle / CircleMarker and any fill-capable path): the
   fill and its `fillOpacity`. A fill switched off or fully transparent falls
   back to the stroke at the stroke's own opacity, because the outline is then
-  the only paint. A blank fill colour is the stroke, which is what Leaflet
+  the only paint. A blank fill color is the stroke, which is what Leaflet
   paints.
-- **line** (a `setStyle` leaf the areal rule does not claim): the stroke colour
+- **line** (a `setStyle` leaf the areal rule does not claim): the stroke color
   and the stroke opacity.
 - **marker**: the chassis the icon paints - the live `markerColor` (camel
   spelling folium renders, snake spelling for hand-built icons) through the
@@ -76,7 +76,7 @@ The summary collapses the leaves: `kind` is the shared face, `mixed` when the
 faces disagree; `colors` is sorted so two reads of the same tree compare equal.
 Unlike `getStyle`, which reports the resolved declared / intent values, this
 read sees direct third-party writes. Two limits are honest: the whole-layer
-opacity factor is not applied to a leaf's colour, and a panel marker-opacity
+opacity factor is not applied to a leaf's color, and a panel marker-opacity
 write rides the mounted icon element rather than the icon options, so the read
 reports the icon-declared alpha (`getStyle` reports the intent).
 
@@ -84,7 +84,7 @@ A direct `setOpacity()` on a marker updates the marker's own option, not the
 icon's `markerColorOpacity`, so this read keeps reporting the icon-declared
 alpha. A delegated component surface is read the same way: Heatmap paints its
 aggregation on its own canvas, so with no readable leaf paint it answers the
-empty `none` paint rather than a fabricated colour; Measure draws ordinary
+empty `none` paint rather than a fabricated color; Measure draws ordinary
 Leaflet vectors, so its carrier reports their fill/stroke like any other vector
 layer.
 
@@ -108,24 +108,24 @@ internal implementation seam with no compatibility promise. The old
 restored: compose `getPaint(id)`, `getStyle(id)` and the caller's own
 visibility read instead. `readLeafPaints` stays internal.
 
-## Colour homes (single source)
+## Color homes (single source)
 
-Colour reading is split across three modules on purpose; each owns one rule and
-nothing else normalizes colours:
+Color reading is split across three modules on purpose; each owns one rule and
+nothing else normalizes colors:
 
 - **`platform.color`** - hex parsing/normalizing (`normalizeHexColor`,
-  `isHexColor`), the paint-colour spelling (`paintColorOf`: hex normalized,
-  named colours passed through) and the alpha compose/parse pair. `ui` no
+  `isHexColor`), the paint-color spelling (`paintColorOf`: hex normalized,
+  named colors passed through) and the alpha compose/parse pair. `ui` no
   longer re-exports `normalizeHexColor`; import it from `#platform/color`.
-  `paintColorOf` normalises hex spellings only: `red` and `#ff0000` stay two
-  distinct primary colours, so `multicolor` is a spelling-level flag.
+  `paintColorOf` normalizes hex spellings only: `red` and `#ff0000` stay two
+  distinct primary colors, so `multicolor` is a spelling-level flag.
 - **`core.leaflet.MARKER_COLOR_PRESET_HEX` / `markerColorHexOf`** - the
   awesome-markers preset table and the preset-name → hex mapping (also used by
   the declared `marker_color` reader and the panel row).
 - **`core.leaflet.resolveChassisPaint`** - the author-chassis → declared
   `marker_color` → default-blue priority chain used by the panel's
-  marker-colour row and the declared reader.
+  marker-color row and the declared reader.
 
-`readFeatureFillColors` stays the _declared per-feature author colour_ read
+`readFeatureFillColors` stays the _declared per-feature author color_ read
 (explore output's `__folium_color`, used by fill Reset); it is not a paint
 read and deliberately returns `null` for a feature without the property.

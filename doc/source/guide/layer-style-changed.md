@@ -4,7 +4,7 @@
 
 This page documents the `foliplus:layer:style-changed` event: when it
 fires, what its payload carries, what a subscriber should do with it, and
-how it differs from the neighbouring `foliplus:layer:shown-changed` event.
+how it differs from the neighboring `foliplus:layer:shown-changed` event.
 
 The event catalog lives in {doc}`event-bus`; the entry points are listed in
 {doc}`public-api`.

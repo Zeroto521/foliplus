@@ -8,7 +8,7 @@ the integration steps -- the supported layer families, the folium version
 relationship, group rows and the plugin surface -- see {doc}`folium-integration`;
 the two pages do not repeat each other.
 
-## Recognised parameters
+## Recognized parameters
 
 `foliplus={...}` declaration
 : A folium layer accepts an unknown keyword and forwards it into
@@ -24,7 +24,7 @@ against `FOLIPLUS_KEYS`:
   panel; Python only shape-validates and warns once per layer and key
   (`icon` / `marker` are the sub-dimension blocks, e.g.
   `{"colorOpacity": 60}`).
-- `zoom_range`, `folder`, `filter`, `label` -- normalised in
+- `zoom_range`, `folder`, `filter`, `label` -- normalized in
   Python into the CONF `data[].zoom_range` / `data[].folder` /
   `data[].filter` / `data[].label`, so the visibility, grouping,
   filter and label policies each read one validated CONF fact instead of
@@ -44,7 +44,7 @@ once on {doc}`folium-integration`.
 author's glyph name from the rendered icon (`ui/style/icon.ts`
 `authorGlyphName`) and the author's glyph paint from
 `authorGlyphColorOf` (`ui/style/iconColor.ts`), so a panel row starts from the glyph the author
-wrote rather than substituting one. The chassis-colour precedence between
+wrote rather than substituting one. The chassis-color precedence between
 `Icon(color=)` and `foliplus={"marker_color": ...}` is documented on
 {doc}`folium-integration`.
 
@@ -61,7 +61,7 @@ label, it reads `layer_name` as-is.
 declaration channel: the per-feature metadata foliplus reads comes from
 geopandas' `__folium_color` property (`_fill_author/payload.py`),
 which a `style_function` layer does not have, so the panel starts from
-the layer's single-colour surface rather than the author's per-feature
+the layer's single-color surface rather than the author's per-feature
 paint. Use the `foliplus={"fill": ...}` / `{"border": ...}`
 declarations (or the panel) instead; the layer still gets its row.
 

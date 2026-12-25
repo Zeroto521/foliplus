@@ -83,7 +83,7 @@ The events in `map.foliplus.LayerAPI.capabilities.events` are the
 grow. The other events in the catalog are internal: they may be renamed,
 removed or change behavior without a version bump. The **payload fields are
 implementation details**: they are documented here for the current release,
-but a consumer should treat a payload it does not recognise as opaque and
+but a consumer should treat a payload it does not recognize as opaque and
 should not assume a field it does not see. If you need a value that is not
 in the payload, read it from `map.foliplus.LayerAPI` or the owning control
 rather than reconstructing it.
