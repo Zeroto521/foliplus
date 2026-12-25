@@ -12,7 +12,6 @@ import {
   filesChanged,
   findMergeReverts,
   loadAllowlist,
-  loadAllowlistPins,
   main,
   mergeTreeOf,
   normalizeRepoPath,
@@ -32,8 +31,7 @@ const detect = (opts: {
   repo: string;
   base?: string;
   main: string;
-  allowlist?: string[];
-  pins?: Map<string, string | null>;
+  allowlist?: string[] | Map<string, Set<string | null>>;
 }): Violation[] => {
   const result = findMergeReverts(opts);
   if ("error" in result) throw new Error(result.error);
@@ -310,14 +308,18 @@ describe("findMergeReverts (pure detection)", () => {
     };
     expect(detect(opts)).toEqual([]);
     const reviewed = blobId(mainRef, "nested/F.txt", repo);
-    expect(detect({ ...opts, pins: new Map([["nested/F.txt", reviewed]]) })).toEqual(
-      [],
-    );
+    expect(
+      detect({
+        ...opts,
+        allowlist: new Map([["nested/F.txt", new Set([reviewed])]]),
+      }),
+    ).toEqual([]);
     // Main moved past the reviewed blob: the stale exemption no longer hides it.
     expect(
-      detect({ ...opts, pins: new Map([["nested/F.txt", "0".repeat(40)]]) }).map(
-        v => v.file,
-      ),
+      detect({
+        ...opts,
+        allowlist: new Map([["nested/F.txt", new Set(["0".repeat(40)])]]),
+      }).map(v => v.file),
     ).toEqual(["nested/F.txt"]);
   }, 30000);
 
@@ -1019,8 +1021,9 @@ describe("low-level git helpers", () => {
 describe("checked-in merge-fidelity allowlist", () => {
   it("reads the same entries at a ref as the working tree", () => {
     const path = "script/check/merge-fidelity-allowlist.json";
+    // The ref reader returns the file set; the loader also carries the pins.
     expect(allowlistAtRef("HEAD", path, process.cwd())).toEqual(
-      loadAllowlist(path, process.cwd()),
+      new Set(loadAllowlist(path, process.cwd()).keys()),
     );
   });
 
@@ -1061,34 +1064,21 @@ describe("checked-in merge-fidelity allowlist", () => {
 describe("allowlist validation", () => {
   it("accepts an absent allowlist and normalizes a relative file", () => {
     const { repo } = makeErrorRepo();
-    expect(loadAllowlist(null, repo)).toEqual(new Set());
+    expect(loadAllowlist(null, repo)).toEqual(new Map());
     writeFileSync(
       join(repo, "allow.json"),
       JSON.stringify([{ file: ".\\nested\\F.txt", reason: "reviewed" }]),
     );
-    expect(loadAllowlist("allow.json", repo)).toEqual(new Set(["nested/F.txt"]));
+    expect(loadAllowlist("allow.json", repo)).toEqual(
+      new Map([["nested/F.txt", new Set()]]),
+    );
   });
 
   it("accepts an absolute allowlist path", () => {
     const { repo } = makeErrorRepo();
     const allowPath = join(repo, "allow.json");
     writeFileSync(allowPath, JSON.stringify([{ file: "F.txt", reason: "reviewed" }]));
-    expect(loadAllowlist(allowPath, repo)).toEqual(new Set(["F.txt"]));
-  });
-
-  it("reads mainBlob pins and ignores entries without one", () => {
-    const { repo } = makeErrorRepo();
-    writeFileSync(
-      join(repo, "allow.json"),
-      JSON.stringify([
-        { file: "F.txt", reason: "reviewed", mainBlob: "abc123" },
-        { file: "G.txt", reason: "reviewed" },
-      ]),
-    );
-    expect(loadAllowlistPins("allow.json", repo)).toEqual(
-      new Map([["F.txt", "abc123"]]),
-    );
-    expect(loadAllowlistPins(null, repo)).toEqual(new Map());
+    expect(loadAllowlist(allowPath, repo)).toEqual(new Map([["F.txt", new Set()]]));
   });
 
   it("rethrows a non-missing allowlist read error", () => {
@@ -1149,7 +1139,7 @@ describe("argument and environment errors", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      expect(loadAllowlist("missing.json", repo)).toEqual(new Set());
+      expect(loadAllowlist("missing.json", repo)).toEqual(new Map());
       expect(warn).toHaveBeenCalledWith(
         "[merge-fidelity] allowlist not found: missing.json; treating as empty",
       );
