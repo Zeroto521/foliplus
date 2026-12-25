@@ -76,6 +76,19 @@ the whole panel:
 
 See the API reference for the full signatures.
 
+**One panel per map.** Each first-party control — this panel, the heatmap,
+the measuring tool, and the others — mounts at most once on any single
+map. Adding a second instance of the same control to the same map is
+refused before it builds anything: no second panel, manager, or saved
+state is created, and the map shows a hint ("This control can only be
+added once per map") instead, while the first panel keeps working. Remove
+the first instance before adding another one in its place. This limit is
+per map, not per page: the same control can still be added once to every
+other map and Figure on the page, and each map keeps its own panel state.
+Custom JavaScript owners registered through `map.foliplus.registerOwner`
+follow the opposite default and may mount several instances on one map;
+see {doc}`public-api` and {doc}`event-bus`.
+
 ## Showing and hiding layers
 
 ### Toggle one layer
