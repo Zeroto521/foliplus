@@ -113,7 +113,13 @@ const inlineSVGComputedStyles = (svgEl: SVGElement, clone: SVGElement): void => 
     const inline = clones[i] as SVGElement;
     for (const prop of SVG_STYLE_PROPS) {
       const value = cs.getPropertyValue(prop);
-      if (!value || value === "none") continue;
+      if (!value) continue;
+      // "none" is a real paint value for fill/stroke: skipping it would
+      // leave the clone's default black fill (or an inherited paint) in
+      // place, turning an unfilled stroked shape solid. For the remaining
+      // props "none" is the initial/empty value (dasharray, font-family
+      // fallback list aside) and carries nothing the clone needs.
+      if (value === "none" && prop !== "fill" && prop !== "stroke") continue;
       // A standalone clone defaults to black fill; "painted black" needs no
       // inline declaration and the skip keeps the serialised SVG small.
       if (prop === "fill" && value === "rgb(0, 0, 0)") continue;
