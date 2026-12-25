@@ -235,20 +235,31 @@ from foliplus import LayerControl
 m = folium.Map(location=[31.23, 121.47], zoom_start=10)
 LayerControl().add_to(m)
 # Observe a foliplus event from Python by injecting a JS listener:
-m.get_root().html.add_child(
-    folium.Element("""
-  <script>
-    m.on('load', function () {
-      var bus = m.foliplus && m.foliplus.events;
-      if (bus) bus.on('foliplus:layer:style-changed', function (payload) {
-        console.log('style changed for layer', payload.id);
-      });
+map_var = m.get_name()
+script = """
+<script>
+  window.addEventListener('load', function () {
+    var bus = __MAP__.foliplus && __MAP__.foliplus.events;
+    if (bus) bus.on('foliplus:layer:style-changed', function (payload) {
+      console.log('style changed for layer', payload.id);
     });
-  </script>
-""")
-)
+  });
+</script>
+"""
+m.get_root().html.add_child(folium.Element(script.replace("__MAP__", map_var)))
 m
 ```
+
+The Python variable `m` does not become a browser variable: folium renders
+the map under a generated name (`map_<hash>`, the `m.get_name()` value), so
+the script above substitutes that real name for `__MAP__` before injecting.
+Do not reference `m` directly in the JavaScript — no such global exists in
+the page. The listener is registered on the window `load` event rather than
+called immediately because folium emits an `add_child` script before the
+map variable itself; deferring until `load` guarantees both the map and
+`map.foliplus.events` exist when the subscription runs. A placeholder
+`replace` is used instead of an f-string so the JavaScript braces need no
+escaping.
 
 The map is built explicitly here because there is no data layer to hand to
 `explore`. If your data is a GeoDataFrame, start from `gdf.explore(...)`

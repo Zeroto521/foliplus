@@ -125,7 +125,12 @@ The table above is the complete public surface: a new interface slot must be
 added here in the same change, and a row without a slot is an error. Everything
 else — `window.foliplus.core.*`, the tier barrels, panel DOM and the internal
 command/doc types — is non-contract implementation detail and may disappear
-without a version bump.
+without a version bump. One name is deliberately excluded: `registerLayer`
+is not a `LayerAPI` slot but the `LayerFactory` dependency hook
+(`registerLayer: (opts: RegisterLayerOpts) => HTMLElement | null` in
+`core/layer/runtime/layerFactory.ts`, injected by `ensureLayerAPI` and by
+`LayerController`); third parties register layers through `createLayers` /
+`createCanvas`, which call that hook internally.
 
 ## Events
 
