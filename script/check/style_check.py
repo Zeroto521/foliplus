@@ -109,6 +109,8 @@ BRITISH_TO_AMERICAN = {
     "normalisers": "normalizers",
     "behaviour": "behavior",
     "behaviours": "behaviors",
+    "centre": "center",
+    "centres": "centers",
     "centred": "centered",
     "centring": "centering",
     "honoured": "honored",

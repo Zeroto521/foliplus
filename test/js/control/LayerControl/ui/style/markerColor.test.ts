@@ -13,6 +13,7 @@ import {
   makePlainDivIconAuthor,
 } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
+import { makeMarker, makeMarkerGroup } from "./icon.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -53,25 +54,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   document.body.innerHTML = "";
   (window as any).__glyphProbePainted = true;
-});
-
-const makeMarker = (props: Record<string, unknown> = {}, icon?: unknown): any => {
-  const leaf: any = {
-    feature: { properties: props },
-    options: { icon },
-    setIcon: vi.fn((next: unknown) => {
-      leaf.options.icon = next;
-      return leaf;
-    }),
-  };
-  return leaf;
-};
-
-const makeMarkerGroup = (...markers: any[]): any => ({
-  options: {},
-  eachLayer: vi.fn((fn: (child: unknown) => void) => {
-    for (const marker of markers) fn(marker);
-  }),
 });
 
 const makePoly = (): any => ({

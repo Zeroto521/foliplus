@@ -138,16 +138,11 @@ export const BASE_LAYER = {
 // The layer fixture is a group-like parent whose feature leaves carry
 // `feature.properties.count` so numericFields resolves.
 
-/** Install a chroma stub returning a fixed color list — the same shape the
- *  engine tests use, so a ramp build is deterministic. */
-export const installChroma = (colors: string[]): void => {
-  globalThis.chroma = {
-    scale: () => ({
-      mode: () => ({ colors: (count: number) => colors.slice(0, count) }),
-      colors: (count: number) => colors.slice(0, count),
-    }),
-  } as never;
-};
+/** Install a chroma stub returning a fixed color list — the single source is
+ *  `chroma.fixture.ts` (kept dependency-free so mock-heavy suites can import
+ *  it without dragging this file's Leaflet/styleBag chain in); re-exported
+ *  here for the existing border consumers. */
+export { installChroma } from "./chroma.fixture.js";
 
 /** A feature leaf the value mode classifies: an areal polygon (so the fill
  *  mode's walkFillLeaves reaches it too) with a numeric property. */

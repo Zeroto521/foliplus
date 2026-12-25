@@ -23,9 +23,11 @@ vi.mock("#platform/locale.js", async () => {
 // Hoistable mock for guardBlocked — nudgeCropBoxDelta and other crop module
 // paths run doExport through the manager delegate; guardBlocked sits in
 // session.ts's doExport so the crop-module tests must neutralize it.
-const modeMocks = vi.hoisted(() => ({
-  guardBlocked: vi.fn(() => false),
-}));
+const modeMocks = await vi.hoisted(async () => {
+  const { createGuardOnlyModeMocks } =
+    await import("#test/core/lifecycle/mode.fixture.js");
+  return createGuardOnlyModeMocks();
+});
 
 vi.mock("#core/lifecycle/mode.js", async () => {
   const real = (await vi.importActual("#core/lifecycle/mode.js")) as Record<

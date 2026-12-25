@@ -6,6 +6,7 @@
 // the intent store: the caller supplies the live ramp / mode readers, so
 // this slice adds no persistence or intent-key edits.
 import { repoPath } from "#test/path.js";
+import { installChroma } from "./chroma.fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,17 +32,6 @@ vi.mock("#control/LayerControl/ui/style/valuePaint.js", async importOriginal => 
     paintByValue: vi.fn(actual.paintByValue),
   };
 });
-
-/** Install a chroma stub that hands back a fixed color list, whatever
- *  count was requested — used to force the out-of-bounds fallback. */
-const installChroma = (colors: string[]): void => {
-  globalThis.chroma = {
-    scale: () => ({
-      mode: () => ({ colors: (count: number) => colors.slice(0, count) }),
-      colors: (count: number) => colors.slice(0, count),
-    }),
-  } as never;
-};
 
 /** The pin getter registered for the n-th leaf (0-based). */
 const pinGetterOf = (n = 0): (() => Record<string, unknown> | null) =>

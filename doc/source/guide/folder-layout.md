@@ -52,7 +52,7 @@ a `/` in a declared name is an ordinary character, so
 a nested one. v1 knows no `parent` key — the `folders=` schema accepts
 `name` and `folded` only.
 
-Grouping is by name after the normalisation fold (NFC → whitespace-fold →
+Grouping is by name after the normalization fold (NFC → whitespace-fold →
 trim → lowercase, i.e. `toLowerCase()` / `.lower()` - deliberately not Unicode
 casefold): two layers naming `"数据"` land in one folder, and
 `"数据"` / `"DATA"` / `" 数据 "` are the same folder. The folder keeps
