@@ -28,7 +28,7 @@
 //     owner (the enclosing helper attributes it to that method).
 // The hit count is therefore a lower bound, and a declaration is an explicit
 // audit of every hit - not a proof that no other mirror exists.
-import { enclosing, sourceFile } from "./ast.js";
+import { enclosing, immediateName, sourceFile } from "./ast.js";
 import { productionSources } from "./source-scan.js";
 import ts from "typescript";
 
@@ -169,20 +169,6 @@ const isFunctionLike = (node: ts.Node): boolean =>
   ts.isArrowFunction(node) ||
   ts.isConstructorDeclaration(node);
 
-/** The name a function-like node is known by: its own name, or the binding it
- *  is assigned to (a const-arrow helper, an object-literal callback). */
-const functionName = (node: ts.Node, sf: ts.SourceFile): string => {
-  if (ts.isConstructorDeclaration(node)) return "constructor";
-  const name = (node as { name?: ts.Node | null }).name;
-  if (name) return name.getText(sf);
-  const parent = node.parent;
-  if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
-    return parent.name.text;
-  }
-  if (ts.isPropertyAssignment(parent)) return parent.name.getText(sf);
-  return "(anonymous)";
-};
-
 /** Class property names, so a `this.X` label is disambiguated only when two
  *  classes in the same file declare the same field. */
 const classFieldOwners = (sf: ts.SourceFile): Map<string, Set<string>> => {
@@ -297,7 +283,9 @@ const scanFile = (file: string, source: string): StorageRecord[] => {
   const visit = (node: ts.Node): void => {
     let pushed = false;
     if (isFunctionLike(node)) {
-      pushScope(functionName(node, sf));
+      // An unnamed scope is "(anonymous)" here; the funnel answer in `enclosing`
+      // keeps climbing instead, which is why the shared step returns undefined.
+      pushScope(immediateName(node, sf) ?? "(anonymous)");
       pushed = true;
       const parameters = (node as ts.FunctionLikeDeclaration).parameters ?? [];
       for (const parameter of parameters) {
