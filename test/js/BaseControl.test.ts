@@ -1043,7 +1043,7 @@ describe("BaseControl single-instance owner policy", () => {
       config: makeConfig(),
       ownerNamespace: "acme.single-manager",
       createManager,
-      buildDOM(this: any) {
+      buildDOM(this: { mgr: unknown }) {
         void this.mgr;
         return document.createElement("div");
       },

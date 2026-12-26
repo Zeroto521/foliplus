@@ -481,11 +481,11 @@ describe("manager.init — six-phase order and data flow", () => {
     // (callThrough) so the real wiring still runs.
     for (const name of PHASES) {
       vi.spyOn(HeatmapManager.prototype, name).mockImplementation(function (
-        this: any,
+        this: HeatmapManager,
         ...args: unknown[]
       ) {
         calls.push(name);
-        const host = this as HeatmapManager;
+        const host = this;
         switch (name) {
           case "initPersistence":
             return initMethods.initPersistence(host);
@@ -517,7 +517,7 @@ describe("manager.init — six-phase order and data flow", () => {
     const sentinel = { isSentinel: true } as unknown as StyleDefaults;
     const styleSpy = vi
       .spyOn(HeatmapManager.prototype, "initStyleDelegation")
-      .mockImplementation(function (this: any) {
+      .mockImplementation(function (this: HeatmapManager) {
         return sentinel as never;
       });
     const overlaySpy = vi.spyOn(HeatmapManager.prototype, "initOverlay");
@@ -536,11 +536,11 @@ describe("manager.init — six-phase order and data flow", () => {
     const calls: string[] = [];
     for (const name of PHASES) {
       vi.spyOn(HeatmapManager.prototype, name).mockImplementation(function (
-        this: any,
+        this: HeatmapManager,
         ...args: unknown[]
       ) {
         calls.push(name);
-        const host = this as HeatmapManager;
+        const host = this;
         switch (name) {
           case "initPersistence":
             return initMethods.initPersistence(host);

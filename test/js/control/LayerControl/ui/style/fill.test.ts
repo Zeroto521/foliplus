@@ -527,7 +527,17 @@ describe("buildFillRow", () => {
 
     const svgFill = vi.fn();
 
-    const path = {
+    interface FakePath {
+      options: { fillColor?: string; fillOpacity?: number; fill?: boolean };
+      feature: { geometry: { type: string } };
+      getLatLngs: typeof RING;
+      _path: { setAttribute: typeof svgFill };
+      _renderer: boolean;
+      setStyle: (this: FakePath, style: Record<string, unknown>) => void;
+      _updateStyle: ReturnType<typeof vi.fn>;
+      redraw: ReturnType<typeof vi.fn>;
+    }
+    const path: FakePath = {
       options: { fillColor: "#aabbcc", fillOpacity: 0.5, fill: true },
 
       feature: { geometry: { type: "Polygon" } },
@@ -538,7 +548,7 @@ describe("buildFillRow", () => {
 
       _renderer: true,
 
-      setStyle: vi.fn(function (this: any, style: Record<string, unknown>) {
+      setStyle: vi.fn(function (this: FakePath, style: Record<string, unknown>) {
         Object.assign(this.options, style);
 
         // Simulate Leaflet's _updateStyle: set the SVG fill attribute.
