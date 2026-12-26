@@ -5,7 +5,7 @@
 // the comment-stripped text (class names, CSS values and test data are code, not
 // prose), plus every line of doc/**/*.md. Legitimate collisions are allowlisted
 // one by one with a reason; a stale entry is RED.
-import { stripComments, walkFiles } from "./kit/source-scan.js";
+import { stripComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

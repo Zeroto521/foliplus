@@ -9,8 +9,8 @@
 // once with one codec, and nothing outside the registry reaches storage
 // directly. Every rule is fed an injected tree that must turn it RED, so a
 // relaxation cannot stay silently green.
-import { jsRelativeSources } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { jsRelativeSources } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

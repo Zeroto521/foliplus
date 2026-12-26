@@ -1,6 +1,6 @@
 // test/js/guard/filter-predicate-cache — compiled filter predicates and the leaf-set memo key by
 // filter content, never by layer identity alone, and share one invalidation funnel.
-import { stripComments } from "./kit/source-scan.js";
+import { stripComments } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

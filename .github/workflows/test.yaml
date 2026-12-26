@@ -147,7 +147,7 @@ jobs:
   # quality gates are red); the quality gates are separate checkmarks.
   # `make test-js` runs `build-js-dev + npm test` (some vitest tests read
   # `foliplus/dist/` artifacts — see `test/js/script/build/build.test.ts` and the
-  # Makefile-invariant test in `test/js/script/Makefile.test.ts`).
+  # Makefile-invariant test in `test/js/script/makefile.test.ts`).
   # `make test-python-fast` also builds internally before pytest. `python`
   # runs the non-browser suite on the version matrix; `browser` runs the
   # Playwright suite once (3.15 × folium latest). All entry points are the

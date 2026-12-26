@@ -1,4 +1,4 @@
-// test/js/guard/twinLiteralSync — every cross-language twin literal in one table.
+// test/js/guard/twin-literal-sync — every cross-language twin literal in one table.
 //
 // A constant that exists twice by hand (once per runtime) is a drift waiting to
 // happen: Python accepts a value JS rejects, or the two channels paint one
@@ -82,7 +82,7 @@ const hexReFrom = (src: string): string => {
   const match = /const\s+isHexColor\b[\s\S]*?\/(\^[^/\n]+)\/\.test\(value\)/.exec(src);
   if (!match) {
     throw new Error(
-      "twinLiteralSync (hex colour shape): no hex regex found in isHexColor",
+      "twin-literal-sync (hex colour shape): no hex regex found in isHexColor",
     );
   }
   return match[1];

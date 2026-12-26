@@ -270,7 +270,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "own test of the shared filter schema gate; normalizeFilterInput stays off the public barrel because its only production consumer imports it relatively, so a barrel re-export would be dead",
   },
   {
-    file: "filter-store.fixture.ts",
+    file: "filterStore.fixture.ts",
     spec: "#core/layer/runtime/filterRuntime.js",
     reason:
       "shared test fixture binds the per-map filter runtime adapter and a runtime-backed test LayerAPI face; the internal entry is not public by design",
@@ -388,7 +388,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
 // Files exempt from the test/js barrel rule at the FILE level (paths-as-data).
 const TEST_JS_FILE_EXEMPT = new Set([
   "script/build/build-path.test.ts",
-  "script/import-boundary.test.ts",
+  "guard/import-boundary.test.ts",
 ]);
 
 // Map a test file rel (test/js/...) to its exempt #core deep specs, keyed by

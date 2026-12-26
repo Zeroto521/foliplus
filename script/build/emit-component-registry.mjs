@@ -27,7 +27,7 @@
  */
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
-import { PrettierOptions } from "./prettierConfig.mjs";
+import { PrettierOptions } from "./prettier-config.mjs";
 import { readJson, readStdinJson, readTextOr } from "./read-input.mjs";
 import { writeFileSync } from "fs";
 import { resolve } from "path";

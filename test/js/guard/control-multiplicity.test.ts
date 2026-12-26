@@ -17,7 +17,7 @@ import {
   objectLiteralAt,
   productionSources,
   stripComments,
-} from "./kit/source-scan.js";
+} from "./kit/sourceScan.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

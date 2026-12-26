@@ -4,7 +4,7 @@
 // `foliplus/js/control/LayerControl/index.ts` is the IIFE component entry: it
 // constructs the control at import time and is excluded from coverage, so it is
 // not imported here. The wiring invariant is a source pin, like the listener
-// scan in test/js/listener-tracking.test.ts: the panel factory call must spread
+// scan in test/js/guard/listener-tracking.test.ts: the panel factory call must spread
 // `panelOpenOptions(...)`, the options must come from the panelOpen module, and
 // there must be exactly one panel construction (a second one would silently
 // skip persistence). Behaviour is covered by the panelOpen browser scenario.

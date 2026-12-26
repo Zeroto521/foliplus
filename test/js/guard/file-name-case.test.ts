@@ -1,139 +1,205 @@
-import { walkFiles } from "./kit/source-scan.js";
-// test/js/guard/file-name-case.test.ts — TS module filenames stay lower-camelCase; legacy PascalCase files are a burn-down allowlist.
+import { walkFiles } from "./kit/sourceScan.js";
+// test/js/guard/file-name-case.test.ts — filenames by artifact role: production
+// lower-camelCase, script tools kebab, guard subjects kebab, kit helpers
+// lower-camel, ordinary tests mirror their production module. Every exception
+// is enumerated below with its reason and a stale check; an unregistered
+// name in any role is RED. This replaces the former blanket "kebab or camel"
+// script rule and Pascal-only test rule with one style per role.
 import { existsSync } from "node:fs";
 import { basename, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// The strict shape is ^[a-z][A-Za-z0-9]*\.ts$ on production modules. Test and
-// fixture stems follow the same case rule segment by segment (the repository's
-// kebab-case tooling mirrors and dotted aspect tests are established naming,
-// owned by test-path-mirror, not by this case guard). index/barrel, the
-// generated registry and .d.ts declaration files are explicit exemptions.
-// script/** entry modules are scanned too: MJS/TS/CJS names must be kebab-case
-// or lower-camelCase (no underscores, no doubled hyphens, no uppercase start).
-// Python checkers under script/check stay snake_case by language convention and
-// are out of this scan. test/js/script tooling mirrors stay owned by
-// test-path-mirror, and browser fixtures keep their snake_case data naming.
-// index.ts barrels are exempt at any depth (including control/<Name>/index.ts):
-// a barrel forwards symbols, it does not consume them.
-// Every allowlisted file MUST be deleted or renamed by the tracked burn-down
-// card; entries are burn-down only, and a stale or newly added entry fails the
-// integrity test below.
 // Vitest's module runner exposes a non-file import.meta.url, so the repo root
 // comes from cwd (vitest always runs from the repo root).
 const ROOT = process.cwd();
 const JS_DIR = resolve(ROOT, "foliplus/js");
-const TEST_DIR = resolve(ROOT, "test/js");
-const TEST_REL = "test/js";
-// Tooling mirrors of script/** keep their own kebab/Make naming; they are not
-// foliplus/js modules and have no production counterpart to case-match.
-const TOOLING_PREFIX = "test/js/script/";
 const SCRIPT_DIR = resolve(ROOT, "script");
-// Kebab-case or lower-camelCase, one style per name (no fooBar-baz mixes, no
-// doubled hyphens): script entry names are not modules with a fixed style.
-const SCRIPT_MODULE = /^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*|[a-z][A-Za-z0-9]*)$/;
-const scriptNameOk = (name: string): boolean =>
-  SCRIPT_MODULE.test(name.replace(/\.(mjs|ts|cjs)$/, ""));
+const GUARD_DIR = resolve(ROOT, "test/js/guard");
+const TEST_DIR = resolve(ROOT, "test/js");
 
-const MODULE = /^[a-z][A-Za-z0-9]*$/;
+const relOf = (file: string): string => relative(ROOT, file).split(sep).join("/");
+
+const LOWER_CAMEL = /^[a-z][A-Za-z0-9]*$/;
+const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+const stemOf = (name: string, ext: string): string => name.slice(0, -ext.length);
+
+/** Split a stem into dot segments and require EACH segment to satisfy the
+ *  role predicate (aspect suffixes like `.render.test` segment-wise). */
+const segmentsOk = (stem: string, ok: (seg: string) => boolean): boolean =>
+  stem.split(".").every(seg => seg.length > 0 && ok(seg));
+
+const isLowerCamelFile = (name: string): boolean =>
+  LOWER_CAMEL.test(stemOf(name, ".ts"));
+const isKebabTestFile = (name: string): boolean =>
+  segmentsOk(stemOf(name, ".test.ts"), seg => KEBAB.test(seg));
+
+// ── Registered exceptions (enumerated, reasoned, stale-checked) ──
+
+/** Production exemptions: barrels at any depth, the generated schema and
+ *  the generated registry ride their generators' names, not the module rule. */
 const PROD_EXEMPT = new Set(["index.ts", "config-schema.ts", "_shared-registry.ts"]);
 
-/** Legacy PascalCase modules: the reason names a real rename or delete action.
- *  The tracking card lives in the PR; internal ids stay out of source. Never
- *  add a new file here — fix the filename instead. */
-const ALLOWED: Record<string, string> = {
+/** Legacy production PascalCase: renamed only when its owning tier moves. */
+const PROD_LEGACY: Record<string, string> = {
   "foliplus/js/BaseControl.ts": "rename when the owning tier moves; no earlier card",
 };
 
-const relOf = (file: string): string => relative(ROOT, file).split(sep).join("/");
-const stemOf = (name: string): string => name.replace(/\.ts$/, "");
-const caseOk = (stem: string): boolean =>
-  stem
-    .split(/[.-]/)
-    .filter(Boolean)
-    .every(part => MODULE.test(part));
+/** Script tools follow kebab-case with NO entry exceptions: single-token
+ *  lowercase names (args/build/...) are ordinary kebab stems, and the one
+ *  former lowerCamel entry was renamed (prettierConfig -> prettier-config).
+ *  Tooling mirrors under test/js/script/ likewise carry no exceptions; the
+ *  root-Makefile mirror is spelled makefile.test.ts like any other stem. */
 
-describe("file-name case", () => {
+/** Ordinary-test legacy: a test of the legacy production module keeps its
+ *  mirror's Pascal stem until the production rename lands. */
+const TEST_LEGACY_MIRROR: Record<string, string> = {
+  "test/js/BaseControl.test.ts":
+    "mirrors foliplus/js/BaseControl.ts (registered legacy production name)",
+};
+
+/** Browser/snippet probe scripts are data artifacts, not modules: snake_case
+ *  is their registered role here and they are out of the module-case scan. */
+const PROBE_PREFIXES = ["test/js/browser/", "test/js/snippet/"];
+
+const staleProblems = (
+  table: Record<string, string>,
+  stillViolates: (rel: string) => boolean,
+): string[] =>
+  Object.entries(table).flatMap(([rel, reason]) => {
+    const issues: string[] = [];
+    if (!existsSync(resolve(ROOT, rel)))
+      issues.push(`${rel}: stale entry, file is gone`);
+    else if (!stillViolates(rel))
+      issues.push(`${rel}: no longer violates its role rule`);
+    if (reason.trim().length < 20) issues.push(`${rel}: reason too thin to audit`);
+    return issues;
+  });
+
+describe("file-name case by role", () => {
   it("production modules use lower-camelCase filenames", () => {
-    const bad = [...walkFiles(JS_DIR, { extensions: [".ts"] })]
-      .map(relOf)
-      .filter(rel => {
-        const name = basename(rel);
-        if (PROD_EXEMPT.has(name) || name.endsWith(".d.ts")) return false;
-        return !MODULE.test(stemOf(name)) && !(rel in ALLOWED);
-      });
+    const files = [...walkFiles(JS_DIR, { extensions: [".ts"] })].map(relOf);
+    expect(files.length, "production scan must not be empty").toBeGreaterThan(400);
+    const bad = files.filter(rel => {
+      const name = basename(rel);
+      if (PROD_EXEMPT.has(name) || name.endsWith(".d.ts")) return false;
+      return !isLowerCamelFile(name) && !(rel in PROD_LEGACY);
+    });
     expect(
       bad,
-      "new PascalCase .ts under foliplus/js — rename to lower-camelCase",
+      "production name must be lower-camelCase or a registered exemption",
     ).toEqual([]);
   });
 
-  it("test and fixture stems follow the same case rule", () => {
-    const bad = [...walkFiles(TEST_DIR, { extensions: [".ts"] })]
-      .map(relOf)
-      .filter(rel => {
-        if (rel.startsWith(TOOLING_PREFIX)) return false;
-        const name = basename(rel);
-        if (name.endsWith(".d.ts")) return false;
-        const stem = name.replace(/(\.test|\.fixture)?\.ts$/, "");
-        if (caseOk(stem)) return false;
-        // A test/fixture of an allowlisted legacy module inherits its entry.
-        const mirrored = rel
-          .slice(TEST_REL.length + 1)
-          .replace(/(\.test|\.fixture)\.ts$/, ".ts");
-        return !(`foliplus/js/${mirrored}` in ALLOWED);
-      });
+  it("legacy production exemptions are still present and still violating", () => {
+    expect(staleProblems(PROD_LEGACY, rel => !isLowerCamelFile(basename(rel)))).toEqual(
+      [],
+    );
+  });
+
+  it("script tools use kebab-case with no entry exceptions", () => {
+    const files = [
+      ...walkFiles(SCRIPT_DIR, { extensions: [".mjs", ".ts", ".cjs"] }),
+    ].map(relOf);
+    expect(files.length, "script scan must not be empty").toBeGreaterThan(40);
+    const bad = files.filter(rel => {
+      const name = basename(rel).replace(/\.(mjs|ts|cjs)$/, "");
+      return !KEBAB.test(name);
+    });
     expect(
       bad,
-      "PascalCase test/fixture stem without an allowlisted production mirror",
+      "script tool name must be kebab-case (single lowercase tokens included)",
     ).toEqual([]);
   });
 
-  it("keeps the burn-down allowlist exact: present, violating and annotated", () => {
-    const problems = Object.entries(ALLOWED).flatMap(([rel, reason]) => {
+  it("guard root subjects use kebab-case test names", () => {
+    const files = [...walkFiles(GUARD_DIR, { extensions: [".ts"] })]
+      .map(relOf)
+      .filter(rel => !rel.startsWith("test/js/guard/kit/") && rel.endsWith(".test.ts"));
+    expect(files.length, "guard root scan must not be empty").toBeGreaterThan(100);
+    const bad = files.filter(rel => !isKebabTestFile(basename(rel)));
+    expect(
+      bad,
+      "guard-root test must be kebab-case (kit internals are lowerCamel)",
+    ).toEqual([]);
+  });
+
+  it("guard kit helpers and their direct tests use lower-camelCase", () => {
+    const files = [
+      ...walkFiles(resolve(GUARD_DIR, "kit"), { extensions: [".ts"] }),
+    ].map(relOf);
+    expect(files.length, "kit scan must not be empty").toBeGreaterThan(20);
+    const bad = files.filter(rel => {
+      const name = basename(rel);
+      if (name.endsWith(".d.ts")) return false;
+      const stem = name.replace(/(\.test)?\.ts$/, "");
+      return !segmentsOk(stem, seg => LOWER_CAMEL.test(seg));
+    });
+    expect(bad, "kit helper/test name must be lower-camelCase").toEqual([]);
+  });
+
+  it("script mirrors follow their script's kebab name", () => {
+    const files = [
+      ...walkFiles(resolve(TEST_DIR, "script"), { extensions: [".ts"] }),
+    ].map(relOf);
+    expect(files.length, "script-mirror scan must not be empty").toBeGreaterThan(40);
+    const bad = files.filter(rel => {
+      // Mirror stems strip the .test suffix the same way test-path-mirror
+      // does; aspect segments after the FIRST dot-segment may be lowercase
+      // words (scan/public/pin/cli/fixture), judged by the mirror rule.
+      const stem = basename(rel).replace(/\.test\.ts$/, "");
+      const [head, ...aspects] = stem.split(".");
+      return !KEBAB.test(head) || aspects.some(seg => !/^[a-z][a-z0-9]*$/.test(seg));
+    });
+    expect(bad, "script mirror head segment must be kebab-case").toEqual([]);
+  });
+
+  it("ordinary tests and fixtures mirror lower-camelCase production stems", () => {
+    const files = [...walkFiles(TEST_DIR, { extensions: [".ts"] })].map(relOf);
+    expect(files.length, "test scan must not be empty").toBeGreaterThan(500);
+    const bad = files.filter(rel => {
+      if (rel.startsWith("test/js/script/") || rel.startsWith("test/js/guard/"))
+        return false;
+      if (PROBE_PREFIXES.some(prefix => rel.startsWith(prefix))) return false;
+      const name = basename(rel);
+      if (name.endsWith(".d.ts")) return false;
+      if (rel in TEST_LEGACY_MIRROR) return false;
+      const stem = name.replace(/(\.bench)?(\.test)?(\.fixture)?\.ts$/, "");
+      return !segmentsOk(stem, seg => LOWER_CAMEL.test(seg));
+    });
+    expect(
+      bad,
+      "ordinary test and fixture stems must be lower-camelCase per segment",
+    ).toEqual([]);
+  });
+
+  it("ordinary-test legacy mirror entry is present and its production legacy stands", () => {
+    // Stale = the test file is gone, or its mirrored production legacy entry
+    // is gone (renaming production retires both registrations together).
+    const problems = Object.keys(TEST_LEGACY_MIRROR).flatMap(rel => {
       const issues: string[] = [];
-      if (!existsSync(resolve(ROOT, rel))) {
-        issues.push(`${rel}: stale entry, the file is gone — remove it`);
-      }
-      if (MODULE.test(stemOf(basename(rel)))) {
-        issues.push(`${rel}: no longer violates the rule — remove it`);
-      }
-      if (!/^(rename when|rename-with-stage-E|delete)/.test(reason)) {
-        issues.push(`${rel}: reason must name a real rename or delete action`);
+      if (!existsSync(resolve(ROOT, rel)))
+        issues.push(`${rel}: stale entry, file is gone`);
+      const mirrored = rel
+        .replace(/^test\/js\//, "foliplus/js/")
+        .replace(/\.test\.ts$/, ".ts");
+      if (!(mirrored in PROD_LEGACY)) {
+        issues.push(`${rel}: mirrored production legacy ${mirrored} is not registered`);
       }
       return issues;
     });
     expect(problems).toEqual([]);
   });
 
-  it("script entry names stay kebab-case or lower-camelCase", () => {
-    const files = [
-      ...walkFiles(SCRIPT_DIR, { extensions: [".mjs", ".ts", ".cjs"] }),
-    ].map(relOf);
-    expect(files.length, "script/ scan must not be empty").toBeGreaterThan(40);
-    expect(
-      files.some(rel => rel.endsWith(".py")),
-      "Python checkers are snake_case and out of scope",
-    ).toBe(false);
-    const bad = files.filter(rel => !scriptNameOk(basename(rel)));
-    expect(bad, "script entry name must be kebab-case or lower-camelCase").toEqual([]);
-  });
-
-  it("the script name rule rejects the shapes it exists to catch", () => {
-    const rejected = [
-      "bad_name.mjs",
-      "Bad.mjs",
-      "foo--bar.mjs",
-      "fooBar-baz.mjs",
-      "foo-.mjs",
-    ];
-    expect(rejected.filter(scriptNameOk)).toEqual([]);
-    const accepted = [
-      "args.mjs",
-      "build.mjs",
-      "bundle-size-check.mjs",
-      "prPresence.ts",
-    ];
-    expect(accepted.filter(name => !scriptNameOk(name))).toEqual([]);
+  it("the role predicates reject the shapes they exist to catch", () => {
+    expect(KEBAB.test("bad_name")).toBe(false);
+    expect(KEBAB.test("BadName")).toBe(false);
+    expect(KEBAB.test("foo--bar")).toBe(false);
+    expect(KEBAB.test("fooBar-baz")).toBe(false);
+    expect(LOWER_CAMEL.test("foo-bar")).toBe(false);
+    expect(LOWER_CAMEL.test("FooBar")).toBe(false);
+    expect(isKebabTestFile("twinLiteralSync.test.ts")).toBe(false);
+    expect(isKebabTestFile("twin-literal-sync.test.ts")).toBe(true);
+    expect(isLowerCamelFile("configFixture.ts")).toBe(true);
+    expect(isLowerCamelFile("config-fixture.ts")).toBe(false);
   });
 });

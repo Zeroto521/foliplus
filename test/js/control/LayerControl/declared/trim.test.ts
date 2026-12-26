@@ -1,4 +1,4 @@
-import { walkFiles } from "#test/guard/kit/source-scan.js";
+import { walkFiles } from "#test/guard/kit/sourceScan.js";
 import { readFileSync, readdirSync } from "fs";
 import { relative, resolve } from "path";
 import ts from "typescript";
@@ -33,7 +33,7 @@ import { describe, expect, it } from "vitest";
 // declaration) can reach a later declaration, so real code is unaffected.
 //
 // Module-local guard (not a repo-wide invariant), so it is deliberately not
-// registered in test/js/toolchain-guard.test.ts.
+// registered in test/js/guard/toolchain-guard.test.ts.
 
 const DECLARED_DIR = "foliplus/js/control/LayerControl/declared";
 const TRIM_MODULE = `${DECLARED_DIR}/trim.ts`;

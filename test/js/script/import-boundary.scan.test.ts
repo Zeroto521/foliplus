@@ -1,4 +1,4 @@
-// test/js/script/import-boundary.scan.test.ts - direct tests for the import-boundary scanner primitives.
+// test/js/guard/import-boundary.scan.test.ts - direct tests for the import-boundary scanner primitives.
 //
 // import-boundary.test.ts judges edges (tier direction, barrel rule, runtime ->
 // resolve); this file judges the scanner itself: the path normalizers and the

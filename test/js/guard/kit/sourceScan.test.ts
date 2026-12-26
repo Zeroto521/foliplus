@@ -1,4 +1,4 @@
-// test/js/guard/kit/source-scan — the one production tree walk every repo-wide guard reuses.
+// test/js/guard/kit/sourceScan — the one production tree walk every repo-wide guard reuses.
 import {
   PARSER_EXCEPTIONS,
   SHAPE_EXCEPTIONS,
@@ -19,7 +19,7 @@ import {
   unownedShapeDeclarations,
   walkFiles,
   walkProductionTs,
-} from "./source-scan.js";
+} from "./sourceScan.js";
 import {
   existsSync,
   mkdirSync,
@@ -62,7 +62,7 @@ const SHARED_WALK_GUARDS = [
   "test/js/guard/storage-key-scope.test.ts",
   "test/js/guard/storage-key-vocabulary.test.ts",
   "test/js/guard/throw-prefix.test.ts",
-  "test/js/guard/viewChangeHint.test.ts",
+  "test/js/guard/view-change-hint.test.ts",
   "test/js/guard/visibility-aggregate-single-call.test.ts",
 ] as const;
 
@@ -216,7 +216,7 @@ describe("shared production tree walk", () => {
     for (const rel of SHARED_SCANNER_GUARDS) {
       expect(existsSync(resolve(ROOT, rel)), `${rel} must exist`).toBe(true);
       const src = readFileSync(resolve(ROOT, rel), "utf8");
-      expect(src, `${rel} must import kit/source-scan`).toMatch(/kit\/source-scan\.js/);
+      expect(src, `${rel} must import kit/sourceScan`).toMatch(/kit\/sourceScan\.js/);
       expect(src, `${rel} must not keep a local readdir walk`).not.toMatch(
         /\breaddirSync\b/,
       );
@@ -258,7 +258,7 @@ describe("shared production tree walk", () => {
     const files = [
       ...walkFiles(resolve(ROOT, "test/js/guard/kit"), { extensions: [".ts"] }),
     ];
-    expect(files.some(f => f.endsWith("source-scan.ts"))).toBe(true);
+    expect(files.some(f => f.endsWith("sourceScan.ts"))).toBe(true);
     expect(files.every(f => f.endsWith(".ts"))).toBe(true);
   });
 });
@@ -289,7 +289,7 @@ describe("shared shape ownership", () => {
     // be declared somewhere (its owner at minimum), otherwise "no offenders"
     // would only mean "nothing was read".
     expect(Object.keys(sources).length).toBeGreaterThan(100);
-    expect(sources["test/js/guard/kit/source-scan.ts"]).toBeDefined();
+    expect(sources["test/js/guard/kit/sourceScan.ts"]).toBeDefined();
     const declared = new Set(shapeDeclarations(sources).map(d => d.shape));
     for (const { shape } of SHARED_SHAPES) {
       expect(declared.has(shape), `${shape} is declared nowhere`).toBe(true);
@@ -334,7 +334,7 @@ describe("shared shape ownership", () => {
     // The exclusion for this file is narrow, not a hole: its only mention of
     // the API is the RED fixture string, and the AST check would not see a
     // string as a call anyway.
-    const self = "test/js/guard/kit/source-scan.test.ts";
+    const self = "test/js/guard/kit/sourceScan.test.ts";
     expect(sources[self]).toContain("ts.createSourceFile");
     // Every exception is a live decision: the list is non-empty and each entry
     // still names a file that constructs a parser.

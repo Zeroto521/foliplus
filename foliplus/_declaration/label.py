@@ -38,7 +38,7 @@ from .reader import make_rejector, require_mapping, warn_declaration
 #: NumberStyle union in the generated foliplus/js/config-schema.ts is derived
 #: from this literal rather than hand-copied a fourth time; the JS presets in
 #: foliplus/js/platform/format.ts are pinned to it by
-#: test/js/guard/twinLiteralSync.test.ts.
+#: test/js/guard/twin-literal-sync.test.ts.
 NumberFormat = Literal["auto", "int", "comma", "percent"]
 
 #: The same vocabulary as a runtime tuple, for shape descriptors that need

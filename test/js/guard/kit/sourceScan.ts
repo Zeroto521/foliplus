@@ -1,4 +1,4 @@
-// test/js/guard/kit/source-scan — shared recursive file walk and comment
+// test/js/guard/kit/sourceScan — shared recursive file walk and comment
 // stripping for repo-wide guards.
 import { sourceFile } from "./ast.js";
 import { readFileSync, readdirSync } from "node:fs";
@@ -129,14 +129,14 @@ export type SharedShape = {
  *  drift this list exists to stop. Adding a primitive here is the whole
  *  registration cost, and the owner is checked to actually declare it. */
 export const SHARED_SHAPES: readonly SharedShape[] = [
-  { shape: "productionSources", owner: "test/js/guard/kit/source-scan.ts" },
-  { shape: "readSources", owner: "test/js/guard/kit/source-scan.ts" },
-  { shape: "walkProductionTs", owner: "test/js/guard/kit/source-scan.ts" },
-  { shape: "sourcesUnder", owner: "test/js/guard/kit/source-scan.ts" },
-  { shape: "readTree", owner: "test/js/guard/kit/source-scan.ts" },
-  { shape: "stripComments", owner: "test/js/guard/kit/source-scan.ts" },
-  { shape: "codeOnly", owner: "test/js/guard/kit/vocabulary-scan.ts" },
-  { shape: "codeOnlyLiterals", owner: "test/js/guard/kit/vocabulary-scan.ts" },
+  { shape: "productionSources", owner: "test/js/guard/kit/sourceScan.ts" },
+  { shape: "readSources", owner: "test/js/guard/kit/sourceScan.ts" },
+  { shape: "walkProductionTs", owner: "test/js/guard/kit/sourceScan.ts" },
+  { shape: "sourcesUnder", owner: "test/js/guard/kit/sourceScan.ts" },
+  { shape: "readTree", owner: "test/js/guard/kit/sourceScan.ts" },
+  { shape: "stripComments", owner: "test/js/guard/kit/sourceScan.ts" },
+  { shape: "codeOnly", owner: "test/js/guard/kit/vocabularyScan.ts" },
+  { shape: "codeOnlyLiterals", owner: "test/js/guard/kit/vocabularyScan.ts" },
   { shape: "enclosing", owner: "test/js/guard/kit/ast.ts" },
   { shape: "immediateName", owner: "test/js/guard/kit/ast.ts" },
   { shape: "sourceFile", owner: "test/js/guard/kit/ast.ts" },
@@ -209,6 +209,12 @@ export const SHAPE_EXCEPTIONS: readonly ShapeException[] = [
     file: "test/js/script/import-boundary.test.ts",
     reason:
       "known-unmigrated parser in the script/check domain: that owner moves it to kit/ast sourceFile, this tree cannot edit its file",
+  },
+  {
+    shape: "stripComments",
+    file: "test/js/guard/listener-tracking.test.ts",
+    reason:
+      "pre-existing local comment stripper with pins computed against it; retained until its owner migrates to the shared kit scan (guard relocation only here)",
   },
 ];
 
@@ -330,7 +336,7 @@ export const PARSER_EXCEPTIONS: readonly ParserException[] = [
 export const bareParserCallSites = (
   sources: Readonly<Record<string, string>>,
   owner = "test/js/guard/kit/ast.ts",
-  self = "test/js/guard/kit/source-scan.test.ts",
+  self = "test/js/guard/kit/sourceScan.test.ts",
   exceptions: readonly ParserException[] = PARSER_EXCEPTIONS,
 ): string[] => {
   const excused = new Set(exceptions.map(e => e.file));

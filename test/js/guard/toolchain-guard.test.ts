@@ -1,4 +1,4 @@
-import { GUARD_TREE_SUBJECTS } from "./guard/kit/guardTreeSubjects.js";
+import { GUARD_TREE_SUBJECTS } from "./kit/guardTreeSubjects.js";
 import { spawnSync } from "child_process";
 import {
   existsSync,
@@ -215,11 +215,11 @@ describe("eslint root entry", () => {
 // tool/ claiming a module under build/ (or vice versa) is a broken mirror, not
 // a renamed file.
 //
-// Two stems have no module to code against: Makefile.test.ts and
+// Two stems have no module to code against: makefile.test.ts and
 // vitest.config.test.ts point at repo-root files that are not in script/. One
 // entry per exception, each naming what the file really tests.
 const NON_MODULE_TEST_SUBJECTS: Record<string, string> = {
-  Makefile: "the root Makefile",
+  makefile: "the root Makefile",
   "vitest.config": "vitest.config.mjs",
   "filter-store-single-source":
     "the generic-filter single-source + storage-boundary guard over foliplus/js production (controller must not reintroduce a layerFilters mirror; filter persistence only through the shared store), a tree guard not a script module",
@@ -316,7 +316,7 @@ describe("test/js/script naming", () => {
     expect(hasSubject("never-a-module")).toBe(false);
     expect(hasSubject("global-namespace-plugin")).toBe(false);
     expect(hasSubject("build/global-namespace-plugin")).toBe(true);
-    expect(hasSubject("Makefile")).toBe(true);
+    expect(hasSubject("makefile")).toBe(true);
     // An aspect split resolves through its module, and a dotted stem whose
     // module does not exist is still a fossil.
     expect(hasSubject("check/patch-coverage")).toBe(true);

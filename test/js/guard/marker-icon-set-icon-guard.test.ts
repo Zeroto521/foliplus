@@ -5,8 +5,8 @@
 // DOM churn this dimension was made incremental to avoid. (A colour/opacity
 // write paints the already-mounted inner nodes; only a glyph/prefix/structure
 // change may rebuild.)
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

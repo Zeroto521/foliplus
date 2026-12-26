@@ -1,5 +1,5 @@
 // test/js/guard/rail-vocabulary — rail row/state/event/attribute literals stay in railVocabulary.ts.
-import { stripComments, walkFiles } from "./kit/source-scan.js";
+import { stripComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
