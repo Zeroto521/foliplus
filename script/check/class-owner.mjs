@@ -25,9 +25,12 @@
  *      bare write not in the baseline is a drift; a baseline token that
  *      later gains an owner is stale and the entry must be deleted.
  *
- * Owner files are the shared vocabulary modules
- * (`foliplus/js/ui/*ClassName.ts`, one exported `*_CLASS` object each) and
- * the per-component `const.ts` files (one `CLASSES` object each).
+ * Owner files are the shared vocabulary modules in the class-token bucket
+ * (`foliplus/js/ui/className/{button,checkbox,dropdown,form,glyph,label,panel,scale,schemePicker,slider}.ts`,
+ * one exported `*_CLASS` object each) and the per-component `const.ts`
+ * files (one `CLASSES` object each). The bucket list is explicit on
+ * purpose: a new vocabulary module joins it by name when it lands, instead
+ * of the whole directory becoming an owner by pattern.
  *
  * Composite values inside an owner file ("a foliplus-x foliplus-y") are
  * legitimate owner declarations of both tokens. Composite literals elsewhere
@@ -124,11 +127,30 @@ const tokensIn = literal => {
   return literal.match(re) ?? [];
 };
 
-/** Is this file one of the owner modules? Owner modules are the shared
- *  vocabulary files (`*ClassName.ts`, or the de-stuttered `className.ts`,
- *  under ui/) and the per-component `const.ts` files. */
+/** The class-token bucket: the `ui/className/` vocabulary modules, named
+ *  explicitly so any future file there is an owner only once it is added
+ *  here (with its `*_CLASS` export and guard coverage), never by mere
+ *  directory membership. */
+const CLASS_TOKEN_OWNER_FILES = new Set([
+  "foliplus/js/ui/className/button.ts",
+  "foliplus/js/ui/className/checkbox.ts",
+  "foliplus/js/ui/className/dropdown.ts",
+  "foliplus/js/ui/className/form.ts",
+  "foliplus/js/ui/className/glyph.ts",
+  "foliplus/js/ui/className/label.ts",
+  "foliplus/js/ui/className/panel.ts",
+  "foliplus/js/ui/className/scale.ts",
+  "foliplus/js/ui/className/schemePicker.ts",
+  "foliplus/js/ui/className/slider.ts",
+]);
+
+/** Is this file one of the owner modules? Owner modules are the explicit
+ *  class-token bucket above, the remaining `*ClassName.ts` vocabulary
+ *  modules outside the bucket (platform/core — their directories do not
+ *  carry the className fact, so the suffix stays meaningful there), and
+ *  the per-component `const.ts` files. */
 const isOwnerFile = rel =>
-  /(?:^|\/)className\.ts$/.test(rel) ||
+  CLASS_TOKEN_OWNER_FILES.has(rel.split(path.sep).join("/")) ||
   rel.endsWith("ClassName.ts") ||
   path.basename(rel) === "const.ts";
 

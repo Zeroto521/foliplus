@@ -172,7 +172,7 @@ describe("CLASSES", () => {
     // not split a multi-token lookup.
     expect(CONST.CLASSES.HANDLE).toBe("foliplus-export-handle");
     expect(CONST.CLASSES.EXPORT_CROP_CENTER).toBe("foliplus-export-center");
-    // The shared dot look tokens are single-sourced in buttonClassName.ts.
+    // The shared dot look tokens are single-sourced in ui/className/button.ts.
     expect(BUTTON_CLASS.DOT).toBe("foliplus-dot");
     expect(BUTTON_CLASS.DOT_HOLLOW).toBe("foliplus-dot-hollow");
     expect(BUTTON_CLASS.DOT_SOLID).toBe("foliplus-dot-solid");
@@ -217,7 +217,7 @@ function stubConnection(
 ) {
   for (const key of ["connection", "mozConnection", "webkitConnection"] as const) {
     try {
-      delete (navigator as any)[key];
+      Reflect.deleteProperty(navigator, key);
     } catch {
       /* not present */
     }
@@ -292,7 +292,11 @@ describe("detectConcurrency", () => {
   });
 
   it("ignores string-typed downlink", () => {
-    stubConnection("standard", { effectiveType: "4g", downlink: "10" as any });
+    // negative: wrong-typed connection value
+    stubConnection("standard", {
+      effectiveType: "4g",
+      downlink: "10" as unknown as number,
+    });
     expect(CONST.detectConcurrency()).toBe(6);
   });
 

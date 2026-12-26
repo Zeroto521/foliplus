@@ -27,6 +27,7 @@ import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { capabilityGate } from "./styleCapability.js";
 import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
 import { type AuthorZoomRange, DIM } from "#core/layer/index.js";
+import * as coreLayer from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -76,7 +77,7 @@ const syncZoomRangeRow = (
   // author mode is the fallback, not a second source to compare against.
   const author = stored ? undefined : authorZoomRowRange(ui, layerInfo);
   const [min, max] = liveRange
-    ? clampEndpoints(liveRange, mapMin, mapMax)
+    ? rowEndpoints(liveRange, undefined, mapMin, mapMax)
     : rowEndpoints(stored, author, mapMin, mapMax);
   const current = ui.c.map.getZoom();
 
@@ -103,62 +104,25 @@ const syncZoomRangeRow = (
     : ui.T("style_zoom_range_current").replace("{zoom}", String(current));
 };
 
-/** Resolve a stored [lo, hi] into the map's available band, always ordered.
- *  The stored choice wins (never locks the user), so it is only clamped into
- *  the map's rail. If the stored band lies entirely outside the map the two
- *  ends collapse onto the nearer map end — a degenerate point — so the model
- *  and the slider agree (both ordered, both inside [mapMin, mapMax]); the
- *  layer's actual visibility still comes from the projection, which hides it
- *  when no zoom can land inside the stored range. */
-const clampEndpoints = (
-  stored: [number, number] | undefined,
-  mapMin: number,
-  mapMax: number,
-): [number, number] => {
-  if (!stored) return [mapMin, mapMax];
-  const lo = Math.min(stored[0], stored[1]);
-  const hi = Math.max(stored[0], stored[1]);
-  const min = Math.max(lo, mapMin);
-  const max = Math.min(hi, mapMax);
-  if (min <= max) return [min, max];
-  // Band entirely below the map: pin to the floor. Entirely above: pin to the
-  // ceiling. (A band that straddles the whole map clamps to the full rail and
-  // stays ordered, so it never reaches this branch.)
-  return hi <= mapMin ? [mapMin, mapMin] : [mapMax, mapMax];
-};
-
-/** Resolve the row's [min, max] endpoints.
- *
- *  The stored choice wins (clamped + ordered via clampEndpoints — the user's
- *  persisted choice is never a lock). Without a stored range, the author's
- *  declared range is the row's starting value (the declaration is only a
- *  default, so a usable declaration seeds the row); a declaration that cannot
- *  meet the map is treated as undeclared (authorZoomRowRange → undefined), so
- *  the row opens on the map's full range. A layer that declared nothing also
- *  opens on the full map range. Reset clears the intent, landing on the same
- *  fallback.
- *
- *  The author mode is why Reset lands on the declaration instead of the map's
- *  full range — the declaration is the author's default, and Reset returns to
- *  it. */
+/** Resolve the row's [min, max] endpoints through the core read seam
+ *  (`zoomRangeOf`): stored intent wins clamped into the band, else the
+ *  declaration seeds the row, else the full band. The synthesis lives in
+ *  core so the row, the live sync and the snapshot readout share one
+ *  implementation; this thin adapter only fixes the tuple return shape
+ *  the slider chrome consumes. */
 const rowEndpoints = (
   stored: [number, number] | undefined,
   author: AuthorZoomRange | undefined,
   mapMin: number,
   mapMax: number,
 ): [number, number] => {
-  if (stored) return clampEndpoints(stored, mapMin, mapMax);
-  if (author) {
-    const lo = Math.max(author.min, mapMin);
-    const hi = Math.min(author.max, mapMax);
-    if (lo <= hi) return [lo, hi];
-    // A declaration entirely outside this layer's own rail (its
-    // `options.minZoom/maxZoom`, narrower than the map) collapses onto the
-    // nearest bound: the slider cannot draw a value the rail cannot reach.
-    const point = Math.min(Math.max(author.min, mapMin), mapMax);
-    return [point, point];
-  }
-  return [mapMin, mapMax];
+  const { min, max } = coreLayer.zoomRangeOf({
+    intent: stored,
+    declared: author,
+    mapMin,
+    mapMax,
+  });
+  return [min, max];
 };
 
 /** Build the zoom-range form row: a dual-thumb slider with the map's current
@@ -301,8 +265,12 @@ const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
     const [mapMin, mapMax] = authorZoomBoundsForLayer(ui, layerId);
     const stored = getIntent(ui, layerId, INTENT.ZOOM_RANGE);
     const author = stored ? undefined : authorZoomRowRange(ui, layerInfo);
-    const [min, max] = rowEndpoints(stored, author, mapMin, mapMax);
-    return { min, max };
+    return coreLayer.zoomRangeOf({
+      intent: stored,
+      declared: author,
+      mapMin,
+      mapMax,
+    });
   },
   row: buildZoomRangeRow,
   /** Intent+persist + projection. Empty patch commits an already-written

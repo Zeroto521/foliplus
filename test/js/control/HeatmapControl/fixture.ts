@@ -11,7 +11,12 @@ import {
 import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
-import { type LayerFilter, ensureLayerAPI } from "#core/layer/index.js";
+import {
+  type LayerFilter,
+  type LayerView,
+  ensureLayerAPI,
+  snapshotFromFeatures,
+} from "#core/layer/index.js";
 import { isInternalProperty } from "#core/value/index.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
@@ -126,8 +131,8 @@ export const stubPointLayers = (
     count?: unknown;
   }>,
 ): void => {
-  const api = window.map.foliplus!.LayerAPI as any;
-  api.view = vi.fn(() => ({
+  const api = window.map.foliplus!.LayerAPI;
+  api.view = vi.fn((): LayerView => ({
     rows: infos.map((info, i) => ({
       key: info.id,
       id: info.id,
@@ -283,18 +288,23 @@ export const USER_RANGE = {
 export const snapshot = (
   ranges: Record<string, [number, number]> = { score: [0, 100] },
 ) =>
-  ({
-    points: [{ value: ranges.score?.[0] ?? 0 }],
-    numericFields: Object.keys(ranges),
-    ranges,
-  }) as any;
+  snapshotFromFeatures(
+    Object.entries(ranges).flatMap(([name, [lo, hi]]) =>
+      lo === hi
+        ? [{ lat: 0, lng: 0, fields: { [name]: lo } }]
+        : [
+            { lat: 0, lng: 0, fields: { [name]: lo } },
+            { lat: 1, lng: 1, fields: { [name]: hi } },
+          ],
+    ),
+  );
 /** Give a manager the inputs seedDeclaredFilter needs without a LayerAPI scan. */
-export const prepare = (manager: any) => {
+export const prepare = (manager: HeatmapManager) => {
   manager.selectedLayerId = "pts";
   manager.availableFields = ["score"];
   manager.field = "";
   manager.cache.snapshot = snapshot();
-  manager.getSelectedPoints = vi.fn(() => []) as any;
+  manager.getSelectedPoints = vi.fn(() => []);
   return manager;
 };
 /** A manager whose source is selected and whose snapshot is already built. */
@@ -308,32 +318,44 @@ export const reload = (filter: unknown = RANGE) => {
   return prepare(manager);
 };
 /** A user write on a source with no declaration of its own. */
-export const userWrite = (manager: any, filter: LayerFilter = USER_RANGE) => {
-  manager.renderHexagons = vi.fn() as any;
+export const userWrite = (
+  manager: HeatmapManager,
+  filter: LayerFilter = USER_RANGE,
+) => {
+  manager.renderHexagons = vi.fn(() => {});
   manager.setFilter(filter);
   return manager;
 };
 /** The store-backed filter value for one source (declaration or committed). */
-export const fsGet = (m: any, src: string) => m.layerApi.getFilterValue(m.layerId, src);
+export const fsGet = (m: HeatmapManager, src: string) =>
+  m.layerApi.getFilterValue(m.layerId, src);
 /** Whether the source carries a filter (committed value or declaration). */
-export const fsHas = (m: any, src: string) => fsGet(m, src) !== undefined;
+export const fsHas = (m: HeatmapManager, src: string) => fsGet(m, src) !== undefined;
 /** Whether the user owns the slot (public LayerAPI read). */
-export const fsOwned = (m: any, layerId: string, src: string) =>
+export const fsOwned = (m: HeatmapManager, layerId: string, src: string) =>
   m.layerApi.getFilterSlot(layerId, src)?.owned === true;
 /** Seed an owned persisted value (test-only restored-state seam). */
-export const fsRestore = (m: any, layerId: string, src: string, filter: LayerFilter) =>
-  restoreTestFilter(m.map, layerId, src, filter);
+export const fsRestore = (
+  m: HeatmapManager,
+  layerId: string,
+  src: string,
+  filter: LayerFilter,
+) => restoreTestFilter(m.map, layerId, src, filter);
 /** Write an author declaration through the public LayerAPI slot. */
-export const fsDeclare = (m: any, layerId: string, src: string, filter: LayerFilter) =>
-  m.layerApi.setFilterDeclaration(layerId, src, filter);
+export const fsDeclare = (
+  m: HeatmapManager,
+  layerId: string,
+  src: string,
+  filter: LayerFilter,
+) => m.layerApi.setFilterDeclaration(layerId, src, filter);
 /** Source names visible to the internal store (test-only probe). */
-export const fsSources = (m: any, layerId: string): readonly string[] =>
+export const fsSources = (m: HeatmapManager, layerId: string): readonly string[] =>
   rawFilterStoreOf(m).sources(layerId);
-const rawFilterStoreOf = (m: any) =>
+const rawFilterStoreOf = (m: HeatmapManager) =>
   (m.layerApi as { __testStore?: ReturnType<typeof testFilterStoreOf> }).__testStore ??
   testFilterStoreOf(m.map);
 /** Count of sources carrying a filter value (committed or declared). */
-export const fsSize = (m: any) =>
+export const fsSize = (m: HeatmapManager) =>
   rawFilterStoreOf(m)
     .sources(m.layerId)
     .filter((s: string) => fsGet(m, s) !== undefined).length;
@@ -390,30 +412,23 @@ export function setupWithPoints(
   m.scheme = "Reds";
   m.labelShow = false;
   vi.spyOn(m, "redrawHeatmap").mockImplementation(() => {});
+  const container = document.createElement("div");
+  // jsdom reports 0 layout size; the old plain-object stub answered 800x600.
+  Object.defineProperties(container, {
+    clientWidth: { value: 800 },
+    clientHeight: { value: 600 },
+  });
   m.map = {
-    _container: { clientWidth: 800, clientHeight: 600 },
+    getContainer: () => container,
     getZoom: () => 5,
     getBounds: () => ({ isValid: () => true, contains: () => true }),
-    getContainer: () => ({ clientWidth: 800, clientHeight: 600 }),
-  } as any;
+  } as HeatmapManager["map"];
+  const realCanvas = document.createElement("canvas");
   m.overlay = {
-    canvas: { style: {} },
-    ctx: {
-      setTransform: () => {},
-      clearRect: () => {},
-      beginPath: () => {},
-      moveTo: () => {},
-      lineTo: () => {},
-      closePath: () => {},
-      fill: () => {},
-      stroke: () => {},
-      fillText: () => {},
-    },
-    register: vi.fn(),
-    unregister: vi.fn(),
-    setVisible: vi.fn(),
-    hooks: { before: [], after: [] },
-  } as any;
+    ...m.overlay,
+    canvas: realCanvas,
+    ctx: realCanvas.getContext("2d"),
+  };
   m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
   // The old marker harness exposed each value through the explicit "value"
   // contract plus its named field; the plain-data walk sees both keys.
@@ -424,9 +439,7 @@ export function setupWithPoints(
       properties: p.field ? { value: p.value, [p.field]: p.value } : { value: p.value },
     })),
   );
-  (globalThis.h3 as any).latLngToCell = vi.fn(
-    (lat: number, lng: number) => `${lat}:${lng}`,
-  );
+  globalThis.h3.latLngToCell = vi.fn((lat: number, lng: number) => `${lat}:${lng}`);
 }
 /** A spy on the manager's own LAYER_FILTER_CHANGED channel. */
 export const watchFilterEvents = (
@@ -449,8 +462,8 @@ export const stubFeatures = (
     properties?: Record<string, unknown>;
   }>,
 ): void => {
-  const api = window.map.foliplus!.LayerAPI as any;
-  api.forEachFeature = vi.fn((_id: string, fn: (f: any) => void) => {
+  const api = window.map.foliplus!.LayerAPI;
+  api.forEachFeature = vi.fn((_id: string, fn) => {
     features.forEach((f, i) =>
       fn({
         id: `f${i}`,
@@ -458,7 +471,8 @@ export const stubFeatures = (
         geometry: { type: "point", lat: f.lat, lng: f.lng },
         properties: Object.fromEntries(
           Object.entries(f.properties ?? {}).filter(
-            ([name, value]) => typeof value === "number" && !isInternalProperty(name),
+            (entry): entry is [string, number] =>
+              typeof entry[1] === "number" && !isInternalProperty(entry[0]),
           ),
         ),
       }),

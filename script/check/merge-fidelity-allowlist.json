@@ -488,5 +488,10 @@
     "file": "test/js/guard/file-header.test.ts",
     "reason": "This PR kit rename (source-scan.ts -> sourceScan.ts) changes only the walkFiles import path in this merged guard; no canonical-header line from main is reverted (canonical count 441 on both sides) and the guard passes on the merged tree.",
     "mainBlob": "3cf4d84f87649c75d4aa707a64aa897a1df7ba06"
+  },
+  {
+    "file": "test/js/guard/file-header.canonical.json",
+    "reason": "The first #2595 merge (88b0e5756) resolved this registry against the branch's older ordering (495 entries) instead of main's regenerated canonical 441, so its merge result differs from the auto-merge at those hunks. The follow-up merge of main restores main's blob verbatim plus only this PR's five new resolve/dimension modules (446 total), the guard passes, and no main entry is missing at head; the entry covers only the historical merge, pinned to main's current blob so a later main hunk resurfaces.",
+    "mainBlob": "37eb852b9f352a0b77270b1fe0a474cfde5f1bdc"
   }
 ]

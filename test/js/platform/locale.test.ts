@@ -310,7 +310,7 @@ describe("createTranslator", () => {
       expect(config.locale_code).toBe("zh");
       expect(t("ok")).toBe("确定");
     } finally {
-      delete (window as any).parent;
+      Reflect.deleteProperty(window, "parent");
     }
   });
 
@@ -330,7 +330,7 @@ describe("createTranslator", () => {
       createTranslator(config);
       expect(config.locale_code).toBe("zh");
     } finally {
-      delete (window as any).parent;
+      Reflect.deleteProperty(window, "parent");
     }
   });
 
@@ -347,7 +347,7 @@ describe("createTranslator", () => {
       createTranslator(config);
       expect(config.locale_code).toBe("en");
     } finally {
-      delete (window as any).parent;
+      Reflect.deleteProperty(window, "parent");
     }
   });
 
@@ -427,7 +427,7 @@ describe("createTranslator", () => {
       createTranslator(config);
       expect(config.locale_code).toBe("en");
     } finally {
-      delete (window as any).parent;
+      Reflect.deleteProperty(window, "parent");
     }
   });
 
@@ -446,7 +446,7 @@ describe("createTranslator", () => {
       createTranslator(config);
       expect(config.locale_code).toBe("en");
     } finally {
-      delete (document as any).referrer;
+      Reflect.deleteProperty(document, "referrer");
     }
   });
 

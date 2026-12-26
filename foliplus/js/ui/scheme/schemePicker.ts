@@ -8,8 +8,8 @@
 // behavior.
 //
 // Does NOT import any Heatmap or LayerControl module.
-import { PANEL_CLASS } from "../className/panelClassName.js";
-import { SCHEME_PICKER_CLASS } from "../className/schemePickerClassName.js";
+import { PANEL_CLASS } from "../className/panel.js";
+import { SCHEME_PICKER_CLASS } from "../className/schemePicker.js";
 import { createListbox } from "../listbox/listbox.js";
 import { applyTriggerA11y } from "../listbox/optionRow.js";
 import { publishScrollbarLane } from "../listbox/scrollbarLane.js";
@@ -25,7 +25,7 @@ const log = createLogger("schemePicker");
 
 // ── Class names ────────────────────────────────────────────────────────
 //
-// The scheme-picker vocabulary lives in ui/className/schemePickerClassName.ts; this
+// The scheme-picker vocabulary lives in ui/className/schemePicker.ts; this
 // adapter reads SCHEME_PICKER_CLASS directly at each use site — no
 // intermediate re-shaping map, so grep SCHEME_PICKER_CLASS\. shows the
 // full consumer surface.

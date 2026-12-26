@@ -587,8 +587,8 @@ describe("bindEvents", () => {
 
   it("a late address result cannot land after clearing the input", async () => {
     const pending: Array<(value: unknown) => void> = [];
-    (window.foliplus.geocode as any).mockImplementation(
-      () => new Promise<unknown>(resolve => pending.push(resolve)),
+    vi.mocked(window.foliplus.geocode).mockImplementation(
+      () => new Promise(resolve => pending.push(resolve)),
     );
     const ctrl = makeCtrl();
     ctrl.inp.value = "B";
@@ -596,8 +596,8 @@ describe("bindEvents", () => {
     searchAddress(ctrl, "B");
     // Real clear entry: the click handler retires in-flight reads.
     ctrl.clearBtn.click();
-    (map.flyTo as any).mockClear();
-    (window.map.foliplus.hint.clear as any).mockClear();
+    vi.mocked(map.flyTo).mockClear();
+    vi.mocked(window.map.foliplus.hint.clear).mockClear();
 
     pending[0]({ lat: 2, lng: 2, display_name: "B place" });
     await flushMacrotask();

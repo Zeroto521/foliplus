@@ -19,7 +19,7 @@ const REPO = process.cwd();
 type Token = "is-on" | "loading" | "visible" | "open";
 const TOKENS: Token[] = ["is-on", "loading", "visible", "open"];
 const OWNERS: Record<Token, string> = {
-  "is-on": "foliplus/js/ui/className/sliderClassName.ts",
+  "is-on": "foliplus/js/ui/className/slider.ts",
   loading: "foliplus/js/control/LocateControl/const.ts",
   visible: "foliplus/js/core/leaflet/deliconClassName.ts",
   open: "foliplus/js/control/LayerControl/const.ts",

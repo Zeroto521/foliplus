@@ -32,16 +32,16 @@ export {
   paintOptionRowContract,
   paintOptionRowSelected,
 } from "./listbox/optionRow.js";
-export { PANEL_CLASS } from "./className/panelClassName.js";
-export { BUTTON_CLASS } from "./className/buttonClassName.js";
+export { PANEL_CLASS } from "./className/panel.js";
+export { BUTTON_CLASS } from "./className/button.js";
 export {
   finishPanelReset,
   firstUsableControl,
   syncPanelAction,
 } from "./panel/reset.js";
-export { SCALE_CLASS } from "./className/scaleClassName.js";
-export { FORM_CLASS } from "./className/formClassName.js";
-export { GLYPH_CLASS } from "./className/glyphClassName.js";
+export { SCALE_CLASS } from "./className/scale.js";
+export { FORM_CLASS } from "./className/form.js";
+export { GLYPH_CLASS } from "./className/glyph.js";
 export {
   POPUP_OVERLAY_RANK,
   applyOptionRowA11y,
@@ -70,13 +70,13 @@ export {
 } from "./form/form.js";
 export { computePlacement } from "./placement/index.js";
 export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
-export { SCHEME_PICKER_CLASS } from "./className/schemePickerClassName.js";
+export { SCHEME_PICKER_CLASS } from "./className/schemePicker.js";
 export { createSchemePicker } from "./scheme/schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";
-export { SLIDER_CLASS } from "./className/sliderClassName.js";
-export { CHECKBOX_CLASS } from "./className/checkboxClassName.js";
+export { SLIDER_CLASS } from "./className/slider.js";
+export { CHECKBOX_CLASS } from "./className/checkbox.js";
 export { createCheckbox, setCheckboxState, triStateOf } from "./checkbox.js";
-export { LABEL_CLASS } from "./className/labelClassName.js";
+export { LABEL_CLASS } from "./className/label.js";
 export { numberFormatOptions, renderLabelControls } from "./label/labelControl.js";
 export type { LabelStyleValues } from "./label/labelControl.js";
 export { buildClassesRow, buildFieldRow, buildSchemeRow } from "./form/rampForm.js";

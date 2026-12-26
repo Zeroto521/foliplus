@@ -92,6 +92,10 @@ const schema = {
 // bundle-size-check.test.ts handles with SLOW. Assertions are unchanged.
 const SLOW = 30000;
 
+type MainInput = { json?: string; out?: string; verify?: boolean };
+type MainParam = NonNullable<Parameters<typeof main>[0]>;
+const mainOpts = (o: MainInput): MainParam => ({ help: false, errors: [], ...o });
+
 describe("buildConfigFixture", () => {
   it(
     "groups defaults per control — no cross-control collision",
@@ -197,7 +201,7 @@ describe("main", () => {
       const outPath = join(dir, "configFixture.ts");
       writeFileSync(jsonPath, JSON.stringify(schema), "utf-8");
 
-      await main({ json: jsonPath, out: outPath } as any);
+      await main(mainOpts({ json: jsonPath, out: outPath }));
 
       const text = readFileSync(outPath, "utf-8");
       expect(text).toContain(
@@ -238,7 +242,7 @@ describe("main --verify", () => {
         throw new Error(`exit:${code}`);
       });
     try {
-      await main({ json: jsonPath, out: outPath, verify: true } as any);
+      await main(mainOpts({ json: jsonPath, out: outPath, verify: true }));
       return { exit: exit.mock.calls, error: error.mock.calls.join("\n") };
     } catch (err) {
       return {

@@ -12,11 +12,9 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StyleMode, ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
+import { resolveModeByValue } from "#control/LayerControl/ui/style/fillValue.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
-import {
-  applyValueStroke,
-  resolveStrokeMode,
-} from "#control/LayerControl/ui/style/strokeValue.js";
+import { applyValueStroke } from "#control/LayerControl/ui/style/strokeValue.js";
 import { paintByValue } from "#control/LayerControl/ui/style/valuePaint.js";
 
 vi.mock("#control/LayerControl/ui/style/pin.js", () => ({
@@ -105,18 +103,18 @@ const makeRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => ({
 const liveValueOf = (ramp: ValueConfig | undefined) => () => ramp;
 const liveModeOf = (mode: StyleMode | undefined) => () => mode;
 
-describe("resolveStrokeMode", () => {
+describe("resolveModeByValue (the shared mode resolver)", () => {
   it("prefers an explicit mode over a stored ramp", () => {
-    expect(resolveStrokeMode("solid", makeRamp())).toBe("solid");
-    expect(resolveStrokeMode("value", makeRamp())).toBe("value");
+    expect(resolveModeByValue("solid", makeRamp())).toBe("solid");
+    expect(resolveModeByValue("value", makeRamp())).toBe("value");
   });
 
   it("infers value from a stored ramp when no mode is stored", () => {
-    expect(resolveStrokeMode(undefined, makeRamp())).toBe("value");
+    expect(resolveModeByValue(undefined, makeRamp())).toBe("value");
   });
 
   it("defaults to solid when neither is stored", () => {
-    expect(resolveStrokeMode(undefined, undefined)).toBe("solid");
+    expect(resolveModeByValue(undefined, undefined)).toBe("solid");
   });
 });
 

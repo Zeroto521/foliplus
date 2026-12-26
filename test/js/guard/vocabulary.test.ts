@@ -19,7 +19,7 @@ const ALLOWED_WORDS = new Set([
   "SECTION_BLOCK", // heatmap section-block CSS class
   "SECTION_BLOCK_LAST",
   "STYLE_LABEL_SECTION", // style panel label section header CSS class
-  "SECTION_DIVIDER", // panelClassName section-divider CSS class
+  "SECTION_DIVIDER", // className/panel section-divider CSS class
   "sections", // legacy persisted v1 shape (legacy pre-rename shape)
   "isIntersectionTypeNode", // TypeScript compiler API name, not a foliplus identifier
 ]);

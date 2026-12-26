@@ -101,7 +101,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.FILL,
     capability: "fill",
     snapshot: true,
-    read: { module: null, reason: "fill effective read is not owned yet" },
+    read: { module: "fill", fn: "fillOf" },
     intent: [
       { key: INTENT.FILL_COLOR, provenance: true, live: "string" },
       { key: INTENT.FILL_OPACITY, provenance: true, live: "number" },
@@ -114,10 +114,7 @@ const DIMENSION_REGISTRY = [
     capability: "stroke",
     snapshot: true,
     publicPatch: DIM.BORDER,
-    read: {
-      module: null,
-      reason: "border effective read is not owned; borderPatch is the write merge",
-    },
+    read: { module: "border", fn: "borderOf" },
     intent: [
       { key: INTENT.BORDER_COLOR, provenance: true, live: "string" },
       { key: INTENT.BORDER_WEIGHT, provenance: true, live: "number" },
@@ -136,14 +133,14 @@ const DIMENSION_REGISTRY = [
     key: DIM.ZOOM_RANGE,
     capability: "zoomRange",
     snapshot: true,
-    read: { module: null, reason: "zoom range effective read is not owned yet" },
+    read: { module: "zoomRange", fn: "zoomRangeOf" },
     intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: "array" }],
   },
   {
     key: DIM.SIZE,
     capability: "size",
     snapshot: true,
-    read: { module: null, reason: "size effective read is not owned yet" },
+    read: { module: "size", fn: "sizeOf" },
     intent: [{ key: INTENT.SIZE, provenance: true, live: "finiteNumber" }],
   },
   {
@@ -157,7 +154,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.ICON_COLOR,
     capability: "iconColor",
     snapshot: true,
-    read: { module: null, reason: "icon color effective read is not owned yet" },
+    read: { module: "iconColor", fn: "iconColorOf" },
     intent: [
       { key: INTENT.ICON_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.ICON_COLOR_OPACITY, provenance: true, live: "percent" },
@@ -167,7 +164,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.MARKER_COLOR,
     capability: "markerColor",
     snapshot: true,
-    read: { module: null, reason: "marker color effective read is not owned yet" },
+    read: { module: "markerColor", fn: "markerColorOf" },
     intent: [
       { key: INTENT.MARKER_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.MARKER_COLOR_OPACITY, provenance: true, live: "percent" },
