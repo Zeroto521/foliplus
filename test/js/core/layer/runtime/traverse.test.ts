@@ -1,12 +1,12 @@
 import type * as L from "leaflet";
 import { describe, expect, it, vi } from "vitest";
 import {
+  type LayerRecord,
   countChildLayersOf,
   countVisibleChildLayers,
   isGroupLayer,
   isGroupRow,
 } from "#core/layer/index.js";
-import type { LayerRecord } from "#core/layer/index.js";
 import traverseSource from "#core/layer/runtime/traverse?raw";
 
 /** The leaflet global these suites stub classes on, typed once. */

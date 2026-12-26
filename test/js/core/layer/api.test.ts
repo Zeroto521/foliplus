@@ -6,6 +6,7 @@ import { ensureEvents } from "#core/event/index.js";
 import apiSource from "#core/layer/api?raw";
 import {
   LAYER_API_CAPABILITIES,
+  type LayerAPI,
   ensureLayerAPI,
   hasLayerControl,
   layerControlOf,
@@ -15,7 +16,6 @@ import {
   requireLayerAPI,
   unregisterLayerControl,
 } from "#core/layer/index.js";
-import type { LayerAPI } from "#core/layer/index.js";
 import typeSource from "#core/layer/query/type?raw";
 
 // v6: the public surface is the clean contract (no optional member, no top-level
