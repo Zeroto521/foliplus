@@ -53,20 +53,51 @@ const at = (n: number): string[] => {
   return lists[n];
 };
 
-/** Entry scripts a caller launches directly (Makefile / package.json scripts /
- *  pre-commit hooks) carry a shebang; pure library modules imported by other
- *  scripts do not. The sets are derived from the callers, never a hand list:
- *  a directly-launched file missing its shebang, or a library module that is
- *  never imported anywhere, fails here instead of drifting silently. */
+/** Entry scripts a caller launches directly — Makefile / package.json scripts /
+ *  pre-commit hooks / workflow steps / test subprocess spawns — carry a
+ *  shebang; pure library modules imported by other scripts do not. The sets
+ *  are derived from the callers, never a hand list: a directly-launched file
+ *  missing its shebang, or a library module that is never imported anywhere,
+ *  fails here instead of drifting silently. (Workflow steps and test spawns
+ *  are included so entries launched only there — e.g. persistence-bench via
+ *  test subprocess, pr_presence.py via a workflow step — are pinned too.) */
 const entryScripts = (): Set<string> => {
-  const callers = [
-    readFileSync(resolve(ROOT, "Makefile"), "utf8"),
-    readFileSync(resolve(ROOT, "package.json"), "utf8"),
-    readFileSync(resolve(ROOT, ".pre-commit-config.yaml"), "utf8"),
-  ].join("\n");
+  const directCallers = ["Makefile", "package.json", ".pre-commit-config.yaml"]
+    .map(rel => readFileSync(resolve(ROOT, rel), "utf8"))
+    .join("\n");
+  const workflowCallers = globSync({
+    cwd: ROOT,
+    patterns: [".github/workflows/*.{yml,yaml}"],
+  })
+    .sort()
+    .map(rel => readFileSync(resolve(ROOT, rel), "utf8"))
+    .join("\n");
+  // Test files launch scripts as subprocesses (spawn/execFile with the path
+  // as an argument); a plain import or mention there is not a launch.
+  const testCallers = globSync({
+    cwd: ROOT,
+    patterns: ["test/js/script/**/*.{ts,tsx}"],
+  })
+    .sort()
+    .map(rel => readFileSync(resolve(ROOT, rel), "utf8"))
+    .join("\n");
   const found = new Set<string>();
-  for (const m of callers.matchAll(/script\/[\w./-]+\.(?:mjs|py)/g)) {
-    found.add(m[0]);
+  const addReal = (spec: string): void => {
+    // Text mentions of paths that do not exist (test fixtures, examples)
+    // are not launches; only real files can be missing a shebang.
+    if (existsSync(resolve(ROOT, spec))) found.add(spec);
+  };
+  for (const m of directCallers.matchAll(/script\/[\w./-]+\.(?:mjs|py)/g)) {
+    addReal(m[0]);
+  }
+  for (const m of workflowCallers.matchAll(/script\/[\w./-]+\.(?:mjs|py)/g)) {
+    addReal(m[0]);
+  }
+  for (const m of testCallers.matchAll(
+    /(?:spawn|spawnSync|execFile|execFileSync)\s*\([\s\S]{0,200}?script\/[\w./-]+\.(?:mjs|py)/g,
+  )) {
+    const hit = m[0].match(/script\/[\w./-]+\.(?:mjs|py)/)?.[0];
+    if (hit) addReal(hit);
   }
   return found;
 };
