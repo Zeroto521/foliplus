@@ -177,14 +177,14 @@ describe("buildMarkerColorRow", () => {
 
   it("snapshot reports an opacity-only intent segment verbatim (colour axis stays undefined)", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR_OPACITY, 30]]);
-    expect(MARKER_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toEqual({
+    expect(MARKER_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toStrictEqual({
       icon: { markerColor: undefined, markerColorOpacity: 30 },
     });
   });
 
   it("snapshot reports a colour-only intent segment with undefined opacity (no invented 100)", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR, "#ff0000"]]);
-    expect(MARKER_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toEqual({
+    expect(MARKER_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toStrictEqual({
       icon: { markerColor: "#ff0000", markerColorOpacity: undefined },
     });
   });

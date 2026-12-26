@@ -7,11 +7,19 @@
 // even when its output happens to match; a seam whose body is replaced by
 // a constant fails the value assertion. Snapshot equality alone is never
 // the whole proof here.
+//
+// The spies target the core barrel namespace (#core/layer/index.js): tests may
+// not deep-import a core cluster module. The companion guard in
+// test/js/guard/dimension-registry.test.ts pins that every spied seam is
+// called through `coreLayer.<fn>(` in the descriptor tree, so switching a
+// descriptor to a named or direct import turns that guard red instead of
+// quietly changing what this evidence intercepts.
 import { initFixture } from "../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as layerMod from "#core/layer/index.js";
 import { DIM } from "#core/layer/index.js";
 import { getDimension } from "#control/LayerControl/ui/style/registry.js";
+import * as styleBag from "#control/LayerControl/ui/style/styleBag.js";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -61,8 +69,13 @@ describe("dimension read seams — face delegates with call evidence", () => {
       data: [{ id: "fl1", name: "Fill", role: "overlay", layer: leaf }],
     });
     const spy = vi.spyOn(layerMod, "fillOf");
+    const baseSpy = vi.spyOn(styleBag, "styleBaseOf");
     const snap = manager.getStyle("fl1");
-    expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
+    // The collection is single: one styleBaseOf read feeds both keys and one
+    // seam call consumes it. A second collection is only a silent slowdown,
+    // so the count is pinned instead of "at least one".
+    expect(baseSpy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledTimes(1);
     const first = spy.mock.calls[0][0] as { args?: unknown; author: unknown };
     expect(first).toHaveProperty("intent");
     expect(first).toHaveProperty("declared");
@@ -71,6 +84,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
     );
     expect(snap?.fill?.color).toBeDefined();
     spy.mockRestore();
+    baseSpy.mockRestore();
   });
 
   it("border value delegates to borderOf and styleQuery still merges the provider patch on top", () => {
@@ -116,5 +130,25 @@ describe("dimension read seams — face delegates with call evidence", () => {
     expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(value).toEqual(spy.mock.results[0].value);
     spy.mockRestore();
+  });
+
+  it("fill value collects styleBaseOf and fillOf exactly once per read", () => {
+    const leaf = Object.assign(Object.create(window.L.Path.prototype), {
+      options: { color: "#333333", fillColor: "#2a9d8f", fillOpacity: 0.4, weight: 2 },
+      feature: { properties: {} },
+      getElement: () => null,
+    });
+    const { manager } = initFixture({
+      data: [{ id: "fl1", name: "Fill", role: "overlay", layer: leaf }],
+    });
+    const baseSpy = vi.spyOn(styleBag, "styleBaseOf");
+    const seamSpy = vi.spyOn(layerMod, "fillOf");
+    const value = getDimension(DIM.FILL)?.value(manager.ui!, "fl1");
+    expect(baseSpy).toHaveBeenCalledTimes(1);
+    expect(seamSpy).toHaveBeenCalledTimes(1);
+    expect(value).toBeDefined();
+    expect(seamSpy.mock.calls[0][0]).toHaveProperty("author");
+    baseSpy.mockRestore();
+    seamSpy.mockRestore();
   });
 });
