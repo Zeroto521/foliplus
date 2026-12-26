@@ -283,20 +283,20 @@ describe("LayerController user-assigned names", () => {
         kind: "custom",
         custom: { plugin: 1 },
       });
-      expect(manager.hasUnresolvedLayers()).toBe(false);
+      expect(manager.domain.hasUnresolvedLayers()).toBe(false);
     });
 
     it("a declared layer carrier that is still null is unresolved", () => {
       manager.registerLayer({ id: "ghost", name: "G", layer: null });
-      expect(manager.hasUnresolvedLayers()).toBe(true);
+      expect(manager.domain.hasUnresolvedLayers()).toBe(true);
     });
 
     it("resolves once a layer appears", () => {
       manager.registerLayer({ id: "late", name: "L", layer: null });
-      expect(manager.hasUnresolvedLayers()).toBe(true);
+      expect(manager.domain.hasUnresolvedLayers()).toBe(true);
       const li = manager.layerRegistry.get("late");
       li!.layer = { options: {} } as L.Layer;
-      expect(manager.hasUnresolvedLayers()).toBe(false);
+      expect(manager.domain.hasUnresolvedLayers()).toBe(false);
     });
   });
 

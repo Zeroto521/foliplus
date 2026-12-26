@@ -24,7 +24,10 @@ const makePart = (overrides: Partial<VisibilityDeps> = {}) => {
     _: (key: string) => key,
     log: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
   };
-  const registry = { has: () => true, get: () => layerInfo };
+  const registry: {
+    has: (id: string) => boolean;
+    get: (id: string) => typeof layerInfo | undefined;
+  } = { has: () => true, get: () => layerInfo };
   const map = { hasLayer: () => true, getPane: () => null, getZoom: () => 10 };
   const layer = { getContainer: () => null, __parent: null, options: {} };
   const deps: VisibilityDeps = {
@@ -58,7 +61,10 @@ describe("domain/visibility part", () => {
     registry.has = () => false;
     expect(part.setVisibleCore("l1", true)).toBe(false);
     registry.has = () => true;
-    const detached = makePart({ uiOf: () => null, registryOf: () => registry });
+    const detached = makePart({
+      uiOf: () => null,
+      registryOf: () => registry as never,
+    });
     expect(detached.part.setVisibleCore("l1", true)).toBe(false);
     expect(detached.deps.warn).toHaveBeenCalledWith(
       "setVisible called before the panel is attached; no-op",

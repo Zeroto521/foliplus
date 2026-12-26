@@ -3,7 +3,7 @@ import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
-import { initFixture } from "./ui/fixture.js";
+import { filterHostOf, initFixture } from "./ui/fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -663,7 +663,7 @@ describe("LayerController", () => {
       const { manager: m, ui } = initFixture({
         data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
       });
-      const cascade = vi.spyOn((m as { filterHost: { contentChanged(id: string): void } }).filterHost, "contentChanged");
+      const cascade = vi.spyOn(filterHostOf(m), "contentChanged");
       const revision = ui.c.filterCache.getRevision("dyn");
 
       m.dataChanged("dyn");

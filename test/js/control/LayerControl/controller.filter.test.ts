@@ -12,6 +12,7 @@ import {
   makeAuthorIcon,
   makeDerivedUI,
   polygonLayer,
+  filterHostOf,
 } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
@@ -29,9 +30,6 @@ import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBa
 
 /** The committed filter's one source: the shared store, never the registry row. */
 const committedFilterOf = (manager: LayerController, id: string) => manager.getFilterValue(id, FILTER_SOURCE.GENERIC);
-/** Narrow read face for the private filter host (no public LayerAPI equivalent). */
-type FilterHostFace = ReturnType<typeof import("#control/LayerControl/domain/filterHost.js").createFilterHost> & { disposeHosts(): void };
-const filterHostOf = (manager: LayerController): FilterHostFace => (manager as { filterHost: FilterHostFace }).filterHost;
 it("routes the injected generic filterSetter through setLayerFilter", () => {
   const { manager } = initFixture({
     data: [

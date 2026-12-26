@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/style/state — visibility persistence, label seed and folder state.
 import { createController } from "../controller.fixture.js";
+import { seed } from "../seed.fixture.js";
 import {
   TEST_ENV,
   TileLayer,
@@ -227,12 +228,9 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         ghost: false,
         gone: false,
       });
-      m.pendingRegistrations.push({
-        id: "later",
-        name: "Later",
-        role: "overlay",
-        layer: testPolyLayer,
-      });
+      m.pendingRegistrations.push(
+        seed({ id: "later", name: "Later", role: "overlay", layer: testPolyLayer }),
+      );
 
       u.applyIntentState();
 

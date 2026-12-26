@@ -6,7 +6,7 @@ import {
   makeStore,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
-import { makeDerivedUI } from "./ui/fixture.js";
+import { filterHostOf, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, Z_INDEX } from "#core/layer/index.js";
 import { withBringToFrontPatch } from "#control/LayerControl/bringToFrontGuard.js";
@@ -457,7 +457,7 @@ describe("LayerController", () => {
     });
     expect(api.layerIds).toEqual(manager.layerIds);
     // LayerControl owns the generic host; release it so the probe can register.
-    (manager as { filterHost: { disposeHosts(): void } }).filterHost.disposeHosts();
+    filterHostOf(manager).disposeHosts();
     const release = api.registerFilterHost({
       layerId: id,
       source: "generic",

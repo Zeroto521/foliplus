@@ -9,7 +9,7 @@ import {
   seedStorage,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
-import { initFixture, makeDerivedUI } from "./ui/fixture.js";
+import { filterHostOf, initFixture, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
@@ -24,8 +24,6 @@ import {
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-type FilterHostFace = ReturnType<typeof import("#control/LayerControl/domain/filterHost.js").createFilterHost>;
-const filterHostOf = (manager: LayerController): FilterHostFace => (manager as { filterHost: FilterHostFace }).filterHost;
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import { dropPersistedLayerState, saveState } from "#control/LayerControl/ui/state.js";
 

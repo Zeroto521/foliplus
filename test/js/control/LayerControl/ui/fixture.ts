@@ -1,6 +1,6 @@
 import { makeConfig } from "../../configFixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, vi, type Mock } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND, ensureEvents } from "#core/event/index.js";
 import {
@@ -479,11 +479,11 @@ export interface UiTestMap extends L.Map {
   _layers: Record<string, unknown>;
   attributionControl: { _attributions: Record<string, unknown>; _update: unknown };
   getContainer: () => HTMLElement & { id: string };
-  hasLayer: (layer: unknown) => boolean;
-  addLayer: (layer: unknown) => unknown;
-  removeLayer: (layer: unknown) => unknown;
-  getPane: (name?: string) => HTMLElement | null;
-  createPane: (name?: string) => HTMLElement;
+  hasLayer: Mock<(layer: unknown) => boolean>;
+  addLayer: Mock<(layer: unknown) => unknown>;
+  removeLayer: Mock<(layer: unknown) => unknown>;
+  getPane: Mock<(name?: string) => HTMLElement | null>;
+  createPane: Mock<(name?: string) => HTMLElement>;
   /** Seeded with only `hint` at construction; ensureEvents mounts the rest
    *  (registerOwner/events) before any consumer reads them. */
   foliplus: {
@@ -1075,6 +1075,23 @@ export const makeImgAuthor = () => ({
     div.className = "leaflet-marker-icon";
   }),
 });
+
+/** The one typed read of the controller's private filter host. The host's
+ *  replay/counts/applyClass/disposeHosts faces have no public LayerAPI
+ *  equivalent (their public trigger is registration itself), so suites that
+ *  pin the host contract read it here — by own-field lookup, not by a type
+ *  assertion at every call site. */
+export const filterHostOf = (
+  manager: LayerController,
+): ReturnType<
+  typeof import("#control/LayerControl/domain/filterHost.js").createFilterHost
+> => {
+  const desc = Object.getOwnPropertyDescriptor(manager, "filterHost");
+  if (!desc || !("value" in desc)) {
+    throw new Error("filterHostOf: controller has no own filterHost field");
+  }
+  return desc.value;
+};
 
 export {
   allFolded,

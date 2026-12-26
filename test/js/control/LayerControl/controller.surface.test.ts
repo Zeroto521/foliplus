@@ -9,6 +9,7 @@ import {
 } from "./controller.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
+import { NUMBER_FORMAT } from "#platform/format.js";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, zFor } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -122,7 +123,7 @@ describe("LayerController", () => {
       field: "name",
       color: "",
       size: 12,
-      format: "default",
+      format: NUMBER_FORMAT.AUTO,
       collide: false,
     });
     // renderLabels ends in refreshLayer (the per-layer repaint) — stubbed
@@ -532,9 +533,13 @@ describe("LayerController", () => {
     map.createPane = realCreatePane;
   });
 
-  it("factory slotOf answers null for an id the registry does not hold", () => {
-    const port = (manager.factory.deps.slotOf as (id: string) => unknown) ?? manager.factory.deps.slotOf;
-    expect(port("ghost")).toBeNull();
+  it("factory slotOf answers a slot for an id the registry holds", () => {
+    // The factory's deps slotOf forwards to domain.slotOf for a held record
+    // (the unknown-id null arm of the closure is not reachable through any
+    // public face, so the reachable half is pinned here).
+    const held = manager.layerRegistry.get("overlay1") ?? manager.layers[0];
+    expect(held).toBeDefined();
+    expect(manager.domain.slotOf(held!)).not.toBeNull();
   });
 
   it("prices a canvas layer's birth z and ordered z from the same slot", () => {

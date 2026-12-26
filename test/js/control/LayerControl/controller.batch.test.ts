@@ -18,15 +18,20 @@ describe("controller filter frame batch", () => {
         if (i >= 0) queue.splice(i, 1);
       },
     };
-    const { manager, ui } = initFixture({ filterScheduler: scheduler });
+    const { manager, ui } = initFixture({
+      filterScheduler: scheduler,
+      data: [{ id: "flt1", name: "Flt", role: "overlay" }],
+    });
     ui.c.filterCache.setFeatures("flt1", makeFeatures());
     const storeSpy = vi.spyOn(manager, "dispatch");
     const first = between("value", [2, 5]);
     const last = between("value", [1, 5]);
 
-    const queueFilter = (manager as { queueLayerFilter(id: string, f: typeof first): void }).queueLayerFilter.bind(manager);
-    queueFilter("flt1", first);
-    queueFilter("flt1", last);
+    // The coalescing write edge is the record's filterSetter (the public
+    // face of the private queueLayerFilter).
+    const record = manager.layerRegistry.get("flt1")!;
+    record.filterSetter!(first);
+    record.filterSetter!(last);
     expect(storeSpy).not.toHaveBeenCalled();
     expect(queue).toHaveLength(1);
     queue.shift()?.();
