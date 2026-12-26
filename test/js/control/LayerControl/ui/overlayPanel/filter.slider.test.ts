@@ -9,7 +9,7 @@ import {
   selectIndices,
 } from "#core/layer/index.js";
 import { OVERLAY_IDS, ensureOverlayRegistry } from "#core/overlay/index.js";
-import { PANEL_CLASS } from "#ui/className/panelClassName.js";
+import { PANEL_CLASS } from "#ui/className/panel.js";
 import { SLIDER_CLASS } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";

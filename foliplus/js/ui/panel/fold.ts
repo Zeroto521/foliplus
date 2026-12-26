@@ -5,7 +5,7 @@
 // no core-tier import (overlay registration and gesture isolation arrive as
 // ports from the core/leaflet adapters). Uses dom and cssVar directly instead of
 // reading them from the runtime global.
-import { PANEL_CLASS } from "../className/panelClassName.js";
+import { PANEL_CLASS } from "../className/panel.js";
 import { closeButton } from "./chrome.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";

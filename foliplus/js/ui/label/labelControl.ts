@@ -9,9 +9,9 @@
 // (`foliplus.label*`), which is why `T` here must be an *unscoped* translator
 // (createTranslator) — both callers pass their own `_` rather than their
 // component-scoped `T`, so no component carries a private copy of the keys.
-import { FORM_CLASS } from "../className/formClassName.js";
-import { LABEL_CLASS } from "../className/labelClassName.js";
-import { PANEL_CLASS } from "../className/panelClassName.js";
+import { FORM_CLASS } from "../className/form.js";
+import { LABEL_CLASS } from "../className/label.js";
+import { PANEL_CLASS } from "../className/panel.js";
 import {
   DEFAULT_LABEL_COLOR,
   LABEL_SIZE,
@@ -33,7 +33,7 @@ import { dom } from "#platform/dom.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 
 /** CSS class names — the same vocabulary the label panel and the
- *  delegated drawer use. Single-sourced in ui/className/labelClassName so the shared
+ *  delegated drawer use. Single-sourced in ui/className/label so the shared
  *  runtime renderer and the LayerControl panel cannot drift again. */
 
 /** Style value shape read through LayerAPI.getStyle (the provider's vocabulary). */

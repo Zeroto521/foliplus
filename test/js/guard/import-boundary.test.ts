@@ -28,7 +28,7 @@ import { SHARED_MODULE_PREFIXES } from "#script/build/build-path.mjs";
 //   - platform (today "platform/"): host primitives only — DOM, storage,
 //     fetch, locale, cssvar, rafLoop, fullscreen. No product semantics.
 //   - ui: foliplus chrome — appearance primitives (panelChrome, icon,
-//     panelClassName, canvasLabel) plus the stateful interaction
+//     className/panel, canvasLabel) plus the stateful interaction
 //     primitives (dropdown, listbox, schemePicker, form, slider, placement).
 //     It MUST NOT import core: chrome cannot know the layer domain.
 //   - core: domain logic and assembly. It MAY import ui — core composes
