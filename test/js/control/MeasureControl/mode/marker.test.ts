@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reverseGeocode } from "#core/geocode/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import { markDragSyntheticClick } from "#control/MeasureControl/edit.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { MarkerMode } from "#control/MeasureControl/mode/index.js";
 
 vi.mock("#core/geocode/index.js", () => ({
@@ -14,13 +15,13 @@ beforeEach(initMocks);
 
 beforeEach(() => {
   vi.mocked(reverseGeocode).mockReset();
-  vi.mocked(reverseGeocode).mockResolvedValue(null as any);
+  vi.mocked(reverseGeocode).mockResolvedValue(null as unknown as string); // negative: null result
 });
 
 /** Enable pin drag the way edit-mode entry does: invoke the registered drag
  *  toggle (drag is edit-mode-gated, not popup-gated). */
-const enableDrag = (manager: any) => {
-  const toggle = manager.registerEditDragToggle.mock.calls.at(-1)[0];
+const enableDrag = (manager: MeasureManager) => {
+  const toggle = vi.mocked(manager.registerEditDragToggle).mock.calls.at(-1)![0];
   toggle(true);
 };
 
@@ -76,7 +77,7 @@ describe("MarkerMode — toGeoFeature", () => {
 describe("MarkerMode — restore", () => {
   it("rebuilds a marker and registers the measure layer", () => {
     const manager = makeManagerMock();
-    MarkerMode.restore(manager as any, {
+    MarkerMode.restore(manager, {
       id: "m_r1",
       type: "marker",
       lng: 121.5,
@@ -97,17 +98,17 @@ describe("MarkerMode — restore", () => {
       lat: 31.2,
       address: null,
     };
-    MarkerMode.restore(manager as any, data);
+    MarkerMode.restore(manager, data);
 
     // createLocationMarker + del marker both use L.marker
-    const markerCalls = (window.L.marker as any).mock.calls;
+    const markerCalls = window.L.marker.mock.calls;
     expect(markerCalls.length).toBeGreaterThan(1); // pin + delete icon
   });
 });
 
 describe("MarkerMode — start + click", () => {
   it("binds a map click handler on start", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.currentMode = CONST.MEASURE_MODE.MARKER;
     const mode = new MarkerMode(manager);
     mode.start();
@@ -116,7 +117,7 @@ describe("MarkerMode — start + click", () => {
   });
 
   it("places a marker and persists measurement on click", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.currentMode = CONST.MEASURE_MODE.MARKER;
     const mode = new MarkerMode(manager);
     mode.start();
@@ -133,7 +134,7 @@ describe("MarkerMode — start + click", () => {
   });
 
   it("stores full-precision coordinates on click (display rounds, value does not)", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.currentMode = CONST.MEASURE_MODE.MARKER;
     const mode = new MarkerMode(manager);
     mode.start();
@@ -148,7 +149,7 @@ describe("MarkerMode — start + click", () => {
   });
 
   it("registers pin-drag cleanup via registerFinalized (regression: cleanup must run on clearAll)", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     MarkerMode.restore(manager, {
       id: "m_wire",
       type: "marker",
@@ -158,7 +159,7 @@ describe("MarkerMode — start + click", () => {
     });
 
     expect(manager.editHandles.size).toBe(1);
-    expect(typeof manager.editHandles.get("m_wire").dispose).toBe("function");
+    expect(typeof manager.editHandles.get("m_wire")!.dispose).toBe("function");
 
     // Cleanup must not throw even though mocks are shallow
     expect(() => manager.clearAll()).not.toThrow();
@@ -180,7 +181,7 @@ describe("MarkerMode — start + click", () => {
     vi.mocked(reverseGeocode).mockReturnValue(Promise.resolve("New Address"));
 
     try {
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.isEditMode = true;
       const data: MeasureData = {
         id: "m_drag",
@@ -193,8 +194,8 @@ describe("MarkerMode — start + click", () => {
       MarkerMode.restore(manager, data);
 
       // restore creates the pin (L.marker #1) then the del icon (L.marker #2).
-      const pin = (window.L.marker as any).mock.results[0].value;
-      const del = (window.L.marker as any).mock.results[1].value;
+      const pin = window.L.marker.mock.results[0].value;
+      const del = window.L.marker.mock.results[1].value;
 
       // Entering edit mode enables the pin's drag via the registered toggle
       // (drag is edit-mode-gated, not popup-gated).
@@ -253,7 +254,7 @@ describe("MarkerMode — start + click", () => {
     vi.mocked(reverseGeocode).mockReturnValue(Promise.resolve("New Address"));
 
     try {
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.isEditMode = true;
       const data: MeasureData = {
         id: "m_prec",
@@ -264,7 +265,7 @@ describe("MarkerMode — start + click", () => {
       };
       manager.store.hydrate([data]);
       MarkerMode.restore(manager, data);
-      const pin = (window.L.marker as any).mock.results[0].value;
+      const pin = window.L.marker.mock.results[0].value;
       enableDrag(manager);
 
       const onDown = pin.on.mock.calls.find(
@@ -298,7 +299,7 @@ describe("MarkerMode — start + click", () => {
   });
 
   it("does not drag when edit mode is off (drag stays disabled by default)", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.isEditMode = false;
     MarkerMode.restore(manager, {
       id: "m_noedit",
@@ -308,7 +309,7 @@ describe("MarkerMode — start + click", () => {
       address: "Old",
     });
 
-    const pin = (window.L.marker as any).mock.results[0].value;
+    const pin = window.L.marker.mock.results[0].value;
 
     // No edit-mode entry → drag toggle never fired → mousedown is a no-op.
     const onDown = pin.on.mock.calls.find(([ev]: [string]) => ev === "mousedown")?.[1];
@@ -334,7 +335,7 @@ describe("MarkerMode — start + click", () => {
       .mockReturnValueOnce(Promise.resolve("Second Address"));
 
     try {
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.isEditMode = true;
       const data: MeasureData = {
         id: "m_race",
@@ -346,7 +347,7 @@ describe("MarkerMode — start + click", () => {
       manager.store.hydrate([data]);
       MarkerMode.restore(manager, data);
 
-      const pin = (window.L.marker as any).mock.results[0].value;
+      const pin = window.L.marker.mock.results[0].value;
       enableDrag(manager);
 
       const onDown = pin.on.mock.calls.find(
@@ -392,7 +393,7 @@ describe("MarkerMode — start + click", () => {
   });
 
   it("disables drag when edit mode is toggled off", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.isEditMode = true;
     MarkerMode.restore(manager, {
       id: "m_close",
@@ -401,11 +402,11 @@ describe("MarkerMode — start + click", () => {
       lat: 31,
       address: "Old",
     });
-    const pin = (window.L.marker as any).mock.results[0].value;
+    const pin = window.L.marker.mock.results[0].value;
     // enter edit mode → drag enabled
     enableDrag(manager);
     // leave edit mode → drag disabled
-    const toggle = manager.registerEditDragToggle.mock.calls.at(-1)[0];
+    const toggle = vi.mocked(manager.registerEditDragToggle).mock.calls.at(-1)![0];
     toggle(false);
 
     const onDown = pin.on.mock.calls.find(([ev]: [string]) => ev === "mousedown")?.[1];
@@ -414,7 +415,7 @@ describe("MarkerMode — start + click", () => {
   });
 
   it("refreshes popup content on popupopen when the address is resolved", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     MarkerMode.restore(manager, {
       id: "m_content",
       type: "marker",
@@ -422,7 +423,7 @@ describe("MarkerMode — start + click", () => {
       lat: 31,
       address: "Some Address",
     });
-    const pin = (window.L.marker as any).mock.results[0].value;
+    const pin = window.L.marker.mock.results[0].value;
     // the first popupopen handler is the content-refresh one from restore
     const onPopupOpen = pin.on.mock.calls.find(
       ([ev]: [string]) => ev === "popupopen",
@@ -439,7 +440,7 @@ describe("MarkerMode — start + click", () => {
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
     vi.mocked(reverseGeocode).mockReturnValue(Promise.resolve("New Address"));
     try {
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.isEditMode = true;
       const data: MeasureData = {
         id: "m_open",
@@ -449,7 +450,7 @@ describe("MarkerMode — start + click", () => {
         address: "Old",
       };
       MarkerMode.restore(manager, data);
-      const pin = (window.L.marker as any).mock.results[0].value;
+      const pin = window.L.marker.mock.results[0].value;
       pin.getPopup = vi.fn(() => ({ isOpen: () => true }));
 
       enableDrag(manager);
@@ -490,7 +491,7 @@ describe("MarkerMode — start + click", () => {
     );
     vi.stubGlobal("cancelAnimationFrame", cancelSpy);
     try {
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.isEditMode = true;
       MarkerMode.restore(manager, {
         id: "m_cancel",
@@ -499,7 +500,7 @@ describe("MarkerMode — start + click", () => {
         lat: 31,
         address: "Old",
       });
-      const pin = (window.L.marker as any).mock.results[0].value;
+      const pin = window.L.marker.mock.results[0].value;
       enableDrag(manager);
       const onDown = pin.on.mock.calls.find(
         ([ev]: [string]) => ev === "mousedown",
@@ -534,9 +535,9 @@ describe("MarkerMode — start + click", () => {
     try {
       const KEY = "foliplus_measure_test";
       localStorage.setItem(KEY, "[]");
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.isEditMode = true;
-      manager.store.persist.mockImplementation(() => {
+      vi.mocked(manager.store.persist).mockImplementation(() => {
         localStorage.setItem(KEY, JSON.stringify(manager.store.all()));
       });
       const data: MeasureData = {
@@ -548,7 +549,7 @@ describe("MarkerMode — start + click", () => {
       };
       manager.store.hydrate([data]);
       MarkerMode.restore(manager, data);
-      const pin = (window.L.marker as any).mock.results[0].value;
+      const pin = window.L.marker.mock.results[0].value;
       enableDrag(manager);
       const onDown = pin.on.mock.calls.find(
         ([ev]: [string]) => ev === "mousedown",
@@ -583,9 +584,9 @@ describe("MarkerMode — start + click", () => {
     try {
       const KEY = "foliplus_measure_test";
       localStorage.setItem(KEY, "[]");
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.isEditMode = true;
-      manager.store.persist.mockImplementation(() => {
+      vi.mocked(manager.store.persist).mockImplementation(() => {
         localStorage.setItem(KEY, JSON.stringify(manager.store.all()));
       });
       const data: MeasureData = {
@@ -597,7 +598,7 @@ describe("MarkerMode — start + click", () => {
       };
       manager.store.hydrate([data]);
       MarkerMode.restore(manager, data);
-      const pin = (window.L.marker as any).mock.results[0].value;
+      const pin = window.L.marker.mock.results[0].value;
       enableDrag(manager);
       const onDown = pin.on.mock.calls.find(
         ([ev]: [string]) => ev === "mousedown",
@@ -613,7 +614,7 @@ describe("MarkerMode — start + click", () => {
       manager.clearAll();
       const saved = JSON.parse(localStorage.getItem(KEY)!);
       expect(saved.find((e: any) => e.id === "m_restore")?.lat).toBe(37.5);
-      const m2 = makeManagerMock() as any;
+      const m2 = makeManagerMock();
       m2.store.hydrate(saved);
       const restored = saved.find((e: any) => e.id === "m_restore");
       MarkerMode.restore(m2, restored);
@@ -624,7 +625,7 @@ describe("MarkerMode — start + click", () => {
   });
 
   it("deletes a restored marker via the ✕ handle", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     const data: MeasureData = {
       id: "m_del",
       type: "marker",
@@ -635,7 +636,7 @@ describe("MarkerMode — start + click", () => {
     manager.store.hydrate([data]);
     MarkerMode.restore(manager, data);
 
-    const del = (window.L.marker as any).mock.results[1].value; // del icon
+    const del = window.L.marker.mock.results[1].value; // del icon
     const delClickHandler = del.on.mock.calls.find(
       ([ev]: [string]) => ev === "click",
     )?.[1];
@@ -651,7 +652,7 @@ describe("MarkerMode — start + click", () => {
   });
 
   it("deletes a placed marker via the ✕ handle", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.currentMode = CONST.MEASURE_MODE.MARKER;
     const mode = new MarkerMode(manager);
     mode.start();
@@ -660,7 +661,7 @@ describe("MarkerMode — start + click", () => {
     )?.[1];
     clickHandler({ latlng: { lat: 31.2, lng: 121.5 } });
 
-    const del = (window.L.marker as any).mock.results[1].value;
+    const del = window.L.marker.mock.results[1].value;
     const delClickHandler = del.on.mock.calls.find(
       ([ev]: [string]) => ev === "click",
     )?.[1];
@@ -675,7 +676,7 @@ describe("MarkerMode — start + click", () => {
   });
 
   it("refreshes placed-marker popup content when the address is set", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.currentMode = CONST.MEASURE_MODE.MARKER;
     const mode = new MarkerMode(manager);
     mode.start();
@@ -684,7 +685,7 @@ describe("MarkerMode — start + click", () => {
     )?.[1];
     clickHandler({ latlng: { lat: 31.2, lng: 121.5 } });
 
-    const pin = (window.L.marker as any).mock.results[0].value;
+    const pin = window.L.marker.mock.results[0].value;
     manager.store.all()[0].address = "Resolved";
     const onPopupOpen = pin.on.mock.calls.find(
       ([ev]: [string]) => ev === "popupopen",
@@ -697,7 +698,7 @@ describe("MarkerMode — start + click", () => {
 describe("MarkerMode — pin edit overlay (✕)", () => {
   /** Restore a pin and give its ✕ a real DOM icon so toggleDelIcon is observable. */
   const restoreWithIcon = (isEditMode: boolean) => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.isEditMode = isEditMode;
     MarkerMode.restore(manager, {
       id: "m_ov",
@@ -706,8 +707,8 @@ describe("MarkerMode — pin edit overlay (✕)", () => {
       lat: 31,
       address: "Old",
     });
-    const pin = (window.L.marker as any).mock.results[0].value;
-    const del = (window.L.marker as any).mock.results[1].value;
+    const pin = window.L.marker.mock.results[0].value;
+    const del = window.L.marker.mock.results[1].value;
     const el = document.createElement("div");
     el.innerHTML = '<span data-del-icon=""></span>';
     del.getElement = vi.fn(() => el);
@@ -754,7 +755,7 @@ describe("MarkerMode — pin edit overlay (✕)", () => {
 
 describe("MarkerMode — finishOnExit contract", () => {
   it("never finalizes on Escape: placement commits synchronously, Escape only discards an empty draw", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.currentMode = CONST.MEASURE_MODE.MARKER;
     const mode = new MarkerMode(manager);
     mode.start();

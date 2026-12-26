@@ -23,7 +23,7 @@ beforeEach(() => {
 
 describe("buildEditOverlay", () => {
   function makeMap() {
-    return { on: vi.fn(), off: vi.fn() } as any;
+    return { on: vi.fn(), off: vi.fn() };
   }
 
   function makeHost(overrides: Record<string, unknown> = {}) {
@@ -32,19 +32,19 @@ describe("buildEditOverlay", () => {
 
   it("open is idempotent — second call while open does not re-fire onOpen", () => {
     const onOpen = vi.fn();
-    const overlay = buildEditOverlay(makeHost() as any, { onOpen });
+    const overlay = buildEditOverlay(makeHost(), { onOpen });
 
-    overlay.open({ originalEvent: {} } as any);
-    overlay.open({ originalEvent: {} } as any);
+    overlay.open({ originalEvent: {} });
+    overlay.open({ originalEvent: {} });
 
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it("close is idempotent — second close does not re-fire onEmpty", () => {
     const onEmpty = vi.fn();
-    const overlay = buildEditOverlay(makeHost() as any, { onOpen: vi.fn(), onEmpty });
+    const overlay = buildEditOverlay(makeHost(), { onOpen: vi.fn(), onEmpty });
 
-    overlay.open({ originalEvent: {} } as any);
+    overlay.open({ originalEvent: {} });
     overlay.close();
     overlay.close();
 
@@ -52,8 +52,8 @@ describe("buildEditOverlay", () => {
   });
 
   it("stops propagation on a drag-synthetic click so it never reaches the map click handler", () => {
-    const host = makeHost() as any;
-    const ev = { originalEvent: {} } as any;
+    const host = makeHost();
+    const ev = { originalEvent: {} };
     const overlay = buildEditOverlay(host, { onOpen: vi.fn() });
 
     markDragSyntheticClick();
@@ -66,18 +66,18 @@ describe("buildEditOverlay", () => {
   });
 
   it("open respects a mid-session isEditMode toggle (gate re-checked each call)", () => {
-    const host = makeHost() as any;
+    const host = makeHost();
     const onOpen = vi.fn();
     const overlay = buildEditOverlay(host, { onOpen });
 
-    overlay.open({ originalEvent: {} } as any);
+    overlay.open({ originalEvent: {} });
     expect(onOpen).toHaveBeenCalledTimes(1);
 
     host.isEditMode = false;
     // Close so the overlay is no longer "open"; the next open call re-reads
     // the host's isEditMode gate.
     overlay.close();
-    overlay.open({ originalEvent: {} } as any);
+    overlay.open({ originalEvent: {} });
 
     expect(onOpen).toHaveBeenCalledTimes(1); // still 1 — the second open was gated
   });
@@ -95,7 +95,7 @@ describe("buildEditOverlay", () => {
         };
       },
     };
-    const overlay = buildEditOverlay(host as any, { onOpen: vi.fn() });
+    const overlay = buildEditOverlay(host, { onOpen: vi.fn() });
 
     overlay.cleanup();
     overlay.cleanup(); // must not throw, must not double-unregister
@@ -123,12 +123,12 @@ describe("bindNodeDrag", () => {
       on: vi.fn(),
       off: vi.fn(),
     };
-    const { cleanup } = bindNodeDrag(node as any, null, map as any, {});
+    const { cleanup } = bindNodeDrag(node, null, map, {});
 
-    const mousedownHandler = (node.on as any).mock.calls.find(
+    const mousedownHandler = node.on.mock.calls.find(
       ([ev]: any) => ev === "mousedown",
     )?.[1];
-    const mouseupHandler = (node.on as any).mock.calls.find(
+    const mouseupHandler = node.on.mock.calls.find(
       ([ev]: any) => ev === "mouseup",
     )?.[1];
 
@@ -141,14 +141,10 @@ describe("bindNodeDrag", () => {
   it("cleanup removes the map mousemove and mouseup handlers", () => {
     const node = { on: vi.fn(), off: vi.fn() };
     const map = { on: vi.fn(), off: vi.fn() };
-    const { cleanup } = bindNodeDrag(node as any, null, map as any, {});
+    const { cleanup } = bindNodeDrag(node, null, map, {});
 
-    const moveHandler = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousemove",
-    )?.[1];
-    const upHandler = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mouseup",
-    )?.[1];
+    const moveHandler = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
+    const upHandler = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
 
     cleanup();
 
@@ -174,21 +170,17 @@ describe("bindNodeDrag", () => {
       ),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, { onDrag });
+    const { setEnabled } = bindNodeDrag(node, null, map, { onDrag });
     setEnabled(true);
 
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onMove = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousemove",
-    )?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onMove({
       originalEvent: { clientX: 10, clientY: 0 },
       latlng: { lat: 2, lng: 2 },
-    } as any);
+    });
 
     expect(onDrag).toHaveBeenCalledWith({ lat: 2, lng: 2 });
     // With no delMarker, only node.setLatLng is called (exactly once).

@@ -121,7 +121,7 @@ describe("CircleMode — toGeoFeature", () => {
 
 describe("CircleMode — restore", () => {
   it("rebuilds a circle and its radius line from persisted data", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     manager.currentMode = null;
     CircleMode.restore(manager, {
       id: "c_r1",
@@ -137,7 +137,7 @@ describe("CircleMode — restore", () => {
     expect(window.L.marker).toHaveBeenCalled(); // labels + del icons
     expect(manager.layers.addLayer).toHaveBeenCalled();
     expect(manager.editHandles.size).toBe(1);
-    expect(typeof manager.editHandles.get("c_r1").dispose).toBe("function");
+    expect(typeof manager.editHandles.get("c_r1")!.dispose).toBe("function");
   });
 });
 
@@ -145,7 +145,7 @@ describe("CircleMode — start drawing flow", () => {
   it("places center on first click, finishes on second click", () => {
     vi.useFakeTimers();
     try {
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.currentMode = CONST.MEASURE_MODE.CIRCLE;
       const mode = new CircleMode(manager);
       mode.start();
@@ -175,7 +175,7 @@ describe("CircleMode — start drawing flow", () => {
       // store.remove line is covered.
       expect(capturedCircleOpts).toBeDefined();
       const circleId = manager.store.all()[0].id;
-      manager.store.remove.mockClear();
+      vi.mocked(manager.store.remove).mockClear();
       capturedCircleOpts.onDelete();
       expect(manager.store.remove).toHaveBeenCalledWith(circleId);
     } finally {
@@ -186,7 +186,7 @@ describe("CircleMode — start drawing flow", () => {
   it("owns the finalize delay on the manager's timers, so a destroyed manager cannot add the circle late", () => {
     vi.useFakeTimers();
     try {
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.currentMode = CONST.MEASURE_MODE.CIRCLE;
       const mode = new CircleMode(manager);
       mode.start();
@@ -213,7 +213,7 @@ describe("CircleMode — start drawing flow", () => {
 
 describe("CircleMode — restore wiring", () => {
   it("registers edit handles via registerFinalized and saves data", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     CircleMode.restore(manager, {
       id: "c_wire",
       type: "circle",
@@ -223,7 +223,7 @@ describe("CircleMode — restore wiring", () => {
     });
     // Verify the handler is wired (regression check)
     expect(manager.editHandles.size).toBe(1);
-    expect(typeof manager.editHandles.get("c_wire").dispose).toBe("function");
+    expect(typeof manager.editHandles.get("c_wire")!.dispose).toBe("function");
     // Verify the onDelete callback works by calling it directly
     manager.store.all().push({ id: "c_wire", type: "circle" });
     // The onDelete callback is inside attachCircleUI's closure.
@@ -240,7 +240,7 @@ describe("CircleMode — drag persistence (onEnd)", () => {
   const nodeInstance = (i: number) => window.L.circleMarker.mock.results[i - 1].value;
 
   it("restore: onEnd syncs center/target/radius/area back to the store", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     const data: MeasureData = {
       id: "c_drag",
       type: "circle",
@@ -272,7 +272,7 @@ describe("CircleMode — drag persistence (onEnd)", () => {
   it("finishCircle: onEnd syncs the just-saved measurement's fields", () => {
     vi.useFakeTimers();
     try {
-      const manager = makeManagerMock() as any;
+      const manager = makeManagerMock();
       manager.currentMode = CONST.MEASURE_MODE.CIRCLE;
       const mode = new CircleMode(manager);
       mode.start();

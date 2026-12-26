@@ -1,4 +1,4 @@
-// style/displayMode — channel-agnostic display-mode resolution.
+// control/LayerControl/ui/style/displayMode — channel-agnostic display-mode resolution.
 import { STYLE_MODE, type StyleMode } from "#core/layer/index.js";
 
 //
