@@ -12,9 +12,9 @@ import { createListbox } from "../listbox/listbox.js";
 import { applyTriggerA11y } from "../listbox/optionRow.js";
 import { publishScrollbarLane } from "../listbox/scrollbarLane.js";
 import { writeSelectValue } from "../listbox/selectSync.js";
-import { PANEL_CLASS } from "../panel/className.js";
+import { PANEL_CLASS } from "../className/panelClassName.js";
 import type { SchemePicker } from "../type.js";
-import { SCHEME_PICKER_CLASS } from "./schemePickerClassName.js";
+import { SCHEME_PICKER_CLASS } from "../className/schemePickerClassName.js";
 import { renderColorBar } from "./schemePickerColorBar.js";
 import { dom } from "#platform/dom.js";
 import { createLogger } from "#platform/log.js";
@@ -25,7 +25,7 @@ const log = createLogger("schemePicker");
 
 // ── Class names ────────────────────────────────────────────────────────
 //
-// The scheme-picker vocabulary lives in ui/scheme/schemePickerClassName.ts; this
+// The scheme-picker vocabulary lives in ui/className/schemePickerClassName.ts; this
 // adapter reads SCHEME_PICKER_CLASS directly at each use site — no
 // intermediate re-shaping map, so grep SCHEME_PICKER_CLASS\. shows the
 // full consumer surface.

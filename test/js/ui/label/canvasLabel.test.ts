@@ -1,4 +1,4 @@
-// ui/canvasLabel unit tests — the one canvas text recipe shared by the
+// ui/label/canvasLabel unit tests — the one canvas text recipe shared by the
 // heatmap's hex values and LayerControl's label labels.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -6,7 +6,7 @@ import {
   prepareCanvasLabel,
   resolveCanvasLabelStyle,
   withLabelPaint,
-} from "#ui/canvasLabel.js";
+} from "#ui/label/canvasLabel.js";
 import type { CanvasLabelStyle } from "#ui/index.js";
 
 /** A container carrying the shared --foliplus-label-* tokens (jsdom reads inline

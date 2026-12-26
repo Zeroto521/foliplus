@@ -6,7 +6,7 @@
 // ports from the core/leaflet adapters). Uses dom and cssVar directly instead of
 // reading them from the runtime global.
 import { closeButton } from "./chrome.js";
-import { PANEL_CLASS } from "./className.js";
+import { PANEL_CLASS } from "../className/panelClassName.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";
 import { ICON_CLOSE } from "#platform/icon.js";

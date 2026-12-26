@@ -23,9 +23,9 @@
 //    rewriting the options or the value programmatically.
 //  - standalone (pass `items`, optional `multiple`): the dropdown owns the
 //    value and reports it through `onChange` / `getValue` / `getValues`.
-import { FORM_CLASS } from "../form/formClassName.js";
+import { FORM_CLASS } from "../className/formClassName.js";
 import type { Dropdown, DropdownSurface } from "../type.js";
-import { DROPDOWN_CLASS } from "./dropdownClassName.js";
+import { DROPDOWN_CLASS } from "../className/dropdownClassName.js";
 import { createListbox } from "./listbox.js";
 import { applyOptionRowA11y, applyTriggerA11y } from "./optionRow.js";
 import { dom } from "#platform/dom.js";

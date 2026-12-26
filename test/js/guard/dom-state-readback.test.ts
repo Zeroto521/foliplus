@@ -122,7 +122,7 @@ const ALLOWED: Record<string, { reads: readonly string[]; reason: string }> = {
     reason:
       "the platform module owns that class; the read is a writer idempotence check",
   },
-  "ui/labelControl.ts": {
+  "ui/label/labelControl.ts": {
     reads: [
       "LABEL_CLASS.STYLE_TOGGLE_INPUT",
       "LABEL_CLASS.STYLE_COLLIDE_INPUT",

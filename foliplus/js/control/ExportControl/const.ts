@@ -65,10 +65,10 @@ const TIMING = {
 /** CSS class names used during render. */
 const CLASSES = {
   // foliplus-hidden and foliplus-close-btn are the shared panel vocabulary
-  // (ui/panel/className); they are not component classes.
+  // (ui/className/panelClassName); they are not component classes.
   // foliplus-is-collapsed/-expanded/-active are the shared panel state
-  // vocabulary (ui/panel/className PANEL_CLASS). foliplus-tool-btn is the
-  // shared control button skin (ui/panel/className PANEL_CLASS).
+  // vocabulary (ui/className/panelClassName PANEL_CLASS). foliplus-tool-btn is the
+  // shared control button skin (ui/className/panelClassName PANEL_CLASS).
   EXPORT_CTRL: "foliplus-export-ctrl",
   EXPORT_MODE: "foliplus-export-mode",
   EXPORT_BLOCKER: "foliplus-export-blocker",
