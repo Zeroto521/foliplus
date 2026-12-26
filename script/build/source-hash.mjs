@@ -44,9 +44,9 @@
  * Imports only fs/crypto/path on purpose: the gate and its tests must never load
  * esbuild just to read a hash.
  */
-import { createHash } from "crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "fs";
-import { dirname, join, relative, resolve, sep } from "path";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 /** The one build entry. `npm run build` runs exactly this file. */
 const BUILD_ENTRY = "script/build/build.mjs";

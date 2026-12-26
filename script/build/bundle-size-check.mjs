@@ -48,8 +48,8 @@ import {
 import { baselineStaleProblems } from "./bundle-stale.mjs";
 import { FAIL, OK, STATUS, WARN } from "./glyph.mjs";
 import { readJsonOr } from "./read-input.mjs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { dirname, resolve } from "path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
 // A threshold breach is a policy decision, not a broken check. The report —
 // the table and the tree of who exceeded — is the thing that must reach the

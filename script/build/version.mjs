@@ -7,7 +7,7 @@
  * a dirty tree must not change the version, or the banner (and thus bundle
  * size) would drift whenever a developer builds with uncommitted changes.
  */
-import { spawnSync } from "child_process";
+import { spawnSync } from "node:child_process";
 
 let versionCache = null;
 
