@@ -322,7 +322,9 @@ describe("LayerUI focus", () => {
     it("hints no_bounds when members exist but carry no bounds", () => {
       const layer = manager.findLayer(manager.layerRegistry.get("overlay1")!);
       layer.getBounds.mockReturnValue({ isValid: () => false });
-      (layer as L.Layer & { eachLayer: unknown }).eachLayer = (cb: (l: unknown) => void) => cb({});
+      (layer as L.Layer & { eachLayer: unknown }).eachLayer = (
+        cb: (l: unknown) => void,
+      ) => cb({});
       const hintSpy = vi.fn();
       map.foliplus.hint.set = hintSpy;
 

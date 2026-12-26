@@ -256,7 +256,9 @@ describe("applyValueFill", () => {
       // Two distinct values, two distinct classes - a cleared collection
       // would have restored the author's color to the second leaf.
       expect(
-        new Set(layer.leaves.map(l => vi.mocked(l.setStyle).mock.calls[0][0].fillColor)),
+        new Set(
+          layer.leaves.map(l => vi.mocked(l.setStyle).mock.calls[0][0].fillColor),
+        ),
       ).toHaveLength(2);
     }
   });

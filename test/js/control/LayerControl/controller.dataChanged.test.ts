@@ -28,11 +28,19 @@ describe("dataChanged filter cascade", () => {
 
     // filter layer 2: the user condition is the doc's only filter content.
     manager.setLayerFilter("dyn", between("value", [2, 5]));
-    const filtersBefore = JSON.stringify(manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null);
+    const filtersBefore = JSON.stringify(
+      manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null,
+    );
 
     // filter layer 1: a host declaration is a declaration, never a doc write.
-    manager.setFilterDeclaration("dyn", FILTER_SOURCE.GENERIC, between("value", [4, 6]));
-    expect(JSON.stringify(manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null)).toBe(filtersBefore);
+    manager.setFilterDeclaration(
+      "dyn",
+      FILTER_SOURCE.GENERIC,
+      between("value", [4, 6]),
+    );
+    expect(
+      JSON.stringify(manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null),
+    ).toBe(filtersBefore);
 
     const rowCount = (): string =>
       (
@@ -78,7 +86,9 @@ describe("dataChanged filter cascade", () => {
     ).toEqual([true, false, true]);
 
     // filter layer 2: dataChanged wrote no feature data and no declaration.
-    expect(JSON.stringify(manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null)).toBe(filtersBefore);
+    expect(
+      JSON.stringify(manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null),
+    ).toBe(filtersBefore);
 
     // One fact, one terminal event, one projection, one row repaint.
     expect(rowCount()).toBe("1");

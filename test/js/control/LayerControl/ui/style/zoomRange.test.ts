@@ -1,3 +1,4 @@
+import { seed } from "../../seed.fixture.js";
 import {
   findItem,
   initFixture,
@@ -9,7 +10,6 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { seed } from "../../seed.fixture.js";
 import type { LayerRecord } from "#core/layer/index.js";
 import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";

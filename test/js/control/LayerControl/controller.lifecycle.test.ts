@@ -569,7 +569,10 @@ describe("LayerController", () => {
       // degrade into a re-registerable unregister.
       expect(manager.layerRegistry.has("overlay1")).toBe(false);
       expect(
-        (manager.orderDoc.nodes["layer:overlay1"] as { tombstone?: unknown } | undefined)?.tombstone,
+        (
+          manager.orderDoc.nodes["layer:overlay1"] as
+            { tombstone?: unknown } | undefined
+        )?.tombstone,
       ).toBe(true);
       expect(removed).toEqual(["overlay1"]);
       expect(manager.deleteLayer("overlay1")).toBe(false);

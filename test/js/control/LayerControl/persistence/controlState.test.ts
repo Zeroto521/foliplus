@@ -17,8 +17,10 @@ const seedControl = (data: unknown) => {
     JSON.stringify({
       version: 2,
       ui: {
-        foldedRoles: (data as { foldedRoles?: Record<string, boolean> }).foldedRoles ?? {},
-        foldedFolders: (data as { foldedFolders?: Record<string, boolean> }).foldedFolders ?? {},
+        foldedRoles:
+          (data as { foldedRoles?: Record<string, boolean> }).foldedRoles ?? {},
+        foldedFolders:
+          (data as { foldedFolders?: Record<string, boolean> }).foldedFolders ?? {},
         ...("panelOpen" in (data as object)
           ? { panelOpen: (data as { panelOpen?: boolean }).panelOpen }
           : {}),

@@ -398,7 +398,9 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
       ...Object.keys(intents),
     ]);
     for (const id of ids) {
-      const declared: LayerOverride[] = (provenance[id] ?? []).filter((o): o is LayerOverride => LIVE[o]?.(intents[id]?.[o]) === true);
+      const declared: LayerOverride[] = (provenance[id] ?? []).filter(
+        (o): o is LayerOverride => LIVE[o]?.(intents[id]?.[o]) === true,
+      );
       const label = labels[id];
       if (declared.length === 0 && !label) continue;
       const state: PersistedLayerState = { overrides: declared };

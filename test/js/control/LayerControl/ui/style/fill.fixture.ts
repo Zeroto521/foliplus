@@ -39,7 +39,11 @@ export const triggerOf = (select: HTMLSelectElement): HTMLButtonElement =>
   dropdownOf(select)!.trigger;
 
 export const makeFillableLayer = () => {
-  const makeLeaf = (options: { fillColor?: string; fillOpacity?: number; fill?: boolean }) => {
+  const makeLeaf = (options: {
+    fillColor?: string;
+    fillOpacity?: number;
+    fill?: boolean;
+  }) => {
     const leaf = new L.Polygon() as L.Polygon & {
       options: { fillColor?: string; fillOpacity?: number; fill?: boolean };
 

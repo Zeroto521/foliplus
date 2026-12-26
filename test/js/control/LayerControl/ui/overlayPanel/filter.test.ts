@@ -627,11 +627,8 @@ describe("LayerUI filter panel", () => {
       });
       const spy = vi
         .spyOn(ui, "T")
-        .mockImplementation(
-          key =>
-            (key === "filter_result"
-              ? "{kept} of {total}"
-              : `LayerControl.${key}`),
+        .mockImplementation(key =>
+          key === "filter_result" ? "{kept} of {total}" : `LayerControl.${key}`,
         );
 
       ui.openFilterPanel(item);

@@ -3,7 +3,7 @@
 // without importing this file (which imports the ui fixture's makeDerivedUI).
 import { seeds } from "./seed.fixture.js";
 import { makeDerivedUI } from "./ui/fixture.js";
-import { vi, type Mock } from "vitest";
+import { type Mock, vi } from "vitest";
 import {
   type LayerFilterFeatures,
   type LayerIntentDoc,

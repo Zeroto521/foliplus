@@ -6,16 +6,16 @@
 // the intent store: the caller supplies the live ramp / mode readers, so
 // this slice adds no persistence or intent-key edits.
 import { repoPath } from "#test/path.js";
+import { makeDerivedUI } from "../fixture.js";
 import { installChroma } from "./chroma.fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StyleMode, ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { resolveModeByValue } from "#control/LayerControl/ui/style/fillValue.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
-import { makeDerivedUI } from "../fixture.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { applyValueStroke } from "#control/LayerControl/ui/style/strokeValue.js";
 import { paintByValue } from "#control/LayerControl/ui/style/valuePaint.js";
 
@@ -398,7 +398,9 @@ describe("applyValueStroke", () => {
   });
 
   it("returns early for a layer not in the registry", () => {
-    const ui = makeDerivedUI({ c: { layerRegistry: new Map(), findLayer: () => null } });
+    const ui = makeDerivedUI({
+      c: { layerRegistry: new Map(), findLayer: () => null },
+    });
     expect(() =>
       applyValueStroke(
         ui,
@@ -915,7 +917,9 @@ describe("applyValueStroke", () => {
         liveModeOf("value"),
       );
 
-      expect(vi.mocked(layer.leaves[0].setStyle).mock.calls[0][0].color).toBe("#111111");
+      expect(vi.mocked(layer.leaves[0].setStyle).mock.calls[0][0].color).toBe(
+        "#111111",
+      );
       expect(pinGetterOf()()).toMatchObject({ color: "#111111", stroke: true });
     });
 

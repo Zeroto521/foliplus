@@ -33,9 +33,7 @@ describe("generic filter declaration seeding", () => {
     });
 
     // The store carries the committed value read back as the declaration...
-    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual(
-      declared,
-    );
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual(declared);
     // ...but the slot is NOT owned: a declaration is construction-time state,
     // and only a user write (setLayerFilter) takes the slot and persists.
     expect(
@@ -44,9 +42,7 @@ describe("generic filter declaration seeding", () => {
     // The registry row keeps the read-only declaration; the committed value is
     // the store's, which reads back the declaration until a user writes.
     expect(manager.layerRegistry.get("overlay1")!.declaredFilter).toEqual(declared);
-    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual(
-      declared,
-    );
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual(declared);
   });
 
   it("a user write takes the slot, and the declaration no longer seeds it", () => {
@@ -92,9 +88,7 @@ describe("generic filter declaration seeding", () => {
         { id: "overlay1", name: "Polygons", role: "overlay", layer: polygonLayer() },
       ],
     });
-    expect(
-      manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
-    ).toBeUndefined();
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toBeUndefined();
     expect(manager.layerRegistry.get("overlay1")!.declaredFilter).toBeUndefined();
   });
 });

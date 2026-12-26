@@ -4,8 +4,8 @@ import { fillPct, keepBubble, pathify, restoreBubble } from "./index.fixture.js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLayerAlpha } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
-import { sliderOf } from "#ui/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
+import { sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -388,7 +388,14 @@ describe("LayerUI style panel", () => {
 
   it("Reset survives a layer that vanished while the panel was open", () => {
     const item = findItem(ui, "overlay1");
-    manager.label.setConfig("overlay1", { show: true, field: "count", color: CONST.DEFAULT_LABEL.color, size: CONST.DEFAULT_LABEL.size, format: NUMBER_FORMAT.AUTO, collide: true });
+    manager.label.setConfig("overlay1", {
+      show: true,
+      field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      format: NUMBER_FORMAT.AUTO,
+      collide: true,
+    });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;
     vi.spyOn(manager.layerRegistry, "get").mockReturnValue(undefined);

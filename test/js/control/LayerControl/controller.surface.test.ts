@@ -9,8 +9,8 @@ import {
 } from "./controller.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { NUMBER_FORMAT } from "#platform/format.js";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, zFor } from "#core/layer/index.js";
+import { NUMBER_FORMAT } from "#platform/format.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 

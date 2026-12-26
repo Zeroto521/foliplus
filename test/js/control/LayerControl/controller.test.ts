@@ -524,7 +524,9 @@ describe("LayerController", () => {
 
   it("registerLayer throws when id is empty", () => {
     // negative: an empty id is the illegal input under test.
-    expect(() => manager.registerLayer({ id: "" } as unknown as never)).toThrow("id_required");
+    expect(() => manager.registerLayer({ id: "" } as unknown as never)).toThrow(
+      "id_required",
+    );
   });
 
   // ── createCanvas id validation ──

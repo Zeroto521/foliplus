@@ -281,7 +281,11 @@ describe("LayerController", () => {
       expect.anything(),
       "LayerDoc",
     );
-    const doc = vi.mocked(save).mock.calls.find(c => c[0] === layerDocKeyOf(map))?.[1] as { order: { nodes: Record<string, { tombstone?: unknown }> } };
+    const doc = vi
+      .mocked(save)
+      .mock.calls.find(c => c[0] === layerDocKeyOf(map))?.[1] as {
+      order: { nodes: Record<string, { tombstone?: unknown }> };
+    };
     expect(doc.order.nodes["layer:overlay1"].tombstone).toBe(true);
     save.mockRestore();
     vi.useRealTimers();
@@ -472,7 +476,10 @@ describe("LayerController", () => {
       expect(unregisterSpy).not.toHaveBeenCalled();
       expect(manager.layerRegistry.has("measure1")).toBe(true);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as { tombstone?: unknown } | undefined)?.tombstone,
+        (
+          readOrderTreeStorage(map)?.nodes["layer:measure1"] as
+            { tombstone?: unknown } | undefined
+        )?.tombstone,
       ).toBeUndefined();
     });
 
@@ -550,7 +557,10 @@ describe("LayerController", () => {
       expect(getIntent(manager.ui!, "overlay1", "visible")).toBe(false);
       expect(getIntent(manager.ui!, "overlay1", "opacity")).toBe(0.4);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as { tombstone?: unknown } | undefined)?.tombstone,
+        (
+          readOrderTreeStorage(map)?.nodes["layer:measure1"] as
+            { tombstone?: unknown } | undefined
+        )?.tombstone,
       ).toBeUndefined();
       expect(save).toHaveBeenCalledTimes(1);
     });
@@ -562,7 +572,10 @@ describe("LayerController", () => {
 
       expect(manager.layerRegistry.has("overlay1")).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as { tombstone?: unknown } | undefined)?.tombstone,
+        (
+          readOrderTreeStorage(map)?.nodes["layer:overlay1"] as
+            { tombstone?: unknown } | undefined
+        )?.tombstone,
       ).toBe(true);
     });
 
@@ -572,7 +585,10 @@ describe("LayerController", () => {
 
       expect(manager.deleteLayer("overlay1")).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as { tombstone?: unknown } | undefined)?.tombstone,
+        (
+          readOrderTreeStorage(map)?.nodes["layer:overlay1"] as
+            { tombstone?: unknown } | undefined
+        )?.tombstone,
       ).toBeUndefined();
     });
 
@@ -659,7 +675,10 @@ describe("LayerController", () => {
         { kind: "system", via: "teardown" },
       );
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:color"] as { tombstone?: unknown } | undefined)?.tombstone,
+        (
+          readOrderTreeStorage(map)?.nodes["layer:color"] as
+            { tombstone?: unknown } | undefined
+        )?.tombstone,
       ).toBeUndefined();
     });
 
@@ -677,7 +696,10 @@ describe("LayerController", () => {
 
       expect(manager.layerRegistry.has(CONST.SOLID_BASEMAP_ID)).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:color"] as { tombstone?: unknown } | undefined)?.tombstone,
+        (
+          readOrderTreeStorage(map)?.nodes["layer:color"] as
+            { tombstone?: unknown } | undefined
+        )?.tombstone,
       ).toBeUndefined();
     });
 
@@ -693,7 +715,10 @@ describe("LayerController", () => {
 
       expect(manager.deleteLayer(CONST.SOLID_BASEMAP_ID)).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:color"] as { tombstone?: unknown } | undefined)?.tombstone,
+        (
+          readOrderTreeStorage(map)?.nodes["layer:color"] as
+            { tombstone?: unknown } | undefined
+        )?.tombstone,
       ).toBeUndefined();
     });
 

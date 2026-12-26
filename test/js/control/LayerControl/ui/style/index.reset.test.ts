@@ -181,7 +181,14 @@ describe("LayerUI style panel", () => {
 
   it("reports a throwing reset dimension and still refreshes", () => {
     const item = findItem(ui, "overlay1");
-    manager.label.setConfig("overlay1", { show: true, field: "count", color: CONST.DEFAULT_LABEL.color, size: CONST.DEFAULT_LABEL.size, format: NUMBER_FORMAT.AUTO, collide: true });
+    manager.label.setConfig("overlay1", {
+      show: true,
+      field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      format: NUMBER_FORMAT.AUTO,
+      collide: true,
+    });
     ui.openStylePanel("overlay1");
     const warn = vi.spyOn(ui.log, "warn").mockImplementation(() => {});
     vi.spyOn(ui.c.label, "clearConfig").mockImplementationOnce(() => {
@@ -242,7 +249,14 @@ describe("LayerUI style panel", () => {
   it("reset preserves the panel's scroll position", () => {
     const item = findItem(ui, "overlay1");
     // A pristine layer disables Reset; the scroll contract needs a live one.
-    manager.label.setConfig("overlay1", { show: true, field: "count", color: CONST.DEFAULT_LABEL.color, size: CONST.DEFAULT_LABEL.size, format: NUMBER_FORMAT.AUTO, collide: true });
+    manager.label.setConfig("overlay1", {
+      show: true,
+      field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      format: NUMBER_FORMAT.AUTO,
+      collide: true,
+    });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;
     const content = panel.querySelector(".foliplus-panel-content") as HTMLElement;
@@ -260,7 +274,14 @@ describe("LayerUI style panel", () => {
 
   it("reset keeps the panel when the refresh has no panel handle", () => {
     const item = findItem(ui, "overlay1");
-    manager.label.setConfig("overlay1", { show: true, field: "count", color: CONST.DEFAULT_LABEL.color, size: CONST.DEFAULT_LABEL.size, format: NUMBER_FORMAT.AUTO, collide: true });
+    manager.label.setConfig("overlay1", {
+      show: true,
+      field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      format: NUMBER_FORMAT.AUTO,
+      collide: true,
+    });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;
     ui.overlayPanel.stylePanelEl = null;
@@ -278,7 +299,14 @@ describe("LayerUI style panel", () => {
     // keep walking its original path with no live control ancestor and land on
     // the map (the same guarantee as the ⋮ menu — #807).
     const item = findItem(ui, "overlay1");
-    manager.label.setConfig("overlay1", { show: true, field: "count", color: CONST.DEFAULT_LABEL.color, size: CONST.DEFAULT_LABEL.size, format: NUMBER_FORMAT.AUTO, collide: true });
+    manager.label.setConfig("overlay1", {
+      show: true,
+      field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      format: NUMBER_FORMAT.AUTO,
+      collide: true,
+    });
     ui.openStylePanel("overlay1");
     const bubbled = vi.fn();
     item.addEventListener("click", bubbled);

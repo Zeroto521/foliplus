@@ -116,7 +116,9 @@ describe("cross-panel contract: external actions × open overlays", () => {
       layer: { options: {}, eachLayer: vi.fn() },
       canvas: document.createElement("canvas"),
       filterProvider: vi.fn(() => ({
-        dimensions: [{ kind: FILTER_KIND.RANGE, field: "v", range: [0, 10] as const, step: 1 }],
+        dimensions: [
+          { kind: FILTER_KIND.RANGE, field: "v", range: [0, 10] as const, step: 1 },
+        ],
         filter: undefined,
         kept: 5,
         total: 10,

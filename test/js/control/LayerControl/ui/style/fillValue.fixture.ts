@@ -1,11 +1,11 @@
 // test/js/control/LayerControl/ui/style/fillValue.fixture — shared stubs and factories for the fillValue aspect suites.
+import { makeDerivedUI } from "../fixture.js";
 import { installChroma } from "./chroma.fixture.js";
 import { vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
-import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
-import { makeDerivedUI } from "../fixture.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
 
 export { installChroma };
 

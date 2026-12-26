@@ -299,9 +299,7 @@ describe("cleanEmptyFolders", () => {
       op: "between",
       range: [2, 8],
     });
-    expect(
-      manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
-    ).toBeDefined();
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toBeDefined();
     // Transition assertion: the shared store carries the same committed value.
     expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
@@ -312,12 +310,8 @@ describe("cleanEmptyFolders", () => {
 
     manager.setLayerFilter("overlay1", undefined);
 
-    expect(
-      manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
-    ).toBeUndefined();
-    expect(
-      manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
-    ).toBeUndefined();
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toBeUndefined();
   });
 
   it("applyFilterClass is reached only through the store's host.apply (single write point)", () => {

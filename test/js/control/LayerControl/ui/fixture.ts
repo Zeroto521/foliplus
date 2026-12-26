@@ -1,6 +1,6 @@
 import { makeConfig } from "../../configFixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
-import { afterEach, beforeEach, vi, type Mock } from "vitest";
+import { type Mock, afterEach, beforeEach, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND, ensureEvents } from "#core/event/index.js";
 import {
@@ -11,9 +11,9 @@ import {
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
+import type { LayerRole } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import type { HintAPI } from "#core/overlay/index.js";
-import type { LayerRole } from "#core/layer/index.js";
 import type { ComponentConfig, ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
@@ -335,7 +335,13 @@ const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> 
   for (const f of folders) blocks[f.key] = { kind: "folder", key: f.key, name: f.key };
   const roles: Record<
     string,
-    Array<{ kind: string; key?: string; id?: string; name?: string; children?: unknown[] }>
+    Array<{
+      kind: string;
+      key?: string;
+      id?: string;
+      name?: string;
+      children?: unknown[];
+    }>
   > = {
     overlay: [],
     base: [],
@@ -360,11 +366,7 @@ const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> 
   // anchor rule) — overlay by default, since the layout-mirror order may only
   // name one.
   for (const f of folders) {
-    if (
-      !Object.values(roles).some(roleNodes =>
-        roleNodes.some(n => n.key === f.key),
-      )
-    ) {
+    if (!Object.values(roles).some(roleNodes => roleNodes.some(n => n.key === f.key))) {
       roles.overlay.push({ kind: "folder", key: f.key, children: [] });
     }
   }
@@ -631,8 +633,7 @@ const initFixture = (
       for (const layerInfo of options.data) {
         const folder = layerInfo.folder;
         if (!folder || typeof folder !== "string") continue;
-        const role: LayerRole =
-          layerInfo.role === ROLE.BASE ? ROLE.BASE : ROLE.OVERLAY;
+        const role: LayerRole = layerInfo.role === ROLE.BASE ? ROLE.BASE : ROLE.OVERLAY;
         const fKey = folderDocKey(role, normalizeFolderName(folder));
         const lKey = `layer:${layerInfo.id}`;
         if (nodes[lKey] === undefined) continue;

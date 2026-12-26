@@ -106,11 +106,8 @@ describe("LayerUI filter panel", () => {
       const item = findItem(ui, "pnt");
       const spy = vi
         .spyOn(ui, "T")
-        .mockImplementation(
-          key =>
-            (key === "filter_result"
-              ? "{kept} of {total}"
-              : `LayerControl.${key}`),
+        .mockImplementation(key =>
+          key === "filter_result" ? "{kept} of {total}" : `LayerControl.${key}`,
         );
       ui.openFilterPanel(item);
 
@@ -161,11 +158,8 @@ describe("LayerUI filter panel", () => {
       const item = findItem(ui, "pnt");
       const spy = vi
         .spyOn(ui, "T")
-        .mockImplementation(
-          key =>
-            (key === "filter_result"
-              ? "{kept} of {total}"
-              : `LayerControl.${key}`),
+        .mockImplementation(key =>
+          key === "filter_result" ? "{kept} of {total}" : `LayerControl.${key}`,
         );
       ui.openFilterPanel(item);
 
@@ -260,11 +254,8 @@ describe("LayerUI filter panel", () => {
       const item = findItem(ui, "pnt");
       const spy = vi
         .spyOn(ui, "T")
-        .mockImplementation(
-          key =>
-            (key === "filter_result"
-              ? "{kept} of {total}"
-              : `LayerControl.${key}`),
+        .mockImplementation(key =>
+          key === "filter_result" ? "{kept} of {total}" : `LayerControl.${key}`,
         );
       ui.openFilterPanel(item);
 
@@ -455,8 +446,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
         ],
         filter,
         kept:
-          counts?.kept ??
-          selectIndices(snapshot, filter, snapshot.points.length).size,
+          counts?.kept ?? selectIndices(snapshot, filter, snapshot.points.length).size,
         total: counts?.total ?? values.length,
       }),
       filterSetter: (f: LayerFilter) => {
@@ -506,11 +496,10 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     commit(owner);
     const spy = vi
       .spyOn(ui, "T")
-      .mockImplementation(
-        key =>
-          (key === "filter_result"
-            ? "{pct}% ({kept} of {total}) kept"
-            : `LayerControl.${key}`),
+      .mockImplementation(key =>
+        key === "filter_result"
+          ? "{pct}% ({kept} of {total}) kept"
+          : `LayerControl.${key}`,
       );
 
     const item = findItem(ui, "pnt");
@@ -784,11 +773,10 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     commit(owner);
     const spy = vi
       .spyOn(ui, "T")
-      .mockImplementation(
-        key =>
-          (key === "filter_result"
-            ? "{pct}% ({kept} of {total}) kept"
-            : `LayerControl.${key}`),
+      .mockImplementation(key =>
+        key === "filter_result"
+          ? "{pct}% ({kept} of {total}) kept"
+          : `LayerControl.${key}`,
       );
 
     const item = findItem(ui, "pnt");
@@ -803,11 +791,10 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     commit(owner);
     const spy = vi
       .spyOn(ui, "T")
-      .mockImplementation(
-        key =>
-          (key === "filter_result"
-            ? "{pct}% ({kept} of {total}) kept"
-            : `LayerControl.${key}`),
+      .mockImplementation(key =>
+        key === "filter_result"
+          ? "{pct}% ({kept} of {total}) kept"
+          : `LayerControl.${key}`,
       );
 
     const item = findItem(ui, "pnt");
@@ -824,11 +811,10 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     commit(owner);
     const spy = vi
       .spyOn(ui, "T")
-      .mockImplementation(
-        key =>
-          (key === "filter_result"
-            ? "{pct}% ({kept} of {total}) kept"
-            : `LayerControl.${key}`),
+      .mockImplementation(key =>
+        key === "filter_result"
+          ? "{pct}% ({kept} of {total}) kept"
+          : `LayerControl.${key}`,
       );
 
     const item = findItem(ui, "pnt");

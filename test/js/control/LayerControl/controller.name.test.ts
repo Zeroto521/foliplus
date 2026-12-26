@@ -374,7 +374,10 @@ describe("LayerController user-assigned names", () => {
         ["dataChanged", 1],
       ] as const;
       for (const [name, arity] of functions) {
-        const fn = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(manager), name)?.value;
+        const fn = Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(manager),
+          name,
+        )?.value;
         expect(typeof fn, `${name} is callable`).toBe("function");
         expect(
           (fn as (...a: never[]) => unknown).length,

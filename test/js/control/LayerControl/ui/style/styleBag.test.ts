@@ -200,7 +200,8 @@ describe("restoreStyleDim", () => {
 
 describe("styleBaseOf", () => {
   // Minimal LayerUI mock: styleBaseOf only touches ui.c.findLayer.
-  const mockUi = (layer: unknown): LayerUI => makeDerivedUI({ c: { findLayer: () => layer } });
+  const mockUi = (layer: unknown): LayerUI =>
+    makeDerivedUI({ c: { findLayer: () => layer } });
 
   // A Path-like leaf that also declares areal geometry, so the fill walk
   // reaches it the way `isArealStyleLeaf` reaches a real Polygon.
@@ -671,7 +672,8 @@ try {
 const contractUI = (entries: Array<[string, unknown]>): any => ({
   c: {
     layerRegistry: new Map(entries),
-    findLayer: (id: string) => (entries.find(([k]) => k === id)?.[1] as { layer?: unknown } | undefined)?.layer,
+    findLayer: (id: string) =>
+      (entries.find(([k]) => k === id)?.[1] as { layer?: unknown } | undefined)?.layer,
   },
 });
 

@@ -152,7 +152,11 @@ export const makeFeatureLeaf = (
   weight = 2,
   opts: { fillColor?: string; fillOpacity?: number } = {},
 ): any => {
-  const leaf = new L.Polyline() as L.Layer & { feature: { geometry: { type: string }; properties: Record<string, unknown> }; setStyle: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn> };
+  const leaf = new L.Polyline() as L.Layer & {
+    feature: { geometry: { type: string }; properties: Record<string, unknown> };
+    setStyle: ReturnType<typeof vi.fn>;
+    on: ReturnType<typeof vi.fn>;
+  };
   leaf.options = { color, weight, stroke: true, ...opts };
   leaf.feature = {
     geometry: { type: "Polygon" },
@@ -214,7 +218,12 @@ export const makeLayerForGeometry = (
 ): any => {
   const cls =
     kind === "line" ? "Polyline" : kind === "polygon" ? "Polygon" : "CircleMarker";
-  const leaf = new window.L[cls]() as L.Layer & { feature: { geometry: { type: string }; properties: Record<string, unknown> }; setStyle: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn>; getLatLng?: () => { lat: number; lng: number } };
+  const leaf = new window.L[cls]() as L.Layer & {
+    feature: { geometry: { type: string }; properties: Record<string, unknown> };
+    setStyle: ReturnType<typeof vi.fn>;
+    on: ReturnType<typeof vi.fn>;
+    getLatLng?: () => { lat: number; lng: number };
+  };
   leaf.options = { color: "#ff0000", weight: 2, stroke: true };
   if (kind === "point") leaf.getLatLng = () => ({ lat: 1, lng: 2 });
   leaf.feature = {

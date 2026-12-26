@@ -6,9 +6,9 @@ import {
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import {
+  TEST_ENV,
   attachedPanel,
   initFixture,
-  TEST_ENV,
   makeDerivedUI,
   polygonLayer,
 } from "./ui/fixture.js";
@@ -221,7 +221,10 @@ describe("LayerController", () => {
     // The delete's persistent effects and its fan-out all landed before the
     // map error surfaced: entry gone, id pruned as deleted, CHANGE owed.
     expect(manager.layerRegistry.has("A")).toBe(false);
-    expect((manager.orderDoc.nodes["layer:A"] as { tombstone?: unknown } | undefined)?.tombstone).toBe(true);
+    expect(
+      (manager.orderDoc.nodes["layer:A"] as { tombstone?: unknown } | undefined)
+        ?.tombstone,
+    ).toBe(true);
     expect(changes).toContain("A");
   });
 
@@ -465,7 +468,13 @@ describe("LayerController", () => {
       expect.anything(),
       "LayerDoc",
     );
-    const doc = (vi.mocked(save).mock.calls[0]![1] as { order: { nodes: Record<string, { parent: unknown; kind: unknown; rank: unknown }> } }).order;
+    const doc = (
+      vi.mocked(save).mock.calls[0]![1] as {
+        order: {
+          nodes: Record<string, { parent: unknown; kind: unknown; rank: unknown }>;
+        };
+      }
+    ).order;
     const rootIds = Object.entries(doc.nodes)
       .filter(([, n]) => n.parent === null && n.kind === "layer")
       .sort((a, b) =>

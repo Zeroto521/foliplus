@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/apply.fixture — shared stubs for the apply aspect suites.
-import { installLeafletGlobals, type UiTestMap } from "./fixture.js";
+import { type UiTestMap, installLeafletGlobals } from "./fixture.js";
 import { vi } from "vitest";
 
 // The carrier contract promises pane coverage only for layers whose leaves
@@ -74,7 +74,6 @@ export const makeOffMapFixture = () => {
   };
 
   return { container, layer, map };
-
 };
 
 /** A map where `hasLayer → true` for every layer — the folium `show=True`

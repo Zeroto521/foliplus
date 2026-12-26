@@ -41,9 +41,7 @@ beforeEach(() => {
     (el: Element, pseudo?: string | null) =>
       ({
         content:
-          window.__glyphProbePainted && pseudo === "::before"
-            ? '"\\f00a"'
-            : "none",
+          window.__glyphProbePainted && pseudo === "::before" ? '"\\f00a"' : "none",
       }) as CSSStyleDeclaration,
   );
 });

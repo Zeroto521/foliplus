@@ -720,7 +720,8 @@ describe("ui/list folder rows (menu)", () => {
       `[data-folder-key="roads"]`,
     ) as HTMLElement;
     ui.openMoreMenu(row);
-    const menu = (ui.overlayPanel.activeMenu as { menu?: unknown } | null)?.menu as HTMLElement;
+    const menu = (ui.overlayPanel.activeMenu as { menu?: unknown } | null)
+      ?.menu as HTMLElement;
     expect(menu).toBeTruthy();
     const outside = document.createElement("div");
     document.body.appendChild(outside);

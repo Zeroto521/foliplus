@@ -8,6 +8,7 @@
 // hooks, rebuild the detail on a mode switch — is what this locks.
 import { describe, expect, it, vi } from "vitest";
 import { DIM, STYLE_MODE, type StyleMode } from "#core/layer/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   type PaintDimension,
   type PaintSubDimension,
@@ -17,7 +18,6 @@ import {
   buildPaintRow,
 } from "#control/LayerControl/ui/style/paintDimension.js";
 import type { StyleBag, StyleFace } from "#control/LayerControl/ui/style/styleBag.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 /** A minimal LayerUI duck — the engine only touches ui.c.map.getContainer()
  *  and ui.T() for the row; the literal carries those two for real and the

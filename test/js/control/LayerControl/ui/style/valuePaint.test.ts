@@ -10,14 +10,14 @@
 // The reverse assertion reads the mode's source and requires no FACE / DIM
 // vocabulary reference and no fill/stroke style-key literal, so a future
 // edit that hardcodes a face cannot pass.
+import { makeDerivedUI } from "../fixture.js";
 import { installChroma } from "./chroma.fixture.js";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
-import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
-import { makeDerivedUI } from "../fixture.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
 import { FACE, walkStyleLeaves } from "#control/LayerControl/ui/style/styleBag.js";
 import {
   type ValueFaceDecl,

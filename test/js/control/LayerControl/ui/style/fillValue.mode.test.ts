@@ -2,6 +2,7 @@
 // Canonical file: the applyValueFill paint/replay behavior stays here; the
 // mode-resolution, detail-row and migration-contract aspects are siblings.
 import { repoPath } from "#test/path.js";
+import { makeDerivedUI } from "../fixture.js";
 import {
   intentValues,
   makeRamp,
@@ -14,7 +15,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StyleMode, ValueConfig } from "#core/layer/index.js";
-import { makeDerivedUI } from "../fixture.js";
 import * as valueModule from "#core/value/index.js";
 import * as declaredModule from "#control/LayerControl/declared/index.js";
 import {

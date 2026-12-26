@@ -215,11 +215,10 @@ describe("LayerController", () => {
         getElement: () => null,
         ...extra,
       });
-    const wrap = (...leaves: unknown[]) =>
-      ({
-        options: {},
-        eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
-      });
+    const wrap = (...leaves: unknown[]) => ({
+      options: {},
+      eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
+    });
 
     beforeEach(() => {
       manager.map.hasLayer.mockReturnValue(false);
@@ -375,11 +374,10 @@ describe("LayerController", () => {
         getElement: () => null,
         ...extra,
       });
-    const wrap = (...leaves: unknown[]) =>
-      ({
-        options: {},
-        eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
-      });
+    const wrap = (...leaves: unknown[]) => ({
+      options: {},
+      eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
+    });
     let walkSpy: any;
 
     beforeEach(() => {
@@ -618,7 +616,9 @@ describe("LayerController", () => {
       expect(manager.getFeatureCount("cnt-rev")).toBe(2); // cached at same revision
       manager.dataChanged("cnt-rev");
       expect(manager.getFeatureCount("cnt-rev")).toBe(7);
-      expect(layerMod.revisionStore.get("layer:cnt-rev", manager.map)).toBeGreaterThan(0);
+      expect(layerMod.revisionStore.get("layer:cnt-rev", manager.map)).toBeGreaterThan(
+        0,
+      );
     });
 
     it("refreshCount is one bump and one content event", () => {

@@ -155,9 +155,7 @@ describe("LayerController", () => {
       { id: "fresh", name: "Fresh", role: "overlay", folder: "Reports" },
     ]);
     expect(m.orderDoc.nodes["layer:pinned"].parent).toBeNull();
-    expect(m.orderDoc.nodes["layer:fresh"].parent).toBe(
-      "folder:overlay:reports",
-    );
+    expect(m.orderDoc.nodes["layer:fresh"].parent).toBe("folder:overlay:reports");
     expect(m.orderView().rows.overlay[0].key).toBe("layer:pinned");
   });
 
@@ -619,11 +617,7 @@ describe("LayerController", () => {
       // The tree is the single order source: the node is gone, the neighbours
       // keep their ranks.
       expect(m.orderDoc.nodes["layer:H"]).toBeUndefined();
-      expect(Object.keys(m.orderDoc.nodes)).toEqual([
-        "layer:A",
-        "layer:B",
-        "layer:C",
-      ]);
+      expect(Object.keys(m.orderDoc.nodes)).toEqual(["layer:A", "layer:B", "layer:C"]);
     });
 
     it("persists the pruned order so a reload does not resurrect the old slot", () => {

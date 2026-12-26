@@ -5,12 +5,12 @@ import {
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import { TEST_ENV, attachedPanel, initFixture } from "./ui/fixture.js";
-import { NO_OP_ENV } from "#control/LayerControl/env.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { layerDocKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
+import { NO_OP_ENV } from "#control/LayerControl/env.js";
 
 describe("LayerController", () => {
   let manager: LayerController;
@@ -95,7 +95,8 @@ describe("LayerController", () => {
       expect(() => api.register()).not.toThrow();
       expect(m2.layerRegistry.has("gone")).toBe(true);
       expect(
-        (m2.orderDoc.nodes["layer:gone"] as { tombstone?: unknown } | undefined)?.tombstone,
+        (m2.orderDoc.nodes["layer:gone"] as { tombstone?: unknown } | undefined)
+          ?.tombstone,
       ).toBeUndefined();
       expect(api.canvas.parentElement).toBeTruthy();
       api.destroy();

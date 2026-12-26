@@ -7,14 +7,14 @@ import {
   stableStamp,
 } from "./controller.fixture.js";
 import {
+  filterHostOf,
   initFixture,
   installLeafletGlobals,
   makeAuthorIcon,
   makeDerivedUI,
   polygonLayer,
-  filterHostOf,
 } from "./ui/fixture.js";
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
   FILTER_SOURCE,
@@ -30,7 +30,8 @@ import { ICON_DIMENSION } from "#control/LayerControl/ui/style/icon.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 /** The committed filter's one source: the shared store, never the registry row. */
-const committedFilterOf = (manager: LayerController, id: string) => manager.getFilterValue(id, FILTER_SOURCE.GENERIC);
+const committedFilterOf = (manager: LayerController, id: string) =>
+  manager.getFilterValue(id, FILTER_SOURCE.GENERIC);
 it("routes the injected generic filterSetter through setLayerFilter", () => {
   const { manager } = initFixture({
     data: [
@@ -218,7 +219,19 @@ it("ensureGenericHost registers only live model callbacks, not a dead hasFields 
     data: [{ id: "p1", name: "P", role: "overlay", layer }],
   });
   filterHostOf(m).disposeHosts();
-  type CapturedHost = Partial<Record<"apply" | "normalize" | "invalidate" | "publish" | "hasFields" | "dimensions" | "counts" | "fields", unknown>>;
+  type CapturedHost = Partial<
+    Record<
+      | "apply"
+      | "normalize"
+      | "invalidate"
+      | "publish"
+      | "hasFields"
+      | "dimensions"
+      | "counts"
+      | "fields",
+      unknown
+    >
+  >;
   let captured: CapturedHost | undefined;
   const spy = vi.spyOn(m, "registerFilterHost").mockImplementation(registration => {
     captured = registration.host;
@@ -240,7 +253,9 @@ it("ensureGenericHost registers only live model callbacks, not a dead hasFields 
     "counts",
     "fields",
   ]) {
-    expect(typeof captured?.[name as keyof NonNullable<typeof captured>], name).toBe("function");
+    expect(typeof captured?.[name as keyof NonNullable<typeof captured>], name).toBe(
+      "function",
+    );
   }
   expect(m.isFilterable("p1")).toBe(true);
 });
@@ -316,12 +331,8 @@ it("genericFilterModel returns null when the cached feature row is gone (B)", ()
 });
 
 it("scanGenericFields prunes a group nested deeper than RECURSION.LAYER_DEPTH (B)", () => {
-  // depth > 10 returns false inside walk - a >10-deep nesting must be pruned,
-  // not walked to the bottom. Build a 12-deep chain where only the innermost
-  // leaf carries a value; the probe must read false (conservative) and not throw.
-  // Register the layer AFTER the attach sweep so no cached probe row exists -
-  // otherwise hasGenericFields answers from the cache and scanGenericFields
-  // (the depth guard) is never reached.
+  // depth > 10 prunes: a 12-deep chain whose innermost leaf carries a value
+  // must read false. Register AFTER the sweep so no cached probe row exists.
   installLeafletGlobals();
   const leaf = new window.L.Polygon();
   leaf.feature = { properties: { value: 1 } };
@@ -358,12 +369,8 @@ it("hasGenericFields bails false for a registered id with no carrier layer (A)",
 });
 
 it("Tier2 cache hit: ensureFilterFeatures reuses the built row until dataRevision moves (D)", () => {
-  // `if (cached && this.filterFeaturesRev.get(id) === revision) return cached` -
-  // a second read at the same revision must NOT re-walk. Bump the revision and
-  // the next read re-walks. Observed by counting the filterCache write: the
-  // builder writes the row once per build, a cache hit never writes. A fresh
-  // id is registered after the attach sweep so the build is attributable to
-  // the model reads, not the fixture render.
+  // Same-revision second read must NOT re-walk (cache hit never writes);
+  // a revision bump re-walks. Fresh id after the sweep keeps it attributable.
   installLeafletGlobals();
   const leaf = new window.L.Polygon();
   leaf.feature = { properties: { mag: 3 } };
@@ -446,11 +453,8 @@ it("scanGenericFields ignores a leaf that carries no feature properties (A)", ()
 });
 
 it("scanGenericFields treats a non-empty string property as filterable (A)", () => {
-  // The string value-kind arm: a single string prop must answer true (the
-  // probe stops at the first filterable value, so each kind needs its own
-  // layer to be observed). Plain leaf objects (not L.Polygon stubs, which
-  // can expose _layers and be misread as group-like) keep the walk on the
-  // leaf path.
+  // String value-kind arm (own layer per kind); plain leaves keep the walk
+  // on the leaf path (Polygon stubs can be misread as group-like).
   const sLeaf = {
     options: {},
     feature: { properties: { name: "alpha" } },
@@ -501,14 +505,8 @@ it("scanGenericFields ignores a non-finite numeric property (A)", () => {
 });
 
 it("scanGenericFields probe is bounded by PROBE_K on a fresh layer (B)", () => {
-  // The `seen > PROBE_K` arm of scanGenericFields: a freshly registered id
-  // (no cached probe row) with 65 childless leaves must stop the scan at
-  // PROBE_K=64 and answer conservative false - the 65th (filterable) leaf is
-  // invisible. The committed PROBE_K test uses initFixture data, whose attach
-  // sweep caches the probe answer, so scanGenericFields (and the >PROBE_K arm)
-  // never runs there; a fresh id reaches the walk. Plain leaf objects (not
-  // L.Polygon) keep the walk on the leaf path - Polygon stubs can expose
-  // _layers and be misread as group-like.
+  // The `seen > PROBE_K` arm: a fresh id (no cached probe row) with 65
+  // childless plain leaves stops at PROBE_K=64, conservative false.
   const leaves = Array.from({ length: 65 }, (_, i) => ({
     options: {},
     feature: i === 64 ? { properties: { value: 1 } } : { properties: {} },
@@ -813,13 +811,8 @@ describe("generic data-layer filter (controller wiring)", () => {
     });
 
     it("replayFilter rebuilds the snapshot on demand when a reload cleared it", () => {
-      // The reload root cause (user-verified): after a refresh the store's
-      // filterFeatures row is gone (the feature-build slice runs lazily), so
-      // the layeradd replay's applyFilterClass used to raw-read the store,
-      // get null, and leave every marker visible while the panel showed the
-      // restored filter. applyFilterClass now routes through
-      // ensureFilterFeatures, so the replay builds the snapshot from the
-      // registered layer's geometry and re-applies the class.
+      // Reload root cause: the store row is gone after refresh; the replay
+      // must rebuild the snapshot via ensureFilterFeatures, not raw-read.
       const el = document.createElement("path");
       const leaf = Object.assign(new window.L.Polygon(), {
         feature: { properties: { value: 1 } },
@@ -845,12 +838,8 @@ describe("generic data-layer filter (controller wiring)", () => {
     });
 
     it("the layeradd handler replays a committed filter onto a re-added layer", () => {
-      // The 415-419 replay branch only runs when a filter is committed and a
-      // layer rejoins the map; the direct replayFilter tests above cover the
-      // method but not the layeradd wiring. A re-add recreates the leaf's DOM
-      // element (dropping the class), so the handler must re-apply it. The
-      // shared L.stamp stub is not stable per object, so swap in a memoizing
-      // one for the stamp match the handler performs.
+      // The layeradd wiring (not just replayFilter): a re-add recreates the
+      // leaf element, so the handler must re-apply the class (memoizing stamp).
       const realStamp = window.L.stamp;
       window.L.stamp = stableStamp;
       try {
@@ -1099,7 +1088,12 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
   window.L.Icon = { Default: class {} };
   window.L.DivIcon = TestDivIcon;
   window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
-  type RebuildMarker = { options: { icon: unknown }; feature: { properties: { value: number } }; getElement: () => HTMLElement | null; setIcon: Mock<(next: unknown) => RebuildMarker> };
+  type RebuildMarker = {
+    options: { icon: unknown };
+    feature: { properties: { value: number } };
+    getElement: () => HTMLElement | null;
+    setIcon: Mock<(next: unknown) => RebuildMarker>;
+  };
   const makeRebuildMarker = (authorIcon: unknown): RebuildMarker => {
     let iconEl: HTMLElement | null = null;
     const leaf: RebuildMarker = {
