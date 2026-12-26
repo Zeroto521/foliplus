@@ -477,7 +477,9 @@ export interface UiTestMap extends L.Map {
   _layers: Record<string, unknown>;
   attributionControl: { _attributions: Record<string, unknown>; _update: unknown };
   getContainer: () => HTMLElement & { id: string };
-  foliplus: MapFoliplus & { hint: CoreHintAPI };
+  /** Seeded with only `hint` at construction; ensureEvents mounts the rest
+   *  (registerOwner/events) before any consumer reads them. */
+  foliplus: Partial<MapFoliplus> & { hint: CoreHintAPI };
 }
 
 const initFixture = (
@@ -728,7 +730,7 @@ const initFixture = (
   options.beforeController?.(map);
 
   ensureEvents(map);
-  const owner = map.foliplus!.registerOwner(
+  const owner = map.foliplus.registerOwner!(
     {
       namespace: "foliplus.layer",
       displayName: "LayerControl",

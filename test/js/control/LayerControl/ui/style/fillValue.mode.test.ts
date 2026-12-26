@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StyleMode, ValueConfig } from "#core/layer/index.js";
+import { makeDerivedUI } from "../fixture.js";
 import * as valueModule from "#core/value/index.js";
 import * as declaredModule from "#control/LayerControl/declared/index.js";
 import {
@@ -247,13 +248,13 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       options: { foliplus: { fill: { field: "score" } } },
       eachLayer: (fn: (leaf: unknown) => void) => children.forEach(fn),
     };
-    const ui = {
+    const ui = makeDerivedUI({
       c: {
         label: { collectFields: () => [{ name: "score", numeric: true }] },
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },
-    };
+    });
     expect(declaredValue(ui, "overlay1")).toBeUndefined();
     children.push({ feature: { properties: { score: 7 } } });
     revalidateDeclaredFill(ui, "overlay1");
@@ -265,9 +266,9 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
   it("revalidation ignores an id with no live layer", () => {
     // A stale content event can name a layer already removed: the hook must
     // return before touching either cache (the layer === null guard).
-    const ui = {
+    const ui = makeDerivedUI({
       c: { layerRegistry: new Map(), findLayer: () => null },
-    };
+    });
     const forgetKind = vi
       .spyOn(valueModule, "forgetInferredKind")
       .mockImplementation(() => undefined);
@@ -286,13 +287,13 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       options: { foliplus: { fill: { field: "score" } } },
       eachLayer: () => undefined,
     };
-    const ui = {
+    const ui = makeDerivedUI({
       c: {
         label: { collectFields: () => [{ name: "score", numeric: true }] },
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },
-    };
+    });
     expect(declaredValue(ui, "overlay1")).toBeUndefined();
     revalidateDeclaredFill(ui, "overlay1");
     expect(declaredValue(ui, "overlay1")).toBeUndefined();
