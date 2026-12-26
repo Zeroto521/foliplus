@@ -28,9 +28,10 @@ import { ICON_DIMENSION } from "#control/LayerControl/ui/style/icon.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 /** The committed filter's one source: the shared store, never the registry row. */
-const committedFilterOf = (manager: unknown, id: string) =>
-  (manager as any).getFilterValue(id, FILTER_SOURCE.GENERIC);
-
+const committedFilterOf = (manager: LayerController, id: string) => manager.getFilterValue(id, FILTER_SOURCE.GENERIC);
+/** Narrow read face for the private filter host (no public LayerAPI equivalent). */
+type FilterHostFace = ReturnType<typeof import("#control/LayerControl/domain/filterHost.js").createFilterHost> & { disposeHosts(): void };
+const filterHostOf = (manager: LayerController): FilterHostFace => (manager as { filterHost: FilterHostFace }).filterHost;
 it("routes the injected generic filterSetter through setLayerFilter", () => {
   const { manager } = initFixture({
     data: [
@@ -40,7 +41,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
   manager.uiContainer = document.createElement("div");
   manager.ui = makeDerivedUI({
     intentStore: makeStore(),
-    colorSurface: {} as any,
+    colorSurface: {},
     currentColor: "#000000",
     dropPersistedLayerState: vi.fn(),
     saveState: vi.fn(),
@@ -49,7 +50,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
     renamedNames: {},
     saveNamesState: vi.fn(),
     invalidateFields: vi.fn(),
-  }) as any;
+  });
   manager.filterCache.setFeatures("overlay1", {
     features: [],
     numericFields: ["mag"],
@@ -57,7 +58,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
     enumFields: [],
     enumValues: {},
     total: 5,
-  } as any);
+  });
 
   // A plain data layer owns no caller capability, so the gate injects the
   // generic pair; the row carries it onto the registry entry.
@@ -71,7 +72,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
     field: "mag",
     op: "between",
     range: [2, 8],
-  } as any);
+  });
   // The injected closure is a plain delegation: it must not own the write,
   // so setLayerFilter is the only carrier into the shared store.
   expect(setSpy).toHaveBeenCalledWith("overlay1", {
@@ -83,7 +84,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
   // The row carries only the author declaration (none here): the committed
   // value lives in the store, asserted below.
   expect(info.declaredFilter).toBeUndefined();
-  expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
+  expect(committedFilterOf(manager, "overlay1")).toEqual({
     kind: "atom",
     field: "mag",
     op: "between",
@@ -106,7 +107,7 @@ it("hasGenericFields probe is bounded by PROBE_K: a field past the window is con
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager: m } = initFixture({
-    data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
+    data: [{ id: "p1", name: "P", role: "overlay", layer }],
   });
   expect(m.isFilterable("p1")).toBe(false);
 });
@@ -121,7 +122,7 @@ it("hasGenericFields caches the probe answer per dataRevision (one scan, repeate
   const layer = { options: {}, eachLayer: spy };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager: m, ui } = initFixture({
-    data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
+    data: [{ id: "p1", name: "P", role: "overlay", layer }],
   });
   spy.mockClear();
   expect(m.isFilterable("p1")).toBe(true);
@@ -146,7 +147,7 @@ it("escape hatch: a declared filter reports filterable even when the probe windo
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager: m } = initFixture({
-    data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
+    data: [{ id: "p1", name: "P", role: "overlay", layer }],
   });
   expect(m.isFilterable("p1")).toBe(false);
   // A committed filter (the author declared one) flips the gate on.
@@ -155,7 +156,7 @@ it("escape hatch: a declared filter reports filterable even when the probe windo
     field: "value",
     op: "between",
     range: [1, 5],
-  } as any);
+  });
   expect(m.isFilterable("p1")).toBe(true);
 });
 
@@ -175,7 +176,7 @@ it("scanGenericFields walks a wrapper's _layers registry when eachLayer is absen
   };
   Object.setPrototypeOf(wrapper, new window.L.Path());
   const { manager: m } = initFixture({
-    data: [{ id: "p1", name: "P", role: "overlay", layer: wrapper as any }],
+    data: [{ id: "p1", name: "P", role: "overlay", layer: wrapper }],
   });
   expect(m.isFilterable("p1")).toBe(true);
 });
@@ -193,7 +194,7 @@ it("scanGenericFields tolerates a group whose child enumeration throws (T3)", ()
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager: m } = initFixture({
-    data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
+    data: [{ id: "p1", name: "P", role: "overlay", layer }],
   });
   // The probe reads false (nothing scannable) — but it must not throw.
   expect(() => m.isFilterable("p1")).not.toThrow();
@@ -215,22 +216,20 @@ it("ensureGenericHost registers only live model callbacks, not a dead hasFields 
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager: m } = initFixture({
-    data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
+    data: [{ id: "p1", name: "P", role: "overlay", layer }],
   });
-  (m as any).filterHost.disposeHosts();
+  filterHostOf(m).disposeHosts();
   let captured: Record<string, unknown> | undefined;
-  const spy = vi.spyOn(m, "registerFilterHost").mockImplementation(((registration: {
-    host: Record<string, unknown>;
-  }) => {
-    captured = registration.host;
+  const spy = vi.spyOn(m, "registerFilterHost").mockImplementation(registration => {
+    captured = registration.host as Record<string, unknown>;
     return () => {};
-  }) as any);
+  });
   m.setLayerFilter("p1", {
     kind: "atom",
     field: "value",
     op: "between",
     range: [1, 5],
-  } as any);
+  });
   spy.mockRestore();
   expect(captured?.hasFields).toBeUndefined();
   for (const name of [
@@ -263,7 +262,7 @@ it("unregister-then-read: ensureFilterFeatures keeps a pre-seeded row after the 
     enumValues: {},
     total: 5,
   });
-  (manager as any).ui = ui;
+  manager.ui = ui;
 
   // First read builds/answers the cached row.
   expect(manager.genericFilterModel("p1")).not.toBeNull();
@@ -279,7 +278,7 @@ it("fresh-layer-read: a first read on an un-built id builds filterFeatures from 
   // row. Observed through the filterCache write: exactly one build, and the
   // model answers with the built snapshot.
   installLeafletGlobals();
-  const leaf = new window.L.Polygon() as any;
+  const leaf = new window.L.Polygon();
   leaf.feature = { properties: { mag: 3 } };
   const layer = {
     options: {},
@@ -294,7 +293,7 @@ it("fresh-layer-read: a first read on an un-built id builds filterFeatures from 
     id: "fresh1",
     name: "F",
     role: "overlay",
-    layer: layer as any,
+    layer,
   });
   const model = manager.genericFilterModel("fresh1");
   expect(model).not.toBeNull();
@@ -324,7 +323,7 @@ it("scanGenericFields prunes a group nested deeper than RECURSION.LAYER_DEPTH (B
   // otherwise hasGenericFields answers from the cache and scanGenericFields
   // (the depth guard) is never reached.
   installLeafletGlobals();
-  const leaf = new window.L.Polygon() as any;
+  const leaf = new window.L.Polygon();
   leaf.feature = { properties: { value: 1 } };
   let node: any = leaf;
   for (let k = 0; k < 12; k++) {
@@ -339,7 +338,7 @@ it("scanGenericFields prunes a group nested deeper than RECURSION.LAYER_DEPTH (B
     node = parent;
   }
   const { manager } = initFixture({ data: [] });
-  manager.registerLayer({ id: "deep", name: "D", role: "overlay", layer: node as any });
+  manager.registerLayer({ id: "deep", name: "D", role: "overlay", layer: node });
   expect(() => manager.isFilterable("deep")).not.toThrow();
   expect(manager.isFilterable("deep")).toBe(false);
 });
@@ -353,7 +352,7 @@ it("hasGenericFields bails false for a registered id with no carrier layer (A)",
     id: "null1",
     name: "N",
     role: "overlay",
-    layer: null as any,
+    layer: null,
   });
   expect(manager.isFilterable("null1")).toBe(false);
 });
@@ -366,7 +365,7 @@ it("Tier2 cache hit: ensureFilterFeatures reuses the built row until dataRevisio
   // id is registered after the attach sweep so the build is attributable to
   // the model reads, not the fixture render.
   installLeafletGlobals();
-  const leaf = new window.L.Polygon() as any;
+  const leaf = new window.L.Polygon();
   leaf.feature = { properties: { mag: 3 } };
   const layer = {
     options: {},
@@ -376,7 +375,7 @@ it("Tier2 cache hit: ensureFilterFeatures reuses the built row until dataRevisio
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager, ui } = initFixture({ data: [] });
   const writeSpy = vi.spyOn(ui.c.filterCache, "setFeatures");
-  manager.registerLayer({ id: "t2", name: "T", role: "overlay", layer: layer as any });
+  manager.registerLayer({ id: "t2", name: "T", role: "overlay", layer });
   const afterRegister = writeSpy.mock.calls.length;
   expect(afterRegister).toBeGreaterThanOrEqual(1);
   // Same revision: both reads are cache hits, no re-walk / no re-write.
@@ -405,7 +404,7 @@ it("escape hatch reverse: clearing a declared filter flips the gate back to the 
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({
-    data: [{ id: "p1", name: "P", role: "overlay", layer: layer as any }],
+    data: [{ id: "p1", name: "P", role: "overlay", layer }],
   });
   expect(manager.isFilterable("p1")).toBe(false);
   manager.setLayerFilter("p1", {
@@ -413,7 +412,7 @@ it("escape hatch reverse: clearing a declared filter flips the gate back to the 
     field: "value",
     op: "between",
     range: [1, 5],
-  } as any);
+  });
   expect(manager.isFilterable("p1")).toBe(true);
   // Clearing the committed filter must return the gate to the probe (false here).
   manager.setLayerFilter("p1", undefined);
@@ -429,7 +428,7 @@ it("scanGenericFields ignores a leaf that carries no feature properties (A)", ()
   // The `if (!props) return false` arm: a geometry leaf whose feature (or its
   // properties) is absent must be skipped, not treated as filterable.
   installLeafletGlobals();
-  const bare = new window.L.Polygon() as any;
+  const bare = new window.L.Polygon();
   bare.feature = undefined;
   const layer = {
     options: {},
@@ -441,7 +440,7 @@ it("scanGenericFields ignores a leaf that carries no feature properties (A)", ()
     id: "bare1",
     name: "B",
     role: "overlay",
-    layer: layer as any,
+    layer,
   });
   expect(manager.isFilterable("bare1")).toBe(false);
 });
@@ -463,7 +462,7 @@ it("scanGenericFields treats a non-empty string property as filterable (A)", () 
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
-  manager.registerLayer({ id: "vs1", name: "V", role: "overlay", layer: layer as any });
+  manager.registerLayer({ id: "vs1", name: "V", role: "overlay", layer });
   expect(manager.isFilterable("vs1")).toBe(true);
 });
 
@@ -479,7 +478,7 @@ it("scanGenericFields treats a boolean property as filterable (A)", () => {
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
-  manager.registerLayer({ id: "vb1", name: "V", role: "overlay", layer: layer as any });
+  manager.registerLayer({ id: "vb1", name: "V", role: "overlay", layer });
   expect(manager.isFilterable("vb1")).toBe(true);
 });
 
@@ -497,7 +496,7 @@ it("scanGenericFields ignores a non-finite numeric property (A)", () => {
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
-  manager.registerLayer({ id: "vn1", name: "V", role: "overlay", layer: layer as any });
+  manager.registerLayer({ id: "vn1", name: "V", role: "overlay", layer });
   expect(manager.isFilterable("vn1")).toBe(false);
 });
 
@@ -521,7 +520,7 @@ it("scanGenericFields probe is bounded by PROBE_K on a fresh layer (B)", () => {
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
-  manager.registerLayer({ id: "pk1", name: "P", role: "overlay", layer: layer as any });
+  manager.registerLayer({ id: "pk1", name: "P", role: "overlay", layer });
   expect(manager.isFilterable("pk1")).toBe(false);
 });
 
@@ -530,11 +529,11 @@ it("scanGenericFields treats string and boolean property values as filterable (A
   // both filterable; a NaN (not finite) must NOT count. Cover the branches
   // the existing numeric-only tests skip.
   installLeafletGlobals();
-  const sLeaf = new window.L.Polygon() as any;
+  const sLeaf = new window.L.Polygon();
   sLeaf.feature = { properties: { name: "alpha" } };
-  const bLeaf = new window.L.Polygon() as any;
+  const bLeaf = new window.L.Polygon();
   bLeaf.feature = { properties: { active: true } };
-  const nLeaf = new window.L.Polygon() as any;
+  const nLeaf = new window.L.Polygon();
   nLeaf.feature = { properties: { bad: NaN } };
   const layer = {
     options: {},
@@ -546,7 +545,7 @@ it("scanGenericFields treats string and boolean property values as filterable (A
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
-  manager.registerLayer({ id: "vb1", name: "V", role: "overlay", layer: layer as any });
+  manager.registerLayer({ id: "vb1", name: "V", role: "overlay", layer });
   // string "alpha" is filterable (first hit stops the probe)
   expect(manager.isFilterable("vb1")).toBe(true);
 });
@@ -555,7 +554,7 @@ it("scanGenericFields skips a label leaf (A)", () => {
   // The `if ((node as LabelAwareLayer).isLabel) return false` arm: a label
   // leaf must be skipped even when it carries a filterable property.
   installLeafletGlobals();
-  const lbl = new window.L.Polygon() as any;
+  const lbl = new window.L.Polygon();
   lbl.isLabel = true;
   lbl.feature = { properties: { value: 1 } };
   const layer = {
@@ -568,7 +567,7 @@ it("scanGenericFields skips a label leaf (A)", () => {
     id: "lbl1",
     name: "L",
     role: "overlay",
-    layer: layer as any,
+    layer,
   });
   expect(manager.isFilterable("lbl1")).toBe(false);
 });
@@ -585,7 +584,7 @@ it("scanGenericFields skips a wrapper with neither eachLayer nor _layers (A)", (
     id: "w0",
     name: "W",
     role: "overlay",
-    layer: wrapper as any,
+    layer: wrapper,
   });
   expect(() => manager.isFilterable("w0")).not.toThrow();
   expect(manager.isFilterable("w0")).toBe(false);
@@ -596,7 +595,7 @@ it("genericCounts decrements kept for a leaf hidden by the active filter (A)", (
   // filter is applied and some leaves are in the hidden set, kept must drop
   // below total. Drive it through the public path that reads counts.
   installLeafletGlobals();
-  const leaf = new window.L.Polygon() as any;
+  const leaf = new window.L.Polygon();
   leaf.feature = { properties: { mag: 3 } };
   const layer = {
     options: {},
@@ -605,7 +604,7 @@ it("genericCounts decrements kept for a leaf hidden by the active filter (A)", (
   };
   Object.setPrototypeOf(layer, new window.L.Path());
   const { manager } = initFixture({ data: [] });
-  manager.registerLayer({ id: "kc1", name: "K", role: "overlay", layer: layer as any });
+  manager.registerLayer({ id: "kc1", name: "K", role: "overlay", layer });
   const model = manager.genericFilterModel("kc1");
   expect(model).not.toBeNull();
   // Apply a filter that hides the single leaf: keep the value outside its range.
@@ -614,8 +613,8 @@ it("genericCounts decrements kept for a leaf hidden by the active filter (A)", (
     field: "mag",
     op: "between",
     range: [9, 10],
-  } as any);
-  const counts = (manager as any).filterHost.counts("kc1");
+  });
+  const counts = filterHostOf(manager).counts("kc1");
   expect(counts).toEqual({ kept: 0, total: 1 });
 });
 
@@ -647,7 +646,7 @@ describe("generic data-layer filter (controller wiring)", () => {
     });
 
     it("does not inject for a base layer", () => {
-      const tile = new (window.L.TileLayer as any)();
+      const tile = new window.L.TileLayer();
       manager.registerLayer({
         id: "base2",
         name: "Base",
@@ -794,7 +793,7 @@ describe("generic data-layer filter (controller wiring)", () => {
     it("replayFilter is a no-op for a layer with no committed filter", () => {
       // The layeradd late-binding replay must skip a layer that was never
       // filtered — the early return must not touch the hidden set.
-      (manager as any).filterHost.replay("flt1");
+      filterHostOf(manager).replay("flt1");
       expect(manager.hiddenFilterQuery.filterSetOf("flt1")).toBeUndefined();
     });
 
@@ -809,7 +808,7 @@ describe("generic data-layer filter (controller wiring)", () => {
           .classList.contains(CONST.CLASSES.FILTER_HIDDEN);
       expect(path(a.leaf)).toBe(true);
       // A layeradd that arrives after the filter is committed replays it.
-      (manager as any).filterHost.replay("flt1");
+      filterHostOf(manager).replay("flt1");
       expect(path(a.leaf)).toBe(true);
     });
 
@@ -841,7 +840,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       el.classList.remove(CONST.CLASSES.FILTER_HIDDEN);
       expect(hidden()).toBe(false);
       // The layeradd replay must rebuild the snapshot and re-apply.
-      (manager as any).filterHost.replay("reload");
+      filterHostOf(manager).replay("reload");
       expect(hidden()).toBe(true);
     });
 
@@ -919,7 +918,7 @@ describe("generic data-layer filter (controller wiring)", () => {
 
   describe("diff-based hidden class application", () => {
     const apply = (filter: unknown, forceAll = false): void => {
-      (manager as any).filterHost.applyClass("flt1", filter, forceAll);
+      filterHostOf(manager).applyClass("flt1", filter, forceAll);
     };
     const spyToggles = (features: LayerFilterFeatures) =>
       features.features.map(feature => {
@@ -979,7 +978,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       }
       const spies = spyToggles(features);
 
-      (manager as any).filterHost.replay("flt1");
+      filterHostOf(manager).replay("flt1");
 
       for (const spy of spies) expect(spy).toHaveBeenCalled();
       expect(hiddenClass(features.features[0])).toBe(true);
@@ -1092,17 +1091,18 @@ describe("generic data-layer filter (controller wiring)", () => {
 
 describe("filter hidden-class survives a glyph rebuild (controller-side)", () => {
   class TestDivIcon {
-    options: any;
-    constructor(options: any) {
+    options: unknown;
+    constructor(options: unknown) {
       this.options = options;
     }
   }
-  (window.L as any).Icon = { Default: class {} };
-  (window.L as any).DivIcon = TestDivIcon;
-  (window.L as any).divIcon = vi.fn((options: any) => new TestDivIcon(options));
-  const makeRebuildMarker = (authorIcon: unknown): any => {
+  window.L.Icon = { Default: class {} };
+  window.L.DivIcon = TestDivIcon;
+  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
+  type RebuildMarker = { options: { icon: unknown }; feature: { properties: { value: number } }; getElement: () => HTMLElement | null; setIcon: ReturnType<typeof vi.fn> };
+  const makeRebuildMarker = (authorIcon: unknown): RebuildMarker => {
     let iconEl: HTMLElement | null = null;
-    const leaf: any = {
+    const leaf: RebuildMarker = {
       options: { icon: authorIcon },
       feature: { properties: { value: 1 } },
       getElement: () => iconEl,
@@ -1118,7 +1118,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     leaf.setIcon(authorIcon);
     return leaf;
   };
-  const makeMarkerGroup = (...markers: any[]): any => ({
+  const makeMarkerGroup = (...markers: RebuildMarker[]) => ({
     options: {},
     eachLayer: vi.fn((fn: (child: unknown) => void) => {
       for (const marker of markers) fn(marker);
@@ -1132,7 +1132,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     paneName: "tilePane",
   };
   const featuresOf = (leaf: unknown): LayerFilterFeatures => ({
-    features: [{ leaf: leaf as any, fields: { value: 1 } }],
+    features: [{ leaf: leaf as L.Layer, fields: { value: 1 } }],
     total: 1,
     numericFields: ["value"],
     ranges: { value: [1, 1] },

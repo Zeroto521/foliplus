@@ -53,7 +53,7 @@ export const orderFromRoles = (
   return { blocks, roles: roleNodes };
 };
 
-export const readOrderTreeStorage = (map: any): OrderDoc | null => {
+export const readOrderTreeStorage = (map: L.Map): OrderDoc | null => {
   const raw = window.localStorage.getItem(layerDocKeyOf(map));
   if (!raw) return null;
   const record = JSON.parse(raw) as { order?: OrderDoc };
@@ -63,7 +63,7 @@ export const readOrderTreeStorage = (map: any): OrderDoc | null => {
 /** Seed the layer_doc `order` domain from a flat layer-id order
  *  (the new persistence protocol). Each id becomes a root layer node with a
  *  sequential rank. */
-export const seedOrderDoc = (map: any, order: readonly string[]): void => {
+export const seedOrderDoc = (map: L.Map, order: readonly string[]): void => {
   const nodes: OrderDoc["nodes"] = {};
   let prev: string | null = null;
   for (const id of order) {
@@ -75,7 +75,7 @@ export const seedOrderDoc = (map: any, order: readonly string[]): void => {
 };
 
 /** Read the persisted order document for a map (null when never written). */
-export const readLayoutStorage = (map: any): Record<string, unknown> | null => {
+export const readLayoutStorage = (map: L.Map): Record<string, unknown> | null => {
   const stored = JSON.parse(
     window.localStorage.getItem(layerDocKeyOf(map)) ?? "null",
   ) as {
@@ -104,8 +104,8 @@ const SEED_WRITER: object = {};
 /** Seed the persisted record so a constructor or a replay reads it. The
  *  LayerPersistence class owns the IIFE-global map (the test's window.map), not
  *  the per-test controller map, so the seed must target the same record. */
-export const seedStorage = (_map: any, record: Record<string, unknown>) => {
-  layerIntentDomainOf(window.map as any, SEED_WRITER).submitSync(
+export const seedStorage = (_map: L.Map, record: Record<string, unknown>) => {
+  layerIntentDomainOf(window.map, SEED_WRITER).submitSync(
     () => record as LayerIntentDoc,
   );
 };
@@ -192,13 +192,26 @@ export const between = (field: string, range: readonly [number, number]) => ({
   range,
 });
 
+/** The controller-fixture map stub's face: every Leaflet map method the
+ *  controller suites drive is a `vi.fn` here, so tests read them through
+ *  `vi.mocked(map.hasLayer)` etc. instead of an `as any` reach. The stub
+ *  object is built structurally below and cast once at this fixture
+ *  boundary (negative: the stub deliberately omits the rest of the Leaflet
+ *  surface, which no test may reach). */
+export interface TestMap extends L.Map {
+  _container: HTMLElement;
+  _layers: Record<string, unknown>;
+  _paneRenderers: Record<string, unknown>;
+  attributionControl: { _attributions: Record<string, unknown>; _update: unknown };
+}
+
 /** `data` overrides the default two-layer registry (a perf bench builds a
  *  large one in a single constructor pass instead of n applies). */
 export const createLayerControllerFixture = (
   data?: LayerRecord[],
 ): {
   manager: LayerController;
-  map: any;
+  map: TestMap;
 } => {
   // A test that flushes persistence leaves a real record behind, and the next
   // constructor reads it: without this clear, an order written by one test
@@ -263,7 +276,7 @@ export const createLayerControllerFixture = (
     return el;
   };
 
-  const map: any = {
+  const map = {
     on: vi.fn(),
     off: vi.fn(),
     invalidateSize: vi.fn(),
@@ -292,7 +305,8 @@ export const createLayerControllerFixture = (
     getPanes: vi.fn(() => ({})),
     options: { maxZoom: 18 },
     attributionControl: { _attributions: {}, _update: vi.fn() },
-  };
+    // negative: the stub deliberately omits the rest of the Leaflet surface.
+  } as unknown as TestMap;
 
   const manager: LayerController = new LayerController(
     map,

@@ -331,7 +331,10 @@ const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> 
   const order = (doc.order ?? {}) as Record<string, unknown[]>;
   const blocks: Record<string, unknown> = {};
   for (const f of folders) blocks[f.key] = { kind: "folder", key: f.key, name: f.key };
-  const roles: Record<string, unknown[]> = { overlay: [], base: [] };
+  const roles: Record<string, Array<{ kind: string; key?: string; id?: string }>> = {
+    overlay: [],
+    base: [],
+  };
   for (const [role, entries] of Object.entries(order)) {
     if (!roles[role]) roles[role] = [];
     for (const entry of entries) {
@@ -354,7 +357,7 @@ const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> 
   for (const f of folders) {
     if (
       !Object.values(roles).some(roleNodes =>
-        roleNodes.some(n => (n as any).key === f.key),
+        roleNodes.some(n => n.key === f.key),
       )
     ) {
       roles.overlay.push({ kind: "folder", key: f.key, children: [] });
@@ -424,7 +427,7 @@ const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
             name,
             ...(node.kind === "folder" ? { role } : {}),
           };
-          const children = (node as any).children ?? [];
+          const children = node.children ?? [];
           let cprev: string | null = null;
           for (const child of children) {
             if (child?.kind === "layer" && child.id !== undefined) {
@@ -461,6 +464,18 @@ const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
   return null;
 };
 
+/** The ui-fixture map stub's face: the Leaflet methods the suites drive
+ *  through `vi.mocked`, the privates production code reads, and the
+ *  `foliplus.hint` mount the style suites reach. Cast once at the fixture
+ *  boundary below (negative: the stub deliberately omits the rest of the
+ *  Leaflet surface, which no test may reach). */
+export interface UiTestMap extends L.Map {
+  _container: HTMLElement;
+  _layers: Record<string, unknown>;
+  attributionControl: { _attributions: Record<string, unknown>; _update: unknown };
+  foliplus: { hint: { set: unknown; clear: unknown; registerIcon: unknown } };
+}
+
 const initFixture = (
   options: {
     initialZoom?: number;
@@ -487,9 +502,9 @@ const initFixture = (
     filterScheduler?: FrameScheduler;
     /** Runs after the map is assembled and before LayerController binds its
      *  adapter: lets a test mount a standalone control/stub runtime first. */
-    beforeController?: (map: any) => void;
+    beforeController?: (map: UiTestMap) => void;
   } = {},
-): { manager: LayerController; ui: LayerUI; map: any } => {
+): { manager: LayerController; ui: LayerUI; map: UiTestMap } => {
   window.CONFIG.name = "LayerControl";
   window.CONFIG.locale_code = "en";
   window.CONFIG.data = options.configData ?? [];
@@ -510,7 +525,7 @@ const initFixture = (
   if (
     options.seedOrderTree ||
     options.seedLayout ||
-    Array.isArray((options.seed as any)?.order)
+    Array.isArray(options.seed?.order)
   ) {
     const docSeed: {
       nodes: Record<
@@ -549,7 +564,7 @@ const initFixture = (
               }
             >;
           } | null)
-        : (orderDocFromSeed((options.seed as any).order) as {
+        : (orderDocFromSeed(options.seed?.order) as {
             nodes: Record<
               string,
               {
@@ -564,12 +579,12 @@ const initFixture = (
     // A flat seed order names layers the layout may not hold yet (a late
     // registration's future slot). Seed those as root nodes so a late layer
     // registers into its saved position instead of prepending.
-    if (docSeed && options.seedLayout && Array.isArray((options.seed as any)?.order)) {
-      const flat = orderDocFromSeed((options.seed as any).order);
+    if (docSeed && options.seedLayout && Array.isArray(options.seed?.order)) {
+      const flat = orderDocFromSeed(options.seed?.order);
       if (flat) {
         let lastRank: string | null = null;
         for (const k of Object.keys(docSeed.nodes)) {
-          const n = (docSeed.nodes as any)[k];
+          const n = docSeed.nodes[k];
           if (
             n &&
             typeof n.rank === "string" &&
@@ -578,13 +593,13 @@ const initFixture = (
             lastRank = n.rank;
           }
         }
-        for (const [k, n] of Object.entries((flat.nodes as any) ?? {})) {
-          if ((docSeed.nodes as any)[k] === undefined) {
-            (docSeed.nodes as any)[k] = {
-              ...(n as any),
+        for (const [k, n] of Object.entries(flat.nodes ?? {})) {
+          if (docSeed.nodes[k] === undefined) {
+            docSeed.nodes[k] = {
+              ...n,
               rank: lastRank === null ? rankStart() : rankBetween(lastRank, null),
             };
-            lastRank = (docSeed.nodes as any)[k].rank;
+            lastRank = docSeed.nodes[k].rank;
           }
         }
       }
@@ -593,11 +608,11 @@ const initFixture = (
     // the controller trusts the doc at boot, so the doc must place the layer
     // in its declared folder (create the folder node when the seed did not).
     if (docSeed && Array.isArray(options.data)) {
-      const nodes = (docSeed.nodes as any) ?? {};
+      const nodes = docSeed.nodes ?? {};
       for (const layerInfo of options.data) {
-        const folder = (layerInfo as any)?.folder;
+        const folder = layerInfo.folder;
         if (!folder || typeof folder !== "string") continue;
-        const role = (layerInfo as any)?.role ?? "overlay";
+        const role = layerInfo.role ?? "overlay";
         const fKey = folderDocKey(role, normalizeFolderName(folder));
         const lKey = `layer:${layerInfo.id}`;
         if (nodes[lKey] === undefined) continue;
@@ -652,7 +667,7 @@ const initFixture = (
   // executor treats it as pane-capable.
   Object.setPrototypeOf(polygonLayer, new window.L.Path());
 
-  const map: any = {
+  const map = {
     on: vi.fn(),
     off: vi.fn(),
     eachLayer: vi.fn(),
@@ -695,7 +710,8 @@ const initFixture = (
     foliplus: {
       hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
     },
-  };
+    // negative: the stub deliberately omits the rest of the Leaflet surface.
+  } as unknown as UiTestMap;
 
   createdRegistries.push(ensureOverlayRegistry(map));
 
@@ -882,7 +898,7 @@ const polygonLayerWithStyle = (
 /** Track real map membership, keyed by the layer the projection diffs against.
  *  A `hasLayer` that always answers the same way turns every add and every
  *  remove into a diff miss. */
-const trackMembership = (map: any): Map<L.Layer, boolean> => {
+const trackMembership = (map: L.Map): Map<L.Layer, boolean> => {
   const onMap = new Map<L.Layer, boolean>();
   map.hasLayer = vi.fn((l: L.Layer) => onMap.get(l) ?? false);
   map.addLayer = vi.fn((l: L.Layer) => {
@@ -1006,7 +1022,7 @@ export const makeAuthorIcon = (
  *  second clause also fires — the dedicated divIcon branch must take it
  *  over. */
 export const makeDefaultIconAuthor = (): any => {
-  const proto = (window.L as any).Icon.Default.prototype;
+  const proto = window.L.Icon.Default.prototype;
   const author = Object.create(proto);
   author.options = { iconSize: [25, 41], iconAnchor: [12, 41] };
   author.createIcon = vi.fn(() => document.createElement("img"));
