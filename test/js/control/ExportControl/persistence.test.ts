@@ -500,7 +500,12 @@ describe("persistenceMethods — lockMap / unlockMap", () => {
     expect(manager.map.touchZoom.disable).toHaveBeenCalled();
   });
 
-  it("unlockMap re-enables every interaction mode on the map", () => {
+  it("unlockMap after a lock re-enables every interaction mode on the map", () => {
+    // Unlock only restores what a preceding lock recorded; an unlock with
+    // no lock is a no-op (covered per-state in the A6 block below). The
+    // fixture handlers all start enabled, so this lock/unlock pair must
+    // hand every handler back enabled.
+    manager.lockMap();
     manager.unlockMap();
     expect(manager.map.dragging.enable).toHaveBeenCalled();
     expect(manager.map.scrollWheelZoom.enable).toHaveBeenCalled();
@@ -518,5 +523,184 @@ describe("persistenceMethods — lockMap / unlockMap", () => {
   it("unlockMap returns early when the map reference is missing", () => {
     (manager as any).map = null;
     expect(() => manager.unlockMap()).not.toThrow();
+  });
+});
+
+// A6 record-restore: the handlers are shared Leaflet state, not this control's
+// own. A user (or another control) may have scrollWheelZoom off before an
+// export starts; lock/unlock must hand back exactly what it took, per handler.
+// These fakes model the real Leaflet handler contract (enabled()/enable()/
+// disable()) instead of counting vi.fn calls, so a blind enable/disable in
+// either direction goes red.
+describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
+  const HANDLERS = [
+    "dragging",
+    "scrollWheelZoom",
+    "doubleClickZoom",
+    "boxZoom",
+    "keyboard",
+    "touchZoom",
+  ] as const;
+
+  const makeHandler = (initiallyEnabled: boolean) => {
+    let enabled = initiallyEnabled;
+    return {
+      enabled: () => enabled,
+      enable: vi.fn(() => {
+        enabled = true;
+      }),
+      disable: vi.fn(() => {
+        enabled = false;
+      }),
+      isEnabled: () => enabled,
+    };
+  };
+
+  const HANDLER_STATES = [true, false, true, false, true, false] as const;
+
+  let manager: any;
+
+  beforeEach(() => {
+    manager = makeManager();
+    HANDLERS.forEach((name, i) => {
+      (manager.map as any)[name] = makeHandler(HANDLER_STATES[i]);
+    });
+  });
+
+  const expectStates = (wanted: readonly boolean[]) => {
+    HANDLERS.forEach((name, i) => {
+      expect((manager.map as any)[name].isEnabled(), name).toBe(wanted[i]);
+    });
+  };
+
+  it("lock disables every handler and unlock restores each recorded state", () => {
+    manager.lockMap();
+    expectStates([false, false, false, false, false, false]);
+    manager.unlockMap();
+    expectStates(HANDLER_STATES);
+  });
+
+  it("a second lock does not overwrite the recorded state with the locked state", () => {
+    manager.lockMap();
+    manager.lockMap();
+    manager.unlockMap();
+    expectStates(HANDLER_STATES);
+  });
+
+  it("repeat unlock and unlock-without-lock leave the recorded state alone", () => {
+    manager.unlockMap();
+    expectStates(HANDLER_STATES);
+    manager.lockMap();
+    manager.unlockMap();
+    manager.unlockMap();
+    expectStates(HANDLER_STATES);
+  });
+
+  it("a missing optional handler is tolerated and the rest still restore", () => {
+    delete (manager.map as any).touchZoom;
+    delete (manager.map as any).boxZoom;
+    manager.lockMap();
+    // Only the surviving handlers are asserted while locked; the deleted
+    // ones have no state to read back.
+    expect((manager.map as any).dragging.isEnabled()).toBe(false);
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    expect((manager.map as any).doubleClickZoom.isEnabled()).toBe(false);
+    expect((manager.map as any).keyboard.isEnabled()).toBe(false);
+    manager.unlockMap();
+    expect((manager.map as any).dragging.isEnabled()).toBe(true);
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    expect((manager.map as any).doubleClickZoom.isEnabled()).toBe(true);
+    expect((manager.map as any).keyboard.isEnabled()).toBe(true);
+  });
+
+  it("abortExport mid-export restores the recorded state, and a repeat abort stays put", () => {
+    manager.setExportPhase("exporting");
+    manager.lockMap();
+    manager.abortExport();
+    expectStates(HANDLER_STATES);
+    manager.abortExport();
+    expectStates(HANDLER_STATES);
+  });
+
+  it("a handler without enabled() is treated as enabled (legacy double contract)", () => {
+    // Real Leaflet handlers always expose enabled(), but older doubles (and
+    // any wrapper handler) may not. Lock must still record them (as
+    // enabled, matching the pre-record blind-enable behaviour) and unlock
+    // must hand them back enabled; a recorded-disabled handler that was
+    // externally re-enabled mid-lock is put back to disabled only when it
+    // can report its state — without enabled() there is nothing to read,
+    // so the disable branch is skipped rather than guessed.
+    const bare = (initiallyOn: boolean) => {
+      let on = initiallyOn;
+      return {
+        enable: vi.fn(() => {
+          on = true;
+        }),
+        disable: vi.fn(() => {
+          on = false;
+        }),
+        isEnabled: () => on,
+      };
+    };
+    const bareHandlers = HANDLERS.map(() => bare(true));
+    HANDLERS.forEach((name, i) => {
+      (manager.map as any)[name] = bareHandlers[i];
+    });
+    manager.lockMap();
+    HANDLERS.forEach((name, i) => {
+      expect(bareHandlers[i].isEnabled(), name).toBe(false);
+    });
+    manager.unlockMap();
+    HANDLERS.forEach((name, i) => {
+      expect(bareHandlers[i].isEnabled(), name).toBe(true);
+    });
+
+    // Recorded-disabled + externally re-enabled mid-lock + no enabled():
+    // unlock leaves the handler as found now (enable() is the recorded
+    // direction only for recorded-enabled) — the state is not guessable.
+    (manager.map as any).scrollWheelZoom = bareHandlers[1];
+    bareHandlers[1].disable();
+    manager.lockMap();
+    bareHandlers[1].enable();
+    manager.unlockMap();
+    expect(bareHandlers[1].isEnabled()).toBe(true);
+  });
+
+  it("unlock puts back a recorded-disabled handler that was externally re-enabled mid-lock", () => {
+    // The recorded state is authoritative when the handler can report
+    // itself: an external change between lock and unlock must not leak
+    // into the restored map.
+    manager.lockMap();
+    (manager.map as any).scrollWheelZoom.enable();
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(true);
+    manager.unlockMap();
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    expect((manager.map as any).dragging.isEnabled()).toBe(true);
+  });
+
+  it("unlock leaves a recorded-disabled handler disabled when it still reports disabled", () => {
+    // The other arm of the same restore condition: no external change,
+    // the handler still reports disabled at unlock, and unlock must not
+    // touch it (no blind enable, and no redundant disable call needed to
+    // reach the already-correct state).
+    manager.lockMap();
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    manager.unlockMap();
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    expect((manager.map as any).scrollWheelZoom.disable).toHaveBeenCalledTimes(1);
+  });
+
+  it("a handler removed between lock and unlock is skipped on restore", () => {
+    manager.lockMap();
+    delete (manager.map as any).touchZoom;
+    manager.unlockMap();
+    expect((manager.map as any).dragging.isEnabled()).toBe(true);
+    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    expect((manager.map as any).keyboard.isEnabled()).toBe(true);
+    // The record was consumed: reinstalling the handler and unlocking
+    // again must not resurrect the stale record.
+    (manager.map as any).touchZoom = makeHandler(false);
+    manager.unlockMap();
+    expect((manager.map as any).touchZoom.isEnabled()).toBe(false);
   });
 });

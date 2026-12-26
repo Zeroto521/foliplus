@@ -832,7 +832,7 @@ const makePhaseMap = () => {
     scrollWheelZoom: { disable: vi.fn(), enable: vi.fn() },
     doubleClickZoom: { disable: vi.fn(), enable: vi.fn() },
     boxZoom: { disable: vi.fn(), enable: vi.fn() },
-    keyboard: { disable: vi.fn(), enable: vi.fn() },
+    keyboard: { disable: vi.fn(), enable: vi.fn(), enabled: vi.fn(() => true) },
     touchZoom: { disable: vi.fn(), enable: vi.fn() },
     foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
     on: vi.fn(),
