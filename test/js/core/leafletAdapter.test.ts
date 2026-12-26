@@ -471,7 +471,7 @@ describe("isGroupLike", () => {
   });
 
   it("rejects a leaf that carries neither", () => {
-    expect(adapter.isGroupLike({ options: {} } as any)).toBe(false);
+    expect(adapter.isGroupLike({ options: {} } as unknown as L.Layer)).toBe(false);
     expect(adapter.isGroupLike({})).toBe(false);
   });
 });

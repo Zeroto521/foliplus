@@ -90,22 +90,25 @@ export const configFactoryFor =
 // off, setStyle, getElement, bringToFront, ...) — see the call sites in
 // foliplus/js/control/LayerControl/controller.ts and core/layer/runtime/layerFactory.ts.
 class LeafletBase {
-  addTo = vi.fn(this as unknown as () => LeafletBase) as any;
-  remove = vi.fn() as any;
-  on = vi.fn() as any;
-  off = vi.fn() as any;
-  setStyle = vi.fn() as any;
-  bringToFront = vi.fn() as any;
-  bringToBack = vi.fn() as any;
-  getBounds = vi.fn(() => ({
-    getNorth: () => 0,
-    getSouth: () => 0,
-    getEast: () => 0,
-    getWest: () => 0,
-    isValid: () => true,
-  })) as any;
-  getElement = vi.fn(() => document.createElement("div")) as any;
-  getLatLngs = vi.fn(() => []) as any;
+  addTo = vi.fn(this as unknown as () => LeafletBase);
+  remove = vi.fn(() => this as unknown as LeafletBase);
+  on = vi.fn((_type: string, _fn?: (...args: unknown[]) => void) => this);
+  off = vi.fn((_type?: string, _fn?: (...args: unknown[]) => void) => this);
+  setStyle = vi.fn((_style?: unknown) => this);
+  bringToFront = vi.fn(() => this);
+  bringToBack = vi.fn(() => this);
+  getBounds = vi.fn(
+    () =>
+      ({
+        getNorth: () => 0,
+        getSouth: () => 0,
+        getEast: () => 0,
+        getWest: () => 0,
+        isValid: () => true,
+      }) as unknown as L.LatLngBounds,
+  );
+  getElement = vi.fn(() => document.createElement("div"));
+  getLatLngs = vi.fn((): unknown[] => []);
 }
 
 // Marker mock: the shape that individual test files kept missing fields on
@@ -181,11 +184,11 @@ export function installWindowLExtensions(): void {
     icon: vi.fn(() => ({})),
     Popup: class extends LeafletBase {},
     Circle: class extends LeafletBase {
-      getRadius = vi.fn(() => 5) as any;
+      getRadius = vi.fn((): number => 5);
     },
     Rectangle: class extends LeafletBase {},
     CircleMarker: class extends LeafletBase {
-      getRadius = vi.fn(() => 5) as any;
+      getRadius = vi.fn((): number => 5);
     },
     GridLayer: class extends LeafletBase {},
     TileLayer: class extends LeafletBase {},
@@ -250,14 +253,15 @@ export function installWindowLExtensions(): void {
     latLng: vi.fn((lat: number, lng: number) => ({ lat, lng })),
     latLngBounds: boundsMock,
     bounds: boundsMock,
-    CRS: { EPSG3857: {} as any },
+    CRS: { EPSG3857: { code: "EPSG:3857" } },
     DomUtil: {
       getPosition: vi.fn(() => ({ x: 0, y: 0 })),
       create: vi.fn((tag: string) => document.createElement(tag)),
     },
     Util: {
-      extend: <T, U>(target: T, source: U): any => Object.assign({}, target, source),
-    } as any,
+      extend: <T extends object, U extends object>(target: T, source: U): T & U =>
+        Object.assign({}, target, source),
+    },
   });
 
   // MeasureControl edit.ts calls L.DomEvent.stopPropagation — add it to the
@@ -366,7 +370,7 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
       emit: vi.fn(),
       off: vi.fn(),
     },
-    config: {} as any,
+    config: {} as LayerUI["config"],
     T: (key: string) => key,
     _: (key: string) => key,
     log: createLogger("LayerControl"),
@@ -456,39 +460,29 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
     get: () => readSurface(op),
     configurable: true,
   });
-  const compatGetters: Array<[string, () => unknown, (v: unknown) => void]> = [
-    ["foldedRoles", () => lp.foldedRoles, v => void (lp.foldedRoles = v as any)],
-    ["checkedCount", () => lp.checkedCount, v => void (lp.checkedCount = v as any)],
-    ["activeIdx", () => lp.activeIdx, v => void (lp.activeIdx = v as any)],
-    ["listCursor", () => lp.listCursor, v => void (lp.listCursor = v as any)],
-    ["dragEntry", () => lp.dragEntry, v => void (lp.dragEntry = v as any)],
-    [
-      "lastDragHintAt",
-      () => lp.lastDragHintAt,
-      v => void (lp.lastDragHintAt = v as any),
-    ],
-    [
-      "lastDragOverItem",
-      () => lp.lastDragOverItem,
-      v => void (lp.lastDragOverItem = v as any),
-    ],
-    ["interactionCleanup", () => lp.listCleanup, v => void (lp.listCleanup = v as any)],
-    [
-      "attrsUnsubscribe",
-      () => op.attrsUnsubscribe,
-      v => void (op.attrsUnsubscribe = v as any),
-    ],
-    [
-      "styleUnsubscribe",
-      () => op.styleUnsubscribe,
-      v => void (op.styleUnsubscribe = v as any),
-    ],
-    ["styleRefresh", () => op.styleRefresh, v => void (op.styleRefresh = v as any)],
-    [
-      "styleZoomEndHandler",
-      () => op.styleZoomEndHandler,
-      v => void (op.styleZoomEndHandler = v as any),
-    ],
+  const compatField = <T extends object, K extends keyof T>(
+    obj: T,
+    key: K,
+    alias?: string,
+  ) =>
+    [alias ?? (key as string), () => obj[key], (v: T[K]) => void (obj[key] = v)] as [
+      string,
+      () => unknown,
+      (v: never) => void,
+    ];
+  const compatGetters = [
+    compatField(lp, "foldedRoles"),
+    compatField(lp, "checkedCount"),
+    compatField(lp, "activeIdx"),
+    compatField(lp, "listCursor"),
+    compatField(lp, "dragEntry"),
+    compatField(lp, "lastDragHintAt"),
+    compatField(lp, "lastDragOverItem"),
+    compatField(lp, "listCleanup", "interactionCleanup"),
+    compatField(op, "attrsUnsubscribe"),
+    compatField(op, "styleUnsubscribe"),
+    compatField(op, "styleRefresh"),
+    compatField(op, "styleZoomEndHandler"),
   ];
   // Read-only projections of `op.surface`, mirroring the real OverlayPanel
   // getters. Kept in one table so the mock cannot drift from the class.

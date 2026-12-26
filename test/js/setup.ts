@@ -101,7 +101,7 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
     return "";
   },
   set fillStyle(_: unknown) {},
-})) as any;
+})) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
 // Build-time macros are normally inlined by esbuild. Entry-level unit tests
 // import the source directly, so provide deterministic defaults before imports;
