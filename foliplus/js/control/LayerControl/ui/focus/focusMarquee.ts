@@ -1,3 +1,4 @@
+// control/LayerControl/ui/focus/focusMarquee — marching-ants bounding box on geometry focus
 // Marching-ants bbox on geometry focus.
 // A focused map path must not restyle its own stroke (lines would go dashed);
 // draw a bounds marquee with the same look as the LayerControl focus rect

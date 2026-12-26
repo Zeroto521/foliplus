@@ -1,3 +1,4 @@
+// control/LayerControl/interaction — keyboard navigation and overflow-menu click handlers
 // LayerControl interaction — keyboard navigation + overflow-menu click handlers.
 import * as CONST from "./const.js";
 import type { LayerUI } from "./ui/surface.js";

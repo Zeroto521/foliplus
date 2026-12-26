@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/dimensionRegistry — the style dimension registry the panel reads
 // control/LayerControl/ui/style/dimensionRegistry - the per-map descriptor
 // store plus the pure helpers every dimension shares.
 //

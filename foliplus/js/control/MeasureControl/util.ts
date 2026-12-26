@@ -1,3 +1,4 @@
+// control/MeasureControl/util — MeasureControl shared utilities
 // MeasureControl utility functions — no manager instance, only the control's
 // config/translator where a label or popup string is i18n-driven.
 import * as CONST from "./const.js";

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/styleDimensionWriter — style dimension intent writer
 // control/LayerControl/ui/style/styleDimensionWriter - the one production
 // entry to a style dimension's write/reset slots.
 //

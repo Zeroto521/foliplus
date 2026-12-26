@@ -1,3 +1,4 @@
+// control/LayerControl/ui/overlayPanel/filter — layer filter panel
 // LayerControl UI — Layer filter panel.
 //
 // Opens from the ⋮ menu on a row that declares the filter capability

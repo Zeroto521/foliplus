@@ -1,3 +1,4 @@
+// control/SearchControl/icon — SearchControl SVG icons
 // SearchControl SVG icons (ES module).
 // Imported by `SearchControl.js` and bundled by esbuild.
 

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/intent — per-layer intent helpers for the panel
 // LayerControl UI — per-layer intent (LayerIntent) helpers.
 //
 // Thin delegates over `ui.intentStore` (`Map<id, IntentRow>`): every user-chosen
